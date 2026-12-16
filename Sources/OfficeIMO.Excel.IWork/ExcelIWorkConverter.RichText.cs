@@ -18,7 +18,7 @@ public static partial class ExcelIWorkConverter {
             .Any(run => run.Hyperlink != null) && UniformCellHyperlink(content) == null
         || RichTextStyles(content).Any(style => style.BackgroundColor != null
             || style.CharacterTrackingEm.GetValueOrDefault() != 0
-            || style.Color is { Alpha: < byte.MaxValue })
+            || style.Color is { A: < byte.MaxValue })
         || content.Paragraphs.Any(paragraph =>
             paragraph.ListLevel >= 0 || !string.IsNullOrEmpty(paragraph.ListLabel)
             || !formula && paragraph.Style.Alignment.HasValue
@@ -73,10 +73,10 @@ public static partial class ExcelIWorkConverter {
     private static ExcelHorizontalAlignment? ResolveFormulaAlignment(IWorkTextParagraph paragraph,
         IWorkParagraphStyle? defaults) => (paragraph.Style.Alignment ?? defaults?.Alignment) switch {
             null => null,
-            IWorkTextAlignment.Center => ExcelHorizontalAlignment.Center,
-            IWorkTextAlignment.Right => ExcelHorizontalAlignment.Right,
-            IWorkTextAlignment.Justified => ExcelHorizontalAlignment.Justify,
-            IWorkTextAlignment.Natural => OfficeTextElements.ResolveBaseDirection(paragraph.Text)
+            OfficeAlignment.Center => ExcelHorizontalAlignment.Center,
+            OfficeAlignment.Right => ExcelHorizontalAlignment.Right,
+            OfficeAlignment.Justify => ExcelHorizontalAlignment.Justify,
+            OfficeAlignment.Start => OfficeTextElements.ResolveBaseDirection(paragraph.Text)
                 == OfficeTextDirection.RightToLeft ? ExcelHorizontalAlignment.Right : ExcelHorizontalAlignment.General,
             _ => ExcelHorizontalAlignment.Left
         };
@@ -89,7 +89,7 @@ public static partial class ExcelIWorkConverter {
             .Underline(font.Underline == true).Strikethrough(font.Strikethrough == true);
         if (font.FontSize.HasValue) cell.FontSize(font.FontSize.Value);
         if (!string.IsNullOrWhiteSpace(font.FontFamily)) cell.FontFamily(font.FontFamily!);
-        if (font.Color.HasValue) cell.Color(font.Color.Value);
+        if (font.Color.HasValue) cell.FontColor(font.Color.Value);
         if (alignment.HasValue) sheet.Cell(cell.Row, cell.Column).HorizontalAlignment(alignment.Value);
         if (UniformCellHyperlink(content) is { } hyperlink)
             sheet.SetHyperlinkReference(cell.Row, cell.Column, hyperlink, style: false);
@@ -103,8 +103,7 @@ public static partial class ExcelIWorkConverter {
             Strikethrough = style.Strikethrough ?? defaults?.Strikethrough ?? false,
             FontSize = (style.FontSizePoints ?? defaults?.FontSizePoints) is double points ? global::OfficeIMO.OfficeLength.Points(points) : (global::OfficeIMO.OfficeLength?)null,
             FontFamily = style.FontName ?? defaults?.FontName,
-            Color = (style.Color ?? defaults?.Color) is { } color
-                ? OfficeColor.FromRgba(color.Red, color.Green, color.Blue, color.Alpha) : (OfficeColor?)null
+            Color = style.Color ?? defaults?.Color
         };
 
     private static ExcelRichTextRun[] ToExcelRichTextRuns(IWorkTextContent content, bool forceBold,

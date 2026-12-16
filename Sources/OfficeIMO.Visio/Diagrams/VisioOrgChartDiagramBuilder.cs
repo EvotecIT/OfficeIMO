@@ -101,7 +101,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly Dictionary<string, TeamBandItem> _bandsById = new(StringComparer.Ordinal);
         private readonly List<CalloutItem> _callouts = new();
         private VisioStyleTheme _theme = VisioStyleTheme.Modern();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 14;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.7;
@@ -125,13 +125,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Org Chart" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated org chart page.</summary>
-        public VisioOrgChartDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioOrgChartDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -142,58 +143,70 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Sets outer page margins.</summary>
-        public VisioOrgChartDiagramBuilder Margins(double left, double top, double right = 0.7, double bottom = 0.7) {
-            ValidateNonNegative(left, nameof(left));
-            ValidateNonNegative(top, nameof(top));
-            ValidateNonNegative(right, nameof(right));
-            ValidateNonNegative(bottom, nameof(bottom));
-            _leftMargin = left;
-            _topMargin = top;
-            _rightMargin = right;
-            _bottomMargin = bottom;
+        public VisioOrgChartDiagramBuilder Margins(OfficeLength left, OfficeLength top, OfficeLength? right = null, OfficeLength? bottom = null) {
+            double leftInches = left.ToInches();
+            double topInches = top.ToInches();
+            double rightInches = (right ?? OfficeLength.Inches(0.7D)).ToInches();
+            double bottomInches = (bottom ?? OfficeLength.Inches(0.7D)).ToInches();
+            ValidateNonNegative(leftInches, nameof(left));
+            ValidateNonNegative(topInches, nameof(top));
+            ValidateNonNegative(rightInches, nameof(right));
+            ValidateNonNegative(bottomInches, nameof(bottom));
+            _leftMargin = leftInches;
+            _topMargin = topInches;
+            _rightMargin = rightInches;
+            _bottomMargin = bottomInches;
             return this;
         }
 
         /// <summary>Sets the default org chart card size.</summary>
-        public VisioOrgChartDiagramBuilder NodeSize(double width, double height) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _nodeWidth = width;
-            _nodeHeight = height;
+        public VisioOrgChartDiagramBuilder NodeSize(OfficeLength width, OfficeLength height) {
+            double widthInches = width.ToInches();
+            double heightInches = height.ToInches();
+            ValidatePositive(widthInches, nameof(width));
+            ValidatePositive(heightInches, nameof(height));
+            _nodeWidth = widthInches;
+            _nodeHeight = heightInches;
             return this;
         }
 
         /// <summary>Sets spacing between org chart cards and reporting levels.</summary>
-        public VisioOrgChartDiagramBuilder Spacing(double columnGap, double levelGap, double assistantGap = 0.35) {
-            ValidateNonNegative(columnGap, nameof(columnGap));
-            ValidateNonNegative(levelGap, nameof(levelGap));
-            ValidateNonNegative(assistantGap, nameof(assistantGap));
-            _columnGap = columnGap;
-            _levelGap = levelGap;
-            _assistantGap = assistantGap;
+        public VisioOrgChartDiagramBuilder Spacing(OfficeLength columnGap, OfficeLength levelGap, OfficeLength? assistantGap = null) {
+            double columnGapInches = columnGap.ToInches();
+            double levelGapInches = levelGap.ToInches();
+            double assistantGapInches = (assistantGap ?? OfficeLength.Inches(0.35D)).ToInches();
+            ValidateNonNegative(columnGapInches, nameof(columnGap));
+            ValidateNonNegative(levelGapInches, nameof(levelGap));
+            ValidateNonNegative(assistantGapInches, nameof(assistantGap));
+            _columnGap = columnGapInches;
+            _levelGap = levelGapInches;
+            _assistantGap = assistantGapInches;
             return this;
         }
 
         /// <summary>Sets padding around generated team bands.</summary>
-        public VisioOrgChartDiagramBuilder TeamBandPadding(double padding) {
-            ValidateNonNegative(padding, nameof(padding));
-            _bandPadding = padding;
+        public VisioOrgChartDiagramBuilder TeamBandPadding(OfficeLength padding) {
+            double paddingInches = padding.ToInches();
+            ValidateNonNegative(paddingInches, nameof(padding));
+            _bandPadding = paddingInches;
             return this;
         }
 
         /// <summary>Adds a centered editable title above the generated organization chart.</summary>
-        public VisioOrgChartDiagramBuilder Title(string? text = null, string id = "title", double height = 0.45, double gap = 0.35) {
+        public VisioOrgChartDiagramBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             if (IsShapeIdInUse(normalizedId)) {
                 throw new ArgumentException($"An org chart item with shape id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _titleGap = gapInches;
             return this;
         }
 
@@ -242,14 +255,16 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Adds a semantic callout connected to a known org chart node using a generated callout id.</summary>
-        public VisioOrgChartDiagramBuilder Callout(string targetId, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioOrgChartDiagramBuilder Callout(string targetId, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, pinX, pinY, configure);
         }
 
         /// <summary>Adds a semantic callout connected to a known org chart node.</summary>
-        public VisioOrgChartDiagramBuilder Callout(string targetId, string id, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioOrgChartDiagramBuilder Callout(string targetId, string id, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
+            double pinXInches = pinX.ToInches();
+            double pinYInches = pinY.ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
@@ -257,25 +272,26 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new ArgumentException($"An org chart item with shape id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidateFinite(pinX, nameof(pinX));
-            ValidateFinite(pinY, nameof(pinY));
+            ValidateFinite(pinXInches, nameof(pinX));
+            ValidateFinite(pinYInches, nameof(pinY));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinX, pinY, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinXInches, pinYInches, options));
             return this;
         }
 
         /// <summary>Adds a semantic callout placed beside a known org chart node using a generated callout id.</summary>
-        public VisioOrgChartDiagramBuilder Callout(string targetId, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioOrgChartDiagramBuilder Callout(string targetId, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, placement, gap, configure);
         }
 
         /// <summary>Adds a semantic callout placed beside a known org chart node.</summary>
-        public VisioOrgChartDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioOrgChartDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
@@ -284,12 +300,12 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             ValidatePlacement(placement, nameof(placement));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidateNonNegative(gapInches, nameof(gap));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gap, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gapInches, options));
             return this;
         }
 
@@ -512,7 +528,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 };
                 _theme.Container.ApplyTo(shape);
                 shape.SetUserCell(VisioSemanticUserCells.Kind, VisioSemanticUserCells.BackgroundSurfaceKind, "STR", prompt: "OfficeIMO semantic kind");
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
             }
         }
 
@@ -537,7 +553,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 };
                 GetNodeStyle(node.Kind).ApplyTo(shape);
                 node.Shape = shape;
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
             }
         }
 
@@ -557,11 +573,11 @@ namespace OfficeIMO.Visio.Diagrams {
                 if (node.Kind == VisioOrgChartNodeKind.Assistant) {
                     connector = page.AddConnector(manager.Shape, node.Shape, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
                     _theme.ControlConnector.ApplyTo(connector);
-                    connector.RouteOrthogonal(VisioConnectorRouteStyle.HorizontalThenVertical, (routeIndex % 2) * 0.04D);
+                    connector.RouteOrthogonalInches(VisioConnectorRouteStyle.HorizontalThenVertical, (routeIndex % 2) * 0.04D);
                 } else {
                     connector = page.AddConnector(manager.Shape, node.Shape, ConnectorKind.RightAngle, VisioSide.Bottom, VisioSide.Top);
                     _theme.Connector.ApplyTo(connector);
-                    connector.RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, (routeIndex % 3) * 0.04D);
+                    connector.RouteOrthogonalInches(VisioConnectorRouteStyle.VerticalThenHorizontal, (routeIndex % 3) * 0.04D);
                 }
 
                 routeIndex++;
@@ -600,18 +616,18 @@ namespace OfficeIMO.Visio.Diagrams {
                              bounds.RightInches > page.WidthInches - horizontalMargin ||
                              bounds.TopInches > page.HeightInches - verticalMargin;
             if (overflows) {
-                page.FitToContent(horizontalMargin, verticalMargin);
+                page.FitToContentInches(horizontalMargin, verticalMargin);
             }
         }
 
         private VisioCalloutOptions CreateCalloutOptions() {
             return new VisioCalloutOptions {
                 ShapeStyle = _theme.Container.Clone(),
-                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, EndArrow.None) {
-                    Kind = ConnectorKind.RightAngle,
+                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, OfficeLineMarkerKind.None) {
+                    RoutingKind = ConnectorKind.RightAngle,
                     TextStyle = _theme.Connector.TextStyle?.Clone()
                 },
-                RouteOffset = 0.08D
+                RouteOffset = OfficeLength.Inches(0.08D)
             };
         }
 

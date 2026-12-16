@@ -1,6 +1,4 @@
-using OfficeIMO.Workflows;
 using PSWriteOffice.Foundation;
-using PSWriteOffice.Services;
 using System.Management.Automation;
 using OfficeIMO.OneNote;
 
@@ -9,9 +7,15 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 /// <summary>Reads an offline OneNote section, notebook hierarchy, or packaged notebook.</summary>
 /// <example>
 ///   <summary>Read a OneNote section and inspect its pages.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$section = Open-OfficeOneNote -Path .\Operations.one
 /// $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc</code>
+/// </example>
+/// <example>
+///   <summary>Find recently changed pages.</summary>
+///   <code>$section = Open-OfficeOneNote -Path .\Notebooks\Operations.one
+/// $section.Pages | Where-Object LastModifiedUtc -gt (Get-Date).ToUniversalTime().AddDays(-7) | Select-Object Title, LastModifiedUtc
+/// Convert-OfficeDocument -Path .\Notebooks\Operations.one -To Markdown -OutputPath .\Notebooks\Operations.md</code>
+///   <para>Lists the pages edited in the last week, then exports the section to Markdown.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeOneNote", DefaultParameterSetName = "Path")]
 [OutputType(typeof(OneNoteSection), typeof(OneNoteNotebook))]
@@ -27,26 +31,15 @@ public sealed class OpenOfficeOneNoteCommand : PSCmdlet
     public string LiteralPath { get; set; } = string.Empty;
 
 
-    /// <summary>Bounded section and revision-store read options.</summary>
-    [Parameter]
-    public object[]? LoadOptions { get; set; }
+    /// <summary>Load options, or a hashtable of their properties: input, object and asset limits and validation.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(OneNoteLoadOptions)), ValidateNotNull]
+    public OneNoteLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: true)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        var path = inputPath;
-        var settings = new OfficeWorkflowRouteOptions();
-        var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
-        foreach (var input in LoadOptions ?? Array.Empty<object>()) {
-            var slots = new[] {
-                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteLoad))!),
-                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteNotebookLoad))!)
-            };
-            OfficeOptionPropertyBinding.Apply(engine, OfficeArgumentValue.Unwrap(input), slots);
-            settings = (OfficeWorkflowRouteOptions)settings.Snapshot();
-        }
-        WriteObject(OneNoteCommandUtilities.Read(path, settings.OneNoteLoad, settings.OneNoteNotebookLoad));
+        WriteObject(OneNoteCommandUtilities.Read(inputPath, LoadOptions));
     }
 }

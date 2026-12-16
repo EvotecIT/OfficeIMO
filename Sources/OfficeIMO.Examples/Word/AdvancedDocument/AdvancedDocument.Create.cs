@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddCoverPage(WordCoverPageTemplate.IonDark);
 
                 // lets add Table of Content (1 of 2)
-                document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+                document.AddTableOfContents(WordTableOfContentsStyle.Template1);
 
                 // lets add page break
                 document.AddPageBreak();
@@ -46,7 +46,7 @@ namespace OfficeIMO.Examples.Word {
                 table.Rows[3].Cells[2].Paragraphs[0].Color = Color.Blue; ;
                 table.Rows[3].Cells[3].Paragraphs[0].Text = "Different cell";
 
-                document.AddParagraph("As you can see adding a table with some style, and adding content to it ").Bold().Underline(WordUnderlineStyle.Dotted).AddText("is not really complicated").Color(Color.OrangeRed);
+                document.AddParagraph("As you can see adding a table with some style, and adding content to it ").Bold().UnderlineStyle(OfficeTextDecorationStyle.Dotted).AddText("is not really complicated").Color(Color.OrangeRed);
 
                 wordListToc.AddItem("How to add a list to document?");
 
@@ -63,14 +63,14 @@ namespace OfficeIMO.Examples.Word {
                 elements = document.Elements;
                 Console.WriteLine("Elements count after list: " + elements.Count);
 
-                var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"), true, "URL with tooltip").Paragraph;
+                var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "URL with tooltip" }).Paragraph;
                 // you can also change the hyperlink text, uri later on using properties
                 var hyperlink = Guard.NotNull(paragraphWithHyperlink.Hyperlink, "Hyperlink should be created when calling AddHyperlink.");
                 hyperlink.Uri = new Uri("https://evotec.xyz/hub");
-                paragraphWithHyperlink.Alignment = WordParagraphAlignment.Center;
+                paragraphWithHyperlink.Alignment = OfficeAlignment.Center;
 
                 list.AddItem("3rd element of list, but added after hyperlink", 0);
-                list.AddItem("4th element with hyperlink ").AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), addStyle: true);
+                list.AddItem("4th element with hyperlink ").AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
 
                 document.AddParagraph();
 
@@ -82,7 +82,7 @@ namespace OfficeIMO.Examples.Word {
 
                 var section = document.AddSection();
                 section.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                section.PageSetup.Size.PageSize = WordPageSize.A4;
+                section.PageSetup.Size.PaperSize = WordPaperSize.A4;
 
                 wordListToc.AddItem("Adding headers / footers");
 
@@ -91,7 +91,7 @@ namespace OfficeIMO.Examples.Word {
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
-                section1.PageSetup.Size.PageSize = WordPageSize.A5;
+                section1.PageSetup.Size.PaperSize = WordPaperSize.A5;
 
                 wordListToc.AddItem("Adding custom properties and page numbers to document");
 
@@ -100,10 +100,10 @@ namespace OfficeIMO.Examples.Word {
                 document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
                 // add page numbers
-                document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+                document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
                 // add watermark
-                document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
                 elements = document.Elements;
                 Console.WriteLine("Elements count in the end: " + elements.Count);

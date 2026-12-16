@@ -11,9 +11,16 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Exports CFX semantic visual-artifact input as a native editable VSDX diagram.</summary>
 /// <example>
 ///   <summary>Export an ImagePlayground topology directly to VSDX.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .\Topology.vsdx</code>
 ///   <para>Creates native Visio shapes, containers, connectors, Shape Data, and hyperlinks from the portable CFX semantics.</para>
+/// </example>
+/// <example>
+///   <summary>Export every artifact in a folder.</summary>
+///   <code>Get-ChildItem -Path .\Artifacts -Filter *.cfx.json | ForEach-Object {
+///     $target = Join-Path .\Diagrams ($_.Name -replace '\.cfx\.json$', '.vsdx')
+///     Get-Content -LiteralPath $_.FullName -Raw | Export-OfficeVisioVisual -Path $target -NoShapeData -NoClobber -PassThru
+/// }</code>
+///   <para>Writes one editable diagram per artifact without shape data, keeping files that already exist.</para>
 /// </example>
 [Cmdlet(VerbsData.Export, "OfficeVisioVisual", SupportsShouldProcess = true, DefaultParameterSetName = "InputObject")]
 [OutputType(typeof(OfficeVisioVisualConversionResult), typeof(FileInfo))]
@@ -27,7 +34,6 @@ public sealed class ExportOfficeVisioVisualCommand : OfficeVisioVisualCommandBas
 
     /// <summary>Destination .vsdx path.</summary>
     [Parameter(Mandatory = true, Position = 1)]
-    [Alias("FilePath")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Show the generated VSDX after saving.</summary>

@@ -300,7 +300,7 @@ public class PdfComplianceGateTests {
     public void FormalPdfUa2RejectsMissingGenerationRequirements() {
         var exception = Assert.Throws<InvalidOperationException>(() =>
             PdfDocument.Create().Compliance(PdfComplianceProfile.PdfUa2)
-                .Meta(title: "Compliance profile guard")
+                .WithInfo(title: "Compliance profile guard")
                 .Paragraph(p => p.AddText("Missing accessibility configuration must fail closed."))
                 .ToBytes());
         Assert.Contains("generation requirements", exception.Message, StringComparison.Ordinal);
@@ -410,7 +410,7 @@ public class PdfComplianceGateTests {
 
     private static PdfDocument CreatePdfA3BDocument() {
         return PdfDocument.Create(CreatePdfA3BOptions())
-            .Meta(title: "OfficeIMO PDF/A-3b", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO PDF/A-3b", author: "OfficeIMO")
             .Language("en-US")
             .SrgbOutputIntent()
             .AttachFile(new PdfEmbeddedFile(
@@ -430,7 +430,7 @@ public class PdfComplianceGateTests {
 
     private static PdfDocument CreatePdfA2BDocument() {
         return PdfDocument.Create(CreatePdfA2BOptions())
-            .Meta(title: "OfficeIMO PDF/A-2b", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO PDF/A-2b", author: "OfficeIMO")
             .Language("en-US")
             .H1("Archival PDF")
             .Paragraph(p => p.AddText("This exact artifact is validated as PDF/A-2b before OfficeIMO claims conformance."));
@@ -487,7 +487,7 @@ public class PdfComplianceGateTests {
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, fontData, "OfficeIMO Source Serif");
         return PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO " + (profile == PdfComplianceProfile.PdfX1A2003 ? "PDF/X-1a:2003" : "PDF/X-4"), author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO " + (profile == PdfComplianceProfile.PdfX1A2003 ? "PDF/X-1a:2003" : "PDF/X-4"), author: "OfficeIMO")
             .H1("Print production proof")
             .Paragraph(paragraph => paragraph.AddText("This exact CMYK artifact is ready for qualified external PDF/X preflight."));
     }
@@ -497,12 +497,9 @@ public class PdfComplianceGateTests {
     }
 
     private static PdfDocument CreateElectronicInvoiceDocument(PdfComplianceProfile profile) {
-        // Exercise preservation-based editing in the same artifacts sent to external invoice validators.
-        byte[] invoiceXml = PdfCiiInvoiceDocument.Load(CreateElectronicInvoiceXml())
-            .WithIssueDate(new DateTime(2026, 6, 4))
-            .ToBytes();
+        byte[] invoiceXml = CreateElectronicInvoiceXml();
         return PdfDocument.Create(CreateEinvoiceOptions(profile, invoiceXml))
-            .Meta(title: "OfficeIMO " + (profile == PdfComplianceProfile.FacturX ? "Factur-X" : "ZUGFeRD") + " Invoice", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO " + (profile == PdfComplianceProfile.FacturX ? "Factur-X" : "ZUGFeRD") + " Invoice", author: "OfficeIMO")
             .Language("en-US")
             .H1(profile == PdfComplianceProfile.FacturX ? "Factur-X Invoice" : "ZUGFeRD Invoice")
             .Paragraph(p => p.AddText("The attached EN 16931 invoice XML and its PDF/A-3 carrier are validated as one exact artifact."));
@@ -662,7 +659,7 @@ public class PdfComplianceGateTests {
         };
 
         return PdfDocument.Create(CreatePdfUa1Options())
-            .Meta(title: "OfficeIMO PDF/UA-1", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO PDF/UA-1", author: "OfficeIMO")
             .H1("Accessible PDF")
             .Paragraph(p => {
                 p.AddText("This fixture exercises reading order, Unicode text, accessible links, annotations, forms, and figures. ");

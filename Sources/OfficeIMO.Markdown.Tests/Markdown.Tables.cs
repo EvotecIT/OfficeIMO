@@ -17,9 +17,9 @@ namespace OfficeIMO.Tests {
             var centerParagraph = table.Rows[1].Cells[1].Paragraphs[0];
             var rightParagraph = table.Rows[1].Cells[2].Paragraphs[0];
 
-            Assert.Equal(WordParagraphAlignment.Left, leftParagraph.Alignment);
-            Assert.Equal(WordParagraphAlignment.Center, centerParagraph.Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, rightParagraph.Alignment);
+            Assert.Equal(OfficeAlignment.Left, leftParagraph.Alignment);
+            Assert.Equal(OfficeAlignment.Center, centerParagraph.Alignment);
+            Assert.Equal(OfficeAlignment.Right, rightParagraph.Alignment);
 
             Assert.Contains(leftParagraph.GetRuns(), r => r.Bold);
             Assert.Contains(centerParagraph.GetRuns(), r => r.Italic);
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                     table.BorderWidth = OfficeLength.Points(1.25);
                     table.CellPaddingX = OfficeLength.Inches(0.125);
                     table.CellPaddingY = OfficeLength.Pixels(16D / 3D);
-                    table.UseRowStripes = true;
+                    table.BandedRows = true;
                 });
             string md = """
 # Report Theme
@@ -62,15 +62,15 @@ Narrative body text.
             Assert.Contains(body.GetRuns(), run => run.Color == OfficeColor.Parse("102030"));
 
             var table = doc.Tables[0];
-            Assert.Equal(OfficeColor.Parse("FEDCBA"), table.Rows[0].Cells[0].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FEDCBA"), table.Rows[0].Cells[0].FillColor);
             Assert.Equal(OfficeColor.Parse("123456"), table.Rows[0].Cells[0].Borders.TopColor);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.25), table.Rows[0].Cells[0].Borders.TopSize);
-            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].MarginLeft?.ToTwips())));
-            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].MarginRight?.ToTwips())));
-            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].MarginTop?.ToTwips())));
-            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].MarginBottom?.ToTwips())));
+            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
+            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].PaddingRight?.ToTwips())));
+            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].PaddingTop?.ToTwips())));
+            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
             Assert.Contains(table.Rows[0].Cells[0].Paragraphs.SelectMany(p => p.GetRuns()), run => run.Color == OfficeColor.Parse("010203"));
-            Assert.Equal(OfficeColor.Parse("F0F9FF"), table.Rows[2].Cells[0].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("F0F9FF"), table.Rows[2].Cells[0].FillColor);
         }
 
         [Fact]
@@ -174,7 +174,7 @@ Console.WriteLine("ready");
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var codeParagraph = doc.Paragraphs.First(p => p.Text.Contains("Console.WriteLine", System.StringComparison.Ordinal));
-            Assert.Null(codeParagraph.ShadingFillColor);
+            Assert.Null(codeParagraph.ParagraphFillColor);
         }
 
         [Fact]
@@ -184,7 +184,7 @@ Console.WriteLine("ready");
                     tableHeaderBackground: "Transparent",
                     tableHeaderText: "Transparent",
                     tableStripeBackground: "#00000000")
-                .WithTable(table => table.UseRowStripes = true);
+                .WithTable(table => table.BandedRows = true);
             string md = """
 | Name | Value |
 | --- | --- |
@@ -195,9 +195,9 @@ Console.WriteLine("ready");
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var table = doc.Tables[0];
-            Assert.Null(table.Rows[0].Cells[0].ShadingFillColor);
+            Assert.Null(table.Rows[0].Cells[0].FillColor);
             Assert.DoesNotContain(table.Rows[0].Cells[0].Paragraphs.SelectMany(p => p.GetRuns()), run => run.Color == OfficeColor.Parse("000000"));
-            Assert.Null(table.Rows[2].Cells[0].ShadingFillColor);
+            Assert.Null(table.Rows[2].Cells[0].FillColor);
         }
 
         [Fact]
@@ -212,7 +212,7 @@ Console.WriteLine("ready");
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var title = doc.Paragraphs.First(p => p.Text == "Heads up");
-            Assert.Null(title.ShadingFillColor);
+            Assert.Null(title.ParagraphFillColor);
         }
 
         [Fact]
@@ -222,15 +222,15 @@ Console.WriteLine("ready");
 
             var left = table.Rows[0].Cells[0].Paragraphs[0];
             left.Text = "Left";
-            left.Alignment = WordParagraphAlignment.Left;
+            left.Alignment = OfficeAlignment.Left;
 
             var center = table.Rows[0].Cells[1].Paragraphs[0];
             center.Text = "Center";
-            center.Alignment = WordParagraphAlignment.Center;
+            center.Alignment = OfficeAlignment.Center;
 
             var right = table.Rows[0].Cells[2].Paragraphs[0];
             right.Text = "Right";
-            right.Alignment = WordParagraphAlignment.Right;
+            right.Alignment = OfficeAlignment.Right;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "A";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "B";

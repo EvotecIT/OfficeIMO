@@ -41,7 +41,7 @@ public sealed partial class PdfRotationNormalizationTests {
         ((PdfDictionary)objects[root].Value).Items["Dests"] = destinations;
         source = PdfIncrementalObjectWriter.Append(source, objects, read.Security, trailer, new[] { root, second });
         var before = PdfDocument.Load(source);
-        var after = before.Pages.NormalizeRotation(OfficePageSelector.From(1));
+        var after = before.Edited(copy => copy.Pages.NormalizeRotation(OfficePageSelector.From(1)));
         var old = before.GetPageLayouts()[0]; var current = after.GetPageLayouts()[0];
         var visual = PdfVisualCoordinateMapper.TransformBounds(old.Geometry.EffectiveBox!, rotation, 100, 400, 100, 400, 2);
         var point = current.MapVisualPointToUserSpace(visual.Left, visual.Top);
@@ -164,7 +164,7 @@ public sealed partial class PdfRotationNormalizationTests {
             changed.Add(parentNumber); changed.Add(readPage.ObjectNumber);
         }
         source = PdfIncrementalObjectWriter.Append(source, objects, read.Security, trailer, changed);
-        var output = PdfReadDocument.Open(PdfDocument.Load(source).Pages.NormalizeRotation(OfficePageSelector.From(1)).ToBytes());
+        var output = PdfReadDocument.Open(PdfDocument.Load(source).Edited(copy => copy.Pages.NormalizeRotation(OfficePageSelector.From(1))).ToBytes());
         var selected = (PdfDictionary)output.Objects[output.Pages[0].ObjectNumber].Value;
         var localResources = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(output.Objects, selected.Items["Resources"]));
         var localPatterns = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(output.Objects, localResources.Items["Pattern"]));
@@ -188,8 +188,8 @@ public sealed partial class PdfRotationNormalizationTests {
     public void FormValuesStatesAndEditingSurviveNormalization(int rotation) {
         PdfDocument source = PdfDocument.Create().TaggedPdfCatalogMarkers()
             .TextField("Person.Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24), value: "Ada")
-            .CheckBox("Accept", isChecked: true, size: 16).Pages.RotateBy(rotation);
-        PdfDocument normalized = source.Pages.NormalizeRotation();
+            .CheckBox("Accept", isChecked: true, size: 16).Edited(copy => copy.Pages.RotateBy(rotation));
+        PdfDocument normalized = source.Edited(copy => copy.Pages.NormalizeRotation());
         Assert.True(normalized.Inspect().HasTaggedContent);
         Assert.Equal("Ada", normalized.Inspect().FormFields.Single(field => field.Name == "Person.Name").Value);
         Assert.Equal(source.Inspect().FormFields.Single(field => field.Name == "Accept").Value,
@@ -204,7 +204,7 @@ public sealed partial class PdfRotationNormalizationTests {
     public void UnsupportedVisibleAppearanceFailsWithoutChangingInput() {
         PdfDocument source = PdfDocument.Create().Paragraph(p => p.AddText("Keep original"));
         source = source.Annotations.Add(new PdfAnnotationCreateOptions { PageNumber = 1, Subtype = "Text", Name = "note",
-            Rectangle = new[] { 100D, 400D, 160D, 460D }, GenerateAppearance = false }).ToDocument().Pages.RotateBy(90);
+            Rectangle = new[] { 100D, 400D, 160D, 460D }, GenerateAppearance = false }).ToDocument().Edited(copy => copy.Pages.RotateBy(90));
         byte[] bytes = source.ToBytes();
         var result = source.Pages.NormalizeRotationResult();
         Assert.False(result.Succeeded);
@@ -234,7 +234,7 @@ public sealed partial class PdfRotationNormalizationTests {
         PdfDocument document = PdfDocument.Load(source);
         Assert.ThrowsAny<OperationCanceledException>(() => document.Pages.NormalizeRotationResult(cancellationToken: new CancellationToken(true)));
         Assert.Equal(source, document.ToBytes());
-        PdfDocument output = document.Pages.NormalizeRotation(OfficePageSelector.From(1));
+        PdfDocument output = document.Edited(copy => copy.Pages.NormalizeRotation(OfficePageSelector.From(1)));
         var normalized = PdfReadDocument.Open(output.ToBytes());
         var normalizedElements = normalized.Objects.Values.Select(item => item.Value).OfType<PdfDictionary>()
             .Where(item => item.Get<PdfName>("Type")?.Name == "StructElem" && item.Get<PdfName>("C") is not null).ToArray();
@@ -255,7 +255,7 @@ public sealed partial class PdfRotationNormalizationTests {
     [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf")]
     public void IndependentProducerRetainsTextTagsAndPhysicalGeometry(string fixture) {
         byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fixture));
-        PdfDocument rotated = PdfDocument.Load(source).Pages.RotateBy(90);
+        PdfDocument rotated = PdfDocument.Load(source).Edited(copy => copy.Pages.RotateBy(90));
         var before = rotated.Inspect();
         var result = rotated.Pages.NormalizeRotationResult();
         PdfDocument normalized = result.RequireValue();
@@ -281,7 +281,7 @@ public sealed partial class PdfRotationNormalizationTests {
     public void InheritedRotationTransformsSelectedPageBoxesAnnotationsAndIncomingLinks(int rotation) {
         byte[] source = CreateGeometrySource(rotation);
         PdfDocument before = PdfDocument.Load(source);
-        PdfDocument after = before.Pages.NormalizeRotation(OfficePageSelector.From(1));
+        PdfDocument after = before.Edited(copy => copy.Pages.NormalizeRotation(OfficePageSelector.From(1)));
         Assert.Equal(source, before.ToBytes());
         var inspection = after.Inspect();
         Assert.Equal(0, inspection.Pages[0].RotationDegrees);

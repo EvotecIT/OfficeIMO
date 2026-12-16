@@ -71,7 +71,7 @@ public sealed class WindowsPrintTicketTests {
     /// <summary>Settings for a queue whose capabilities list everything, so only the ticket decides what is left out.</summary>
     private static WindowsJobSettings Settings(PrintDeliveryOptions options) => WindowsJobSettings.Resolve(options,
         new PrinterCapabilities { PrinterName = "Office", SupportsBorderless = true, Finishings = options.Finishings.ToArray() },
-        new PrintPlan(1, [1], [new PrintSheet(1, OfficeIMO.Pdf.PdfPageSizes.A4, [])]));
+        new PrintPlan(1, [1], [new PrintSheet(1, global::OfficeIMO.OfficePageSizes.A4, [])]));
 
     [Fact]
     public void MergedTicketsAreCheckedForEverySelection() {

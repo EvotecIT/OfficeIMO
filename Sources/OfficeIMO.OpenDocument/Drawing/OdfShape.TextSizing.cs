@@ -21,25 +21,25 @@ public abstract partial class OdfShape {
 
     /// <summary>Instance minimum height on the direct text-box container; null removes the attribute.</summary>
     /// <remarks>This is distinct from the graphic-style creation minimum. Editing preserves native lengths and percentages without evaluating pairs. Draw projection evaluates absolute instance minima and matching-unit maxima in its ordinary text-box profile.</remarks>
-    public OdfLength? TextBoxMinimumHeight {
+    public OfficeLength? TextBoxMinimumHeight {
         get => ReadTextBoxSize("min-height");
         set => SetTextBoxSize("min-height", value);
     }
 
     /// <summary>Instance minimum width on the direct text-box container; null removes the attribute.</summary>
-    public OdfLength? TextBoxMinimumWidth {
+    public OfficeLength? TextBoxMinimumWidth {
         get => ReadTextBoxSize("min-width");
         set => SetTextBoxSize("min-width", value);
     }
 
     /// <summary>Instance maximum height on the direct text-box container; null removes the attribute.</summary>
-    public OdfLength? TextBoxMaximumHeight {
+    public OfficeLength? TextBoxMaximumHeight {
         get => ReadTextBoxSize("max-height");
         set => SetTextBoxSize("max-height", value);
     }
 
     /// <summary>Instance maximum width on the direct text-box container; null removes the attribute.</summary>
-    public OdfLength? TextBoxMaximumWidth {
+    public OfficeLength? TextBoxMaximumWidth {
         get => ReadTextBoxSize("max-width");
         set => SetTextBoxSize("max-width", value);
     }
@@ -53,12 +53,12 @@ public abstract partial class OdfShape {
         OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + name,
         value.HasValue ? value.Value ? "true" : "false" : null);
 
-    private OdfLength? ReadTextBoxSize(string name) {
+    private OfficeLength? ReadTextBoxSize(string name) {
         string? value = (string?)RequireTextBoxSizeContainer().Attribute(OdfNamespaces.Fo + name);
-        return value == null ? null : OdfLength.Parse(value);
+        return OdfLength.ParseOfficeLength(value);
     }
 
-    private void SetTextBoxSize(string name, OdfLength? value) {
+    internal void SetTextBoxSize(string name, OdfLength? value) {
         XElement container = RequireTextBoxSizeContainer();
         if (value.HasValue) {
             string lexical = value.Value.ToString();

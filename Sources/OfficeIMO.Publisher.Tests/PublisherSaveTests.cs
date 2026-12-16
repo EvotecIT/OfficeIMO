@@ -26,7 +26,7 @@ public sealed class PublisherSaveTests {
         Assert.False(blocked.IsExactSourceCopy); Assert.True(blocked.OutputByteCount > 0);
         byte[] acceptedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherShape shape = Assert.Single(PublisherDocument.Load(acceptedBytes).Pages[0].Shapes);
-        Assert.Equal((36D, 48D, 120D, 84D), (shape.X, shape.Y, shape.Width, shape.Height));
+        Assert.Equal((36D, 48D, 120D, 84D), (shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints));
         Assert.Same(original, document.SourceReadReport);
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
         Assert.Equal(acceptedBytes, document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
@@ -36,7 +36,7 @@ public sealed class PublisherSaveTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Loss_acceptance_never_enables_source_free_or_unsupported_topology_writing(bool sourceFree) {
-        PublisherDocument document = sourceFree ? PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792)) : PublisherDocument.Load(Source());
+        PublisherDocument document = sourceFree ? PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) }) : PublisherDocument.Load(Source());
         if (!sourceFree) document.AddPage();
         var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var report = Assert.IsType<PublisherSaveReport>(error.Report);

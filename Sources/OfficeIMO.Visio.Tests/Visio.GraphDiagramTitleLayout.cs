@@ -6,24 +6,23 @@ namespace OfficeIMO.Tests {
     public class VisioGraphDiagramTitleLayoutTests {
         [Theory]
         [InlineData(VisioMeasurementUnit.Inches, 1D)]
-        [InlineData(VisioMeasurementUnit.Centimeters, 2.54D)]
         public void MultilineTitleReservesItsNativeFontHeightThroughSave(VisioMeasurementUnit unit, double scale) {
             const string text = "Service delivery\nThree editable services · prepared routes";
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             var theme = VisioStyleTheme.Technical();
             theme.TitleText.FontFamily = "Arial";
             theme.TitleText.FontSize = OfficeLength.Points(22D);
-            theme.TitleText.TopMargin = 0.04D;
-            theme.TitleText.BottomMargin = 0.04D;
+            theme.TitleText.TopMargin = OfficeLength.Inches(0.04D);
+            theme.TitleText.BottomMargin = OfficeLength.Inches(0.04D);
             try {
                 VisioDocument document = VisioDocument.Create(path)
                     .GraphDiagram("Services", graph => graph
-                        .PageSize(6.25D * scale, 3.75D * scale, unit)
-                        .Margins(0.4D * scale, 0.16D * scale, 0.4D * scale, 0.4D * scale)
-                        .NodeSize(1.65D * scale, 0.82D * scale)
-                        .Spacing(1.1D * scale, 0.65D * scale)
+                        .PageSize(OfficeLength.Inches((6.25D * scale).ToInches(unit)), OfficeLength.Inches((3.75D * scale).ToInches(unit)))
+                        .Margins(OfficeLength.Inches(0.4D) * scale, OfficeLength.Inches(0.16D) * scale, OfficeLength.Inches(0.4D) * scale, OfficeLength.Inches(0.4D) * scale)
+                        .NodeSize(OfficeLength.Inches(1.65D) * scale, OfficeLength.Inches(0.82D) * scale)
+                        .Spacing(OfficeLength.Inches(1.1D) * scale, OfficeLength.Inches(0.65D) * scale)
                         .Theme(theme)
-                        .Title(text, height: 0.45D * scale, gap: 0.08D * scale)
+                        .Title(text, height: OfficeLength.Inches(0.45D) * scale, gap: OfficeLength.Inches(0.08D) * scale)
                         .Root("api", "API")
                         .Node("database", "Database")
                         .Edge("api", "database"));
@@ -36,8 +35,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Arial", title.TextStyle!.FontFamily);
                     Assert.Equal(22D, title.TextStyle.FontSize!.Value.ToPoints(), 6);
                     Assert.True(title.TextStyle.Bold);
-                    Assert.Equal(0.04D, title.TextStyle.TopMargin!.Value, 6);
-                    Assert.Equal(0.04D, title.TextStyle.BottomMargin!.Value, 6);
+                    Assert.Equal(0.04D, title.TextStyle.TopMargin!.Value.ToInches(), 6);
+                    Assert.Equal(0.04D, title.TextStyle.BottomMargin!.Value.ToInches(), 6);
                     var bounds = title.GetShapeBounds();
                     Assert.True(bounds.Top.ToInches() <= page.Height.ToInches());
                     Assert.True(bounds.Bottom.ToInches() >= 0);

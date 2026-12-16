@@ -167,8 +167,8 @@ public sealed class BookKdpDeliveryTests {
 
     [Fact]
     public void ImportReviewAndWriterBoundsStillApplyWithoutMutation() {
-        var project = BookProject.FromImport(EpubManuscript.ImportHtml(HtmlConversionDocument.Parse(
-            "<title>Book</title><h1>Chapter</h1><script>ignored()</script>")));
+        var project = BookProject.FromImport(HtmlConversionDocument.Parse(
+            "<title>Book</title><h1>Chapter</h1><script>ignored()</script>").ToEpubResult());
         byte[] cover = Cover(OfficeImageExportFormat.Tiff);
         Assert.Throws<InvalidOperationException>(() => project.ToKdpDeliveryBytes(cover));
         project.AcknowledgeImportLoss();

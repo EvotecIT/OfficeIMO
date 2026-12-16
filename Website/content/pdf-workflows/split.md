@@ -34,6 +34,7 @@ Splitting creates consecutive page groups: a 10-page source split at three pages
 ## Split from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("book.pdf");
@@ -42,7 +43,7 @@ const int pagesPerPart = 10;
 
 for (int first = 1, part = 1; first <= pageCount; first += pagesPerPart, part++) {
     int last = Math.Min(pageCount, first + pagesPerPart - 1);
-    PdfPageSelector pages = PdfPageSelector.Parse($"{first}-{last}");
+    OfficePageSelector pages = OfficePageSelector.Parse($"{first}-{last}");
     File.WriteAllBytes($"book.part-{part:000}.pdf", source.Pages.Extract(pages).ToBytes());
 }
 ```

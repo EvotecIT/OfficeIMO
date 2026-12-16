@@ -16,10 +16,10 @@ the business-rule stage of [validation](#validate-against-xsd-and-schematron).
 
 ## Create invoice XML
 
-`InvoiceXmlOptions.GetSupportedTargets()` returns the valid combinations of
-specification release, syntax and profile from the same contract used by the
-options constructor. Use this catalog for format selection; projection rejects
-data loss by default.
+`InvoiceXmlOptions` selects the specification release, syntax and profile.
+`InvoiceXmlOptions.GetSupportedTargets()` returns the valid CII and UBL
+combinations from the same contract that `Validate()` checks. Use this catalog
+for format selection; projection rejects data loss by default.
 
 ```csharp
 using OfficeIMO.Invoicing;
@@ -49,18 +49,21 @@ invoice.Lines.Add(new InvoiceLine {
     Id = "1", Name = "Consulting", Quantity = 1m, UnitPrice = 100m,
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
 });
-byte[] cii = InvoiceSerializer.Write(invoice, new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-    InvoiceSyntax.Cii,
-    InvoiceProfile.En16931));
-byte[] ubl = InvoiceSerializer.Write(invoice,
-    new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.En16931_1_3_16,
-        InvoiceSyntax.Ubl,
-        InvoiceProfile.En16931));
+byte[] cii = InvoiceSerializer.ToBytes(invoice, new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+    Syntax = InvoiceSyntax.Cii,
+    Profile = InvoiceProfile.En16931
+});
+OfficeConversionReport report = InvoiceSerializer.Write(invoice, "invoice.ubl.xml",
+    new InvoiceXmlOptions {
+        Release = InvoiceSpecificationRelease.En16931_1_3_16,
+        Syntax = InvoiceSyntax.Ubl,
+        Profile = InvoiceProfile.En16931
+    });
 ```
 
-Serialization checks model arithmetic and the supported target mapping. Identical
+`Write` accepts a path or a stream and returns a conversion report; a file is
+replaced atomically, following `FileConflict`. Serialization checks model arithmetic and the supported target mapping. Identical
 models and options produce identical UTF-8 bytes. Use
 [validation](#validate-against-xsd-and-schematron) to
 check the resulting bytes against an explicit XSD and Schematron release.
@@ -90,10 +93,11 @@ tax scheme. Invalid registrations, unsupported schemes and provider identifiers
 that fail BIC validation produce indexed warnings without changing the model.
 Local payment provider identifiers may legitimately differ from BICs.
 
-Lower Factur-X profiles intentionally carry less business data. The default
-`RejectDataLoss` projection policy reports each populated source field that the
-selected profile omits. `AllowProfileDefinedDataLoss` permits only that declared
-profile reduction and returns the same findings as warnings from `InspectTarget`.
+Lower Factur-X profiles intentionally carry less business data. With the default
+`LossPolicy = OfficeLossPolicy.Fail`, writing rejects each populated source field
+that the selected profile omits. `OfficeLossPolicy.Report` permits only that
+declared profile reduction: `InspectTarget` returns the findings as warnings and
+the write report lists each omitted field.
 MINIMUM and BASIC WL carry calculated aggregates without XML line occurrences.
 
 Use the constants in `InvoiceDocumentTypes` to select a document type. The qualified
@@ -120,8 +124,10 @@ not a substitute for a national CIUS contract.
 
 ## Create Polish FA(3)
 
-`Fa3InvoiceWriter` uses the shared `Invoice` model with explicit national options.
-FA(3) is a separate format contract rather than another EN profile.
+FA(3) is written from the shared `Invoice` model by selecting `InvoiceSyntax.Fa3`
+and supplying the national declarations in `InvoiceXmlOptions.Fa3`. FA(3) is a
+separate format contract rather than another EN profile, so `Release` and
+`Profile` do not apply to it.
 
 ```csharp
 var polish = new Invoice {
@@ -148,12 +154,15 @@ polish.Lines.Add(new InvoiceLine {
     Id = "1", Name = "Consulting", Quantity = 1, UnitPrice = 100, UnitCode = "HUR",
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 23 }
 });
-var national = new Fa3InvoiceWriteOptions {
-    Kind = Fa3InvoiceKind.TaxInvoice,
-    CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero)
+var national = new InvoiceXmlOptions {
+    Syntax = InvoiceSyntax.Fa3,
+    Fa3 = {
+        Kind = Fa3InvoiceKind.TaxInvoice,
+        CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero)
+    }
 };
-var findings = Fa3InvoiceWriter.Inspect(polish, national);
-byte[] fa3Xml = Fa3InvoiceWriter.Write(polish, national);
+var findings = InvoiceSerializer.InspectTarget(polish, national);
+byte[] fa3Xml = InvoiceSerializer.ToBytes(polish, national);
 ```
 
 Creation time and annotations are issuer declarations. The annotations cover
@@ -193,7 +202,7 @@ and `np II` when the common category is `O`. An override must agree with the
 common category and rate. The supported payment forms are cash, card, cheque and
 generic transfer; a SEPA-specific code is reported rather than reduced silently.
 
-`Inspect` reports each unsupported populated field. `Write` blocks when a finding
+`InspectTarget` reports each unsupported populated field. Writing blocks when a finding
 is an error and bounds output to 16 MiB. The qualified XSD cases cover all seven
 kinds, foreign-currency tax, exemption and margin declarations, periods and bank
 payments. Validation establishes structure, not Polish tax treatment or KSeF
@@ -203,7 +212,8 @@ national item classifications and attachments require additional native mappings
 
 ## Read Polish FA(3)
 
-`Fa3InvoiceReader` reads the Polish FA(3), schema 1-0E, variant 3 document.
+`InvoiceParser.Read` recognizes the Polish FA(3), schema 1-0E, variant 3 document
+by its namespace and returns the national data in `InvoiceReadResult.Fa3`.
 It retains national document kinds, creation timestamps, P_15, every P_13/P_14
 VAT bucket, PLN tax declarations and literal line units. The common `Invoice`
 projection contains supported identities, addresses, contacts, dates, ordinary
@@ -211,11 +221,12 @@ priced lines and payment instructions. A NIP remains a fiscal registration; it
 does not establish VAT registration. Address lines remain free text.
 
 ```csharp
-var fa3 = Fa3InvoiceReader.Read(File.ReadAllBytes("polish-invoice.xml"));
-Console.WriteLine($"{fa3.Kind}: {fa3.Invoice.Number}, P_15={fa3.DeclaredTotal}");
-foreach (var diagnostic in fa3.UnmappedData.Concat(fa3.CommonMappingDiagnostics))
+var read = InvoiceParser.Read("polish-invoice.xml");
+Fa3InvoiceDetails fa3 = read.Fa3!;
+Console.WriteLine($"{fa3.Kind}: {read.Invoice.Number}, P_15={fa3.DeclaredTotal}");
+foreach (var diagnostic in read.UnmappedData.Concat(fa3.CommonMappingDiagnostics))
     Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
-byte[] original = fa3.GetOriginalBytes();
+byte[] original = read.GetOriginalBytes();
 ```
 
 The common projection does not recalculate national amounts or infer an amount
@@ -226,53 +237,56 @@ national annotations, order details, correction references, settlement charges
 and attachments are reported as unmapped rather than discarded.
 
 `GetOriginalBytes()` returns unchanged source bytes even after common-model edits.
-`WriteCommonInvoice` blocks conversion when national semantics or unmapped fields
-would be lost. Reading is separate from FA(3) authoring, fiscal validation and
+`HasCompleteMapping` is false when national semantics or unmapped fields would be
+lost, and `InvoiceConverter.Convert` then produces no output. Reading is separate from FA(3) authoring, fiscal validation and
 KSeF acceptance. Use the offline [FA(3) schema validator](#validate-polish-fa3)
 to qualify exact source bytes against the official XSD.
 
 ## Read and edit safely
 
 ```csharp
-var parsed = InvoiceParser.Read(File.ReadAllBytes("invoice.xml"));
+var parsed = InvoiceParser.Read("invoice.xml");
 foreach (var item in parsed.UnmappedData)
     Console.WriteLine($"{item.Location}: {item.Message}");
 
 if (parsed.HasCompleteMapping) {
     parsed.Invoice.Lines[0].Quantity = 2m;
     InvoiceCalculator.UpdateDeclaredAmounts(parsed.Invoice);
-    File.WriteAllBytes("edited.xml", parsed.Write(new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-        InvoiceSyntax.Cii,
-        InvoiceProfile.En16931)));
+    InvoiceSerializer.Write(parsed.Invoice, "edited.xml", new InvoiceXmlOptions {
+        Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+        Syntax = InvoiceSyntax.Cii,
+        Profile = InvoiceProfile.En16931
+    });
 }
 ```
 
-Unknown business elements, attributes and unsupported semantic variations are
-reported. Rewriting blocks by default when it would discard them. The explicit
-`allowUnmappedDataLoss` option accepts the reported loss; it does not preserve
-unknown extensions. `GetOriginalBytes()` always returns the original bytes,
-even after model edits.
+`InvoiceParser.Read` accepts bytes, a stream or a path and detects CII, UBL and
+FA(3) from the XML. `InvoiceLoadOptions.MaxInputBytes` lowers the 16 MiB input
+limit. Unknown business elements, attributes and unsupported semantic variations
+are reported, and `HasCompleteMapping` is false when rewriting would discard them.
+Writing the model then accepts that loss; it does not preserve unknown extensions.
+`GetOriginalBytes()` always returns the original bytes, even after model edits.
 
 For selected header changes on a source with unmapped extensions, use the
 preservation editor:
 
 ```csharp
 var source = InvoiceSourceDocument.Load("invoice.xml");
-var result = InvoiceSourceEditor.Apply(source, new InvoiceSourceEdits(
-    number: "INV-002",
-    issueDate: new DateTime(2026, 9, 30),
-    buyerReference: "BUYER-002"));
-if (result.Succeeded)
-    File.WriteAllBytes("edited.xml", result.Document!.ToBytes());
-foreach (var diagnostic in result.Diagnostics)
-    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+try {
+    source.With(new InvoiceSourceEdits(
+            number: "INV-002",
+            issueDate: new DateTime(2026, 9, 30),
+            buyerReference: "BUYER-002"))
+        .Save("edited.xml");
+} catch (InvoiceSourceEditException blocked) {
+    Console.WriteLine($"{blocked.Location}: {blocked.Message}");
+}
 ```
 
 `InvoiceSourceEdits` replaces an existing number, issue date, due date, buyer
 reference or payment reference. Each field must have one unambiguous plaintext
-location. All replacements are checked before any mutation; a failed plan returns
-no edited document. Number changes retain payment references unless a replacement
+location. All replacements are checked before any mutation; a failed plan throws
+`InvoiceSourceEditException` naming the field and leaves the source unchanged. Number changes retain payment references unless a replacement
 is supplied separately. Signed XML, structured or annotated fields, unsupported
 date representations and UBL credit-note due dates are rejected.
 
@@ -360,10 +374,11 @@ Serialized XML is limited to 16 MiB while it is written.
 
 ```csharp
 var conversion = InvoiceConverter.Convert(File.ReadAllBytes("invoice.xml"),
-    new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31,
-        InvoiceSyntax.Ubl,
-        InvoiceProfile.XRechnung));
+    new InvoiceXmlOptions {
+        Release = InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31,
+        Syntax = InvoiceSyntax.Ubl,
+        Profile = InvoiceProfile.XRechnung
+    });
 if (conversion.Succeeded)
     File.WriteAllBytes("converted.xml", conversion.Xml!);
 else

@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Pdf {
             public double Measure(string text, ExcelCellStyleInfo? style) {
                 if (string.IsNullOrEmpty(text)) return 0D;
                 double size = GetFontSize(style);
-                string? family = string.IsNullOrWhiteSpace(style?.FontName) ? _defaultFamily : style!.FontName;
+                string? family = string.IsNullOrWhiteSpace(style?.FontFamily) ? _defaultFamily : style!.FontFamily;
                 OfficeFontStyle fontStyle = (style?.Bold == true ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
                     | (style?.Italic == true ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
                 double width = _measure(text, size, family, fontStyle);

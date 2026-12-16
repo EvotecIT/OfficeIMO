@@ -14,12 +14,12 @@ namespace OfficeIMO.Examples.PowerPoint {
             using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
             const double marginCm = 1.5;
             const double gutterCm = 1.0;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
             double bodyTopCm = content.Top.ToCentimeters() + 1.9;
             double bodyHeightCm = content.Height.ToCentimeters() - 1.9;
-            PowerPointLayoutBox[] columns = presentation.SlideSize.GetColumns(2,OfficeIMO.OfficeLength.Centimeters(marginCm),OfficeIMO.OfficeLength.Centimeters(gutterCm));
-            PowerPointLayoutBox leftColumn = new(OfficeIMO.OfficeLength.Emus(columns[0].Left.ToEmus()),global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Emus(columns[0].Width.ToEmus()),                global::OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
-            PowerPointLayoutBox rightColumn = new(OfficeIMO.OfficeLength.Emus(columns[1].Left.ToEmus()),global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Emus(columns[1].Width.ToEmus()),                global::OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
+            OfficeRect[] columns = presentation.SlideSize.GetColumns(2,OfficeIMO.OfficeLength.Centimeters(marginCm),OfficeIMO.OfficeLength.Centimeters(gutterCm));
+            OfficeRect leftColumn = new(OfficeIMO.OfficeLength.Emus(columns[0].Left.ToEmus()),global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Emus(columns[0].Width.ToEmus()),                global::OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
+            OfficeRect rightColumn = new(OfficeIMO.OfficeLength.Emus(columns[1].Left.ToEmus()),global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Emus(columns[1].Width.ToEmus()),                global::OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
 
             // Slide 1: title
             PowerPointSlide cover = presentation.AddSlide();
@@ -35,15 +35,15 @@ namespace OfficeIMO.Examples.PowerPoint {
             // Slide 2: features + image
             PowerPointSlide features = presentation.AddSlide();
             features.AddTitle("What you can build",global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
-            PowerPointTextBox bullets = features.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
+            PowerPointTextBox bullets = features.AddTextBox(string.Empty,                leftColumn.Left,leftColumn.Top,leftColumn.Width,leftColumn.Height);
             bullets.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
-            bullets.AddBullets(new[] {
+            bullets.AddList(new[] {
                 "Clean PPTX output without repair dialogs",
                 "Text boxes, shapes, images, tables, and charts",
                 "Typed helpers for layouts and measurements",
                 "Speaker notes and slide transitions"
             });
-            bullets.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             if (File.Exists(imagePath)) {
                 features.AddImage(imagePath, rightColumn.Left, rightColumn.Top, rightColumn.Width, rightColumn.Height);
@@ -62,11 +62,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             };
 
             PowerPointTable table = dataSlide.AddTable(
-                rows,                columns: new[] {
+                rows, new[] {
                     PowerPointTableColumn<MetricRow>.Create("Product", r => r.Product).Width(global::OfficeIMO.OfficeLength.Centimeters(3.2)),
                     PowerPointTableColumn<MetricRow>.Create("Q1", r => r.Q1),
                     PowerPointTableColumn<MetricRow>.Create("Q2", r => r.Q2)
-                },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
+                }, new PowerPointTableOptions {
+                    Left = leftColumn.Left, Top = leftColumn.Top,
+                    Width = leftColumn.Width, Height = leftColumn.Height
+                });
             table.ApplyStyle(PowerPointTableStylePreset.Default);
             table.ColumnWidthsEvenly();
             table.HeaderRow = true;

@@ -48,7 +48,7 @@ public static partial class PdfProvenance {
             byte[] manifest = attachment.Bytes;
             if (manifest.LongLength > options.MaxManifestBytes) throw new InvalidDataException("A PDF provenance manifest exceeds the configured manifest limit.");
             bool associated = attachment.Relationship == PdfAssociatedFileRelationship.C2paManifest &&
-                string.Equals(attachment.MimeType, C2paMimeType, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(attachment.ContentType, C2paMimeType, StringComparison.OrdinalIgnoreCase) &&
                 attachment.FileSpecObjectNumber > 0 && HasEmbeddedFileStreamType(document.Objects, attachment) &&
                 IsFileSpecificationObject(document.Objects, attachment.FileSpecObjectNumber, pageTree, associations.StructuralObjectNumbers) &&
                 HasOnlySelectedEmbeddedFileVariants(document.Objects, attachment) && associations.IsValid(attachment.FileSpecObjectNumber);

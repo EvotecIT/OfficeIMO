@@ -18,7 +18,7 @@ public sealed class PowerPointPdfFontResetTests {
             var slide = presentation.AddSlide();
             PowerPointParagraph paragraph;
             if (surface == "cell") {
-                var table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(34),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(80));
+                var table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(34), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(80) });
                 table.ApplyStyle(PowerPointTableStylePreset.Plain);
                 var cell = table.GetCell(0, 0);
                 cell.Text = "Plain"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(18);

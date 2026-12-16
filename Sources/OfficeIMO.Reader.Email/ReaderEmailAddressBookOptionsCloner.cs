@@ -17,24 +17,25 @@ internal static class ReaderEmailAddressBookOptionsCloner {
 
     internal static OfflineAddressBookReaderOptions CreateEffective(
         ReaderEmailAddressBookOptions options, ReaderOptions readerOptions) {
-        OfflineAddressBookReaderOptions source = options.AddressBookOptions ?? OfflineAddressBookReaderOptions.Default;
+        OfflineAddressBookReaderOptions source = options.AddressBookOptions ?? OfflineAddressBookReaderOptions.Defaults;
         long maxInput = readerOptions.MaxInputBytes.HasValue
             ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value)
             : source.MaxInputBytes;
-        return new OfflineAddressBookReaderOptions(
-            maxInput,
-            source.MaxDiscoveredFiles,
-            source.MaxDirectoryDepth,
-            source.MaxMetadataBytes,
-            source.MaxPropertiesPerTable,
-            source.MaxRecordBytes,
-            source.MaxStringBytes,
-            source.MaxBinaryBytes,
-            source.MaxValuesPerProperty,
-            source.MaxDeclaredEntries,
-            source.String8CodePage,
-            source.RetainRawPropertyBytes,
-            source.MaxDirectoryEntries);
+        return new OfflineAddressBookReaderOptions {
+            MaxInputBytes = maxInput,
+            MaxDiscoveredFiles = source.MaxDiscoveredFiles,
+            MaxDirectoryDepth = source.MaxDirectoryDepth,
+            MaxMetadataBytes = source.MaxMetadataBytes,
+            MaxPropertiesPerTable = source.MaxPropertiesPerTable,
+            MaxRecordBytes = source.MaxRecordBytes,
+            MaxStringBytes = source.MaxStringBytes,
+            MaxBinaryBytes = source.MaxBinaryBytes,
+            MaxValuesPerProperty = source.MaxValuesPerProperty,
+            MaxDeclaredEntries = source.MaxDeclaredEntries,
+            String8CodePage = source.String8CodePage,
+            RetainRawPropertyBytes = source.RetainRawPropertyBytes,
+            MaxDirectoryEntries = source.MaxDirectoryEntries
+        };
     }
 
     internal static OfflineAddressBookSearchQuery CreateEffectiveQuery(

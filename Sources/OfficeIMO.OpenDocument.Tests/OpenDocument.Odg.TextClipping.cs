@@ -17,10 +17,10 @@ public sealed class OpenDocumentOdgTextClippingTests {
         var paragraph = shape.Paragraphs[0];
         if (constraint == "tab") {
             paragraph.Text = "A\tB";
-            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(60)) });
+            paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(60)) });
         } else {
-            paragraph.MarginLeft = OdfLength.Points(constraint == "left-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
-            paragraph.MarginRight = OdfLength.Points(constraint == "right-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
+            paragraph.MarginLeft = OfficeLength.Points(constraint == "left-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
+            paragraph.MarginRight = OfficeLength.Points(constraint == "right-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
         }
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.True(IsClipped(result.Report));
@@ -57,12 +57,12 @@ public sealed class OpenDocumentOdgTextClippingTests {
         OdgShape shape = kind switch {
             "rect" => page.Shapes.AddRectangle(Bounds(140, height), "Body"),
             "ellipse" => page.Shapes.AddEllipse(Bounds(140, height), "Body"),
-            "line" => page.Shapes.AddLine(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(160), OdfLength.Points(30), "Body"),
+            "line" => page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(160), OfficeLength.Points(30), "Body"),
             "connector" => page.Shapes.AddConnector(new OfficePoint(20, 30), new OfficePoint(160, 30)),
             _ => page.Shapes.AddTextBox(Bounds(140, height), "END_MARKER", "Body")
         };
         if (kind != "frame") shape.AddParagraph("END_MARKER");
-        Configure(shape, vertical); shape.Paragraphs[0].LineHeight = OdfLength.Points(4);
+        Configure(shape, vertical); shape.Paragraphs[0].LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Equal(clipped, IsClipped(result.Report)); Assert.Contains("END_MARKER", SvgText(result.Value));
         if (clipped) Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
@@ -71,12 +71,12 @@ public sealed class OpenDocumentOdgTextClippingTests {
     }
 
     private static void Configure(OdgShape shape, OdfTextAreaVerticalAlignment vertical) {
-        shape.Paragraphs[0].FontSize = OdfLength.Points(12); shape.TextVerticalAlignment = vertical; shape.WrapText = false;
-        shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
+        shape.Paragraphs[0].FontSize = OfficeLength.Points(12); shape.TextVerticalAlignment = vertical; shape.WrapText = false;
+        shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
     }
     private static bool IsClipped(OdfConversionReport report) => report.Mappings.Any(m =>
         m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-    private static OdfRect Bounds(double width, double height) => new(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Bounds(double width, double height) => new(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(width), OfficeLength.Points(height));
     private static string SvgText(OfficeDrawing drawing) => string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
         .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(e => e.Value));
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };

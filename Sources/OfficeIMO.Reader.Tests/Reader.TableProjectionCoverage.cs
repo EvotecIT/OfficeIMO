@@ -23,7 +23,7 @@ public sealed class ReaderTableProjectionCoverageTests {
             Chunks = chunks ? new[] { new ReaderChunk { Tables = new[] { unscoped, shared ? first : copy } } }
                 : System.Array.Empty<ReaderChunk>()
         };
-        foreach (var source in new[] { document, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)) }) {
+        foreach (var source in new[] { document, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)) }) {
             var tables = System.Linq.Enumerable.ToArray(source.EnumerateTables());
             Assert.Equal(2, tables.Length);
             Assert.Equal(new int?[] { 1, 2 }, System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Select(tables, table => table.Location!.Page), page => page));
@@ -43,7 +43,7 @@ public sealed class ReaderTableProjectionCoverageTests {
             Pages = chunks ? System.Array.Empty<OfficeDocumentPage>() : new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { first, second } } },
             Chunks = chunks ? new[] { new ReaderChunk { Tables = new[] { byPage, byIndex } } } : System.Array.Empty<ReaderChunk>()
         };
-        foreach (var source in new[] { document, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)) }) {
+        foreach (var source in new[] { document, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)) }) {
             var tables = System.Linq.Enumerable.ToArray(source.EnumerateTables());
             Assert.Equal(2, tables.Length);
             Assert.Equal(new int?[] { 0, 1 }, System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Select(tables, table => table.Location!.TableIndex), index => index));
@@ -67,7 +67,7 @@ public sealed class ReaderTableProjectionCoverageTests {
             Pages = chunkAlias ? System.Array.Empty<OfficeDocumentPage>() : new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { alias } } },
             Chunks = chunkAlias ? new[] { new ReaderChunk { Location = new() { Page = 1 }, Tables = new[] { alias } } } : System.Array.Empty<ReaderChunk>()
         };
-        foreach (var document in new[] { source, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) }) {
+        foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var table = Assert.Single(document.EnumerateTables());
             Assert.True(table.Truncated);
             Assert.Equal(richerRowCount ? 3 : 1, table.TotalRowCount);
@@ -100,7 +100,7 @@ public sealed class ReaderTableProjectionCoverageTests {
         var source = new OfficeDocumentReadResult { Tables = new[] { aggregate }, Pages = new[] {
             new OfficeDocumentPage { Number = 1, Tables = new[] { alias } }
         } };
-        foreach (var document in new[] { source, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) }) {
+        foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var diagnostics = Assert.Single(document.EnumerateTables()).Diagnostics!;
             Assert.Equal(3, diagnostics.SourceRowCount);
             Assert.Equal(2, diagnostics.MissingCellCount);

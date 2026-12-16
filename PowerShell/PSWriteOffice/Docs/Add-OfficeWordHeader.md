@@ -21,10 +21,28 @@ Ensures the requested header part (default/first/even) exists and executes the D
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordSection { Add-OfficeWordHeader { Add-OfficeWordParagraph -Text 'Confidential' -Style Heading3 } }
+Add-OfficeWordSection { Add-OfficeWordHeader { Add-OfficeWordParagraph -Text 'Confidential' -Style Heading3 } }
 ```
 
 Creates a section header that prints “Confidential”.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
+    WordHeader -Type First {
+        WordParagraph 'Contoso IT · Service report'
+    }
+    WordHeader {
+        WordParagraph {
+            WordImage -Path .\Assets\Logo.png -Width 2.5cm
+            WordText '  Q3 2026 service report'
+        }
+    }
+    WordHeading 'Q3 2026 service report'
+}
+```
+
+Shows the logo and title on later pages while the cover page gets its own header.
 
 ## PARAMETERS
 
@@ -85,7 +103,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordHeader`
 
 ## RELATED LINKS
 

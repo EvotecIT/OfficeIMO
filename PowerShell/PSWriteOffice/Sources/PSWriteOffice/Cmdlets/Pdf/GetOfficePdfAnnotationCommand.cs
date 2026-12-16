@@ -7,6 +7,18 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Gets page annotations and action evidence from a PDF.</summary>
+/// <example>
+///   <summary>List annotations</summary>
+///   <code>Get-OfficePdfAnnotation -Path .\Reviewed.pdf</code>
+///   <para>Lists every annotation with its page, subtype and object number.</para>
+/// </example>
+/// <example>
+///   <summary>Find external links before publishing</summary>
+///   <code>Get-OfficePdfAnnotation -Path .\Publications\Annual-Report.pdf -Subtype Link -WithAction |
+///     Select-Object PageNumber, ObjectNumber, ActionType |
+///     Format-Table -AutoSize</code>
+///   <para>Lists link annotations that carry an action, with their page and action type, for review before a PDF is published.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfAnnotation", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfAnnotation))]
 public sealed class GetOfficePdfAnnotationCommand : PSCmdlet

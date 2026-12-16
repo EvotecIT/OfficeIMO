@@ -45,10 +45,10 @@ public sealed class WordPdfRunSpacingReviewTests {
         document.AddParagraph("Main");
         foreach (string literal in new[] { "{page}", "{pages}", "{documentpages}" }) {
             WordParagraph paragraph = document.PageSetup.Header.AddParagraph(literal);
-            if (spaced) paragraph.Spacing = OfficeLength.Emus((long)(20) * 635);
+            if (spaced) paragraph.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         }
         WordParagraph mixed = document.PageSetup.Header.AddParagraph("{page}");
-        mixed.Spacing = OfficeLength.Emus((long)(20) * 635);
+        mixed.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         mixed.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " PAGE " }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string text = pdf.GetPage(1).Text;
@@ -63,7 +63,7 @@ public sealed class WordPdfRunSpacingReviewTests {
     public void NaturalDocumentPageFieldKeepsItsValueInAStyledHeaderZone() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Main");
-        document.PageSetup.Header.AddParagraph("Styled label").Spacing = OfficeLength.Emus((long)(20) * 635);
+        document.PageSetup.Header.AddParagraph("Styled label").CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         WordParagraph count = document.PageSetup.Header.AddParagraph();
         count.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " NUMPAGES " }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -118,8 +118,8 @@ public sealed class WordPdfRunSpacingReviewTests {
         level.LevelText = "%1.";
         level.LevelJustification = WordListLevelAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Tab;
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(54D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(54D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         if (markerScale.HasValue) {
             var properties = new NumberingSymbolRunProperties(new Spacing { Val = markerSpacing }, new CharacterScale { Val = markerScale.Value });
             if (fullOverride) {
@@ -137,8 +137,8 @@ public sealed class WordPdfRunSpacingReviewTests {
         if (route == "cell") paragraph = document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0];
         else if (route == "header") paragraph = document.PageSetup.Header.AddParagraph();
         else if (route == "footer") paragraph = document.PageSetup.Footer.AddParagraph();
-        else if (route == "header-box") paragraph = document.PageSetup.Header.AddParagraph().AddTextBox("Placeholder", WordImageTextWrapping.Square).Paragraphs.Single();
-        else if (route == "footer-box") paragraph = document.PageSetup.Footer.AddParagraph().AddTextBox("Placeholder", WordImageTextWrapping.Square).Paragraphs.Single();
+        else if (route == "header-box") paragraph = document.PageSetup.Header.AddParagraph().AddTextBox("Placeholder", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
+        else if (route == "footer-box") paragraph = document.PageSetup.Footer.AddParagraph().AddTextBox("Placeholder", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         if (!ReferenceEquals(item, paragraph)) {
             Paragraph itemMarkup = item.Xml();
             paragraph.Edit(p => {

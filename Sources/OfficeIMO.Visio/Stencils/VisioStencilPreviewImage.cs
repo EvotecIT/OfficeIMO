@@ -6,7 +6,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Initializes preview image metadata.
         /// </summary>
-        public VisioStencilPreviewImage(string relationshipId, string target, string? contentType = null, string? extension = null, long? byteLength = null, bool isExternal = false) {
+        public VisioStencilPreviewImage(string relationshipId, string target, string? contentType = null, string? extension = null, long? length = null, bool isExternal = false) {
             ArgumentException.ThrowIfNullOrWhiteSpace(relationshipId);
             ArgumentException.ThrowIfNullOrWhiteSpace(target);
 
@@ -14,7 +14,7 @@ namespace OfficeIMO.Visio.Stencils {
             Target = target;
             ContentType = string.IsNullOrWhiteSpace(contentType) ? null : contentType;
             Extension = string.IsNullOrWhiteSpace(extension) ? null : extension;
-            ByteLength = byteLength;
+            Length = length;
             IsExternal = isExternal;
         }
 
@@ -30,8 +30,8 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>File extension for the preview image, when known.</summary>
         public string? Extension { get; }
 
-        /// <summary>Byte length for embedded preview image payloads, when known.</summary>
-        public long? ByteLength { get; }
+        /// <summary>Length in bytes of embedded preview image payloads, when known.</summary>
+        public long? Length { get; }
 
         /// <summary>Whether the preview image relationship points outside the package.</summary>
         public bool IsExternal { get; }

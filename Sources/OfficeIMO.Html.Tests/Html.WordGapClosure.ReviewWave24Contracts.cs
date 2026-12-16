@@ -21,7 +21,7 @@ public partial class HtmlWordGapClosure {
             candidate => candidate.Text == "Text");
         WordParagraph run = Assert.Single(paragraph.GetRuns());
 
-        Assert.True(paragraph.BiDi);
+        Assert.True(paragraph.RightToLeft);
         Assert.NotEqual(OfficeColor.Parse("FF0000"), run.Color);
     }
 
@@ -38,7 +38,7 @@ public partial class HtmlWordGapClosure {
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
         WordTable table = Assert.Single(document.Tables);
         WordSection section = Assert.Single(document.Sections);
-        int pageWidth = (int)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.A4.Width.ToTwips())));
+        int pageWidth = (int)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.A4.Width.ToTwips())));
         int contentWidth = pageWidth - (int)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - (int)checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()));
 
         Assert.Equal(WordTableWidthKind.Length, table.Width?.Kind);
@@ -97,9 +97,9 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Null(checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.SpacingAfter?.ToTwips())));
     }
 }

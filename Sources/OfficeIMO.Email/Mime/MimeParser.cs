@@ -19,7 +19,7 @@ internal static partial class MimeParser {
         EmailDocument document = new EmailDocument { Format = EmailFileFormat.Eml, OutlookItemKind = OutlookItemKind.Message };
         List<EmailHeader> headers = new List<EmailHeader>();
         int bodyOffset = MimeHeaderParser.Parse(data, offset, count, state.Options, headers, state.Diagnostics, location);
-        foreach (EmailHeader header in headers) document.Headers.Add(header);
+        foreach (EmailHeader header in headers) document.HeaderList.Add(header);
         PopulateEnvelope(document, headers, state.Diagnostics, location);
         RecordAddressRegenerationLosses(document, headers);
         MimeMessageMetadataProjection.Apply(document, headers);
@@ -279,7 +279,7 @@ internal static partial class MimeParser {
                 skipped.MimeDecodingWasAmbiguous = state.Diagnostics
                     .Skip(payloadDiagnosticStart)
                     .Any(IsAmbiguousMimeDecodingDiagnostic);
-                document.Attachments.Add(skipped);
+                document.AttachmentList.Add(skipped);
                 return;
             }
         }
@@ -346,7 +346,7 @@ internal static partial class MimeParser {
                 embedded.EmbeddedDocument = ParseMessage(decoded, 0, decoded.Length, state,
                     nestedMessageDepth + 1, string.Concat(location, "/message"));
             }
-            document.Attachments.Add(embedded);
+            document.AttachmentList.Add(embedded);
             return;
         }
 
@@ -386,7 +386,7 @@ internal static partial class MimeParser {
         }
         if (attachment.IsProjectedSemanticContent && document.Attachments.Any(existing =>
             existing.IsProjectedSemanticContent)) document.MimeSemanticProjectionIsIncomplete = true;
-        document.Attachments.Add(attachment);
+        document.AttachmentList.Add(attachment);
     }
 
     private static bool IsAmbiguousMimeDecodingDiagnostic(EmailDiagnostic diagnostic) =>
@@ -487,7 +487,7 @@ internal static partial class MimeParser {
         foreach (string value in MimeHeaderParser.GetRawValues(headers, headerName)) {
             foreach (EmailAddress address in MimeAddressParser.ParseMany(value, diagnostics,
                 string.Concat(location, "/", headerName))) {
-                document.Recipients.Add(new EmailRecipient(kind, address));
+                document.RecipientList.Add(new EmailRecipient(kind, address));
             }
         }
     }

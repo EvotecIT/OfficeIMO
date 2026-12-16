@@ -9,9 +9,9 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .Flowchart("Property buying Flowchart", flow => flow
-                    .PageSize(9.5, 15.5)
+                    .PageSize(OfficeLength.Inches(9.5), OfficeLength.Inches(15.5))
                     .Layout(VisioFlowchartLayout.TwoColumnContinuation)
-                    .RouteBranches(laneSpacing: 0.5)
+                    .RouteBranches(laneSpacing: OfficeLength.Inches(0.5))
                     .Start("start", "Start with an agent\nyou trust")
                     .Step("consult", "Consult with agent to\ndetermine your property\nwants and needs")
                     .Step("paperwork", "Review and complete\npaperwork")
@@ -28,7 +28,7 @@ namespace OfficeIMO.Examples.Visio {
                     .Step("inspection", "Schedule inspection\nand survey")
                     .End("close", "Close on the\nproperty")
                     .Branch("agreement", "No", "market"));
-            document.Pages[0].FitToContent(0.7, 0.55);
+            document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
             document.Save();
 
             if (openVisio) {

@@ -57,8 +57,8 @@ public sealed class VisioArcGeometryContractTests {
             VisioDocument source = LoadArc(0, 0, 3, 0, bow, connector);
             if (connector) {
                 source.Pages[0].Connectors[0].Label = "Arc";
-                source.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
-                source.Pages[0].Connectors[0].EndArrow = EndArrow.Triangle;
+                source.Pages[0].Connectors[0].PlaceLabel(.5, width: OfficeLength.Inches(.4), height: OfficeLength.Inches(.2));
+                source.Pages[0].Connectors[0].EndArrow = OfficeLineMarkerKind.Triangle;
                 // The loaded connector states no label background; give it one so the SVG backing locates the label.
                 (source.Pages[0].Connectors[0].TextStyle ??= new VisioTextStyle()).BackgroundColor = OfficeColor.White;
             }
@@ -68,7 +68,7 @@ public sealed class VisioArcGeometryContractTests {
                 LoadXml(source.ToVdx().Value),
                 VisioDocument.Load(new MemoryStream(source.ToBytes()))
             }) {
-                document.DuplicatePage(document.Pages[0], "Copy");
+                document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
                 byte[] before = document.ToVdx().Value;
                 Assert.All(SavedGeometry(document), geometry => Assert.True(XNode.DeepEquals(originalGeometry, geometry)));
                 for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
@@ -79,8 +79,8 @@ public sealed class VisioArcGeometryContractTests {
                     Assert.True(BlueNear(Raster(page), 3.5, 4 - bow));
                     if (connector) {
                         var snapshot = Assert.Single(document.Inspect().Pages[pageIndex].Connectors);
-                        Assert.Equal(3.5, snapshot.LabelResolvedPinX!.Value, 8);
-                        Assert.Equal(4 - bow, snapshot.LabelResolvedPinY!.Value, 8);
+                        Assert.Equal(3.5, snapshot.LabelResolvedPinX!.Value.ToInches(), 8);
+                        Assert.Equal(4 - bow, snapshot.LabelResolvedPinY!.Value.ToInches(), 8);
                         XElement label = Assert.Single(svg.Descendants(Svg + "rect"),
                             element => (string?)element.Attribute("data-officeimo-connector-label-background") == "true");
                         Assert.InRange(Number(label, "y") + Number(label, "height") / 2, (6 + bow) * Density - .001, (6 + bow) * Density + .001);

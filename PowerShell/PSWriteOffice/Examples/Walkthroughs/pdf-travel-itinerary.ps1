@@ -6,7 +6,7 @@
 )
 
 New-OfficePdf -Path .\travel-itinerary.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Workshop travel itinerary'
+    Set-OfficePdfDocumentProperty -Title 'Workshop travel itinerary'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Workshop travel itinerary'

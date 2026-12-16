@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_Comments_AreOptIn() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Commented paragraph");
-            paragraph.AddComment("Jane Doe", "JD", "Review note");
+            paragraph.AddComment("Review note", "Jane Doe", "JD");
 
             string html = doc.ToHtml();
 
@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_Comments_ExportLinkedReferencesAndReplies() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Commented paragraph");
-            paragraph.AddComment("Jane Doe", "JD", "Review note");
+            paragraph.AddComment("Review note", "Jane Doe", "JD");
             var comment = Assert.Single(doc.Comments);
-            comment.AddReply("Alex Roe", "AR", "Reply note");
+            comment.AddReply("Reply note", "Alex Roe", "AR");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
@@ -42,8 +42,8 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_CommentReplyKeepsThreadWhenParentReferenceIsRemoved() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Commented paragraph");
-            paragraph.AddComment("Jane Doe", "JD", "Review note");
-            Assert.Single(doc.Comments).AddReply("Alex Roe", "AR", "Reply note");
+            paragraph.AddComment("Review note", "Jane Doe", "JD");
+            Assert.Single(doc.Comments).AddReply("Reply note", "Alex Roe", "AR");
             // The runs are the text, the parent's reference and the reply's reference; drop the parent's reference.
             paragraph.GetRuns().ElementAt(1).Remove();
             Assert.Equal(2, doc.Comments.Count);
@@ -61,8 +61,8 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_CommentThreadIsAnchoredOnceWhenReplyReferenceComesFirst() {
             using var stream = new MemoryStream();
             using (var source = WordDocument.Create()) {
-                source.AddParagraph("Commented paragraph").AddComment("Jane Doe", "JD", "Review note");
-                Assert.Single(source.Comments).AddReply("Alex Roe", "AR", "Reply note");
+                source.AddParagraph("Commented paragraph").AddComment("Review note", "Jane Doe", "JD");
+                Assert.Single(source.Comments).AddReply("Reply note", "Alex Roe", "AR");
                 source.Save(stream);
             }
 
@@ -92,9 +92,9 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_Comments_RoundTripAsNativeComments() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Commented paragraph");
-            paragraph.AddComment("Jane Doe", "JD", "Review note");
+            paragraph.AddComment("Review note", "Jane Doe", "JD");
             var comment = Assert.Single(doc.Comments);
-            comment.AddReply("Alex Roe", "AR", "Reply note");
+            comment.AddReply("Reply note", "Alex Roe", "AR");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
@@ -117,11 +117,11 @@ namespace OfficeIMO.Tests {
             var replyDate = new DateTime(2026, 6, 4, 13, 15, 0, DateTimeKind.Utc);
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Commented paragraph");
-            paragraph.AddComment("Jane Doe", "JD", "Review note");
+            paragraph.AddComment("Review note", "Jane Doe", "JD");
             var comment = Assert.Single(doc.Comments);
-            comment.DateTime = commentDate;
-            var reply = comment.AddReply("Alex Roe", "AR", "Reply note");
-            reply.DateTime = replyDate;
+            comment.Created = commentDate;
+            var reply = comment.AddReply("Reply note", "Alex Roe", "AR");
+            reply.Created = replyDate;
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
@@ -129,8 +129,8 @@ namespace OfficeIMO.Tests {
 
             var rootComment = Assert.Single(roundTrip.Comments, comment => string.IsNullOrEmpty(comment.ParentParaId));
             var rootReply = Assert.Single(rootComment.Replies);
-            Assert.Equal(commentDate, rootComment.DateTime);
-            Assert.Equal(replyDate, rootReply.DateTime);
+            Assert.Equal(commentDate, rootComment.Created);
+            Assert.Equal(replyDate, rootReply.Created);
         }
 
         [Fact]

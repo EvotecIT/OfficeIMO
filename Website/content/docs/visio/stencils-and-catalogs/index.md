@@ -28,23 +28,26 @@ verified: 2026-11-14
 
 ### C#
 
-<figure class="imo-docs-result"><a href="/images/docs/visio-stencils.webp" data-pf-media><img src="/images/docs/visio-stencils.webp" alt="A server and a database shape from the network catalog" width="598" height="156" loading="lazy" decoding="async" /></a><figcaption>Shapes from the built-in network catalog.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/visio-stencils.webp" data-pf-media><img src="/images/docs/visio-stencils.webp" alt="A server and a database shape from the network catalog" width="597" height="156" loading="lazy" decoding="async" /></a><figcaption>Shapes from the built-in network catalog.</figcaption></figure>
 
 <!-- docs-picture: visio-stencils network.vsdx -->
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Stencils;
 
 using VisioDocument document = VisioDocument.Create("network.vsdx");
 VisioPage page = document.AddPage("Network", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-VisioShape server = page.AddStencilShape(VisioStencils.Network.Get("server"), "server",
-    OfficeLength.Inches(2), OfficeLength.Inches(4), "Application server");
-VisioShape database = page.AddStencilShape(VisioStencils.Network.Get("database"), "database",
-    OfficeLength.Inches(6), OfficeLength.Inches(4), "Orders database");
+VisioShape server = page.AddStencilShape(VisioStencils.Network.Get("server"),
+    OfficeLength.Inches(2), OfficeLength.Inches(4), "Application server", id: "server");
+VisioShape database = page.AddStencilShape(VisioStencils.Network.Get("database"),
+    OfficeLength.Inches(6), OfficeLength.Inches(4), "Orders database", id: "database");
 
-page.AddConnector(server, database, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
+page.AddConnector(server, database, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left
+});
 
 document.Save();
 ```
@@ -54,9 +57,9 @@ document.Save();
 ```powershell
 New-OfficeVisio -Path .\network.vsdx -UseMastersByDefault {
     Import-OfficeVisioStencilCatalog -BuiltIn Network -Name Net -Default
-    Add-OfficeVisioStencilShape -Catalog Net -Stencil server -Key server -Text 'Application server' -X 2 -Y 4
-    Add-OfficeVisioStencilShape -Catalog Net -Stencil database -Key database -Text 'Orders database' -X 6 -Y 4
-    Add-OfficeVisioConnector -From server -To database -Kind RightAngle
+    Add-OfficeVisioStencilShape -Catalog Net -Stencil server -Key server -Text 'Application server' -Left 1in -Top 2in
+    Add-OfficeVisioStencilShape -Catalog Net -Stencil database -Key database -Text 'Orders database' -Left 5in -Top 2in
+    Add-OfficeVisioConnector -From server -To database -Kind Elbow
 }
 ```
 
@@ -104,7 +107,7 @@ Console.WriteLine($"{catalog.Shapes.Count} masters in {catalog.Name}");
 
 using VisioDocument document = VisioDocument.Create("custom.vsdx");
 VisioPage page = document.AddPage("Custom", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-page.AddStencilShape(catalog.Shapes[0], "first", OfficeLength.Inches(3), OfficeLength.Inches(4), catalog.Shapes[0].Name);
+page.AddStencilShape(catalog.Shapes[0], OfficeLength.Inches(3), OfficeLength.Inches(4), catalog.Shapes[0].Name, id: "first");
 document.Save();
 ```
 

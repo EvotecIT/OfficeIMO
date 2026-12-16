@@ -60,7 +60,13 @@ public abstract class OfficeArchiveEditCommand : OfficeCmdlet {
 /// <example><summary>Replace a configuration file and add a new one.</summary>
 /// <code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
 /// Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code></example>
+/// <example>
+///   <summary>Add a file as a member.</summary>
+///   <code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code>
+///   <para>Take the member's content from a file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeArchiveEntry", SupportsShouldProcess = true, DefaultParameterSetName = "Value")]
+[OutputType(typeof(void))]
 public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>The member's path with forward slashes.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
@@ -102,7 +108,13 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
 /// only when the new one is complete.</para>
 /// <example><summary>Remove two members.</summary>
 /// <code>Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.txt'</code></example>
+/// <example>
+///   <summary>Preview a removal.</summary>
+///   <code>Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf</code>
+///   <para>Show what would change without writing the archive.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeArchiveEntry", SupportsShouldProcess = true)]
+[OutputType(typeof(void))]
 public sealed class RemoveOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>Member paths with forward slashes.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
@@ -122,7 +134,13 @@ public sealed class RemoveOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
 /// archive is replaced only when the new one is complete.</para>
 /// <example><summary>Rename a member.</summary>
 /// <code>Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'</code></example>
+/// <example>
+///   <summary>Move a member to a folder.</summary>
+///   <code>Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'</code>
+///   <para>Renaming can change the member's folder.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Rename, "OfficeArchiveEntry", SupportsShouldProcess = true)]
+[OutputType(typeof(void))]
 public sealed class RenameOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>The member's current path with forward slashes.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]

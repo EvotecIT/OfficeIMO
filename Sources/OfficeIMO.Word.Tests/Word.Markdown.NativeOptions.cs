@@ -92,7 +92,7 @@ public sealed class MarkdownNativeOptionsTests {
         Assert.Equal("CCE8F5", HeaderFill(word));
 
         MarkdownVisualTheme customized = mapped.WithColors(heading: "#004400", tableHeaderBackground: "#0000FF")
-            .WithTable(table => { table.CellPaddingY = OfficeLength.Points(8); table.UseRowStripes = false; });
+            .WithTable(table => { table.CellPaddingY = OfficeLength.Points(8); table.BandedRows = false; });
         customized.Table = customized.Table.Clone();
         customized.Table.CellPaddingX = OfficeLength.Points(13);
         using WordDocument edited = source.ToWord(new MarkdownWordExportOptions { Theme = customized });
@@ -102,7 +102,7 @@ public sealed class MarkdownNativeOptionsTests {
         Assert.Equal("004400", editedHeading.StyleRunProperties!.Color!.Val!.Value);
         Assert.Equal("58", editedHeading.StyleRunProperties.FontSize!.Val!.Value);
         Assert.Equal("0000FF", HeaderFill(editedArtifact));
-        Assert.Equal(OfficeLength.Points(13), editedArtifact.Tables.Single().Rows[1].Cells[0].MarginLeft);
+        Assert.Equal(OfficeLength.Points(13), editedArtifact.Tables.Single().Rows[1].Cells[0].PaddingLeft);
         Assert.Equal(OfficeLength.Points(37), editedArtifact.PageSetup.Margins.Left);
         Assert.Equal("136789", editedArtifact.Hyperlinks.Single().Runs.Single().Color?.ToRgbHex());
 

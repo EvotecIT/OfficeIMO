@@ -201,7 +201,7 @@ public class PowerPointEffectAnimationTests {
         Assert.Equal("0", clickDelays[0]);
         Assert.Contains("indefinite", clickDelays.Skip(1));
 
-        slide.RemoveShape(button);
+        button.Remove();
         Assert.Throws<ArgumentException>(() => slide.AddEmphasisAnimation(target, PowerPointEmphasisEffect.Spin, triggered));
     }
 

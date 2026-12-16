@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_CommentRange_HighlightsOnlyTheCommentedText() {
             using var document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Before commented after");
-            paragraph.GetRange(7, 9).AddComment("Jane Doe", "JD", "Review note");
+            paragraph.GetRange(7, 9).AddComment("Review note", "Jane Doe", "JD");
 
             string html = document.ToHtml(CommentsAndNotes);
 
@@ -48,8 +48,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_CommentRange_ReplyMarksTheThreadOnce() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Commented paragraph").AddComment("Jane Doe", "JD", "Review note");
-            Assert.Single(document.Comments).AddReply("Alex Roe", "AR", "Reply note");
+            document.AddParagraph("Commented paragraph").AddComment("Review note", "Jane Doe", "JD");
+            Assert.Single(document.Comments).AddReply("Reply note", "Alex Roe", "AR");
 
             IElement mark = Assert.Single(Marks(document.ToHtml(CommentsAndNotes)));
 
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_CommentRange_IsNotMarkedWithoutComments() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Before commented after").GetRange(7, 9).AddComment("Jane Doe", "JD", "Review note");
+            document.AddParagraph("Before commented after").GetRange(7, 9).AddComment("Review note", "Jane Doe", "JD");
 
             Assert.Empty(Marks(document.ToHtml()));
         }
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_CommentRange_RoundTripsAsTheCommentsRange() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Before commented after").GetRange(7, 9).AddComment("Jane Doe", "JD", "Review note");
+            document.AddParagraph("Before commented after").GetRange(7, 9).AddComment("Review note", "Jane Doe", "JD");
 
             string html = document.ToHtml(CommentsAndNotes);
             using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ToWord();
@@ -86,8 +86,8 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph("A ");
             paragraph.AddText("B ");
             paragraph.AddText("C");
-            paragraph.GetRange(0, 5).AddComment("Jane Doe", "JD", "Review note");
-            WordComment reply = Assert.Single(document.Comments).AddReply("Alex Roe", "AR", "Reply note");
+            paragraph.GetRange(0, 5).AddComment("Review note", "Jane Doe", "JD");
+            WordComment reply = Assert.Single(document.Comments).AddReply("Reply note", "Alex Roe", "AR");
             string rootId = document.Comments[0].Id!;
             WordPartXml.EditBody(document, body => {
                 foreach (var marker in body.Descendants<W.CommentRangeStart>().Where(_ => _.Id == reply.Id).ToList()) marker.Remove();
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             WordParagraph first = document.AddParagraph("First line");
             document.AddParagraph("Middle");
             WordParagraph last = document.AddParagraph("Last line");
-            first.GetRange(6, 4).ExtendTo(last.GetRange(0, 4)).AddComment("Jane Doe", "JD", "Spans three paragraphs");
+            first.GetRange(6, 4).ExtendTo(last.GetRange(0, 4)).AddComment("Spans three paragraphs", "Jane Doe", "JD");
 
             string html = document.ToHtml(CommentsAndNotes);
 
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             WordParagraph first = document.AddParagraph("First line");
             document.AddParagraph("  x  y").StyleId("Code");
             WordParagraph last = document.AddParagraph("Last line");
-            first.GetRange(6, 4).ExtendTo(last.GetRange(0, 4)).AddComment("Jane Doe", "JD", "Spans three paragraphs");
+            first.GetRange(6, 4).ExtendTo(last.GetRange(0, 4)).AddComment("Spans three paragraphs", "Jane Doe", "JD");
 
             string html = document.ToHtml(CommentsAndNotes);
 
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
             WordParagraph first = cell.AddParagraph("First line", removeExistingParagraphs: true);
             cell.AddParagraph("  x  y\n  z").StyleId("Code");
             WordParagraph last = cell.AddParagraph("Last line");
-            first.GetRange(6, 4).ExtendTo(last.GetRange(0, 4)).AddComment("Jane Doe", "JD", "Spans three paragraphs");
+            first.GetRange(6, 4).ExtendTo(last.GetRange(0, 4)).AddComment("Spans three paragraphs", "Jane Doe", "JD");
 
             string html = document.ToHtml(CommentsAndNotes);
 
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             WordParagraph first = document.AddParagraph("First line");
             WordParagraph second = document.AddParagraph("Second line");
-            first.GetRange(6, 4).ExtendTo(second.GetRange(0, 6)).AddComment("Jane Doe", "JD", "Spans two paragraphs");
+            first.GetRange(6, 4).ExtendTo(second.GetRange(0, 6)).AddComment("Spans two paragraphs", "Jane Doe", "JD");
 
             string html = document.ToHtml(CommentsAndNotes);
 
@@ -166,8 +166,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_Notes_LinkBackToTheirReferences() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Footnoted").AddFootNote("Footnote text");
-            document.AddParagraph("Endnoted").AddEndNote("Endnote text");
+            document.AddParagraph("Footnoted").AddFootnote("Footnote text");
+            document.AddParagraph("Endnoted").AddEndnote("Endnote text");
 
             var page = new HtmlParser().ParseDocument(document.ToHtml(CommentsAndNotes));
 
@@ -184,13 +184,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtml_NoteBackLinks_AreNotImportedAsNoteText() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Footnoted").AddFootNote("Footnote text");
-            document.AddParagraph("Endnoted").AddEndNote("Endnote text");
+            document.AddParagraph("Footnoted").AddFootnote("Footnote text");
+            document.AddParagraph("Endnoted").AddEndnote("Endnote text");
 
             using WordDocument roundTrip = HtmlConversionDocument.Parse(document.ToHtml(CommentsAndNotes)).ToWord();
 
-            Assert.Equal("Footnote text", Assert.Single(roundTrip.FootNotes!).Paragraphs![1].Text);
-            Assert.Equal("Endnote text", Assert.Single(roundTrip.EndNotes!).Paragraphs![1].Text);
+            Assert.Equal("Footnote text", Assert.Single(roundTrip.Footnotes!).Paragraphs![1].Text);
+            Assert.Equal("Endnote text", Assert.Single(roundTrip.Endnotes!).Paragraphs![1].Text);
         }
     }
 }

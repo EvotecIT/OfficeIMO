@@ -79,7 +79,7 @@ internal partial class HtmlToWordConverter {
             resolved.Add((paragraph, Math.Round(cssMultiple * 240D / ratio, MidpointRounding.AwayFromZero) / 240D));
         }
         foreach ((WordParagraph paragraph, double multiple) in resolved) {
-            paragraph.LineSpacing = WordLineSpacing.Multiple(multiple);
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(multiple);
         }
         _fontRelativeLineHeights.Clear();
         _fontRelativeLineHeightNodes.Clear();

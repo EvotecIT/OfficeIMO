@@ -88,8 +88,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets or sets the shape bounds.
         /// </summary>
-        public PowerPointLayoutBox Bounds {
-            get => new PowerPointLayoutBox(Left, Top, Width, Height);
+        public OfficeRect Bounds {
+            get => new OfficeRect(Left, Top, Width, Height);
             set {
                 Left = value.Left;
                 Top = value.Top;
@@ -109,16 +109,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Sets size with explicit lengths.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal PowerPointShape SetSize(OfficeLength width, OfficeLength height) {
-            Width = width;
-            Height = height;
-            return this;
-        }
-
-        /// <summary>
         ///     Resizes the shape while keeping the specified anchor fixed.
         /// </summary>
         public PowerPointShape Resize(OfficeLength width, OfficeLength height, PowerPointShapeAnchor anchor = PowerPointShapeAnchor.TopLeft) {
@@ -127,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegative(widthValue, nameof(width));
             ArgumentOutOfRangeException.ThrowIfNegative(heightValue, nameof(height));
 
-            PowerPointLayoutBox bounds = Bounds;
+            OfficeRect bounds = Bounds;
             (double anchorX, double anchorY) = ResolveAnchorPoint(bounds, anchor);
             (double offsetX, double offsetY) = ResolveAnchorOffset(widthValue, heightValue, anchor);
 
@@ -260,7 +250,7 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static (double x, double y) ResolveAnchorPoint(PowerPointLayoutBox bounds, PowerPointShapeAnchor anchor) {
+        private static (double x, double y) ResolveAnchorPoint(OfficeRect bounds, PowerPointShapeAnchor anchor) {
             double left = bounds.Left.ToEmus();
             double top = bounds.Top.ToEmus();
             double right = bounds.Right.ToEmus();

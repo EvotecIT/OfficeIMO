@@ -31,7 +31,7 @@ public sealed partial class DbxStoreReaderTests {
         Buffer.BlockCopy(Encoding.ASCII.GetBytes(subject), 0, database, record + 24, subjectBytes);
         using var input = new MemoryStream(database);
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
-            new EmailStoreReaderOptions(maxDecodedPropertyBytesPerItem: limitKind == 1 ? 4096 : 128L * 1024 * 1024));
+            new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = limitKind == 1 ? 4096 : 128L * 1024 * 1024 });
         EmailStoreItemReference reference = session.EnumerateItems().Last();
         if (limitKind == 1) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadSummary(reference));
@@ -47,7 +47,7 @@ public sealed partial class DbxStoreReaderTests {
         Assert.Equal(subject, session.ReadSummary(reference).NormalizedSubject);
         // The single-part MIME body is six decoded bytes; native string storage also includes its terminator.
         long? itemLimit = limitKind is 2 or 3 ? subjectBytes + 1L + 6 - (limitKind == 2 ? 1 : 0) : null;
-        var options = new EmailStoreItemReadOptions(maxDecodedPropertyBytes: itemLimit);
+        var options = new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = itemLimit };
         if (limitKind == 2) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, options));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), error.LimitName);
@@ -202,7 +202,7 @@ public sealed partial class DbxStoreReaderTests {
         SetIndexedMetadata(database, 3, (uint)declaredSize, indirectPriority: false);
         using var input = new MemoryStream(database);
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
-            new EmailStoreReaderOptions(maxMessageBytes: maximumMessageBytes));
+            new EmailStoreReaderOptions { MaxMessageBytes = maximumMessageBytes });
         EmailStoreItemReference reference = session.EnumerateItems().First();
 
         Assert.Equal(expectedSize, session.ReadSummary(reference).DeclaredSize);

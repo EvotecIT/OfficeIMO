@@ -5,6 +5,7 @@ using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -17,10 +18,9 @@ public partial class Word {
         _ = document.PageSetup.Header;
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
         WordParagraph address = header.AddParagraph("ADDRESS");
-        address.IndentationBefore = OfficeIMO.OfficeLength.Points(216);
+        address.IndentStart = OfficeIMO.OfficeLength.Points(216);
         WordParagraph rule = header.AddParagraph();
-        rule.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(2),
-            OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(60));
+        rule.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(2), new WordShapeOptions { Left = OfficeIMO.OfficeLength.Points(72), Top = OfficeIMO.OfficeLength.Points(60) });
         rule.Edit(xml => {
             DW.Anchor anchor = xml.Descendants<DW.Anchor>().Single();
             anchor.RemoveAllChildren<DW.WrapSquare>();
@@ -49,8 +49,7 @@ public partial class Word {
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
         WordParagraph holder = header.AddParagraph();
         if (withShape) {
-            holder.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(60),
-                OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(0));
+            holder.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(60), new WordShapeOptions { Left = OfficeIMO.OfficeLength.Points(72), Top = OfficeIMO.OfficeLength.Points(0) });
             holder.Edit(xml => {
                 DW.Anchor anchor = xml.Descendants<DW.Anchor>().Single();
                 anchor.RemoveAllChildren<DW.WrapSquare>();

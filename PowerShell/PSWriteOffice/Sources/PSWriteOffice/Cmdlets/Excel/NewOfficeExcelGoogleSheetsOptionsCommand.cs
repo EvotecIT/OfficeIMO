@@ -17,11 +17,11 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Exports a workbook to a Drive folder under a fixed title.</para>
 /// </example>
 /// <example>
-/// <summary>Keep charts out of a strict export</summary>
-/// <code>$google = New-OfficeExcelGoogleSheetsOptions -Charts WarnAndSkip -PivotTables WarnAndSkip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
-/// $plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options $google -Mode Plan
+/// <summary>Skip charts instead of refusing the export</summary>
+/// <code>$google = New-OfficeExcelGoogleSheetsOptions -Charts Skip -PivotTables Skip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
+/// $plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
 /// $plan | Format-List</code>
-/// <para>Plans an export that skips charts and pivot tables with a warning and maps a custom function name.</para>
+/// <para>Plans an export that skips content Google Sheets cannot hold, such as unsupported charts and pivot tables, with a warning instead of refusing it, and maps a custom function name.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelGoogleSheetsOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(GoogleSheetsSaveOptions))]
@@ -48,13 +48,13 @@ public sealed class NewOfficeExcelGoogleSheetsOptionsCommand : OfficeCmdlet {
     /// <summary>Policy for formulas that cannot be translated. Omission retains the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     public GoogleSheetsUnsupportedFormulaMode UnsupportedFormula { get; set; }
-    /// <summary>Policy for charts without a reliable native equivalent. Omission retains the native default.</summary>
+    /// <summary>Fallback for charts without a reliable native equivalent, used when LossPolicy is Report. Omission retains the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     public UnsupportedFeatureMode Charts { get; set; }
-    /// <summary>Policy for unsupported pivot tables. Omission retains the native default.</summary>
+    /// <summary>Fallback for unsupported pivot tables, used when LossPolicy is Report. Omission retains the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     public UnsupportedFeatureMode PivotTables { get; set; }
-    /// <summary>Policy for print layout without an equivalent. Omission retains the native default.</summary>
+    /// <summary>Fallback for print layout without an equivalent, used when LossPolicy is Report. Omission retains the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     public UnsupportedFeatureMode PrintLayout { get; set; }
     /// <summary>Target spreadsheet locale. Omission retains the native default.</summary>

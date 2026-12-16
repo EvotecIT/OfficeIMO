@@ -11,7 +11,7 @@ public sealed partial class EmailStoreSession {
     public EmailStoreValidationReport Validate(EmailStoreValidationOptions? options = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        EmailStoreValidationOptions effective = options ?? new EmailStoreValidationOptions();
+        EmailStoreValidationOptions effective = (options ?? new EmailStoreValidationOptions()).Validated();
         EmailStoreStructuralValidationResult? structural = null;
         if (effective.VerifyStructuralIntegrity) {
             structural = _backend is PstStoreSessionBackend pst
@@ -28,12 +28,13 @@ public sealed partial class EmailStoreSession {
         int enumerationLimit = effective.MaxItems == int.MaxValue
             ? int.MaxValue
             : effective.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            effective.FolderId,
-            effective.IncludeDescendants,
-            effective.IncludeAssociatedItems,
-            effective.IncludeOrphanedItems,
-            enumerationLimit);
+        var enumeration = new EmailStoreEnumerationOptions {
+            FolderId = effective.FolderId,
+            IncludeDescendants = effective.IncludeDescendants,
+            IncludeAssociatedItems = effective.IncludeAssociatedItems,
+            IncludeOrphanedItems = effective.IncludeOrphanedItems,
+            MaxItems = enumerationLimit
+        };
         int examined = 0;
         int failed = 0;
         int orphaned = 0;
@@ -86,16 +87,17 @@ public sealed partial class EmailStoreSession {
     public EmailStoreRecoveryReport DiscoverRecoverableItems(EmailStoreRecoveryOptions? options = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        EmailStoreRecoveryOptions effective = options ?? new EmailStoreRecoveryOptions();
+        EmailStoreRecoveryOptions effective = (options ?? new EmailStoreRecoveryOptions()).Validated();
         int enumerationLimit = effective.MaxItemsScanned == int.MaxValue
             ? int.MaxValue
             : effective.MaxItemsScanned + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            effective.FolderId,
-            effective.IncludeDescendants,
-            effective.IncludeAssociatedItems,
-            includeOrphanedItems: true,
-            maxItems: enumerationLimit);
+        var enumeration = new EmailStoreEnumerationOptions {
+            FolderId = effective.FolderId,
+            IncludeDescendants = effective.IncludeDescendants,
+            IncludeAssociatedItems = effective.IncludeAssociatedItems,
+            IncludeOrphanedItems = true,
+            MaxItems = enumerationLimit
+        };
         int scanned = 0;
         bool stoppedAtLimit = false;
         var recovered = new List<EmailStoreItemReference>();

@@ -48,8 +48,6 @@ public enum ExcelImportOutput {
 /// <summary>Binds Excel dimensions, retaining explicit physical units.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class ExcelColumnWidthTransformationAttribute : ArgumentTransformationAttribute {
-    /// <summary>Uses points for numeric row heights instead of column character units.</summary>
-    public bool RowHeight { get; set; }
     /// <inheritdoc />
     public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) {
         object? value = OfficeArgumentValue.Unwrap(inputData);
@@ -57,14 +55,14 @@ public sealed class ExcelColumnWidthTransformationAttribute : ArgumentTransforma
         if (value is OfficeLength length) return ExcelColumnWidth.Length(length);
         if (value is string text) {
             if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric))
-                return RowHeight ? ExcelColumnWidth.Length(OfficeLength.Points(numeric)) : ExcelColumnWidth.Characters(numeric);
+                return ExcelColumnWidth.Characters(numeric);
             if (OfficeLength.TryParse(text, out length)) return ExcelColumnWidth.Length(length);
         }
         if (value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal) {
             double numeric = Convert.ToDouble(value, CultureInfo.InvariantCulture);
-            return RowHeight ? ExcelColumnWidth.Length(OfficeLength.Points(numeric)) : ExcelColumnWidth.Characters(numeric);
+            return ExcelColumnWidth.Characters(numeric);
         }
-        throw new PSArgumentException("Expected a column character count, row height in points or a physical length such as 2cm.");
+        throw new PSArgumentException("Expected a column character count or a physical length such as 2cm.");
     }
 }
 

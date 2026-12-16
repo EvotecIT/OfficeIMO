@@ -99,7 +99,7 @@ public sealed class PowerPointCompatibilityReportTests {
     public void CommentReportsReadCompatibilityTextFromBothBranches() {
         using var authored = PowerPointDocument.Create();
         PowerPointSlide slide = authored.AddSlide();
-        authored.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Choice comment");
+        slide.AddComment("Choice comment", new PowerPointCommentAuthor("Reviewer", "R"));
         string partName = slide.PartRef.RelatedPart(PowerPointDocument.ModernReviewCommentsRelationship).Name;
         byte[] source = authored.ToBytes();
         byte[] fixture = PackageEntries.Rewrite(source, partName.TrimStart('/'), xml => {

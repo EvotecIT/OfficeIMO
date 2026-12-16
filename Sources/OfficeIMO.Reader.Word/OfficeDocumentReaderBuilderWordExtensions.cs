@@ -14,13 +14,13 @@ public static class OfficeDocumentReaderBuilderWordExtensions {
         bool replaceExisting = false) => AddWordHandlerCore(builder, options, null, routeWordForDos: false, replaceExisting);
 
     /// <summary>Adds the normal and legacy Word handlers with one immutable option set for every legacy route, including content-routed Word for DOS <c>.doc</c>.</summary>
+    /// <remarks><see cref="ReaderWordOptions.LegacyImport"/> sets the legacy import options.</remarks>
     public static OfficeDocumentReaderBuilder AddWordAndLegacyHandlers(
         this OfficeDocumentReaderBuilder builder,
-        global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? legacyImportOptions = null,
         ReaderWordOptions? options = null,
         bool replaceExisting = false) {
-        AddWordHandlerCore(builder, options, legacyImportOptions, routeWordForDos: true, replaceExisting);
-        return AddLegacyWordHandler(builder, legacyImportOptions, options, replaceExisting);
+        AddWordHandlerCore(builder, options, options?.LegacyImport, routeWordForDos: true, replaceExisting);
+        return AddLegacyWordHandler(builder, options, replaceExisting);
     }
 
     internal static OfficeDocumentReaderBuilder AddWordHandlerWithLegacyRouting(
@@ -39,7 +39,7 @@ public static class OfficeDocumentReaderBuilderWordExtensions {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderWordOptions configured = WordReaderAdapter.Clone(options);
         global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? configuredLegacyImport = LegacyWordReaderAdapter.Clone(legacyImportOptions);
-        long legacyMaxInputBytes = configuredLegacyImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes;
+        long legacyMaxInputBytes = configuredLegacyImport?.MaxInputBytes ?? new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions().MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             SupportsTextAndMetadata = true,
@@ -69,16 +69,18 @@ public static class OfficeDocumentReaderBuilderWordExtensions {
         }, replaceExisting);
     }
 
-    /// <summary>Adds safe read-only handlers for selected legacy word-processing families.</summary>
+    /// <summary>
+    /// Adds safe read-only handlers for selected legacy word-processing families. <see cref="ReaderWordOptions.LegacyImport"/>
+    /// sets the import options.
+    /// </summary>
     /// <remarks>This bounded legacy handler intentionally does not claim the ambiguous <c>.doc</c> extension. Use <see cref="AddWordAndLegacyHandlers"/> when Word for DOS <c>.doc</c> must share these import options while compound-binary <c>.doc</c> remains on the normal Word path.</remarks>
     public static OfficeDocumentReaderBuilder AddLegacyWordHandler(
         this OfficeDocumentReaderBuilder builder,
-        global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? importOptions = null,
         ReaderWordOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderWordOptions configured = WordReaderAdapter.Clone(options);
-        global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? configuredImport = LegacyWordReaderAdapter.Clone(importOptions);
+        global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? configuredImport = configured.LegacyImport;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             SupportsTextAndMetadata = false,
@@ -94,8 +96,8 @@ public static class OfficeDocumentReaderBuilderWordExtensions {
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true,
             ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyMalformedPackage,
-            DefaultMaxInputBytes = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes,
-            MaxInputBytesCeiling = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes
+            DefaultMaxInputBytes = configuredImport?.MaxInputBytes ?? new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions().MaxInputBytes,
+            MaxInputBytesCeiling = configuredImport?.MaxInputBytes ?? new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions().MaxInputBytes
         }, replaceExisting);
     }
 }

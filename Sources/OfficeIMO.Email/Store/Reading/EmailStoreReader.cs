@@ -6,7 +6,7 @@ public sealed class EmailStoreReader {
 
     /// <summary>Creates a reader with bounded defaults.</summary>
     public EmailStoreReader(EmailStoreReaderOptions? options = null) {
-        _options = options ?? EmailStoreReaderOptions.Default;
+        _options = (options ?? EmailStoreReaderOptions.Defaults).Validated();
     }
 
     /// <summary>Detects a store format from a bounded header.</summary>
@@ -77,8 +77,14 @@ public sealed class EmailStoreReader {
         }
     }
 
-    /// <summary>Reads a seekable stream and leaves it open.</summary>
-    public EmailStoreReadResult Read(Stream stream, string? sourceName = null,
+    /// <summary>
+    /// Reads a seekable stream and leaves it open. <see cref="EmailStoreReaderOptions.SourceName"/> names the source when the
+    /// format follows from the file name.
+    /// </summary>
+    public EmailStoreReadResult Read(Stream stream, CancellationToken cancellationToken = default) =>
+        Read(stream, _options.SourceName, cancellationToken);
+
+    internal EmailStoreReadResult Read(Stream stream, string? sourceName,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
@@ -132,7 +138,7 @@ public sealed class EmailStoreReader {
             if (string.Equals(extension, ".olm", StringComparison.OrdinalIgnoreCase)) format = EmailStoreFormat.Olm;
         }
 
-        var effective = options ?? new EmailStoreSalvageOptions(readerOptions: _options);
+        var effective = options ?? new EmailStoreSalvageOptions { ReaderOptions = _options };
         return format switch {
             EmailStoreFormat.Dbx => EmailStoreSalvage.RecoverDbxToDirectory(source, sourceName, destinationDirectory,
                 effective, cancellationToken),

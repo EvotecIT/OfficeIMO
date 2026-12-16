@@ -14,14 +14,14 @@ public partial class PdfDocumentVisualQualityTests {
         const double fontSize = 10;
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(fontSize)
             })
             .PanelParagraph(p => p.AddText("PanelMarker"), new PdfPanelStyle {
-                PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6)),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5)
             })
             .Paragraph(p => p.AddText("AfterMarker"))
@@ -47,7 +47,7 @@ public partial class PdfDocumentVisualQualityTests {
         const double fontSize = 10;
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -59,7 +59,7 @@ public partial class PdfDocumentVisualQualityTests {
                         content.Row(row =>
                             row.PercentColumn(100, column => column
                                 .PanelParagraph(p => p.AddText("PanelMarker"), new PdfPanelStyle {
-                                    PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6)),
                                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5)
                                 })
                                 .Paragraph(p => p.AddText("AfterMarker")))))))
@@ -84,7 +84,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void RowColumnPanelParagraph_UsesDefaultPanelStyleWhenStyleIsNotProvided() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -92,7 +92,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = new PdfPanelStyle {
             Background = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(16),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(6)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(120),
             Alignment = OfficeAlignment.Center
         };
@@ -119,7 +119,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void PanelParagraph_UsesConfiguredSpacingBeforeAndAfter() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(260)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(260)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -127,12 +127,12 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         byte[] defaultBytes = CreatePanelSpacingProbe(options, new PdfPanelStyle {
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         });
         byte[] spacedBytes = CreatePanelSpacingProbe(options, new PdfPanelStyle {
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(12),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(18)
         });
@@ -164,12 +164,11 @@ public partial class PdfDocumentVisualQualityTests {
 
 
 
-        var invalidVerticalPaddingException = Assert.Throws<ArgumentException>(() =>
+        var invalidPaddingException = Assert.Throws<ArgumentException>(() =>
             new PdfPanelStyle {
-                PaddingY = global::OfficeIMO.OfficeLength.Points(-1)
-            });
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(-1))});
 
-        Assert.Contains("Panel vertical padding must be a non-negative finite value.", invalidVerticalPaddingException.Message, StringComparison.Ordinal);
+        Assert.Contains("Panel padding must be a non-negative finite value.", invalidPaddingException.Message, StringComparison.Ordinal);
 
         var invalidMaxWidthException = Assert.Throws<ArgumentException>(() =>
             new PdfPanelStyle {
@@ -192,13 +191,12 @@ public partial class PdfDocumentVisualQualityTests {
         var paddingException = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(792)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(792)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
                     }
                 })
                 .PanelParagraph(p => p.AddText("No text frame"), new PdfPanelStyle {
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(40)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(6))})
                 .ToBytes());
 
         Assert.Contains("Panel horizontal padding must leave a positive text width.", paddingException.Message, StringComparison.Ordinal);
@@ -208,7 +206,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void PanelParagraph_RejectsPaddingThatLeavesNoCompleteContentFrame() {
         var exception = Assert.Throws<ArgumentException>(() => PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(110)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(110)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -219,7 +217,7 @@ public partial class PdfDocumentVisualQualityTests {
                 p.AddLineBreak();
                 p.AddText("SecondSegment");
             }, new PdfPanelStyle {
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(56),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(56), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(56)),
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                 })
@@ -232,7 +230,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void PanelParagraph_OversizedContentSplitsAcrossPagesWhenAllowed() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(130)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(130)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -248,7 +246,7 @@ public partial class PdfDocumentVisualQualityTests {
                 }
             }, new PdfPanelStyle {
                 KeepTogether = false,
-                PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6)),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             })
@@ -267,14 +265,14 @@ public partial class PdfDocumentVisualQualityTests {
         var exception = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(100)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(100)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                     },
                     DefaultFont = PdfStandardFont.Helvetica,
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
                 })
                 .PanelParagraph(p => p.AddText("CannotFit"), new PdfPanelStyle {
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(70),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(70)),
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0)
                 })
                 .ToBytes());
@@ -287,7 +285,7 @@ public partial class PdfDocumentVisualQualityTests {
         var exception = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(110)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(110)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                     },
                     DefaultFont = PdfStandardFont.Helvetica,
@@ -295,7 +293,7 @@ public partial class PdfDocumentVisualQualityTests {
                 })
                 .PanelParagraph(p => p.AddText("CannotFitWithBottomPadding"), new PdfPanelStyle {
                     KeepTogether = true,
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(36),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(36), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(36)),
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0)
                 })
                 .ToBytes());
@@ -308,7 +306,7 @@ public partial class PdfDocumentVisualQualityTests {
         var exception = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(100)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(100)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                     },
                     DefaultFont = PdfStandardFont.Helvetica,
@@ -320,7 +318,7 @@ public partial class PdfDocumentVisualQualityTests {
                             content.Row(row =>
                                 row.PercentColumn(100, column => column
                                     .PanelParagraph(p => p.AddText("CannotFit"), new PdfPanelStyle {
-                                        PaddingY = global::OfficeIMO.OfficeLength.Points(70),
+                                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(70)),
                                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0)
                                     }))))))
                 .ToBytes());
@@ -343,18 +341,16 @@ public partial class PdfDocumentVisualQualityTests {
                     .Table(new[] {
                         new[] { "Area", "State" },
                         new[] { "Markdown", "Ready" }
-                    }, style: new PdfTableStyle {
+                    }, new PdfTableOptions { Style = new PdfTableStyle {
                         HeaderRowCount = 1
-                    })
+                    } })
                     .HorizontalRule()
                     .PanelParagraph(p => { p.AddText("Nested note").Bold(); p.AddText(": still uses panel text rendering."); }),
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235),
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))})
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();
@@ -387,7 +383,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Panel(panel => panel.Table(new[] {
                 new[] { string.Empty, "Ship polished Markdown checklist visuals" },
                 new[] { string.Empty, "Keep literal task markers out of the PDF text" }
-            }, style: checklistStyle))
+            }, new PdfTableOptions { Style = checklistStyle }))
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();
@@ -409,7 +405,7 @@ public partial class PdfDocumentVisualQualityTests {
                             item.Element(element => element
                                 .Background(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252))
                                 .Border(global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184))
-                                .Padding(vertical: global::OfficeIMO.OfficeLength.Points(6), horizontal: global::OfficeIMO.OfficeLength.Points(8))
+                                .Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)))
                                 .MaxWidth(global::OfficeIMO.OfficeLength.Points(320))
                                 .Align(OfficeAlignment.Center)
                                 .Content(nested => nested
@@ -465,8 +461,7 @@ public partial class PdfDocumentVisualQualityTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(26, 51, 77),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(40, 80, 120),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(7),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(140),
             Alignment = OfficeAlignment.Center,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(3),
@@ -480,8 +475,8 @@ public partial class PdfDocumentVisualQualityTests {
         style.Background = global::OfficeIMO.OfficeColor.FromRgb(200, 10, 10);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(220, 10, 10);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(4);
-        style.PaddingX = global::OfficeIMO.OfficeLength.Points(20);
-        style.PaddingY = global::OfficeIMO.OfficeLength.Points(21);
+        style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(20), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(20), style.Padding.Bottom);
+        style.Padding = new global::OfficeIMO.OfficeInsets(style.Padding.Left, global::OfficeIMO.OfficeLength.Points(21), style.Padding.Right, global::OfficeIMO.OfficeLength.Points(21));
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(200);
         style.Alignment = OfficeAlignment.Right;
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20);
@@ -492,8 +487,8 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(26, 51, 77), block.Style!.Background);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(40, 80, 120), block.Style.BorderColor);
         Assert.Equal(2, block.Style.BorderWidth.ToPoints());
-        Assert.Equal(7, block.Style.PaddingX.ToPoints());
-        Assert.Equal(8, block.Style.PaddingY.ToPoints());
+        Assert.Equal(7, block.Style.Padding.Left.ToPoints());
+        Assert.Equal(8, block.Style.Padding.Top.ToPoints());
         Assert.Equal(140, (block.Style.MaxWidth?.ToPoints()));
         Assert.Equal(OfficeAlignment.Center, block.Style.Alignment);
         Assert.Equal(3, block.Style.SpacingBefore.ToPoints());
@@ -505,8 +500,7 @@ public partial class PdfDocumentVisualQualityTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(26, 51, 77),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(40, 80, 120),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(7),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(140),
             Alignment = OfficeAlignment.Center,
             KeepTogether = true,
@@ -515,7 +509,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         var doc = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
@@ -524,8 +518,8 @@ public partial class PdfDocumentVisualQualityTests {
         renderStyle.Background = global::OfficeIMO.OfficeColor.FromRgb(200, 10, 10);
         renderStyle.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(220, 10, 10);
         renderStyle.BorderWidth = global::OfficeIMO.OfficeLength.Points(4);
-        renderStyle.PaddingX = global::OfficeIMO.OfficeLength.Points(20);
-        renderStyle.PaddingY = global::OfficeIMO.OfficeLength.Points(21);
+        renderStyle.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(20), renderStyle.Padding.Top, global::OfficeIMO.OfficeLength.Points(20), renderStyle.Padding.Bottom);
+        renderStyle.Padding = new global::OfficeIMO.OfficeInsets(renderStyle.Padding.Left, global::OfficeIMO.OfficeLength.Points(21), renderStyle.Padding.Right, global::OfficeIMO.OfficeLength.Points(21));
         renderStyle.MaxWidth = global::OfficeIMO.OfficeLength.Points(200);
         renderStyle.Alignment = OfficeAlignment.Right;
         renderStyle.KeepTogether = false;

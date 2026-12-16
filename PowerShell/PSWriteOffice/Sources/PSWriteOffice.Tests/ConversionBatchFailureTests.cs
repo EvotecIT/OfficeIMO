@@ -24,7 +24,7 @@ public sealed class ConversionBatchFailureTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript("$continued = $false; $caught = $null; try { Convert-OfficeDocument -LiteralPath $inputRoot -To Pdf -OutputDirectory $outputRoot" +
-                " -MaxFiles 1 -ThrottleLimit 1 -SummaryVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_.FullyQualifiedErrorId }");
+                " -MaxFiles 1 -ThrottleLimit 1 -ReportVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_.FullyQualifiedErrorId }");
             shell.Invoke();
             Assert.False((bool)runspace.SessionStateProxy.GetVariable("continued"));
             Assert.StartsWith("OfficeConversionJobFailed", Assert.IsType<string>(runspace.SessionStateProxy.GetVariable("caught")));
@@ -53,7 +53,7 @@ public sealed class ConversionBatchFailureTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript("$continued = $false; $caught = $null; try { Convert-OfficeDocument -LiteralPath $inputRoot -To Pdf -OutputDirectory $outputRoot" +
-                " -ThrottleLimit 1 -SummaryVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_.FullyQualifiedErrorId }");
+                " -ThrottleLimit 1 -ReportVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_.FullyQualifiedErrorId }");
             shell.Invoke();
             Assert.False((bool)runspace.SessionStateProxy.GetVariable("continued"));
             Assert.StartsWith("OfficeConversionJobFailed", Assert.IsType<string>(runspace.SessionStateProxy.GetVariable("caught")));
@@ -79,7 +79,7 @@ public sealed class ConversionBatchFailureTests {
             runspace.SessionStateProxy.SetVariable("outputRoot", Path.Combine(root, "output"));
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
-            string script = "Convert-OfficeDocument -LiteralPath $inputRoot -To Pdf -OutputDirectory $outputRoot -SummaryVariable summary";
+            string script = "Convert-OfficeDocument -LiteralPath $inputRoot -To Pdf -OutputDirectory $outputRoot -ReportVariable summary";
             shell.AddScript(script);
             var output = shell.Invoke();
             Assert.StartsWith("OfficeConversionJobEmpty", Assert.Single(shell.Streams.Error).FullyQualifiedErrorId);

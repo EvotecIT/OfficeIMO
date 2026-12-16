@@ -30,18 +30,24 @@ namespace OfficeIMO.Examples.Markdown {
         }
 
         private static MarkdownDocument CreateDocument() {
-            return MarkdownDocument.Create()
-                .H1("Extension Output Profiles")
-                .Callout("note", "Heads up", "This sample customizes markdown writing without changing the underlying document model.")
-                .H2("Reader Hooks")
-                .Paragraph("Inline, fenced, and block parser extensions plug in during parsing.")
-                .H2("Writer Hooks")
-                .Paragraph("Writer overrides can emit portable or host-specific markdown output.")
-                .H3("HTML Overrides")
-                .Paragraph("HTML block overrides already receive MarkdownBodyRenderContext.")
-                .H3("Markdown Overrides")
-                .Paragraph("Markdown block overrides now receive MarkdownWriteContext.")
-                .TocForPreviousHeading("Writer hooks contents", min: 3, max: 3, ordered: false, titleLevel: 3);
+            var markdown = MarkdownDocument.Create();
+            markdown.AddHeading("Extension Output Profiles", 1);
+            markdown.AddCallout("note", "Heads up", "This sample customizes markdown writing without changing the underlying document model.");
+            markdown.AddHeading("Reader Hooks", 2);
+            markdown.AddParagraph("Inline, fenced, and block parser extensions plug in during parsing.");
+            markdown.AddHeading("Writer Hooks", 2);
+            markdown.AddParagraph("Writer overrides can emit portable or host-specific markdown output.");
+            markdown.AddHeading("HTML Overrides", 3);
+            markdown.AddParagraph("HTML block overrides already receive MarkdownBodyRenderContext.");
+            markdown.AddHeading("Markdown Overrides", 3);
+            markdown.AddParagraph("Markdown block overrides now receive MarkdownWriteContext.");
+            markdown.AddTableOfContents(new MarkdownTocOptions {
+                Title = "Writer hooks contents",
+                MinLevel = 3,
+                TitleLevel = 3,
+                Scope = MarkdownTocScope.PreviousHeading
+            });
+            return markdown;
         }
 
         private static MarkdownSaveOptions CreateWriteOptions() {

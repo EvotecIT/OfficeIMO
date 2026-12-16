@@ -17,23 +17,23 @@ namespace OfficeIMO.Examples.Markdown {
             var features = new[] { "SPF", "DKIM", "DMARC", "BIMI" };
             var meta = new { Project = "DomainDetective", Version = "0.9.0", Enforced = true };
 
-            var md = MarkdownDocument.Create()
-                .H1("Data → Markdown Examples")
-                .H2("Object → Table (Property/Value)");
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Data → Markdown Examples", 1);
+            md.AddHeading("Object → Table (Property/Value)", 2);
             md.AddTable(meta);
-            md.H2("Auto header transform")
-                .Table(t => t.Columns(MarkdownHeaderTransforms.Pretty).FromAny(new { DmarcPolicy = "p=none", TlsGrade = "A", SpfAligned = true }))
-                .H2("Sequence of Objects → Table (with alignment)")
-                .Table(t => t.FromAny(people).Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right))
-                .H2("Array → Unordered List")
-                .BulletList(features)
-                .H2("Array → Ordered List")
-                .NumberedList(features, start: 1)
-                .H2("FromSequence with selectors")
-                .Table(t => t.FromSequence(people,
-                    ("Name", x => x.Name),
-                    ("Role", x => x.Role),
-                    ("Score", x => x.Score)).AlignNumericRight());
+            md.AddHeading("Auto header transform", 2);
+            md.AddTable(t => t.Columns(MarkdownHeaderTransforms.Pretty).FromAny(new { DmarcPolicy = "p=none", TlsGrade = "A", SpfAligned = true }));
+            md.AddHeading("Sequence of Objects → Table (with alignment)", 2);
+            md.AddTable(t => t.FromAny(people).Align(OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Right));
+            md.AddHeading("Array → Unordered List", 2);
+            md.AddList(features);
+            md.AddHeading("Array → Ordered List", 2);
+            md.AddNumberedList(features, start: 1);
+            md.AddHeading("FromSequence with selectors", 2);
+            md.AddTable(t => t.FromSequence(people,
+                ("Name", x => x.Name),
+                ("Role", x => x.Role),
+                ("Score", x => x.Score)).AlignNumericRight());
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");
@@ -45,23 +45,28 @@ namespace OfficeIMO.Examples.Markdown {
             Directory.CreateDirectory(mdFolder);
             string path = Path.Combine(mdFolder, "WithTOC.md");
 
-            var md = MarkdownDocument.Create()
-                .H1("Report")
-                .H2("Install")
-                .Paragraph("dotnet add package OfficeIMO.Markdown")
-                .H2("Usage")
-                .H3("Tables")
-                .Paragraph("Create tables from objects or sequences.")
-                .H3("Lists")
-                .Paragraph("Create lists from arrays or sequences.")
-                .H2("FAQ");
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Report", 1);
+            md.AddHeading("Install", 2);
+            md.AddParagraph("dotnet add package OfficeIMO.Markdown");
+            md.AddHeading("Usage", 2);
+            md.AddHeading("Tables", 3);
+            md.AddParagraph("Create tables from objects or sequences.");
+            md.AddHeading("Lists", 3);
+            md.AddParagraph("Create lists from arrays or sequences.");
+            md.AddHeading("FAQ", 2);
 
             // Insert TOC at the top, including H2..H3
-            md.TocAtTop("Contents", min: 2, max: 3, ordered: false, titleLevel: 2)
-              .H2("Appendix")
-              .H3("Extra")
-              // Insert TOC here for the previous section (Appendix)
-              .TocForPreviousHeading("Appendix Contents", min: 3, max: 3, ordered: false, titleLevel: 3);
+            md.AddTableOfContents(new MarkdownTocOptions { Title = "Contents", MinLevel = 2, PlaceAtTop = true });
+            md.AddHeading("Appendix", 2);
+            md.AddHeading("Extra", 3);
+            // Insert TOC here for the previous section (Appendix)
+            md.AddTableOfContents(new MarkdownTocOptions {
+                Title = "Appendix Contents",
+                MinLevel = 3,
+                TitleLevel = 3,
+                Scope = MarkdownTocScope.PreviousHeading
+            });
             
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");
@@ -79,12 +84,12 @@ namespace OfficeIMO.Examples.Markdown {
             };
             var opts = new OfficeTableOptions();
             opts.Include.UnionWith(new[] { "Host", "Score", "DMARC" });
-            opts.Order.AddRange(new[] { "Host", "DMARC", "Score" });
+            foreach (var column in new[] { "Host", "DMARC", "Score" }) opts.Order.Add(column);
             opts.HeaderRenames["DMARC"] = "DMARC Policy";
 
-            var md = MarkdownDocument.Create()
-                .H1("Advanced Table FromAny")
-                .Table(t => t.FromAny(rows, opts).Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right));
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Advanced Table FromAny", 1);
+            md.AddTable(t => t.FromAny(rows, opts).Align(OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right));
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");
@@ -101,14 +106,14 @@ namespace OfficeIMO.Examples.Markdown {
                 new { Host = "evotec.xyz", SPF = false, DMARC = "p=quarantine", Score = 92.0 }
             };
 
-            var md = MarkdownDocument.Create()
-                .H1("Table FromSequence with selectors")
-                .Table(t => t.FromSequence(rows,
-                    ("Host", x => x.Host),
-                    ("SPF", x => x.SPF ? "yes" : "no"),
-                    ("DMARC", x => x.DMARC),
-                    ("Score", x => x.Score.ToString("0.0")))
-                    .AlignLeft(0, 2).AlignCenter(1).AlignRight(3));
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Table FromSequence with selectors", 1);
+            md.AddTable(t => t.FromSequence(rows,
+                ("Host", x => x.Host),
+                ("SPF", x => x.SPF ? "yes" : "no"),
+                ("DMARC", x => x.DMARC),
+                ("Score", x => x.Score.ToString("0.0")))
+                .AlignLeft(0, 2).AlignCenter(1).AlignRight(3));
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");
@@ -123,9 +128,9 @@ namespace OfficeIMO.Examples.Markdown {
             var tx = MarkdownHeaderTransforms.PrettyWithAcronyms(new[] { "ID", "DMARC", "SPF" });
             var obj = new { DmarcPolicy = "p=none", SpfAligned = true, Id = 25 };
 
-            var md = MarkdownDocument.Create()
-                .H1("Header Transform (Custom Acronyms)")
-                .Table(t => t.Columns(tx).FromAny(obj));
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Header Transform (Custom Acronyms)", 1);
+            md.AddTable(t => t.Columns(tx).FromAny(obj));
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");
@@ -142,12 +147,12 @@ namespace OfficeIMO.Examples.Markdown {
                 new { Date = "2025-02-03", Amount = "$100.00", Notes = "ok" },
             };
 
-            var md = MarkdownDocument.Create()
-                .H1("Auto Alignment Helpers")
-                .H2("Typed table with automatic alignment");
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Auto Alignment Helpers", 1);
+            md.AddHeading("Typed table with automatic alignment", 2);
             md.AddTable(rows, new MarkdownTableOptions());
-            md.H2("TableAuto with builder")
-                .TableAuto(t => t.FromAny(rows));
+            md.AddHeading("TableAuto with builder", 2);
+            md.AddTable(t => t.FromAny(rows).AlignDatesCenter().AlignNumericRight());
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");
@@ -159,12 +164,25 @@ namespace OfficeIMO.Examples.Markdown {
             Directory.CreateDirectory(mdFolder);
             string path = Path.Combine(mdFolder, "WithTOCSection.md");
 
-            var md = MarkdownDocument.Create()
-                .H1("Report")
-                .H2("Intro").Paragraph("...")
-                .H2("Usage").H3("Tables").Paragraph("...").H3("Lists").Paragraph("...")
-                .H2("Appendix").H3("Extra").Paragraph("...")
-                .TocForSection("Usage", "Usage Contents", min: 3, max: 3);
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Report", 1);
+            md.AddHeading("Intro", 2);
+            md.AddParagraph("...");
+            md.AddHeading("Usage", 2);
+            md.AddHeading("Tables", 3);
+            md.AddParagraph("...");
+            md.AddHeading("Lists", 3);
+            md.AddParagraph("...");
+            md.AddHeading("Appendix", 2);
+            md.AddHeading("Extra", 3);
+            md.AddParagraph("...");
+            md.AddTableOfContents(new MarkdownTocOptions {
+                ScopeHeadingTitle = "Usage",
+                Title = "Usage Contents",
+                MinLevel = 3,
+                TitleLevel = 3,
+                Scope = MarkdownTocScope.HeadingTitle
+            });
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");

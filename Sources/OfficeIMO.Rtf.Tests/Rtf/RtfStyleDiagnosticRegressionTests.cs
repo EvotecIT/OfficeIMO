@@ -27,7 +27,7 @@ public sealed class RtfStyleDiagnosticRegressionTests {
     public void UnsupportedStyleSyntaxCannotPassStrictSemanticConversion(string syntax, string code, string feature) {
         string input = @"{\rtf1\ansi{\stylesheet{\s1" + syntax + @" Style;}}\pard\s1 Visible\par}";
         RtfDocument read = RtfDocument.Parse(input, new RtfLoadOptions { WarnOnUnsupportedDestinations = false });
-        Assert.Equal(input, read.ToRtfLossless());
+        Assert.Equal(input, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         var result = read.ToRtfResult(new RtfSaveOptions { MaterializeStyleFormatting = false });
         Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == code && item.Feature == feature);
         Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());

@@ -48,24 +48,32 @@ public static class JupyterExcelExtensions {
     /// <summary>Saves the table as a one-sheet XLSX file through the Excel streaming writer.</summary>
     /// <param name="output">Saved structured notebook output.</param>
     /// <param name="path">Destination file path.</param>
+    /// <param name="options">Save options, or null for the defaults. <see cref="OfficeOutputOptions.FileConflict"/> applies;
+    /// <see cref="ExcelSaveOptions.Format"/> must be <see cref="ExcelFileFormat.Xlsx"/>.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>The report, naming the written file.</returns>
     public static OfficeConversionReport SaveAsExcel(this JupyterOutput output, string path,
-        CancellationToken cancellationToken = default) {
+        ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        EnsureXlsx(options);
         string fullPath = Path.GetFullPath(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(
+            options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(options), fullPath);
         OfficeConversionReport? report = null;
-        OfficeFileCommit.Write(fullPath, stream => report = output.SaveAsExcel(stream, cancellationToken), cancellationToken);
+        OfficeFileCommit.Write(fullPath, stream => report = output.SaveAsExcel(stream, options, cancellationToken), cancellationToken, conflict);
         return OfficeConversionOutput.WithPath(report!, fullPath);
     }
 
     /// <summary>Saves a one-sheet XLSX to a caller-owned stream through the Excel streaming writer.</summary>
     /// <param name="output">Saved structured notebook output.</param>
     /// <param name="stream">Writable destination stream, left open.</param>
+    /// <param name="options">Save options, or null for the defaults. <see cref="ExcelSaveOptions.Format"/> must be
+    /// <see cref="ExcelFileFormat.Xlsx"/>.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>The report.</returns>
     public static OfficeConversionReport SaveAsExcel(this JupyterOutput output, Stream stream,
-        CancellationToken cancellationToken = default) {
+        ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EnsureXlsx(options);
         var timer = Stopwatch.StartNew();
         JupyterTable table = JupyterTable.Read(output, cancellationToken);
         using (ExcelWorkbookWriter workbook = ExcelDocument.CreateWriter(stream, leaveOpen: true)) {
@@ -77,6 +85,12 @@ public static class JupyterExcelExtensions {
             }, cancellationToken);
         }
         return new OfficeConversionReport("Jupyter Notebook output", "XLSX", itemsWritten: table.RowCount, elapsed: timer.Elapsed);
+    }
+
+    private static void EnsureXlsx(ExcelSaveOptions? options) {
+        if (options != null && options.Format != ExcelFileFormat.Xlsx) {
+            throw new ArgumentException("Notebook tables are written as XLSX; set Format to Xlsx or leave it at its default.", nameof(options));
+        }
     }
 
     private static IEnumerable<object?[]> ReadCsvRows(JupyterTable table, CancellationToken token) {

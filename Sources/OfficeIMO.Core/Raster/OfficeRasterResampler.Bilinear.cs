@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     // Table-driven form of CopyBilinear for encoded sRGB. Source taps and fractions are
     // computed once per column and row with CopyBilinear's expressions, and each pixel
     // then evaluates the same weights, products and sums in the same order, so every

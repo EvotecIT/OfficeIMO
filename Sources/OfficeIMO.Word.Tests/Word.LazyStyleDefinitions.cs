@@ -153,9 +153,9 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument(includeStyles: false);
         using WordDocument document = WordDocument.Load(input);
         document.AddList(WordListStyle.Numbered).AddItem("List entry");
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         WordFooter footer = document.PageSetup.Footer;
-        footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+        footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
@@ -181,8 +181,8 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using WordDocument document = WordDocument.Load(input);
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
 
-        if (endnote) paragraph.AddEndNote("Source note");
-        else paragraph.AddFootNote("Source note");
+        if (endnote) paragraph.AddEndnote("Source note");
+        else paragraph.AddFootnote("Source note");
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
@@ -197,7 +197,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(input);
 
-        Assert.Single(document.Paragraphs).Style = WordParagraphStyles.Heading1;
+        Assert.Single(document.Paragraphs).Style = WordParagraphStyle.Heading1;
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
@@ -236,11 +236,11 @@ public sealed partial class WordLoadDeferredInitializationTests {
         string selectedId;
         string baseId;
         if (kind == "paragraph") {
-            Assert.Single(document.Paragraphs).Style = WordParagraphStyles.Heading1;
+            Assert.Single(document.Paragraphs).Style = WordParagraphStyle.Heading1;
             selectedId = "Heading1";
             baseId = "Normal";
         } else if (kind == "character") {
-            Assert.Single(document.Paragraphs).CharacterStyle = WordCharacterStyles.Heading1Char;
+            Assert.Single(document.Paragraphs).CharacterStyle = WordCharacterStyle.Heading1Char;
             selectedId = "Heading1Char";
             baseId = "DefaultParagraphFont";
         } else {
@@ -268,7 +268,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(input);
 
-        document.PageSetup.Header.AddWatermark(WordWatermarkStyle.Text, "Draft");
+        document.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);

@@ -34,18 +34,21 @@ public abstract class OdfTextContent {
     public bool? Italic { get => Resolve(s => s.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Effective underline state.</summary>
     public bool? Underline { get => Resolve(s => s.Underline); set => EnsureStyle().Underline = value; }
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(s => s.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Effective native underline style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle { get => Resolve(s => s.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
+    internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(s => s.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
     /// <summary>Effective native underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType { get => Resolve(s => s.UnderlineType); set => EnsureStyle().UnderlineType = value; }
+    internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(s => s.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Effective strike-through state.</summary>
     public bool? Strikethrough { get => Resolve(s => s.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    internal OdfLength? FontSizeValue => Resolve(s => s.FontSizeValue);
     /// <summary>Effective font size.</summary>
-    public OdfLength? FontSize { get => Resolve(s => s.FontSize); set => EnsureStyle().FontSize = value; }
+    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(s => s.FontSizeValue)); set => EnsureStyle().FontSize = value; }
     /// <summary>Effective font family.</summary>
     public string? FontFamily { get => Styles.Select(s => s.FontFamily).FirstOrDefault(v => v != null); set => EnsureStyle().FontFamily = value; }
     /// <summary>Effective text color.</summary>
-    public OdfColor? Color { get => Resolve(s => s.Color); set => EnsureStyle().Color = value; }
+    public OfficeColor? Color { get => Resolve(s => s.Color); set => EnsureStyle().Color = value; }
     /// <summary>Effective text opacity from zero to one, including inline, paragraph and graphic inheritance.</summary>
     /// <remarks>Null means no resolved declaration. Assignment edits this element's local text style; null removes its override without changing inherited styles. Rendering follows the qualified foreground and list-label profile.</remarks>
     /// <exception cref="InvalidDataException">The nearest imported opacity declaration is invalid or its aliases conflict.</exception>
@@ -55,14 +58,14 @@ public abstract class OdfTextContent {
         set { OdfOpacity.Validate(value); EnsureStyle().TextOpacity = value; }
     }
     /// <summary>Effective text background. An explicit transparent override stops inheritance.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get { foreach (OdfStyle style in Styles) if (style.TryGetTextBackgroundColor(out OdfColor? color)) return color; return null; }
         set => EnsureStyle().TextBackgroundColor = value;
     }
     /// <summary>Effective baseline placement.</summary>
-    public OdfTextPosition? TextPosition { get => Resolve(s => s.TextPosition); set => EnsureStyle().TextPosition = value; }
+    public OfficeTextBaseline? Baseline { get => Resolve(s => s.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Effective display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform { get => Resolve(s => s.TextTransform); set => EnsureStyle().TextTransform = value; }
+    public OfficeTextCase? TextCase { get => Resolve(s => s.TextCase); set => EnsureStyle().TextCase = value; }
     /// <summary>Effective small-cap formatting.</summary>
     public bool? SmallCaps { get => Resolve(s => s.SmallCaps); set => EnsureStyle().SmallCaps = value; }
 
@@ -89,7 +92,7 @@ public abstract class OdfTextContent {
         OdfTextCodec.TransformTextCase(Element, textCase, culture); Dirty(); return this;
     }
     /// <summary>Returns a detached copy of this native element.</summary>
-    public XElement ToXml() => new XElement(Element);
+    internal XElement ToXml() => new XElement(Element);
 
     internal OdfStyle EnsureStyle() => Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Text + "style-name", _family, _family == OdfStyleFamily.Paragraph ? "ofPr" : "ofRun", PartPath);
     internal void Dirty() => Document.MarkPartDirty(PartPath);

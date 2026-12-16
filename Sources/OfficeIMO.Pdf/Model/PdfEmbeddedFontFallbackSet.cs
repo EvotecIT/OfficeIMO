@@ -148,11 +148,8 @@ public sealed class PdfEmbeddedFontFallbackSet {
     /// </summary>
     /// <param name="text">Text to inspect.</param>
     /// <param name="source">Optional caller-provided source label such as a block, field, sheet, slide, or converter area.</param>
+    /// <param name="shapingMode">Text shaping mode. The default checks each Unicode scalar.</param>
     /// <returns>A fallback plan with covered text segments and missing-glyph diagnostics.</returns>
-    public PdfTextFallbackPlan PlanText(string text, string source) =>
-        PlanText(text, source, PdfTextShapingMode.UnicodeScalar);
-
-    /// <summary>Plans fallback coverage with an explicit text shaping mode.</summary>
     public PdfTextFallbackPlan PlanText(string text, string source = "", PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar) =>
         PdfTextDiagnostics.PlanEmbeddedFontFallbackText(text, _candidates, source, shapingMode);
 
@@ -172,11 +169,8 @@ public sealed class PdfEmbeddedFontFallbackSet {
     /// <param name="text">Text to inspect and convert.</param>
     /// <param name="source">Optional caller-provided source label such as a block, field, sheet, slide, or converter area.</param>
     /// <param name="styleTemplate">Optional run whose styling is copied to each generated text run.</param>
+    /// <param name="shapingMode">Text shaping mode. The default checks each Unicode scalar.</param>
     /// <returns>Text runs that can be used with rich paragraphs, lists, tables, panels, and canvas text boxes.</returns>
-    public IReadOnlyList<PdfTextRun> PlanTextRuns(string text, string source, PdfTextRun? styleTemplate) =>
-        PlanTextRuns(text, source, styleTemplate, PdfTextShapingMode.UnicodeScalar);
-
-    /// <summary>Plans text runs with an explicit text shaping mode.</summary>
     public IReadOnlyList<PdfTextRun> PlanTextRuns(string text, string source = "", PdfTextRun? styleTemplate = null, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar) =>
         UsesNamedFontFamilies
             ? CreateNamedTextRuns(PlanText(text, source, shapingMode), styleTemplate)
@@ -194,17 +188,8 @@ public sealed class PdfEmbeddedFontFallbackSet {
     /// <param name="styleTemplate">Optional run whose styling is copied to each generated text run.</param>
     /// <param name="report">Optional conversion report that receives missing-glyph diagnostics from incomplete plans.</param>
     /// <param name="converter">Converter or adapter name used when writing diagnostics to <paramref name="report"/>.</param>
+    /// <param name="shapingMode">Text shaping mode. The default checks each Unicode scalar.</param>
     /// <returns><c>true</c> when <paramref name="runs"/> contains a fully covered renderable plan; otherwise <c>false</c>.</returns>
-    public bool TryPlanTextRuns(
-        string text,
-        out IReadOnlyList<PdfTextRun> runs,
-        string source,
-        PdfTextRun? styleTemplate,
-        PdfConversionReport? report,
-        string converter) =>
-        TryPlanTextRuns(text, out runs, source, styleTemplate, report, converter, PdfTextShapingMode.UnicodeScalar);
-
-    /// <summary>Tries to plan renderable text runs with an explicit text shaping mode.</summary>
     public bool TryPlanTextRuns(
         string text,
         out IReadOnlyList<PdfTextRun> runs,

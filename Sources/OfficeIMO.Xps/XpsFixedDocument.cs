@@ -11,12 +11,14 @@ public sealed partial class XpsFixedDocument {
     public IReadOnlyList<XpsPage> Pages => Markup.Elements().Select(e => Owner.ResolvePage(PartName, e)).ToArray();
     /// <summary>Returns a detached copy of native fixed-document markup.</summary>
     public XElement GetMarkup() => new(Markup);
-    /// <summary>Appends a new page, including when this fixed document was loaded from a package.</summary>
-    public XpsPage AddPage(double width = 816, double height = 1056, string language = "en-US") => InsertPage(Markup.Elements().Count(), width, height, language);
-    /// <summary>Inserts a new native page at the specified zero-based index.</summary>
-    public XpsPage InsertPage(int index, double width = 816, double height = 1056, string language = "en-US") => InsertNewPage(index, width, height, language);
-    internal XpsPage InsertNewPage(int index, double width, double height, string language, bool attach = false) {
+    /// <summary>Appends a new page, including when this fixed document was loaded from a package. The size defaults to US Letter.</summary>
+    public XpsPage AddPage(global::OfficeIMO.OfficePageSize? size = null, string language = "en-US") => InsertPage(Markup.Elements().Count(), size, language);
+    /// <summary>Inserts a new native page at the specified zero-based index. The size defaults to US Letter.</summary>
+    public XpsPage InsertPage(int index, global::OfficeIMO.OfficePageSize? size = null, string language = "en-US") => InsertNewPage(index, size, language);
+    internal XpsPage InsertNewPage(int index, global::OfficeIMO.OfficePageSize? size, string language, bool attach = false) {
         XpsDocument.CheckIndex(index, Markup.Elements().Count(), true);
+        var pageSize = size ?? global::OfficeIMO.OfficePageSizes.Letter;
+        double width = pageSize.Width.ToPixels(), height = pageSize.Height.ToPixels();
         XpsPage.ValidatePageDimension(width); XpsPage.ValidatePageDimension(height);
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
         XNamespace ns = XpsPackage.Namespace(Owner.Format);
@@ -33,7 +35,7 @@ public sealed partial class XpsFixedDocument {
     }
     private void InsertPageCore(int index, XpsPage page, bool pending, bool attach = false) {
         var markup = new XElement(Markup);
-        var reference = new XElement(markup.Name.Namespace + "PageContent", new XAttribute("Source", "/" + page.PartName), new XAttribute("Width", XpsPackage.N(page.Width)), new XAttribute("Height", XpsPackage.N(page.Height)));
+        var reference = new XElement(markup.Name.Namespace + "PageContent", new XAttribute("Source", "/" + page.PartName), new XAttribute("Width", XpsPackage.N(page.PixelWidth)), new XAttribute("Height", XpsPackage.N(page.PixelHeight)));
         XpsDocument.InsertChild(markup, index, reference); Owner.CommitDocument(this, markup, pending ? page : null, attach);
     }
     /// <summary>Removes one page reference. The page part and associated resources remain in the package.</summary>

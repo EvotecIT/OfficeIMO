@@ -15,17 +15,17 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
         using var document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Physical tracking");
         string initial = run.Xml().OuterXml;
-        Assert.Null(run.Spacing);
+        Assert.Null(run.CharacterSpacing);
         Assert.Equal(initial, run.Xml().OuterXml);
-        run.Spacing(OfficeLength.Emus(emus));
+        run.CharacterSpacing(OfficeLength.Emus(emus));
         Assert.Equal(expectedTwips, run.RunXml()!.RunProperties!.Spacing!.Val!.Value);
         using var stream = new MemoryStream();
         document.Save(stream);
         stream.Position = 0;
         using var loaded = WordDocument.Load(stream);
         WordParagraph actual = loaded.Paragraphs[0];
-        Assert.Equal(OfficeLength.Emus((long)expectedTwips * 635), actual.Spacing);
-        actual.Spacing = null;
+        Assert.Equal(OfficeLength.Emus((long)expectedTwips * 635), actual.CharacterSpacing);
+        actual.CharacterSpacing = null;
         Assert.Null(actual.RunXml()!.RunProperties!.GetFirstChild<Spacing>());
     }
 
@@ -33,11 +33,11 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
     public void OutOfRangeCharacterSpacingDoesNotChangeTheRun() {
         using var document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Keep tracking");
-        run.Spacing = OfficeLength.Points(-0.5);
+        run.CharacterSpacing = OfficeLength.Points(-0.5);
         string before = run.Xml().OuterXml;
-        Assert.Throws<OverflowException>(() => run.Spacing = OfficeLength.Emus(((long)int.MaxValue + 1) * 635));
+        Assert.Throws<OverflowException>(() => run.CharacterSpacing = OfficeLength.Emus(((long)int.MaxValue + 1) * 635));
         Assert.Equal(before, run.Xml().OuterXml);
-        Assert.Throws<OverflowException>(() => run.Spacing(OfficeLength.Emus(((long)int.MinValue - 1) * 635)));
+        Assert.Throws<OverflowException>(() => run.CharacterSpacing(OfficeLength.Emus(((long)int.MinValue - 1) * 635)));
         Assert.Equal(before, run.Xml().OuterXml);
     }
 }

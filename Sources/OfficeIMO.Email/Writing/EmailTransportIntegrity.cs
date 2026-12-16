@@ -49,7 +49,7 @@ internal static class EmailTransportIntegrity {
             }
             ReportPayloadHeaders(item.Document.Headers, item.Path);
             ReportPayloadHeaders(item.Document.Body.HtmlMimeHeaders, item.Path + "/html");
-            IList<EmailAttachment> attachments = writesMime ? item.Document.Attachments :
+            IList<EmailAttachment> attachments = writesMime ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
             for (int index = 0; index < attachments.Count; index++) {
                 EmailAttachment attachment = attachments[index];

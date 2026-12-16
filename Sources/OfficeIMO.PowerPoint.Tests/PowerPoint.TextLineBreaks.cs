@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
                 Cell(slide).Text = text;
                 slide.AddTextBox(text);
                 slide.Notes.Text = text;
-                slide.AddTextBox("x").Paragraphs[0].AddField(text, "datetime1");
+                slide.AddTextBox("x").Paragraphs[0].AddField("datetime1", text);
                 presentation.Save();
             }
 
@@ -228,7 +228,7 @@ namespace OfficeIMO.Tests {
         public void FieldText_FlattensBreaksBecauseAFieldHoldsOneLine() {
             using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("x").Paragraphs[0];
-            paragraph.AddField("One\vTwo", "datetime1");
+            paragraph.AddField("datetime1", "One\vTwo");
 
             PowerPointTextRun field = paragraph.InlineNodes.Single(node => node.Kind == PowerPointParagraphInlineKind.Field).Run!;
             Assert.Equal("One Two", field.Text);
@@ -256,8 +256,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static PowerPointTableCell Cell(PowerPointSlide slide) =>
-            slide.AddTable(1, 1, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20),
-                OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(100)).GetCell(0, 0);
+            slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeIMO.OfficeLength.Points(20), Top = OfficeIMO.OfficeLength.Points(20), Width = OfficeIMO.OfficeLength.Points(200), Height = OfficeIMO.OfficeLength.Points(100) }).GetCell(0, 0);
 
         private static List<A.Paragraph> SavedParagraphs(MemoryStream stream) {
             stream.Position = 0;

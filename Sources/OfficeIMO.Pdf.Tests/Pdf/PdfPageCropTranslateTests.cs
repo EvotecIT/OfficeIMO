@@ -28,8 +28,7 @@ public class PdfPageCropTranslateTests {
                 Contents = "Outside crop"
             }).Bytes;
 
-        PdfDocument cropped = PdfDocument.Load(source)
-            .Pages.CropAndTranslate(50, 50, 400, 700);
+        PdfDocument cropped = PdfDocument.Load(source).Edited(copy => copy.Pages.CropAndTranslate(50, 50, 400, 700));
         byte[] output = cropped.ToBytes();
         PdfDocumentInfo info = cropped.Inspect();
 

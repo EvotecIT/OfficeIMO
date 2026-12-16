@@ -49,16 +49,16 @@ public partial class PdfDocumentVisualQualityTests {
         var invalidHorizontalPadding = PdfTableStyles.Minimal();
 
         var horizontalPaddingException = Assert.Throws<ArgumentException>(() =>
-            invalidHorizontalPadding.CellPaddingX = global::OfficeIMO.OfficeLength.Points(-1));
+            invalidHorizontalPadding.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(-1));
 
-        Assert.Contains("Table horizontal cell padding must be a non-negative finite value.", horizontalPaddingException.Message, StringComparison.Ordinal);
+        Assert.Contains("Table left cell padding must be a non-negative finite value.", horizontalPaddingException.Message, StringComparison.Ordinal);
 
         var invalidVerticalPadding = PdfTableStyles.Minimal();
 
         var verticalPaddingException = Assert.Throws<ArgumentException>(() =>
-            invalidVerticalPadding.CellPaddingY = global::OfficeIMO.OfficeLength.Points(-1));
+            invalidVerticalPadding.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(-1));
 
-        Assert.Contains("Table vertical cell padding must be a non-negative finite value.", verticalPaddingException.Message, StringComparison.Ordinal);
+        Assert.Contains("Table top cell padding must be a non-negative finite value.", verticalPaddingException.Message, StringComparison.Ordinal);
 
         var invalidLeftPadding = PdfTableStyles.Minimal();
 
@@ -97,7 +97,8 @@ public partial class PdfDocumentVisualQualityTests {
 
         var excessiveHorizontalPadding = PdfTableStyles.Minimal();
         excessiveHorizontalPadding.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(12) };
-        excessiveHorizontalPadding.CellPaddingX = global::OfficeIMO.OfficeLength.Points(6);
+        excessiveHorizontalPadding.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6);
+        excessiveHorizontalPadding.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6);
 
         var textWidthException = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create()
@@ -110,12 +111,12 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Contains("Table horizontal cell padding must leave a positive text width.", textWidthException.Message, StringComparison.Ordinal);
 
         var excessiveLeftIndent = PdfTableStyles.Minimal();
-        excessiveLeftIndent.LeftIndent = global::OfficeIMO.OfficeLength.Points(400);
+        excessiveLeftIndent.IndentStart = global::OfficeIMO.OfficeLength.Points(400);
 
         var leftIndentWidthException = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                     }
                 })
@@ -227,7 +228,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Item().Table(new[] {
                                     new[] { "A", "B" },
                                     new[] { "1", "2" }
-                                }, alignment: (OfficeAlignment)99)))))
+                                }, new PdfTableOptions { Alignment = (OfficeAlignment)99 })))))
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", composeTableAlignException.Message, StringComparison.Ordinal);

@@ -9,32 +9,27 @@ using P = DocumentFormat.OpenXml.Presentation;
 namespace OfficeIMO.Tests {
     public class PowerPointLegacyPptSmartArtWriteTests {
         [Theory]
-        [InlineData(PowerPointSmartArtType.BasicProcess,
+        [InlineData(OfficeDiagramKind.Process,
             OfficeDiagramKind.Process)]
-        [InlineData(PowerPointSmartArtType.BasicHierarchy,
+        [InlineData(OfficeDiagramKind.Hierarchy,
             OfficeDiagramKind.Hierarchy)]
-        [InlineData(PowerPointSmartArtType.BasicCycle,
+        [InlineData(OfficeDiagramKind.Cycle,
             OfficeDiagramKind.Cycle)]
-        [InlineData(PowerPointSmartArtType.BasicList,
+        [InlineData(OfficeDiagramKind.List,
             OfficeDiagramKind.List)]
-        [InlineData(PowerPointSmartArtType.BasicMatrix,
+        [InlineData(OfficeDiagramKind.Matrix,
             OfficeDiagramKind.Matrix)]
-        [InlineData(PowerPointSmartArtType.BasicPyramid,
+        [InlineData(OfficeDiagramKind.Pyramid,
             OfficeDiagramKind.Pyramid)]
-        [InlineData(PowerPointSmartArtType.BasicRelationship,
+        [InlineData(OfficeDiagramKind.Relationship,
             OfficeDiagramKind.Relationship)]
         public void NativeWriter_ExplicitlyConvertsSmartArtToStaticPngPicture(
-            PowerPointSmartArtType sourceKind, OfficeDiagramKind expectedKind) {
+            OfficeDiagramKind sourceKind, OfficeDiagramKind expectedKind) {
             byte[] bytes;
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSmartArt smartArt = source
                     .AddSlide(PowerPointSlideLayoutType.Blank)
-                    .AddSmartArt(sourceKind,
-                        new[] { "Discover", "Build", "Validate", "Ship" },
-                        OfficeIMO.OfficeLength.Points(20D),
-                        OfficeIMO.OfficeLength.Points(30D),
-                        OfficeIMO.OfficeLength.Points(260D),
-                        OfficeIMO.OfficeLength.Points(160D));
+                    .AddSmartArt(sourceKind, new[] { "Discover", "Build", "Validate", "Ship" }, new OfficeRect(OfficeIMO.OfficeLength.Points(20D), OfficeIMO.OfficeLength.Points(30D), OfficeIMO.OfficeLength.Points(260D), OfficeIMO.OfficeLength.Points(160D)));
                 Assert.True(smartArt.TryGetOfficeDiagramSnapshot(
                     out OfficeDiagramSnapshot snapshot));
                 Assert.Equal(expectedKind, snapshot.Kind);

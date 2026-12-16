@@ -113,7 +113,7 @@ public class RtfPaginationHeaderNativeRegressionTests {
                 .AppendLine("SaveSucceeded=" + saved.Succeeded)
                 .AppendLine("HasLoss=" + saved.HasLoss)
                 .AppendLine("SourceBytesUnchanged=" + original.SequenceEqual(File.ReadAllBytes(path)))
-                .AppendLine("LosslessBytesUnchanged=" + original.SequenceEqual(read.ToBytesLossless()))
+                .AppendLine("LosslessBytesUnchanged=" + original.SequenceEqual(read.ToBytes(new RtfSaveOptions { PreserveSource = true })))
                 .AppendLine("LoadedModelUnchanged=" + (before == read.ToRtf(new RtfSaveOptions { IncludeGenerator = false })));
             foreach (var diagnostic in read.Diagnostics) report.AppendLine("Parse: " + diagnostic);
             foreach (var diagnostic in saved.ConversionDiagnostics) {
@@ -133,7 +133,7 @@ public class RtfPaginationHeaderNativeRegressionTests {
         }
         saved.RequireSuccess();
         Assert.Equal(original, File.ReadAllBytes(path));
-        Assert.Equal(original, read.ToBytesLossless());
+        Assert.Equal(original, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(before, read.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
         return bytes;
     }

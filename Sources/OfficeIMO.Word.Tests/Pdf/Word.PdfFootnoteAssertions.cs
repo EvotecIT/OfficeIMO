@@ -26,7 +26,7 @@ public partial class Word {
         Assert.True(noteMarker.PointSize < text[0].PointSize);
         Assert.Equal(referencePage.Number, notePage.Number);
         Assert.True(referenceMarker.StartBaseLine.Y > noteMarker.StartBaseLine.Y);
-        // AddFootNote authors a separate raised marker followed directly by
+        // AddFootnote authors a separate raised marker followed directly by
         // the supplied text. Association follows those glyphs and their source
         // positions, without requiring a space from the old flattened output.
         return (referencePage.Number, referenceMarker, notePage.Number, noteMarker);

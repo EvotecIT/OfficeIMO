@@ -205,7 +205,7 @@ public sealed class PdfConversionTypographyTests {
                 CompressContentStreams = false,
                 CompressEmbeddedFonts = false,
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(420)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(420)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -263,7 +263,7 @@ public sealed class PdfConversionTypographyTests {
             sheet.Cell(4, 1).Value("Київ");
             // This fixture tests font embedding and mapping, independently of default-row clipping.
             for (int row = 1; row <= 4; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(30));
                 sheet.Cell(row, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
             }
             document.Save();
@@ -337,7 +337,7 @@ Zażółć gęślą jaźń
         PowerPointTextBox polish = slide.AddTextBox("Zażółć gęślą jaźń",global::OfficeIMO.OfficeLength.Points(32),global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(250),global::OfficeIMO.OfficeLength.Points(28));
         polish.FontFamily = FamilyName;
         polish.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        PowerPointTable table = slide.AddTable(3,2,global::OfficeIMO.OfficeLength.Points(32),global::OfficeIMO.OfficeLength.Points(118),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(98));
+        PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(32), Top = global::OfficeIMO.OfficeLength.Points(118), Width = global::OfficeIMO.OfficeLength.Points(280), Height = global::OfficeIMO.OfficeLength.Points(98) });
         table.GetCell(0, 0).Text = "Region";
         table.GetCell(0, 1).Text = "Signal";
         table.GetCell(1, 0).Text = "Ελλάδα";

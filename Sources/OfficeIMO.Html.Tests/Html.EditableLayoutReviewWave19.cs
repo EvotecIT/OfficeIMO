@@ -48,7 +48,7 @@ public sealed class HtmlEditableLayoutReviewWave19Tests {
         PowerPointTextBox textBox = Assert.Single(slide.TextBoxes, box => box.Text == "Layered");
         List<PowerPointShape> shapes = slide.Shapes.ToList();
 
-        Assert.Equal(100, textBox.FillTransparency);
+        Assert.Equal(0D, textBox.FillOpacity);
         Assert.True(shapes.IndexOf(backingFill) < shapes.IndexOf(picture));
         Assert.True(shapes.IndexOf(picture) < shapes.IndexOf(textBox));
     }

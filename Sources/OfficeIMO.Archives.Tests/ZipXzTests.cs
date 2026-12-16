@@ -155,7 +155,7 @@ public sealed class ZipXzTests {
         }
         writer.AddFile("known-empty.bin", Array.Empty<byte>());
         using (writer.CreateEntry("streamed-empty.bin")) { }
-        writer.Finish();
+        writer.Complete();
         return output.ToArray();
     }
 

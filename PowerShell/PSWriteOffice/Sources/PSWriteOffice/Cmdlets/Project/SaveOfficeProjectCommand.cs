@@ -10,6 +10,14 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Saves a project through the qualified native codec with loss protection.</summary>
 ///   <code>$project | Save-OfficeProject -Path ./delivery.mpp</code>
 /// </example>
+/// <example>
+///   <summary>Export a plan as MSPDI XML.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Office-Move.mpp
+/// Save-OfficeProject -Document $project -Path .\Plans\Office-Move.xml -Format Xml -ReportVariable saveReport -AllowLoss
+/// $saveReport
+/// Close-OfficeProject -Document $project</code>
+///   <para>Saves a copy that other planning tools can import and keeps the loss assessment for review.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeProject", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
@@ -25,13 +33,13 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
     [Parameter]
     public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Automatic;
 
-    /// <summary>Permit reported conversion loss. Unsupported codecs still fail.</summary>
+    /// <summary>Permit reported conversion loss. Unsupported codecs still fail. Overrides SaveOptions.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 
-    /// <summary>Replace an existing destination.</summary>
-    [Parameter]
-    public SwitchParameter Force { get; set; }
+    /// <summary>Native save options or a hashtable of their properties. Format, when given, overrides its Format.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(ProjectSaveOptions)), ValidateNotNull]
+    public ProjectSaveOptions? SaveOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -41,11 +49,9 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        var options = new ProjectSaveOptions {
-            Format = Format,
-            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-            FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
-        };
+        ProjectSaveOptions options = SaveOptions?.Clone() ?? new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(Format))) options.Format = Format;
+        ApplySavePolicies(options, SaveOptions);
         SaveDocument(destination, "Save project", () => {
             try {
                 return Document.Save(destination, options);

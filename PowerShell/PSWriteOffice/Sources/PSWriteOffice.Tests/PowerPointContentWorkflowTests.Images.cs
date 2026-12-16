@@ -14,12 +14,12 @@ public sealed partial class PowerPointContentWorkflowTests {
     public void ImagesKeepNativeIdentityPayloadAndFocalCropWithFlowAndTypedPlacement(bool preparedVisual) {
         string source = Path.Combine(_root, "bands[1].svg"), path = Path.Combine(_root, "images.pptx");
         File.WriteAllText(source, ThreeBandSvg);
-        var visual = new OfficeVisualSource(ThreeBandSvg) { AlternativeText = "Original visual metadata" }.ToOfficeVisual();
+        var visual = new OfficeVisualSource(ThreeBandSvg) { AltText = "Original visual metadata" }.ToOfficeVisual();
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("source", source);
         runspace.SessionStateProxy.SetVariable("target", path);
         runspace.SessionStateProxy.SetVariable("visual", visual);
-        string command = preparedVisual ? "$visual | PowerPointImage -AlternativeText 'Three color bands'" : "PowerPointImage -Path $source -AlternativeText 'Three color bands'";
+        string command = preparedVisual ? "$visual | PowerPointImage -AltText 'Three color bands'" : "PowerPointImage -Path $source -AltText 'Three color bands'";
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
         shell.AddScript($$"""
             New-OfficePowerPoint -Path $target {
@@ -27,8 +27,8 @@ public sealed partial class PowerPointContentWorkflowTests {
                     $script:flowPicture = {{command}} -FocalPoint '0.85,0.5' -PassThru
                 }
                 $script:flowPicture.AltText = 'Edited after layout'
-                $script:fixedPicture = {{command}} -Slide 1 -X 2cm -Y 3cm -Width 3cm -Height 3cm -FocalPoint Right -PassThru
-                $script:gridPicture = {{command}} -Slide 1 -Column 2 -Span 3 -Y 200pt -Height 3cm -FocalPoint Left -PassThru
+                $script:fixedPicture = {{command}} -Slide 1 -Left 2cm -Top 3cm -Width 3cm -Height 3cm -FocalPoint Right -PassThru
+                $script:gridPicture = {{command}} -Slide 1 -Column 2 -Span 3 -Top 200pt -Height 3cm -FocalPoint Left -PassThru
             }
             """);
         shell.Invoke();
@@ -43,26 +43,26 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal("Edited after layout", flow.AltText);
         Assert.Equal(saved.SlideSize.Width, flow.Width);
         Assert.Equal(saved.SlideSize.Height, flow.Height);
-        Assert.InRange(flow.CropLeftRatio, 0.4, 0.42);
-        Assert.Equal(0, flow.CropRightRatio, 5);
+        Assert.InRange(flow.Crop.Left, 0.4, 0.42);
+        Assert.Equal(0, flow.Crop.Right, 5);
         var fixedPicture = pictures[1];
         Assert.Equal("Three color bands", fixedPicture.AltText);
         Assert.Equal(OfficeLength.Centimeters(2), fixedPicture.Left);
         Assert.Equal(OfficeLength.Centimeters(3), fixedPicture.Top);
         Assert.Equal(OfficeLength.Centimeters(3), fixedPicture.Width);
         Assert.Equal(OfficeLength.Centimeters(3), fixedPicture.Height);
-        Assert.Equal(2D / 3D, fixedPicture.CropLeftRatio, 4);
-        Assert.Equal(0, fixedPicture.CropRightRatio, 5);
+        Assert.Equal(2D / 3D, fixedPicture.Crop.Left, 4);
+        Assert.Equal(0, fixedPicture.Crop.Right, 5);
         var grid = pictures[2];
         Assert.True(grid.Left > OfficeTheme.Modern.Spacing.SlideMarginLeft);
         Assert.Equal(OfficeLength.Points(200), grid.Top);
         Assert.Equal(OfficeLength.Centimeters(3), grid.Height);
-        Assert.Equal(0, grid.CropLeftRatio, 5);
-        Assert.True(grid.CropRightRatio > 0);
-        Assert.Equal("Original visual metadata", visual.AlternativeText);
+        Assert.Equal(0, grid.Crop.Left, 5);
+        Assert.True(grid.Crop.Right > 0);
+        Assert.Equal("Original visual metadata", visual.AltText);
         Assert.All(slide.Images, picture => {
             Assert.Equal("image/svg+xml", picture.ContentType);
-            Assert.Equal(preparedVisual ? visual.GetPlacementBytes() : File.ReadAllBytes(source), picture.GetImageBytes());
+            Assert.Equal(preparedVisual ? visual.PlacementBytes : File.ReadAllBytes(source), picture.ToBytes());
         });
     }
 

@@ -75,7 +75,7 @@ internal static partial class PdfWriter {
     private static PdfTabLeaderStyle ResolveTabLeader(PdfTabLeaderStyle runLeader, PdfTabStop? tabStop) =>
         tabStop != null && runLeader == PdfTabLeaderStyle.None ? tabStop.Leader : runLeader;
 
-    private static double MeasureDecimalAnchorWidth(string text, PdfStandardFont font, double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options = null, PdfNamedFontFace? namedFont = null, OfficeIMO.Drawing.OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, char? decimalSeparator = null) {
+    private static double MeasureDecimalAnchorWidth(string text, PdfStandardFont font, double fontSize, OfficeTextBaseline baseline, PdfCreateOptions? options = null, PdfNamedFontFace? namedFont = null, OfficeIMO.Drawing.OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, char? decimalSeparator = null) {
         if (string.IsNullOrEmpty(text)) {
             return 0D;
         }
@@ -108,10 +108,10 @@ internal static partial class PdfWriter {
         return MeasureRichText(text.Substring(0, decimalIndex), font, namedFont, fontSize, baseline, options, featureSettings, horizontalTextScaling, characterSpacing);
     }
 
-    private static double CalculateTabAdvance(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, PdfTextBaseline baseline = PdfTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null) =>
+    private static double CalculateTabAdvance(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null) =>
         CalculateTabAdvanceToStop(lineWidth, followingTextWidth, spaceWidth, alignment, tabStopWidth, followingText, followingFont, fontSize, baseline, options, maxWidth, explicitTabStopPosition: null);
 
-    private static double CalculateTabAdvanceToStop(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, PdfTextBaseline baseline = PdfTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null, double? explicitTabStopPosition = null) {
+    private static double CalculateTabAdvanceToStop(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null, double? explicitTabStopPosition = null) {
         if (alignment == PdfTabAlignment.Left) {
             return CalculateDefaultTabAdvance(lineWidth, spaceWidth, tabStopWidth, explicitTabStopPosition, maxWidth);
         }

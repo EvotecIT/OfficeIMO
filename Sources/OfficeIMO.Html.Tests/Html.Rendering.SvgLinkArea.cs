@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         HtmlRenderDocument rendered = result.RenderResult.Document;
         HtmlRenderDrawing icon = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderDrawing>());
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
         IReadOnlyList<PdfCore.PdfLogicalLinkAnnotation> links = PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri(uri);
 
         if (contained) Assert.Single(links);

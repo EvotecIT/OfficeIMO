@@ -117,7 +117,7 @@ Workbook paths resolved with filesystem wildcard support.
 ```yaml
 Type: String[]
 Parameter Sets: Path
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True
@@ -137,7 +137,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `PSWriteOffice.Models.Excel.ExcelDocumentPropertyInfo`: Represents an Excel document property exposed to PowerShell.
 
 ## RELATED LINKS
 

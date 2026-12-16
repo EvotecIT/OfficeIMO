@@ -24,7 +24,7 @@ public sealed class PdfTableBorderContinuationTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(220D), OfficeLength.Points(140D)),
+                Size = new OfficePageSize(OfficeLength.Points(220D), OfficeLength.Points(140D)),
                 Margins = { Left = OfficeLength.Points(20D), Right = OfficeLength.Points(20D), Top = OfficeLength.Points(20D), Bottom = OfficeLength.Points(20D) }
             }
         }).Table(rows, style: style).ToBytes();

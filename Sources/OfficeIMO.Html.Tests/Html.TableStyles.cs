@@ -14,14 +14,14 @@ namespace OfficeIMO.Tests {
             var table = Assert.Single(document.Tables);
 
             Assert.Equal(WordTableStyle.TableNormal, table.Style);
-            Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.False(table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.Rows[0].RepeatHeaderRow);
+            Assert.False(table.Rows[1].RepeatHeaderRow);
             Assert.True(table.Rows[0].Cells[0].Paragraphs[0].GetRuns().Single(run => run.Text == "Qty").Bold);
-            Assert.Equal(WordParagraphAlignment.Center, table.Rows[0].Cells[0].Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Center, table.Rows[0].Cells[0].Paragraphs[0].Alignment);
             Assert.False(table.Rows[0].Cells[1].Paragraphs[0].GetRuns().Single(run => run.Text == "Label").Bold);
-            Assert.Equal(WordParagraphAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].Alignment);
             Assert.All(table.Rows.Skip(1).SelectMany(row => row.Cells), cell => {
-                Assert.Null(cell.ShadingFillColor);
+                Assert.Null(cell.FillColor);
                 Assert.Null(cell.Paragraphs[0].Alignment);
             });
             using var stream = new System.IO.MemoryStream(document.ToBytes());
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.5), size);
             Assert.Equal(OfficeColor.Parse("FF0000"), color);
             var cell = table.Rows[0].Cells[0];
-            Assert.Equal(OfficeColor.Parse("00FF00"), cell.ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("00FF00"), cell.FillColor);
             Assert.Equal(WordBorderStyle.Dashed, cell.Borders.TopStyle);
             Assert.Equal(OfficeColor.Parse("0000FF"), cell.Borders.TopColor);
         }
@@ -72,8 +72,8 @@ namespace OfficeIMO.Tests {
             var table = doc.Tables[0];
             var cell1 = table.Rows[0].Cells[0];
             var cell2 = table.Rows[0].Cells[1];
-            Assert.Equal(WordParagraphAlignment.Center, cell1.Paragraphs[0].Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, cell2.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Center, cell1.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Right, cell2.Paragraphs[0].Alignment);
             string back = doc.ToHtml();
             Assert.Contains("text-align:center", back, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("text-align:right", back, StringComparison.OrdinalIgnoreCase);
@@ -86,8 +86,8 @@ namespace OfficeIMO.Tests {
             var table = doc.Tables[0];
             var cellLeft = table.Rows[0].Cells[0];
             var cellJustify = table.Rows[0].Cells[1];
-            Assert.Equal(WordParagraphAlignment.Left, cellLeft.Paragraphs[0].Alignment);
-            Assert.Equal(WordParagraphAlignment.Both, cellJustify.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Left, cellLeft.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Justify, cellJustify.Paragraphs[0].Alignment);
             string back = doc.ToHtml();
             Assert.Contains("text-align:left", back, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("text-align:justify", back, StringComparison.OrdinalIgnoreCase);

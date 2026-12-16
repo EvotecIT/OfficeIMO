@@ -27,9 +27,9 @@ public sealed partial class OdgPage {
         var formatting = new OfficeTextTabLeaderStyle(physicalSize,
             size.Points.HasValue ? 1 : size.Factor,
             ToColor(source.Color), source.FontFamily, source.Bold, source.Italic,
-            source.Underline.HasValue || source.UnderlineStyle.HasValue || source.UnderlineType.HasValue ? mapped.UnderlineStyle : null,
+            source.Underline.HasValue || source.NativeUnderlineStyle.HasValue || source.NativeUnderlineType.HasValue ? mapped.UnderlineStyle : null,
             source.Strikethrough.HasValue ? mapped.StrikethroughStyle : null,
-            source.TextPosition.HasValue ? mapped.Baseline : null,
+            source.Baseline.HasValue ? mapped.Baseline : null,
             hasBackground ? ToColor(source.BackgroundColor) ?? OfficeColor.Transparent : null, inheritOpacity: true, opacity: source.TextOpacity);
         // Display-time casing is compiled through the existing run owner. A mapping
         // that expands the native scalar beyond this glyph profile fails explicitly.

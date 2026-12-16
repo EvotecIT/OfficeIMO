@@ -81,33 +81,20 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
-        /// <summary>Adds a dynamic DrawingML field with its current displayed text.</summary>
-        public PowerPointParagraph AddField(string displayText, string fieldType, string? fieldId = null) {
-            return AddField(displayText, fieldType, fieldId, configure: null);
-        }
-
-        /// <summary>Adds a formatted dynamic DrawingML field with its current displayed text.</summary>
-        public PowerPointParagraph AddField(string displayText, string fieldType, string? fieldId,
-            Action<PowerPointTextRun>? configure) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(fieldType);
+        /// <summary>Adds a dynamic DrawingML field, such as a slide number or date, and returns its run for formatting.</summary>
+        /// <param name="type">The field type, for example <c>slidenum</c> or <c>datetime1</c>.</param>
+        /// <param name="displayText">The text shown until the application updates the field, or null for none.</param>
+        /// <param name="fieldId">The field identifier, or null for a new one.</param>
+        public PowerPointTextRun AddField(string type, string? displayText = null, string? fieldId = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(type);
             OfficeXmlNode paragraph = Element;
             OfficeXmlNode field = paragraph.CreateElement(OfficeXmlNamespaces.DrawingML, "fld");
             field.SetAttribute("id", string.IsNullOrWhiteSpace(fieldId) ? Guid.NewGuid().ToString("B").ToUpperInvariant() : fieldId);
-            field.SetAttribute("type", fieldType);
-            field.Append(field.CreateElement(OfficeXmlNamespaces.DrawingML, "t")).SetInnerText(PowerPointTextContent.ToSingleLine(displayText));
+            field.SetAttribute("type", type);
+            field.Append(field.CreateElement(OfficeXmlNamespaces.DrawingML, "t")).SetInnerText(PowerPointTextContent.ToSingleLine(displayText ?? string.Empty));
             field = paragraph.InsertBefore(field, paragraph.Child(OfficeXmlNamespaces.DrawingML, "endParaRPr"));
             MarkEdited();
-            if (configure == null) return this;
-            PowerPointTextRun run = RunFor(field);
-            try {
-                configure(run);
-            } catch {
-                // A failed configuration leaves no field behind, so a retry doesn't add a second one.
-                OfficeXmlNode added = run.Element;
-                if (!added.Parent.IsNone) PowerPointTextRun.DiscardContent(added, OwnerPartRef, SlidePartRef);
-                throw;
-            }
-            return this;
+            return RunFor(field);
         }
     }
 }

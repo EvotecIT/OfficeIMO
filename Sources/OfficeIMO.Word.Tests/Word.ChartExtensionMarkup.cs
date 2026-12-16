@@ -31,9 +31,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
             "<c:extLst><c:ext uri=\"" + ExtensionUri + "\"><c:axId val=\"4000000000\" /></c:ext></c:extLst></c:chart>"));
 
         using var document = WordDocument.Load(path);
-        WordChart added = document.AddEmptyChart("Added");
-        added.AddCategories(new[] { "A", "B" });
-        added.AddBar("Values", new[] { 1, 2 }, OfficeColor.Black);
+        document.AddChart(OfficeChartType.ColumnClustered, Sales("Values", 1, 2), new OfficeChartOptions { Title = "Added" });
         document.Save();
 
         string addedChart = ReadChartParts(path).Single(xml => xml.IndexOf("Added", StringComparison.Ordinal) >= 0);
@@ -52,8 +50,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
 
         using (var document = WordDocument.Load(path)) {
             WordChart chart = Assert.Single(document.AllCharts);
-            Assert.True(chart.TrySetSeriesValues(0, new[] { 7d, 8d }));
-            Assert.True(chart.TrySetSeriesName(0, "Edited"));
+            chart.UpdateData(Sales("Edited", 7, 8));
             chart.SetDataPointStyle(0, 1, new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#FF0000")));
             document.Save();
         }
@@ -81,7 +78,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         using var document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.AllCharts);
         Assert.Equal("Sales", chart.Title);
-        Assert.True(chart.TrySetSeriesValues(0, new[] { 5d, 6d }));
+        chart.UpdateData(Sales("2025", 5, 6));
     }
 
     [Fact]
@@ -127,7 +124,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         using var document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.AllCharts);
         Assert.Equal("Sales", chart.Title);
-        Assert.True(chart.TrySetSeriesName(0, "Edited"));
+        chart.UpdateData(Sales("Edited", 1, 2));
     }
 
     [Fact]
@@ -140,7 +137,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         using (var document = WordDocument.Load(path)) {
             WordChart chart = Assert.Single(document.AllCharts);
             Assert.Equal("Sales", chart.Title);
-            Assert.True(chart.TrySetSeriesName(0, "Edited"));
+            chart.UpdateData(Sales("Edited", 1, 2));
             chart.Name = "Sales chart";
             chart.AltText = "Sales by region";
             document.Save();
@@ -164,7 +161,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         using var document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.AllCharts);
         Assert.Equal("Sales", chart.Title);
-        Assert.True(chart.TrySetSeriesName(0, "Edited"));
+        chart.UpdateData(Sales("Edited", 1, 2));
     }
 
     [Theory]
@@ -182,31 +179,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         using var document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.AllCharts);
         Assert.Equal("Sales", chart.Title);
-        Assert.True(chart.TrySetSeriesName(0, "Edited"));
-    }
-
-    [Fact]
-    public void SeriesInTheSelectedCompatibilityBranchAreEditedAndCounted() {
-        string path = CreateBarChart("alternate-series.docx");
-        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:ser>.*?</c:ser>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
-            "<mc:Choice Requires=\"v\"><c:ser><c:idx val=\"0\" /><c:order val=\"0\" /><c:tx><c:v>Choice</c:v></c:tx></c:ser></mc:Choice>" +
-            "<mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
-
-        using (var document = WordDocument.Load(path)) {
-            WordChart chart = Assert.Single(document.AllCharts);
-            Assert.True(chart.TrySetSeriesName(0, "Edited"));
-            chart.AddBar("Added", new[] { 3, 4 }, OfficeColor.Black);
-            document.Save();
-        }
-
-        string xml = Assert.Single(ReadChartParts(path));
-        string choice = Regex.Match(xml, "<mc:Choice.*?</mc:Choice>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)).Value;
-        string fallback = Regex.Match(xml, "<mc:Fallback>.*?</mc:Fallback>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)).Value;
-        Assert.Contains("<c:v>Choice</c:v>", choice, StringComparison.Ordinal);
-        Assert.Contains("<c:v>Edited</c:v>", fallback, StringComparison.Ordinal);
-        Match added = Regex.Match(xml, "<c:ser><c:idx val=\"(\\d+)\"(?:(?!</c:ser>).)*<c:v>Added</c:v>", RegexOptions.Singleline, TimeSpan.FromSeconds(5));
-        Assert.True(added.Success);
-        Assert.NotEqual("0", added.Groups[1].Value);
+        chart.UpdateData(Sales("Edited", 1, 2));
     }
 
     [Fact]
@@ -222,73 +195,6 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         OfficeSeries series = Assert.Single(snapshot.Data.Series);
         Assert.Equal("2025", series.Name);
         Assert.Equal(new[] { 1d, 2d }, series.Values);
-    }
-
-    [Fact]
-    public void BarsJoinTheChartGroupInTheSelectedCompatibilityBranch() {
-        string path = CreateBarChart("alternate-group.docx");
-        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:barChart\\b.*?</c:barChart>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
-            "<mc:Choice Requires=\"v\"><v:barChart /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
-
-        using (var document = WordDocument.Load(path)) {
-            Assert.Single(document.AllCharts).AddBar("Added", new[] { 3, 4 }, OfficeColor.Black);
-            document.Save();
-        }
-
-        string xml = Assert.Single(ReadChartParts(path));
-        Assert.Single(Regex.Matches(xml, "<c:barChart\\b", RegexOptions.None, TimeSpan.FromSeconds(5)));
-        string fallback = Regex.Match(xml, "<mc:Fallback>.*?</mc:Fallback>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)).Value;
-        Assert.Equal(2, Regex.Matches(fallback, "<c:ser\\b", RegexOptions.None, TimeSpan.FromSeconds(5)).Count);
-        Assert.Contains("<v:barChart", xml, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void BarsJoinThePlotAreaInTheSelectedCompatibilityBranch() {
-        string path = CreateBarChart("alternate-plot.docx");
-        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:plotArea\\b.*?</c:plotArea>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
-            "<mc:Choice Requires=\"v\"><v:plotArea /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
-
-        using (var document = WordDocument.Load(path)) {
-            Assert.Single(document.AllCharts).AddBar("Added", new[] { 3, 4 }, OfficeColor.Black);
-            document.Save();
-        }
-
-        string xml = Assert.Single(ReadChartParts(path));
-        Assert.Single(Regex.Matches(xml, "<c:plotArea\\b", RegexOptions.None, TimeSpan.FromSeconds(5)));
-        Assert.Equal(2, Regex.Matches(xml, "<c:ser\\b", RegexOptions.None, TimeSpan.FromSeconds(5)).Count);
-    }
-
-    [Fact]
-    public void NewChartGroupsGoBeforeAxesInTheSelectedCompatibilityBranch() {
-        string path = CreateBarChart("alternate-axes.docx");
-        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:catAx\\b.*</c:valAx>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
-            "<mc:Choice Requires=\"v\"><v:axes /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
-
-        using (var document = WordDocument.Load(path)) {
-            Assert.Single(document.AllCharts).AddLine("Trend", new[] { 3, 4 }, OfficeColor.Black);
-            document.Save();
-        }
-
-        string xml = Assert.Single(ReadChartParts(path));
-        int line = xml.IndexOf("<c:lineChart", StringComparison.Ordinal);
-        Assert.True(line >= 0);
-        Assert.True(line < xml.IndexOf("<mc:AlternateContent", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void BarDirectionMovesTheAxesOfAWrappedBarGroup() {
-        string path = CreateBarChart("alternate-direction.docx");
-        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:barChart\\b.*?</c:barChart>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
-            "<mc:Choice Requires=\"v\"><v:barChart /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
-
-        using (var document = WordDocument.Load(path)) {
-            Assert.Single(document.AllCharts).BarDirection = WordChartBarDirection.Column;
-            document.Save();
-        }
-
-        string xml = Assert.Single(ReadChartParts(path));
-        Assert.Matches("<c:catAx\\b(?:(?!</c:catAx>).)*<c:axPos val=\"b\"", xml);
-        Assert.Matches("<c:valAx\\b(?:(?!</c:valAx>).)*<c:axPos val=\"l\"", xml);
     }
 
     [Fact]
@@ -308,9 +214,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     public void WrappedThreeDimensionalGroupHasAFlatSnapshot() {
         string path = Path.Combine(_directory, "alternate-3d.docx");
         using (var document = WordDocument.Create(path)) {
-            WordChart created = document.AddEmptyChart("Sales");
-            created.AddCategories(new[] { "North", "South" });
-            created.AddBar3D("2025", new List<int> { 1, 2 }, OfficeColor.Parse("#1F4E79"));
+            document.AddChart(OfficeChartType.Column3DClustered, Sales("2025", 1, 2), new OfficeChartOptions { Title = "Sales" });
             document.Save();
         }
         RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:bar3DChart\\b.*?</c:bar3DChart>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
@@ -421,7 +325,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         RewriteChartPart(path, xml => ReplaceFirst(xml, "<c:chart>", style + "<c:chart>"));
 
         using (var document = WordDocument.Load(path)) {
-            Assert.True(Assert.Single(document.AllCharts).TrySetSeriesName(0, "Edited"));
+            Assert.Single(document.AllCharts).UpdateData(Sales("Edited", 1, 2));
             document.Save();
         }
 
@@ -434,7 +338,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     public void MissingPieLabelsAreSavedAsBlankCategories() {
         string path = Path.Combine(_directory, "blank-label.docx");
         using (var document = WordDocument.Create(path)) {
-            document.AddEmptyChart("Share").AddPie(null!, 1).AddPie("B", 2);
+            document.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "", "B" }, new[] { new OfficeSeries("Share", new[] { 1d, 2d }) }));
             document.Save();
         }
 
@@ -477,34 +381,11 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     }
 
     [Fact]
-    public void SeriesTitleValuesInsideVendorMarkupDoNotPickTheOutcomeColor() {
-        string path = Path.Combine(_directory, "vendor-series-title.docx");
-        using (var document = WordDocument.Create(path)) {
-            WordChart chart = document.AddEmptyChart("Results");
-            chart.AddCategories(new[] { "Mon", "Tue" });
-            chart.AddBar("Passed", new[] { 1, 2 }, OfficeColor.Black);
-            document.Save();
-        }
-        RewriteChartPart(path, xml => xml.Replace("<c:tx><c:v>Passed</c:v></c:tx>",
-            "<c:tx><v:meta xmlns:v=\"urn:example:vendor\"><c:v>Failed</c:v></v:meta><c:v>Passed</c:v></c:tx>"));
-
-        using (var document = WordDocument.Load(path)) {
-            WordChart chart = Assert.Single(document.AllCharts);
-            chart.ApplyPalette(WordChart.WordChartPalette.Professional);
-            document.Save();
-        }
-
-        string series = Regex.Match(Assert.Single(ReadChartParts(path)), "<c:ser>.*?</c:ser>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)).Value;
-        Assert.Contains("2FB344", series, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("F76707", series, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public void PieSliceColorGoesBeforeTheSliceOutline() {
         string path = Path.Combine(_directory, "slice-outline.docx");
         using (var document = WordDocument.Create(path)) {
-            WordChart chart = document.AddEmptyChart("Share");
-            chart.AddPie("A", 1).AddPie("B", 2);
+            WordChart chart = document.AddChart(OfficeChartType.Pie,
+                new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Share", new[] { 1d, 2d }) }));
             chart.SetPieSliceColor(0, OfficeColor.Parse("#FF0000"));
             document.Save();
         }
@@ -530,12 +411,13 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     private string CreateBarChart(string name) {
         string path = Path.Combine(_directory, name);
         using var document = WordDocument.Create(path);
-        WordChart chart = document.AddEmptyChart("Sales");
-        chart.AddCategories(new[] { "North", "South" });
-        chart.AddBar("2025", new[] { 1, 2 }, OfficeColor.Parse("#1F4E79"));
+        document.AddChart(OfficeChartType.ColumnClustered, Sales("2025", 1, 2), new OfficeChartOptions { Title = "Sales" });
         document.Save();
         return path;
     }
+
+    private static OfficeChartData Sales(string name, double north, double south) =>
+        new(new[] { "North", "South" }, new[] { new OfficeSeries(name, new[] { north, south }) { Color = OfficeColor.Parse("#1F4E79") } });
 
     private static List<string> ReadChartParts(string path) =>
         PackageEntries.Names(path).Where(name => Regex.IsMatch(name, "charts/chart\\d+\\.xml$", RegexOptions.None, TimeSpan.FromSeconds(5)))

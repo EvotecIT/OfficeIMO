@@ -32,7 +32,7 @@ public static partial class WordPdfConverterExtensions {
                 notes?.ReportSeparatorDecorationOmission("The separator's underline pattern or font underline metrics are outside the qualified rule profile.");
             }
         }
-        if (metricStyle.StrikeStyle is not (OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single))
+        if (metricStyle.StrikethroughStyle is not (OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single))
             notes?.ReportSeparatorDecorationOmission("The separator's additional strikethrough pattern is outside the qualified rule profile.");
         return PdfCore.PdfTextRun.Inline(rule, metricStyle);
     }

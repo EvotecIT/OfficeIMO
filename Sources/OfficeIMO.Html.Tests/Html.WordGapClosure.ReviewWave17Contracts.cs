@@ -33,8 +33,8 @@ public partial class HtmlWordGapClosure {
         WordParagraph transparent = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Transparent");
         WordParagraph blended = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Blended");
 
-        Assert.Null(transparent.ShadingFillColor);
-        Assert.Equal(OfficeColor.Parse("800080"), blended.ShadingFillColor);
+        Assert.Null(transparent.ParagraphFillColor);
+        Assert.Equal(OfficeColor.Parse("800080"), blended.ParagraphFillColor);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public partial class HtmlWordGapClosure {
         WordParagraph secondRun = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "b");
 
         Assert.Equal(firstRun.ParagraphNode, secondRun.ParagraphNode);
-        Assert.Equal(150, checked((int?)(firstRun.IndentationBefore?.ToTwips())));
+        Assert.Equal(150, checked((int?)(firstRun.IndentStart?.ToTwips())));
     }
 
     [Fact]

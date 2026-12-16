@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void FootnotesRoundTrip() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddFootNote("footnote text");
+            doc.AddParagraph("Hello").AddFootnote("footnote text");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
-            var footNotes = roundTrip.FootNotes;
+            var footNotes = roundTrip.Footnotes;
             Assert.NotNull(footNotes);
             Assert.True(footNotes!.Count >= 1);
             var footnote = footNotes![0];
@@ -30,8 +30,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void FootnotesRoundTripMultipleParagraphs() {
             using var doc = WordDocument.Create();
-            var noteReference = doc.AddParagraph("Hello").AddFootNote("First paragraph").Paragraph;
-            noteReference.FootNote!.Paragraphs!.Last().AddParagraph("Second paragraph");
+            var noteReference = doc.AddParagraph("Hello").AddFootnote("First paragraph").Paragraph;
+            noteReference.Footnote!.Paragraphs!.Last().AddParagraph("Second paragraph");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
-            var footnote = Assert.Single(roundTrip.FootNotes);
+            var footnote = Assert.Single(roundTrip.Footnotes);
             var texts = footnote.Paragraphs!.Skip(1).Select(paragraph => paragraph.Text).ToArray();
             Assert.Equal(new[] { "First paragraph", "Second paragraph" }, texts);
         }
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
 
             using var document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
-            var note = Assert.Single(document.FootNotes);
+            var note = Assert.Single(document.Footnotes);
             Assert.Contains(note.Paragraphs!, paragraph => paragraph.Text == "Legacy footnote text.");
             Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Nested target text.");
             Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Details remain in the body.");
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void FootnotesCanBeOmitted() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddFootNote("omitted note");
+            doc.AddParagraph("Hello").AddFootnote("omitted note");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = false });
 
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void EndnotesRoundTrip() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddEndNote("endnote text");
+            doc.AddParagraph("Hello").AddEndnote("endnote text");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeEndnotes = true });
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
-            var endNotes = roundTrip.EndNotes;
+            var endNotes = roundTrip.Endnotes;
             Assert.NotNull(endNotes);
             var endNote = Assert.Single(endNotes);
             Assert.True(endNote.Paragraphs!.Count > 1);
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void EndnotesCanBeOmitted() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddEndNote("hidden endnote");
+            doc.AddParagraph("Hello").AddEndnote("hidden endnote");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeEndnotes = false });
 
@@ -124,11 +124,11 @@ namespace OfficeIMO.Tests {
         [InlineData(true, true)]
         public void NestedNotesAreDiscoveredBeforeEitherSectionIsEmitted(bool outerEndnote, bool innerEndnote) {
             using var doc = WordDocument.Create();
-            var outer = outerEndnote ? doc.AddParagraph("Source").AddEndNote("Outer").Paragraph :
-                doc.AddParagraph("Source").AddFootNote("Outer").Paragraph;
-            var paragraph = outerEndnote ? outer.EndNote!.Paragraphs!.Last() : outer.FootNote!.Paragraphs!.Last();
-            if (innerEndnote) paragraph.AddEndNote("Nested note");
-            else paragraph.AddFootNote("Nested note");
+            var outer = outerEndnote ? doc.AddParagraph("Source").AddEndnote("Outer").Paragraph :
+                doc.AddParagraph("Source").AddFootnote("Outer").Paragraph;
+            var paragraph = outerEndnote ? outer.Endnote!.Paragraphs!.Last() : outer.Footnote!.Paragraphs!.Last();
+            if (innerEndnote) paragraph.AddEndnote("Nested note");
+            else paragraph.AddFootnote("Nested note");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true, IncludeEndnotes = true });
             string target = (innerEndnote ? "en" : "fn") + (innerEndnote == outerEndnote ? "2" : "1");

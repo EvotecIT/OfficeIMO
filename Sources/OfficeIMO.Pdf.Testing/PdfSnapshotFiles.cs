@@ -110,8 +110,8 @@ internal sealed class PdfSnapshotFiles {
 
     /// <summary>Re-encodes a page image with the smallest PNG settings when it is written, since approved images are committed.</summary>
     private static byte[] Compact(byte[] png) {
-        if (!OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image) || image is null) return png;
-        byte[] smallest = OfficePngWriter.Encode(image, new OfficePngEncodeOptions { Effort = OfficeImageEncodingEffort.Smallest });
+        if (!OfficeRasterImage.TryLoad(png, out OfficeRasterImage? image) || image is null) return png;
+        byte[] smallest = image.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Png = { Effort = OfficeImageEncodingEffort.Smallest } });
         return smallest.Length < png.Length ? smallest : png;
     }
 

@@ -11,27 +11,27 @@ Gets hyperlinks, filtered by text, URL or bookmark anchor.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeWordHyperlink [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [-Document <WordDocument>] [<CommonParameters>]
+Get-OfficeWordHyperlink [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [-Document <WordDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeWordHyperlink [-Path] <string[]> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink [-Path] <string[]> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeWordHyperlink -LiteralPath <string[]> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink -LiteralPath <string[]> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ### Section
 ```powershell
-Get-OfficeWordHyperlink -Section <WordSection> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink -Section <WordSection> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ### Paragraph
 ```powershell
-Get-OfficeWordHyperlink -Paragraph <WordParagraph> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink -Paragraph <WordParagraph> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -41,21 +41,20 @@ Gets hyperlinks, filtered by text, URL or bookmark anchor.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordHyperlink -Anchor @('Value')
+Get-OfficeWordHyperlink -Path .\Guides\IT-Handbook.docx
 ```
 
+Returns every hyperlink with its text and target.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordHyperlink -LiteralPath @('C:\Path')
+Get-ChildItem -Path .\Guides -Filter *.docx |
+                Get-OfficeWordHyperlink |
+                Where-Object { $_.Uri -and $_.Uri.Host -eq 'intranet.contoso.local' } |
+                Select-Object -Property Text, Uri
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordHyperlink -Paragraph 'Value'
-```
-
+Lists the links that still point to the old intranet across all guides.
 
 ## PARAMETERS
 
@@ -171,8 +170,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Url
-Url for this inspection.
+### -Uri
+Wildcard patterns matched against the hyperlink address.
 
 ```yaml
 Type: String[]

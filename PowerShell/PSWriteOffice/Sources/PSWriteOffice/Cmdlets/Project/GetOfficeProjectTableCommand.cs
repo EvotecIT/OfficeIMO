@@ -12,6 +12,14 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Write the task table to a CSV file.</summary>
 ///   <code>$project | Get-OfficeProjectTable -Kind Tasks | Export-Csv ./tasks.csv</code>
 /// </example>
+/// <example>
+///   <summary>See what the tables leave out.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+/// $export = Get-OfficeProjectTable -Document $project
+/// $export.Report.Diagnostics | Select-Object Code, Message
+/// Close-OfficeProject -Document $project</code>
+///   <para>Gets all four tables and shows the report.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeProjectTable", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectDataExportResult), typeof(PSObject))]
 public sealed class GetOfficeProjectTableCommand : PSCmdlet {

@@ -942,7 +942,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true)
+                    chart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logBase: 10)
                         .ScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
                     presentation.Save();
                 }
@@ -1022,7 +1022,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.ScatterXAxisScale(minimum: 1, maximum: 10, logScale: true);
+                    chart.ScatterXAxisScale(minimum: 1, maximum: 10, logBase: 10);
 
                     Assert.Throws<ArgumentOutOfRangeException>(() =>
                         chart.ScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 0));

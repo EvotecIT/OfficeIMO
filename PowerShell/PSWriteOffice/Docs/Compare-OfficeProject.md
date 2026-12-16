@@ -27,6 +27,19 @@ Compare-OfficeProject $before $after | Where-Object Target -eq 'Task' | Format-T
 ```
 
 
+### EXAMPLE 2
+```powershell
+$before = Open-OfficeProject -Path .\Plans\Monday.mpp -ReadOnly
+$after = Open-OfficeProject -Path .\Plans\Friday.mpp -ReadOnly
+Compare-OfficeProject $before $after |
+    Where-Object { $_.Target -eq 'Task' -and $_.PropertyName -eq 'Finish' } |
+    Select-Object EntityUid, Before, After
+Close-OfficeProject -Document $before
+Close-OfficeProject -Document $after
+```
+
+Shows the tasks whose finish date changed.
+
 ## PARAMETERS
 
 ### -DifferenceDocument

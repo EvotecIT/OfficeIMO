@@ -154,7 +154,7 @@ internal static partial class MarkdownReader {
                     .Select(cell => new TableAlignmentCellSource(cell.Markdown, cell.SourceSpan))
                     .ToArray());
             }
-            for (int i = 0; i < alignmentCells.Count; i++) table.Alignments.Add(ParseAlignmentCell(alignmentCells[i].Text));
+            for (int i = 0; i < alignmentCells.Count; i++) table.AlignmentList.Add(ParseAlignmentCell(alignmentCells[i].Text));
             for (int i = start + 2; i <= end; i++) {
                 int absoluteLine = state.SourceLineOffset + i + 1;
                 pipeSources?.AddRange(FindTablePipeSources(lines[i], absoluteLine, state, rowIndex: i - start - 2));
@@ -178,7 +178,7 @@ internal static partial class MarkdownReader {
         ApplyGenericAttributesToTable(table, headerCells, bodyRows, options, state);
 
         for (int cellIndex = 0; cellIndex < headerCells.Count; cellIndex++) {
-            table.Headers.Add(headerCells[cellIndex].Text);
+            table.HeaderList.Add(headerCells[cellIndex].Text);
         }
 
         for (int i = 0; i < bodyRows.Count; i++) {
@@ -187,7 +187,7 @@ internal static partial class MarkdownReader {
             for (int cellIndex = 0; cellIndex < sourceRow.Count; cellIndex++) {
                 row[cellIndex] = sourceRow[cellIndex].Text;
             }
-            table.Rows.Add(row);
+            table.RowList.Add(row);
         }
 
         if (!state.BuildTableCellModels) {
@@ -605,13 +605,13 @@ internal static partial class MarkdownReader {
                && trimmed[closing + 1] == ':';
     }
 
-    private static MarkdownColumnAlignment ParseAlignmentCell(string cell) {
+    private static OfficeAlignment? ParseAlignmentCell(string cell) {
         var t = cell.Trim();
-        if (t.Length == 0) return MarkdownColumnAlignment.None;
+        if (t.Length == 0) return null;
         bool left = t[0] == ':';
         bool right = t[t.Length - 1] == ':';
-        if (left) return right ? MarkdownColumnAlignment.Center : MarkdownColumnAlignment.Left;
-        return right ? MarkdownColumnAlignment.Right : MarkdownColumnAlignment.None;
+        if (left) return right ? OfficeAlignment.Center : OfficeAlignment.Left;
+        return right ? OfficeAlignment.Right : null;
     }
 
     private static List<string> SplitTableRow(string line) {

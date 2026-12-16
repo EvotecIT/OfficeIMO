@@ -9,16 +9,16 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A4;
+                document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A4;
 
-                document.PageSetup.Size.PageSize = WordPageSize.A4;
+                document.PageSetup.Size.PaperSize = WordPaperSize.A4;
 
                 var pageSettings = document.PageSetup.Size ?? throw new InvalidOperationException("Page settings are not initialized.");
 
                 Console.WriteLine(checked((uint?)(pageSettings.Height?.ToTwips()))?.ToString() ?? "Height not set");
                 Console.WriteLine(checked((uint?)(pageSettings.Width?.ToTwips()))?.ToString() ?? "Width not set");
                 Console.WriteLine(pageSettings.Code?.ToString() ?? "Code not set");
-                Console.WriteLine(pageSettings.PageSize?.ToString() ?? "Page size not set");
+                Console.WriteLine(pageSettings.PaperSize?.ToString() ?? "Page size not set");
 
                 document.Properties.Title = "Cover Page Templates";
                 document.Properties.Subject = "How to use Cover Pages with TOC";
@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddCoverPage(WordCoverPageTemplate.IonDark);
 
-                document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+                document.AddTableOfContents(WordTableOfContentsStyle.Template1);
 
                 document.AddPageBreak();
 

@@ -12,7 +12,7 @@ public sealed class PublisherNativeTests {
         PublisherPage page = Assert.Single(document.Pages);
         var expected = new[] { (306D, 72D, 234D, 72D), (72D, 396D, 360D, 72D), (72D, 216D, 234D, 72D), (72D, 288D, 360D, 108D) };
         Assert.Equal(4, page.TextFrames.Count);
-        Assert.Equal(expected, page.TextFrames.Select(frame => (frame.X, frame.Y, frame.Width, frame.Height)));
+        Assert.Equal(expected, page.TextFrames.Select(frame => (frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints)));
         Assert.DoesNotContain(document.ReadReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_OBJECT_ANCHOR_UNRESOLVED"
             || diagnostic.Code == "PUB_STORY_NOT_PLACED");
     }
@@ -21,8 +21,8 @@ public sealed class PublisherNativeTests {
     public void Publisher_authored_frames_keep_native_no_line_style_and_page_geometry() {
         PublisherDocument document = PublisherDocument.Load(Fixture("native-authored.pub"));
         PublisherPage page = Assert.Single(document.Pages);
-        Assert.Equal(612, page.Width);
-        Assert.Equal(792, page.Height);
+        Assert.Equal(612, page.WidthPoints);
+        Assert.Equal(792, page.HeightPoints);
         Assert.Contains(document.TextStories, story => story.Text.Contains("Native Publisher qualification"));
         Assert.Contains(document.TextStories, story => story.Text.Contains("Alpha") && story.Text.Contains("Beta"));
         OfficeDrawingRichText[] text = Elements(page.CreateDrawing()).OfType<OfficeDrawingRichText>().ToArray();
@@ -45,8 +45,8 @@ public sealed class PublisherNativeTests {
         Assert.Equal(stories, document.TextStories.Count);
         Assert.Equal(objects, document.ReadReport.SourceObjectCount);
         Assert.Equal(objects, document.ReadReport.ProjectedObjectCount);
-        Assert.Equal(595.27559, document.Pages[0].Width, 4);
-        Assert.Equal(841.88976, document.Pages[0].Height, 4);
+        Assert.Equal(595.27559, document.Pages[0].WidthPoints, 4);
+        Assert.Equal(841.88976, document.Pages[0].HeightPoints, 4);
         Assert.All(document.Pages, page => Assert.Equal(document.MasterPages[0].Id, page.MasterPageId));
     }
 
@@ -66,11 +66,11 @@ public sealed class PublisherNativeTests {
         PublisherTextFrame frame = document.Pages[0].TextFrames.Single(item => item.Id == 293);
         OfficeDrawingRichText column = Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingRichText>()
             .Single(item => item.SourceElementIds?.Contains("publisher-object-293") == true);
-        Assert.Equal(85.03937, frame.X, 4);
-        Assert.Equal(70.86614, frame.Y, 4);
-        Assert.Equal(399.68504, frame.Width, 4);
-        Assert.Equal(frame.X + 2.88, column.X, 4);
-        Assert.Equal(frame.Y + 2.88, column.Y, 4);
+        Assert.Equal(85.03937, frame.XPoints, 4);
+        Assert.Equal(70.86614, frame.YPoints, 4);
+        Assert.Equal(399.68504, frame.WidthPoints, 4);
+        Assert.Equal(frame.XPoints + 2.88, column.X, 4);
+        Assert.Equal(frame.YPoints + 2.88, column.Y, 4);
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public sealed class PublisherNativeTests {
         PublisherDocument document = PublisherDocument.Load(Fixture(file));
         Assert.Equal(pages, document.Pages.Count);
         Assert.Equal(stories, document.TextStories.Count);
-        Assert.Equal(images, document.Images.Count);
-        Assert.All(document.Images, image => Assert.True(image.ByteCount > 0));
+        Assert.Equal(images, document.ImageAssets.Count);
+        Assert.All(document.ImageAssets, image => Assert.True(image.Length > 0));
         Assert.DoesNotContain(document.ReadReport.Diagnostics, item => item.Code == "PUB_GROUP_COORDINATES_UNRESOLVED");
         Assert.True(document.ReadReport.HasLoss);
         Assert.All(document.Pages, page => Assert.NotEmpty(Elements(page.CreateDrawing()).OfType<OfficeDrawingImage>()));
@@ -112,11 +112,11 @@ public sealed class PublisherNativeTests {
     [Fact]
     public void Publisher_gif_envelope_is_recovered_as_gif_and_exported_with_its_actual_media_type() {
         PublisherDocument document = PublisherDocument.Load(Fixture("SampleBrochure.pub"));
-        PublisherImage image = document.Images.Single(item => item.Id == 2);
+        PublisherImage image = document.ImageAssets.Single(item => item.Id == 2);
         Assert.Equal("image/gif", image.ContentType);
-        Assert.Equal("GIF89a", System.Text.Encoding.ASCII.GetString(image.GetBytes(), 0, 6));
-        byte[] bytes = image.GetBytes(); bytes[0] = 0;
-        Assert.Equal((byte)'G', image.GetBytes()[0]);
+        Assert.Equal("GIF89a", System.Text.Encoding.ASCII.GetString(image.ToBytes(), 0, 6));
+        byte[] bytes = image.ToBytes(); bytes[0] = 0;
+        Assert.Equal((byte)'G', image.ToBytes()[0]);
         string svg = document.ToSvg(1);
         Assert.Contains("data:image/gif;base64,", svg);
     }

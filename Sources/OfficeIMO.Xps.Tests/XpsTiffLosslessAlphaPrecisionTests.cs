@@ -35,7 +35,7 @@ public sealed class XpsTiffLosslessAlphaPrecisionTests {
             int height = corpusName != "TiffJpegLosslessAlphaPrecision" ? int.Parse(row[6]) : 19;
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string resource = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(corpus, row[0])), "image/tiff");
-            document.AddPage(width * 3, height * 3).AddImage(resource, 0, 0, width * 3, height * 3);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(width * 3), global::OfficeIMO.OfficeLength.Pixels(height * 3))).PlaceImageResource(resource, 0, 0, width * 3, height * 3);
             if (profiled) {
                 string profile = document.AddResource("Profiles/source.icc", File.ReadAllBytes(Path.Combine(corpus, "..", "IccColorCorpus", row[1] == "5" ? "littlecms-cmyk-lut.icc" : "icc-dci-p3-matrix.icc")), "application/vnd.ms-color.iccprofile");
                 var markup = document.Pages[0].GetMarkup();

@@ -101,7 +101,7 @@ public class RtfDestinationRegistryTests {
         RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal("Visible", Assert.Single(result.Paragraphs).ToPlainText());
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Message.Contains("themedata"));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Message.Contains("xe"));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Message.Contains("xmlopen"));

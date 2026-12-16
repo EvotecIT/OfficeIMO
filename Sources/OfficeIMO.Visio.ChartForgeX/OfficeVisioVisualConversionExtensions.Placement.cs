@@ -33,7 +33,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options,
         List<VisioGraphNodeRecord> nodes, List<VisioGraphEdgeRecord> edges,
         List<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report, Dictionary<string, string> endpoints) {
-        double ppi = options.PixelsPerInch, pageHeight = envelope.Height!.Value;
+        double ppi = options.Dpi, pageHeight = envelope.Height!.Value;
         var sourceNodes = envelope.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var sourceGroups = envelope.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
         foreach (var pair in endpoints) {
@@ -102,19 +102,19 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualOptions options, IEnumerable<VisioGraphEdgeRecord> edges, IEnumerable<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report) {
         if (!options.IncludeTitle || !HasTitle(envelope)) return;
         double available = envelope.Nodes.Select(node => node.Y!.Value)
-            .Concat(groups.Select(group => envelope.Height!.Value - (group.Placement!.PinY + group.Placement.Height / 2) * options.PixelsPerInch))
+            .Concat(groups.Select(group => envelope.Height!.Value - (group.Placement!.PinY.ToInches() + group.Placement.Height.ToInches() / 2) * options.Dpi))
             .Concat(edges.Where(edge => edge.Route != null).SelectMany(edge => edge.Route!.Points)
-                .Select(point => envelope.Height!.Value - point.Y * options.PixelsPerInch))
+                .Select(point => envelope.Height!.Value - point.Y.ToInches() * options.Dpi))
             .Concat(envelope.Edges.Where(edge => edge.ResolvedLabelBounds.HasValue && !string.IsNullOrWhiteSpace(CombineEdgeLabel(edge)))
                 .Select(edge => edge.ResolvedLabelBounds!.Value.Y))
-            .DefaultIfEmpty(envelope.Height!.Value).Min() / options.PixelsPerInch;
+            .DefaultIfEmpty(envelope.Height!.Value).Min() / options.Dpi;
         const double margin = 0.16, height = 0.45, gap = 0.08;
-        if (available < margin + height + gap || envelope.Width!.Value / options.PixelsPerInch < 1) {
+        if (available < margin + height + gap || envelope.Width!.Value / options.Dpi < 1) {
             report.Warn(OfficeVisioVisualDiagnosticCode.TitleNotProjected, OfficeVisioVisualEntityKind.Artifact, envelope.Id, "title",
                 "The preserved geometry leaves insufficient clear header space for a native title. The title remains in the source envelope and document metadata.");
             return;
         }
-        builder.Margins(0.4, margin, 0.4, 0.4).Title(CombineLabel(envelope.Title, envelope.Subtitle), UniqueTitleId(envelope), height, gap);
+        builder.Margins(OfficeLength.Inches(0.4), OfficeLength.Inches(margin), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4)).Title(CombineLabel(envelope.Title, envelope.Subtitle), UniqueTitleId(envelope), OfficeLength.Inches(height), OfficeLength.Inches(gap));
     }
 
     private static void RouteComputedConnectors(VisioPage page, VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualConversionReport report) {
@@ -122,7 +122,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             edge.SourceId != edge.TargetId && edge.Topology.Routing != TopologyEdgeRouting.Straight).Select(edge => edge.Id), StringComparer.Ordinal);
         foreach (var connector in page.Connectors.Where(connector => computed.Contains(connector.Id))) {
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions { IncludeDiagramAdornments = true });
-            if (connector.Waypoints.Any(point => point.X < 0 || point.Y < 0 || point.X > page.Width.ToInches() || point.Y > page.Height.ToInches()))
+            if (connector.Waypoints.Any(point => point.X < OfficeLength.Zero || point.Y < OfficeLength.Zero || point.X > page.Width || point.Y > page.Height))
                 report.Warn(OfficeVisioVisualDiagnosticCode.GeometryOutsidePage, OfficeVisioVisualEntityKind.Edge, connector.Id, "route",
                     "The normalized obstacle route extends beyond the declared page.");
         }
@@ -143,7 +143,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var titleBounds = title.GetShapeBounds();
             if (titleBounds.Left.ToInches() < 0 || titleBounds.Bottom.ToInches() < 0 || titleBounds.Right.ToInches() > page.Width.ToInches() || titleBounds.Top.ToInches() > page.Height.ToInches() ||
                 contentTop > titleBounds.Bottom.ToInches() - 0.08) {
-                page.Shapes.Remove(title);
+                page.ShapeList.Remove(title);
                 report.Warn(OfficeVisioVisualDiagnosticCode.TitleNotProjected, OfficeVisioVisualEntityKind.Artifact, envelope.Id, "title",
                     "The measured native title does not fit the preserved page's clear header space. The title remains in the source envelope and document metadata.");
             }
@@ -166,7 +166,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
     }
 
     private static VisioGraphPlacement Placement(double x, double y, double width, double height, double ppi, double pageHeight) =>
-        new((x + width / 2) / ppi, (pageHeight - y - height / 2) / ppi, width / ppi, height / ppi);
+        new(OfficeLength.Inches((x + width / 2) / ppi), OfficeLength.Inches((pageHeight - y - height / 2) / ppi), OfficeLength.Inches(width / ppi), OfficeLength.Inches(height / ppi));
 
     private static VisioConnectorWaypoint Point(double x, double y, double ppi, double pageHeight) => new(x / ppi, (pageHeight - y) / ppi);
 
@@ -234,16 +234,6 @@ public static partial class OfficeVisioVisualConversionExtensions {
     }
 
     private static void EnforceFidelity(OfficeVisioVisualConversionReport report, OfficeVisioVisualOptions options) {
-        if (report.NativeDiagnostics.Any(item => options.RejectedDiagnostics.Contains(item.Code) ||
-            options.RequireLossless && item.Severity == OfficeDiagnosticSeverity.Warning)) {
-            throw new OfficeVisioVisualFidelityException(report);
-        }
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
     }
-}
-
-/// <summary>A native projection did not satisfy the caller's fidelity policy. No document was saved.</summary>
-public sealed class OfficeVisioVisualFidelityException : InvalidOperationException {
-    internal OfficeVisioVisualFidelityException(OfficeVisioVisualConversionReport report) : base("Native Visio conversion did not satisfy the requested fidelity policy. Inspect Report.Diagnostics for details.") { Report = report; }
-    /// <summary>Gets all diagnostics collected before the policy rejected the result.</summary>
-    public OfficeVisioVisualConversionReport Report { get; }
 }

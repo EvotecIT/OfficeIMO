@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 cells[0].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "4200" };
                 cells[1].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "3000" };
             });
-            table.GridColumnWidth = new[] { 1800, 2400, 3000 }
+            table.GridColumnWidths = new[] { 1800, 2400, 3000 }
                 .Select(width => global::OfficeIMO.OfficeLength.Emus((long)width * 635)).ToList();
             table.Edit(raw => {
                 if (geometry == "missing") raw.GetFirstChild<TableGrid>().Remove();
@@ -131,8 +131,8 @@ namespace OfficeIMO.Tests {
             WordTableCell host = document.AddTable(1, 1).Rows[0].Cells[0];
             WordTable nested = host.AddTable(1, 1);
             nested.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-            host.MarginTop= top.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)top.Value)) / 20D) : null;
-            host.MarginBottom= bottom.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)bottom.Value)) / 20D) : null;
+            host.PaddingTop= top.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)top.Value)) / 20D) : null;
+            host.PaddingBottom= bottom.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)bottom.Value)) / 20D) : null;
 
             document.NormalizeTablesForOnline();
             using var saved = new MemoryStream();

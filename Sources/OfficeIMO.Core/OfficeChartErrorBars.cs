@@ -36,6 +36,23 @@ public enum OfficeChartErrorBarDirection {
 
 /// <summary>Error bars of a chart series, as stored in the chart.</summary>
 public sealed class OfficeChartErrorBars {
+    /// <summary>Creates error bars to add to a chart series.</summary>
+    /// <param name="valueType">How the bar length is calculated.</param>
+    /// <param name="value">The fixed amount, percentage or number of standard deviations; not used by standard error and custom bars.</param>
+    /// <param name="type">Which side of each value the bars extend to.</param>
+    /// <param name="direction">The axis the bars run along; <see cref="OfficeChartErrorBarDirection.X"/> needs a scatter or bubble series.</param>
+    /// <param name="endCap">Whether the bars end in caps.</param>
+    /// <param name="plusReference">For custom bars, the worksheet range of the plus amounts, one cell per point.</param>
+    /// <param name="minusReference">For custom bars, the worksheet range of the minus amounts, one cell per point.</param>
+    /// <param name="color">Optional line colour.</param>
+    /// <param name="width">Optional line width.</param>
+    public OfficeChartErrorBars(OfficeChartErrorBarValueType valueType, double value = 1D,
+        OfficeChartErrorBarType type = OfficeChartErrorBarType.Both, OfficeChartErrorBarDirection direction = OfficeChartErrorBarDirection.Y,
+        bool endCap = true, string? plusReference = null, string? minusReference = null, OfficeColor? color = null, OfficeLength? width = null)
+        : this(valueType, value, type, endCap, direction == OfficeChartErrorBarDirection.X, color: color, width: width?.ToPoints(),
+            direction: direction, plusReference: plusReference, minusReference: minusReference) {
+    }
+
     internal OfficeChartErrorBars(OfficeChartErrorBarValueType valueType, double amount, OfficeChartErrorBarType type,
         bool endCaps, bool alongCategoryAxis, IReadOnlyList<double>? plus = null, IReadOnlyList<double>? minus = null,
         OfficeColor? color = null, double? width = null, OfficeStrokeDashStyle? dashStyle = null,

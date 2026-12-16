@@ -32,7 +32,7 @@ public sealed class JupyterRichChartExportTests {
 
         using PdfDocument pdf = PdfDocument.Load(pdfBytes);
         Assert.Contains("Revenue and orders notebook", pdf.ExtractText(), StringComparison.Ordinal);
-        Assert.NotEmpty(pdf.ExtractImages());
+        Assert.NotEmpty(pdf.Images.Extract());
         foreach (OfficeConversionReport report in new[] { htmlReport, pdfReport }) {
             OfficeDiagnostic[] previews = report.Diagnostics.Where(item => item.Code == "notebook-output-chart-static-preview").ToArray();
             Assert.Equal(3, previews.Length);

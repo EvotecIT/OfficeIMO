@@ -22,16 +22,16 @@ public sealed class PdfSaveFailureEvidenceTests {
             else if (extension == ".pptx") { using var ppt = PowerPointDocument.Create(input); ppt.AddSlide().AddTextBox(text); ppt.Save(); }
             else {
                 var drawing = OdgDocument.Create();
-                drawing.AddPage("Unicode").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), text);
+                drawing.AddPage("Unicode").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), text);
                 drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             }
             byte[] source = File.ReadAllBytes(input), destination = { 1, 2, 3 };
             File.WriteAllBytes(output, destination);
             // Portable hosts can deliberately disable font discovery and generated fallbacks.
             var options = new OfficeConversionOptions();
-            if (extension == ".docx") options.Word = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
-            else if (extension == ".xlsx") options.Excel = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
-            else if (extension == ".pptx") options.PowerPoint = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+            if (extension == ".docx") options.WordPdf = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+            else if (extension == ".xlsx") options.ExcelPdf = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+            else if (extension == ".pptx") options.PowerPointPdf = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
             else options.RouteOptions = new OfficeWorkflowRouteOptions {
                 Draw = new() { PdfOptions = new() { EmbedDefaultFonts = false, TextFallbacks = PdfTextFallbackFeatures.None } }
             };

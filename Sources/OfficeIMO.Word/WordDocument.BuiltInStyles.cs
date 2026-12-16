@@ -142,7 +142,7 @@ public partial class WordDocument {
     /// replaces the style's. Numbered paragraphs take their indent from the list, so they start from their direct indent.
     /// </summary>
     internal int GetEffectiveIndentationBeforeTwips(WordParagraph paragraph) {
-        if (paragraph.IndentationBefore is { } direct) return checked((int)direct.ToTwips());
+        if (paragraph.IndentStart is { } direct) return checked((int)direct.ToTwips());
         if (paragraph.ParagraphNode.WChild("pPr").WChild("numPr").Exists) return 0;
         return GetStyleIndentationBeforeTwips(paragraph.StyleId);
     }

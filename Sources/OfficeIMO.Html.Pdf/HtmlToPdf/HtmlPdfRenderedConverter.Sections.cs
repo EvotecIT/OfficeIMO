@@ -42,7 +42,7 @@ internal static partial class HtmlPdfRenderedConverter {
         bookOptions.ClearStructuredRunningContent();
         ApplyLibraryDefaultFontEmbedding(options, bookOptions);
         using var book = PdfCore.PdfDocument.CreateForImportedLayout(bookOptions);
-        book.Meta(title: title, author: author);
+        book.UpdateProperties(new PdfCore.PdfDocumentProperties { Title = title, Author = author });
         if (!string.IsNullOrWhiteSpace(language)) book.Language(language!);
         var writerReport = new PdfCore.PdfConversionReport();
         if (options.PdfOptions.PageStartParity != null) {

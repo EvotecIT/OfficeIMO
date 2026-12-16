@@ -9,7 +9,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_slide_names_are_charged_to_the_source_wide_text_budget() {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1,
             text: "Title", slideName: "Named");
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 5 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
@@ -23,7 +23,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(new[] {
             new TableSpec("T", 1, 1, 42d)
         });
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 5 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
@@ -36,7 +36,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Projected_text_metadata_shares_the_source_wide_character_budget() {
         using MemoryStream package = CreatePagesPackage(includeBody: false, textBox: "X",
             includePreview: false, textBoxDrawable: Message(StringField(4, "https://example.test")));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 1 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
@@ -49,7 +49,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Inline_breaks_are_charged_before_owner_node_materialization() {
         using MemoryStream package = CreatePagesPackageWithStyleChain(depth: 1,
             bodyText: "A\u2028B\u2028C");
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 3 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
@@ -63,7 +63,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1,
             wrongWireSkippedFlag: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>

@@ -10,53 +10,33 @@ namespace OfficeIMO.CodeGlyphX;
 /// </summary>
 public static class CodeGlyphDrawingExtensions {
     /// <summary>Renders a QR code and imports it as an OfficeIMO drawing.</summary>
-    /// <exception cref="NotSupportedException">The SVG options include a raster logo that the drawing importer cannot preserve.</exception>
-    public static OfficeDrawing ToOfficeDrawing(this QrCode qrCode, QrSvgRenderOptions? options = null) =>
-        ToOfficeDrawing(qrCode, out _, options);
-
-    /// <summary>Renders a QR code and imports it while reporting SVG features that required fallback.</summary>
-    /// <exception cref="NotSupportedException">The SVG options include a raster logo that the drawing importer cannot preserve.</exception>
-    public static OfficeDrawing ToOfficeDrawing(
-        this QrCode qrCode,
-        out int unsupportedFeatureCount,
-        QrSvgRenderOptions? options = null) {
+    /// <exception cref="NotSupportedException">The SVG options include a raster logo, or another feature, that the drawing importer cannot preserve.</exception>
+    public static OfficeDrawing ToDrawing(this QrCode qrCode, QrSvgRenderOptions? renderOptions = null) {
         ArgumentNullException.ThrowIfNull(qrCode);
-        QrSvgRenderOptions renderOptions = options ?? new QrSvgRenderOptions();
-        if (renderOptions.Logo is not null) {
+        QrSvgRenderOptions options = renderOptions ?? new QrSvgRenderOptions();
+        if (options.Logo is not null) {
             throw new NotSupportedException("QR logo images cannot be represented by the OfficeIMO.Drawing SVG importer.");
         }
         BitMatrix modules = qrCode.Modules;
-        string svg = SvgQrRenderer.Render(modules, renderOptions);
-        int elementsPerCell = renderOptions.ModuleShape == global::CodeGlyphX.Rendering.QrModuleShape.DotGrid ? 4 : 1;
-        return ReadSvg(svg, ResolveMaximumElements(modules, elementsPerCell), out unsupportedFeatureCount);
+        string svg = SvgQrRenderer.Render(modules, options);
+        int elementsPerCell = options.ModuleShape == global::CodeGlyphX.Rendering.QrModuleShape.DotGrid ? 4 : 1;
+        return ReadCompleteSvg(svg, ResolveMaximumElements(modules, elementsPerCell));
     }
 
     /// <summary>Renders a generic matrix symbol and imports it as an OfficeIMO drawing.</summary>
-    public static OfficeDrawing ToOfficeDrawing(this BitMatrix modules, MatrixSvgRenderOptions? options = null) =>
-        ToOfficeDrawing(modules, out _, options);
-
-    /// <summary>Renders a generic matrix symbol and imports it while reporting SVG features that required fallback.</summary>
-    public static OfficeDrawing ToOfficeDrawing(
-        this BitMatrix modules,
-        out int unsupportedFeatureCount,
-        MatrixSvgRenderOptions? options = null) {
+    /// <exception cref="NotSupportedException">The SVG options use a feature that the drawing importer cannot preserve.</exception>
+    public static OfficeDrawing ToDrawing(this BitMatrix modules, MatrixSvgRenderOptions? renderOptions = null) {
         ArgumentNullException.ThrowIfNull(modules);
-        string svg = MatrixSvgRenderer.Render(modules, options ?? new MatrixSvgRenderOptions());
-        return ReadSvg(svg, ResolveMaximumElements(modules, elementsPerCell: 1), out unsupportedFeatureCount);
+        string svg = MatrixSvgRenderer.Render(modules, renderOptions ?? new MatrixSvgRenderOptions());
+        return ReadCompleteSvg(svg, ResolveMaximumElements(modules, elementsPerCell: 1));
     }
 
     /// <summary>Renders a linear barcode and imports it as an OfficeIMO drawing.</summary>
-    public static OfficeDrawing ToOfficeDrawing(this Barcode1D barcode, BarcodeSvgRenderOptions? options = null) =>
-        ToOfficeDrawing(barcode, out _, options);
-
-    /// <summary>Renders a linear barcode and imports it while reporting SVG features that required fallback.</summary>
-    public static OfficeDrawing ToOfficeDrawing(
-        this Barcode1D barcode,
-        out int unsupportedFeatureCount,
-        BarcodeSvgRenderOptions? options = null) {
+    /// <exception cref="NotSupportedException">The SVG options use a feature that the drawing importer cannot preserve.</exception>
+    public static OfficeDrawing ToDrawing(this Barcode1D barcode, BarcodeSvgRenderOptions? renderOptions = null) {
         ArgumentNullException.ThrowIfNull(barcode);
-        string svg = SvgBarcodeRenderer.Render(barcode, options ?? new BarcodeSvgRenderOptions());
-        return ReadSvg(svg, ResolveMaximumElements(barcode.Segments.Count), out unsupportedFeatureCount);
+        string svg = SvgBarcodeRenderer.Render(barcode, renderOptions ?? new BarcodeSvgRenderOptions());
+        return ReadCompleteSvg(svg, ResolveMaximumElements(barcode.Segments.Count));
     }
 
     private static int ResolveMaximumElements(BitMatrix modules, int elementsPerCell) {
@@ -71,6 +51,14 @@ public static class CodeGlyphDrawingExtensions {
         return (int)Math.Min(
             OfficeSvgDrawingReaderOptions.MaxAllowedElements,
             Math.Max(OfficeSvgDrawingReaderOptions.DefaultMaxElements, requested));
+    }
+
+    // A drawing that would silently leave part of the symbol out is refused; a partial symbol may not scan.
+    internal static OfficeDrawing ReadCompleteSvg(string svg, int maximumElements) {
+        OfficeDrawing drawing = ReadSvg(svg, maximumElements, out int unsupportedFeatureCount);
+        if (unsupportedFeatureCount != 0)
+            throw new NotSupportedException("The code appearance uses SVG features that cannot be kept as vector drawing content.");
+        return drawing;
     }
 
     internal static OfficeDrawing ReadSvg(string svg, int maximumElements, out int unsupportedFeatureCount) {

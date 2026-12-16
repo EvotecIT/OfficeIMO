@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Colours the bar of the region that missed its target in the danger colour and leaves the others on the theme palette.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartSeries", DefaultParameterSetName = "Index")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -104,8 +105,10 @@ public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (Point.HasValue) {
-            if (Name != null) Chart.SetDataPointColor(Name, Point.Value - 1, FillColor, LineColor, LineWidth, !CaseSensitive);
-            else Chart.SetDataPointColor(Index - 1, Point.Value - 1, FillColor, LineColor, LineWidth);
+            var style = new OfficeChartPointStyle(FillColor, outlineColor: LineColor, outlineWidth: LineWidth);
+            int point = checked((int)Point.Value) - 1;
+            if (Name != null) Chart.SetDataPointStyle(Name, point, style, !CaseSensitive);
+            else Chart.SetDataPointStyle(Index - 1, point, style);
         } else {
             if (FillColor.HasValue) {
                 if (Name != null) Chart.SetSeriesFillColor(Name, FillColor.Value, !CaseSensitive);
@@ -118,7 +121,7 @@ public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
             }
             if (MarkerStyle.HasValue || MarkerSize.HasValue || MarkerFillColor.HasValue || MarkerLineColor.HasValue || MarkerLineWidth.HasValue) {
                 OfficeLength? size = MarkerSize.HasValue ? OfficeLength.Points(MarkerSize.Value) : (OfficeLength?)null;
-                if (Name != null) Chart.SetSeriesMarkerByName(Name, MarkerStyle, size, MarkerFillColor, MarkerLineColor, MarkerLineWidth, !CaseSensitive);
+                if (Name != null) Chart.SetSeriesMarker(Name, MarkerStyle, size, MarkerFillColor, MarkerLineColor, MarkerLineWidth, !CaseSensitive);
                 else Chart.SetSeriesMarker(Index - 1, MarkerStyle, size, MarkerFillColor, MarkerLineColor, MarkerLineWidth);
             }
         }

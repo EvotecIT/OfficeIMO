@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                     presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
                     PowerPointPaginatedTableResult result = presentation.AddTableSlides(source, columns,
                         new PowerPointTablePaginationOptions {
-                            TableBounds = new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(40),OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(100)),
+                            TableBounds = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(40),OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(100)),
                             MinimumRowHeight = global::OfficeIMO.OfficeLength.Points(20),
                             ConfigureSlide = (slide, context) => {
                                 configuredPages.Add(context.PageIndex);
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 presentation.AddTableSlides(rows, columns, new PowerPointTablePaginationOptions {
-                    TableBounds = new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(20)),
+                    TableBounds = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(20)),
                     MinimumRowHeight = global::OfficeIMO.OfficeLength.Points(20)
                 }));
 
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
                 var columns = new[] { PowerPointTableColumn<TableRow>.Create("Id", row => row.Id) };
                 OfficeLength rowHeight = OfficeLength.Emus(304801);
                 var options = new PowerPointTablePaginationOptions {
-                    TableBounds = new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(30),
+                    TableBounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30),
                         OfficeLength.Inches(4), OfficeLength.Emus(914403)),
                     MinimumRowHeight = rowHeight
                 };

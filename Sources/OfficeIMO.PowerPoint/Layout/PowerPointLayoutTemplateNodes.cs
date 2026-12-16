@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
         internal static uint PlaceholderIndex(OfficeXmlNode placeholder) => placeholder.UInt32Attribute("idx") ?? 0U;
 
         /// <summary>The bounds a shape, picture or graphic frame states itself, or null when its transform is incomplete.</summary>
-        internal static PowerPointLayoutBox? ElementBounds(OfficeXmlNode element) {
+        internal static OfficeRect? ElementBounds(OfficeXmlNode element) {
             if (element.NamespaceId != Ns.PresentationML) return null;
             OfficeXmlNode transform = element.LocalName switch {
                 "sp" or "pic" => element.Child(Ns.PresentationML, "spPr").Child(Ns.DrawingML, "xfrm"),
@@ -57,19 +57,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>The bounds of an <c>a:xfrm</c> or <c>p:xfrm</c>, or null when its offset or extents are incomplete.</summary>
-        internal static PowerPointLayoutBox? TransformBounds(OfficeXmlNode transform) {
+        internal static OfficeRect? TransformBounds(OfficeXmlNode transform) {
             OfficeXmlNode offset = transform.Child(Ns.DrawingML, "off"), extents = transform.Child(Ns.DrawingML, "ext");
             long? x = offset.Int64Attribute("x"), y = offset.Int64Attribute("y");
             long? cx = extents.Int64Attribute("cx"), cy = extents.Int64Attribute("cy");
             if (x == null || y == null || cx == null || cy == null) return null;
-            return new PowerPointLayoutBox(OfficeLength.Emus(x.Value), OfficeLength.Emus(y.Value), OfficeLength.Emus(cx.Value), OfficeLength.Emus(cy.Value));
+            return new OfficeRect(OfficeLength.Emus(x.Value), OfficeLength.Emus(y.Value), OfficeLength.Emus(cx.Value), OfficeLength.Emus(cy.Value));
         }
 
         /// <summary>
         /// Resolves an omitted placeholder transform through the layout and then the master, as slides inherit it: the
         /// layout placeholder with the same index, then the master placeholder of the same type.
         /// </summary>
-        internal static PowerPointLayoutBox? ExportPlaceholderBounds(PowerPointPartRef layoutPart, OfficeXmlNode placeholder) {
+        internal static OfficeRect? ExportPlaceholderBounds(PowerPointPartRef layoutPart, OfficeXmlNode placeholder) {
             string type = PlaceholderType(placeholder);
             uint index = PlaceholderIndex(placeholder);
             OfficeXmlNode layoutShape = default;
@@ -81,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             if (layoutShape.Exists) {
-                PowerPointLayoutBox? local = ElementBounds(layoutShape);
+                OfficeRect? local = ElementBounds(layoutShape);
                 if (local.HasValue) return local;
                 type = PlaceholderType(Placeholder(layoutShape));
             }

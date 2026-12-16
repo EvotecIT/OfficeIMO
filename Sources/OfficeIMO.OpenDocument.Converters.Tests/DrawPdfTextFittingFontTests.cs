@@ -15,16 +15,16 @@ public sealed class DrawPdfTextFittingFontTests {
     [InlineData("connector")]
     public void PdfStrictPolicyRejectsOmittedParagraphsAndCondensedGlyphPaint(string kind) {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        OdgShape shape = kind == "line" ? page.Shapes.AddLine(OdfLength.Points(20), OdfLength.Points(30),
-            OdfLength.Points(160), OdfLength.Points(30)) : kind == "connector" ?
+        OdgShape shape = kind == "line" ? page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(30),
+            OfficeLength.Points(160), OfficeLength.Points(30)) : kind == "connector" ?
             page.Shapes.AddConnector(new OfficePoint(20, 30), new OfficePoint(160, 30)) :
-            page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(30),
-                OdfLength.Points(kind == "margin" ? 40 : 140), OdfLength.Points(kind == "margin" ? 30 : 4)), "END_MARKER");
+            page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30),
+                OfficeLength.Points(kind == "margin" ? 40 : 140), OfficeLength.Points(kind == "margin" ? 30 : 4)), "END_MARKER");
         if (kind is "line" or "connector") shape.AddParagraph("END_MARKER");
-        shape.Paragraphs[0].FontSize = OdfLength.Points(12); shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
-        shape.WrapText = false; shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
-        if (kind == "margin") shape.Paragraphs[0].MarginLeft = OdfLength.Points(40);
-        else shape.Paragraphs[0].LineHeight = OdfLength.Points(4);
+        shape.Paragraphs[0].FontSize = OfficeLength.Points(12); shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
+        shape.WrapText = false; shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
+        if (kind == "margin") shape.Paragraphs[0].MarginLeft = OfficeLength.Points(40);
+        else shape.Paragraphs[0].LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
         string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(null, default);
         Assert.True(IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
         Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdgPdfExportOptions {
@@ -81,7 +81,7 @@ public sealed class DrawPdfTextFittingFontTests {
         double Width(bool fontWide) => source.Pages[0].ProjectDrawing(OdfTextFittingTestFonts.Profile(fontWide),
             OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Width;
         double narrowWidth = Width(false), wideWidth = Width(true); Assert.True(wideWidth > narrowWidth);
-        shape.TextBoxMinimumWidth = OdfLength.Points(40); shape.TextBoxMaximumWidth = OdfLength.Points((narrowWidth + wideWidth) / 2);
+        shape.TextBoxMinimumWidth = OfficeLength.Points(40); shape.TextBoxMaximumWidth = OfficeLength.Points((narrowWidth + wideWidth) / 2);
         Assert.Equal(!wide, IsClipped(source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
         var options = new OdgPdfExportOptions { PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide))) };
@@ -99,7 +99,7 @@ public sealed class DrawPdfTextFittingFontTests {
     public void HeightGrowthUsesFinalPdfFontSelectionAndRetainsAllGlyphs(bool wide) {
         var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
-        shape.FillColor = OdfColor.Parse("#e0f0ff"); shape.StrokeColor = OdfColor.Parse("#204060");
+        shape.FillColor = OfficeColor.Parse("#e0f0ff"); shape.StrokeColor = OfficeColor.Parse("#204060");
         var options = new OdgPdfExportOptions {
             PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
                 OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide)))
@@ -120,12 +120,12 @@ public sealed class DrawPdfTextFittingFontTests {
     public void GrowthCapUsesFinalPdfFontAndStrictPolicyObservesClipping(bool wide) {
         var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
-        shape.TextBoxMinimumHeight = OdfLength.Points(0);
+        shape.TextBoxMinimumHeight = OfficeLength.Points(0);
         double Height(bool fontWide) => source.Pages[0].ProjectDrawing(OdfTextFittingTestFonts.Profile(fontWide),
             OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Height;
         double narrowHeight = Height(false), wideHeight = Height(true);
         Assert.True(wideHeight > narrowHeight);
-        shape.TextBoxMaximumHeight = OdfLength.Points((narrowHeight + wideHeight) / 2);
+        shape.TextBoxMaximumHeight = OfficeLength.Points((narrowHeight + wideHeight) / 2);
         Assert.Equal(!wide, IsClipped(source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
         var options = new OdgPdfExportOptions {
             PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
@@ -159,10 +159,10 @@ public sealed class DrawPdfTextFittingFontTests {
         m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
     private static OdgDocument CreateDocument() {
         var document = OdgDocument.Create(); var page = document.AddPage("Font context");
-        var shape = page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(30),
-            OdfLength.Points(40), OdfLength.Points(20)), OdfTextFittingTestFonts.Body, "Body");
-        shape.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
-        shape.WrapText = true; shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
+        var shape = page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30),
+            OfficeLength.Points(40), OfficeLength.Points(20)), OdfTextFittingTestFonts.Body, "Body");
+        shape.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
+        shape.WrapText = true; shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
         return document;
     }
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };

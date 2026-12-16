@@ -10,6 +10,21 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds one styled run inside a PDF paragraph or running header/footer, or a standalone paragraph.</summary>
 /// <example><summary>Compose rich PDF text.</summary>
 /// <code>PdfParagraph { PdfText 'Review ' -Italic; PdfText 'complete' -Bold -Color Success }</code></example>
+/// <example>
+///   <summary>Combine runs, links and emphasis.</summary>
+///   <code>New-OfficePdf -Path .\Reports\Release-Notes-4.2.pdf {
+///     PdfHeading 'Release 4.2'
+///     PdfParagraph {
+///         PdfText 'Support ends on '
+///         PdfText '30 June 2026' -Strikethrough
+///         PdfText ' 31 December 2026' -Bold
+///         PdfText '. See the '
+///         PdfText 'lifecycle policy' -Link 'https://example.com/lifecycle'
+///         PdfText ' for details.'
+///     }
+/// }</code>
+///   <para>Writes a sentence from several runs inside a paragraph, with an external link and struck-through superseded text.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfText", DefaultParameterSetName = "Context")]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfText") ]
@@ -36,7 +51,7 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
     /// <summary>Font size; bare numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation] public OfficeLength? Size { get; set; }
     /// <summary>Run baseline.</summary>
-    [Parameter] public PdfTextBaseline Baseline { get; set; }
+    [Parameter] public OfficeTextBaseline Baseline { get; set; }
     /// <summary>Leader pattern for an explicit tab text (a single tab character).</summary>
     [Parameter] public PdfTabLeaderStyle TabLeader { get; set; }
     /// <summary>Alignment for an explicit tab text.</summary>

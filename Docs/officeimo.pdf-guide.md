@@ -66,14 +66,14 @@ For complete workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Sho
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+PdfDocument review = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
         .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
         .Table(new[] {
             new[] { "Task", "Owner", "Due" },
-            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
-    .Meta(title: "Service review", author: "Operations")
-    .Save("Service-review.pdf");
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })));
+review.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+review.Save("Service-review.pdf");
 ```
 <!-- /powerforge:code -->
 
@@ -101,16 +101,13 @@ PdfDocument.Create(pdf => pdf.Page(page => page
                 new[] { "Messaging", "Yellow", "Exchange" }
             })))), new PdfCreateOptions {
             PageSetup = {
-                Size = PdfPageSizes.A4,
+                Size = OfficePageSizes.A4,
                 Margins = { Left = OfficeIMO.OfficeLength.Centimeters(1.6), Top = OfficeIMO.OfficeLength.Centimeters(1.6), Right = OfficeIMO.OfficeLength.Centimeters(1.6), Bottom = OfficeIMO.OfficeLength.Centimeters(1.6) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
-            DefaultFontSize = OfficeIMO.OfficeLength.Points(10)
+            DefaultFontSize = OfficeIMO.OfficeLength.Points(10),
+            Metadata = { Title = "Service report", Author = "OfficeIMO", Subject = "Generated PDF" }
         })
-    .Meta(
-        title: "Service report",
-        author: "OfficeIMO",
-        subject: "Generated PDF")
     .Save("service-report.pdf");
 ```
 
@@ -199,7 +196,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("This document uses page-level options instead of post-processing."))),
     new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeIMO.OfficeLength.Centimeters(21), OfficeIMO.OfficeLength.Centimeters(29.7)),
+                Size = new OfficePageSize(OfficeIMO.OfficeLength.Centimeters(21), OfficeIMO.OfficeLength.Centimeters(29.7)),
                 Orientation = OfficePageOrientation.Portrait,
                 Margins = { Left = OfficeIMO.OfficeLength.Centimeters(1.5), Top = OfficeIMO.OfficeLength.Centimeters(1.5), Right = OfficeIMO.OfficeLength.Centimeters(1.5), Bottom = OfficeIMO.OfficeLength.Centimeters(1.5) }
             },
@@ -207,9 +204,9 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 Text = "DRAFT",
                 Opacity = 0.12,
                 RotationDegrees = -35
-            }
+            },
+            Metadata = { Title = "Draft report", Author = "OfficeIMO" }
         })
-    .Meta(title: "Draft report", author: "OfficeIMO")
     .Save("draft.pdf");
 ```
 
@@ -306,7 +303,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
             .Element(element => element
                 .Background(OfficeColor.FromRgb(248, 250, 252))
                 .Border(OfficeColor.FromRgb(148, 163, 184))
-                .Padding(OfficeLength.Points(10))
+                .Padding(OfficeInsets.Uniform(OfficeLength.Points(10)))
                 .KeepTogether()
                 .Content(summary => summary
                     .Paragraph(p => p.AddText("A styled, keep-together summary.")))))
@@ -380,8 +377,8 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
 ```csharp
 PdfDocument.Create(document => document
     .Settings(options => {
-        options.PageSetup.Size = PdfPageSizes.A4;
-        options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)));
+        options.PageSetup.Size = OfficePageSizes.A4;
+        options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)));
     })
     .Content(content => content
         .H1("Work items")
@@ -401,7 +398,8 @@ PdfDocument.Create(document => document
         .Semantic(PdfSemanticRole.Article)
         .Background(OfficeColor.FromRgb(248, 250, 252))
         .Border(OfficeColor.FromRgb(148, 163, 184))
-        .Padding(vertical: OfficeLength.Points(10), horizontal: OfficeLength.Points(12))
+        .Padding(new OfficeInsets(OfficeLength.Points(12), OfficeLength.Points(10),
+            OfficeLength.Points(12), OfficeLength.Points(10)))
         .MaxWidth(OfficeLength.Points(420))
         .Align(OfficeAlignment.Center)
         .KeepTogether()
@@ -430,7 +428,7 @@ using var document = PdfDocument.Create();
 document.Content.Panel(panel => panel.Paragraph(p => p.AddText("Content in a continuous panel.")),
         new PdfPanelStyle {
             RepeatFragmentDecoration = false,
-            PaddingY = OfficeLength.Points(4),
+            Padding = new OfficeInsets(OfficeLength.Points(6), OfficeLength.Points(4), OfficeLength.Points(6), OfficeLength.Points(4)),
             LeftBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = OfficeLength.Points(2) },
             RightBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = OfficeLength.Points(2) }
         });
@@ -524,7 +522,7 @@ Paragraph fragments retain the source line policy across page, column and table-
 Explicit tab positions are finite point coordinates relative to the paragraph's continuation text frame. Zero is that frame's origin; negative positions can be reached from a hanging first line. A line consumes only stops ahead of its current cursor and skips earlier stops after a line break.
 
 ```csharp
-var style = new PdfParagraphStyle { LeftIndent = OfficeLength.Points(36), FirstLineIndent = OfficeLength.Points(-36) };
+var style = new PdfParagraphStyle { IndentStart = OfficeLength.Points(36), FirstLineIndent = OfficeLength.Points(-36) };
 style.AddTabStop(OfficeLength.Points(-18));
 PdfDocument.Create()
     .Compose(layout => layout.Content(content => content
@@ -701,7 +699,7 @@ using var destination = File.Create("report.pdf");
 OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Text,
     destination, OfficeDocumentFormat.Pdf,
     new OfficeConversionOptions {
-        PlainText = new PdfTextImportOptions { TabSize = 4 },
+        PlainTextPdf = new PdfTextImportOptions { TabSize = 4 },
         MaxInputBytes = 64L * 1024 * 1024
     });
 ```
@@ -741,7 +739,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, new PdfTableOptions { Style = invoiceStyle })))
     .Save("Invoice-lines.pdf");
 ```
 <!-- /powerforge:code -->
@@ -770,7 +768,7 @@ fragmentStyle.VerticalAlignments = new List<OfficeTextVerticalAlignment> { Offic
 
 PdfDocument.Create().Compose(document => document.Page(page =>
     page.Content(content => content.Item(item =>
-        item.Table(new[] { new[] { lowerHalf } }, style: fragmentStyle)))))
+        item.Table(new[] { new[] { lowerHalf } }, options: new PdfTableOptions { Style = fragmentStyle })))))
     .Save("cell-fragment.pdf");
 ```
 
@@ -799,7 +797,7 @@ The rectangle describes logical text geometry; it does not resize the paint. Pai
 Associate a recoverable source with an individual structure element using `PdfCanvasStructureOptions.AddAssociatedFile`. For a MathML supplement, provide `application/mathml+xml` and the `Supplement` relationship:
 
 ```csharp
-var formulaStructure = new PdfCanvasStructureOptions { AlternativeText = "x squared" }
+var formulaStructure = new PdfCanvasStructureOptions { AltText = "x squared" }
     .AddAssociatedFile(new PdfEmbeddedFile("x-squared.mathml",
         System.Text.Encoding.UTF8.GetBytes(
             "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>x</mi><mn>2</mn></msup></math>"),
@@ -884,14 +882,14 @@ foreach (PdfLogicalPage page in result.Pages) {
 
 string markdown = result.ExtractMarkdown();
 PdfDocumentProperties metadata = result.Metadata;
-PdfDocumentSecurityInfo security = result.Security;
-IReadOnlyList<PdfOutlineItem> outlines = result.Outlines;
+PdfDocumentInfo info = pdf.Inspect();
+IReadOnlyList<PdfBookmarkItem> bookmarks = info.Bookmarks;
 IReadOnlyList<PdfLogicalLinkAnnotation> links = result.Links;
-IReadOnlyList<PdfFormField> formFields = result.FormFields;
-IReadOnlyList<PdfAttachmentInfo> attachmentMetadata = result.Attachments;
+IReadOnlyList<PdfFormField> formFields = info.FormFields;
+bool hasAttachments = info.HasEmbeddedFiles;
 
 IReadOnlyList<PdfExtractedImage> images = pdf.Images.Extract();
-IReadOnlyList<PdfImagePlacement> placements = pdf.Images.Placements(OfficePageSelector.FromRange(1, 2));
+IReadOnlyList<PdfImagePlacement> placements = pdf.Images.GetPlacements(OfficePageSelector.FromRange(1, 2));
 IReadOnlyList<PdfExtractedAttachment> attachments = pdf.Attachments.Extract();
 ```
 
@@ -988,6 +986,7 @@ string withFields = result.ExtractMarkdown(new PdfLogicalMarkdownOptions {
 `PdfReadPage.ExtractText()` keeps adjacent, smaller-font superscripts and subscripts with a unique base line. For example, the following document extracts as `m-1 tail` followed by `H2O`:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = OfficeIMO.OfficeLength.Points(18) })
@@ -1021,11 +1020,11 @@ foreach (PdfFontInfo font in fonts.Fonts) {
     }
 }
 
-IReadOnlyList<PdfImagePlacement> placements = pdf.Images.Placements();
+IReadOnlyList<PdfImagePlacement> placements = pdf.Images.GetPlacements();
 foreach (PdfImagePlacement placement in placements) {
     Console.WriteLine(
         $"Page {placement.PageNumber}: {placement.Width} x {placement.Height}, " +
-        $"opacity={placement.Opacity}, blend={placement.EffectiveBlendMode}, clipped={placement.Clip is not null}");
+        $"opacity={placement.EffectiveOpacity}, blend={placement.EffectiveBlendMode}, clipped={placement.Clip is not null}");
 }
 
 IReadOnlyList<PdfLogicalParagraphContinuationGroup> paragraphs =
@@ -1247,18 +1246,18 @@ The PDF owner recognizes the standards-defined embedded file with media type `ap
 using OfficeIMO;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("input.pdf")
-    .Pages.Extract(OfficePageSelector.Parse("1-2,4"))
-    .Append("appendix.pdf")
-    .UpdateProperties(title: "Merged report")
-    .Stamp.Text("Reviewed")
-    .Save("output.pdf");
+using PdfDocument input = PdfDocument.Load("input.pdf");
+using PdfDocument output = input.Pages.Extract(OfficePageSelector.Parse("1-2,4"));
+output.Append("appendix.pdf");
+output.UpdateProperties(new PdfDocumentProperties { Title = "Merged report" });
+output.Stamp.Text("Reviewed");
+output.Save("output.pdf");
 
 PdfDocumentReadResult read = PdfDocument.Load("output.pdf").Read();
 string text = string.Join('\n', read.Pages.SelectMany(page => page.TextBlocks).Select(block => block.Text));
 ```
 
-`Load(...)` is the one entry point for byte arrays, files, and streams. It enforces the same `PdfLoadOptions` limits before buffering, snapshots caller input once, and reuses one parsed document across read, inspection, preflight, diagnostic, optimization, signature, and compliance operations. Keep the original file when editing. Page and form operations return a new document; signed, protected or unsupported inputs can restrict which changes are allowed. Read the operation result before publishing the output.
+`Load(...)` is the one entry point for byte arrays, files, and streams. It enforces the same `PdfLoadOptions` limits before buffering, snapshots caller input once, and reuses one parsed document across read, inspection, preflight, diagnostic, optimization, signature, and compliance operations. Edits change the loaded document, and `Save()` writes it back to the file it was loaded from, so save to another path to keep the original. `Pages.Extract`, `Split` and the imposition methods return new documents. Signed, protected or unsupported inputs can restrict which changes are allowed. Read the operation result before publishing the output.
 
 ### Merge, reorder, delete, duplicate, move, and rotate
 
@@ -1266,15 +1265,17 @@ string text = string.Join('\n', read.Pages.SelectMany(page => page.TextBlocks).S
 using OfficeIMO;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("packet.pdf")
-    .Append("appendix.pdf")
-    .Pages.Delete(OfficePageSelector.Parse("2,5-6"))
-    .Pages.Duplicate(1)
-    .Pages.Move(insertBeforePageNumber: 3, OfficePageSelector.FromRange(7, 8))
-    .Pages.Rotate(90, 4)
-    .UpdateProperties(title: "Cleaned packet")
-    .Save("packet-clean.pdf");
+using PdfDocument packet = PdfDocument.Load("packet.pdf");
+packet.Append("appendix.pdf");
+packet.Pages.Remove(OfficePageSelector.Parse("2,5-6"));
+packet.Pages.Duplicate(OfficePageSelector.From(1));
+packet.Pages.Move(insertBeforePageNumber: 3, OfficePageSelector.FromRange(7, 8));
+packet.Pages.Rotate(90, OfficePageSelector.From(4));
+packet.UpdateProperties(new PdfDocumentProperties { Title = "Cleaned packet" });
+packet.Save("packet-clean.pdf");
 ```
+
+Page numbers in selectors are one-based, while `Read().Pages` and `PdfDocumentInfo.Pages` are zero-based lists.
 
 Use `PdfPageReorderPlan.Move(pageCount, insertBeforePageNumber, selectedPages)` to preview a move without rewriting the document. `SourcePageNumbers` gives the full proposed order, `GetOutputPageNumber(sourcePageNumber)` locates a page after the move, and `HasChanges` identifies a no-op. `Shift(pageCount, towardStart, selectedPages)` moves each selected run one position. Apply the proposed order with `document.Pages.Reorder(plan.SourcePageNumbers.ToArray())`; the document's normal mutation policy still applies. Plans describe page positions, so regenerate them when the source document changes. `OfficePageSelector.Parse("2-4,7").Resolve(pageCount)` resolves ranges with bounds checking and preserves caller order and repeated pages.
 
@@ -1283,8 +1284,8 @@ Load each source document, then merge the ordered models:
 ```csharp
 using var first = PdfDocument.Load("first.pdf");
 using var second = PdfDocument.Load("second.pdf");
-using PdfDocument merged = first.Append(second);
-merged.Save("merged.pdf");
+first.Append(second);
+first.Save("merged.pdf");
 ```
 
 Tagged inputs keep their existing headings, reading order, language and page relationships. Repeated inputs receive separate structure identities. Plain pages stay plain: adding them does not create accessibility tags. A primary document that declares PDF/UA rejects untagged additions. Validate the saved result against the intended profile and review its reading and navigation behavior.
@@ -1308,12 +1309,11 @@ PdfDocument second = PdfDocument.Load("second.pdf", new PdfLoadOptions {
     PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
 });
 
-PdfMergeResult result = first.Append(new[] { second }, new PdfMergeOptions());
-using PdfDocument merged = result.RequireValue();
-
-File.WriteAllBytes("merged.pdf", merged.ToBytes());
-Console.WriteLine(result.Report.OutputHasEncryption); // False
-Console.WriteLine(result.Report.Sources[1].PermissionRestrictionsIgnored); // True
+PdfMergeReport report = null!;
+first.Append(second, new PdfMergeOptions { OnReport = value => report = value });
+first.Save("merged.pdf");
+Console.WriteLine(report.OutputHasEncryption); // False
+Console.WriteLine(report.Sources[1].PermissionRestrictionsIgnored); // True
 ```
 
 `IgnoreRestrictions` is an authenticated permission override, not password recovery. The document must still decrypt with the supplied password; an unknown or incorrect password remains an error. Full rewrites of signed PDFs remain blocked because they would invalidate existing signatures.
@@ -1357,10 +1357,10 @@ Extraction refuses signed, certified and usage-rights documents, XFA forms, encr
 To place source pages on printable sheets, use the same page import engine for N-up or duplex booklet output:
 
 ```csharp
-var nup = source.Pages.ImposeNUp(new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595)), columns: 2, rows: 1));
+var nup = source.Pages.ImposeNUp(new PdfNUpOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595)), columns: 2, rows: 1));
 nup.ToDocument().Save("packet-two-up.pdf");
 
-var booklet = source.Pages.ImposeBooklet(new PdfBookletOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595))));
+var booklet = source.Pages.ImposeBooklet(new PdfBookletOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595))));
 booklet.ToDocument().Save("packet-booklet.pdf");
 foreach (var placement in booklet.Placements)
     Console.WriteLine($"Source {placement.SourcePageNumber}: sheet side {placement.SheetPageNumber}, column {placement.Column}");
@@ -1375,29 +1375,29 @@ using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("packet.pdf");
-using PdfDocument rotated = source.Pages.Rotate(90, OfficePageSelector.Parse("1,3-5"));
-rotated.Save("packet-rotated.pdf");
+source.Pages.Rotate(90, OfficePageSelector.Parse("1,3-5"));
+source.Save("packet-rotated.pdf");
 
-using PdfDocument crop = rotated.Pages.SetPageBox(
-    PdfPageBoundaryBox.CropBox, 20, 20, 575, 822, 1);
-crop.Save("packet-cropped.pdf");
+source.Pages.SetPageBox(
+    PdfPageBoundaryBox.CropBox, 20, 20, 575, 822, OfficePageSelector.From(1));
+source.Save("packet-cropped.pdf");
 ```
 
-Rotation sets an absolute angle in multiples of 90 degrees, normalized to 0, 90, 180, or 270. A page that inherits rotation receives its own override; other pages keep their rotation. `Pages.Rotate(...)` provides the same behavior when you only need the resulting document.
+Rotation sets an absolute angle in multiples of 90 degrees, normalized to 0, 90, 180, or 270. A page that inherits rotation receives its own override; other pages keep their rotation. `Pages.Rotate(...)` changes the loaded document in place.
 
-Use `Pages.RotateBy(90, 1, 3)` to turn pages relative to their current effective rotation. Repeated clockwise turns advance through 90, 180, 270, and 0 degrees. Each selected page resolves its own inherited angle, and an append-only turn writes all selected page overrides in one revision.
+Use `Pages.RotateBy(90, OfficePageSelector.From(1, 3))` to turn pages relative to their current effective rotation. Repeated clockwise turns advance through 90, 180, 270, and 0 degrees. Each selected page resolves its own inherited angle, and an append-only turn writes all selected page overrides in one revision.
 
 Selectors such as `"odd"`, `"last"`, and `OfficePageSelector` work with `Rotate` and `RotateBy`. Use an ordered batch for several corrections:
 
 ```csharp
-using PdfDocument edits = source.Pages.ApplyAttributes(new[] {
+source.Pages.ApplyAttributes(new[] {
     PdfPageAttributeEdit.RotateBy(90, OfficePageSelector.From(1, 3)),
     PdfPageAttributeEdit.CropMargins(20, 20, 20, 20),
 });
-edits.Save("packet-edited.pdf");
+source.Save("packet-edited.pdf");
 ```
 
-Each edit sees the geometry produced by the preceding edits. The batch validates and writes once; a failed or cancelled batch leaves the source document unchanged. `ApplyAttributes` accepts a cancellation token for planning, writing, and output readback; requested cancellation throws `OperationCanceledException`.
+Each edit sees the geometry produced by the preceding edits. The batch validates and writes once; a failed or cancelled batch leaves the document unchanged. `ApplyAttributes` accepts a cancellation token for planning, writing, and output readback; requested cancellation throws `OperationCanceledException`.
 
 Rotation and page-box setters use a full rewrite when supported. When source preservation prevents rewriting, they can append a revision containing only the changed page dictionaries and cross-reference data. This supports cross-reference streams, object streams, and tagged PDFs while retaining every original byte and the structure tree. The appended cross-reference section follows the final source section's format and links to it through `/Prev`. The operation result exposes the selected route, reasons, and blockers.
 
@@ -1479,20 +1479,20 @@ These operations reuse the existing selector, importer, stamping, mutation prefl
 using OfficeIMO;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("contract.pdf")
-    .Stamp.Text("Reviewed", new PdfTextStampOptions {
-        X = OfficeLength.Points(72),
-        Y = OfficeLength.Points(720),
-        FontSize = OfficeLength.Points(18),
-        Color = OfficeColor.FromRgb(180, 30, 30)
-    })
-    .Stamp.Watermark(new PdfWatermarkOptions {
-        Text = "CONFIDENTIAL",
-        FontSize = OfficeLength.Points(54),
-        Color = OfficeColor.Gray,
-        RotationDegrees = -35
-    })
-    .Save("contract-reviewed.pdf");
+using PdfDocument contract = PdfDocument.Load("contract.pdf");
+contract.Stamp.Text("Reviewed", new PdfTextStampOptions {
+    X = OfficeLength.Points(72),
+    Y = OfficeLength.Points(720),
+    FontSize = OfficeLength.Points(18),
+    Color = OfficeColor.FromRgb(180, 30, 30)
+});
+contract.Stamp.Watermark(new PdfWatermarkOptions {
+    Text = "CONFIDENTIAL",
+    FontSize = OfficeLength.Points(54),
+    Color = OfficeColor.Gray,
+    RotationDegrees = -35
+});
+contract.Save("contract-reviewed.pdf");
 ```
 
 An image-backed Stamp annotation keeps the picture in the annotation layer, which can be useful for a handwritten approval mark on an existing page:
@@ -1501,14 +1501,15 @@ An image-backed Stamp annotation keeps the picture in the annotation layer, whic
 using System.IO;
 using OfficeIMO.Pdf;
 
-var result = PdfDocument.Load("contract.pdf").Annotations.AddStamp(
+using PdfDocument contract = PdfDocument.Load("contract.pdf");
+contract.Annotations.AddStamp(
     new PdfStampAnnotationOptions {
         PageNumber = 1,
         X = 72, Y = 700, Width = 144, Height = 48,
         ImageBytes = File.ReadAllBytes("approval.png"),
         Contents = "Reviewed"
     });
-result.ToDocument().Save("contract-marked.pdf");
+contract.Save("contract-marked.pdf");
 ```
 
 This is a visual annotation, not a cryptographic PDF signature. The encoded image input is limited to 128 MiB by default.
@@ -1527,14 +1528,18 @@ var watermark = new PdfWatermarkOptions {
     Color = OfficeColor.FromRgb(180, 30, 30),
     TargetPages = OfficePageSelector.Parse("1")
 };
-PdfDocument.Load("contract.pdf").Stamp.Watermark(watermark).Save("contract-draft.pdf");
+using (PdfDocument draft = PdfDocument.Load("contract.pdf")) {
+    draft.Stamp.Watermark(watermark);
+    draft.Save("contract-draft.pdf");
+}
 
 var reopened = PdfDocument.Load("contract-draft.pdf");
 var revision = reopened.Stamp.ReadWatermarks().Single(mark => mark.Id == watermark.Id);
 revision.Text = "APPROVED";
 revision.RotationDegrees = 0;
 revision.TargetPages = null; // Apply the revised watermark to all pages.
-reopened.Stamp.Watermark(revision).Save("contract-approved.pdf");
+reopened.Stamp.Watermark(revision);
+reopened.Save("contract-approved.pdf");
 ```
 
 Each new `PdfWatermarkOptions` has its own identifier. Reusing that identifier replaces its previous watermark and removes occurrences outside the new page selection. Other watermarks keep their own identifiers. `ReadWatermarks` returns editable settings for watermarks created by this API; it does not infer settings from arbitrary existing text, images, or older `TextWatermark` stamps.
@@ -1544,21 +1549,21 @@ For an image watermark, set `ImageBytes = System.IO.File.ReadAllBytes("logo.png"
 Import a complete source page above or below selected target pages without rasterizing it:
 
 ```csharp
-PdfDocument.Load("contract.pdf")
-    .Stamp.OverlayPage("letterhead.pdf", new PdfPageOverlayOptions {
-        SourcePageNumber = 1,
-        TargetPages = OfficePageSelector.Parse("all,!last"),
-        Fit = PdfPageOverlayFit.Contain,
-        Opacity = 0.9
-    })
-    .Save("contract-with-letterhead.pdf");
+using PdfDocument contract = PdfDocument.Load("contract.pdf");
+contract.Stamp.OverlayPage("letterhead.pdf", new PdfPageOverlayOptions {
+    SourcePageNumber = 1,
+    TargetPages = OfficePageSelector.Parse("all,!last"),
+    Fit = PdfPageOverlayFit.Contain,
+    Opacity = 0.9
+});
+contract.Save("contract-with-letterhead.pdf");
 ```
 
 For richer existing-page automation, stamp a general visual canvas instead of using separate table-, text-, and image-only operations:
 
 ```csharp
-PdfDocument.Load("contract.pdf")
-    .Stamp.Content((canvas, page) => {
+using PdfDocument reviewed = PdfDocument.Load("contract.pdf");
+reviewed.Stamp.Content((canvas, page) => {
         canvas.Text($"Page {page.PageNumber} of {page.PageCount}", OfficeLength.Points(36), OfficeLength.Points(24), OfficeLength.Points(220), OfficeLength.Points(24))
             .Table(new[] {
                 new[] { PdfTableCell.TextCell("Status"), PdfTableCell.TextCell("Reviewed") },
@@ -1567,8 +1572,8 @@ PdfDocument.Load("contract.pdf")
     }, new PdfCanvasStampOptions {
         TargetPages = OfficePageSelector.Parse("1,last"),
         Opacity = 0.95
-    })
-    .Save("contract-with-review-panel.pdf");
+    });
+reviewed.Save("contract-with-review-panel.pdf");
 ```
 
 Canvas stamping is intentionally visual-only. Text, rich tables, images, shapes, drawings, clipping, and effects are supported. Interactive links and annotations, named destinations, forms, and document outlines use their dedicated editors so their behavior is not silently flattened or discarded.
@@ -1583,11 +1588,11 @@ var highlight = OfficeShape.Rectangle(180, 18);
 highlight.FillColor = OfficeColor.FromRgb(255, 230, 70);
 highlight.StrokeWidth = 0;
 
-PdfDocument.Load("contract.pdf")
-    .Stamp.Content((canvas, page) => canvas
-        .WithBlendMode(OfficeBlendMode.Multiply, blended =>
-            blended.Shape(highlight, OfficeLength.Points(72), OfficeLength.Points(140))))
-    .Save("contract-highlighted.pdf");
+using PdfDocument highlighted = PdfDocument.Load("contract.pdf");
+highlighted.Stamp.Content((canvas, page) => canvas
+    .BlendMode(OfficeBlendMode.Multiply, blended =>
+        blended.Shape(highlight, OfficeLength.Points(72), OfficeLength.Points(140))));
+highlighted.Save("contract-highlighted.pdf");
 ```
 
 `Effect(transform, opacity, blendMode, build)` combines affine transforms, group opacity, and any standard PDF blend mode. Set `BehindContent = true` on `PdfCanvasStampOptions` for a true underlay; use the foreground default when the blend must use existing page artwork as its backdrop.
@@ -1600,28 +1605,27 @@ Text editing coordinates use PDF points from the page bottom-left. Inspect a reg
 PdfDocument document = PdfDocument.Load("contract.pdf");
 var region = new PdfPageRegion(pageNumber: 1, x: 72, y: 640, width: 260, height: 28);
 
-PdfRegionText current = document.Text.Inspect(region);
+PdfRegionText current = document.TextEditor.Inspect(region);
 Console.WriteLine($"{current.Text} ({current.SourceFont}, {current.FontSize} pt)");
 
-PdfTextEditResult edited = document.Text.Replace(region, "Approved", new PdfTextEditOptions {
+PdfTextEditResult edited = document.TextEditor.Replace(region, "Approved", new PdfTextEditOptions {
     Color = OfficeColor.FromRgb(25, 110, 55),
     RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit,
     MinFontSize = 8
 });
 
-edited.Document.Text.Add(
-        new PdfPageRegion(1, 72, 600, 240, 24),
-        "Reviewed by Legal",
-        new PdfTextEditOptions { Font = PdfStandardFont.HelveticaBold, FontSize = 11 })
-    .Document
-    .Save("contract-edited.pdf");
+document.TextEditor.Add(
+    new PdfPageRegion(1, 72, 600, 240, 24),
+    "Reviewed by Legal",
+    new PdfTextEditOptions { Font = PdfStandardFont.HelveticaBold, FontSize = 11 });
+document.Save("contract-edited.pdf");
 ```
 
-`Text.Find(...)` supports case and whole-word filters over visible, unclipped text. A phrase can continue across consecutive visual lines in the same paragraph, including a line-end hyphen; separate columns and explicit paragraph breaks are not joined. `PdfTextMatch.Text` is the matched text after search normalization, so whitespace may be collapsed and a line-end hyphen may be retained as `-` or omitted. It is not an exact source-text excerpt. `PdfTextMatch.VisualLineBounds` gives one quad per matched visual line for highlighting; `VisualBounds` and `X`/`Y`/`Width`/`Height` remain the combined bounds. `Text.ReplaceAll(...)` preserves unmatched source-span text and keeps wide same-baseline runs such as columns independent. Edits fail closed when an atomic PDF text object would require invisible or clipped text to be recreated without its original rendering state. Region-based add and replace operations preserve the resolved font size by default. Select `RejectOverflow` to reject an over-wide line before mutation, or `ShrinkToFit` to reduce it no lower than `MinimumFontSize`. When `PdfTextEditOptions.Font` is null, safe horizontal runs reuse embedded TrueType fonts and Identity-H CID fonts with readable ToUnicode maps. Replacement text that fits the existing map keeps that font. A missing subset glyph uses the detected standard substitute when its encoding covers the replacement, and adds a warning. Set `Font` explicitly to choose another standard face. Text outside both encodings is rejected before returning an edited document. Mapped replacement text that requires shaping, bidirectional layout or combining-mark positioning is also rejected by source-font reuse. Other source fonts use the detected standard substitute and report a warning. Clipping, unsupported positioning, shaping and ambiguous ActualText still block edits whose rendering state cannot be recreated safely. `PdfTextEditResult.Warnings` reports source-font substitutions that can change metrics or letterforms.
+`TextEditor.Find(...)` supports case and whole-word filters over visible, unclipped text. A phrase can continue across consecutive visual lines in the same paragraph, including a line-end hyphen; separate columns and explicit paragraph breaks are not joined. `PdfTextMatch.Text` is the matched text after search normalization, so whitespace may be collapsed and a line-end hyphen may be retained as `-` or omitted. It is not an exact source-text excerpt. `PdfTextMatch.VisualLineBounds` gives one quad per matched visual line for highlighting; `VisualBounds` and `X`/`Y`/`Width`/`Height` remain the combined bounds. `TextEditor.ReplaceAll(...)` preserves unmatched source-span text and keeps wide same-baseline runs such as columns independent. Edits fail closed when an atomic PDF text object would require invisible or clipped text to be recreated without its original rendering state. Region-based add and replace operations preserve the resolved font size by default. Select `RejectOverflow` to reject an over-wide line before mutation, or `ShrinkToFit` to reduce it no lower than `MinimumFontSize`. When `PdfTextEditOptions.Font` is null, safe horizontal runs reuse embedded TrueType fonts and Identity-H CID fonts with readable ToUnicode maps. Replacement text that fits the existing map keeps that font. A missing subset glyph uses the detected standard substitute when its encoding covers the replacement, and adds a warning. Set `Font` explicitly to choose another standard face. Text outside both encodings is rejected before the document changes. Mapped replacement text that requires shaping, bidirectional layout or combining-mark positioning is also rejected by source-font reuse. Other source fonts use the detected standard substitute and report a warning. Clipping, unsupported positioning, shaping and ambiguous ActualText still block edits whose rendering state cannot be recreated safely. `PdfTextEditResult.Warnings` reports source-font substitutions that can change metrics or letterforms.
 
 `PdfReadPage.GetTextSpans()` exposes `PdfTextSpan.TryGetGlyphs(out glyphs)` for immutable encoded character codes, UTF-16 text ranges, baseline origins and advances. One glyph can map to several characters. The method returns false with an empty list when evidence is unavailable or ambiguous, including ActualText replacements. Baseline origins are not exact outlines or clipping bounds.
 
-Use `Text.ReplaceSelected(find, replacement, matchIndexes, searchOptions, editOptions)` to apply a reviewed subset of the zero-based occurrences returned by `Text.Find` with the same query and search options. The document and search contract must remain unchanged between discovery and mutation. `PdfTextMatch.SourceFont`, `FontSize`, and `SuggestedFont` expose the detected style for a review interface.
+Use `TextEditor.ReplaceSelected(find, replacement, matchIndexes, searchOptions, editOptions)` to apply a reviewed subset of the zero-based occurrences returned by `TextEditor.Find` with the same query and search options. The document and search contract must remain unchanged between discovery and mutation. `PdfTextMatch.SourceFont`, `FontSize`, and `SuggestedFont` expose the detected style for a review interface.
 
 Invisible OCR text stored with PDF text rendering mode 3 is opt-in for both discovery and mutation. Use `IncludeTextRenderingMode3` to find it, then `AllowTextRenderingMode3` to authorize an edit that preserves the invisible rendering mode:
 
@@ -1632,13 +1636,13 @@ var ocrSearch = new PdfTextSearchOptions {
     IncludeTextRenderingMode3 = true
 };
 
-PdfTextMatch ocrMatch = scanned.Text.Find("Account number", ocrSearch).Single();
-PdfTextEditResult corrected = scanned.Text.Replace(
+PdfTextMatch ocrMatch = scanned.TextEditor.Find("Account number", ocrSearch).Single();
+scanned.TextEditor.Replace(
     ocrMatch,
     "Customer number",
     new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
-corrected.Document.Save("scanned-contract-corrected.pdf");
+scanned.Save("scanned-contract-corrected.pdf");
 ```
 
 The OCR opt-ins do not authorize clipping text modes or Type3 font glyph programs, because those glyph programs can paint visible graphics independently of the text rendering mode. One edit also cannot combine visible text and rendering-mode-3 OCR text.
@@ -1652,17 +1656,16 @@ PdfDocument document = PdfDocument.Load("contract.pdf");
 PdfImagePlacement logo = document.Images.Find(
     new PdfPageRegion(pageNumber: 1, x: 36, y: 720, width: 180, height: 60)).Single();
 
-PdfImageEditResult updated = document.Images.Replace(
+document.Images.Replace(
     logo,
     File.ReadAllBytes("new-logo.png"),
     new PdfImageEditOptions { Layer = PdfImageEditLayer.AboveExistingContent });
 
-PdfImagePlacement replacement = updated.Document.Images.Find(
+PdfImagePlacement replacement = document.Images.Find(
     new PdfPageRegion(1, 36, 720, 180, 60)).Single();
 
-updated.Document.Images.Move(replacement, deltaX: 12, deltaY: -8)
-    .Document
-    .Save("contract-with-new-logo.pdf");
+document.Images.Move(replacement, deltaX: 12, deltaY: -8);
+document.Save("contract-with-new-logo.pdf");
 ```
 
 `Images.Add(...)` fits a new image to a page region. Replacement and movement preserve position, size, and rotation when the source transform is portable; callers explicitly choose whether rewritten content is above or behind existing page content. The editor fails closed for ambiguous placements and for source clipping, opacity, skew/reflection, unresolved transparency, image-mask, raw payload, or inline-image semantics that cannot be reproduced safely. Exact XObject removal remains available for rotated and skewed placements.
@@ -1734,16 +1737,16 @@ Detected-only ambiguity is rejected by default. Encrypted PDFs, signatures, cert
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("application-form.pdf")
-    .Forms.FillAndFlatten(new Dictionary<string, string> {
-        ["Applicant.Name"] = "Adele Vance",
-        ["Applicant.Email"] = "adele@example.com",
-        ["Approval.Status"] = "Approved"
-    })
-    .Save("application-form-filled.pdf");
+using PdfDocument form = PdfDocument.Load("application-form.pdf");
+form.Forms.Fill(new Dictionary<string, string> {
+    ["Applicant.Name"] = "Adele Vance",
+    ["Applicant.Email"] = "adele@example.com",
+    ["Approval.Status"] = "Approved"
+}, new PdfFormFillerOptions { Flatten = true });
+form.Save("application-form-filled.pdf");
 ```
 
-Use `Forms.Fill` to retain editable fields, or `Forms.FillAndFlatten` to make the values part of the page. Both return a new document. Pass a `PdfFormFillerOptions` and a cancellation token as the second and third arguments to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
+`Forms.Fill` keeps the fields editable; set `PdfFormFillerOptions.Flatten` to make the values part of the page instead. Both change the loaded document. Pass a cancellation token as the third argument to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
 
 ### Fill and flatten a PDF form
 
@@ -1765,7 +1768,8 @@ form.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions {
     GenerateAppearanceStreams = true,
     KeepNeedAppearances = false,
     XfaHandling = PdfFormXfaHandling.Remove
-}).Save("fw9-filled.pdf");
+});
+form.Save("fw9-filled.pdf");
 ```
 
 For an interactive editor, `PdfFormFieldValueAssessment.Assess(field, value)` checks the proposed value against declared field metadata before applying it. It reports read-only fields, scalar/multiple-value conflicts, text length, radio clearing, and non-editable choices, including ambiguous display labels. It also assesses a bounded inert numeric helper profile from field/widget actions: separator notation, review precision and literal range. Unsupported or extra script code produces an error. This policy requires a corrected value rather than simulating Acrobat formatting. `PdfFormField.Actions` exposes actions on separate field dictionaries; widget actions remain on `PdfFormWidget.Actions`. Empty required fields produce warnings so an unfinished form can still be saved. Text limits count Unicode scalar values. Assessment does not run JavaScript or replace document permissions, appearance generation, or validation of the saved result; Unicode appearances still need suitable fonts.
@@ -1773,19 +1777,19 @@ For an interactive editor, `PdfFormFieldValueAssessment.Assess(field, value)` ch
 To make both readable form fields and supported visual annotations static in one artifact, use the combined operation and retain its separate affected counts:
 
 ```csharp
-PdfInteractiveContentFlattenResult flattened = PdfDocument
-    .Load("application-reviewed.pdf")
-    .FlattenInteractiveContent();
+using PdfDocument reviewed = PdfDocument.Load("application-reviewed.pdf");
+PdfInteractiveContentFlattenResult flattened = reviewed.FlattenInteractiveContent();
 
 Console.WriteLine($"Fields: {flattened.FlattenedFormFieldCount}");
 Console.WriteLine($"Annotations: {flattened.FlattenedAnnotationCount}");
-flattened.ToDocument().Save("application-static.pdf");
+reviewed.Save("application-static.pdf");
 ```
 
 ### Add interactive fields to an existing PDF
 
 ```csharp
-PdfAcroFormEditResult edited = PdfDocument.Load("input.pdf").Forms.Edit(form => form
+using PdfDocument input = PdfDocument.Load("input.pdf");
+PdfAcroFormEditResult edited = input.Forms.Edit(form => form
     .Create(new PdfFormFieldCreateOptions {
         Name = "customer.notes",
         Kind = PdfFormFieldCreationKind.Text,
@@ -1808,7 +1812,7 @@ PdfAcroFormEditResult edited = PdfDocument.Load("input.pdf").Forms.Edit(form => 
         JavaScript = "this.getField('total').value = 42;"
     }));
 
-File.WriteAllBytes("form.pdf", edited.ToBytes());
+input.Save("form.pdf");
 ```
 
 For a static paper-style form, inspect proposed fields before creating any widgets:
@@ -1934,7 +1938,7 @@ PdfPageRenderResult page = protectedDocument.Render.Pages(display)[0];
 // Pass page.Bytes (PNG) to the host's image control.
 ```
 
-`LogicalContent` is null when content extraction is restricted. The display path returns flattened pixels and rendering diagnostics without exposing editable drawing objects, source images, fonts, or a logical text model. It still requires a valid password and observes parsing, pixel, output-size, timeout, and cancellation limits. `Inspect`, `Read`, drawing/image export, page extraction, printing, and mutation retain their respective permission checks. Display pixels are not a DRM boundary: hosts must keep their copy, export, and print actions tied to the authenticated permissions.
+`InspectForViewing` returns page geometry, security and the `CanExtractText` and `CanExtractContent` permissions without decoding page content. When `CanExtractContent` is true, call `Inspect()` for catalog facts or `Read()` for content. The display path returns flattened pixels and rendering diagnostics without exposing editable drawing objects, source images, fonts, or a logical text model. It still requires a valid password and observes parsing, pixel, output-size, timeout, and cancellation limits. `Inspect`, `Read`, drawing/image export, page extraction, printing, and mutation retain their respective permission checks. Display pixels are not a DRM boundary: hosts must keep their copy, export, and print actions tied to the authenticated permissions.
 
 ### Certificate-based PDF signatures
 
@@ -1948,9 +1952,8 @@ using OfficeIMO.Security;
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 using var signer = new PdfCmsExternalSigner(security, signingCertificate);
 
-PdfExternalSignatureCompletion signed = PdfDocument
-    .Load("contract.pdf")
-    .Security.SignExternal(
+using PdfDocument contract = PdfDocument.Load("contract.pdf");
+PdfExternalSignatureCompletion signed = contract.Security.SignExternal(
         signer,
         new PdfExternalSignatureOptions {
             FieldName = "Approval",
@@ -1966,7 +1969,7 @@ PdfExternalSignatureCompletion signed = PdfDocument
 var cryptography = new PdfCmsSignatureCryptographyProvider(
     security,
     new CmsVerificationOptions());
-PdfSignatureValidationReport report = signed.ToDocument().Security.ValidateSignatures(cryptography);
+PdfSignatureValidationReport report = contract.Security.ValidateSignatures(cryptography);
 ```
 
 Set `SubFilter = PdfExternalSignatureSubFilter.CadesDetached` in the signature options for PAdES B-B. The built-in signer emits signing-certificate-v2 and omits CMS signing-time for that subfilter. Both RSA and ECDSA certificates are supported. For B-T, set `CmsSigningOptions.SignatureTimestampProvider` to an RFC 3161 token provider, such as `Rfc3161TimestampClient.GetTimestamp`; its transport and trust policy belong to the caller. Document timestamps use a separate RFC 3161 signer.
@@ -2061,9 +2064,10 @@ var search = new PdfRedactionSearchOptions {
     TextSelection = PdfRedactionTextSelection.MatchedGlyphs,
     ContentScope = PdfRedactionContentScope.TextOnly
 }.AddLiteral("Account: 123-45-6789");
-PdfRedactionPlan precise = source.Redactions.Search(search);
+using PdfDocument draft = PdfDocument.Load("contract.pdf");
+PdfRedactionPlan precise = draft.Redactions.Search(search);
 // Present precise.Areas and any blocking precise.Findings before applying it.
-PdfRedactionApplyResult result = source.Redactions.Apply(precise);
+PdfRedactionApplyResult result = draft.Redactions.Apply(precise);
 result.ThrowIfUnverified();
 ```
 
@@ -2100,7 +2104,8 @@ Each `PdfRedactionArea` carries two independent policies. `TextOnly` removes sel
 Review surfaces can also author standard PDF `/Redact` annotations and plan them later. Quadrilateral geometry is written as `/QuadPoints` and round-trips as exact destructive geometry:
 
 ```csharp
-PdfDocument annotated = source.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(
+using PdfDocument annotated = PdfDocument.Load("contract.pdf");
+annotated.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(
     PdfRedactionRegion.Quadrilateral(1, new[] {
         new PdfRedactionPoint(72, 680),
         new PdfRedactionPoint(260, 680),
@@ -2172,6 +2177,7 @@ Scanned-page images support managed CCITT Group 3/4 decoding and packed 1-, 2-, 
 Convert a source document to `PdfDocument` and use the same paged-image bridge:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
@@ -2264,8 +2270,7 @@ using OfficeIMO.Pdf;
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive copy")
         .Paragraph("Retained for seven years.")),
-        new PdfCreateOptions().PdfA(PdfComplianceProfile.PdfA2B))
-    .Meta(title: "Archive copy")
+        new PdfCreateOptions { Metadata = { Title = "Archive copy" } }.PdfA(PdfComplianceProfile.PdfA2B))
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 ```
@@ -2280,10 +2285,10 @@ using OfficeIMO.Pdf;
 var options = new PdfCreateOptions()
     .PdfA(PdfComplianceProfile.PdfA2B)
     .EmbedStandardFont(PdfStandardFont.Helvetica, "SourceSerif4-Regular.otf", "Source Serif 4");
+options.Metadata.Title = "Archive copy";
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
-    .Meta(title: "Archive copy")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 
 byte[] pdf = artifact.ToBytes();
@@ -2361,11 +2366,11 @@ var options = new PdfCreateOptions()
         "FOGRA51",
         PdfTrappingStatus.False)
     .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "Source Serif 4");
+options.Metadata.Title = "Print-ready report";
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),
         options)
-    .Meta(title: "Print-ready report")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfX4);
 
 File.WriteAllBytes("print-ready.pdf", artifact.ToBytes());
@@ -2417,7 +2422,8 @@ document.Content.Canvas(canvas => canvas.Structure(
     paragraph => paragraph.Structure(
         PdfCanvasStructureRole.Span,
         span => span.Text(new[] { PdfTextRun.Create("Bonjour") },
-            PdfCanvasTextStructureRole.Span, 36, 36, 160, 24),
+            PdfCanvasTextStructureRole.Span, OfficeLength.Points(36), OfficeLength.Points(36),
+            OfficeLength.Points(160), OfficeLength.Points(24)),
         new PdfCanvasStructureOptions { Language = "fr-FR" })));
 ```
 
@@ -2453,34 +2459,31 @@ Factur-X/ZUGFeRD hybrid containers support only PDF/A-3a, PDF/A-3b and PDF/A-3u,
 
 The XML must be a valid CrossIndustryInvoice payload for its declared MINIMUM, BASIC WL, BASIC, EN 16931 or EXTENDED profile. The formal carrier gate checks the PDF/A-3 attachment, metadata, font, Unicode and profile-specific invoice rules before writing; exact-artifact PDF/A and invoice-validator results are still required before claiming conformance.
 
-#### Load and edit existing invoice XML
+#### Edit existing invoice XML before attaching it
 
-`PdfCiiInvoiceDocument` is part of `OfficeIMO.Pdf`. It reads existing namespace-100 CII invoice XML and lets you replace an existing identifier or format-102 issue date while retaining unfamiliar XML content.
+Header edits to existing CII or UBL invoice XML belong to `InvoiceSourceDocument` in [OfficeIMO.Invoicing](../Sources/OfficeIMO.Invoicing/README.md). It replaces an existing number, date or reference while retaining unfamiliar XML content, and its bytes go to the carrier method above:
 
 ```csharp
+using OfficeIMO.Invoicing;
 using OfficeIMO.Pdf;
 
-var invoice = PdfCiiInvoiceDocument.Load("invoice.xml")
-    .WithDocumentId("INV-2026-0042")
-    .WithIssueDate(new DateTime(2026, 9, 6));
+var invoice = InvoiceSourceDocument.Load("invoice.xml")
+    .With(new InvoiceSourceEdits(number: "INV-2026-0042", issueDate: new DateTime(2026, 9, 6)));
 
 invoice.Save("updated-invoice.xml");
-var options = new PdfCreateOptions().FacturXDocument(invoice);
+var options = new PdfCreateOptions().FacturX(invoice.ToBytes());
 ```
 
-`Load` also accepts a byte array or readable stream. `Save` accepts a path or stream; caller-owned streams remain open. `ToBytes()` returns a defensive copy. An unedited document keeps its original bytes. Edits return a new document with UTF-8 XML, preserving XML content but not its original lexical formatting.
-
-The model exposes `DocumentId`, `IssueDate`, `TypeCode`, `GuidelineId`, and `CurrencyCode`. It rejects DTDs, excessive input size or depth, and edits to signed, missing, ambiguous, or structured fields. Loading is not schema or business-rule validation. This API does not create complete invoices, calculate tax, edit PDF pages, or update payment references.
-
-`FacturXDocument` snapshots the XML through the existing `FacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaxXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
+Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
 
 ### Generate a visible invoice and its XML from one snapshot
 
-Use the optional [OfficeIMO.Invoicing.Pdf adapter](../Sources/OfficeIMO.Invoicing.Pdf/README.md) to render a typed invoice and embed its captured CII XML. The adapter owns `PdfInvoiceDocument`; `OfficeIMO.Pdf` depends only on `OfficeIMO.Core` and keeps its existing low-level XML carrier and bounded `PdfCiiInvoiceDocument` APIs.
+Use the optional [OfficeIMO.Invoicing.Pdf adapter](../Sources/OfficeIMO.Invoicing.Pdf/README.md) to render a typed invoice and embed its captured CII XML. The adapter owns `PdfInvoiceDocument`; `OfficeIMO.Pdf` depends only on `OfficeIMO.Core` and keeps only the low-level XML carrier.
 
 ## Convert
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf.Excel;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
@@ -2539,6 +2542,7 @@ The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-s
 ### Choose converter-friendly text fallbacks
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -2583,9 +2587,9 @@ On Windows, local font discovery includes fonts Office has already cached in its
 using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 using var input = File.OpenRead("report.pdf");
 PdfDocument report = PdfDocument.Load(input, new PdfLoadOptions {
-    Limits = new PdfReadLimits { MaxInputBytes = 32L * 1024 * 1024 }
+    MaxInputBytes = 32L * 1024 * 1024
 }, stop.Token);
-PdfDocument selected = report.Pages.Extract(stop.Token, 1, 2);
+PdfDocument selected = report.Pages.Extract(OfficePageSelector.FromRange(1, 2), stop.Token);
 selected.Save("selected-pages.pdf", cancellationToken: stop.Token);
 ```
 

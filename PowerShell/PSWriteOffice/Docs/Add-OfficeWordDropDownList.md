@@ -21,10 +21,23 @@ Adds a dropdown list content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordDropDownList -Items 'Low','Medium','High' -Alias 'Priority' }
+Add-OfficeWordParagraph { Add-OfficeWordDropDownList -Items 'Low','Medium','High' -Alias 'Priority' }
 ```
 
 Creates a dropdown list control with the supplied items.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Forms\Change-Request.docx {
+    WordHeading 'Change request'
+    WordParagraph {
+        WordText 'Risk: '
+        WordDropDownList -Items 'Low', 'Medium', 'High', 'Emergency' -Alias 'Risk' -Tag Risk
+    }
+}
+```
+
+Adds a tagged risk drop-down to a change request form.
 
 ## PARAMETERS
 

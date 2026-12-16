@@ -6,10 +6,10 @@ namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelWorksheetCommentResolver {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
-        internal static Dictionary<string, ExcelCommentInspectionInfo> BuildLegacyCommentMap(ExcelPartRef worksheet) {
+        internal static Dictionary<string, ExcelCommentInfo> BuildLegacyCommentMap(ExcelPartRef worksheet) {
             OfficeXmlNode comments = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root;
             OfficeXmlNode list = comments.Child(Spreadsheet, "commentList");
-            var map = new Dictionary<string, ExcelCommentInspectionInfo>(StringComparer.OrdinalIgnoreCase);
+            var map = new Dictionary<string, ExcelCommentInfo>(StringComparer.OrdinalIgnoreCase);
             if (list.IsNone) return map;
 
             string[] authors = comments.Child(Spreadsheet, "authors").Children(Spreadsheet, "author").ToList()
@@ -23,11 +23,9 @@ namespace OfficeIMO.Excel.Utilities {
                     ? authors[checked((int)authorId)] : null;
                 OfficeXmlNode body = comment.Child(Spreadsheet, "text");
                 string text = ExtractCommentText(body);
-                map[reference!] = new ExcelCommentInspectionInfo {
-                    Author = string.IsNullOrWhiteSpace(author) ? null : author,
-                    Text = text,
-                    RichTextRuns = ExtractCommentRuns(body, text, workbook),
-                };
+                (int row, int column) = ExcelA1.ParseCellRef(reference!);
+                map[reference!] = new ExcelCommentInfo(reference!, row, column,
+                    string.IsNullOrWhiteSpace(author) ? null : author, text, ExtractCommentRuns(body, text, workbook));
             }
             return map;
         }

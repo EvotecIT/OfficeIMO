@@ -9,8 +9,6 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfCanvasTextBoxStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(0.5D);
-    private global::OfficeIMO.OfficeLength _paddingX = global::OfficeIMO.OfficeLength.Points(6D);
-    private global::OfficeIMO.OfficeLength _paddingY = global::OfficeIMO.OfficeLength.Points(4D);
     private global::OfficeIMO.OfficeLength? _paddingLeft;
     private global::OfficeIMO.OfficeLength? _paddingRight;
     private global::OfficeIMO.OfficeLength? _paddingTop;
@@ -111,25 +109,7 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
-    /// <summary>Horizontal padding inside the text box, in points.</summary>
-    public global::OfficeIMO.OfficeLength PaddingX {
-        get => _paddingX;
-        set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(PaddingX), "Canvas text box horizontal padding must be a non-negative finite value.");
-            _paddingX = value;
-        }
-    }
-
-    /// <summary>Vertical padding inside the text box, in points.</summary>
-    public global::OfficeIMO.OfficeLength PaddingY {
-        get => _paddingY;
-        set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(PaddingY), "Canvas text box vertical padding must be a non-negative finite value.");
-            _paddingY = value;
-        }
-    }
-
-    /// <summary>Optional left padding override, in points. When null <see cref="PaddingX"/> is used.</summary>
+    /// <summary>Left padding inside the text box. When null, 6 points are used.</summary>
     public global::OfficeIMO.OfficeLength? PaddingLeft {
         get => _paddingLeft;
         set {
@@ -138,7 +118,7 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
-    /// <summary>Optional right padding override, in points. When null <see cref="PaddingX"/> is used.</summary>
+    /// <summary>Right padding inside the text box. When null, 6 points are used.</summary>
     public global::OfficeIMO.OfficeLength? PaddingRight {
         get => _paddingRight;
         set {
@@ -147,7 +127,7 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
-    /// <summary>Optional top padding override, in points. When null <see cref="PaddingY"/> is used.</summary>
+    /// <summary>Top padding inside the text box. When null, 4 points are used.</summary>
     public global::OfficeIMO.OfficeLength? PaddingTop {
         get => _paddingTop;
         set {
@@ -156,7 +136,7 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
-    /// <summary>Optional bottom padding override, in points. When null <see cref="PaddingY"/> is used.</summary>
+    /// <summary>Bottom padding inside the text box. When null, 4 points are used.</summary>
     public global::OfficeIMO.OfficeLength? PaddingBottom {
         get => _paddingBottom;
         set {
@@ -165,13 +145,13 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
-    internal double EffectivePaddingLeft => (PaddingLeft?.ToPoints()) ?? PaddingX.ToPoints();
+    internal double EffectivePaddingLeft => PaddingLeft?.ToPoints() ?? 6D;
 
-    internal double EffectivePaddingRight => (PaddingRight?.ToPoints()) ?? PaddingX.ToPoints();
+    internal double EffectivePaddingRight => PaddingRight?.ToPoints() ?? 6D;
 
-    internal double EffectivePaddingTop => (PaddingTop?.ToPoints()) ?? PaddingY.ToPoints();
+    internal double EffectivePaddingTop => PaddingTop?.ToPoints() ?? 4D;
 
-    internal double EffectivePaddingBottom => (PaddingBottom?.ToPoints()) ?? PaddingY.ToPoints();
+    internal double EffectivePaddingBottom => PaddingBottom?.ToPoints() ?? 4D;
 
     /// <summary>Default foreground color for text runs that do not specify a color.</summary>
     public global::OfficeIMO.OfficeColor? TextColor { get; set; }
@@ -252,8 +232,6 @@ public sealed class PdfCanvasTextBoxStyle {
             BorderLineCap = BorderLineCap,
             BorderLineJoin = BorderLineJoin,
             CornerRadius = CornerRadius,
-            PaddingX = PaddingX,
-            PaddingY = PaddingY,
             PaddingLeft = PaddingLeft,
             PaddingRight = PaddingRight,
             PaddingTop = PaddingTop,

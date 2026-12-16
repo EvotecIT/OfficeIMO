@@ -117,10 +117,10 @@ public sealed class OneNoteTag {
     public DateTime? CompletedUtc { get; set; }
 
     /// <summary>Optional tag text color encoded as ARGB.</summary>
-    public uint? TextColorArgb { get; set; }
+    public OfficeColor? TextColor { get; set; }
 
     /// <summary>Optional tag highlight color encoded as ARGB.</summary>
-    public uint? HighlightColorArgb { get; set; }
+    public OfficeColor? HighlightColor { get; set; }
 
     /// <summary>Built-in tag identity derived from <see cref="ActionItemType"/>.</summary>
     public OneNoteTagKind Kind {
@@ -144,7 +144,7 @@ public sealed class OneNoteTag {
         get {
             if (IsCheckable || IsTask) return IsCompleted ? "☑" : "☐";
             if (Shape.HasValue) {
-                if (Shape.Value == 0) return HighlightColorArgb.HasValue || TextColorArgb.HasValue ? null : DefaultSymbol(Kind);
+                if (Shape.Value == 0) return HighlightColor.HasValue || TextColor.HasValue ? null : DefaultSymbol(Kind);
                 string? shape = ShapeSymbol(Shape.Value);
                 if (shape != null) return shape;
             }

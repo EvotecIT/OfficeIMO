@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.GoogleWorkspace"
+  ],
+  "description": "Google Drive reports a failed receipt write after a successful operation without repeating the request or treating a confirmed upload as uncertain."
+}

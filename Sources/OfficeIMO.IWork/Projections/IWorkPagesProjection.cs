@@ -36,10 +36,10 @@ public sealed class IWorkPagesDrawable {
 
 /// <summary>Read-only Pages structure recovered from a supported iWork source.</summary>
 public sealed partial class IWorkPagesProjection {
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly bool _supportsEditableReconstruction;
 
-    internal IWorkPagesProjection(IWorkSourceDocument source, IWorkTextContent body,
+    internal IWorkPagesProjection(IWorkDocument source, IWorkTextContent body,
         IReadOnlyList<IWorkPagesSection> sections,
         IReadOnlyList<IWorkTextBox> textBoxObjects, IReadOnlyList<IWorkImageAsset> images,
         IReadOnlyList<IWorkTable> tables, IReadOnlyList<IWorkPagesDrawable> drawables,
@@ -146,9 +146,11 @@ public sealed partial class IWorkPagesProjection {
     }
 }
 
-public sealed partial class IWorkSourceDocument {
+public sealed partial class IWorkDocument {
     /// <summary>Reads a Pages package into a bounded semantic source projection.</summary>
-    public IWorkPagesProjection ReadPages() {
+    /// <param name="cancellationToken">Cancels this read. When not set, the token the document was loaded with applies.</param>
+    public IWorkPagesProjection ReadPages(CancellationToken cancellationToken = default) {
+        if (cancellationToken.CanBeCanceled && cancellationToken != _cancellationToken) return WithCancellation(cancellationToken).ReadPages();
         _cancellationToken.ThrowIfCancellationRequested();
         if (Kind != IWorkDocumentKind.Pages) throw new InvalidOperationException($"The source is {Kind}, not Pages.");
         IWorkPagesProjection projection = LegacyXml is { } legacy
@@ -169,7 +171,7 @@ internal static partial class IWorkPagesReader {
     private const uint TextStorageArchive = 2001;
     private const uint ShapeInfoArchive = 2011;
 
-    internal static IWorkPagesProjection Read(IWorkSourceDocument source) {
+    internal static IWorkPagesProjection Read(IWorkDocument source) {
         var diagnostics = new List<IWorkDiagnostic>();
         var incompleteTextStorages = new HashSet<ulong>();
         IWorkTextContent bodyContent = new(Array.Empty<IWorkTextParagraph>(),
@@ -340,7 +342,7 @@ internal static partial class IWorkPagesReader {
             bool metadataComplete = true;
             string? hyperlink = IWorkDrawingReader.ReadOptionalString(drawable, 4,
                 projectionBudget, ref metadataComplete);
-            string? accessibilityDescription = IWorkDrawingReader.ReadOptionalString(drawable, 8,
+            string? altText = IWorkDrawingReader.ReadOptionalString(drawable, 8,
                 projectionBudget, ref metadataComplete);
             if (!metadataComplete) {
                 supportsEditableReconstruction = false;
@@ -352,7 +354,7 @@ internal static partial class IWorkPagesReader {
                 }
             }
             if (text.PlainText.Length == 0 && hyperlink == null
-                && accessibilityDescription == null) continue;
+                && altText == null) continue;
             IWorkTextBoxLayout? layout = IWorkTextBoxLayoutReader.Read(index, shape,
                 projectionBudget, references, out bool layoutComplete);
             if (!layoutComplete) {
@@ -372,7 +374,7 @@ internal static partial class IWorkPagesReader {
                 }
             }
             if (text.Paragraphs.Count == 0) projectionBudget.AddTextItem();
-            var textBox = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription,
+            var textBox = new IWorkTextBox(text, geometry, hyperlink, altText,
                 new IWorkObjectIdentity(shape), layout);
             textBoxes.Add(textBox);
             projectedTextBoxes.Add(shape.Identifier, textBox);

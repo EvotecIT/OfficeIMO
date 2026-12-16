@@ -59,8 +59,7 @@ using OfficeIMO.Csv;
 var employees = new[] { new { Name = "Alice", Salary = 95000.50m } };
 var csv = CsvDocument.FromObjects(
     employees,
-    delimiter: ';',
-    culture: new CultureInfo("de-DE")
+    new CsvSaveOptions { Delimiter = ';', Culture = new CultureInfo("de-DE") }
 );
 ```
 
@@ -114,14 +113,14 @@ using System.Text.RegularExpressions;
 using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("people.csv");
-var validated = csv
+var errors = csv
     .EnsureSchema(schema => schema
         .Column("Name").AsString().Required()
         .Column("Age").AsInt32().Required().Validate(v => (int)v! >= 0 && (int)v! <= 150, "Age must be between 0 and 150.")
         .Column("Email").AsString().Optional().Validate(
             v => v is null || Regex.IsMatch((string)v, @"^[\w.-]+@[\w.-]+\.\w+$"),
             "Email must be a valid address."))
-    .Validate(out var errors);
+    .Validate();
 
 foreach (var error in errors) {
     Console.WriteLine($"Row {error.RowIndex}, Column '{error.ColumnName}': {error.Message}");

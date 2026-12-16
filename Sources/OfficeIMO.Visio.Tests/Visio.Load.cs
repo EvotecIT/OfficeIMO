@@ -52,8 +52,8 @@ namespace OfficeIMO.Tests {
 
             VisioShape shape1 = new("1", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "Rectangle") { Master = master };
             VisioShape shape2 = new("3", OfficeLength.Inches(3), OfficeLength.Inches(4), OfficeLength.Inches(2), OfficeLength.Inches(3), "Rectangle") { Master = master };
-            page.Shapes.Add(shape1);
-            page.Shapes.Add(shape2);
+            page.ShapeList.Add(shape1);
+            page.ShapeList.Add(shape2);
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             document.UseMastersByDefault = true;
             document.WriteMasterDeltasOnly = true;
             VisioPage page = document.AddPage("Page-1");
-            VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Rotated");
+            VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Rotated");
             shape.Angle = Math.PI / 6;
             document.Save();
 

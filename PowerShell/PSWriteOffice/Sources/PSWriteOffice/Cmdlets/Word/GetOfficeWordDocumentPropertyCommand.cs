@@ -6,6 +6,21 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets built-in and custom document properties.</summary>
+/// <example>
+///   <summary>Read document properties</summary>
+///   <code>Get-OfficeWordDocumentProperty -Path .\Reports\Q3-Status.docx</code>
+///   <para>Returns the built-in and custom properties of the document.</para>
+/// </example>
+/// <example>
+///   <summary>Report release status across a library</summary>
+///   <code>foreach ($file in Get-ChildItem -Path .\Reports\Q3 -Filter *.docx) {
+///     $status = Get-OfficeWordDocumentProperty -LiteralPath $file.FullName -Name ReleaseStatus -Custom
+///     if ($status.Value -ne 'Approved') {
+///         [pscustomobject]@{ Report = $file.Name; Status = $status.Value }
+///     }
+/// }</code>
+///   <para>Reads the custom ReleaseStatus property of every report to find the ones not yet approved.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordDocumentProperty", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordDocumentPropertyInfo))]
 public sealed class GetOfficeWordDocumentPropertyCommand : PSCmdlet {

@@ -64,8 +64,8 @@ internal static class OneNoteMathRunPreservation {
     private static void CopyStyle(OneNoteTextStyle source, OneNoteTextStyle destination) {
         destination.FontFamily = source.FontFamily;
         destination.FontSize = source.FontSize;
-        destination.ColorArgb = source.ColorArgb;
-        destination.HighlightColorArgb = source.HighlightColorArgb;
+        destination.Color = source.Color;
+        destination.HighlightColor = source.HighlightColor;
         destination.Bold = source.Bold;
         destination.Italic = source.Italic;
         destination.Underline = source.Underline;
@@ -79,8 +79,8 @@ internal static class OneNoteMathRunPreservation {
 
     private static bool StylesEqual(OneNoteTextStyle left, OneNoteTextStyle right) =>
         string.Equals(left.FontFamily, right.FontFamily, StringComparison.Ordinal) &&
-        left.FontSize == right.FontSize && left.ColorArgb == right.ColorArgb &&
-        left.HighlightColorArgb == right.HighlightColorArgb && left.Bold == right.Bold &&
+        left.FontSize == right.FontSize && left.Color == right.Color &&
+        left.HighlightColor == right.HighlightColor && left.Bold == right.Bold &&
         left.Italic == right.Italic && left.Underline == right.Underline &&
         left.Strikethrough == right.Strikethrough && left.Superscript == right.Superscript &&
         left.Subscript == right.Subscript && left.Hidden == right.Hidden && left.LanguageId == right.LanguageId && left.IsMath == right.IsMath;

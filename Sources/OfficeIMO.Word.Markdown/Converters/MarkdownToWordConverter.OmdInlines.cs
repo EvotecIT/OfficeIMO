@@ -49,10 +49,10 @@ namespace OfficeIMO.Word.Markdown {
             ApplyNativeTableRunDefaults(run, fmt, omitFont: !string.IsNullOrEmpty(defaultFont));
             if (fmt.Bold) run.Bold();
             if (fmt.Italic) run.Italic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) run.Underline(fmt.Underline.Value);
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) run.SetUnderline(fmt.Underline.Value);
             if (fmt.Strike) run.Strikethrough();
             if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) run.Highlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) run.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.VerticalTextAlignment.HasValue) run.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
             if (!string.IsNullOrEmpty(defaultFont)) run.FontFamily(defaultFont!);
             if (!string.IsNullOrEmpty(defaultTextColorHex)) run.Color(OfficeIMO.OfficeColor.Parse(defaultTextColorHex!));
         }
@@ -65,8 +65,8 @@ namespace OfficeIMO.Word.Markdown {
 
         private static void ApplyInlineCodeSize(WordParagraph run, WordParagraph paragraph, WordDocument document, OfficeXmlNode nativeDefaults = default) {
             if (run.FontSize.HasValue && nativeDefaults.IsNone) return;
-            WordParagraphStyles? style = paragraph.Style;
-            if (style.HasValue && style.Value != WordParagraphStyles.Normal && style.Value != WordParagraphStyles.ListParagraph) return;
+            WordParagraphStyle? style = paragraph.Style;
+            if (style.HasValue && style.Value != WordParagraphStyle.Normal && style.Value != WordParagraphStyle.ListParagraph) return;
             double bodySize = nativeDefaults.Exists && run.FontSize.HasValue
                 ? run.FontSize.Value.ToPoints() : document.Settings.FontSize?.ToPoints() ?? DefaultBodyFontSize;
             run.FontSize = OfficeLength.Points(Math.Max(1, (int)Math.Round(bodySize * InlineCodeSizeRatio, MidpointRounding.AwayFromZero)));
@@ -81,10 +81,10 @@ namespace OfficeIMO.Word.Markdown {
             ApplyNativeTableRunDefaults(wrapper, fmt, omitFont: forceMonospace || !string.IsNullOrEmpty(defaultFont));
             if (fmt.Bold) wrapper.Bold();
             if (fmt.Italic) wrapper.Italic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) wrapper.Underline(fmt.Underline.Value);
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) wrapper.SetUnderline(fmt.Underline.Value);
             if (fmt.Strike) wrapper.Strikethrough();
             if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) wrapper.Highlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) wrapper.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.VerticalTextAlignment.HasValue) wrapper.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
 
             if (forceMonospace) {
                 wrapper.FontFamily(WordFontResolver.Resolve("monospace") ?? "Consolas");
@@ -184,13 +184,13 @@ namespace OfficeIMO.Word.Markdown {
                 _runs.Add(CreateDetachedRun(_document, inline.Text, _fmt, _defaultFont));
 
             protected override void VisitImageInline(Omd.ImageInline inline) =>
-                _runs.Add(CreateDetachedRun(_document, inline.Alt ?? string.Empty, _fmt, _defaultFont));
+                _runs.Add(CreateDetachedRun(_document, inline.AltText ?? string.Empty, _fmt, _defaultFont));
 
             protected override void VisitAbbreviationInline(Omd.AbbreviationInline inline) =>
                 _runs.Add(CreateDetachedRun(_document, inline.Text, _fmt, _defaultFont));
 
             protected override void VisitImageLinkInline(Omd.ImageLinkInline inline) =>
-                _runs.Add(CreateDetachedRun(_document, inline.Alt ?? inline.ImageUrl ?? inline.LinkUrl ?? string.Empty, _fmt, _defaultFont));
+                _runs.Add(CreateDetachedRun(_document, inline.AltText ?? inline.ImageUrl ?? inline.LinkUrl ?? string.Empty, _fmt, _defaultFont));
 
             protected override void VisitFootnoteRefInline(Omd.FootnoteRefInline inline) =>
                 _runs.Add(CreateDetachedRun(_document, "[^" + inline.Label + "]", _fmt, _defaultFont));
@@ -419,12 +419,12 @@ namespace OfficeIMO.Word.Markdown {
                             _nestingDepth);
                         if (anchorLabelRuns.Count > 0) {
                             ApplyHyperlinkRunFormattingOmd(anchorLabelRuns, _options);
-                            WordHyperlink.AddHyperlink(_paragraph, anchorLabelRuns, internalAnchor);
+                            WordHyperlink.AddBookmarkLink(_paragraph, anchorLabelRuns, internalAnchor);
                             return;
                         }
                     }
 
-                    var anchorLink = _paragraph.AddHyperlink(inline.Text, internalAnchor);
+                    var anchorLink = _paragraph.AddBookmarkLink(inline.Text, internalAnchor);
                     ApplyHyperlinkFormattingOmd(anchorLink.Paragraph, _fmt, _defaultFont, _options);
                     return;
                 }
@@ -460,7 +460,7 @@ namespace OfficeIMO.Word.Markdown {
 
             protected override void VisitImageLinkInline(Omd.ImageLinkInline inline) {
                 var linkUrl = inline.LinkUrl ?? string.Empty;
-                var label = inline.Alt ?? inline.ImageUrl ?? linkUrl;
+                var label = inline.AltText ?? inline.ImageUrl ?? linkUrl;
                 try {
                     if (string.IsNullOrEmpty(linkUrl)) {
                         AddRun(_paragraph, label, _fmt, _defaultFont, _defaultTextColorHex);
@@ -480,7 +480,7 @@ namespace OfficeIMO.Word.Markdown {
                 RenderMarkdownImageIntoParagraph(
                     _paragraph,
                     inline.Src,
-                    inline.PlainAlt,
+                    inline.PlainAltText,
                     null,
                     null,
                     _options,
@@ -499,7 +499,7 @@ namespace OfficeIMO.Word.Markdown {
                     text = body;
                 }
 
-                var reference = _paragraph.AddFootNote(text).Paragraph;
+                var reference = _paragraph.AddFootnote(text).Paragraph;
                 ApplyNativeContextRunFormatting(reference, _paragraph, _options, _fmt);
             }
 
@@ -616,10 +616,10 @@ namespace OfficeIMO.Word.Markdown {
             ApplyNativeTableRunDefaults(hyperlink, fmt, omitFont: !string.IsNullOrEmpty(defaultFont));
             if (fmt.Bold) hyperlink.Bold();
             if (fmt.Italic) hyperlink.Italic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) hyperlink.Underline(fmt.Underline.Value);
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) hyperlink.SetUnderline(fmt.Underline.Value);
             if (fmt.Strike) hyperlink.Strikethrough();
             if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) hyperlink.Highlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) hyperlink.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.VerticalTextAlignment.HasValue) hyperlink.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
             if (!string.IsNullOrEmpty(defaultFont)) hyperlink.FontFamily(defaultFont!);
             string? accentHex = ResolveLinkColor(options);
             if (!string.IsNullOrEmpty(accentHex)) hyperlink.Color(OfficeIMO.OfficeColor.Parse(accentHex!));

@@ -21,7 +21,7 @@ public class MarkdownRepositoryDocumentBenchmarks {
     public void Setup() {
         _gfmOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         _htmlOptions = new MarkdownHtmlExportOptions {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };

@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Section one").Alignment = WordParagraphAlignment.Center;
+                document.AddParagraph("Section one").Alignment = OfficeAlignment.Center;
                 document.AddSection();
                 document.AddParagraph("Section two");
                 document.Save();
@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Introduction");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Table note";
-                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Comment on table.").AddReply("Bob Reviewer", "BR", "Reply on table.");
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Comment on table.", "Alice Reviewer", "AR").AddReply("Reply on table.", "Bob Reviewer", "BR");
                 document.AddParagraph("Closing");
                 document.Save();
             }
@@ -281,9 +281,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph thesis = removed.Rows[0].Cells[0].Paragraphs[0];
                 thesis.Text = "Positioning thesis";
                 thesis.Bold = true;
-                thesis.Alignment = WordParagraphAlignment.Center;
+                thesis.Alignment = OfficeAlignment.Center;
                 thesis.AddBreak().AddText("Word provides collaboration.");
-                removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", WordImageTextWrapping.Square);
+                removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("Between");
                 WordTable kept = document.AddTable(2, 1);
                 kept.Rows[0].Cells[0].Paragraphs[0].Text = "Kept row";
@@ -434,7 +434,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Removed opening");
-                document.AddParagraph("Boxed").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("Boxed").AddTextBox("Shared note", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("Removed before table");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Figure").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("Figure").AddTextBox("Shared note", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("New summary");
                 WordTable table = document.AddTable(2, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
@@ -532,7 +532,7 @@ namespace OfficeIMO.Tests {
                 add("Kept");
                 WordParagraph last = add("Small fonts are used in footnotes.");
                 if (story == "body_with_bookmark") last.AddBookmark("Fonts");
-                if (story == "body_with_comment") last.AddComment("Ann Reviewer", "AR", "Check the size.");
+                if (story == "body_with_comment") last.AddComment("Check the size.", "Ann Reviewer", "AR");
                 document.Save();
             }
 
@@ -637,7 +637,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument document = WordDocument.Create(source)) {
                 document.AddParagraph("Intro");
-                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), new WordEmbeddedObjectOptions { IconPath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png") });
                 document.Save();
             }
             using (var original = WordprocessingDocument.Open(source, true)) {
@@ -668,7 +668,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Intro");
-                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), new WordEmbeddedObjectOptions { IconPath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png") });
                 document.AddParagraph("Closing");
                 document.Save();
             }
@@ -731,15 +731,15 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Intro");
-                document.AddTableOfContent();
-                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.AddTableOfContents();
+                document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Intro");
-                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
                 document.Save();
             }
 
@@ -1602,7 +1602,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Intro");
                 WordTable table = document.AddTable(1, 1);
                 WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];
-                cell.Alignment = WordParagraphAlignment.Center;
+                cell.Alignment = OfficeAlignment.Center;
                 cell.Text = "Bottom line";
                 cell.Bold = true;
                 cell.AddBreak();
@@ -1646,7 +1646,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_textbox_table_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddTextBox("Datum plane", WordImageTextWrapping.InFrontOfText);
+                document.AddTextBox("Datum plane", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 document.Save();
             }
 
@@ -2078,7 +2078,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Shared opening");
                 WordParagraph red = document.AddParagraph("red");
-                if (form == "styled") red.Style = WordParagraphStyles.Heading1;
+                if (form == "styled") red.Style = WordParagraphStyle.Heading1;
                 if (form == "beforeTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
                 document.AddParagraph("blue green gold");
                 document.AddParagraph("Shared closing");
@@ -2256,7 +2256,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_source_{formatting}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Quarterly revenue grew");
-                document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
+                document.AddParagraph().FirstLineIndent = OfficeIMO.OfficeLength.Points(12);
                 document.PageSetup.Footer!.AddParagraph("Footer");
                 document.Save();
             }
@@ -2305,14 +2305,14 @@ namespace OfficeIMO.Tests {
             using (WordDocument accepted = WordDocument.Load(outputPath)) {
                 accepted.AcceptRevisions();
                 Assert.Equal(new[] { "Hiring plans paused", "", "Office relocation scheduled", "", "" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
-                Assert.Null(accepted.Paragraphs[accepted.Paragraphs.Count - 1].IndentationFirstLine);
+                Assert.Null(accepted.Paragraphs[accepted.Paragraphs.Count - 1].FirstLineIndent);
             }
             string rejectedPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_rejected_{formatting}.docx");
             using (WordDocument rejected = WordDocument.Load(outputPath)) {
                 rejected.RejectRevisions();
                 Assert.Equal(new[] { "Quarterly revenue grew", "" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
                 // The indent and the bold mark come back only when formatting is compared and its changes tracked.
-                Assert.Equal(formatting == "tracked" ? 12 : null, rejected.Paragraphs[1].IndentationFirstLine?.ToPoints());
+                Assert.Equal(formatting == "tracked" ? 12 : null, rejected.Paragraphs[1].FirstLineIndent?.ToPoints());
                 rejected.Save(rejectedPath);
             }
             using (var package = WordprocessingDocument.Open(rejectedPath, false)) {
@@ -2326,7 +2326,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_section_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Quarterly revenue grew");
-                document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
+                document.AddParagraph().FirstLineIndent = OfficeIMO.OfficeLength.Points(12);
                 document.PageSetup.Footer!.AddParagraph("Footer");
                 document.Save();
             }
@@ -2550,9 +2550,9 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
-                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddPie("Passed", 42);
-                chart.AddPie("Failed", 30);
+                document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                    new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 42, 30 }) }),
+                    new WordChartOptions { Title = "Outcome", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 document.AddParagraph("Kept after");
                 document.Save();
             }
@@ -2584,8 +2584,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddPie("Passed", 42);
+                document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                    new OfficeIMO.OfficeChartData(new[] { "Passed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 42 }) }),
+                    new WordChartOptions { Title = "Outcome", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 document.AddParagraph("Kept after");
                 document.Save();
             }
@@ -3126,13 +3127,13 @@ namespace OfficeIMO.Tests {
                 WordTable products = document.AddTable(2, 2);
                 products.Rows[0].Cells[0].Paragraphs[0].Text = "Product A";
                 products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
-                products.Rows[0].Cells[1].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Price of A.");
+                products.Rows[0].Cells[1].Paragraphs[0].AddComment("Price of A.", "Alice Reviewer", "AR");
                 products.Rows[1].Cells[0].Paragraphs[0].Text = "Product B";
                 products.Rows[1].Cells[1].Paragraphs[0].Text = "100";
                 document.AddParagraph("Between");
                 WordTable amounts = document.AddTable(1, 1);
                 amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Anchor";
-                amounts.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Anchor note.");
+                amounts.Rows[0].Cells[0].Paragraphs[0].AddComment("Anchor note.", "Alice Reviewer", "AR");
                 amounts.Rows[0].Cells[0].AddParagraph("Amount 100");
                 document.Save();
             }
@@ -3257,7 +3258,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph("Appendix").AddComment("Alice", "A", "Verify references.");
+                original.AddParagraph("Appendix").AddComment("Verify references.", "Alice", "A");
                 edited.AddParagraph("Appendix");
                 original.Save();
                 edited.Save();
@@ -3284,19 +3285,19 @@ namespace OfficeIMO.Tests {
         public void CompareStructureRedlineKeepsSourceCommentsTheTargetDropped() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Kept text").AddComment("Alice Reviewer", "AR", "Check the figures.");
-                document.AddParagraph("Removed text").AddComment("Alice Reviewer", "AR", "Why remove this?");
-                document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                document.AddParagraph("Kept text").AddComment("Check the figures.", "Alice Reviewer", "AR");
+                document.AddParagraph("Removed text").AddComment("Why remove this?", "Alice Reviewer", "AR");
+                document.AddParagraph("Shared note").AddComment("Kept by both.", "Bob Reviewer", "BR");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
-                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Cell note.");
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Cell note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Kept text");
-                document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                document.AddParagraph("Shared note").AddComment("Kept by both.", "Bob Reviewer", "BR");
                 document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
                 document.Save();
             }

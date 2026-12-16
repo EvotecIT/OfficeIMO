@@ -12,7 +12,7 @@ internal static class WorkshopPack {
                 Footer = { Show = true, FontSize = OfficeLength.Points(8.5), Alignment = OfficeAlignment.Right }
             }
         };
-        PdfDocument.Create(pdf => pdf.Content(content => content
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
             .Title("Service design workshop")
             .Subtitle("A half-day session to turn service feedback into a delivery plan.")
             .H2("What we will leave with")
@@ -36,8 +36,8 @@ internal static class WorkshopPack {
             .Spacer(OfficeLength.Points(130))
             .HorizontalRule(OfficeLength.Points(0.5), rule, OfficeLength.Points(0), OfficeLength.Points(18))
             .H3("3. Choose the first check")
-            .Paragraph(p => p.AddText("What evidence would show that the change helped? Who will collect it?"))), options)
-            .Meta(title: "Service design workshop pack", author: "OfficeIMO")
-            .Save(Path.Combine(folder, "example.pdf"));
+            .Paragraph(p => p.AddText("What evidence would show that the change helped? Who will collect it?"))), options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Service design workshop pack", Author = "OfficeIMO" });
+        pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
     }
 }

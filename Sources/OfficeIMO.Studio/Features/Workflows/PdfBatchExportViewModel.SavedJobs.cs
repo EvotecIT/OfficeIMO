@@ -74,10 +74,10 @@ public sealed partial class PdfBatchExportViewModel {
         OfficeConversionOptions options = request.ConversionOptions.Snapshot();
         options.WordLoad ??= new OfficeIMO.Word.WordLoadOptions();
         options.WordLoad.LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        var text = options.PlainText?.Clone() ?? new OfficeIMO.Pdf.PdfTextImportOptions();
+        var text = options.PlainTextPdf?.Clone() ?? new OfficeIMO.Pdf.PdfTextImportOptions();
         text.EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding;
         text.TabSize = (int)TabSize;
-        options.PlainText = text;
+        options.PlainTextPdf = text;
         request = request with {
             InputDirectory = InputDirectory, OutputDirectory = OutputDirectory,
             ResumeFrom = string.IsNullOrWhiteSpace(CheckpointDirectory) ? null : Path.Combine(CheckpointDirectory, "plan.json"),
@@ -169,8 +169,8 @@ public sealed partial class PdfBatchExportViewModel {
             InputDirectory = request.InputDirectory!; OutputDirectory = request.OutputDirectory;
             CheckpointDirectory = request.ResumeFrom is { } resume ? Path.GetDirectoryName(resume)! : string.Empty; RetryFailed = request.RetryFailed;
             AllowLegacyImportLoss = request.ConversionOptions.WordLoad?.LossPolicy != OfficeLossPolicy.Fail;
-            TextEncoding = request.ConversionOptions.PlainText?.EncodingName ?? string.Empty;
-            TabSize = request.ConversionOptions.PlainText?.TabSize ?? 8;
+            TextEncoding = request.ConversionOptions.PlainTextPdf?.EncodingName ?? string.Empty;
+            TabSize = request.ConversionOptions.PlainTextPdf?.TabSize ?? 8;
             _loadedJob = definition; _jobBaseDirectory = baseDirectory;
             SavedJobPath = path; JobSettingsSummary = summary; ClearPlanReview();
             _savedMatchesFields = true; _hasRun = false; OnPropertyChanged(nameof(RunLabel));
@@ -264,7 +264,7 @@ public sealed partial class PdfBatchExportViewModel {
         Add("Word", "PDF to Word: {0}", options.PdfWord?.Mode);
         Add("Slides", "PDF to slides: {0}", options.PdfPowerPoint?.Mode);
         Add("Dpi", "Raster resolution: {0} DPI", (options.PdfWord?.PageImages ?? options.PdfPowerPoint?.PageImages) is { } images ? Math.Round(images.Scale * 96D, 2) : null);
-        Add("Worksheet", "Worksheet layout: {0}", options.Excel?.WorksheetLayout);
+        Add("Worksheet", "Worksheet layout: {0}", options.ExcelPdf?.WorksheetLayout);
         Add("Html", "HTML layout: {0}", options.PdfHtml?.Profile);
         if (options.CompressPdfOutput) extra.Add(T("Compression", "Lossless PDF compression"));
         if (options.LossPolicy == OfficeLossPolicy.Fail) extra.Add(T("StrictLoss", "Reject reported conversion loss"));

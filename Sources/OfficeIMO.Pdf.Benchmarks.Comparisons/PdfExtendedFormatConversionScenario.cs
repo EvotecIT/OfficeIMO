@@ -64,7 +64,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
             PdfExtendedFormatConversionKind.OneNote => Serialize(OneNoteSection.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Odt => Serialize(OdtDocument.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Ods => Serialize(OdsDocument.Load(stream).ToPdf()),
-            PdfExtendedFormatConversionKind.Odp => Serialize(OdpPresentation.Load(stream).ToPdf()),
+            PdfExtendedFormatConversionKind.Odp => Serialize(OdpDocument.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Visio => Serialize(VisioDocument.Load(stream).ToPdf()),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
@@ -99,10 +99,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
         for (int index = 1; index <= PdfFormatConversionRecordManifest.RecordCount; index++) {
             html.Append("<p>").Append(PdfFormatConversionRecordManifest.RecordLine(index)).Append("</p>");
         }
-        var document = new MhtmlDocument(
-            html.Append("</body></html>").ToString(),
-            contentLocation: "https://benchmark.officeimo.test/report.html",
-            subject: Heading);
+        var document = MhtmlDocument.Create(html.Append("</body></html>").ToString(), new MhtmlCreateOptions { ContentLocation = "https://benchmark.officeimo.test/report.html", Subject = Heading });
         return document.ToBytes();
     }
 
@@ -116,7 +113,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
                 paragraph.Runs.Add(new OneNoteTextRun { Text = PdfFormatConversionRecordManifest.RecordLine(index) });
                 page.DirectContent.Add(paragraph);
             }
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
         using var stream = new MemoryStream();
         section.Save(stream);
@@ -151,13 +148,13 @@ internal sealed record PdfExtendedFormatConversionScenario(
     }
 
     private static byte[] CreateOdp() {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         for (int slideIndex = 0; slideIndex < 12; slideIndex++) {
             OdpSlide slide = presentation.AddSlide($"Records {slideIndex + 1}");
             int first = (slideIndex * 10) + 1;
             string content = string.Join("\n", Enumerable.Range(first, 10).Select(PdfFormatConversionRecordManifest.RecordLine));
             slide.AddTextBox(
-                OdfRect.FromCentimeters(1.5, 1, 30, 16),
+                new OfficeRect(OfficeLength.Centimeters(1.5), OfficeLength.Centimeters(1), OfficeLength.Centimeters(30), OfficeLength.Centimeters(16)),
                 slideIndex == 0 ? Heading + "\n" + content : content,
                 $"records-{slideIndex + 1}");
         }
@@ -169,18 +166,17 @@ internal sealed record PdfExtendedFormatConversionScenario(
         for (int pageIndex = 0; pageIndex < 12; pageIndex++) {
             VisioPage page = document.AddPage($"Records {pageIndex + 1}", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
             if (pageIndex == 0) {
-                page.Shapes.Add(new VisioShape("heading", OfficeLength.Inches(4.25), OfficeLength.Inches(10.4), OfficeLength.Inches(7.5), OfficeLength.Inches(0.4), Heading));
+                page.AddRectangle(OfficeLength.Inches(0.5), OfficeLength.Inches(0.4), OfficeLength.Inches(7.5), OfficeLength.Inches(0.4), Heading, "heading");
             }
             int first = (pageIndex * 10) + 1;
             for (int offset = 0; offset < 10; offset++) {
                 int index = first + offset;
-                page.Shapes.Add(new VisioShape(
-                    $"record-{index}",
-                    OfficeLength.Inches(4.25),
-                    OfficeLength.Inches(9.6 - (offset * 0.85)),
+                page.AddRectangle(
+                    OfficeLength.Inches(0.5),
+                    OfficeLength.Inches(1.1 + (offset * 0.85)),
                     OfficeLength.Inches(7.5),
                     OfficeLength.Inches(0.6),
-                    PdfFormatConversionRecordManifest.RecordLine(index)));
+                    PdfFormatConversionRecordManifest.RecordLine(index), $"record-{index}");
             }
         }
         return document.ToBytes();

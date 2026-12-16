@@ -45,10 +45,10 @@ internal static class AsciiDocTableToMarkdownConverter {
             }
             while (values.Count < source.Table.ColumnCount) values.Add(string.Empty);
             if (hasHeader && rowIndex == 0) {
-                target.Headers.AddRange(values);
+                target.HeaderList.AddRange(values);
                 structuredHeaders.AddRange(cells);
             } else {
-                target.Rows.Add(values);
+                target.RowList.Add(values);
                 structuredRows.Add(cells);
             }
         }

@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ReferencedNotesReserveContentBeforeDomConstruction(bool footnote) {
             using WordDocument document = WordDocument.Create();
             WordParagraph source = document.AddParagraph("Reference");
-            if (footnote) source.AddFootNote(new string('x', 16_384));
-            else source.AddEndNote(new string('x', 16_384));
+            if (footnote) source.AddFootnote(new string('x', 16_384));
+            else source.AddEndnote(new string('x', 16_384));
             var options = new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
@@ -38,9 +38,9 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_NotesDoNotReserveRevisionContentOmittedFromOriginalView(bool footnote) {
             using WordDocument document = WordDocument.Create();
             WordParagraph source = document.AddParagraph("Reference");
-            WordParagraph reference = footnote ? source.AddFootNote("Visible").Paragraph : source.AddEndNote("Visible").Paragraph;
-            WordParagraph note = footnote ? reference.FootNote!.Paragraphs!.Skip(1).First() :
-                reference.EndNote!.Paragraphs!.Skip(1).First();
+            WordParagraph reference = footnote ? source.AddFootnote("Visible").Paragraph : source.AddEndnote("Visible").Paragraph;
+            WordParagraph note = footnote ? reference.Footnote!.Paragraphs!.Skip(1).First() :
+                reference.Endnote!.Paragraphs!.Skip(1).First();
             note.AddInsertedText(new string('x', 16_384), "Reviewer");
             var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests {
             }
             foreach (WordSection section in document.Sections) {
                 section.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                section.PageSetup.Size.PageSize = WordPageSize.Letter;
+                section.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                 section.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
                 section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(60D);
                 section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36D);
@@ -399,7 +399,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             for (int index = 0; index < 64; index++) {
                 WordList list = document.AddList(WordListStyle.Numbered);
-                list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points((720 + index) / 20D);
+                list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points((720 + index) / 20D);
                 list.AddItem("Item " + index);
             }
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
@@ -445,7 +445,7 @@ namespace OfficeIMO.Tests {
         [InlineData("svg")]
         public void Test_WordToHtml_OutputBudgetReservesExternalImageSource(string extension) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph().AddImage(new Uri("https://example.test/" + new string ('a', 8192) + "/image." + extension), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+            document.AddParagraph().AddLinkedImage(new Uri("https://example.test/" + new string ('a', 8192) + "/image." + extension), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
@@ -462,7 +462,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesRepeatedCommentReferenceMetadata() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Reviewed text");
-            paragraph.AddComment(new string('&', 256), "AB", "Review note");
+            paragraph.AddComment("Review note", new string('&', 256), "AB");
             WordComment comment = Assert.Single(document.Comments);
             for (int index = 0; index < 8; index++) {
                 paragraph.Edit(xml => xml.Append(new Run(new CommentReference { Id = comment.Id })));
@@ -544,7 +544,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             // Heading CSS names its own font, so every heading run repeats the caller's font.
             WordParagraph paragraph = document.AddParagraph();
-            paragraph.Style = WordParagraphStyles.Heading1;
+            paragraph.Style = WordParagraphStyle.Heading1;
             for (int index = 0; index < 12; index++) {
                 paragraph.Edit(xml => xml.Append(new Run(
                     new RunProperties(new Bold()),
@@ -681,7 +681,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesRepeatedFootnoteReferenceMetadata() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Notes");
-            WordParagraph reference = paragraph.AddFootNote("shared note").Paragraph;
+            WordParagraph reference = paragraph.AddFootnote("shared note").Paragraph;
             for (int index = 0; index < 256; index++) {
                 paragraph.Edit(xml => xml.Append(reference.RunXml()!.CloneNode(true)));
             }

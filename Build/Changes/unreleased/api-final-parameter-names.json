@@ -23,7 +23,6 @@
     "word/word-save-macros",
     "excel/excel-save-macros-path",
     "excel/excel-create-file-conflict",
-    "other-formats/xps-create-options",
-    "pdf/pdf-cii-invoice-save"
+    "other-formats/xps-create-options"
   ]
 }

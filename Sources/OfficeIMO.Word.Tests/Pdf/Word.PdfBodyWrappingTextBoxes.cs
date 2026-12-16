@@ -12,7 +12,7 @@ public partial class Word {
     public void SaveAsPdf_BodyTextBoxWithSquareWrappingKeepsItsPosition() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("INTRO");
-        WordTextBox box = document.AddParagraph().AddTextBox("REFERENCE", WordImageTextWrapping.Square);
+        WordTextBox box = document.AddParagraph().AddTextBox("REFERENCE", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = OfficeIMO.OfficeLength.Points(360);
         box.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
@@ -33,7 +33,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_GrowingWrappingTextBoxKeepsBodyTextOutOfItsText() {
         using WordDocument document = WordDocument.Create();
-        WordTextBox box = document.AddParagraph().AddTextBox("BOX1", WordImageTextWrapping.Square);
+        WordTextBox box = document.AddParagraph().AddTextBox("BOX1", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
         box.Width = OfficeIMO.OfficeLength.Points(200);

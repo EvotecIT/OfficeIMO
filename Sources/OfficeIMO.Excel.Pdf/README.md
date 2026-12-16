@@ -37,8 +37,8 @@ using var workbook = ExcelDocument.Load("monthly-report.xlsx");
 var options = new ExcelPdfExportOptions {
     Sheets = new[] { new OfficeSheetSelector("Summary"), new OfficeSheetSelector("Revenue"), new OfficeSheetSelector("Costs") },
     WorksheetFeatures = ExcelPdfWorksheetFeatures.All,
-    PageSize = PdfPageSizes.A4.Landscape(),
-    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Centimeters(1.2))
+    PageSize = OfficePageSizes.A4.Landscape(),
+    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Centimeters(1.2))
 };
 
 workbook.SaveAsPdf("monthly-report.pdf", options);

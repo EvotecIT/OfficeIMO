@@ -38,8 +38,8 @@ public sealed partial class WordStyleCollection {
         if (_document._ownedModel is { } model
             ? model.Styles.Contains(styleIdOrName) || HasDefinitionNamed(model.StylesRoot(create: false), styleIdOrName)
             : Get(styleIdOrName) != null) return null;
-        foreach (WordParagraphStyles style in global::OfficeIMO.Internal.EnumCompat.GetValues<WordParagraphStyles>()) {
-            if (style != WordParagraphStyles.Custom && string.Equals(style.ToStringStyle(), styleIdOrName, StringComparison.Ordinal)) {
+        foreach (WordParagraphStyle style in global::OfficeIMO.Internal.EnumCompat.GetValues<WordParagraphStyle>()) {
+            if (style != WordParagraphStyle.Custom && string.Equals(style.ToStringStyle(), styleIdOrName, StringComparison.Ordinal)) {
                 return styleIdOrName;
             }
         }

@@ -49,20 +49,20 @@ public sealed class OpenDocumentOdgTransformedImageTextTests {
 
     private static OdgDocument Create(string caption, string alignment, bool grouped, bool translated, byte[] resource) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        page.Width = OdfLength.Points(300); page.Height = OdfLength.Points(160);
+        page.Width = OfficeLength.Points(300); page.Height = OfficeLength.Points(160);
         OdgShapes shapes = page.Shapes; OdgShape? group = null;
         if (grouped) { group = shapes.AddGroup("caption-group"); shapes = group.Children; }
-        var image = shapes.AddImage(resource, "caption.png", new OdfRect(OdfLength.Points(translated ? 100 : 140),
-            OdfLength.Points(40), OdfLength.Points(20), OdfLength.Points(40)), "caption-image");
-        image.FontSize = OdfLength.Points(10);
+        var image = shapes.AddImage(resource, new OfficeRect(OfficeLength.Points(translated ? 100 : 140),
+            OfficeLength.Points(40), OfficeLength.Points(20), OfficeLength.Points(40)), new OdfImageOptions { FileName = "caption.png", Name = "caption-image" });
+        image.FontSize = OfficeLength.Points(10);
         string name = (string)image.ToXml().Attribute(OdfNamespaces.Draw + "style-name")!;
         document.Styles.FindInPart(OdfStyleFamily.Graphic, name, "content.xml")!
             .SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         var paragraph = image.AddParagraph(caption); paragraph.FontFamily = Family;
-        paragraph.FontSize = OdfLength.Points(10); paragraph.TextAlign = alignment;
+        paragraph.FontSize = OfficeLength.Points(10); paragraph.TextAlign = alignment;
         if (translated) {
-            if (group == null) image.Transform = "translate(40pt 0pt)";
-            else group.TransformChildren("translate(40pt 0pt)");
+            if (group == null) image.NativeTransform = "translate(40pt 0pt)";
+            else group.TransformChildren(OdfDrawingTransform.Parse("translate(40pt 0pt)"));
         }
         return document;
     }

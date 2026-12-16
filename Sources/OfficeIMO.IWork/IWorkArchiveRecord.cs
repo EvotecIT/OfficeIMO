@@ -34,8 +34,8 @@ public sealed class IWorkArchiveRecord {
     /// <summary>Gets whether this is the primary object payload in its ArchiveInfo group.</summary>
     public bool IsPrimary => PayloadIndex == 0;
     /// <summary>Gets the raw payload length.</summary>
-    public int PayloadLength => _payload.Length;
+    public long Length => _payload.Length;
     /// <summary>Returns a defensive copy of the raw protobuf payload.</summary>
-    public byte[] GetPayload() => (byte[])_payload.Clone();
+    public byte[] ToBytes() => (byte[])_payload.Clone();
     internal byte[] Payload => _payload;
 }

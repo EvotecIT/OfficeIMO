@@ -17,7 +17,7 @@ public sealed partial class OdgShapes {
         element.SetAttributeValue(OdfNamespaces.Svg + "x2", OdfLength.Points(end.X));
         element.SetAttributeValue(OdfNamespaces.Svg + "y2", OdfLength.Points(end.Y));
         var shape = Append(element);
-        shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OdfLength.Points(1);
+        shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OfficeLength.Points(1);
         return shape;
     }
 }

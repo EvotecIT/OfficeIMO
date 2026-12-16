@@ -21,7 +21,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly HashSet<string> _zoneIds = new(StringComparer.Ordinal);
         private readonly HashSet<string> _generatedIds = new(StringComparer.Ordinal);
         private VisioStyleTheme _theme = VisioStyleTheme.Technical();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private VisioGraphLayout _layout = VisioGraphLayout.Layered;
         private VisioGraphDirection _direction = VisioGraphDirection.LeftToRight;
         private double _pageWidth = 11;
@@ -56,13 +56,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Graph Diagram" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated graph page.</summary>
-        public VisioGraphDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioGraphDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -99,54 +100,64 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Sets outer page margins used by automatic layout.</summary>
-        public VisioGraphDiagramBuilder Margins(double left, double top, double right = 0.8D, double bottom = 0.8D) {
-            ValidateNonNegative(left, nameof(left));
-            ValidateNonNegative(top, nameof(top));
-            ValidateNonNegative(right, nameof(right));
-            ValidateNonNegative(bottom, nameof(bottom));
-            _leftMargin = left;
-            _topMargin = top;
-            _rightMargin = right;
-            _bottomMargin = bottom;
+        public VisioGraphDiagramBuilder Margins(OfficeLength left, OfficeLength top, OfficeLength? right = null, OfficeLength? bottom = null) {
+            double leftInches = left.ToInches();
+            double topInches = top.ToInches();
+            double rightInches = (right ?? OfficeLength.Inches(0.8D)).ToInches();
+            double bottomInches = (bottom ?? OfficeLength.Inches(0.8D)).ToInches();
+            ValidateNonNegative(leftInches, nameof(left));
+            ValidateNonNegative(topInches, nameof(top));
+            ValidateNonNegative(rightInches, nameof(right));
+            ValidateNonNegative(bottomInches, nameof(bottom));
+            _leftMargin = leftInches;
+            _topMargin = topInches;
+            _rightMargin = rightInches;
+            _bottomMargin = bottomInches;
             return this;
         }
 
         /// <summary>Sets the default node size used for native graph nodes.</summary>
-        public VisioGraphDiagramBuilder NodeSize(double width, double height) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _nodeWidth = width;
-            _nodeHeight = height;
+        public VisioGraphDiagramBuilder NodeSize(OfficeLength width, OfficeLength height) {
+            double widthInches = width.ToInches();
+            double heightInches = height.ToInches();
+            ValidatePositive(widthInches, nameof(width));
+            ValidatePositive(heightInches, nameof(height));
+            _nodeWidth = widthInches;
+            _nodeHeight = heightInches;
             return this;
         }
 
         /// <summary>Sets spacing between layers/columns and rows/rings.</summary>
-        public VisioGraphDiagramBuilder Spacing(double columnGap, double rowGap) {
-            ValidateNonNegative(columnGap, nameof(columnGap));
-            ValidateNonNegative(rowGap, nameof(rowGap));
-            _columnGap = columnGap;
-            _rowGap = rowGap;
+        public VisioGraphDiagramBuilder Spacing(OfficeLength columnGap, OfficeLength rowGap) {
+            double columnGapInches = columnGap.ToInches();
+            double rowGapInches = rowGap.ToInches();
+            ValidateNonNegative(columnGapInches, nameof(columnGap));
+            ValidateNonNegative(rowGapInches, nameof(rowGap));
+            _columnGap = columnGapInches;
+            _rowGap = rowGapInches;
             return this;
         }
 
         /// <summary>Adds a centered editable title above the graph, growing its minimum height to fit wrapped text.</summary>
         /// <param name="text">Title text; uses the page name when omitted.</param>
         /// <param name="id">Unique title shape id.</param>
-        /// <param name="height">Minimum title height in the page measurement unit. Wrapped text can increase this height.</param>
-        /// <param name="gap">Space below the title in the page measurement unit.</param>
-        public VisioGraphDiagramBuilder Title(string? text = null, string id = "title", double height = 0.45D, double gap = 0.35D) {
+        /// <param name="height">Minimum title height. Wrapped text can increase this height.</param>
+        /// <param name="gap">Space below the title.</param>
+        public VisioGraphDiagramBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             if (IsIdInUse(normalizedId)) {
                 throw new ArgumentException($"A graph diagram item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _resolvedTitleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _resolvedTitleHeight = heightInches;
+            _titleGap = gapInches;
             return this;
         }
 
@@ -519,7 +530,7 @@ namespace OfficeIMO.Visio.Diagrams {
             NodeItem node = GetKnownNode(nodeId, nameof(record.Id));
             node.Placement = record.Placement;
             node.FillColor = record.FillColor;
-            node.LineColor = record.LineColor;
+            node.LineColor = record.StrokeColor;
 
             foreach (KeyValuePair<string, string?> item in record.ShapeData) {
                 NodeShapeData(nodeId, item.Key, item.Value);
@@ -541,12 +552,12 @@ namespace OfficeIMO.Visio.Diagrams {
                 : RequireId(record.Id!, nameof(record.Id), "Edge id");
             Edge(edgeId, record.FromId, record.ToId, record.Kind, record.Label, record.Directed);
             _edges[_edges.Count - 1].Route = record.Route;
-            if (record.BeginArrow.HasValue || record.EndArrow.HasValue || record.LineStyle.HasValue || record.LineColor.HasValue) {
+            if (record.StartArrow.HasValue || record.EndArrow.HasValue || record.StrokeDashStyle.HasValue || record.StrokeColor.HasValue) {
                 EdgeStyle(edgeId, style => {
-                    if (record.BeginArrow.HasValue) style.BeginArrow = record.BeginArrow;
+                    if (record.StartArrow.HasValue) style.StartArrow = record.StartArrow;
                     if (record.EndArrow.HasValue) style.EndArrow = record.EndArrow;
-                    if (record.LineStyle.HasValue) style.LinePattern = OfficeStrokeDashStyleMapper.ToVisioLinePattern(record.LineStyle.Value);
-                    if (record.LineColor.HasValue) style.LineColor = record.LineColor.Value;
+                    if (record.StrokeDashStyle.HasValue) style.LinePattern = OfficeStrokeDashStyleMapper.ToVisioLinePattern(record.StrokeDashStyle.Value);
+                    if (record.StrokeColor.HasValue) style.LineColor = record.StrokeColor.Value;
                 });
             }
             foreach (KeyValuePair<string, string?> item in record.ShapeData) {
@@ -566,7 +577,7 @@ namespace OfficeIMO.Visio.Diagrams {
             ZoneItem zone = GetKnownZone(clusterId, nameof(record.Id));
             zone.Placement = record.Placement;
             zone.FillColor = record.FillColor;
-            zone.LineColor = record.LineColor;
+            zone.LineColor = record.StrokeColor;
             foreach (KeyValuePair<string, string?> item in record.ShapeData) {
                 ZoneShapeData(clusterId, item.Key, item.Value);
             }

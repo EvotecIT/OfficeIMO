@@ -218,10 +218,9 @@ public class PdfUsageRightsFormFillTests {
         PdfDocument document = PdfDocument.Load(original);
         string name = document.Inspect().FormFields.First(static field => field.IsTextField && !string.IsNullOrEmpty(field.Name)).Name!;
 
-        byte[] updated = document.Forms.AppendRevision(
+        byte[] updated = document.Edited(copy => copy.Forms.AppendRevision(
             new Dictionary<string, PdfFormFieldValue>(StringComparer.Ordinal) { [name] = PdfFormFieldValue.From("Visible in Acrobat") },
-            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true, KeepNeedAppearances = false, XfaHandling = PdfFormXfaHandling.Remove })
-            .ToBytes();
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true, KeepNeedAppearances = false, XfaHandling = PdfFormXfaHandling.Remove })).ToBytes();
 
         Assert.True(updated.AsSpan(0, original.Length).SequenceEqual(original));
         PdfDocumentInfo reopened = PdfInspector.Inspect(updated);
@@ -239,7 +238,7 @@ public class PdfUsageRightsFormFillTests {
         Assert.NotNull(document.Inspect().AcroFormXfa);
         var values = new Dictionary<string, PdfFormFieldValue> { ["Name"] = PdfFormFieldValue.From("Grace") };
 
-        byte[] preserved = document.Forms.AppendRevision(values).ToBytes();
+        byte[] preserved = document.Edited(copy => copy.Forms.AppendRevision(values)).ToBytes();
         Assert.True(preserved.AsSpan(0, original.Length).SequenceEqual(original));
         Assert.NotNull(PdfInspector.Inspect(preserved).AcroFormXfa);
         Assert.Equal("Grace", PdfInspector.Inspect(preserved).FormFieldsByName["Name"].Value);

@@ -7,7 +7,7 @@ public static class OfficeDocumentReaderBuilderDocBookExtensions {
     /// <summary>Stable handler identifier.</summary>
     public const string HandlerId = "officeimo.reader.docbook";
     /// <summary>Adds .dbk and .docbook path and stream ingestion. Generic .xml remains owned by the XML adapter.</summary>
-    public static OfficeDocumentReaderBuilder AddDocBookHandler(this OfficeDocumentReaderBuilder builder, ReaderDocBookOptions? options = null, bool replaceExisting = true) {
+    public static OfficeDocumentReaderBuilder AddDocBookHandler(this OfficeDocumentReaderBuilder builder, ReaderDocBookOptions? options = null, bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderDocBookOptions registered = ReaderDocBookOptionsCloner.Clone(options);
         return builder.AddHandler(new ReaderHandlerRegistration {

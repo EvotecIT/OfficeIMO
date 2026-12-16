@@ -17,14 +17,14 @@ public sealed partial class PdfTextRun {
     internal PdfTextRun WithHorizontalTextScaling(double percentage) {
         Guard.Positive(percentage, nameof(percentage));
         if (InlineElement != null) return this;
-        PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
+        PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strikethrough, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         copy.HorizontalTextScaling = percentage;
         return copy;
     }
 
     internal PdfTextRun WithCharacterSpacing(global::OfficeIMO.OfficeLength spacing) {
         if (InlineElement != null) return this;
-        PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
+        PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strikethrough, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         copy.CharacterSpacing = spacing;
         return copy;
     }
@@ -49,8 +49,8 @@ public sealed partial class PdfTextRun {
     internal PdfTextRun WithInheritedFontStyle(bool bold, bool italic) {
         if (InlineElement != null || ((!bold || Bold) && (!italic || Italic))) return this;
         return CopyRunFormattingTo(new PdfTextRun(Text, Bold || bold, Underline, Color, Italic || italic,
-            Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader,
-            TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
+            Strikethrough, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader,
+            TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
     }
 
     private PdfTextRun CopyRunFormattingTo(PdfTextRun copy) {

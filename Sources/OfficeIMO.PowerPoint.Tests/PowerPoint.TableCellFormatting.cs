@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
                     PowerPointTable table = slide.AddTable(1,1);
                     PowerPointTableCell cell = table.GetCell(0, 0);
                     IReadOnlyList<PowerPointParagraph> paragraphs = cell.SetParagraphs(new[] { "First", "Second" }, paragraph => {
-                        paragraph.LineSpacing(global::OfficeIMO.OfficeLength.Points(18));
+                        paragraph.LineSpacing(OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)));
                     });
                     paragraphs[0].AddText(" bold").Bold = true;
                     presentation.Save();
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointTableCell cell = presentation.Slides.Single().Tables.First().GetCell(0, 0);
                     Assert.Equal(new[] { "First bold", "Second" }, cell.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
-                    Assert.Equal(18D, cell.Paragraphs[0].LineSpacing?.ToPoints());
+                    Assert.Equal(18D, cell.Paragraphs[0].LineSpacing?.Height?.ToPoints());
                     Assert.True(cell.Paragraphs[0].Runs.Last().Bold);
                 }
             } finally {
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
                     cell.SetBullets(new[] { "First bullet", "Second bullet" }, configure: paragraph => {
                         paragraph.BulletSize(global::OfficeIMO.OfficeLength.Points(11));
                     });
-                    cell.AddNumberedList(new[] { "First number", "Second number" }, PowerPointNumberingScheme.AlphaLowerCharacterPeriod, startAt: 2);
+                    cell.AddNumberedList(new[] { "First number", "Second number" }, PowerPointNumberingScheme.AlphaLowerCharacterPeriod, start: 2);
                     presentation.Save();
                 }
 

@@ -26,10 +26,29 @@ Creates a temporary anchor paragraph, spawns an OfficeIMO list, and runs child W
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordList -Style 'Numbered' { Add-OfficeWordListItem -Text 'Plan'; Add-OfficeWordListItem -Text 'Execute' }
+Add-OfficeWordList -Style 'Numbered' { Add-OfficeWordListItem -Text 'Plan'; Add-OfficeWordListItem -Text 'Execute' }
 ```
 
 Creates a numbered list with two steps.
+
+### EXAMPLE 2
+```powershell
+$steps = Import-Csv -Path .\Data\Failover-Steps.csv
+
+New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {
+    WordHeading 'SQL failover runbook'
+    WordList -Numbered {
+        foreach ($step in $steps) {
+            WordListItem {
+                WordText "$($step.Action) on "
+                WordText $step.Server -Bold
+            }
+        }
+    }
+}
+```
+
+Turns a runbook step list into a numbered list with the system name in bold.
 
 ## PARAMETERS
 

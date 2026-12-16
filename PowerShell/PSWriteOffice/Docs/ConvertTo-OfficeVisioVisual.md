@@ -11,7 +11,7 @@ Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Vis
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-ConvertTo-OfficeVisioVisual [-InputObject] <Object> [-PageName <string>] [-UseNaturalPageSize] [-PixelsPerInch <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [<CommonParameters>]
+ConvertTo-OfficeVisioVisual [-InputObject] <Object> [-PageName <string>] [-UseNaturalPageSize] [-Dpi <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,13 +21,41 @@ Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Vis
 
 ### EXAMPLE 1
 ```powershell
-PS> $visio = $topology | ConvertTo-ImageVisualArtifact | ConvertTo-OfficeVisioVisual
+$visio = $topology | ConvertTo-ImageVisualArtifact | ConvertTo-OfficeVisioVisual
 $visio.Document | Save-OfficeVisio -Path .\Topology.vsdx
 ```
 
 Consumes the portable CFX semantic payload and returns the document, page, and fidelity report.
 
+### EXAMPLE 2
+```powershell
+$visual = Get-Content -Path .\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize
+$visual.Report
+Add-OfficeVisioPage -Document $visual.Document -Name 'Notes' {
+    VisioTextBox 'Generated from the monitoring export on 26 October 2026' -Left 1in -Top 0.5in -Width 6in
+}
+Save-OfficeVisio -Document $visual.Document -Path .\Diagrams\Topology.vsdx
+```
+
+Converts the artifact, adds a note page and saves the result as .vsdx.
+
 ## PARAMETERS
+
+### -Dpi
+Pixels per inch used with -UseNaturalPageSize.
+
+```yaml
+Type: Double
+Parameter Sets: InputObject
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -InputObject
 Typed CFX artifact, semantic envelope/JSON, ImagePlayground portable artifact, or prior conversion result.
@@ -114,22 +142,6 @@ Name of the generated Visio page.
 
 ```yaml
 Type: String
-Parameter Sets: InputObject
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PixelsPerInch
-Pixel density used with -UseNaturalPageSize.
-
-```yaml
-Type: Double
 Parameter Sets: InputObject
 Aliases: None
 Possible values:

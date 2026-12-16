@@ -24,7 +24,7 @@ public sealed class PdfWriterResourceProgressTests {
         // Imported Office cells use the same native orientation contract.
         var cell = new PdfTableCell(runs, paragraphs: null, textRotation: rotation);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(OfficeLength.Points(200), OfficeLength.Points(200)) }, TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
+            PageSetup = { Size = new OfficePageSize(OfficeLength.Points(200), OfficeLength.Points(200)) }, TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
         }).Canvas(canvas => {
             void Paint(PdfPageCanvas child) => child.Table(new[] { new[] { cell } }, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(60));
             if (group == "actual-text") canvas.ActualText("Logical image", Paint);
@@ -47,7 +47,7 @@ public sealed class PdfWriterResourceProgressTests {
     public void RunningHeadersLeavingSubPointBodyFramesStillMakeSpacerProgress(double bodyHeight) {
         var document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(240), OfficeLength.Points(320)),
+                Size = new OfficePageSize(OfficeLength.Points(240), OfficeLength.Points(320)),
                 Margins = { Top = OfficeLength.Points(32), Bottom = OfficeLength.Points(32), Left = OfficeLength.Points(24), Right = OfficeLength.Points(24) }
             }, MaxGeneratedPages = 8
         });
@@ -55,7 +55,7 @@ public sealed class PdfWriterResourceProgressTests {
         table.HeaderRowCount = 0;
         table.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(270D - bodyHeight) };
         table.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
-        document.Header(header => header.Content(content => content.Table(new[] { new[] { "HEADER" } }, style: table), OfficeLength.Points(18)));
+        document.Header(header => header.Content(content => content.Table(new[] { new[] { "HEADER" } }, new PdfTableOptions { Style = table }), OfficeLength.Points(18)));
         document.Spacer(1);
 
         byte[] bytes = document.ToBytes();
@@ -76,7 +76,7 @@ public sealed class PdfWriterResourceProgressTests {
     public void CanvasGroupsRetainAnActiveImagePageWithoutRegisteringChildStructure(string group, bool textBox) {
         byte[] image = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red));
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(OfficeLength.Points(200), OfficeLength.Points(200)) },
+            PageSetup = { Size = new OfficePageSize(OfficeLength.Points(200), OfficeLength.Points(200)) },
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
         }).Canvas(canvas => {
             void Paint(PdfPageCanvas child) {

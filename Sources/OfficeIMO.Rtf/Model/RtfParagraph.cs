@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Paragraph in an RTF document.
 /// </summary>
-public sealed partial class RtfParagraph : IRtfBlock {
+public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     private List<RtfRun> _runs = new List<RtfRun>();
     private List<IRtfInline> _inlines = new List<IRtfInline>();
     private List<RtfTabStop> _tabStops = new List<RtfTabStop>();
@@ -18,10 +18,10 @@ public sealed partial class RtfParagraph : IRtfBlock {
     public IReadOnlyList<RtfTabStop> TabStops => _tabStops.AsReadOnly();
 
     /// <summary>Paragraph alignment.</summary>
-    public RtfTextAlignment Alignment { get => DirectAlignment ?? RtfTextAlignment.Left; set => DirectAlignment = value; }
+    public OfficeAlignment Alignment { get => DirectAlignment ?? OfficeAlignment.Left; set => DirectAlignment = value; }
 
     /// <summary>Authored Alignment override. Null inherits from the selected style; an explicit default clears that style value.</summary>
-    public RtfTextAlignment? DirectAlignment { get; set; }
+    public OfficeAlignment? DirectAlignment { get; set; }
 
     /// <summary>Explicit paragraph text direction represented by <c>\ltrpar</c> or <c>\rtlpar</c>.</summary>
     public RtfTextDirection? Direction { get; set; }
@@ -91,11 +91,29 @@ public sealed partial class RtfParagraph : IRtfBlock {
 
     internal bool? LineSpacingMultiple { get; set; }
 
-    /// <summary>One-based color table index used by paragraph background shading.</summary>
-    public int? BackgroundColorIndex { get; set; }
+    private int? _backgroundColorIndex;
+    private OfficeColor? _backgroundColor;
 
-    /// <summary>One-based color table index used by paragraph pattern foreground shading.</summary>
-    public int? ShadingForegroundColorIndex { get; set; }
+    /// <summary>Background shading colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? BackgroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _backgroundColorIndex, _backgroundColor);
+        set { _backgroundColor = value; _backgroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through BackgroundColor.
+    internal int? BackgroundColorIndex { get => _backgroundColorIndex; set { _backgroundColorIndex = value; _backgroundColor = null; } }
+
+    private int? _shadingForegroundColorIndex;
+    private OfficeColor? _shadingForegroundColor;
+
+    /// <summary>Pattern shading foreground colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? ShadingForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _shadingForegroundColorIndex, _shadingForegroundColor);
+        set { _shadingForegroundColor = value; _shadingForegroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through ShadingForegroundColor.
+    internal int? ShadingForegroundColorIndex { get => _shadingForegroundColorIndex; set { _shadingForegroundColorIndex = value; _shadingForegroundColor = null; } }
 
     /// <summary>Raw RTF <c>\shading</c> value, where 10000 represents 100 percent.</summary>
     public int? ShadingPatternPercent { get; set; }
@@ -259,9 +277,31 @@ public sealed partial class RtfParagraph : IRtfBlock {
         return shape;
     }
 
-    /// <summary>Adds a picture at the current paragraph position.</summary>
-    public RtfImage AddImage(RtfImageFormat format, byte[] data) {
-        var image = new RtfImage(format, data);
+    /// <summary>Adds a picture from an image file; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="path">The image file.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+#pragma warning disable RS0026 // Each overload takes a different image source, so calls stay unambiguous.
+    public RtfImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
+        AddImage(RtfImage.ReadAll(path), width, height, options);
+
+    /// <summary>Adds a picture read from a stream; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="stream">The image stream, read from its current position. It stays open.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
+        AddImage(RtfImage.ReadAll(stream), width, height, options);
+
+    /// <summary>Adds a picture from encoded image bytes; the format is detected unless <paramref name="options"/> names it.</summary>
+    /// <param name="bytes">The encoded image.</param>
+    /// <param name="width">Display width, or null for the picture's own.</param>
+    /// <param name="height">Display height, or null for the picture's own.</param>
+    /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    public RtfImage AddImage(byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) {
+#pragma warning restore RS0026
+        var image = RtfImage.Create(bytes, width, height, options);
         AddImage(image);
         return image;
     }
@@ -392,7 +432,7 @@ public sealed partial class RtfParagraph : IRtfBlock {
 
     /// <summary>Sets paragraph alignment.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraph SetAlignment(RtfTextAlignment alignment) {
+    internal RtfParagraph SetAlignment(OfficeAlignment alignment) {
         Alignment = alignment;
         return this;
     }
@@ -644,5 +684,18 @@ public sealed partial class RtfParagraph : IRtfBlock {
         var marker = new RtfBookmarkMarker(kind, name);
         _inlines.Add(marker);
         return marker;
+    }
+
+    internal RtfDocument? ColorOwner { get; set; }
+
+    void IRtfColorElement.BindColors(RtfDocument document) {
+        ColorOwner = document;
+        _backgroundColorIndex = RtfColorSlot.Bind(document, _backgroundColorIndex, _backgroundColor);
+        _shadingForegroundColorIndex = RtfColorSlot.Bind(document, _shadingForegroundColorIndex, _shadingForegroundColor);
+        ((IRtfColorElement)LegacyNumbering).BindColors(document);
+        ((IRtfColorElement)TopBorder).BindColors(document);
+        ((IRtfColorElement)LeftBorder).BindColors(document);
+        ((IRtfColorElement)BottomBorder).BindColors(document);
+        ((IRtfColorElement)RightBorder).BindColors(document);
     }
 }

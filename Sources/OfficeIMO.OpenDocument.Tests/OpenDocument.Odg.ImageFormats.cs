@@ -53,7 +53,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
             document.Pages[0].Master!.SetAttributeValue(OdfNamespaces.Draw + "style-name", "Background"); document.MarkPartDirty("styles.xml");
             feature = "page-background";
         } else {
-            var frame = document.Pages[0].Shapes.AddImage(Png, "caption.png", new OdfRect(P(10), P(10), P(20), P(10)), "Metafile");
+            var frame = document.Pages[0].Shapes.AddImage(Png, new OfficeRect(P(10), P(10), P(20), P(10)), new OdfImageOptions { FileName = "caption.png", Name = "Metafile" });
             frame.Element.Element(OdfNamespaces.Draw + "image")!.SetAttributeValue(OdfNamespaces.XLink + "href", path);
             frame.AddParagraph("Retained caption"); document.MarkPartDirty("content.xml"); feature = "shape:Metafile";
         }
@@ -71,7 +71,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
     [Fact]
     public void PartiallySupportedSvgPaintRetainsItsCaptionAndReportsContentLoss() {
         var document = Drawing(); byte[] bytes = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><script>alert(1)</script><rect width='10' height='10' fill='red'/></svg>");
-        var frame = document.Pages[0].Shapes.AddImage(bytes, "partial.svg", new OdfRect(P(10), P(10), P(20), P(10)), "Partial");
+        var frame = document.Pages[0].Shapes.AddImage(bytes, new OfficeRect(P(10), P(10), P(20), P(10)), new OdfImageOptions { FileName = "partial.svg", Name = "Partial" });
         frame.AddParagraph("Retained caption"); string[] before = Parts(document); var result = document.Pages[0].ProjectDrawing();
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal("Retained caption", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
@@ -113,7 +113,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
     }
 
     private static OdgDocument Drawing() { var document = OdgDocument.Create(); document.AddPage("Resources", P(100), P(80)); return document; }
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
     private static byte[] WithoutIntrinsicDimensions(byte[] svg) => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(svg)
         .Replace("<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'", "<svg xmlns='http://www.w3.org/2000/svg'"));
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };

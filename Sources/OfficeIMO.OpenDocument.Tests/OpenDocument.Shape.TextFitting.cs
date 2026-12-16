@@ -17,9 +17,9 @@ public sealed class OpenDocumentShapeTextFittingTests {
             var actual = Reopen(drawing, flat).Pages[0].Shapes[0];
             AssertMode(actual, mode, stretch, shrink); Assert.Equal(Bounds(), actual.Bounds);
         }
-        var presentation = OdpPresentation.Create(); var box = presentation.AddSlide().AddTextBox(Bounds(), "Presentation", "Fitting");
+        var presentation = OdpDocument.Create(); var box = presentation.AddSlide().AddTextBox(Bounds(), "Presentation", "Fitting");
         box.TextFitMode = mode;
-        var reopened = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+        var reopened = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
         AssertMode(Assert.IsType<OdpTextBox>(Assert.Single(reopened.Slides[0].Shapes)), mode, stretch, shrink);
     }
 
@@ -114,7 +114,7 @@ public sealed class OpenDocumentShapeTextFittingTests {
     [InlineData(true, OfficeTextAreaAlignment.Right)]
     public void FixedBoxesAndRectangleLabelsShrinkThroughSharedRenderingAndKeepSavedBounds(bool rectangle, OfficeTextAreaAlignment area) {
         var document = OdgDocument.Create(); var shape = AddBox(document.AddPage(), "Fitted", rectangle, height: 65);
-        shape.Paragraphs[0].Text = "FIRST\nSECOND\nEND_MARKER"; shape.Paragraphs[0].FontSize = OdfLength.Points(36);
+        shape.Paragraphs[0].Text = "FIRST\nSECOND\nEND_MARKER"; shape.Paragraphs[0].FontSize = OfficeLength.Points(36);
         shape.TextFitMode = OdfTextFitMode.ShrinkToFit; shape.TextAreaAlignment = area;
         shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Bottom;
         shape.TextPadding = Padding(2); shape.WrapText = false;
@@ -147,8 +147,8 @@ public sealed class OpenDocumentShapeTextFittingTests {
     [InlineData(OfficeTextAreaAlignment.Right)]
     public void ShrinkingRectangleAreasHonorWrappingWhileOrdinaryAreasKeepTheirQualifiedProfile(OfficeTextAreaAlignment area) {
         var document = OdgDocument.Create(); var shape = AddBox(document.AddPage(), "WrappedRectangle", rectangle: true);
-        shape.Bounds = new OdfRect(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(80), OdfLength.Points(100));
-        shape.Paragraphs[0].Text = "Alpha beta gamma delta"; shape.Paragraphs[0].FontSize = OdfLength.Points(18);
+        shape.Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(80), OfficeLength.Points(100));
+        shape.Paragraphs[0].Text = "Alpha beta gamma delta"; shape.Paragraphs[0].FontSize = OfficeLength.Points(18);
         shape.TextAreaAlignment = area; shape.WrapText = true; shape.TextPadding = Padding(0);
         foreach (OdfTextFitMode mode in new[] { OdfTextFitMode.ShrinkToFit, OdfTextFitMode.None }) {
             shape.TextFitMode = mode; string[] before = XmlState(document);
@@ -196,7 +196,7 @@ public sealed class OpenDocumentShapeTextFittingTests {
     [InlineData(OdfTextFitMode.ShrinkToFit, true)]
     public void ImpossibleFixedHeightIsAnExplicitLossForOrdinaryAndFittedBoxedText(OdfTextFitMode? mode, bool rectangle) {
         var document = OdgDocument.Create(); var shape = AddBox(document.AddPage(), "Clipped", rectangle, height: 4);
-        shape.Paragraphs[0].Text = "END_MARKER"; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
+        shape.Paragraphs[0].Text = "END_MARKER"; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
         shape.TextFitMode = mode; shape.TextPadding = Padding(0); shape.WrapText = false;
         string[] before = XmlState(document); var result = document.Pages[0].ProjectDrawing();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
@@ -213,7 +213,7 @@ public sealed class OpenDocumentShapeTextFittingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddEllipse(Bounds(height: 4), "ClippedEllipse");
         var paragraph = shape.AddParagraph("END_MARKER");
-        paragraph.FontFamily = "Liberation Sans"; paragraph.FontSize = OdfLength.Points(12);
+        paragraph.FontFamily = "Liberation Sans"; paragraph.FontSize = OfficeLength.Points(12);
         if (explicitNone) shape.TextFitMode = OdfTextFitMode.None;
         shape.TextPadding = Padding(0); shape.WrapText = false;
         string[] before = XmlState(document); var result = page.ProjectDrawing();
@@ -267,10 +267,10 @@ public sealed class OpenDocumentShapeTextFittingTests {
         if (profile == "ellipse") {
             shape = page.Shapes.AddEllipse(Bounds(), "Unsupported"); shape.AddParagraph("Body");
         } else if (profile == "line") {
-            shape = page.Shapes.AddLine(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(260), OdfLength.Points(30), "Unsupported");
+            shape = page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(260), OfficeLength.Points(30), "Unsupported");
             shape.AddParagraph("Body");
         } else shape = AddBox(page, "Unsupported");
-        shape.Paragraphs[0].FontFamily = "Liberation Sans"; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
+        shape.Paragraphs[0].FontFamily = "Liberation Sans"; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
         shape.TextFitMode = profile == "stretch" ? OdfTextFitMode.Stretch : OdfTextFitMode.ShrinkToFit;
         if (profile == "auto-grow") SetGraphic(GraphicStyle(shape), OdfNamespaces.Draw + "auto-grow-height", "true");
         string[] before = XmlState(document); var result = page.ProjectDrawing();
@@ -282,11 +282,11 @@ public sealed class OpenDocumentShapeTextFittingTests {
     private static OdgShape AddBox(OdgPage page, string name, bool rectangle = false, double height = 100) {
         var bounds = Bounds(height); var shape = rectangle ? page.Shapes.AddRectangle(bounds, name) : page.Shapes.AddTextBox(bounds, "Body", name);
         if (rectangle) shape.AddParagraph("Body");
-        shape.Paragraphs[0].FontFamily = "Liberation Sans"; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
+        shape.Paragraphs[0].FontFamily = "Liberation Sans"; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
         return shape;
     }
-    private static OdfRect Bounds(double height = 100) => new OdfRect(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(240), OdfLength.Points(height));
-    private static OdfInsets Padding(double points) => new OdfInsets(OdfLength.Points(points), OdfLength.Points(points), OdfLength.Points(points), OdfLength.Points(points));
+    private static OfficeRect Bounds(double height = 100) => new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(height));
+    private static OfficeInsets Padding(double points) => new OfficeInsets(OfficeLength.Points(points), OfficeLength.Points(points), OfficeLength.Points(points), OfficeLength.Points(points));
     private static OdfStyle GraphicStyle(OdfShape shape) => shape.Document.Styles.FindInPart(OdfStyleFamily.Graphic,
         (string)shape.Element.Attribute(OdfNamespaces.Draw + "style-name")!, shape.PartPath)!;
     private static void SetGraphic(OdfStyle style, XName name, string? value) => style.SetProperty(OdfNamespaces.Style + "graphic-properties", name, value);

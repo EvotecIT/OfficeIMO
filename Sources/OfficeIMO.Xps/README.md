@@ -15,6 +15,7 @@ dotnet add package OfficeIMO.Xps
 ## Read and convert
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Xps;
 
@@ -45,7 +46,7 @@ profile throws rather than silently disappearing. To inspect a partial SVG and
 its losses explicitly:
 
 ```csharp
-XpsSvgResult result = page.ToSvg(allowPartial: true);
+XpsSvgResult result = page.ToSvg(new OfficeImageExportOptions { LossPolicy = OfficeLossPolicy.Report });
 foreach (string diagnostic in result.Diagnostics)
     Console.WriteLine(diagnostic);
 ```
@@ -57,16 +58,17 @@ for the precise rendering and preservation boundaries.
 ## Create and edit
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.OpenXps });
 string font = document.AddFont(File.ReadAllBytes("licensed-font.ttf"));
-XpsPage page = document.AddPage(816, 1056);
-page.AddPath("M48,48 H768 V1008 H48 Z", "#FFF2F5FA");
-page.AddText("Quarterly report", font, 28, 72, 112);
-string image = document.AddResource("Resources/chart.png",
-    File.ReadAllBytes("chart.png"), "image/png");
-page.AddImage(image, 72, 160, 400, 240);
+XpsPage page = document.AddPage(OfficePageSizes.Letter);
+page.AddPath("M48,48 H768 V1008 H48 Z", OfficeColor.Parse("#F2F5FA"));
+page.AddText("Quarterly report", font, OfficeLength.Points(21),
+    OfficeLength.Pixels(72), OfficeLength.Pixels(112));
+page.AddImage("chart.png", OfficeLength.Pixels(72), OfficeLength.Pixels(160),
+    OfficeLength.Pixels(400), OfficeLength.Pixels(240));
 document.Save("report.oxps");
 ```
 
@@ -74,8 +76,12 @@ Use `XpsFormat.Xps` for Microsoft's original dialect. File extensions do not
 change dialects. Fonts are obfuscated by default. `AddFont` reads the font's OS/2
 `fsType` licence and throws `ArgumentException` when it forbids embedding (Restricted
 License without Preview & Print or Editable) or allows only bitmaps; when several
-permissions are set, the least restrictive applies. PNG/JPEG placement uses the image's
-declared resolution.
+permissions are set, the least restrictive applies. `AddPath`, `AddText` and `AddImage`
+take `OfficeLength` positions and sizes and `OfficeColor` paints; path geometry stays in
+XPS units (1/96 inch). `AddImage` accepts a file path, stream or byte array, detects
+PNG, JPEG, TIFF or JPEG XR from the content, embeds it as a package part and reuses
+that part for identical bytes. Placement uses the image's declared resolution. For
+native paints such as `ContextColor`, edit the visual's markup.
 
 `GetMarkup()` returns a detached `XElement`. Edit it and call `ReplaceMarkup()`
 to change an existing page, including native features outside the rendering
@@ -89,7 +95,7 @@ package. Repeated references share their backing document or page.
 XpsDocument document = XpsDocument.Load("report.oxps");
 XpsFixedDocument appendix = document.AddDocument();
 document.Documents[0].MovePageTo(0, appendix, 0);
-appendix.AddPage(816, 1056);
+appendix.AddPage(OfficePageSizes.Letter);
 document.MoveDocument(document.Documents.Count - 1, 0);
 document.Save("reordered.oxps");
 ```
@@ -139,7 +145,7 @@ foreach (string diagnostic in structure.Diagnostics)
 document model with physical page locations, links, list markers and tables:
 
 ```csharp
-OfficeIMO.OfficeDocumentModel model = document.ToOfficeDocumentModel("report.oxps");
+OfficeIMO.OfficeDocumentModel model = document.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = "report.oxps" });
 foreach (var block in model.Blocks)
     Console.WriteLine($"Page {block.Location.Page}: {block.Text}");
 ```

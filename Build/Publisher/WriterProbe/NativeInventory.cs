@@ -204,7 +204,7 @@ internal static class NativeInventory {
                 pages = document.Pages.Select(page => new { page.Id, page.Width, page.Height, textFrames = page.TextFrames.Count, tables = page.Tables.Count }).ToArray(),
                 stories = document.TextStories.Select(story => new { story.Id, story.Text }).ToArray(),
                 sourceStyles = document.SourceStyleCatalog,
-                images = document.Images.Count,
+                images = document.ImageAssets.Count,
                 diagnostics = document.ReadReport.Diagnostics.Select(diagnostic => new { diagnostic.Code, diagnostic.LossKind, diagnostic.Message }).ToArray()
             };
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OverflowException) {

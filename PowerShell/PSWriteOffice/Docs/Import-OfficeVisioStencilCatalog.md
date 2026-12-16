@@ -45,6 +45,14 @@ $network = Import-OfficeVisioStencilCatalog -BuiltIn Network
 ```
 
 
+### EXAMPLE 2
+```powershell
+$brand = Import-OfficeVisioStencilCatalog -Path .\Stencils\*.vssx -CatalogName 'Company shapes' -Category Company
+Find-OfficeVisioStencil -Catalog $brand -Query server
+```
+
+Reads the masters from a folder of .vssx packages into one named catalog.
+
 ## PARAMETERS
 
 ### -BuiltIn
@@ -240,7 +248,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Inside a diagram block: key under which the catalog is registered for VisioStencil -Catalog.
+Inside a diagram block: key under which the catalog is registered for VisioStencilShape -Catalog.
 
 ```yaml
 Type: String

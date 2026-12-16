@@ -119,7 +119,7 @@ public sealed class EpubWriterPackagePreservationContracts {
     [InlineData("xhtml")]
     [InlineData("svg")]
     public void RawXmlReplacement_AllowsCanonicalEscapingWithinTheRetainedByteBound(string kind) {
-        EpubPublication book = EpubPublication.Create("Bounded raw XML");
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded raw XML" });
         book.AddChapter("first", "EPUB/first.xhtml", "First", "<p>First</p>");
         if (kind == "svg") book.AddResource("image", "EPUB/image.svg", "image/svg+xml",
             Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg'><text>Original</text></svg>"));
@@ -169,7 +169,7 @@ public sealed class EpubWriterPackagePreservationContracts {
     [InlineData(false)]
     [InlineData(true)]
     public void RemovalBudget_CreditsOnlyPayloadsThatWillActuallyBeReleased(bool retainedAlias) {
-        EpubPublication book = EpubPublication.Create(new string('>', 600));
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = new string('>', 600) });
         book.AddChapter("first", "EPUB/first.xhtml", "First", "<p>First</p>");
         book.AddResource("extra", "EPUB/extra.dat", "application/octet-stream", new byte[4096]);
         byte[] source = book.Write().Bytes;

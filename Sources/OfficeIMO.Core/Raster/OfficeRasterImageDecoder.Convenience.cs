@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public static partial class OfficeRasterImageDecoder {
+    internal static partial class OfficeRasterImageDecoder {
         /// <summary>Decodes the requested static frame.</summary>
         /// <remarks>
         /// Throws <see cref="OfficeRasterDecodeException"/> when a required system codec is unavailable and
@@ -84,9 +84,7 @@ namespace OfficeIMO.Drawing {
         internal static bool TryDecodeFrames(Stream stream, OfficeRasterDecodeOptions? options, out OfficeRasterFrames? frames,
             out OfficeRasterDecodeInfo info) {
             ArgumentNullException.ThrowIfNull(stream);
-            OfficeRasterDecodeOptions effective = options ?? new OfficeRasterDecodeOptions();
-            effective.Validate();
-            if (effective.FrameIndex != 0) throw new ArgumentException("All-frame decoding requires FrameIndex zero.", nameof(options));
+            OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, default, allFrames: true);
             long position = stream.CanSeek ? stream.Position : 0L;
             try {
                 if (!OfficeBoundedStreamReader.TryRead(stream, effective.MaxEncodedBytes, effective.CancellationToken,
@@ -101,7 +99,7 @@ namespace OfficeIMO.Drawing {
             }
         }
 
-        private static Exception DecodeException(OfficeRasterDecodeInfo info) =>
+        internal static Exception DecodeException(OfficeRasterDecodeInfo info) =>
             info.CodecUnavailableReason != OfficeRasterCodecUnavailableReason.None
                 ? new OfficeRasterDecodeException(info)
                 : new InvalidDataException($"{info.Diagnostic ?? "Raster decoding failed."} [{info.Failure}; {info.Format}]");

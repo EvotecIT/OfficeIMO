@@ -37,14 +37,14 @@ internal static partial class PdfWriter {
                     var frame = ResolveContainerFrame(container, ResolveContainerStyle(container), columnXOffset, columnWidth);
                     group.XOffset = frame.X;
                     group.OuterWidth = frame.Width;
-                    childX = frame.X + ResolveContainerStyle(container).PaddingX.ToPoints();
+                    childX = frame.X + ResolveContainerStyle(container).LeftPadding;
                     childWidth = frame.ContentWidth;
                     blocks = ResolveContainerContentBlocks(container, group.Style, childX, childWidth,
                         currentOpts.DefaultFontSize.ToPoints(), reservedImageHeight);
                     break;
                 case SemanticBlock semantic:
                     blocks = semantic.Blocks;
-                    group.Semantic = new FlowSemanticScope(semantic.StructureType ?? MapSemanticStructureType(semantic.Role), semantic.AlternativeText);
+                    group.Semantic = new FlowSemanticScope(semantic.StructureType ?? MapSemanticStructureType(semantic.Role), semantic.AltText);
                     break;
                 case FlowBlock flow when PdfFlowNestingRules.IsColumnFlowSupported(flow):
                     blocks = flow.StaticBlocks!;

@@ -11,7 +11,7 @@ namespace OfficeIMO.Drawing;
 /// Cancellation is observed while staging and immediately before commit. Once replacement begins,
 /// it can complete even if cancellation is requested. This API does not promise power-loss durability.
 /// </remarks>
-public static class OfficeImageFileWriter {
+internal static class OfficeImageFileWriter {
     /// <summary>Stages encoded bytes and atomically creates or replaces the destination file.</summary>
     /// <param name="path">The destination file path. Missing parent directories are created.</param>
     /// <param name="encodedImage">Already encoded bytes, borrowed until the method returns.</param>

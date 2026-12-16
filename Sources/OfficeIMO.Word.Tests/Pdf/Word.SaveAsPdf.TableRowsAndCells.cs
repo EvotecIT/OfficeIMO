@@ -26,8 +26,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -150,8 +150,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -184,8 +184,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30))
             });
         }
 
@@ -219,7 +219,7 @@ public partial class Word {
             }));
 
             WordParagraph intro = document.AddParagraph("ParagraphTableChainIntro");
-            intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
+            intro.SpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
             document.AddParagraph("ParagraphTableChainLead").StyleId(styleId);
             WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
@@ -231,13 +231,15 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
-                Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
                 PdfOptions = new PdfCore.PdfCreateOptions {
                     DefaultTableStyle = new PdfCore.PdfTableStyle {
                         KeepWithNext = true,
-                        CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                        CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+                        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
                     }, FontFamily = "Helvetica" }
             });
         }
@@ -270,13 +272,13 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Honors_Explicit_False_Table_Row_OnOff_Properties() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableRowOnOffFalse.docx"));
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
         table.Rows[0].AddTableRowProperties().WChild("tblHeader").SetAttribute(WordXml.W, "val", "off");
-        table.Rows[1].AllowRowToBreakAcrossPages = false;
+        table.Rows[1].AllowRowBreakAcrossPages = false;
         table.Rows[1].AddTableRowProperties().WChild("cantSplit").SetAttribute(WordXml.W, "val", "off");
 
-        Assert.False(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.True(table.Rows[1].AllowRowToBreakAcrossPages);
+        Assert.False(table.Rows[0].RepeatHeaderRow);
+        Assert.True(table.Rows[1].AllowRowBreakAcrossPages);
 
         MethodInfo method = typeof(WordPdfConverterExtensions)
             .GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
@@ -350,8 +352,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(320)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(320)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -379,8 +381,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -403,7 +405,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 3, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4320) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table.GridColumnWidth = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableRow row in table.Rows) {
                 foreach (WordTableCell cell in row.Cells) {
                     cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
@@ -421,8 +423,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -450,7 +452,7 @@ public partial class Word {
             WordTable table = document.AddTable(1, 3, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4320) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table.GridColumnWidth = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableCell cell in table.Rows[0].Cells) {
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
             }
@@ -463,8 +465,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -516,8 +518,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(300)),
-                Margins = new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(40),OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(300)),
+                Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(40),OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -543,17 +545,17 @@ public partial class Word {
 
             if (includeSpacingParagraph) {
                 WordParagraph blank = document.AddParagraph();
-                blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                blank.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
             }
 
             WordParagraph after = document.AddParagraph(afterMarker);
-            after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            after.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -584,13 +586,13 @@ public partial class Word {
             cell.Paragraphs[0].Text = tableMarker + " Alpha Beta Gamma Delta Epsilon";
 
             WordParagraph after = document.AddParagraph(afterMarker);
-            after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            after.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -635,8 +637,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -663,14 +665,14 @@ public partial class Word {
 
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = firstMarker + " " + secondMarker;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineSpacingPoints));
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineSpacingPoints));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -710,14 +712,14 @@ public partial class Word {
             paragraph.AddText(firstMarker).CharacterStyleId(styleId);
             paragraph.AddBreak();
             paragraph.AddText(secondMarker).CharacterStyleId(styleId);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -747,8 +749,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -784,8 +786,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -819,13 +821,13 @@ public partial class Word {
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "InheritedFill";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "DirectFill";
-            table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("F4CCCC");
+            table.Rows[0].Cells[1].FillColor = OfficeColor.Parse("F4CCCC");
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -880,8 +882,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -933,8 +935,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -988,8 +990,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1041,8 +1043,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1072,13 +1074,13 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "PlainCellIndent";
             WordParagraph indented = table.Rows[1].Cells[0].Paragraphs[0];
             indented.Text = "IndentedCellIndent";
-            indented.IndentationBefore = global::OfficeIMO.OfficeLength.Points(42D);
+            indented.IndentStart = global::OfficeIMO.OfficeLength.Points(42D);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1108,18 +1110,18 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "P0";
             WordParagraph negative = table.Rows[1].Cells[0].Paragraphs[0];
             negative.Text = "N0";
-            negative.IndentationBefore = global::OfficeIMO.OfficeLength.Points(-30D);
-            negative.IndentationAfter = global::OfficeIMO.OfficeLength.Points(-30D);
+            negative.IndentStart = global::OfficeIMO.OfficeLength.Points(-30D);
+            negative.IndentEnd = global::OfficeIMO.OfficeLength.Points(-30D);
 
             WordParagraph hanging = table.Rows[2].Cells[0].Paragraphs[0];
             hanging.Text = "H0 a b c d e f g h i j k l m";
-            hanging.IndentationHanging = global::OfficeIMO.OfficeLength.Points(36D);
+            hanging.HangingIndent = global::OfficeIMO.OfficeLength.Points(36D);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(300)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(300)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1162,8 +1164,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(180)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(180)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1207,8 +1209,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -1246,8 +1248,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -1300,8 +1302,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -1328,8 +1330,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72)),
                 PdfOptions = { FontFamily = "Helvetica", ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
             });
         }
@@ -1364,8 +1366,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(180)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(180)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1389,16 +1391,16 @@ public partial class Word {
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;
-            cell.Paragraphs[0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(firstSpacingAfter);
+            cell.Paragraphs[0].SpacingAfter = global::OfficeIMO.OfficeLength.Points(firstSpacingAfter);
             WordParagraph second = cell.AddParagraph(secondMarker);
-            second.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(secondSpacingBefore);
-            second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            second.SpacingBefore = global::OfficeIMO.OfficeLength.Points(secondSpacingBefore);
+            second.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1433,17 +1435,17 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
             cell.Paragraphs[0].AddText(firstMarker).CharacterStyleId(styleId);
-            cell.Paragraphs[0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            cell.Paragraphs[0].SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph second = cell.AddParagraph(string.Empty);
             second.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).Append(new SpacingBetweenLines { BeforeLines = 100 }));
             second.AddText(secondMarker).CharacterStyleId(styleId);
-            second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            second.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1511,7 +1513,7 @@ public partial class Word {
         other.Text = "Neighbour";
         other.StyleId(nextCellUsesSameStyle ? "SpacedContextual" : "PlainCell");
         // The neighbour carries no spacing of its own, so only the marker paragraph's spacing can raise the row.
-        other.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        other.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph rowTwo = table.Rows[1].Cells[0].Paragraphs[0];
         rowTwo.Text = "RowTwoMarker";
         rowTwo.StyleId("SpacedContextual");
@@ -1559,8 +1561,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                 PdfOptions = { FontFamily = "Helvetica" }
             });
         }
@@ -1581,7 +1583,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             WordTableCell cell = table.Rows[0].Cells[0];
-            WordParagraph linkParagraph = cell.Paragraphs[0].AddHyperlink("Native table link", new Uri(linkUri), addStyle: true, tooltip: "Native table link metadata").Paragraph;
+            WordParagraph linkParagraph = cell.Paragraphs[0].AddHyperlink("Native table link", new Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native table link metadata" }).Paragraph;
             linkParagraph.Hyperlink!.Anchor = "IgnoredWhenExternalUriExists";
 
             document.Save();
@@ -1621,17 +1623,17 @@ public partial class Word {
             leftCell.Paragraphs[0].Text = "TOP";
             leftCell.AddParagraph("PAD");
             leftCell.AddParagraph("PAD");
-            leftCell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
-            leftCell.Paragraphs[1].Alignment = WordParagraphAlignment.Left;
-            leftCell.Paragraphs[2].Alignment = WordParagraphAlignment.Left;
+            leftCell.Paragraphs[0].Alignment = OfficeAlignment.Left;
+            leftCell.Paragraphs[1].Alignment = OfficeAlignment.Left;
+            leftCell.Paragraphs[2].Alignment = OfficeAlignment.Left;
             leftCell.VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             centerCell.Paragraphs[0].Text = "MID";
-            centerCell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            centerCell.Paragraphs[0].Alignment = OfficeAlignment.Center;
             centerCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             rightCell.Paragraphs[0].Text = "END";
-            rightCell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            rightCell.Paragraphs[0].Alignment = OfficeAlignment.Right;
             rightCell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
@@ -1669,17 +1671,17 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             cell.Paragraphs[0].Text = "LeftMix";
-            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
+            cell.Paragraphs[0].Alignment = OfficeAlignment.Left;
             WordParagraph center = cell.AddParagraph("CenterMix");
-            center.Alignment = WordParagraphAlignment.Center;
+            center.Alignment = OfficeAlignment.Center;
             WordParagraph right = cell.AddParagraph("RightMix");
-            right.Alignment = WordParagraphAlignment.Right;
+            right.Alignment = OfficeAlignment.Right;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 
@@ -1785,20 +1787,20 @@ public partial class Word {
 
             table.Rows[0].Cells[0].Paragraphs[0].Text = "TopPeer";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Left2";
-            table.Rows[0].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Left;
+            table.Rows[0].Cells[1].Paragraphs[0].Alignment = OfficeAlignment.Left;
             table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "TopCell";
             table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Top;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "R2";
-            table.Rows[1].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            table.Rows[1].Cells[1].Paragraphs[0].Alignment = OfficeAlignment.Right;
             table.Rows[1].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30))
             });
         }
 
@@ -1828,11 +1830,11 @@ public partial class Word {
                 }
             }
 
-            table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Across", new Uri(horizontalUri), addStyle: true, tooltip: "Column span metadata");
-            table.Rows[0].Cells[0].Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Across", new Uri(horizontalUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Column span metadata" });
+            table.Rows[0].Cells[0].Paragraphs[0].Alignment = OfficeAlignment.Center;
             table.Rows[0].Cells[2].Paragraphs[0].Text = "TopTail";
 
-            table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), addStyle: true, tooltip: "Row span metadata");
+            table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Row span metadata" });
             table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Upper";
             table.Rows[1].Cells[2].Paragraphs[0].Text = "UpperTail";

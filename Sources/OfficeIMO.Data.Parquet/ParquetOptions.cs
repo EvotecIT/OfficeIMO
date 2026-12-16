@@ -18,6 +18,11 @@ public sealed class ParquetReadOptions {
     public IReadOnlyList<string>? Columns { get; set; }
     /// <summary>Gets or sets the zero-based row groups to read, in output order. Null selects all groups.</summary>
     public IReadOnlyList<int>? RowGroups { get; set; }
+    /// <summary>
+    /// Gets or sets the longest file, in bytes, that the reader opens. The reader seeks to the footer and the selected column
+    /// chunks, so it reads only part of a large file; the default, 64 GiB, bounds the offsets a footer may point to.
+    /// </summary>
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024 * 1024;
     /// <summary>Gets or sets the maximum number of row groups in the file.</summary>
     public int MaxRowGroups { get; set; } = 16384;
     /// <summary>Gets or sets the maximum footer length in bytes.</summary>
@@ -38,8 +43,6 @@ public sealed class ParquetReadOptions {
     public long MaxBufferedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Returns dates and times as their stored integer counts, preserving values outside the .NET temporal range.</summary>
     public bool TemporalAsInteger { get; set; }
-    /// <summary>Indicates whether disposal leaves the source stream open.</summary>
-    public bool LeaveOpen { get; set; }
 }
 
 /// <summary>Controls row grouping, encoding and output limits.</summary>

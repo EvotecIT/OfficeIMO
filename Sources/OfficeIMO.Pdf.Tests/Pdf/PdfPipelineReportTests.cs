@@ -7,7 +7,7 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void TryToBytes_ReportsExactGeneratedArtifact() {
         PdfDocument document = PdfDocument.Create()
-            .Meta(title: "Pipeline")
+            .WithInfo(title: "Pipeline")
             .Paragraph(paragraph => paragraph.AddText("Generated artifact"));
 
         PdfBytesResult result = document.SerializeWithEvidence();
@@ -22,7 +22,7 @@ public sealed class PdfPipelineReportTests {
                 Assert.True(step.Succeeded);
                 Assert.NotNull(step.Duration);
             });
-        Assert.Equal(result.ByteCount, result.Pipeline.Output?.ByteCount);
+        Assert.Equal(result.Length, result.Pipeline.Output?.Length);
         Assert.Equal(1, result.Pipeline.Output?.PageCount);
         Assert.Equal(Sha256(result.Bytes), result.Pipeline.Output?.Sha256);
         Assert.Null(result.Pipeline.Input);
@@ -41,7 +41,7 @@ public sealed class PdfPipelineReportTests {
 
         Assert.True(result.Succeeded);
         Assert.Equal(2, result.Pipeline.Output?.PageCount);
-        Assert.Equal(stream.Length, result.Pipeline.Output?.ByteCount);
+        Assert.Equal(stream.Length, result.Pipeline.Output?.Length);
         Assert.Equal(Sha256(stream.ToArray()), result.Pipeline.Output?.Sha256);
         Assert.Null(result.Pipeline.Input);
     }
@@ -72,18 +72,18 @@ public sealed class PdfPipelineReportTests {
 
         Assert.Equal(1, readable.PageCount);
         Assert.Null(unreadable.PageCount);
-        Assert.Equal(encrypted.LongLength, unreadable.ByteCount);
+        Assert.Equal(encrypted.LongLength, unreadable.Length);
         Assert.Equal(Sha256(encrypted), unreadable.Sha256);
     }
 
     [Fact]
     public void OpenMutationAndSave_PreserveArtifactChainAndDecision() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Before")
+            .WithInfo(title: "Before")
             .Paragraph(paragraph => paragraph.AddText("Pipeline mutation"))
             .ToBytes();
 
-        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).UpdateProperties(title: "After");
+        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After" }));
         using var stream = new MemoryStream();
 
         PdfSaveResult result = updated.SaveWithEvidence(stream);
@@ -108,20 +108,19 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void AppendRevision_ReportsAppendOnlyMutation() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Before")
+            .WithInfo(title: "Before")
             .Paragraph(paragraph => paragraph.AddText("Append-only pipeline"))
             .ToBytes();
 
-        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source))
-            .AppendMetadataRevision(title: "After");
+        PdfDocument updated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After" }, new PdfMetadataUpdateOptions { AppendRevision = true }));
 
         PdfPipelineStep mutation = Assert.Single(
             updated.Pipeline.Steps,
             step => step.Kind == PdfPipelineStepKind.Mutation);
         Assert.Equal(PdfMutationOperation.UpdateMetadata, mutation.MutationOperation);
         Assert.Equal(PdfMutationExecutionMode.AppendOnly, mutation.ExecutionMode);
-        Assert.Equal(source.LongLength, mutation.Input?.ByteCount);
-        Assert.True(mutation.Output?.ByteCount > source.LongLength);
+        Assert.Equal(source.LongLength, mutation.Input?.Length);
+        Assert.True(mutation.Output?.Length > source.LongLength);
     }
 
     [Fact]
@@ -159,8 +158,7 @@ public sealed class PdfPipelineReportTests {
     [Fact]
     public void GeneratedAppendMutation_ReportsTheExactConsumedInputArtifact() {
         PdfDocument updated = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddText("Generated mutation input"))
-            .AppendMetadataRevision(title: "After");
+            .Paragraph(paragraph => paragraph.AddText("Generated mutation input")).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "After" }, new PdfMetadataUpdateOptions { AppendRevision = true }));
 
         PdfPipelineStep mutation = Assert.Single(
             updated.Pipeline.Steps,
@@ -168,10 +166,10 @@ public sealed class PdfPipelineReportTests {
         byte[] output = updated.ToBytes();
         Assert.NotNull(mutation.Input);
         Assert.Equal(PdfMutationExecutionMode.AppendOnly, mutation.ExecutionMode);
-        Assert.True(output.LongLength > mutation.Input!.ByteCount);
+        Assert.True(output.LongLength > mutation.Input!.Length);
 
         byte[] consumedInput = output
-            .Take(checked((int)mutation.Input.ByteCount))
+            .Take(checked((int)mutation.Input.Length))
             .ToArray();
         Assert.Equal(Sha256(consumedInput), mutation.Input.Sha256);
     }
@@ -182,9 +180,8 @@ public sealed class PdfPipelineReportTests {
             .Paragraph(paragraph => paragraph.AddText("Imported"))
             .ToBytes();
         PdfDocument appended = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddText("Target"))
-            .Pages.Append(importedPage);
-        PdfDocument cropped = appended.Pages.CropAndTranslate(0, 0, 300, 300, 1);
+            .Paragraph(paragraph => paragraph.AddText("Target")).Edited(copy => copy.Pages.Append(importedPage, OfficePageSelector.Parse("all")));
+        PdfDocument cropped = appended.Edited(copy => copy.Pages.CropAndTranslate(0, 0, 300, 300, OfficePageSelector.From(1)));
 
         PdfPipelineStep append = Assert.Single(
             appended.Pipeline.Steps,

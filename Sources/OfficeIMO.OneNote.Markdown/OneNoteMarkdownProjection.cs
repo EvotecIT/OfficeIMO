@@ -115,8 +115,8 @@ internal static class OneNoteMarkdownProjection {
 
     private static void AppendHierarchy(
         StringBuilder builder,
-        IList<OneNoteSection> sections,
-        IList<OneNoteSectionGroup> groups,
+        IReadOnlyList<OneNoteSection> sections,
+        IReadOnlyList<OneNoteSectionGroup> groups,
         int headingLevel,
         OneNoteMarkdownExportOptions options) {
         foreach (OneNoteNotebookHierarchyItem item in OneNoteNotebookHierarchy.Order(sections, groups)) {
@@ -391,7 +391,7 @@ internal static class OneNoteMarkdownProjection {
                 continue;
             }
             if (marker == null) {
-                if (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue) continue;
+                if (tag.HighlightColor.HasValue || tag.TextColor.HasValue) continue;
                 marker = "\\[" + Escape(tag.Name) + "\\]";
             } else {
                 t_writtenSymbols?.Add(marker);
@@ -404,7 +404,7 @@ internal static class OneNoteMarkdownProjection {
     private static string HighlightTagged(OneNoteParagraph paragraph, string content) {
         if (string.IsNullOrWhiteSpace(content)) return content;
         foreach (OneNoteTag tag in paragraph.Tags) {
-            if (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue) return "<mark>" + content + "</mark>";
+            if (tag.HighlightColor.HasValue || tag.TextColor.HasValue) return "<mark>" + content + "</mark>";
         }
         return content;
     }
@@ -421,7 +421,7 @@ internal static class OneNoteMarkdownProjection {
 
     // Ink carries decoded strokes rather than a payload, so a resolver can still place a rendering of it (see OneNoteInk.ToSvg).
     private static string? ResolveAssetUri(OneNoteBinaryElement element, Func<OneNoteBinaryElement, string?>? resolver) =>
-        resolver == null || (element.Payload == null && element is not OneNoteInk) ? null : resolver(element);
+        resolver == null || (element.Bytes == null && element is not OneNoteInk) ? null : resolver(element);
 
     internal static string InkLabel(OneNoteInk ink) {
         string recognized = string.Join(" ", ink.Strokes

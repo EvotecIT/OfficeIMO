@@ -139,7 +139,7 @@ public sealed partial class TableBlock {
             var headerCells = HeaderCells;
             var headerRow = HeaderRow;
             var headerChildren = BuildTableCellSyntaxChildren(
-                PrepareRowCells(Headers.AsReadOnlyList(), columnCount),
+                PrepareRowCells(HeaderList.AsReadOnlyList(), columnCount),
                 headerCells,
                 new MarkdownSourceSpan(line, line));
             nodes.Add(new MarkdownSyntaxNode(
@@ -197,9 +197,9 @@ public sealed partial class TableBlock {
         var cells = new string[columnCount];
         for (int i = 0; i < columnCount; i++) {
             cells[i] = GetAlignment(i) switch {
-                MarkdownColumnAlignment.Left => ":---",
-                MarkdownColumnAlignment.Center => ":---:",
-                MarkdownColumnAlignment.Right => "---:",
+                OfficeAlignment.Left => ":---",
+                OfficeAlignment.Center => ":---:",
+                OfficeAlignment.Right => "---:",
                 _ => "---"
             };
         }

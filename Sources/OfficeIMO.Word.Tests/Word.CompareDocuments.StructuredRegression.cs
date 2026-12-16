@@ -404,15 +404,15 @@ namespace OfficeIMO.Tests {
         public void CompareStructureReportsFootnoteAndEndnoteBodyChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_notes.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Footnote anchor").AddFootNote("Footnote pending");
-                doc.AddParagraph("Endnote anchor").AddEndNote("Endnote pending");
+                doc.AddParagraph("Footnote anchor").AddFootnote("Footnote pending");
+                doc.AddParagraph("Endnote anchor").AddEndnote("Endnote pending");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_notes.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Footnote anchor").AddFootNote("Footnote approved");
-                doc.AddParagraph("Endnote anchor").AddEndNote("Endnote approved");
+                doc.AddParagraph("Footnote anchor").AddFootnote("Footnote approved");
+                doc.AddParagraph("Endnote anchor").AddEndnote("Endnote approved");
                 doc.Save();
             }
 

@@ -38,14 +38,14 @@ public static partial class VisioDuplicationExtensions {
             instance.TextStyle?.ScaleTextBlock(scaleX, scaleY);
             if (!string.IsNullOrEmpty(instance.Text)) {
                 instance.TextStyle ??= new VisioTextStyle();
-                instance.TextStyle.TextWidth ??= instance.WidthInches;
-                instance.TextStyle.TextHeight ??= instance.HeightInches;
-                instance.TextStyle.TextPinX ??= instance.WidthInches / 2;
-                instance.TextStyle.TextPinY ??= instance.HeightInches / 2;
-                instance.TextStyle.TextLocPinX ??= instance.TextStyle.TextWidth / 2;
-                instance.TextStyle.TextLocPinY ??= instance.TextStyle.TextHeight / 2;
+                instance.TextStyle.TextWidthInches ??= instance.WidthInches;
+                instance.TextStyle.TextHeightInches ??= instance.HeightInches;
+                instance.TextStyle.TextPinXInches ??= instance.WidthInches / 2;
+                instance.TextStyle.TextPinYInches ??= instance.HeightInches / 2;
+                instance.TextStyle.TextLocPinXInches ??= instance.TextStyle.TextWidthInches / 2;
+                instance.TextStyle.TextLocPinYInches ??= instance.TextStyle.TextHeightInches / 2;
             }
-            foreach (VisioConnectionPoint point in instance.ConnectionPoints) { point.X *= scaleX; point.Y *= scaleY; }
+            foreach (VisioConnectionPoint point in instance.ConnectionPoints) { point.XInches *= scaleX; point.YInches *= scaleY; }
             VisioGeometryScaling.Scale(instance, scaleX, scaleY, source);
             if (instance.PreservedShapeChildren.Count == 0) {
                 foreach (var entry in source.PreservedShapeChildren)
@@ -58,7 +58,7 @@ public static partial class VisioDuplicationExtensions {
         root.NameU = master.NameU;
         if (text != null) root.Text = text;
         RemapContainerMembership(map);
-        page.Shapes.Add(root);
+        page.ShapeList.Add(root);
         try {
             var ids = VisioDocument.AssignPageElementIdentifiers(page);
             var references = BuildFormulaReferenceMap(map.Select(pair => (masterIds[pair.Key.Id], ids[pair.Value.Id])));
@@ -68,7 +68,7 @@ public static partial class VisioDuplicationExtensions {
             foreach (VisioShape source in map.Keys) source.PersistedId = masterIds[source.Id];
             return root;
         } catch {
-            page.Shapes.Remove(root);
+            page.ShapeList.Remove(root);
             throw;
         }
     }

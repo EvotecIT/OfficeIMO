@@ -65,7 +65,7 @@ internal static class ConversionApiCompileContract {
         OneNoteSection oneNote,
         OdtDocument odt,
         OdsDocument ods,
-        OdpPresentation odp,
+        OdpDocument odp,
         OdgDocument odg,
         PdfDocument pdf,
         PowerPointDocument powerPoint,
@@ -200,10 +200,10 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsCsv(System.Text.Json.Nodes.JsonNode.Parse(stream), stream, dataOptions);
         _ = OfficeIMO.Data.Conversions.ExcelDataConversions.SaveAsExcel(System.Text.Json.Nodes.JsonNode.Parse(stream), stream, dataOptions);
         _ = OfficeIMO.Data.Conversions.ExcelDataConversions.SaveAsJson(excel, stream, dataOptions);
-        using var dataRows = OfficeIMO.Data.Conversions.StructuredDataReader.Open(stream, OfficeDocumentFormat.Json);
+        using var dataRows = OfficeIMO.Data.Conversions.StructuredDataReader.Open(stream, OfficeIMO.Data.Conversions.DataFormat.Json);
         using (DbfDataReader dbf = DbfDataReader.Open(source))
         using (StringWriter csvOutput = new StringWriter()) {
-            CsvDocument.WriteDataReader(csvOutput, dbf);
+            using (var csvWriter = new CsvRowWriter(csvOutput, null, leaveOpen: true)) csvWriter.WriteDataReader(dbf);
         }
         using (DbfDataReader dbf = DbfDataReader.Open(source)) {
             var destination1 = stream;
@@ -234,7 +234,7 @@ internal static class ConversionApiCompileContract {
         _ = excel.ToImages(new ExcelImageExportOptions { Format = imageFormat });
         _ = powerPoint.ToImages(new PowerPointImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImages(html, new OfficeIMO.Html.HtmlRenderOptions { Format = imageFormat });
-        _ = OfficeIMO.OneNote.OneNoteImageExportExtensions.ToImages(oneNote, new OfficeIMO.OneNote.OneNotePageRenderingOptions { Format = imageFormat });
+        _ = OfficeIMO.OneNote.OneNoteImageExportExtensions.ToImages(oneNote, new OfficeIMO.OneNote.OneNoteImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Visio.VisioImageExportExtensions.ToImages(visio, new OfficeIMO.Visio.VisioImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Email.EmailImageExportExtensions.ToImages(email, new OfficeIMO.Email.EmailImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Epub.Image.EpubImageExportExtensions.ToImages(epub, new OfficeIMO.Epub.Image.EpubImageExportOptions { Format = imageFormat });

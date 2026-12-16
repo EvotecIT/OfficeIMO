@@ -56,7 +56,7 @@ public sealed class PowerPointLayoutCardTests {
     [Fact]
     public void OversizedCardBodyContinuesWithoutLosingLinesOrCrossingItsPanel() {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "oversized-card"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "oversized-card"));
         options.ApplyTheme = false;
         string[] lines = Enumerable.Range(1, 20).Select(i => "Evidence line " + i.ToString("00")).ToArray();
         document.Compose(new PowerPointDeckPlan().AddContent("Evidence", new[] {
@@ -77,7 +77,7 @@ public sealed class PowerPointLayoutCardTests {
     [Fact]
     public void ALongCardHeadingReducesDensityBeforeShrinkingTheRowBelowItsMinimum() {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "long-heading"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "long-heading"));
         options.ApplyTheme = false;
         string[] titles = { new string('W', 15), "Keep", "Read", "Act" };
         document.Compose(new PowerPointDeckPlan().AddContent("Responsibilities", titles.Select(title => new PowerPointLayoutCard(title, "One short line.")), PowerPointLayout.Cards), options);
@@ -94,7 +94,7 @@ public sealed class PowerPointLayoutCardTests {
     [InlineData(true)]
     public void CardContinuationsPreserveParagraphsBulletsAndLogicalNumbering(bool bullets) {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark });
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "card-content"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "card-content"));
         options.ApplyTheme = false;
         string[] entries = Enumerable.Range(1, 45).Select(i => "Preserve the current delivery evidence Marker" + i.ToString("00") + ".").ToArray();
         document.Compose(new PowerPointDeckPlan().AddContent("Decisions", new[] {
@@ -125,13 +125,13 @@ public sealed class PowerPointLayoutCardTests {
         var original = document.AddSlide();
         Assert.Throws<ArgumentException>(() => document.Compose(new PowerPointDeckPlan().AddContent("Decisions", new[] {
             new PowerPointLayoutCard("First", "Keep this evidence."), new PowerPointLayoutCard(new string('W', 200), "Too wide.")
-        }, PowerPointLayout.Cards), PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "invalid-card"))));
+        }, PowerPointLayout.Cards), PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "invalid-card"))));
         Assert.Same(original, Assert.Single(document.Slides));
     }
 
     private static PowerPointDocument Compose(int count, bool longBody) {
         var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "card-layout"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "card-layout"));
         options.ApplyTheme = false;
         var cards = Titles.Take(count).Select((title, index) => new PowerPointLayoutCard(title,
             (longBody

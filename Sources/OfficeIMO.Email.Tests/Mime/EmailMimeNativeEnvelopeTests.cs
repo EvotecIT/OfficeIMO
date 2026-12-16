@@ -7,8 +7,8 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [Fact]
     public void PlainMsgResourceRolesRequireAcceptingAnExplicitLoss() {
         var message = new EmailDocument { Subject = "Resource booking" };
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Room, new EmailAddress("room@example.test")));
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource, new EmailAddress("resource@example.test")));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.Room, new EmailAddress("room@example.test")));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource, new EmailAddress("resource@example.test")));
         var writer = new EmailDocumentWriter();
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(writer.ToBytes(message, EmailFileFormat.OutlookMsg));
         Assert.Equal(new[] { EmailRecipientKind.Room, EmailRecipientKind.Resource }, read.Document.Recipients.Select(item => item.Kind));
@@ -33,7 +33,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [InlineData("resolved@example.test", true)]
     public void EmlRequiresResolvedSmtpForNativeExchangeAddresses(string address, bool resolved) {
         var message = new EmailDocument { Subject = "Exchange message" };
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress(address) { AddressType = "EX" }));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress(address) { AddressType = "EX" }));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(writer.ToBytes(message, EmailFileFormat.OutlookMsg));
         Assert.Equal("EX", Assert.Single(read.Document.Recipients).Address.AddressType);
@@ -63,8 +63,8 @@ public sealed class EmailMimeNativeEnvelopeTests {
             From = new EmailAddress(projectedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author") { AddressType = "EX" },
             Sender = new EmailAddress(projectedPortable ? "sender@example.test" : "/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" }
         };
-        message.Headers.Add(new EmailHeader("From", retainedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author"));
-        message.Headers.Add(new EmailHeader("Sender", retainedPortable ? "sender@example.test" : "Broken <"));
+        message.AddHeader(new EmailHeader("From", retainedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author"));
+        message.AddHeader(new EmailHeader("Sender", retainedPortable ? "sender@example.test" : "Broken <"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
         byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailSaveReport result);
@@ -89,12 +89,12 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [Fact]
     public void PortableEmlKeepsRawOnlyRecipientsInTheirRoleAndUsesProjectedRolesForDuplicates() {
         var message = new EmailDocument { Subject = "Recipient roles" };
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("author@example.test")));
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("copy@example.test")));
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test")));
-        message.Headers.Add(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
-        message.Headers.Add(new EmailHeader("Cc", "Author@example.test"));
-        message.Headers.Add(new EmailHeader("Bcc", "blind@example.test"));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("author@example.test")));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("copy@example.test")));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test")));
+        message.AddHeader(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
+        message.AddHeader(new EmailHeader("Cc", "Author@example.test"));
+        message.AddHeader(new EmailHeader("Bcc", "blind@example.test"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions {
             IncludeBccHeader = true,
             RequirePortableMailboxAddresses = true
@@ -122,7 +122,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [InlineData("undisclosed-recipients:; Staff:;", false)]
     public void PortableEmlAcceptsEmptyGroupsAndReportsMalformedAddressLists(string value, bool valid) {
         var message = new EmailDocument { Subject = "Recipient group" };
-        message.Headers.Add(new EmailHeader("To", value));
+        message.AddHeader(new EmailHeader("To", value));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
         byte[] eml = writer.ToBytes(message, EmailFileFormat.Eml, out EmailSaveReport write);

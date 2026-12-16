@@ -70,7 +70,7 @@ public partial class Excel {
         sheet.PageSetup.Header.Center.Text = "Updated title";
         sheet.PageSetup.Footer.Left.Text = "Reviewed";
         sheet.PageSetup.DifferentFirstPage = true;
-        sheet.PageSetup.DifferentOddEven = true;
+        sheet.PageSetup.DifferentOddAndEvenPages = true;
         using var saved = new MemoryStream();
         document.Save(saved); saved.Position = 0;
         using (var reopened = ExcelDocument.Load(saved)) {
@@ -84,7 +84,7 @@ public partial class Excel {
             Assert.Empty(info.FirstPageFooter.Left.Text); Assert.Empty(info.FirstPageFooter.Center.Text); Assert.Empty(info.FirstPageFooter.Right.Text);
             Assert.Empty(info.EvenPageHeader.Left.Text); Assert.Empty(info.EvenPageHeader.Center.Text); Assert.Empty(info.EvenPageHeader.Right.Text);
             Assert.Equal("Even footer", info.EvenPageFooter.Center.Text);
-            Assert.True(info.DifferentFirstPage); Assert.True(info.DifferentOddEven);
+            Assert.True(info.DifferentFirstPage); Assert.True(info.DifferentOddAndEvenPages);
         }
         saved.Position = 0;
         using (var zip = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true)) {
@@ -102,7 +102,7 @@ public partial class Excel {
         using var final = ExcelDocument.Load(disabled);
         var disabledInfo = final.Sheets[0].PageSetup;
         Assert.False(disabledInfo.DifferentFirstPage);
-        Assert.True(disabledInfo.DifferentOddEven);
+        Assert.True(disabledInfo.DifferentOddAndEvenPages);
         Assert.Equal("First title", disabledInfo.FirstPageHeader.Center.Text);
         Assert.Empty(disabledInfo.FirstPageFooter.Left.Text); Assert.Empty(disabledInfo.FirstPageFooter.Center.Text); Assert.Empty(disabledInfo.FirstPageFooter.Right.Text);
         Assert.Empty(disabledInfo.EvenPageHeader.Left.Text); Assert.Empty(disabledInfo.EvenPageHeader.Center.Text); Assert.Empty(disabledInfo.EvenPageHeader.Right.Text);

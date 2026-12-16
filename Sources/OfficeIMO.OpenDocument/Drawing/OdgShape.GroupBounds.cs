@@ -5,15 +5,14 @@ namespace OfficeIMO.OpenDocument;
 public sealed partial class OdgShape {
     // Accumulate leaf corners in the target group's coordinate system. Taking
     // an axis-aligned envelope at each level would inflate counter-rotated groups.
-    private OdfRect GroupAttachmentBounds() {
+    private OdfPointBounds GroupAttachmentBounds() {
         double left = double.PositiveInfinity, top = double.PositiveInfinity;
         double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
         int remaining = 4096;
         Visit(this, OfficeTransform.Identity, 0);
         if (!Finite(right - left) || !Finite(bottom - top))
             throw new InvalidDataException("Group bounds exceed finite coordinates.");
-        return new OdfRect(OdfLength.Points(left), OdfLength.Points(top),
-            OdfLength.Points(right - left), OdfLength.Points(bottom - top));
+        return new OdfPointBounds(left, top, right - left, bottom - top);
 
         void Visit(OdgShape group, OfficeTransform parent, int depth) {
             if (depth >= 64) throw new NotSupportedException("Group attachment exceeds 64 levels of nesting.");
@@ -21,7 +20,7 @@ public sealed partial class OdgShape {
             foreach (var child in group.Children) {
                 if (--remaining < 0) throw new NotSupportedException("Group attachment exceeds 4096 descendants.");
                 empty = false;
-                var transform = OdfDrawingTransform.Parse(child.Transform).Then(parent);
+                var transform = OdfDrawingTransform.Parse(child.NativeTransform).Then(parent);
                 if (child.IsGroup) {
                     Visit(child, transform, depth + 1);
                     continue;
@@ -34,8 +33,8 @@ public sealed partial class OdgShape {
                 if (child.ElementName is not ("rect" or "ellipse" or "circle" or "frame" or "custom-shape" or "path" or "polygon" or "polyline"))
                     throw new NotSupportedException("Cannot compute group bounds for " + child.ElementName + ". Supply bounded children individually.");
                 var box = AttachmentShape(child.Element).AttachmentBounds;
-                double x = box.X.ToPoints(), y = box.Y.ToPoints();
-                double width = box.Width.ToPoints(), height = box.Height.ToPoints();
+                double x = box.Left, y = box.Top;
+                double width = box.Width, height = box.Height;
                 if (width < 0 || height < 0) throw new InvalidDataException("Group child dimensions must be nonnegative.");
                 Include(transform, x, y);
                 Include(transform, x + width, y);

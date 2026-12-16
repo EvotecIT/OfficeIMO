@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Resolves only cell-style keys selected by validated modern cell storage.</summary>
-internal sealed class IWorkTableCellStyleCatalog(IWorkSourceDocument source, IWorkWireMessage store,
+internal sealed class IWorkTableCellStyleCatalog(IWorkDocument source, IWorkWireMessage store,
     IWorkArchiveRecord model, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references) {
     private readonly Dictionary<uint, (IWorkWireMessage Message, int Position)> _entries = new();
     private readonly Dictionary<uint, IWorkTableCellStyle?> _resolved = new();

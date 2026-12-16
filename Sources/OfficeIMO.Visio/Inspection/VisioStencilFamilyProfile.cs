@@ -58,14 +58,14 @@ namespace OfficeIMO.Visio {
             BasicGeometryShapeCount = basicGeometryShapeCount;
             ConnectionPointCount = connectionPointCount;
             ConnectionPointShapeCount = connectionPointShapeCount;
-            PlacedWidthMinimum = placedWidthMinimum;
-            PlacedWidthMaximum = placedWidthMaximum;
-            PlacedHeightMinimum = placedHeightMinimum;
-            PlacedHeightMaximum = placedHeightMaximum;
-            SourceDefaultWidthMinimum = sourceDefaultWidthMinimum;
-            SourceDefaultWidthMaximum = sourceDefaultWidthMaximum;
-            SourceDefaultHeightMinimum = sourceDefaultHeightMinimum;
-            SourceDefaultHeightMaximum = sourceDefaultHeightMaximum;
+            PlacedWidthMinimumInches = placedWidthMinimum;
+            PlacedWidthMaximumInches = placedWidthMaximum;
+            PlacedHeightMinimumInches = placedHeightMinimum;
+            PlacedHeightMaximumInches = placedHeightMaximum;
+            SourceDefaultWidthMinimumInches = sourceDefaultWidthMinimum;
+            SourceDefaultWidthMaximumInches = sourceDefaultWidthMaximum;
+            SourceDefaultHeightMinimumInches = sourceDefaultHeightMinimum;
+            SourceDefaultHeightMaximumInches = sourceDefaultHeightMaximum;
         }
 
         /// <summary>Stable family key used in profile snapshots.</summary>
@@ -132,28 +132,44 @@ namespace OfficeIMO.Visio {
         public int ConnectionPointShapeCount { get; }
 
         /// <summary>Minimum placed width for shapes in this family.</summary>
-        public double PlacedWidthMinimum { get; }
+        public OfficeLength PlacedWidthMinimum => OfficeLength.Inches(PlacedWidthMinimumInches);
+
+        internal double PlacedWidthMinimumInches { get; }
 
         /// <summary>Maximum placed width for shapes in this family.</summary>
-        public double PlacedWidthMaximum { get; }
+        public OfficeLength PlacedWidthMaximum => OfficeLength.Inches(PlacedWidthMaximumInches);
+
+        internal double PlacedWidthMaximumInches { get; }
 
         /// <summary>Minimum placed height for shapes in this family.</summary>
-        public double PlacedHeightMinimum { get; }
+        public OfficeLength PlacedHeightMinimum => OfficeLength.Inches(PlacedHeightMinimumInches);
+
+        internal double PlacedHeightMinimumInches { get; }
 
         /// <summary>Maximum placed height for shapes in this family.</summary>
-        public double PlacedHeightMaximum { get; }
+        public OfficeLength PlacedHeightMaximum => OfficeLength.Inches(PlacedHeightMaximumInches);
+
+        internal double PlacedHeightMaximumInches { get; }
 
         /// <summary>Minimum source default width represented by this family, when known.</summary>
-        public double? SourceDefaultWidthMinimum { get; }
+        public OfficeLength? SourceDefaultWidthMinimum => SourceDefaultWidthMinimumInches.HasValue ? OfficeLength.Inches(SourceDefaultWidthMinimumInches.Value) : null;
+
+        internal double? SourceDefaultWidthMinimumInches { get; }
 
         /// <summary>Maximum source default width represented by this family, when known.</summary>
-        public double? SourceDefaultWidthMaximum { get; }
+        public OfficeLength? SourceDefaultWidthMaximum => SourceDefaultWidthMaximumInches.HasValue ? OfficeLength.Inches(SourceDefaultWidthMaximumInches.Value) : null;
+
+        internal double? SourceDefaultWidthMaximumInches { get; }
 
         /// <summary>Minimum source default height represented by this family, when known.</summary>
-        public double? SourceDefaultHeightMinimum { get; }
+        public OfficeLength? SourceDefaultHeightMinimum => SourceDefaultHeightMinimumInches.HasValue ? OfficeLength.Inches(SourceDefaultHeightMinimumInches.Value) : null;
+
+        internal double? SourceDefaultHeightMinimumInches { get; }
 
         /// <summary>Maximum source default height represented by this family, when known.</summary>
-        public double? SourceDefaultHeightMaximum { get; }
+        public OfficeLength? SourceDefaultHeightMaximum => SourceDefaultHeightMaximumInches.HasValue ? OfficeLength.Inches(SourceDefaultHeightMaximumInches.Value) : null;
+
+        internal double? SourceDefaultHeightMaximumInches { get; }
 
         internal static List<VisioStencilFamilyProfile> FromUsages(IEnumerable<VisioStencilUsageProfile> usages) {
             return usages
@@ -186,14 +202,14 @@ namespace OfficeIMO.Visio {
             VisioStencilProfile.AppendLine(builder, prefix + ".basicGeometryShapeCount", BasicGeometryShapeCount);
             VisioStencilProfile.AppendLine(builder, prefix + ".connectionPointCount", ConnectionPointCount);
             VisioStencilProfile.AppendLine(builder, prefix + ".connectionPointShapeCount", ConnectionPointShapeCount);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMinimum", PlacedWidthMinimum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMaximum", PlacedWidthMaximum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMinimum", PlacedHeightMinimum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMaximum", PlacedHeightMaximum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultWidthMinimum", SourceDefaultWidthMinimum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultWidthMaximum", SourceDefaultWidthMaximum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultHeightMinimum", SourceDefaultHeightMinimum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultHeightMaximum", SourceDefaultHeightMaximum);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMinimum", PlacedWidthMinimumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMaximum", PlacedWidthMaximumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMinimum", PlacedHeightMinimumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMaximum", PlacedHeightMaximumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultWidthMinimum", SourceDefaultWidthMinimumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultWidthMaximum", SourceDefaultWidthMaximumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultHeightMinimum", SourceDefaultHeightMinimumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultHeightMaximum", SourceDefaultHeightMaximumInches);
         }
 
         private static VisioStencilFamilyProfile FromUsageGroup(string key, IEnumerable<VisioStencilUsageProfile> usages) {
@@ -220,14 +236,14 @@ namespace OfficeIMO.Visio {
                 usageList.Where(usage => usage.Kind == VisioStencilProfileUsageKind.BasicGeometry).Sum(usage => usage.Count),
                 usageList.Sum(usage => usage.ConnectionPointCount),
                 usageList.Sum(usage => usage.ConnectionPointShapeCount),
-                usageList.Min(usage => usage.PlacedWidthMinimum),
-                usageList.Max(usage => usage.PlacedWidthMaximum),
-                usageList.Min(usage => usage.PlacedHeightMinimum),
-                usageList.Max(usage => usage.PlacedHeightMaximum),
-                MinNullable(usageList, usage => usage.SourceDefaultWidth),
-                MaxNullable(usageList, usage => usage.SourceDefaultWidth),
-                MinNullable(usageList, usage => usage.SourceDefaultHeight),
-                MaxNullable(usageList, usage => usage.SourceDefaultHeight));
+                usageList.Min(usage => usage.PlacedWidthMinimumInches),
+                usageList.Max(usage => usage.PlacedWidthMaximumInches),
+                usageList.Min(usage => usage.PlacedHeightMinimumInches),
+                usageList.Max(usage => usage.PlacedHeightMaximumInches),
+                MinNullable(usageList, usage => usage.SourceDefaultWidthInches),
+                MaxNullable(usageList, usage => usage.SourceDefaultWidthInches),
+                MinNullable(usageList, usage => usage.SourceDefaultHeightInches),
+                MaxNullable(usageList, usage => usage.SourceDefaultHeightInches));
         }
 
         private static bool IsStencilFamilyUsage(VisioStencilUsageProfile usage) {

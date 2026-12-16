@@ -21,7 +21,7 @@ public partial class PdfDocumentVisualQualityTests {
             content.Table(new[] {
                 new[] { PdfTableCell.Merge("Alpha", rowSpan: 2), PdfTableCell.TextCell("Ready") },
                 new[] { PdfTableCell.TextCell("Done") }
-            }, style: style);
+            }, new PdfTableOptions { Style = style });
         })));
         byte[] bytes = document.ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -151,9 +151,9 @@ public partial class PdfDocumentVisualQualityTests {
         if (inClosingPanelRow) {
             document.Compose(builder => builder.Page(page => page.Content(content => content
                 .Element(element => element.Style(new PdfPanelStyle {
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
                     RepeatFragmentDecoration = false
-                }).Content(inner => inner.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))))));
+                }).Content(inner => inner.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))));
         } else AddTable(document, rows, style, false);
         using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(5));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes(cancellationToken: cancellation.Token));
@@ -182,7 +182,7 @@ public partial class PdfDocumentVisualQualityTests {
         PdfDocument document = PdfDocument.Create(Options(160));
         document.Compose(builder => builder.Page(page => page.Content(content => content
             .Element(element => element.Style(new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
                 RepeatFragmentDecoration = repeatDecoration
             }).Content(inner => {
                 inner.Paragraph(p => p.AddText("Prelude"), style: new PdfParagraphStyle {
@@ -194,8 +194,8 @@ public partial class PdfDocumentVisualQualityTests {
                     new[] { PdfTableCell.TextCell("Next") },
                     new[] { PdfTableCell.TextCell("Done") }
                 };
-                if (inRow) inner.Row(row => row.PercentColumn(100, column => column.Table(rows, style: Style())));
-                else inner.Table(rows, style: Style());
+                if (inRow) inner.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = Style() })));
+                else inner.Table(rows, new PdfTableOptions { Style = Style() });
             })) )));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         string[] words = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToArray();
@@ -214,7 +214,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.MinimumBodyRowsOnFirstPage = 0;
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(140)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(140)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
         }).Columns(content => {
@@ -226,7 +226,7 @@ public partial class PdfDocumentVisualQualityTests {
                 new[] { anchor, PdfTableCell.TextCell(string.Join("\n", neighbors)) },
                 new[] { PdfTableCell.TextCell("Next") },
                 new[] { PdfTableCell.TextCell("Done") }
-            }, style: style);
+            }, new PdfTableOptions { Style = style });
         }, new PdfMultiColumnOptions {
             ColumnDefinitions = new[] {
                 new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(300)), global::OfficeIMO.OfficeLength.Points(20)),

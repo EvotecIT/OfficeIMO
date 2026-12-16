@@ -52,7 +52,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         Invoke(runspace, """
             PowerPointSlide -Document $deck -Title 'Quotation' -Layout Quote {
                 $script:quoteParagraph = PowerPointParagraph -PassThru { PowerPointText $quoteText -Size 72 }
-                $quoteParagraph.LineSpacing = [OfficeIMO.OfficeLength]::Points(90)
+                $quoteParagraph.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Exact([OfficeIMO.OfficeLength]::Points(90))
             }
             """);
         Assert.True(deck.Slides.Count > 1);

@@ -11,17 +11,17 @@ Opens native Markdown from a file or parses text; a file content block saves ato
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeMarkdown [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <Object[]>] [-SaveOptions <MarkdownSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeMarkdown [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <MarkdownLoadOptions>] [-Untrusted] [-SaveOptions <MarkdownSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeMarkdown [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <Object[]>] [-SaveOptions <MarkdownSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeMarkdown [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <MarkdownLoadOptions>] [-Untrusted] [-SaveOptions <MarkdownSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeMarkdown -Text <string> [-LoadOptions <Object[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeMarkdown -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -92,10 +92,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native reader options followed by optional native-property hashtable overrides.
+Load options, or a hashtable of their properties.
 
 ```yaml
-Type: Object[]
+Type: MarkdownLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:
@@ -181,6 +181,22 @@ Aliases: None
 Possible values:
 
 Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Use the engine's untrusted limits, for files from outside. Use -LoadOptions instead to set the limits yourself.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False

@@ -38,8 +38,9 @@ public class PowerPointMastersWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideMaster master = presentation.SlideMasters[0];
-            master.AddImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
-            master.Layouts[1].BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
+            master.AddImage(new MemoryStream(CreatePng()), new OfficeRect(OfficeLength.Points(10), OfficeLength.Points(10),
+                OfficeLength.Points(40), OfficeLength.Points(40)));
+            master.Layouts[1].BackgroundImage(new MemoryStream(CreatePng()));
             saved = presentation.ToBytes();
         }
 
@@ -56,8 +57,8 @@ public class PowerPointMastersWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideLayout layout = presentation.SlideMasters[0].Layouts[1];
-            layout.BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
-            layout.BackgroundImage(new MemoryStream(PngWithDifferentPixels()), OfficeImageFormat.Png);
+            layout.BackgroundImage(new MemoryStream(CreatePng()));
+            layout.BackgroundImage(new MemoryStream(PngWithDifferentPixels()));
             saved = presentation.ToBytes();
         }
 
@@ -95,7 +96,7 @@ public class PowerPointMastersWithoutSdkTests {
         PowerPointTextBox? title = presentation.GetLayoutPlaceholderTextBox(0, 1, PowerPointPlaceholderType.Title);
         Assert.NotNull(title);
         presentation.SetLayoutPlaceholderBounds(0, 1, PowerPointPlaceholderType.Title,
-            new PowerPointLayoutBox(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(400), OfficeLength.Points(50)));
+            new OfficeRect(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(400), OfficeLength.Points(50)));
     }
 
     [Fact]
@@ -192,12 +193,12 @@ public class PowerPointMastersWithoutSdkTests {
         layout.Name = "Content";
         layout.ShowMasterShapes = false;
         layout.BackgroundColor = OfficeColor.Accent1;
-        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new PowerPointLayoutBox(OfficeLength.Points(500), OfficeLength.Points(120), OfficeLength.Points(300), OfficeLength.Points(200)));
+        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new OfficeRect(OfficeLength.Points(500), OfficeLength.Points(120), OfficeLength.Points(300), OfficeLength.Points(200)));
         layout.Placeholders[0].Text = "Title here";
         master.Layouts[2].ClearBackground();
 
         presentation.SetLayoutPlaceholderBounds(0, 1, PowerPointPlaceholderType.Title,
-            new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(20), OfficeLength.Points(800), OfficeLength.Points(60)));
+            new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(20), OfficeLength.Points(800), OfficeLength.Points(60)));
         presentation.EnsureLayoutFooterPlaceholderTextBox(0, 1, "Footer text");
         presentation.SetLayoutPlaceholderTextStyle(0, 1, PowerPointPlaceholderType.Title, new PowerPointTextStyle(bold: true, color: OfficeColor.Accent2));
 

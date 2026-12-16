@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Invoicing;
 
-public static partial class Fa3InvoiceReader {
+internal static partial class Fa3InvoiceReader {
     private static InvoiceParty ReadParty(InvoiceXmlReadContext c, XElement party, bool seller) {
         XElement id = c.Require(party, Ns + "DaneIdentyfikacyjne");
         var result = new InvoiceParty { Name = c.Text(id, Ns + "Nazwa") ?? string.Empty };

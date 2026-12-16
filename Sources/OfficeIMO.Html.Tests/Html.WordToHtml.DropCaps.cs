@@ -39,7 +39,7 @@ public class HtmlWordToHtmlDropCaps {
         using var document = WordDocument.Create();
         SetFrame(document.AddList(WordListStyle.Bulleted).AddItem("List item"), "drop");
         document.AddParagraph("After the list");
-        AddDropCap(document, "drop", "Title").Style = WordParagraphStyles.Heading1;
+        AddDropCap(document, "drop", "Title").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("After the heading");
 
         var html = new HtmlParser().ParseDocument(document.ToHtml());
@@ -122,7 +122,7 @@ public class HtmlWordToHtmlDropCaps {
     [Fact]
     public void DropCapKeepsTheFrameParagraphStyleClass() {
         using var document = WordDocument.Create();
-        AddDropCap(document, "drop", "S").Style = WordParagraphStyles.Title;
+        AddDropCap(document, "drop", "S").Style = WordParagraphStyle.Title;
         document.AddParagraph("tyled initial.");
 
         var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true }));
@@ -136,7 +136,7 @@ public class HtmlWordToHtmlDropCaps {
     public void DropCapLettersTakeTheExportFontInsideAHeading() {
         using var document = WordDocument.Create();
         AddDropCap(document, "drop", "H");
-        document.AddParagraph("eading text.").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("eading text.").Style = WordParagraphStyle.Heading1;
 
         var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { FontFamily = "Arial" }));
 
@@ -147,7 +147,7 @@ public class HtmlWordToHtmlDropCaps {
     [Fact]
     public void FrameWithATextBoxKeepsTheBoxOutsideTheFollowingParagraph() {
         using var document = WordDocument.Create();
-        AddDropCap(document, "drop", "A").AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+        AddDropCap(document, "drop", "A").AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
         document.AddParagraph("fter the initial.");
 
         var body = new HtmlParser().ParseDocument(document.ToHtml()).Body!;
@@ -172,7 +172,7 @@ public class HtmlWordToHtmlDropCaps {
         SetFrame(document.AddParagraph(letter), kind);
 
     private static WordParagraph SetFrame(WordParagraph dropCap, string kind) {
-        dropCap.LineSpacingBefore = OfficeLength.Zero;
+        dropCap.SpacingBefore = OfficeLength.Zero;
         var paragraphProperties = dropCap.Node().WChild("pPr");
         var frame = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "framePr"));
         frame.SetAttribute(WordXml.W, "dropCap", kind);

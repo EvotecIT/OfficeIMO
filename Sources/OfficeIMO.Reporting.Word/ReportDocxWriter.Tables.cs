@@ -43,7 +43,7 @@ internal sealed partial class ReportDocxWriter {
         table.Style = null;
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(Length(widths.Sum()));
-        table.GridColumnWidth = widths.Select(Length).ToList();
+        table.GridColumnWidths = widths.Select(Length).ToList();
         // Report tables carry no borders; without an explicit top edge Word's nested-table fallback would draw one.
         if (story.IsCell) table.StyleDetails!.CustomBorders(topStyle: WordBorderStyle.None);
         return new TableTarget(table, widths);
@@ -58,7 +58,7 @@ internal sealed partial class ReportDocxWriter {
 
     private void WriteDetailHeadings(TableTarget table, PlacedReportText[] fields, string location) {
         var cells = table.AddRow(this);
-        cells[0].Parent.RepeatHeaderRowAtTheTopOfEachPage = true;
+        cells[0].Parent.RepeatHeaderRow = true;
         for (int column = 0; column < fields.Length; column++) {
             WriteHeading(new Story(cells[column]).AddParagraph(), fields[column].FlowLabel!, location);
         }
@@ -144,17 +144,17 @@ internal sealed partial class ReportDocxWriter {
                 // Word joins adjacent tables, so consecutive report tables keep a minimal paragraph between them.
                 if (_endsWithTable) {
                     var separator = _document!.AddParagraph();
-                    separator.LineSpacingBefore = OfficeLength.Zero;
-                    separator.LineSpacingAfter = OfficeLength.Zero;
-                    separator.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(1));
+                    separator.SpacingBefore = OfficeLength.Zero;
+                    separator.SpacingAfter = OfficeLength.Zero;
+                    separator.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(1));
                 }
                 table = _document!.AddTable(1, columns);
             } else {
                 // A nested table is followed by the paragraph Word requires before the cell ends.
                 table = _cell.AddTable(1, columns, removePrecedingParagraph: _placeholder);
                 _placeholder = false;
-                _cell.MarginTop ??= OfficeLength.Zero;
-                _cell.MarginBottom ??= OfficeLength.Zero;
+                _cell.PaddingTop ??= OfficeLength.Zero;
+                _cell.PaddingBottom ??= OfficeLength.Zero;
             }
             _endsWithTable = true;
             return table;
@@ -166,7 +166,7 @@ internal sealed partial class ReportDocxWriter {
 
         internal IReadOnlyList<WordTableCell> AddRow(ReportDocxWriter writer) {
             writer.Charge(widths.Length + 1L);
-            var row = _first ?? table.AddRow(widths.Length);
+            var row = _first ?? table.AddRowWithCells(widths.Length);
             _first = null;
             var cells = row.Cells;
             for (int column = 0; column < widths.Length; column++) cells[column].Width = WordTableWidth.Length(Length(widths[column]));

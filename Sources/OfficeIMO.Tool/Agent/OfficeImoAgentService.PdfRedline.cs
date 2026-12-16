@@ -5,19 +5,12 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
-    /// <summary>Text redline between two local PDF paths (CLI).</summary>
+    /// <summary>Text redline between two local PDF paths.</summary>
     internal Task<AgentPdfWorkflowResult> RedlinePdfAsync(string oldPath, string newPath, string outputPath, string? changesPath, string? reportPath,
         PdfWorkflowSettings settings, string? newPasswordEnvironmentVariable = null, bool ignoreCase = false, string algorithm = "myers",
         int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) =>
         RedlineResolvedPdfAsync(ResolvePdfInput(oldPath), ResolvePdfInput(newPath), outputPath, changesPath, reportPath, settings,
             newPasswordEnvironmentVariable, ignoreCase, algorithm, maxOutputCharacters, cancellationToken);
-
-    /// <summary>Text redline between two PDF sources registered by inspect or search (MCP).</summary>
-    internal Task<AgentPdfWorkflowResult> RedlineRegisteredPdfAsync(string sourceId, string comparisonSourceId, string outputPath, string? changesPath,
-        string? reportPath, PdfWorkflowSettings settings, string? newPasswordEnvironmentVariable = null, bool ignoreCase = false, string algorithm = "myers",
-        int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) =>
-        RedlineResolvedPdfAsync(ResolveRegisteredPdfInput(sourceId, cancellationToken), ResolveRegisteredPdfInput(comparisonSourceId, cancellationToken),
-            outputPath, changesPath, reportPath, settings, newPasswordEnvironmentVariable, ignoreCase, algorithm, maxOutputCharacters, cancellationToken);
 
     private async Task<AgentPdfWorkflowResult> RedlineResolvedPdfAsync(string oldInput, string newInput, string outputPath, string? changesPath,
         string? reportPath, PdfWorkflowSettings settings, string? newPasswordEnvironmentVariable, bool ignoreCase, string algorithm,

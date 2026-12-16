@@ -27,7 +27,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="PSWriteOffice" />
     <InternalsVisibleTo Include="PSWriteOffice.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Archives" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Parquet" />

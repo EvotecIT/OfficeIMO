@@ -26,7 +26,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Opened_source_cancellation_governs_later_projection_and_conversion(
         IWorkDocumentKind kind, string fixture) {
         using var cancellation = new CancellationTokenSource();
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture(fixture), kind, null, cancellation.Token);
+        IWorkDocument source = IWorkDocument.Load(Fixture(fixture), kind, null, cancellation.Token);
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => Project(source));
@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkDocumentKind kind, string fixture) {
         using var opening = new CancellationTokenSource();
         using var operation = new CancellationTokenSource();
-        using var source = IWorkSourceDocument.Load(Fixture(fixture), kind, null, opening.Token);
+        using var source = IWorkDocument.Load(Fixture(fixture), kind, null, opening.Token);
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         opening.Cancel();
 
@@ -63,8 +63,8 @@ public sealed partial class IWorkBoundaryTests {
         byte[] bytes = File.ReadAllBytes(Fixture("nim-iwork/simple.pages"));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => IWorkSourceDocument.Load(bytes, null, cancellation.Token));
-        Assert.Throws<OperationCanceledException>(() => IWorkSourceDocument.Load(bytes,
+        Assert.Throws<OperationCanceledException>(() => IWorkDocument.Load(bytes, null, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => IWorkDocument.Load(bytes,
             IWorkDocumentKind.Pages, null, cancellation.Token));
     }
 
@@ -75,10 +75,10 @@ public sealed partial class IWorkBoundaryTests {
     public void Reusing_loaded_source_with_an_independent_token_preserves_other_operations(
         IWorkDocumentKind kind, string fixture) {
         using var opening = new CancellationTokenSource();
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture(fixture), kind, null, opening.Token);
+        IWorkDocument source = IWorkDocument.Load(Fixture(fixture), kind, null, opening.Token);
         Project(source); // Exercise reuse after the shared parsed-message cache has been populated.
         using var operation = new CancellationTokenSource();
-        IWorkSourceDocument view = source.WithCancellation(operation.Token);
+        IWorkDocument view = source.WithCancellation(operation.Token);
         operation.Cancel();
         Assert.Throws<OperationCanceledException>(() => Project(view));
         Assert.Throws<OperationCanceledException>(() => ConvertForCancellation(view));
@@ -89,7 +89,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Throws<OperationCanceledException>(() => source.WithCancellation(operation.Token));
     }
 
-    private static void Project(IWorkSourceDocument source) {
+    private static void Project(IWorkDocument source) {
         switch (source.Kind) {
             case IWorkDocumentKind.Pages: source.ReadPages(); break;
             case IWorkDocumentKind.Numbers: source.ReadNumbers(); break;
@@ -97,7 +97,7 @@ public sealed partial class IWorkBoundaryTests {
         }
     }
 
-    private static void ConvertForCancellation(IWorkSourceDocument source) {
+    private static void ConvertForCancellation(IWorkDocument source) {
         using IDisposable result = source.Kind switch {
             IWorkDocumentKind.Pages => source.ConvertToWord(),
             IWorkDocumentKind.Numbers => source.ConvertToExcel(),
@@ -108,9 +108,9 @@ public sealed partial class IWorkBoundaryTests {
 
     private static void ConvertForCancellation(Stream input, IWorkDocumentKind kind, CancellationToken token) {
         using IDisposable result = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, null, token).ConvertToWord(cancellationToken: token),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(cancellationToken: token),
-            IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(cancellationToken: token),
+            IWorkDocumentKind.Pages => IWorkDocument.Load(input, IWorkDocumentKind.Pages, null, token).ConvertToWord(cancellationToken: token),
+            IWorkDocumentKind.Numbers => IWorkDocument.Load(input, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(cancellationToken: token),
+            IWorkDocumentKind.Keynote => IWorkDocument.Load(input, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(cancellationToken: token),
             _ => throw new ArgumentOutOfRangeException()
         };
     }

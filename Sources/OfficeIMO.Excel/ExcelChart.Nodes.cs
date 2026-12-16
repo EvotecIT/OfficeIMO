@@ -9,6 +9,8 @@ namespace OfficeIMO.Excel {
         /// rename.
         /// </summary>
         private ExcelPartRef ChartPartRef() {
+            if (_chartEx != null)
+                throw new NotSupportedException("This member needs a classic chart; Excel 2016 charts support the name, placement, title, data and accessibility members.");
             string? relationshipId = FrameNode.Child(A, "graphic").Child(A, "graphicData").Child(C, "chart").RelationshipAttribute("id");
             if (relationshipId == null) {
                 throw new InvalidOperationException("Chart reference not found for the shape.");

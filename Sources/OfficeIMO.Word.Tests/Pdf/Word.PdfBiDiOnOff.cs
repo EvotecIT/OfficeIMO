@@ -69,7 +69,7 @@ public sealed class WordPdfBiDiOnOffTests {
                 cell.Append(control, target);
             });
         } else {
-            document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
+            document.AddParagraph("REFERENCE").AddFootnote("FIRSTNOTE");
             WordPartXml.EditFootnotes(document, footnotes => {
                 W.Footnote note = footnotes.Elements<W.Footnote>()
                     .Single(item => item.Type == null && item.Id?.Value > 0);
@@ -104,8 +104,8 @@ public sealed class WordPdfBiDiOnOffTests {
         string? settingsBefore = WordPartXml.Settings(document)?.OuterXml;
         var options = new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         };
         if (viewerDirection.HasValue)

@@ -26,14 +26,14 @@ Plans or deletes a Confluence Cloud page.
 
 ### EXAMPLE 1
 ```powershell
-PS> Remove-OfficeConfluencePage -PageId 12345 -Purge -PlanOnly
+Remove-OfficeConfluencePage -PageId 12345 -Purge -PlanOnly
 ```
 
 Returns the exact DELETE request plan without using a session.
 
 ### EXAMPLE 2
 ```powershell
-PS> Remove-OfficeConfluencePage -Session $session -PageId 12345
+Remove-OfficeConfluencePage -Session $session -PageId 12345
 ```
 
 Uses PowerShell ShouldProcess before sending the non-retried delete request.

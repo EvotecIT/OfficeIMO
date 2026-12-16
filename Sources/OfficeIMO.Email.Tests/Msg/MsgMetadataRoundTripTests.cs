@@ -48,15 +48,15 @@ public sealed class MsgMetadataRoundTripTests {
         source.MessageMetadata.Categories.Add("Customer");
         source.MessageMetadata.Categories.Add("Follow up");
 
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("person@example.com", "Person")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("projector@example.com", "Projector")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Room,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Room,
             new EmailAddress("boardroom@example.com", "Board room")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo,
             new EmailAddress("replies@example.com", "Replies")));
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "inline.png",
             ContentType = "image/png",
             ContentId = "logo",
@@ -140,7 +140,7 @@ public sealed class MsgMetadataRoundTripTests {
             Subject = "String8",
             OutlookCodePage = 932
         };
-        source.MapiProperties.Add(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本") {
+        source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本") {
             RawData = shiftJis
         });
 
@@ -166,7 +166,7 @@ public sealed class MsgMetadataRoundTripTests {
             OutlookCodePage = 932
         };
         source.Body.Html = "<p>日本</p>";
-        source.MapiProperties.Add(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本"));
+        source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本"));
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));

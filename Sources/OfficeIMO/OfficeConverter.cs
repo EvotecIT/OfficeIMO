@@ -139,7 +139,7 @@ public static partial class OfficeConverter {
     /// <summary>Converts captured input to a caller-owned stream. Streams remain open; loss rejection precedes destination writes.</summary>
     public static OfficeConversionReport Convert(Stream source, OfficeDocumentFormat sourceFormat, Stream destination,
         OfficeDocumentFormat target, OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        ConvertAsync(source, sourceFormat, destination, target, options, cancellationToken).GetAwaiter().GetResult();
+        ConvertStreamAsync(source, sourceFormat, destination, target, options, null, cancellationToken, asynchronous: false).GetAwaiter().GetResult();
 
     /// <summary>Converts streams with bounded capture and output. A seekable source is read from its beginning and restored.</summary>
     public static async Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat,
@@ -147,7 +147,7 @@ public static partial class OfficeConverter {
         await ConvertStreamAsync(source, sourceFormat, destination, target, options, null, cancellationToken).ConfigureAwait(false);
 
     private static async Task<OfficeConversionReport> ConvertStreamAsync(Stream source, OfficeDocumentFormat sourceFormat,
-        Stream destination, OfficeDocumentFormat target, OfficeConversionOptions? options, string? outputPath, CancellationToken cancellationToken) {
+        Stream destination, OfficeDocumentFormat target, OfficeConversionOptions? options, string? outputPath, CancellationToken cancellationToken, bool asynchronous = true) {
         ArgumentNullException.ThrowIfNull(source); ArgumentNullException.ThrowIfNull(destination);
         if (!source.CanRead || !destination.CanWrite) throw new ArgumentException("Readable input and writable output streams are required.");
         if (ReferenceEquals(source, destination)) throw new ArgumentException("Input and output streams must be different.");
@@ -165,7 +165,7 @@ public static partial class OfficeConverter {
         long? position = source.CanSeek ? source.Position : null;
         try {
             if (source.CanSeek) source.Position = 0;
-            using Stream input = await CaptureAsync(source, settings.MaxInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+            using Stream input = await CaptureAsync(source, settings.MaxInputBytes, diskBacked, cancellationToken, asynchronous).ConfigureAwait(false);
             using var output = CreateConversionOutput(settings, diskBacked);
             OfficeConversionReport report = await ConvertCapturedAsync(input, output, settings, cancellationToken).ConfigureAwait(false);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
@@ -175,7 +175,8 @@ public static partial class OfficeConverter {
                     source as FileStream, destination as FileStream).ConfigureAwait(false);
                 await assets.PublishAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
                 output.Position = 0;
-                await OfficeStreamWriter.WriteAllAsync(destination, output, cancellationToken).ConfigureAwait(false);
+                if (asynchronous) await OfficeStreamWriter.WriteAllAsync(destination, output, cancellationToken).ConfigureAwait(false);
+                else OfficeStreamWriter.WriteAll(destination, output, cancellationToken);
                 assets.Accept();
             }).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
@@ -230,9 +231,23 @@ public static partial class OfficeConverter {
         return hash.GetHashAndReset();
     }
 
-    private static async Task<Stream> CaptureAsync(Stream source, long limit, bool diskBacked, CancellationToken token) {
+    private static async Task<Stream> CaptureAsync(Stream source, long limit, bool diskBacked, CancellationToken token, bool asynchronous = true) {
         Stream captured = diskBacked ? new OfficeBoundedTemporaryStream(limit, isInput: true) : new InputBuffer(limit);
-        try { await source.CopyToAsync(captured, 81920, token).ConfigureAwait(false); captured.Position = 0; return captured; }
+        try {
+            if (asynchronous) {
+                await source.CopyToAsync(captured, 81920, token).ConfigureAwait(false);
+            } else {
+                var buffer = new byte[81920];
+                while (true) {
+                    token.ThrowIfCancellationRequested();
+                    int read = source.Read(buffer, 0, buffer.Length);
+                    if (read == 0) break;
+                    captured.Write(buffer, 0, read);
+                }
+            }
+            captured.Position = 0;
+            return captured;
+        }
         catch { captured.Dispose(); throw; }
     }
 
@@ -251,6 +266,20 @@ public static partial class OfficeConverter {
         token.ThrowIfCancellationRequested();
         return guard is IOfficeStagingGuard staging ? staging.EnsureStagingDirectoryAllowedAsync(directory, token) : Task.CompletedTask;
     }
+
+    /// <summary>The document format a file extension names, such as <see cref="OfficeDocumentFormat.Word"/> for <c>.docx</c>.</summary>
+    /// <param name="extension">An extension with or without the dot, or a file path.</param>
+    /// <returns>The format, or <see cref="OfficeDocumentFormat.Unknown"/> when the extension names none.</returns>
+    public static OfficeDocumentFormat GetFormat(string extension) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(extension);
+        string value = Path.GetExtension(extension);
+        if (string.IsNullOrEmpty(value)) value = extension.StartsWith(".", StringComparison.Ordinal) ? extension : "." + extension;
+        return FormatForExtension(value);
+    }
+
+    /// <summary>The extension a conversion writes for a target format, such as <c>.docx</c> for <see cref="OfficeDocumentFormat.Word"/>.</summary>
+    /// <exception cref="NotSupportedException">The format has no single output extension.</exception>
+    public static string GetExtension(OfficeDocumentFormat format) => DefaultExtension(format);
 
     internal static string DefaultExtension(OfficeDocumentFormat format) => format switch {
         OfficeDocumentFormat.Word => ".docx", OfficeDocumentFormat.Excel => ".xlsx", OfficeDocumentFormat.PowerPoint => ".pptx",

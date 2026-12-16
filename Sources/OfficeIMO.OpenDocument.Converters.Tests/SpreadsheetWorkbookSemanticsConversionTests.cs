@@ -140,7 +140,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("First");
         ExcelSheet second = source.AddSheet("Second");
-        source.ActiveWorksheet(second);
+        source.ActiveSheet(second);
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 

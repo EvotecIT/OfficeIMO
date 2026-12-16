@@ -36,7 +36,7 @@ public partial class PdfSanitizerTests {
         Assert.Null(info.Metadata.Keywords);
         Assert.Equal("KEPT-XMP-TITLE", info.XmpMetadata?.Title);
         Assert.Empty(info.Attachments);
-        Assert.Empty(info.Outlines);
+        Assert.Empty(info.Bookmarks);
         Assert.False(info.HasOptionalContent);
         Assert.DoesNotContain(info.Annotations, static annotation => annotation.Subtype == "Text" || annotation.Subtype == "FileAttachment");
         Assert.Contains(info.Annotations, static annotation => annotation.Subtype == "Link");
@@ -64,7 +64,7 @@ public partial class PdfSanitizerTests {
         Assert.Equal(5, result.RemovedCategoryCounts.UserMetadata);
         Assert.Equal(0, result.RemovedCategoryCounts.Actions);
         Assert.Single(info.Attachments);
-        Assert.Single(info.Outlines);
+        Assert.Single(info.Bookmarks);
         Assert.True(info.HasOptionalContent);
         Assert.Contains(info.Annotations, static annotation => annotation.Subtype == "Text");
         Assert.Contains(PdfSanitizer.Analyze(result.ToBytes()), static finding => finding.ActionKind == PdfSanitizationActionKind.JavaScript);
@@ -135,7 +135,7 @@ public partial class PdfSanitizerTests {
         Assert.Equal(65, preview.CategoryCounts.Bookmarks);
         Assert.True(result.IsSanitized);
         Assert.Equal(65, result.RemovedCategoryCounts.Bookmarks);
-        Assert.Empty(result.ToDocument().Inspect().Outlines);
+        Assert.Empty(result.ToDocument().Inspect().Bookmarks);
         Assert.DoesNotContain("PRIVATE-BOOKMARK-", PdfEncoding.Latin1GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
@@ -633,12 +633,12 @@ public partial class PdfSanitizerTests {
     [Fact]
     public void Sanitize_QuarantinesAttachmentsAndRemovesAllPayloadReferences() {
         byte[] payload = Encoding.UTF8.GetBytes("quarantined payload");
-        var options = new PdfCreateOptions().AddEmbeddedFile(
+        var options = new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile(
             "payload.txt",
             payload,
             "text/plain",
             PdfAssociatedFileRelationship.Data,
-            "Sanitizer test payload");
+            "Sanitizer test payload"));
         byte[] source = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("Attachment quarantine"))
             .ToBytes();

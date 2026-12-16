@@ -15,6 +15,6 @@ internal static class InvoiceSample {
             Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" } });
         invoice.Lines.Add(new InvoiceLine { Id = "1", Name = "Consulting services", Quantity = 2, UnitPrice = 100,
             Tax = new InvoiceTaxCategory { Code = "S", Rate = 19 } });
-        return InvoiceSerializer.Write(invoice, new(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931));
+        return InvoiceSerializer.ToBytes(invoice, new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 });
     }
 }

@@ -46,9 +46,6 @@ namespace OfficeIMO.Word {
         /// <summary>The chart's <c>c:plotArea</c>, looking through <c>mc:AlternateContent</c>; or none.</summary>
         private static OfficeXmlNode PlotAreaOf(OfficeXmlNode chart) => SelectedChild(chart, NsC, "plotArea");
 
-        /// <summary>The first child of the chart's plot area with this name, looking through <c>mc:AlternateContent</c>; or none.</summary>
-        private OfficeXmlNode PlotChild(string localName) => SelectedChild(PlotAreaOf(ChartNode), NsC, localName);
-
         /// <summary>
         /// The chart for reading as a whole: the chart itself, or, when its markup holds <c>mc:AlternateContent</c>, a
         /// copy of its chart space with each block resolved to the branch Word selects. The copy stays attached to
@@ -115,24 +112,6 @@ namespace OfficeIMO.Word {
             return parent;
         }
 
-        /// <summary>
-        /// A series title's text: the literal <c>c:v</c> of its <c>c:tx</c>, or the first cached value of its string
-        /// reference. Values anywhere else, such as in vendor markup, are not the title.
-        /// </summary>
-        internal static string? SeriesTitleText(OfficeXmlNode text) {
-            if (text.IsNone) return null;
-            OfficeXmlNode literal = text.Child(NsC, "v");
-            if (!literal.IsNone) return literal.InnerText;
-            OfficeXmlNode reference = text.Child(NsC, "strRef");
-            OfficeXmlNode cache = reference.IsNone ? default : reference.Child(NsC, "strCache");
-            if (cache.IsNone) return null;
-            foreach (OfficeXmlNode point in cache.Children(NsC, "pt")) {
-                OfficeXmlNode value = point.Child(NsC, "v");
-                if (!value.IsNone) return value.InnerText;
-            }
-            return null;
-        }
-
         /// <summary>Whether a chart child is an axis.</summary>
         private static bool IsAxis(OfficeXmlNode element) =>
             element.Is(NsC, "catAx") || element.Is(NsC, "valAx") || element.Is(NsC, "dateAx") || element.Is(NsC, "serAx");
@@ -145,18 +124,6 @@ namespace OfficeIMO.Word {
         private static IEnumerable<OfficeXmlNode> PlottedSeries(OfficeXmlNode plot) {
             foreach (OfficeXmlNode group in ChartGroups(plot)) {
                 foreach (OfficeXmlNode series in GroupSeries(group)) yield return series;
-            }
-        }
-
-        /// <summary>Raises the shared axis id seed to at least <paramref name="max"/> without lowering it.</summary>
-        private static void RaiseAxisIdSeed(uint max) {
-            // Another document may allocate axes while this document is scanned.
-            // Raise the shared seed without overwriting those allocations.
-            int current = System.Threading.Volatile.Read(ref _axisIdSeed);
-            while (max > (uint)current) {
-                int observed = System.Threading.Interlocked.CompareExchange(ref _axisIdSeed, (int)max, current);
-                if (observed == current) break;
-                current = observed;
             }
         }
     }

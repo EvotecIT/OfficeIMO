@@ -13,7 +13,18 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// Save-OfficePowerPoint -Document $deck
 /// Close-OfficePowerPoint -Document $deck</code>
 /// </example>
+/// <example>
+///   <summary>Always release a deck after reading it.</summary>
+///   <code>$deck = Open-OfficePowerPoint -Path .\Reports\Q3-Review.pptx
+/// try {
+///     Get-OfficePowerPointSlide -Document $deck -Summary | Where-Object { -not $_.HasNotes } | Select-Object SlideIndex, Title
+/// } finally {
+///     Close-OfficePowerPoint -Document $deck
+/// }</code>
+///   <para>Reads slide summaries and closes the presentation in a finally block, so the file is released even if the script fails.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficePowerPoint", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class CloseOfficePowerPointCommand : OfficeCmdlet {
     /// <summary>Live presentation to close.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Document"), ValidateNotNull]

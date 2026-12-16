@@ -25,6 +25,17 @@ $options = New-OfficeAsciiDocLoadOptions
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000
+Get-ChildItem -Path .\Uploads -Filter *.adoc | ForEach-Object {
+    $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options
+    [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }
+}
+```
+
+Report parse diagnostics for each file under the same limits.
+
 ## PARAMETERS
 
 ### -MaxBlockCount

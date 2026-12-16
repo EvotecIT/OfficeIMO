@@ -13,8 +13,10 @@ namespace OfficeIMO.Examples.Pdf {
             };
 
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(6);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.CellPaddingLeft = OfficeLength.Points(6);
+            style.CellPaddingRight = OfficeLength.Points(6);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.HeaderRowCount = 1;
@@ -35,7 +37,7 @@ namespace OfficeIMO.Examples.Pdf {
             style.ColumnWidthWeights = new List<double> { 110, 38, 58, 68, 170 };
             style.AutoFitColumns = false;
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Lists and Tables", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("A compact report sample for list rhythm, numeric alignment, footer rows, and wrapped table notes."))
                 .List(new[] {
@@ -48,15 +50,15 @@ namespace OfficeIMO.Examples.Pdf {
                     "Render the table with stable column widths.",
                     "Review the saved PDF before sharing it."
                 }, OfficeAlignment.Left, OfficeColor.FromRgb(55, 65, 81))
-                .Table(rows, OfficeAlignment.Left, style)
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = style })
                 .Paragraph(p => p.AddText("End of lists and tables sample."), OfficeAlignment.Right, OfficeColor.FromRgb(80, 80, 80))), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf lists and tables", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     }
-                })
-                .Meta(title: "OfficeIMO.Pdf Lists and Tables", author: "OfficeIMO")
-                .Save(path);
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Lists and Tables", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }
     }

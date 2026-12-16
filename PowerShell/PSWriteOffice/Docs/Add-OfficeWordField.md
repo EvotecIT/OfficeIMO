@@ -36,10 +36,30 @@ Supports standard Word field codes such as Page, Date, or NumPages.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }
+Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }
 ```
 
 Inserts a PAGE field into the paragraph.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Templates\Welcome.docx {
+    WordParagraph {
+        WordText 'Dear '
+        WordField -MergeField FirstName
+        WordText ','
+    }
+    WordParagraph {
+        WordText 'Your first day is '
+        WordField -MergeField StartDate
+        WordText ' in the '
+        WordField -MergeField Department
+        WordText ' team.'
+    }
+}
+```
+
+Writes a welcome letter whose MERGEFIELD fields Invoke-OfficeWordMailMerge fills later.
 
 ## PARAMETERS
 
@@ -172,7 +192,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the paragraph after adding the field.
+Emit the created field.
 
 ```yaml
 Type: SwitchParameter
@@ -212,7 +232,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordField`
 
 ## RELATED LINKS
 

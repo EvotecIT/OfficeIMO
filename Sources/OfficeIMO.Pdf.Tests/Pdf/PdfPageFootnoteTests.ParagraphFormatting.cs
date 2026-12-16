@@ -40,18 +40,18 @@ public partial class PdfPageFootnoteTests {
     public void DecoratedNoteFragmentsReserveTheirActualPaddingAndPreserveTheCapturedStyle(
         bool repeat, double inset, int pages, int markerPage) {
         PdfCreateOptions options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(200));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(200));
         var panelStyle = new PdfPanelStyle {
             Background = global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0), BorderColor = global::OfficeIMO.OfficeColor.Black,
-            PaddingX = global::OfficeIMO.OfficeLength.Points(6), PaddingY = global::OfficeIMO.OfficeLength.Points(4), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(4)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             RepeatFragmentDecoration = repeat, FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(inset)
         };
         var document = PdfDocument.Create(options);
         var note = document.Content.DefineFootnote(body => body.Panel(panel => panel.Paragraph(
             string.Join("\n", Enumerable.Range(1, 22).Select(index => $"PanelLine{index:D2}")),
             style: NoteLineStyle(20)), panelStyle), new PdfFootnoteOptions { Placement = PdfFootnotePlacement.BeneathText });
-        panelStyle.PaddingX = global::OfficeIMO.OfficeLength.Points(50);
-        panelStyle.PaddingY = global::OfficeIMO.OfficeLength.Points(50);
+        panelStyle.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(50), panelStyle.Padding.Top, global::OfficeIMO.OfficeLength.Points(50), panelStyle.Padding.Bottom);
+        panelStyle.Padding = new global::OfficeIMO.OfficeInsets(panelStyle.Padding.Left, global::OfficeIMO.OfficeLength.Points(50), panelStyle.Padding.Right, global::OfficeIMO.OfficeLength.Points(50));
         panelStyle.Background = null;
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
@@ -87,9 +87,9 @@ public partial class PdfPageFootnoteTests {
             PdfListItem.Rich(new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(0, 12).Select(index => $"ListLine{index:D2}"))).Bold() }),
             PdfListItem.Plain("SecondItem"), PdfListItem.Plain("ThirdItem")
         }, style: new PdfListStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), LeftIndent = global::OfficeIMO.OfficeLength.Points(4),
+            FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), IndentStart = global::OfficeIMO.OfficeLength.Points(4),
             MarkerWidth = global::OfficeIMO.OfficeLength.Points(12), MarkerGap = global::OfficeIMO.OfficeLength.Points(3), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
-        }), new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(6), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }));
+        }), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
@@ -176,7 +176,7 @@ public partial class PdfPageFootnoteTests {
         var note = document.Content.DefineFootnote(body => body.Panel(panel => panel.Paragraph(
             "SpacingLine00\nSpacingLine01\nSpacingLine02\nSpacingLine03", style: NoteLineStyle(20)),
             new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(30),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(30),
                 ClipSpacingAfterAtFrameEnd = clip
             }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {

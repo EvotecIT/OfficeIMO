@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 var table = footer.AddTable(1, 2);
                 table.Rows[0].Cells[0].AddParagraph("Footer");
                 var para = table.Rows[0].Cells[1].AddParagraph();
-                para.AddPageNumber(includeTotalPages: true);
+                para.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
                 _ = document.PageSetup.Header;
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
                 var para = footer.AddParagraph();
-                para.AddPageNumber(includeTotalPages: true, separator: " / ");
+                para.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " / " });
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create(filePath)) {
                     _ = document.PageSetup.Header;
                     var header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-                    header.AddPageNumber(style);
+                    header.AddPageNumber(new WordPageNumberOptions { Style = style });
                     document.Save();
                 }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-                var pageNumber = header.AddPageNumber(WordPageNumberStyle.PlainNumber);
+                var pageNumber = header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
                 pageNumber.AppendText(" custom");
                 document.Save();
             }
@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
-                var pageNumber = footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+                var pageNumber = footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
                 pageNumber.AppendText(" of ");
                 pageNumber.Paragraph.AddField(WordFieldType.NumPages);
                 document.Save();
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
                 _ = document.PageSetup.Header;
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
                 var para = footer.AddParagraph();
-                para.AddPageNumber(includeTotalPages: true, format: WordFieldFormat.UpperRoman);
+                para.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Format = WordFieldFormat.UpperRoman });
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
-                var pageNumber = footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+                var pageNumber = footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
                 pageNumber.CustomFormat = format;
                 Assert.Equal(format, pageNumber.CustomFormat);
                 document.Save();
@@ -240,9 +240,9 @@ namespace OfficeIMO.Tests {
                 paragraph.Add(new XElement(Custom + "unrecognized", Control(9000000)));
             });
             using WordDocument document = WordDocument.Load(fixture);
-            WordFootNote note = document.FootNotes.First();
+            WordFootnote note = document.Footnotes.First();
             WordParagraph held = note.Paragraphs!.First();
-            var page = document.PageSetup.Header.AddPageNumber(WordPageNumberStyle.AccentBar);
+            var page = document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.AccentBar });
             document.AddSection();
             page.AppendText("after the page field");
             held.Text = "Pending note body";

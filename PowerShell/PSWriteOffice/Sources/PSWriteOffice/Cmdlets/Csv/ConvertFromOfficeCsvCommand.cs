@@ -12,19 +12,16 @@ namespace PSWriteOffice.Cmdlets.Csv;
 /// Import-OfficeCsv when the source is a file.</para>
 /// <example>
 ///   <summary>Read CSV text as objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>"Name,Total`nAlpha,10`nBeta,7" | ConvertFrom-OfficeCsv</code>
 ///   <para>Emits one PSCustomObject per row, with property names from the header.</para>
 /// </example>
 /// <example>
 ///   <summary>Round-trip objects through CSV text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = Get-Process | Select-Object -First 5 Name, Id | ConvertTo-OfficeCsv | ConvertFrom-OfficeCsv</code>
 ///   <para>Reads the text ConvertTo-OfficeCsv writes back into objects.</para>
 /// </example>
 /// <example>
 ///   <summary>Read semicolon-separated lines as a typed DataTable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-Content ./export.txt | ConvertFrom-OfficeCsv -Delimiter ';' -As DataTable -InferSchema</code>
 ///   <para>Joins the lines Get-Content emits and infers column types from the values.</para>
 /// </example>

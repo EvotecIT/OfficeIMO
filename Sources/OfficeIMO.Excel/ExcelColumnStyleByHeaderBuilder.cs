@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Sets the native Excel underline style.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelColumnStyleByHeaderBuilder SetUnderline(ExcelUnderlineStyle underlineStyle) =>
+        internal ExcelColumnStyleByHeaderBuilder SetUnderline(OfficeTextDecorationStyle underlineStyle) =>
             Style(ExcelStyleOperation.Underline(underlineStyle));
 
         /// <summary>Sets or clears strikethrough.</summary>
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Sets baseline, superscript or subscript text alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelColumnStyleByHeaderBuilder SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) =>
+        internal ExcelColumnStyleByHeaderBuilder SetVerticalTextAlignment(OfficeTextBaseline alignment) =>
             Style(ExcelStyleOperation.VerticalTextAlignment(alignment));
 
         /// <summary>Sets or clears text wrapping.</summary>

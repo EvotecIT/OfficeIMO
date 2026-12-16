@@ -6,7 +6,7 @@ public sealed class EmailStoreItemContentAvailabilityTests {
     [Fact]
     public void MarksMissingHeaderOnlyOstContentUnavailable() {
         EmailDocument document = CreateDocumentWithMissingAttachment();
-        document.MapiProperties.Add(new MapiProperty(
+        document.AddMapiProperty(new MapiProperty(
             0x8001, MapiPropertyType.Boolean, true,
             name: new MapiNamedProperty(
                 EmailStoreItemContentAvailability.PsetidCommon, 0x8578)));
@@ -31,7 +31,7 @@ public sealed class EmailStoreItemContentAvailabilityTests {
     [Fact]
     public void KeepsMissingOstContentIndeterminateWithoutAHeaderOnlySignal() {
         EmailDocument document = CreateDocumentWithMissingAttachment();
-        document.MapiProperties.Add(new MapiProperty(
+        document.AddMapiProperty(new MapiProperty(
             0x0E17, MapiPropertyType.Integer32, 0x00001000));
         EmailStoreItemReadParts requested = EmailStoreItemReadParts.Metadata |
             EmailStoreItemReadParts.Bodies |
@@ -66,7 +66,7 @@ public sealed class EmailStoreItemContentAvailabilityTests {
 
     private static EmailDocument CreateDocumentWithMissingAttachment() {
         var document = new EmailDocument();
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "remote.bin",
             Length = 4096,
             MapiAttachMethod = 1

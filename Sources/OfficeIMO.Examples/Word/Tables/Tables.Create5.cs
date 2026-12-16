@@ -9,9 +9,9 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Table Alignment.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Lets add table with some alignment ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable = document.AddTable(4, 4, WordTableStyle.GridTable1LightAccent1);
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
@@ -19,17 +19,17 @@ namespace OfficeIMO.Examples.Word {
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
                 wordTable.Rows[3].Cells[0].Paragraphs[0].Text = "Test 4";
 
-                wordTable.FirstRow.FirstCell.Paragraphs[0].AddComment("Adam Kłys", "AK", "Test comment for paragraph within a Table");
+                wordTable.Rows[0].FirstCell.Paragraphs[0].AddComment("Test comment for paragraph within a Table", "Adam Kłys", "AK");
 
-                wordTable.FirstRow.FirstCell.ShadingFillColor = Color.Blue;
-                wordTable.Rows[1].FirstCell.ShadingFillColor = Color.Red;
+                wordTable.Rows[0].FirstCell.FillColor = Color.Blue;
+                wordTable.Rows[1].FirstCell.FillColor = Color.Red;
 
-                wordTable.LastRow.FirstCell.ShadingPattern = WordShadingPattern.Percent20;
+                wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern = WordShadingPattern.Percent20;
 
 
-                wordTable.AddComment("Przemysław Kłys", "PK", "This is a table, and we just added comment to a whole table");
+                wordTable.AddComment("This is a table, and we just added comment to a whole table", "Przemysław Kłys", "PK");
 
-                wordTable.LastRow.LastCell.Paragraphs[0].Text = "Last Cell";
+                wordTable.Rows[wordTable.Rows.Count - 1].LastCell.Paragraphs[0].Text = "Last Cell";
 
                 wordTable.Width = WordTableWidth.Percent(100);
                 wordTable.Alignment = WordTableAlignment.Center;

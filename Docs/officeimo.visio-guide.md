@@ -141,15 +141,16 @@ Embedded foreign bytes and their XML metadata survive XML/Open XML round trips, 
 
 SVG and raster export render supported embedded bitmap images, including master-owned images, crop offsets, group rotation and mirroring. Supported placement formulas evaluate against the current shape dimensions; unsupported formulas use cached values with a diagnostic. Decoding uses the shared Drawing codecs with a 64 MiB encoded limit and a 32-million-pixel decoded limit. Legacy BMP payloads with a zero file-size header receive that value in a decoding copy; saved bytes remain unchanged. `ToImage` returns the decoding and placement diagnostics, and its policy can reject omissions. Opaque objects and unsupported images produce visible placeholders; opaque objects are never sent to caller image codecs. Metafiles require a caller codec when the shared decoder cannot read them. The PDF adapter's default `DiagramPages` mode draws the pages; select `SemanticReport` for searchable text and topology. Optional [PNG page previews](../Sources/OfficeIMO.Visio.Pdf/README.md#page-previews-and-legacy-xml) embed this supported raster profile, fit the PDF content area proportionally, and retain preview diagnostics and omission categories in the neutral model, Reader and PDF report. SVG previews are listed as metadata by PDF projection. These previews do not establish native diagram-layout fidelity.
 
-Connectors can have zero, one, or two attached shapes. `From` and `To` are nullable; `StartPoint` and `EndPoint` resolve page coordinates in inches. Setting either point detaches that endpoint. Use `ReconnectConnectorStart` or `ReconnectConnectorEnd` to attach it again. Free-connector creation accepts the page's native unit or an explicit unit:
+Connectors can have zero, one, or two attached shapes. `StartShape` and `EndShape` are nullable. `StartX`, `StartY`, `EndX` and `EndY` expose page coordinates as `OfficeLength` values. Setting either point detaches that endpoint. Use `ReconnectConnectorStart` or `ReconnectConnectorEnd` to attach it again. Free-connector creation accepts the page's native unit or an explicit unit:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
-var route = page.AddConnector("route", new OfficePoint(1, 2), new OfficePoint(6, 4),
-    unit: VisioMeasurementUnit.Inches);
+var route = page.AddConnector(OfficeLength.Inches(1), OfficeLength.Inches(2),
+    OfficeLength.Inches(6), OfficeLength.Inches(4), new VisioConnectorOptions { Id = "route" });
 page.ReconnectConnectorEnd(route, targetShape, VisioSide.Left);
-route.StartPoint = new OfficePoint(2, 2); // The start remains free.
+route.StartX = OfficeLength.Inches(2); // The start remains free.
 ```
 
 Free points, loaded attachment positions, and explicit glue points survive XML/Open XML saves. Shape movement updates attached ends, including children of rotated groups. Page duplication includes free routes; selection duplication includes a partial connector when its attached shape is copied. Native local transforms keep saved path and label positions consistent with previews. Label placement uses page coordinates; `TextStyle.TextAngle` sets a connector label's page rotation in radians. Explicit waypoints remain fixed in page coordinates when an endpoint moves, including after reopening.
@@ -192,7 +193,7 @@ Page and selection duplication remap local numeric `Sheet.<ID>!` formula referen
 var stencil = VisioDocument.Load("rules.vsx");
 var page = stencil.AddPage("Rules");
 var master = stencil.GetMaster("Atom");
-var instance = page.AddShape("rule-1", master, OfficeLength.Inches(3), OfficeLength.Inches(5), master.Shape.Width * 2, master.Shape.Height * 2);
+var instance = page.AddShape(master, OfficeLength.Inches(3), OfficeLength.Inches(5), master.Shape.Width * 2, master.Shape.Height * 2, id: "rule-1");
 instance.Children[0].Text = "Customer is eligible";
 instance.Children[0].SetUserCell("Review", "approved");
 OfficeConversionReport edited = stencil.Save("rules-edited.vsx", new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report }); // Inspect edited.Diagnostics.
@@ -209,7 +210,7 @@ Geometry expressions that produce the requested coordinates at the final instanc
 ```csharp
 var stencil = VisioDocument.Load("rules.vsx");
 VisioPage page = document.Pages[0];
-VisioShape symbol = page.FindShapeById("rule-1")!;
+VisioShape symbol = page.Shapes.Single(shape => shape.Id == "rule-1");
 page.ReplaceMaster(symbol, stencil.GetMaster("Negative Atom"));
 document.Save("updated.vsdx");
 ```
@@ -224,7 +225,7 @@ Page-backed selections prepare all selected trees before changing any shape or r
 
 ```csharp
 VisioPage page = document.Pages[0];
-VisioShape symbol = page.FindShapeById("review-symbol")!;
+VisioShape symbol = page.Shapes.Single(shape => shape.Id == "review-symbol");
 page.ResizeShape(symbol, symbol.Width * 2, symbol.Height * 0.5);
 document.Save("resized.vsdx");
 ```
@@ -250,9 +251,9 @@ Controlled asymmetric outlines have independent-reader coordinate evidence. Text
 Selection alignment, distribution and grid placement use page bounds and convert movement back into each shape's parent coordinates. Overlapping selections position each distinct shape once while retaining the selection entries. Grid cells size themselves from those bounds; shapes share the cell centers. Container refitting uses the inverse containing-group transform. These operations retain native reflection cells and do not evaluate dynamic formulas. Dynamic reflection formulas use their usable cache. A reflection with neither a finite cache nor a constant numeric formula causes coordinate operations to throw `InvalidDataException`.
 
 ```csharp
-var origin = shape.GetAbsolutePoint(0, 0);
+var origin = shape.GetAbsolutePoint(OfficeLength.Zero, OfficeLength.Zero);
 var bounds = shape.GetPageShapeBounds();
-var neighbors = page.ShapesIntersecting(bounds);
+var neighbors = page.SelectIntersecting(bounds);
 ```
 
 ### Connector glue at connection points
@@ -273,8 +274,9 @@ Saving stores API placement intent in the reserved `OfficeIMOConnectorLabelPlace
 
 ```csharp
 VisioConnector connector = document.Pages[0].Connectors[0];
-connector.EndPoint = new OfficePoint(5, 6);
-connector.PlaceLabel(0.25, offsetY: 0.2, width: 1.4, height: 0.35);
+connector.EndX = OfficeLength.Inches(5);
+connector.EndY = OfficeLength.Inches(6);
+connector.PlaceLabel(0.25, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.35));
 document.Save("updated.vsdx");
 ```
 
@@ -388,19 +390,24 @@ its physical dimensions in points. `ToDrawing` projects a single page. These
 operations use cached source values and leave native XML unchanged.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
 VisioDocument document = VisioDocument.Load("workflow.vdx");
-var options = new VisioDrawingOptions { LayerMode = VisioLayerRenderMode.Printable };
+OfficeConversionReport report = null!;
+var options = new VisioDrawingOptions {
+    LayerMode = VisioLayerRenderMode.Printable,
+    OnReport = value => report = value
+};
 var projected = document.ToDrawings(options);
-for (int index = 0; index < projected.Value.Count; index++) {
-    OfficeDrawing page = projected.Value[index];
+for (int index = 0; index < projected.Count; index++) {
+    OfficeDrawing page = projected[index];
     File.WriteAllBytes($"page-{index + 1}.svg", page.ToImage(new OfficeImageExportOptions {
         Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point
     }).Bytes);
 }
-foreach (var diagnostic in projected.Report.Diagnostics)
+foreach (var diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
 ```
 
@@ -457,16 +464,17 @@ same `VisioLoadOptions`. New asynchronous calls should use the options-first
 shape; token-first overloads remain available for source and binary compatibility.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using Color = OfficeIMO.OfficeColor;
 
 using var document = VisioDocument.Load("operations.vsdx");
 var page = document.GetPage("Operations");
-page.ShapesWithData("Owner", "Ops", selection => selection
-    .Fill(Color.LightBlue)
-    .ShapeData("Reviewed", "Yes", "Reviewed", VisioShapeDataType.Boolean));
-page.ShapesContainingText("Legacy", selection => selection
-    .Text(shape => shape.Text!.Replace("Legacy", "Production")));
+page.SelectWithShapeData("Owner", "Ops")
+    .Fill(OfficeColor.LightBlue)
+    .ShapeData("Reviewed", "Yes", "Reviewed", VisioShapeDataType.Boolean);
+page.SelectContainingText("Legacy")
+    .Text(shape => shape.Text!.Replace("Legacy", "Production"));
 document.Save("operations.updated.vsdx");
 ```
 
@@ -503,6 +511,7 @@ The quick start shows the fluent page API. These examples show the higher-level 
 ### Flowchart builder
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
@@ -510,7 +519,7 @@ VisioDocument.Create("flowchart.vsdx")
     .Flowchart("Property buying flowchart", flow => flow
         .Title()
         .Layout(VisioFlowchartLayout.TwoColumnContinuation)
-        .RouteBranches(laneSpacing: 0.5)
+        .RouteBranches(laneSpacing: OfficeLength.Inches(0.5))
         .Start("start", "Start with an agent\nyou trust")
         .Step("consult", "Consult with agent to\ndetermine needs")
         .Decision("agreement", "Agreement?")
@@ -601,13 +610,13 @@ var page = document.AddPage("Architecture");
 page.AddLayer("Infrastructure");
 page.AddLayer("Annotations").Print = false;
 
-var server = page.AddStencilShape(VisioStencils.Network.Get("server"), "server", OfficeLength.Inches(2), OfficeLength.Inches(5), "Server");
+var server = page.AddStencilShape(VisioStencils.Network.Get("server"), OfficeLength.Inches(2), OfficeLength.Inches(5), "Server", id: "server");
 server.SetShapeData("Owner", "Platform", "Owner",
     VisioShapeDataType.String, "Owning support team");
 
 page.AddToLayer("Infrastructure", server);
 page.SelectWithShapeData("Owner", "Platform")
-    .Fill(Color.LightBlue)
+    .Fill(OfficeColor.LightBlue)
     .ShapeData("Reviewed", "Yes", "Reviewed",
         VisioShapeDataType.Boolean, "Architecture review complete");
 
@@ -637,8 +646,10 @@ var document = VisioDocument.Create("pipeline.vsdx");
 var page = document.AddPage("Pipeline").Size(OfficeLength.Inches(8), OfficeLength.Inches(4));
 var build = page.AddProcess(OfficeLength.Inches(1.5), OfficeLength.Inches(2), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Build");
 var ship = page.AddProcess(OfficeLength.Inches(5.5), OfficeLength.Inches(2), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Ship");
-page.AddConnector(build, ship, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left)
-    .EndArrow = EndArrow.Arrow;
+page.AddConnector(build, ship, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left
+})
+    .EndArrow = OfficeLineMarkerKind.Arrow;
 
 document.SaveAsImage("pipeline.svg", new VisioImageExportOptions {
     Format = OfficeImageExportFormat.Svg,

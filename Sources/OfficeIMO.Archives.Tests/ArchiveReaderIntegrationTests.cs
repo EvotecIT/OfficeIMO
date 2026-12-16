@@ -56,7 +56,7 @@ namespace OfficeIMO.Archives.Tests {
         public void NestedArchiveBudgetExhaustionIsTerminalInsteadOfARecoverableWarning() {
             var budget = new ArchiveOperationBudget(new() { MaxEntryCount = 1 });
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-                .AddArchiveHandler(readerArchiveOptions: new() { OperationBudget = budget }).Build();
+                .AddArchiveHandler(options: new() { OperationBudget = budget }).Build();
             using var input = new MemoryStream(Nest(ArchiveZipInspectionTests.Zip(("test.txt", "hello"))));
             var error = Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(input, "input.zip").ToArray());
             Assert.IsType<OfficeLimitExceededException>(error.InnerException);
@@ -121,11 +121,11 @@ namespace OfficeIMO.Archives.Tests {
         public void SingleFileGZipHonoursTheTotalExpansionLimitAndTheSharedSelectionBudget() {
             using var archive = new MemoryStream();
             GZipArchive.Compress(new MemoryStream(Encoding.UTF8.GetBytes(new string('a', 4096))), archive);
-            var limited = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { MaxExpandedBytes = 1024 }).Build();
+            var limited = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new ReaderArchiveOptions { Traversal = new ArchiveTraversalOptions { MaxExpandedBytes = 1024 } }).Build();
             archive.Position = 0;
             Assert.Throws<OfficeLimitExceededException>(() => limited.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 4 });
-            var budgeted = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(readerArchiveOptions: new() { OperationBudget = budget }).Build();
+            var budgeted = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(options: new() { OperationBudget = budget }).Build();
             archive.Position = 0;
             Assert.Throws<OfficeLimitExceededException>(() => budgeted.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
         }

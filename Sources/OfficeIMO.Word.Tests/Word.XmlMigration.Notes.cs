@@ -23,8 +23,8 @@ public partial class Word {
         Assert.Equal(new[] { "{http://schemas.microsoft.com/office/word/2003/wordml}footnote", "{http://schemas.microsoft.com/office/word/2003/wordml}endnote" }, referenceLosses.Select(diagnostic => diagnostic.Location));
         Assert.All(referenceLosses, diagnostic => Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind));
         AssertWordMl2003Notes(document, edited: false);
-        document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("edited bold");
-        document.EndNotes[1].Paragraphs!.Single(run => run.Text == "E2 independent text.").Text("Edited E2 text.");
+        document.Footnotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("edited bold");
+        document.Endnotes[1].Paragraphs!.Single(run => run.Text == "E2 independent text.").Text("Edited E2 text.");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;
@@ -35,14 +35,14 @@ public partial class Word {
     }
 
     private static void AssertWordMl2003Notes(WordDocument document, bool edited) {
-        Assert.Equal(3, document.FootNotes.Count);
-        Assert.Equal(3, document.EndNotes.Count);
-        Assert.Equal(new[] { "\tF1 first " + (edited ? "edited bold" : "bold") + " text.", "", "F1 secondtab italic." }, document.FootNotes[0].TextParagraphs);
-        Assert.Equal(new[] { "\tF2 independent text." }, document.FootNotes[1].TextParagraphs);
-        Assert.Equal(new[] { "*\tCustom footnote text." }, document.FootNotes[2].TextParagraphs);
-        Assert.Equal(new[] { "\tE1 first paragraph.", "E1 second paragraph." }, document.EndNotes[0].TextParagraphs);
-        Assert.Equal(new[] { "\t" + (edited ? "Edited E2 text." : "E2 independent text.") }, document.EndNotes[1].TextParagraphs);
-        Assert.Equal(new[] { "!\tCustom endnote text." }, document.EndNotes[2].TextParagraphs);
+        Assert.Equal(3, document.Footnotes.Count);
+        Assert.Equal(3, document.Endnotes.Count);
+        Assert.Equal(new[] { "\tF1 first " + (edited ? "edited bold" : "bold") + " text.", "", "F1 secondtab italic." }, document.Footnotes[0].TextParagraphs);
+        Assert.Equal(new[] { "\tF2 independent text." }, document.Footnotes[1].TextParagraphs);
+        Assert.Equal(new[] { "*\tCustom footnote text." }, document.Footnotes[2].TextParagraphs);
+        Assert.Equal(new[] { "\tE1 first paragraph.", "E1 second paragraph." }, document.Endnotes[0].TextParagraphs);
+        Assert.Equal(new[] { "\t" + (edited ? "Edited E2 text." : "E2 independent text.") }, document.Endnotes[1].TextParagraphs);
+        Assert.Equal(new[] { "!\tCustom endnote text." }, document.Endnotes[2].TextParagraphs);
         W.Body body = WordPartXml.Body(document);
         string[] text = body.Elements<W.Paragraph>().Select(paragraph => string.Concat(paragraph.Descendants().Select(element => element switch {
             W.Text literal => literal.Text,
@@ -61,14 +61,14 @@ public partial class Word {
         Assert.Equal(2, WordPartXml.Footnotes(document)!.Descendants<W.FootnoteReferenceMark>().Count());
         Assert.Equal(2, endnotes.Descendants<W.EndnoteReferenceMark>().Count());
         Assert.Empty(endnotes.Descendants<W.FootnoteReferenceMark>());
-        WordParagraph bold = document.FootNotes[0].Paragraphs!.Single(run => run.Text == (edited ? "edited bold" : "bold"));
+        WordParagraph bold = document.Footnotes[0].Paragraphs!.Single(run => run.Text == (edited ? "edited bold" : "bold"));
         Assert.Contains(WordRunFormatting.EnumerateRunStyleProperties(bold), properties => properties.WChild("b").OnOff() == true);
-        WordParagraph italic = document.FootNotes[0].Paragraphs!.Single(run => run.Text == "italic");
+        WordParagraph italic = document.Footnotes[0].Paragraphs!.Single(run => run.Text == "italic");
         Assert.Contains(WordRunFormatting.EnumerateRunStyleProperties(italic), properties => properties.WChild("i").OnOff() == true);
         WordRunInfo[] inspected = document.Inspect().Sections.SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .SelectMany(paragraph => paragraph.Runs).ToArray();
-        Assert.Equal(document.FootNotes.Select(note => note.ReferenceId), inspected.Where(run => run.Footnote != null).Select(run => (long?)run.Footnote!.ReferenceId));
-        Assert.Equal(document.EndNotes.Select(note => note.ReferenceId), inspected.Where(run => run.Endnote != null).Select(run => (long?)run.Endnote!.ReferenceId));
+        Assert.Equal(document.Footnotes.Select(note => note.ReferenceId), inspected.Where(run => run.Footnote != null).Select(run => (long?)run.Footnote!.ReferenceId));
+        Assert.Equal(document.Endnotes.Select(note => note.ReferenceId), inspected.Where(run => run.Endnote != null).Select(run => (long?)run.Endnote!.ReferenceId));
     }
 
     [Theory]
@@ -93,9 +93,9 @@ public partial class Word {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.LossKind == (profile == "suppressed-reference" ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission)
             && diagnostic.Message.IndexOf("note", StringComparison.Ordinal) >= 0);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(new MemoryStream(input), new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
-        if (profile == "nested") Assert.Equal(new[] { "Outer retained" }, Assert.Single(document.FootNotes).TextParagraphs);
-        else if (profile == "suppressed-reference") Assert.Equal(new[] { "Note content" }, Assert.Single(document.FootNotes).TextParagraphs);
-        else Assert.Empty(document.FootNotes);
+        if (profile == "nested") Assert.Equal(new[] { "Outer retained" }, Assert.Single(document.Footnotes).TextParagraphs);
+        else if (profile == "suppressed-reference") Assert.Equal(new[] { "Note content" }, Assert.Single(document.Footnotes).TextParagraphs);
+        else Assert.Empty(document.Footnotes);
         using var output = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(output);
         Assert.Empty(reopened.ValidateDocument());
@@ -119,7 +119,7 @@ public partial class Word {
             Assert.Empty(WordMl2003Projection.WritePackage(source, accepted, policy, default));
             accepted.Position = 0;
             using WordDocument document = WordDocument.Load(accepted);
-            Assert.Equal(1, document.FootNotes.Count + document.EndNotes.Count);
+            Assert.Equal(1, document.Footnotes.Count + document.Endnotes.Count);
         }
     }
 

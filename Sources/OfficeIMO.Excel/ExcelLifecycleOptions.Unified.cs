@@ -50,7 +50,7 @@ public sealed partial class ExcelLoadOptions {
     public bool PreserveExternalWorkbookLinks { get; set; }
 
     internal ExcelSpreadsheetXmlOptions CreateSpreadsheetXmlOptions() => new ExcelSpreadsheetXmlOptions {
-        MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),
+        MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
         MaxCells = MaxCells,
         MaxWorksheets = MaxWorksheets,
         MaxStyles = MaxStyles,
@@ -62,7 +62,7 @@ public sealed partial class ExcelLoadOptions {
     };
 
     internal LegacyXls.LegacyXlsImportOptions CreateLegacyXlsOptions() => new LegacyXls.LegacyXlsImportOptions {
-        MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),
+        MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
         MaxDecodedImageBytes = MaxDecodedImageBytes,
         ReportUnsupportedContent = ReportUnsupportedContent,
         PreserveExternalWorkbookLinks = PreserveExternalWorkbookLinks,

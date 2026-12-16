@@ -9,6 +9,14 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <example><summary>Bound input from uploaded files.</summary>
 /// <code>$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000 -DisallowFileUrls
 /// Open-OfficeMarkdown -Path ./Uploads/*.md -LoadOptions $options</code></example>
+/// <example>
+///   <summary>Read untrusted uploads safely.</summary>
+///   <code>$options = New-OfficeMarkdownLoadOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https
+/// Get-ChildItem .\Uploads -Filter *.md | ForEach-Object {
+///     Get-OfficeMarkdownHeading -LiteralPath $_.FullName -LoadOptions $options
+/// }</code>
+///   <para>Limits input size and allows only https and mailto links before parsing files that users uploaded.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownLoadOptions))]
 public sealed class NewOfficeMarkdownLoadOptionsCommand : OfficeCmdlet, IMarkdownReaderOptionSource {

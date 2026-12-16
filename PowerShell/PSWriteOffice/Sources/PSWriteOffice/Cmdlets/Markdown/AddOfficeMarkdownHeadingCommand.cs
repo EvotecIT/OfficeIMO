@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown heading.</summary>
 /// <example>
 ///   <summary>Add headings that feed the Markdown table of contents.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
 ///     Add-OfficeMarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Placement Top
@@ -16,8 +15,20 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends headings that can be included in a generated table of contents.</para>
 /// </example>
+/// <example>
+///   <summary>Group sales by region.</summary>
+///   <code>$sales = Import-OfficeCsv -Path .\Data\Sales.csv
+/// New-OfficeMarkdown -Path .\Reports\Sales-by-Region.md {
+///     MarkdownHeading 'Sales by region'
+///     foreach ($region in $sales | Group-Object Region) {
+///         MarkdownHeading $region.Name -Level 2
+///         MarkdownTable -InputObject $region.Group
+///     }
+/// }</code>
+///   <para>Adds a level-2 heading and a table for every region in the sales export.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownHeading", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownHeading") ]
 public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
 {
@@ -36,7 +47,7 @@ public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the heading.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -44,36 +55,17 @@ public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         if (Level < 1 || Level > 6)
         {
             throw new PSArgumentOutOfRangeException(nameof(Level), Level, "Heading level must be between 1 and 6.");
         }
 
-        switch (Level)
-        {
-            case 1:
-                doc.H1(Text);
-                break;
-            case 2:
-                doc.H2(Text);
-                break;
-            case 3:
-                doc.H3(Text);
-                break;
-            case 4:
-                doc.H4(Text);
-                break;
-            case 5:
-                doc.H5(Text);
-                break;
-            default:
-                doc.H6(Text);
-                break;
-        }
+        doc.AddHeading(Text, Level);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

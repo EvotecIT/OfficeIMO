@@ -64,39 +64,39 @@ $pdf = Join-Path $OutputDirectory 'BudgetForecastReview.pdf'
 #region Excerpt:pswriteoffice-budget-review
 New-OfficeExcel -Path $xlsx -SaveOptions @{ EvaluateFormulas = $true } {
     ExcelSheet 'Review' {
-        ExcelSheetView -NoGridlines
-        ExcelColumn -Column A -Width 44
-        ExcelColumn -Column B -Width 24
-        ExcelCell -Address A1 -Value 'Annual forecast review'
-        ExcelRow -Row 1 -Bold $true -Height 32
-        ExcelCell -Address A2 -Value "Snapshot: $($AsOfDate.ToString('yyyy-MM-dd')) | USD"
-        ExcelCell -Address A3 -Value 'Approved budget'
-        ExcelCell -Address B3 -Formula "SUM(Detail!C2:C$lastRow)" -NumberFormat '$#,##0.00'
-        ExcelCell -Address A4 -Value 'Actual spend'
-        ExcelCell -Address B4 -Formula "SUM(Detail!D2:D$lastRow)" -NumberFormat '$#,##0.00'
-        ExcelCell -Address A5 -Value 'Year-end forecast'
-        ExcelCell -Address B5 -Formula "SUM(Detail!E2:E$lastRow)" -NumberFormat '$#,##0.00'
-        ExcelCell -Address A6 -Value 'Forecast above / below budget'
-        ExcelCell -Address B6 -Formula 'B5-B3' -NumberFormat '[Red]$#,##0.00;[Green]-$#,##0.00;$0.00'
-        ExcelRow -Row 6 -Bold $true -BackgroundColor '#EFF6FF' -FirstColumn 1 -LastColumn 2
-        ExcelCell -Address A8 -Value 'Positive variance is overspend. Review each exception with its owner.'
-        ExcelRow -Row 8 -WrapText $true -Height 34
-        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0 -PrintArea 'A1:B8'
+        Set-OfficeExcelSheetView -NoGridlines
+        Set-OfficeExcelColumn -Column A -Width 44
+        Set-OfficeExcelColumn -Column B -Width 24
+        Set-OfficeExcelCell -Address A1 -Value 'Annual forecast review'
+        Set-OfficeExcelRow -Row 1 -Bold $true -Height 32
+        Set-OfficeExcelCell -Address A2 -Value "Snapshot: $($AsOfDate.ToString('yyyy-MM-dd')) | USD"
+        Set-OfficeExcelCell -Address A3 -Value 'Approved budget'
+        Set-OfficeExcelCell -Address B3 -Formula "SUM(Detail!C2:C$lastRow)" -NumberFormat '$#,##0.00'
+        Set-OfficeExcelCell -Address A4 -Value 'Actual spend'
+        Set-OfficeExcelCell -Address B4 -Formula "SUM(Detail!D2:D$lastRow)" -NumberFormat '$#,##0.00'
+        Set-OfficeExcelCell -Address A5 -Value 'Year-end forecast'
+        Set-OfficeExcelCell -Address B5 -Formula "SUM(Detail!E2:E$lastRow)" -NumberFormat '$#,##0.00'
+        Set-OfficeExcelCell -Address A6 -Value 'Forecast above / below budget'
+        Set-OfficeExcelCell -Address B6 -Formula 'B5-B3' -NumberFormat '[Red]$#,##0.00;[Green]-$#,##0.00;$0.00'
+        Set-OfficeExcelRow -Row 6 -Bold $true -BackgroundColor '#EFF6FF' -FirstColumn 1 -LastColumn 2
+        Set-OfficeExcelCell -Address A8 -Value 'Positive variance is overspend. Review each exception with its owner.'
+        Set-OfficeExcelRow -Row 8 -WrapText $true -Height 34
+        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0 -PrintArea 'A1:B8'
     }
     ExcelSheet 'Detail' {
-        ExcelTable -InputObject $rows -Name 'BudgetForecast' -TableStyle TableStyleMedium4
-        ExcelSheetView -FreezeRows 1
-        ExcelColumn -Column A -Width 36
-        ExcelColumn -Column B -Width 24
-        foreach ($column in 'C','D','E','F') { ExcelColumn -Column $column -Width 20 }
-        ExcelColumn -Column G -Width 62
-        foreach ($header in 'Budget','Actual','Forecast','Variance') { ExcelColumn -Header $header -NumberFormat '$#,##0.00' }
+        ExcelTable -InputObject $rows -Name 'BudgetForecast' -Style TableStyleMedium4
+        Set-OfficeExcelSheetView -FreezeRows 1
+        Set-OfficeExcelColumn -Column A -Width 36
+        Set-OfficeExcelColumn -Column B -Width 24
+        foreach ($column in 'C','D','E','F') { Set-OfficeExcelColumn -Column $column -Width 20 }
+        Set-OfficeExcelColumn -Column G -Width 62
+        foreach ($header in 'Budget','Actual','Forecast','Variance') { Set-OfficeExcelColumn -Header $header -NumberFormat '$#,##0.00' }
         for ($row = 2; $row -le $lastRow; $row++) {
-            ExcelCell -Address "F$row" -Formula "E$row-C$row" -NumberFormat '[Red]$#,##0.00;[Green]-$#,##0.00;$0.00'
-            ExcelRow -Row $row -WrapText $true
+            Set-OfficeExcelCell -Address "F$row" -Formula "E$row-C$row" -NumberFormat '[Red]$#,##0.00;[Green]-$#,##0.00;$0.00'
+            Set-OfficeExcelRow -Row $row -WrapText $true
         }
         ExcelValidation -Type Decimal -Range "C2:E$lastRow" -Operator GreaterThanOrEqual -Value 0 -NoBlank -ErrorTitle 'Non-negative USD amount' -ErrorMessage 'Enter zero or a positive amount.'
-        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0 -RepeatRows '1:1' -PrintArea "A1:G$lastRow"
+        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0 -RepeatRows '1:1' -PrintArea "A1:G$lastRow"
     }
 }
 
@@ -121,11 +121,11 @@ New-OfficeWord -Path $docx {
     }
     WordParagraph -Style Heading1 { WordText 'Department view'; Set-OfficeWordParagraph -KeepWithNext:$true -SpacingBefore 12 -SpacingAfter 6 }
     $table = WordTable -InputObject $reviewRows -Style GridTable4Accent1 -Layout AutoFitToWindow -PassThru
-    $table.RepeatHeaderRowAtTheTopOfEachPage = $true
-    foreach ($tableRow in $table.Rows) { $tableRow.AllowRowToBreakAcrossPages = $false }
+    $table.RepeatHeaderRow = $true
+    foreach ($tableRow in $table.Rows) { $tableRow.AllowRowBreakAcrossPages = $false }
     $table | Get-OfficeWordTableCell | ForEach-Object {
-        $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.12); $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
-        $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
+        $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.12); $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
+        $_.PaddingLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.PaddingRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
     }
 
 }

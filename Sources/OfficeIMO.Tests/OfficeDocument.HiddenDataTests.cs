@@ -26,6 +26,8 @@ public sealed class OfficeDocumentHiddenDataTests {
             OfficeHiddenDataReport removed = OfficeDocument.RemoveHiddenData(input, output);
             Assert.Contains(removed.Findings, finding => finding.Kind == expected && finding.Outcome == OfficeHiddenDataOutcome.Removed);
             Assert.Equal(original, File.ReadAllBytes(input));
+            Assert.Equal((input, output), (removed.Path, removed.OutputPath));
+            Assert.Throws<IOException>(() => OfficeDocument.RemoveHiddenData(input, output, fileConflict: OfficeFileConflictPolicy.Fail));
 
             using var stream = File.OpenRead(output);
             OfficeHiddenDataReport after = OfficeDocument.Inspect(stream, output, new OfficeInspectOptions { IncludeContent = false, IncludeHiddenData = true }).HiddenData!;
@@ -83,8 +85,8 @@ public sealed class OfficeDocumentHiddenDataTests {
             case ".pdf":
                 using (PdfDocument pdf = PdfDocument.Create()) {
                     pdf.Compose(builder => builder.Content(content => content.Paragraph("Shared text")));
-                    using PdfDocument authored = pdf.ReplaceProperties(new PdfDocumentProperties { Author = "Private Author" });
-                    return authored.ToBytes();
+                    pdf.ReplaceProperties(new PdfDocumentProperties { Author = "Private Author" });
+                    return pdf.ToBytes();
                 }
             default:
                 byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));

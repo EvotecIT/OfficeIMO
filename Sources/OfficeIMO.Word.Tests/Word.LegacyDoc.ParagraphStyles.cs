@@ -21,9 +21,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("Heading One", paragraphs[0].Text);
-            Assert.Equal(WordParagraphStyles.Heading1, paragraphs[0].Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraphs[0].Style);
             Assert.Equal("Heading Two", paragraphs[1].Text);
-            Assert.Equal(WordParagraphStyles.Heading2, paragraphs[1].Style);
+            Assert.Equal(WordParagraphStyle.Heading2, paragraphs[1].Style);
             Assert.Equal("Body", paragraphs[2].Text);
             Assert.Null(paragraphs[2].Style);
 
@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
                 .Where(paragraph => !string.IsNullOrWhiteSpace(paragraph.Text))
                 .ToArray();
 
-            Assert.Equal(WordParagraphStyles.Heading1, convertedParagraphs[0].Style);
-            Assert.Equal(WordParagraphStyles.Heading2, convertedParagraphs[1].Style);
+            Assert.Equal(WordParagraphStyle.Heading1, convertedParagraphs[0].Style);
+            Assert.Equal(WordParagraphStyle.Heading2, convertedParagraphs[1].Style);
             Assert.Null(convertedParagraphs[2].Style);
         }
 
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(2, paragraphs.Length);
             Assert.Equal("Styled Custom", paragraphs[0].Text);
-            Assert.Equal(WordParagraphStyles.Custom, paragraphs[0].Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraphs[0].Style);
             Assert.Equal("LegacyDocCustomBody", paragraphs[0].StyleId);
             Assert.Equal("Body", paragraphs[1].Text);
             Assert.Null(paragraphs[1].Style);
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             WordParagraph convertedParagraph = converted.Paragraphs
                 .First(paragraph => paragraph.Text == "Styled Custom");
-            Assert.Equal(WordParagraphStyles.Custom, convertedParagraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, convertedParagraph.Style);
             Assert.Equal("LegacyDocCustomBody", convertedParagraph.StyleId);
 
             DocumentFormat.OpenXml.Wordprocessing.Style? customStyle = WordPartXml.Styles(converted)
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Custom Formatting");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomFormattedBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Custom Child");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomChild", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Next");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomNextSource", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -169,15 +169,15 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Next");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Styles styles = WordPartXml.Styles(converted);
             Style headingStyle = styles
                 .OfType<Style>()
-                .First(style => style.StyleId?.Value == WordParagraphStyles.Heading1.ToStringStyle());
+                .First(style => style.StyleId?.Value == WordParagraphStyle.Heading1.ToStringStyle());
             Assert.Equal(
-                WordParagraphStyles.Heading2.ToStringStyle(),
+                WordParagraphStyle.Heading2.ToStringStyle(),
                 headingStyle.GetFirstChild<NextParagraphStyle>()?.Val?.Value);
         }
 
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Pagination");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomPaginationBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -209,7 +209,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInParagraphStylePaginationFromStyleSheet() {
             byte[] docBytes = LegacyDocParagraphStyleFixture.CreateDocWithBuiltInParagraphStylePaginationFlags();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Pagination");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Style headingStyle = WordPartXml.Styles(converted)
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Shading");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomShadedBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInParagraphStyleShadingFromStyleSheet() {
             byte[] docBytes = LegacyDocParagraphStyleFixture.CreateDocWithBuiltInParagraphStyleShading();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Shading");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Style headingStyle = WordPartXml.Styles(converted)
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Layout Flags");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomLayoutFlagsBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -318,7 +318,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInParagraphStyleLayoutFlagsFromStyleSheet() {
             byte[] docBytes = LegacyDocParagraphStyleFixture.CreateDocWithBuiltInParagraphStyleLayoutFlags();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
@@ -326,7 +326,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Layout Flags");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
             Assert.Empty(result.Document.ValidateDocument());
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -365,7 +365,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Font Family");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomFontBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -383,7 +383,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInParagraphStyleFontFamilyFromStyleSheet() {
             byte[] docBytes = LegacyDocParagraphStyleFixture.CreateDocWithBuiltInParagraphStyleFontFamily();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
@@ -391,7 +391,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Font Family");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Style headingStyle = WordPartXml.Styles(converted)
@@ -415,7 +415,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Language");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomLanguageBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -431,7 +431,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInParagraphStyleLanguageFromStyleSheet() {
             byte[] docBytes = LegacyDocParagraphStyleFixture.CreateDocWithBuiltInParagraphStyleLanguage();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
@@ -439,7 +439,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Language");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Style headingStyle = WordPartXml.Styles(converted)
@@ -461,7 +461,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Styled Italic Underline Strike Super Mark");
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocCustomItalicUnderlineStrikeSuperMark", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
@@ -478,7 +478,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInParagraphStyleItalicUnderlineStrikeAndVerticalFromStyleSheet() {
             byte[] docBytes = LegacyDocParagraphStyleFixture.CreateDocWithBuiltInParagraphStyleItalicUnderlineStrikeAndVertical();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
@@ -486,7 +486,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = Assert.Single(
                 result.Document.Paragraphs,
                 item => item.Text == "Heading Italic Underline Strike Super Mark");
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Style headingStyle = WordPartXml.Styles(converted)
@@ -505,8 +505,8 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    document.AddParagraph("Heading One").Style(WordParagraphStyles.Heading1);
-                    document.AddParagraph("Heading Two").Style(WordParagraphStyles.Heading2);
+                    document.AddParagraph("Heading One").Style(WordParagraphStyle.Heading1);
+                    document.AddParagraph("Heading Two").Style(WordParagraphStyle.Heading2);
                     document.AddParagraph("Body");
 
                     document.Save(docPath);
@@ -520,9 +520,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(3, paragraphs.Length);
                 Assert.Equal("Heading One", paragraphs[0].Text);
-                Assert.Equal(WordParagraphStyles.Heading1, paragraphs[0].Style);
+                Assert.Equal(WordParagraphStyle.Heading1, paragraphs[0].Style);
                 Assert.Equal("Heading Two", paragraphs[1].Text);
-                Assert.Equal(WordParagraphStyles.Heading2, paragraphs[1].Style);
+                Assert.Equal(WordParagraphStyle.Heading2, paragraphs[1].Style);
                 Assert.Equal("Body", paragraphs[2].Text);
                 Assert.Null(paragraphs[2].Style);
             } finally {
@@ -543,13 +543,13 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditStyles(document, styles => {
                         var sourceStyle = new Style { Type = StyleValues.Paragraph, StyleId = sourceStyleId, CustomStyle = true };
                         sourceStyle.Append(new StyleName { Val = "Native DOC Next Source" });
-                        sourceStyle.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                        sourceStyle.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                         sourceStyle.Append(new NextParagraphStyle { Val = targetStyleId });
                         styles.Append(sourceStyle);
 
                         var targetStyle = new Style { Type = StyleValues.Paragraph, StyleId = targetStyleId, CustomStyle = true };
                         targetStyle.Append(new StyleName { Val = "Native DOC Next Target" });
-                        targetStyle.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                        targetStyle.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                         targetStyle.Append(new StyleRunProperties(new Italic()));
                         styles.Append(targetStyle);
                     });
@@ -592,7 +592,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditStyles(document, styles => {
                         var baseStyle = new Style { Type = StyleValues.Paragraph, StyleId = baseStyleId, CustomStyle = true };
                         baseStyle.Append(new StyleName { Val = "Native DOC Base" });
-                        baseStyle.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                        baseStyle.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                         baseStyle.Append(new StyleParagraphProperties(new Justification { Val = JustificationValues.Center }));
                         baseStyle.Append(new StyleRunProperties(new Bold(), new BoldComplexScript()));
                         styles.Append(baseStyle);
@@ -654,7 +654,7 @@ namespace OfficeIMO.Tests {
                     });
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Numbered Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(
                         new NumberingProperties(
                             new NumberingLevelReference { Val = 2 },
@@ -699,7 +699,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditStyles(document, styles => {
                         var baseStyle = new Style { Type = StyleValues.Paragraph, StyleId = baseStyleId, CustomStyle = true };
                         baseStyle.Append(new StyleName { Val = "Native DOC Off Base" });
-                        baseStyle.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                        baseStyle.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                         baseStyle.Append(new StyleRunProperties(
                             new Bold(),
                             new BoldComplexScript(),
@@ -760,8 +760,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInParagraphStyleNextStyleAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string heading1StyleId = WordParagraphStyles.Heading1.ToStringStyle();
-            string heading2StyleId = WordParagraphStyles.Heading2.ToStringStyle();
+            string heading1StyleId = WordParagraphStyle.Heading1.ToStringStyle();
+            string heading2StyleId = WordParagraphStyle.Heading2.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -777,7 +777,7 @@ namespace OfficeIMO.Tests {
                         headingStyle.Append(new NextParagraphStyle { Val = heading2StyleId });
                     });
 
-                    document.AddParagraph("Native built-in next style source").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Native built-in next style source").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -801,7 +801,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleNumberingAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -819,7 +819,7 @@ namespace OfficeIMO.Tests {
                                 new NumberingId { Val = 7 }));
                     });
 
-                    document.AddParagraph("Styled built-in numbered paragraph").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in numbered paragraph").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }

@@ -120,11 +120,11 @@ internal abstract partial class IWorkNativeCreationGraph {
     private void AddTableStyles(ulong tableStyleId, ulong cellStyleId, string fontName) {
         var properties = P().Bool(1, false).Bool(21, false).Bool(22, false).Bool(33, true).Bool(34, true)
             .Bool(35, true).Bool(36, true).Bool(37, true).Bool(38, true).Bool(39, true).String(41, fontName);
-        var stroke = P().Message(1, Color(new IWorkColor(0, 0, 0, 255))).Float(2, 1)
+        var stroke = P().Message(1, Color(OfficeColor.FromRgba(0, 0, 0, 255))).Float(2, 1)
             .UInt(3, 0).UInt(4, 0).Float(5, 10).Message(6, P().UInt(1, 1));
         for (int field = 46; field <= 61; field++) properties.Message(field, stroke);
         Add(tableStyleId, 6003, P().Message(1, Style(tableStyleId, "OfficeIMO Table")).UInt(10, 10).Message(11, properties));
-        var cell = P().Message(1, P().Message(1, Color(new IWorkColor(255, 255, 255, 255))))
+        var cell = P().Message(1, P().Message(1, Color(OfficeColor.FromRgba(255, 255, 255, 255))))
             .Bool(3, true).UInt(8, 0).Message(9, P().Float(1, 4).Float(2, 4).Float(3, 4).Float(4, 4));
         Add(cellStyleId, 6004, P().Message(1, Style(cellStyleId, "OfficeIMO Cell")).UInt(10, 4).Message(11, cell));
     }

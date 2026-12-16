@@ -9,12 +9,12 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Table Styles.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Lets add table with no borders at all, and then lets fix it with some random borders for given cells: ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable = document.AddTable(4, 4, WordTableStyle.TableNormal);
-                wordTable.RepeatHeaderRowAtTheTopOfEachPage = true;
+                wordTable.RepeatHeaderRow = true;
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
                 wordTable.Rows[1].Cells[0].Paragraphs[0].Text = "Test 2";
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
@@ -39,9 +39,9 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph();
                 document.AddHorizontalLine();
                 paragraph = document.AddParagraph("Lets create new table with applied built-in style:");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
 
                 var wordTable1 = document.AddTable(4, 4, WordTableStyle.GridTable5DarkAccent2);
@@ -53,9 +53,9 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph();
                 document.AddHorizontalLine();
                 paragraph = document.AddParagraph("Lets create new table with default style, but lets fix it right after creating:");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 var wordTable2 = document.AddTable(4, 4);
                 wordTable2.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
@@ -66,7 +66,7 @@ namespace OfficeIMO.Examples.Word {
                 wordTable2.Style = WordTableStyle.GridTable7Colorful;
 
 
-                wordTable.AddRow(5);
+                wordTable.AddRow();
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

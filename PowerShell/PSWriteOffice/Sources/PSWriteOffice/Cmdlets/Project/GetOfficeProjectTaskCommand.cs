@@ -11,6 +11,16 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Returns project tasks as pipeline objects.</summary>
 ///   <code>$project | Get-OfficeProjectTask | Select-Object Uid, Name, Start, Finish</code>
 /// </example>
+/// <example>
+///   <summary>Report unfinished tasks.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+/// Get-OfficeProjectTask -Document $project |
+///     Where-Object { $_.PercentComplete -lt 100 } |
+///     Select-Object Uid, Name, Start, Finish, PercentComplete |
+///     Export-OfficeExcel -Path .\Reports\Open-Tasks.xlsx -Sheet 'Open tasks'
+/// Close-OfficeProject -Document $project</code>
+///   <para>Exports tasks that are not complete to a workbook for the weekly status meeting.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeProjectTask", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectTask))]
 public sealed class GetOfficeProjectTaskCommand : PSCmdlet {

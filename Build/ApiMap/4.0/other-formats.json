@@ -18,7 +18,13 @@
     "OfficeIMO.OneNote.Markdown",
     "OfficeIMO.Confluence",
     "OfficeIMO.DocBook",
-    "OfficeIMO.Opml"
+    "OfficeIMO.Opml",
+    "OfficeIMO.Comic",
+    "OfficeIMO.Mobi",
+    "OfficeIMO.Fb2",
+    "OfficeIMO.Chm",
+    "OfficeIMO.Project",
+    "OfficeIMO.Data.Parquet"
   ],
   "entries": [
     {
@@ -446,7 +452,7 @@
       "example": {
         "language": "csharp",
         "before": "var deck = IWorkKeynoteDocument.Create(1024, 768);\ndeck.AddSlide().AddText(\"Title\", 60, 80, 840, 120, fontSizePoints: 40);\ndouble width = geometry.WidthPoints;",
-        "after": "var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));\ndeck.AddSlide().AddText(\"Title\", OfficeLength.Points(60), OfficeLength.Points(80),\n    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));\nOfficeLength width = geometry.Width;"
+        "after": "var deck = IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions {\n    Width = OfficeLength.Points(1024), Height = OfficeLength.Points(768)\n});\ndeck.AddSlide().AddText(\"Title\", OfficeLength.Points(60), OfficeLength.Points(80),\n    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));\nOfficeLength width = geometry.Width;"
       }
     },
     {
@@ -467,7 +473,7 @@
         "ToPowerPoint",
         "IWorkConversionReport.WorksheetMappings"
       ],
-      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return the `WordDocument`, `ExcelDocument` or `PowerPointDocument`, like every other conversion. The `IWorkConversionReport` goes to `OnReport` on the options; `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` return `OfficeConversionResult<T>` with the document and the report. `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult` are removed: read the typed projection with `source.ReadPages()`, `ReadNumbers()` or `ReadKeynote()`, keep the source you loaded, and call `RequireCompleteEditableReconstruction()` or `ThrowIfLoss()` on the report. `NumbersWorksheetMapping` moves to the `OfficeIMO.IWork` namespace and the worksheet mappings are on `IWorkConversionReport.WorksheetMappings`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` and return the report.",
+      "replacement": "`IWorkDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return the `WordDocument`, `ExcelDocument` or `PowerPointDocument`, like every other conversion. The `IWorkConversionReport` goes to `OnReport` on the options; `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` return `OfficeConversionResult<T>` with the document and the report. `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult` are removed: read the typed projection with `source.ReadPages()`, `ReadNumbers()` or `ReadKeynote()`, keep the source you loaded, and call `RequireCompleteEditableReconstruction()` or `ThrowIfLoss()` on the report. `NumbersWorksheetMapping` moves to the `OfficeIMO.IWork` namespace and the worksheet mappings are on `IWorkConversionReport.WorksheetMappings`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` and return the report.",
       "renames": [
         {
           "old": "ToWordResult(options)",
@@ -495,7 +501,7 @@
         },
         {
           "old": "result.Source",
-          "new": "the IWorkSourceDocument you loaded"
+          "new": "the IWorkDocument you loaded"
         },
         {
           "old": "result.RequireCompleteEditableReconstruction()",
@@ -582,7 +588,7 @@
       "new": [
         "OfficeLength"
       ],
-      "replacement": "OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.",
+      "replacement": "OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNoteImageExportOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.",
       "renames": [
         {
           "old": "OneNoteImage.WidthHalfInches",
@@ -594,23 +600,23 @@
         },
         {
           "old": "OneNotePageRenderingOptions.MaxImageDimensionPoints",
-          "new": "OneNotePageRenderingOptions.MaxImageDimension"
+          "new": "OneNoteImageExportOptions.MaxImageDimension"
         },
         {
           "old": "OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints",
-          "new": "OneNotePageRenderingOptions.DefaultMaxImageDimension"
+          "new": "OneNoteImageExportOptions.DefaultMaxImageDimension"
         },
         {
           "old": "OneNotePageRenderingOptions.AutomaticPageWidthPoints",
-          "new": "OneNotePageRenderingOptions.AutomaticPageWidth"
+          "new": "OneNoteImageExportOptions.AutomaticPageWidth"
         },
         {
           "old": "OneNotePageRenderingOptions.AutomaticPageHeightPoints",
-          "new": "OneNotePageRenderingOptions.AutomaticPageHeight"
+          "new": "OneNoteImageExportOptions.AutomaticPageHeight"
         },
         {
           "old": "OneNotePageRenderingOptions.AutomaticPagePaddingPoints",
-          "new": "OneNotePageRenderingOptions.AutomaticPagePadding"
+          "new": "OneNoteImageExportOptions.AutomaticPagePadding"
         }
       ],
       "example": {
@@ -679,7 +685,7 @@
       "id": "jupyter-markdown-conversion",
       "title": "Jupyter Markdown conversion",
       "action": "behavior",
-      "replacement": "`officeimo convert lab.ipynb lab.md` uses the notebook export route and includes\nsupported saved outputs and embedded images. Use\n`officeimo read lab.ipynb --format markdown --output lab.md` for the previous\nReader projection, or pass `--assets` to extract assets separately."
+      "replacement": "`officeimo convert lab.ipynb lab.md` uses the notebook export route and includes\nsupported saved outputs and embedded images. Use\n`officeimo read lab.ipynb --target markdown --output lab.md` for the previous\nReader projection, or pass `--assets` to extract assets separately."
     },
     {
       "id": "epub-image-options",
@@ -744,7 +750,7 @@
         },
         {
           "old": "Fb2Reader.MaxInputBytes, MobiReader.MaxInputBytes, ComicReader.MaxInputBytes",
-          "new": "Fb2Document.MaxInputBytes, MobiDocument.MaxInputBytes, ComicDocument.MaxInputBytes"
+          "new": "Fb2LoadOptions.MaxInputBytes, MobiLoadOptions.MaxInputBytes, ComicLoadOptions.MaxInputBytes"
         }
       ]
     },
@@ -756,10 +762,10 @@
         "OneNotePageBatchRenderingOptions"
       ],
       "new": [
-        "OneNotePageRenderingOptions",
+        "OneNoteImageExportOptions",
         "OneNotePageContent"
       ],
-      "replacement": "- `OneNotePageBatchRenderingOptions` → `OneNotePageRenderingOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.\n- `IncludeTitle`, `Images`, `Ink`, `Math` and `AttachmentPlaceholders` → `Content`, a `OneNotePageContent` flags value; `MaximumImageDimensionPoints` → `MaxImageDimensionPoints`.\n- `Math.Scale` other than 1 throws; use the image `Scale`. More pages than `MaxOutputs` without a selector throws."
+      "replacement": "- `OneNotePageBatchRenderingOptions` → `OneNoteImageExportOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.\n- `IncludeTitle`, `Images`, `Ink`, `Math` and `AttachmentPlaceholders` → `Content`, a `OneNotePageContent` flags value; `MaximumImageDimensionPoints` → `MaxImageDimensionPoints`.\n- `Math.Scale` other than 1 throws; use the image `Scale`. More pages than `MaxOutputs` without a selector throws."
     },
     {
       "id": "project-publisher-djvu-image-options",
@@ -885,11 +891,11 @@
       "new": [
         "ParquetWriteOptions.DictionaryEncoding",
         "ParquetWriteOptions.DeltaEncoding",
-        "ParquetDocument.Write",
+        "ParquetFile.Write",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes"
       ],
-      "replacement": "`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetDocument.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.",
+      "replacement": "`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetFile.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.",
       "renames": [
         {
           "old": "UseDictionary",
@@ -931,29 +937,6 @@
           "new": "LossPolicy = OfficeLossPolicy.Fail"
         }
       ]
-    },
-    {
-      "id": "fa3-invoice-write-options-base",
-      "title": "`Fa3InvoiceWriteOptions`",
-      "action": "change",
-      "old": [
-        "Fa3InvoiceWriteOptions(Fa3InvoiceKind, DateTimeOffset, Fa3InvoiceAnnotations)"
-      ],
-      "new": [
-        "Fa3InvoiceWriteOptions()",
-        "Fa3InvoiceWriteOptions.Kind",
-        "Fa3InvoiceWriteOptions.CreatedAt",
-        "Fa3InvoiceWriteOptions.Annotations",
-        "Fa3InvoiceWriter.Write",
-        "OfficeOutputOptions.FileConflict",
-        "OfficeOutputOptions.MaxOutputBytes"
-      ],
-      "replacement": "`Fa3InvoiceWriteOptions` derives from `OfficeOutputOptions` and has a parameterless constructor: `Kind`, `CreatedAt` and `Annotations` are settable properties, and a write without `CreatedAt` fails validation. `Fa3InvoiceWriter.Write` gains path and stream overloads; path writes honour `FileConflict`, every write checks `MaxOutputBytes`, and `Culture` and `Progress` are rejected.",
-      "example": {
-        "language": "csharp",
-        "before": "var options = new Fa3InvoiceWriteOptions(Fa3InvoiceKind.TaxInvoice, createdAt, new Fa3InvoiceAnnotations());",
-        "after": "var options = new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt };"
-      }
     },
     {
       "id": "djvu-render-options-clone",
@@ -1314,25 +1297,6 @@
       }
     },
     {
-      "id": "opendocument-create-options",
-      "title": "`OdfDocument.Create` takes `OdfCreateOptions`",
-      "action": "change",
-      "old": [
-        "OdfDocument.Create(OdfDocumentKind, string?)"
-      ],
-      "new": [
-        "OdfDocument.Create(OdfCreateOptions?)",
-        "OdfDocument.Create(string, OdfCreateOptions?)",
-        "OdtDocument.Create(string)"
-      ],
-      "replacement": "Pass the document kind in `OdfCreateOptions.Kind` (text by default), and the associated path as the first argument when the document should be saved with `Save()`. The typed documents gain `Create(path)` as well.",
-      "example": {
-        "language": "csharp",
-        "before": "OdfDocument sheet = OdfDocument.Create(OdfDocumentKind.Spreadsheet, \"budget.ods\");",
-        "after": "OdfDocument sheet = OdfDocument.Create(\"budget.ods\", new OdfCreateOptions { Kind = OdfDocumentKind.Spreadsheet });"
-      }
-    },
-    {
       "id": "opendocument-cancellation-last",
       "title": "OpenDocument loads, feature inspection and Draw projection take one optional cancellation token",
       "action": "change",
@@ -1346,14 +1310,14 @@
       "new": [
         "OdfDocument.Load(path, options, cancellationToken)",
         "OdfDocument.InspectFeatures(cancellationToken)",
-        "OdgPage.ToDrawing(lossPolicy, forPrint, dateTimeFields, cancellationToken)",
-        "OdgDocument.ToDrawings(lossPolicy, forPrint, maxPages, dateTimeFields, cancellationToken)"
+        "OdgPage.ToDrawing(options, cancellationToken)",
+        "OdgDocument.ToDrawings(options, cancellationToken)"
       ],
-      "replacement": "`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` have one overload each (plus the rendering-profile one), with `dateTimeFields` before the token, so pass the token by name or after the field options.",
+      "replacement": "`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` take `OdgDrawingOptions` followed by the cancellation token. Set `ForPrint`, `DateTimeFields`, `RenderingProfile`, `MaxPages` and `LossPolicy` on the options.",
       "example": {
         "language": "csharp",
         "before": "var drawings = drawing.ToDrawings(OdfConversionLossPolicy.ReportOnly, false, 1000, token, fields);",
-        "after": "var drawings = drawing.ToDrawings(OfficeLossPolicy.Report, false, 1000, fields, token);"
+        "after": "var drawings = drawing.ToDrawings(new OdgDrawingOptions {\n    LossPolicy = OfficeLossPolicy.Report, MaxPages = 1000, DateTimeFields = fields\n}, token);"
       }
     },
     {
@@ -1427,25 +1391,6 @@
         {
           "old": "ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }",
           "new": "MaxOutputBytes = limit"
-        }
-      ]
-    },
-    {
-      "id": "chm-html-document",
-      "title": "CHM HTML projection",
-      "action": "change",
-      "old": [
-        "ChmDocument.ToHtmlDocumentResult(...)",
-        "ChmConversionResult<T>"
-      ],
-      "new": [
-        "ChmDocument.ToHtmlDocument(options, cancellationToken)"
-      ],
-      "replacement": "`ChmDocument.ToHtmlDocument(options, cancellationToken)` returns the `HtmlConversionDocument` like every other `To{Target}` method. The `ChmConversionReport` goes to `OnReport` on `ChmConversionOptions`; `LossPolicy = OfficeLossPolicy.Fail` throws `OfficeConversionException` after the report is delivered. `ChmConversionResult<T>` is no longer public.",
-      "renames": [
-        {
-          "old": "var result = chm.ToHtmlDocumentResult(options); var html = result.Value; var report = result.Report;",
-          "new": "options.OnReport = r => report = (ChmConversionReport)r; HtmlConversionDocument html = chm.ToHtmlDocument(options);"
         }
       ]
     },
@@ -1704,7 +1649,7 @@
       "example": {
         "language": "csharp",
         "before": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    Style = MarkdownHtmlStyle.GithubLight,\n    FailOnLoss = true\n});",
-        "after": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    HtmlOptions = { Style = MarkdownHtmlStyle.GithubLight },\n    LossPolicy = OfficeLossPolicy.Fail\n});"
+        "after": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    HtmlOptions = { Style = OfficeHtmlStyle.GitHubLight },\n    LossPolicy = OfficeLossPolicy.Fail\n});"
       }
     },
     {
@@ -1911,26 +1856,6 @@
       }
     },
     {
-      "id": "comic-and-mobi-writer-options",
-      "title": "Comic and AZW3 writer options",
-      "action": "change",
-      "old": [
-        "ComicWriter.ExportCbz(Stream, Stream, long, long, OfficeLossPolicy, string?)",
-        "ComicWriter.ExportRar5VolumesAsCbz",
-        "MobiWriter.WriteAzw3(Stream, Stream, long, long, OfficeLossPolicy)"
-      ],
-      "new": [
-        "ComicCbzExportOptions",
-        "EpubAzw3ExportOptions"
-      ],
-      "replacement": "`ComicWriter.ExportCbz` and `ExportRar5VolumesAsCbz` take `(source, destination, ComicCbzExportOptions? options, cancellationToken)`, and `MobiWriter.WriteAzw3` takes `(source, destination, EpubAzw3ExportOptions? options, cancellationToken)`. The limits, loss policy, source name and password are properties of the options object.",
-      "example": {
-        "language": "csharp",
-        "before": "ComicWriter.ExportCbz(source, destination, maxInputBytes, maxOutputBytes, OfficeLossPolicy.Fail);",
-        "after": "ComicWriter.ExportCbz(source, destination, new ComicCbzExportOptions {\n    MaxInputBytes = maxInputBytes,\n    MaxOutputBytes = maxOutputBytes,\n    LossPolicy = OfficeLossPolicy.Fail\n});"
-      }
-    },
-    {
       "id": "epub-write-result",
       "title": "`EpubPublication.Write` and `EpubWriteResult`",
       "action": "remove",
@@ -1963,20 +1888,20 @@
         "BookOnixExportResult.Publication"
       ],
       "new": [
-        "BookProject.SaveAsEpub",
-        "BookProject.ToEpubBytes",
+        "BookProject.Save",
+        "BookProject.ToBytes",
         "BookOnixExportResult.PublicationBytes",
         "BookOnixExportResult.PublicationReport"
       ],
-      "replacement": "`BookProject.Export()` returned an `EpubWriteResult`. Use `ToEpubBytes(options)` for the bytes or `SaveAsEpub(path or stream, options)` for the `EpubSaveReport`. `BookOnixExportResult` exposes `PublicationBytes` and `PublicationReport`.",
+      "replacement": "`BookProject.Export()` returned an `EpubWriteResult`, and the 4.0 previews named its replacements `ToEpubBytes` and `SaveAsEpub`. Use `ToBytes(options)` for the EPUB bytes or `Save(path or stream, options)` for the `EpubSaveReport`; the project file itself stays `ToProjectBytes` and `LoadProject`. `BookOnixExportResult` exposes `PublicationBytes` and `PublicationReport`.",
       "renames": [
         {
           "old": "book.Export().Bytes",
-          "new": "book.ToEpubBytes()"
+          "new": "book.ToBytes()"
         },
         {
           "old": "book.Export().Report",
-          "new": "book.SaveAsEpub(stream)"
+          "new": "book.Save(stream)"
         },
         {
           "old": "result.Publication.Bytes",
@@ -2100,26 +2025,6 @@
       ]
     },
     {
-      "id": "epub-publication-create-options",
-      "title": "`EpubPublication.Create` takes `EpubPublicationCreateOptions`",
-      "action": "change",
-      "old": [
-        "EpubPublication.Create(string, string, string?, EpubVersion, EpubPublicationLoadOptions?)"
-      ],
-      "new": [
-        "EpubPublication.Create(string, string, EpubPublicationCreateOptions?)",
-        "EpubPublicationCreateOptions.Identifier",
-        "EpubPublicationCreateOptions.Version",
-        "EpubPublicationCreateOptions.Limits"
-      ],
-      "replacement": "The title and language stay as arguments. The identifier, the package version and the retention limits move to `EpubPublicationCreateOptions`, like the create options of the other engines.",
-      "example": {
-        "language": "csharp",
-        "before": "var book = EpubPublication.Create(\"Guide\", \"en\", \"urn:example:guide\", EpubVersion.Epub2);",
-        "after": "var book = EpubPublication.Create(\"Guide\", \"en\", new EpubPublicationCreateOptions { Identifier = \"urn:example:guide\", Version = EpubVersion.Epub2 });"
-      }
-    },
-    {
       "id": "other-formats-cancellation-tokens",
       "title": "OneNote, TOML, DocBook, OPML and Google Workspace methods take the token last",
       "action": "change",
@@ -2130,16 +2035,1438 @@
         "OpmlDocument.ToOpml",
         "GoogleDriveClient.DownloadAsync",
         "GoogleDriveClient.ExportAsync",
-        "GoogleWorkspaceHttpTransport.SendJsonAsync",
-        "GoogleWorkspaceHttpTransport.SendAsync",
-        "GoogleWorkspaceHttpTransport.SendBytesAsync",
-        "GoogleWorkspaceHttpTransport.SendRawAsync",
         "GoogleWorkspaceRetryPolicy.SendAsync"
       ],
       "new": [
         "OneNoteSection.LoadAsync"
       ],
-      "replacement": "`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client, transport and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`."
+      "replacement": "`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`."
+    },
+    {
+      "id": "odf-presentation-document-name",
+      "title": "`OdpPresentation` is now `OdpDocument`",
+      "action": "rename",
+      "old": [
+        "OdpPresentation"
+      ],
+      "new": [
+        "OdpDocument"
+      ],
+      "replacement": "The presentation type follows the other OpenDocument types (`OdtDocument`, `OdsDocument`, `OdgDocument`). Members, the PDF and image extensions and the PowerPoint converters keep their names and now take or return `OdpDocument`. `OdpPresentationLayout` keeps its name.",
+      "example": {
+        "language": "csharp",
+        "before": "using OdpPresentation deck = OdpPresentation.Load(\"deck.odp\");",
+        "after": "using OdpDocument deck = OdpDocument.Load(\"deck.odp\");"
+      }
+    },
+    {
+      "id": "odf-create-per-kind",
+      "title": "Create OpenDocument files from the typed document",
+      "action": "remove",
+      "old": [
+        "OdfDocument.Create(OdfDocumentKind, string?)",
+        "OdfCreateOptions"
+      ],
+      "new": [
+        "OdtDocument.Create",
+        "OdsDocument.Create",
+        "OdpDocument.Create",
+        "OdgDocument.Create"
+      ],
+      "replacement": "Pick the typed document instead of passing a kind: `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. This replaces the `OdfCreateOptions` overloads described earlier for 4.0.",
+      "example": {
+        "language": "csharp",
+        "before": "OdfDocument sheet = OdfDocument.Create(OdfDocumentKind.Spreadsheet, \"budget.ods\");",
+        "after": "OdsDocument sheet = OdsDocument.Create(\"budget.ods\");"
+      }
+    },
+    {
+      "id": "odf-shared-geometry-and-colours",
+      "title": "OpenDocument uses the shared length, colour, rectangle and inset types",
+      "action": "change",
+      "old": [
+        "OdfLength",
+        "OdfColor",
+        "OdfRect",
+        "OdfInsets"
+      ],
+      "new": [
+        "OfficeLength",
+        "OfficeColor",
+        "OfficeRect",
+        "OfficeInsets"
+      ],
+      "replacement": "Sizes, positions, colours, bounds, crops and paddings take and return the Core types, so values move between Word, Excel, PowerPoint and OpenDocument without conversion. `OdfLength` and `OdfColor` are no longer public; `OdfRect` and `OdfInsets` are removed. `OfficeInsets` takes `(left, top, right, bottom)`, while `OdfInsets` took `(top, right, bottom, left)`, so reorder the arguments. `OfficeRect` uses `Left` and `Top` where `OdfRect` used `X` and `Y`. Values the document stores relative to something else (percentages, `em`) read as `null` from nullable properties; `Bounds` and `OdtImage.Width`/`Height` throw `FormatException` for them. Saved files keep their original units and relative values.",
+      "renames": [
+        {
+          "old": "OdfLength.Centimeters(x)",
+          "new": "OfficeLength.Centimeters(x)"
+        },
+        {
+          "old": "OdfLength.Points(x)",
+          "new": "OfficeLength.Points(x)"
+        },
+        {
+          "old": "OdfLength.Parse(text)",
+          "new": "OfficeLength.Parse(text)",
+          "note": "Absolute units only."
+        },
+        {
+          "old": "OdfColor.Parse(text)",
+          "new": "OfficeColor.Parse(text)"
+        },
+        {
+          "old": "OdfRect.FromCentimeters(x, y, width, height)",
+          "new": "new OfficeRect(OfficeLength.Centimeters(x), OfficeLength.Centimeters(y), OfficeLength.Centimeters(width), OfficeLength.Centimeters(height))"
+        },
+        {
+          "old": "new OdfInsets(top, right, bottom, left)",
+          "new": "new OfficeInsets(left, top, right, bottom)"
+        },
+        {
+          "old": "OdfRect.X",
+          "new": "OfficeRect.Left"
+        },
+        {
+          "old": "OdfRect.Y",
+          "new": "OfficeRect.Top"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "slide.AddRectangle(OdfRect.FromCentimeters(2, 5, 8, 3)).FillColor = OdfColor.Parse(\"#D1E9FF\");\nimage.Crop = OdfInsets.FromCentimeters(0.2, 0.3, 0.2, 0.4);",
+        "after": "slide.AddRectangle(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(5),\n    OfficeLength.Centimeters(8), OfficeLength.Centimeters(3))).FillColor = OfficeColor.Parse(\"#D1E9FF\");\nimage.Crop = new OfficeInsets(OfficeLength.Centimeters(0.4), OfficeLength.Centimeters(0.2),\n    OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.2));"
+      }
+    },
+    {
+      "id": "odf-dash-lengths",
+      "title": "Stroke dash lengths use `OdfDashLength`",
+      "action": "change",
+      "old": [
+        "OdfStrokeDashPattern(int, OdfLength, OdfLength, ...)"
+      ],
+      "new": [
+        "OdfDashLength",
+        "OdfStrokeDashPattern(int, OdfDashLength, OdfDashLength, ...)"
+      ],
+      "replacement": "Dash and gap lengths can be absolute or a multiple of the stroke width. Use `OdfDashLength.Absolute(length)` for a fixed length and `OdfDashLength.OfStrokeWidth(percent)` for a relative one (100 is one stroke width).",
+      "example": {
+        "language": "csharp",
+        "before": "new OdfStrokeDashPattern(1, OdfLength.Parse(\"300%\"), OdfLength.Parse(\"150%\"))",
+        "after": "new OdfStrokeDashPattern(1, OdfDashLength.OfStrokeWidth(300), OdfDashLength.OfStrokeWidth(150))"
+      }
+    },
+    {
+      "id": "odf-line-spacing",
+      "title": "`LineHeight` is now `LineSpacing`",
+      "action": "rename",
+      "old": [
+        "OdfStyle.LineHeight",
+        "OdtParagraph.LineHeight",
+        "OdfTextParagraph.LineHeight",
+        "OdpParagraph.LineHeight"
+      ],
+      "new": [
+        "LineSpacing"
+      ],
+      "replacement": "Paragraph line spacing uses the shared `OfficeLineSpacing`: a percentage becomes `OfficeLineSpacing.Multiple(...)`, a fixed length `Exact(...)` and a minimum height `AtLeast(...)`. Normal spacing reads as `null`.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.LineHeight = OdfLength.Points(14);",
+        "after": "paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(14));"
+      }
+    },
+    {
+      "id": "odf-text-baseline",
+      "title": "`OdfTextPosition` is now `OfficeTextBaseline`",
+      "action": "rename",
+      "old": [
+        "OdfTextPosition",
+        "TextPosition"
+      ],
+      "new": [
+        "OfficeTextBaseline",
+        "Baseline"
+      ],
+      "replacement": "Superscript and subscript text use the shared `OfficeTextBaseline` enum, through a `Baseline` property on paragraphs, spans, hyperlinks, cells and styles. `TextPositionValue` still exposes the raw native value.",
+      "renames": [
+        {
+          "old": "OdfTextPosition",
+          "new": "OfficeTextBaseline"
+        },
+        {
+          "old": "TextPosition",
+          "new": "Baseline"
+        }
+      ]
+    },
+    {
+      "id": "odf-load-input-limit",
+      "title": "`OdfLoadOptions.MaxPackageBytes` is now `MaxInputBytes`",
+      "action": "rename",
+      "old": [
+        "OdfLoadOptions.MaxPackageBytes"
+      ],
+      "new": [
+        "OdfLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit uses the name the other readers use. The default stays 256 MiB.",
+      "renames": [
+        {
+          "old": "OdfLoadOptions.MaxPackageBytes",
+          "new": "OdfLoadOptions.MaxInputBytes"
+        }
+      ]
+    },
+    {
+      "id": "odf-package-entry-info",
+      "title": "Package entry metadata names",
+      "action": "rename",
+      "old": [
+        "OdfDocument.GetPackageEntryMediaType",
+        "OdfDocument.GetPackageEntryByteLength"
+      ],
+      "new": [
+        "OdfDocument.GetPackageEntryContentType",
+        "OdfDocument.GetPackageEntryLength"
+      ],
+      "replacement": "The package entry helpers use the same words as the other packages: content type and length.",
+      "renames": [
+        {
+          "old": "OdfDocument.GetPackageEntryMediaType",
+          "new": "OdfDocument.GetPackageEntryContentType"
+        },
+        {
+          "old": "OdfDocument.GetPackageEntryByteLength",
+          "new": "OdfDocument.GetPackageEntryLength"
+        }
+      ]
+    },
+    {
+      "id": "odf-image-bytes",
+      "title": "Read image data with `ToBytes` and `OpenRead`",
+      "action": "rename",
+      "old": [
+        "OdtImage.GetImageBytes",
+        "OdpImage.GetImageBytes"
+      ],
+      "new": [
+        "OdtImage.ToBytes",
+        "OdtImage.OpenRead",
+        "OdpImage.ToBytes",
+        "OdpImage.OpenRead"
+      ],
+      "replacement": "`ToBytes()` returns a copy of the stored image and `OpenRead()` returns a read-only stream over it.",
+      "renames": [
+        {
+          "old": "OdtImage.GetImageBytes()",
+          "new": "OdtImage.ToBytes()"
+        },
+        {
+          "old": "OdpImage.GetImageBytes()",
+          "new": "OdpImage.ToBytes()"
+        }
+      ]
+    },
+    {
+      "id": "odf-add-image",
+      "title": "`AddImage` takes a path, stream or bytes with an options object",
+      "action": "change",
+      "old": [
+        "OdtParagraph.AddImage(byte[], string, ...)",
+        "OdpSlide.AddImage(byte[], string, OdfRect, ...)",
+        "OdgShapes.AddImage(byte[], string, OdfRect, ...)"
+      ],
+      "new": [
+        "AddImage(string path, ...)",
+        "AddImage(Stream, ...)",
+        "AddImage(byte[], ...)",
+        "OdfImageOptions",
+        "OdtImageOptions"
+      ],
+      "replacement": "Each `AddImage` accepts a file path, a stream or a byte array. The file name and the shape name move into `OdfImageOptions` (`OdtImageOptions` for text documents, which also has `Anchor`). A path supplies the file name when none is given. Images larger than the shared raster limit are rejected before they are read.",
+      "example": {
+        "language": "csharp",
+        "before": "page.Shapes.AddImage(bytes, \"server.png\", OdfRect.FromCentimeters(2, 2, 6, 4), \"Server\");",
+        "after": "page.Shapes.AddImage(\"server.png\", new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(2),\n    OfficeLength.Centimeters(6), OfficeLength.Centimeters(4)), new OdfImageOptions { Name = \"Server\" });"
+      }
+    },
+    {
+      "id": "odf-image-export-results",
+      "title": "OpenDocument image export returns a conversion result",
+      "action": "change",
+      "old": [
+        "OdtDocument.ToImagesAsync",
+        "OdsDocument.ToImagesAsync",
+        "OdpPresentation.ToImagesAsync",
+        "OdgDocument.ToImagesAsync",
+        "OdgDocument.ToImages(OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>"
+      ],
+      "replacement": "`ToImagesAsync` returns `OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>`, like the other formats. Read the images from `.Value` and the diagnostics from `.Report`. The ODG overload that streamed pages to an `OfficeImageExportConsumer` is removed; use `ToImages`, `ToImagesAsync` or `SaveAsImagesAsync`.",
+      "example": {
+        "language": "csharp",
+        "before": "IReadOnlyList<OfficeImageExportResult> pages = await drawing.ToImagesAsync(options);",
+        "after": "IReadOnlyList<OfficeImageExportResult> pages = (await drawing.ToImagesAsync(options)).Value;"
+      }
+    },
+    {
+      "id": "odf-pdf-read-result-overloads",
+      "title": "OpenDocument conversions start from `PdfDocument`",
+      "action": "internalize",
+      "old": [
+        "PdfDocumentReadResult.ToOdt",
+        "PdfDocumentReadResult.ToOdtAsync",
+        "PdfDocumentReadResult.SaveAsOdt",
+        "PdfDocumentReadResult.SaveAsOdtAsync",
+        "PdfDocumentReadResult.ToOds",
+        "PdfDocumentReadResult.ToOdsAsync",
+        "PdfDocumentReadResult.SaveAsOds",
+        "PdfDocumentReadResult.SaveAsOdsAsync",
+        "PdfDocumentReadResult.ToOdp",
+        "PdfDocumentReadResult.ToOdpAsync",
+        "PdfDocumentReadResult.SaveAsOdp",
+        "PdfDocumentReadResult.SaveAsOdpAsync"
+      ],
+      "new": [
+        "PdfDocument.ToOdt",
+        "PdfDocument.ToOds",
+        "PdfDocument.ToOdp"
+      ],
+      "replacement": "Call the conversion on the `PdfDocument` (for example `result.Document.ToOdt()`). The read result no longer has its own copy of every overload."
+    },
+    {
+      "id": "odf-structure-names",
+      "title": "Page, cell and ordering methods use the shared names",
+      "action": "rename",
+      "old": [
+        "OdgDocument.ClonePage",
+        "OdgDocument.CloneMasterPage",
+        "OdsSheet.Merge",
+        "OdtTable.Merge",
+        "OdpTable.Merge",
+        "OdgDocument.MovePage",
+        "OdpDocument.MoveSlide",
+        "OdgShapes.Move"
+      ],
+      "new": [
+        "DuplicatePage",
+        "DuplicateMasterPage",
+        "MergeCells",
+        "MovePage(index, newIndex)"
+      ],
+      "replacement": "`DuplicatePage` and `DuplicateMasterPage` copy within the same document. Cell merges are `MergeCells`. The move methods name their parameters `index` and `newIndex`, matching `MoveSheet`; positional calls are unchanged.",
+      "renames": [
+        {
+          "old": "OdgDocument.ClonePage",
+          "new": "OdgDocument.DuplicatePage"
+        },
+        {
+          "old": "OdgDocument.CloneMasterPage",
+          "new": "OdgDocument.DuplicateMasterPage"
+        },
+        {
+          "old": "OdsSheet.Merge",
+          "new": "OdsSheet.MergeCells"
+        },
+        {
+          "old": "OdtTable.Merge",
+          "new": "OdtTable.MergeCells"
+        },
+        {
+          "old": "OdpTable.Merge",
+          "new": "OdpTable.MergeCells"
+        },
+        {
+          "old": "MovePage(sourceIndex, destinationIndex)",
+          "new": "MovePage(index, newIndex)"
+        },
+        {
+          "old": "MoveSlide(sourceIndex, destinationIndex)",
+          "new": "MoveSlide(index, newIndex)"
+        },
+        {
+          "old": "OdgShapes.Move(sourceIndex, destinationIndex)",
+          "new": "OdgShapes.Move(index, newIndex)"
+        }
+      ]
+    },
+    {
+      "id": "odf-raw-xml",
+      "title": "Raw XML copies are no longer public",
+      "action": "internalize",
+      "old": [
+        "OdgShape.ToXml",
+        "OdfDataStyle.ToXml",
+        "OdfTextField.ToXml",
+        "OdfTextContent.ToXml",
+        "OdfTextList.ToXml"
+      ],
+      "new": [],
+      "replacement": "Use the typed properties, or save the document and read the package when you need the XML."
+    },
+    {
+      "id": "odf-embedded-payload-options",
+      "title": "`GetEmbeddedPayloads` options are optional",
+      "action": "change",
+      "old": [
+        "OdfDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions, CancellationToken)"
+      ],
+      "new": [
+        "OdfDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken cancellationToken = default)"
+      ],
+      "replacement": "Call `GetEmbeddedPayloads()` without arguments to use the default limits."
+    },
+    {
+      "id": "onenote-notebook-lifecycle",
+      "title": "OneNote notebooks load and save through OneNoteNotebook",
+      "action": "move",
+      "old": [
+        "OneNoteNotebookReader.Read",
+        "OneNotePackageReader.Read",
+        "OneNoteNotebookWriter.Write",
+        "OneNotePackageWriter.Write",
+        "OneNoteTableOfContentsWriter.Write",
+        "new OneNoteNotebook()"
+      ],
+      "new": [
+        "OneNoteNotebook.Load",
+        "OneNoteNotebook.LoadAsync",
+        "OneNoteNotebook.Save",
+        "OneNoteNotebook.SaveAsync",
+        "OneNoteNotebook.ToBytes",
+        "OneNoteNotebook.SaveToDirectory",
+        "OneNoteNotebook.Create"
+      ],
+      "replacement": "`OneNoteNotebook.Load(path)` opens a `.onepkg` package, a root `.onetoc2` table of contents or a notebook folder, and `Load(stream)` tells a package from a table of contents by its content. `Save`, `SaveAsync` and `ToBytes` write a `.onepkg` package and return the save report; a package path you load or save becomes the notebook's `FilePath`. `SaveToDirectory` publishes the native folder of `.onetoc2` and `.one` files. Start a new notebook with `OneNoteNotebook.Create()`. The notebook is `IDisposable`. A root table of contents on its own is no longer written separately; save the notebook instead.",
+      "renames": [
+        {
+          "old": "OneNoteNotebookReader.Read(path, options)",
+          "new": "OneNoteNotebook.Load(path, options)"
+        },
+        {
+          "old": "OneNotePackageReader.Read(path, options)",
+          "new": "OneNoteNotebook.Load(path, options)"
+        },
+        {
+          "old": "OneNotePackageReader.Read(stream, sourceName, options)",
+          "new": "OneNoteNotebook.Load(stream, options)",
+          "note": "Set `OneNoteLoadOptions.SourceName` to name the notebook."
+        },
+        {
+          "old": "OneNotePackageWriter.Write(notebook, path, options)",
+          "new": "notebook.Save(path, options)"
+        },
+        {
+          "old": "OneNotePackageWriter.Write(notebook, options)",
+          "new": "notebook.ToBytes(options)"
+        },
+        {
+          "old": "OneNoteNotebookWriter.Write(notebook, directory, options)",
+          "new": "notebook.SaveToDirectory(directory, options)"
+        }
+      ]
+    },
+    {
+      "id": "onenote-notebook-load-options",
+      "title": "Notebook settings move onto OneNoteLoadOptions",
+      "action": "merge",
+      "old": [
+        "OneNoteNotebookReaderOptions",
+        "OneNoteNotebookReaderOptions.OneNoteOptions",
+        "ReaderOneNoteOptions.NotebookOptions",
+        "OfficeWorkflowRouteOptions.OneNoteNotebookLoad"
+      ],
+      "new": [
+        "OneNoteLoadOptions"
+      ],
+      "replacement": "One options type covers sections and notebooks. `LoadSectionContent`, `ContinueOnSectionError`, `RecurseSectionGroups`, `IncludeRecycleBin`, `MaxSectionGroupDepth`, `MaxNotebookEntries`, `MaxPackageEntries`, `MaxPackageExpandedBytes` and `MaxPackageEntryBytes` are now set on `OneNoteLoadOptions`, which also gains `SourceName` for notebooks read from a stream. `OneNoteLoadOptions.MaxInputBytes` is a `long` with a bounded default; set a larger value instead of null.",
+      "renames": [
+        {
+          "old": "OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth",
+          "new": "OneNoteLoadOptions.DefaultMaxSectionGroupDepth"
+        },
+        {
+          "old": "OneNoteLoadOptions.MaxInputBytes (long?)",
+          "new": "OneNoteLoadOptions.MaxInputBytes (long)"
+        }
+      ]
+    },
+    {
+      "id": "onenote-revision-store-load",
+      "title": "Revision stores open with OneNoteRevisionStore.Load",
+      "action": "rename",
+      "old": [
+        "OneNoteRevisionStoreReader.Read"
+      ],
+      "new": [
+        "OneNoteRevisionStore.Load"
+      ],
+      "replacement": "`OneNoteRevisionStore.Load(path|stream, options, cancellationToken)` reads the physical revision store of a `.one` or `.onetoc2` file."
+    },
+    {
+      "id": "onenote-notebook-collections",
+      "title": "Notebook and section-group collections are read-only",
+      "action": "readonly",
+      "old": [
+        "OneNoteNotebook.Sections",
+        "OneNoteNotebook.SectionGroups",
+        "OneNoteNotebook.UnknownObjects",
+        "OneNoteNotebook.Diagnostics",
+        "OneNoteSectionGroup.Sections",
+        "OneNoteSectionGroup.SectionGroups",
+        "OneNoteSectionGroup.UnknownObjects"
+      ],
+      "new": [
+        "OneNoteNotebook.AddSection",
+        "OneNoteNotebook.RemoveSection",
+        "OneNoteNotebook.AddSectionGroup",
+        "OneNoteNotebook.RemoveSectionGroup",
+        "OneNoteSectionGroup.AddSection",
+        "OneNoteSectionGroup.RemoveSection",
+        "OneNoteSectionGroup.AddSectionGroup",
+        "OneNoteSectionGroup.RemoveSectionGroup"
+      ],
+      "replacement": "The collections are `IReadOnlyList<T>`. Add and remove sections and groups with `AddSection`, `RemoveSection`, `AddSectionGroup` and `RemoveSectionGroup`; the add methods return what they added. Diagnostics and preserved objects are filled by loading.",
+      "renames": [
+        {
+          "old": "notebook.Sections.Add(section)",
+          "new": "notebook.AddSection(section)"
+        },
+        {
+          "old": "group.SectionGroups.Add(child)",
+          "new": "group.AddSectionGroup(child)"
+        }
+      ]
+    },
+    {
+      "id": "onenote-colors",
+      "title": "OneNote colours use OfficeColor",
+      "action": "change",
+      "old": [
+        "OneNoteNotebook.ColorArgb",
+        "OneNoteSection.ColorArgb",
+        "OneNoteTextStyle.ColorArgb",
+        "OneNoteTextStyle.HighlightColorArgb",
+        "OneNoteTableCell.ShadingColorArgb",
+        "OneNoteTag.TextColorArgb",
+        "OneNoteTag.HighlightColorArgb"
+      ],
+      "new": [
+        "OneNoteNotebook.Color",
+        "OneNoteSection.Color",
+        "OneNoteTextStyle.Color",
+        "OneNoteTextStyle.HighlightColor",
+        "OneNoteTableCell.ShadingColor",
+        "OneNoteTag.TextColor",
+        "OneNoteTag.HighlightColor"
+      ],
+      "replacement": "Colours are `OfficeColor?` instead of `uint?` ARGB values: `style.Color = OfficeColor.FromRgb(0x33, 0x66, 0x99)`.",
+      "renames": [
+        {
+          "old": "OneNoteNotebook.ColorArgb",
+          "new": "OneNoteNotebook.Color"
+        },
+        {
+          "old": "OneNoteSection.ColorArgb",
+          "new": "OneNoteSection.Color"
+        },
+        {
+          "old": "OneNoteTextStyle.ColorArgb",
+          "new": "OneNoteTextStyle.Color"
+        },
+        {
+          "old": "OneNoteTextStyle.HighlightColorArgb",
+          "new": "OneNoteTextStyle.HighlightColor"
+        },
+        {
+          "old": "OneNoteTableCell.ShadingColorArgb",
+          "new": "OneNoteTableCell.ShadingColor"
+        },
+        {
+          "old": "OneNoteTag.TextColorArgb",
+          "new": "OneNoteTag.TextColor"
+        },
+        {
+          "old": "OneNoteTag.HighlightColorArgb",
+          "new": "OneNoteTag.HighlightColor"
+        }
+      ]
+    },
+    {
+      "id": "onenote-names",
+      "title": "OneNote image options, binary data and alignment names",
+      "action": "rename",
+      "old": [
+        "OneNotePageRenderingOptions",
+        "OneNoteBinaryElement.Payload",
+        "OneNoteMath.RawPayload",
+        "OneNoteParagraphAlignment"
+      ],
+      "new": [
+        "OneNoteImageExportOptions",
+        "OneNoteBinaryElement.Bytes",
+        "OneNoteMath.RawBytes",
+        "OfficeAlignment"
+      ],
+      "replacement": "Image export takes `OneNoteImageExportOptions`. Binary content of images, files, recordings and ink is `Bytes`. `OneNoteParagraphStyle.Alignment` is an `OfficeAlignment?`; OneNote stores left, center, right and justified paragraphs, so `Start`, `End` and `Distribute` are stored as `Left`, `Right` and `Justify`.",
+      "renames": [
+        {
+          "old": "OneNotePageRenderingOptions",
+          "new": "OneNoteImageExportOptions"
+        },
+        {
+          "old": "OneNoteBinaryElement.Payload",
+          "new": "OneNoteBinaryElement.Bytes"
+        },
+        {
+          "old": "OneNoteMath.RawPayload",
+          "new": "OneNoteMath.RawBytes"
+        },
+        {
+          "old": "OneNoteParagraphAlignment",
+          "new": "OfficeAlignment"
+        }
+      ]
+    },
+    {
+      "id": "onenote-image-export-async",
+      "title": "Asynchronous OneNote image export returns the report with the images",
+      "action": "change",
+      "old": [
+        "OneNotePage.ToImageAsync",
+        "OneNoteSection.ToImagesAsync",
+        "OneNoteNotebook.ToImagesAsync",
+        "OneNoteSection.ToImages(OfficeImageExportConsumer, ...)",
+        "OneNoteSection.ToImagesAsync(OfficeImageExportAsyncConsumer, ...)",
+        "OneNoteNotebook.ToImages(OfficeImageExportConsumer, ...)",
+        "OneNoteNotebook.ToImagesAsync(OfficeImageExportAsyncConsumer, ...)"
+      ],
+      "new": [
+        "Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync",
+        "Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync",
+        "SaveAsImages"
+      ],
+      "replacement": "`ToImageAsync` and `ToImagesAsync` return an `OfficeConversionResult` holding the images and their report; read `.Value` for the images. The overloads that passed each image to a callback are removed; use `SaveAsImages(folder)` to write pages without keeping them in memory."
+    },
+    {
+      "id": "iwork-document-name",
+      "title": "IWorkSourceDocument is now IWorkDocument",
+      "action": "rename",
+      "old": [
+        "IWorkSourceDocument",
+        "IWorkSourceDocument.WithCancellation",
+        "IWorkSourceDocument.Load(byte[], ...)"
+      ],
+      "new": [
+        "IWorkDocument",
+        "IWorkDocument.Load(ReadOnlyMemory<byte>, ...)",
+        "IWorkDocument.LoadAsync",
+        "IWorkDocument.ReadPages(CancellationToken)",
+        "IWorkDocument.ReadNumbers(CancellationToken)",
+        "IWorkDocument.ReadKeynote(CancellationToken)"
+      ],
+      "replacement": "`IWorkDocument` is the type that opens, reads and natively edits Pages, Numbers and Keynote packages; `IWorkPagesDocument`, `IWorkNumbersDocument` and `IWorkKeynoteDocument` stay as the types that create new packages. `Load` takes bytes as `ReadOnlyMemory<byte>` (a `byte[]` still converts), and `LoadAsync` opens a path or stream on a worker thread. Instead of `WithCancellation(token)`, pass the token to `ReadPages`, `ReadNumbers` or `ReadKeynote`; it replaces the token the document was opened with for that read.",
+      "renames": [
+        {
+          "old": "IWorkSourceDocument",
+          "new": "IWorkDocument"
+        },
+        {
+          "old": "source.WithCancellation(token).ReadKeynote()",
+          "new": "source.ReadKeynote(token)"
+        }
+      ]
+    },
+    {
+      "id": "iwork-load-options",
+      "title": "IWorkLoadOptions.MaxPackageBytes is now MaxInputBytes",
+      "action": "rename",
+      "old": [
+        "IWorkLoadOptions.MaxPackageBytes"
+      ],
+      "new": [
+        "IWorkLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "Set `MaxInputBytes` to cap the package or bundle size. A refused load reports the limit name `MaxInputBytes`.",
+      "renames": [
+        {
+          "old": "IWorkLoadOptions.MaxPackageBytes",
+          "new": "IWorkLoadOptions.MaxInputBytes"
+        }
+      ]
+    },
+    {
+      "id": "iwork-colors",
+      "title": "iWork colours use OfficeColor",
+      "action": "remove",
+      "old": [
+        "IWorkColor",
+        "IWorkColor.RgbHex",
+        "IWorkKeynoteDocument.AddSlide(string backgroundColor)",
+        "IWorkKeynoteSlideBuilder.AddText(..., string color)",
+        "IWorkKeynoteSlideBuilder.AddTable(..., string color)",
+        "IWorkPagesDocument.AddParagraph(..., string color)",
+        "IWorkPagesDocument.AddTable(..., string color)",
+        "IWorkPagesDocument.Header(..., string color)",
+        "IWorkPagesDocument.Footer(..., string color)",
+        "IWorkNumbersSheetBuilder.AddTable(..., string color)",
+        "IWorkTextRunData(..., string color)"
+      ],
+      "new": [
+        "OfficeColor",
+        "OfficeColor?"
+      ],
+      "replacement": "Read colours (`IWorkTextStyle.Color`, `BackgroundColor`, `IWorkCellFill.Color`, `IWorkKeynoteSlide.BackgroundColor`) are `OfficeColor?`; use `ToRgbHex()` for the old `RgbHex` text. Creation methods take `OfficeColor?` instead of a six-digit hex string, for example `AddSlide(OfficeColor.Parse(\"E6F2FF\"))`; null keeps the default black text or white slide. Theme colours and translucent colours are rejected.",
+      "renames": [
+        {
+          "old": "IWorkColor",
+          "new": "OfficeColor"
+        },
+        {
+          "old": "IWorkColor.RgbHex",
+          "new": "OfficeColor.ToRgbHex()"
+        },
+        {
+          "old": "IWorkColor.Red/Green/Blue/Alpha",
+          "new": "OfficeColor.R/G/B/A"
+        }
+      ]
+    },
+    {
+      "id": "iwork-create-options",
+      "title": "Page and slide size move onto create options",
+      "action": "change",
+      "old": [
+        "IWorkPagesDocument.Create(OfficeLength? width, OfficeLength? height, OfficeLength? leftMargin, ...)",
+        "IWorkKeynoteDocument.Create(OfficeLength? width, OfficeLength? height)",
+        "IWorkPagesDocument.Create(string path)",
+        "IWorkKeynoteDocument.Create(string path)"
+      ],
+      "new": [
+        "IWorkPagesCreateOptions",
+        "IWorkKeynoteCreateOptions",
+        "IWorkPagesDocument.Create(IWorkPagesCreateOptions?)",
+        "IWorkKeynoteDocument.Create(IWorkKeynoteCreateOptions?)",
+        "Create(string path, options)"
+      ],
+      "replacement": "Pass the size and margins as options: `IWorkPagesDocument.Create(new IWorkPagesCreateOptions { Width = OfficeLength.Points(792), Height = OfficeLength.Points(612) })` and `IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions { Width = ..., Height = ... })`. The defaults are unchanged: US Letter with one-inch margins, and a 960 by 540 point slide."
+    },
+    {
+      "id": "iwork-add-image",
+      "title": "iWork AddImage takes a file, stream or bytes with image options",
+      "action": "change",
+      "old": [
+        "IWorkPagesDocument.AddImage(byte[] data, OfficeLength width, OfficeLength height, string? accessibilityDescription, CancellationToken)",
+        "IWorkKeynoteSlideBuilder.AddImage(byte[] data, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? accessibilityDescription, CancellationToken)"
+      ],
+      "new": [
+        "IWorkPagesDocument.AddImage(string path | Stream stream | byte[] data, OfficeLength width, OfficeLength height, IWorkImageOptions?, CancellationToken)",
+        "IWorkKeynoteSlideBuilder.AddImage(string path | Stream stream | byte[] data, OfficeRect bounds, IWorkImageOptions?, CancellationToken)",
+        "IWorkImageOptions.AltText"
+      ],
+      "replacement": "Pass a path, stream or bytes; the PNG or JPEG format is detected from the content. Keynote images take their frame as an `OfficeRect`, and the description moves to `new IWorkImageOptions { AltText = ... }`."
+    },
+    {
+      "id": "iwork-names",
+      "title": "iWork image, drawing and alignment names",
+      "action": "rename",
+      "old": [
+        "AccessibilityDescription",
+        "IWorkGeometry.RotationDegrees",
+        "IWorkTextAlignment",
+        "GetBytes()",
+        "IWorkArchiveRecord.GetPayload()",
+        "IWorkArchiveRecord.PayloadLength",
+        "MediaType"
+      ],
+      "new": [
+        "AltText",
+        "IWorkGeometry.Rotation",
+        "OfficeAlignment",
+        "ToBytes()",
+        "IWorkArchiveRecord.ToBytes()",
+        "IWorkArchiveRecord.Length",
+        "ContentType"
+      ],
+      "replacement": "Image, table and text-box descriptions are `AltText`. Rotation is still in degrees, now named `Rotation`. Paragraph alignment is `OfficeAlignment?`, with `Natural` read as `Start`. Byte copies are `ToBytes()`, sizes are `long Length`, and MIME types are `ContentType` on images and preview assets.",
+      "renames": [
+        {
+          "old": "AccessibilityDescription",
+          "new": "AltText"
+        },
+        {
+          "old": "IWorkGeometry.RotationDegrees",
+          "new": "IWorkGeometry.Rotation"
+        },
+        {
+          "old": "IWorkTextAlignment.Natural",
+          "new": "OfficeAlignment.Start"
+        },
+        {
+          "old": "IWorkTextAlignment.Justified",
+          "new": "OfficeAlignment.Justify"
+        },
+        {
+          "old": "IWorkPackageEntry.GetBytes()",
+          "new": "IWorkPackageEntry.ToBytes()"
+        },
+        {
+          "old": "IWorkPreviewAsset.GetBytes()",
+          "new": "IWorkPreviewAsset.ToBytes()"
+        },
+        {
+          "old": "IWorkImageAsset.GetBytes()",
+          "new": "IWorkImageAsset.ToBytes()"
+        },
+        {
+          "old": "IWorkPagesImage.GetBytes()",
+          "new": "IWorkPagesImage.ToBytes()"
+        },
+        {
+          "old": "IWorkKeynoteImage.GetBytes()",
+          "new": "IWorkKeynoteImage.ToBytes()"
+        },
+        {
+          "old": "IWorkArchiveRecord.GetPayload()",
+          "new": "IWorkArchiveRecord.ToBytes()"
+        },
+        {
+          "old": "IWorkArchiveRecord.PayloadLength",
+          "new": "IWorkArchiveRecord.Length"
+        },
+        {
+          "old": "IWorkImageAsset.MediaType",
+          "new": "IWorkImageAsset.ContentType"
+        },
+        {
+          "old": "IWorkPreviewAsset.MediaType",
+          "new": "IWorkPreviewAsset.ContentType"
+        },
+        {
+          "old": "IWorkPagesImage.MediaType",
+          "new": "IWorkPagesImage.ContentType"
+        },
+        {
+          "old": "IWorkKeynoteImage.MediaType",
+          "new": "IWorkKeynoteImage.ContentType"
+        }
+      ]
+    },
+    {
+      "id": "publisher-create",
+      "title": "Publisher page size moves onto PublisherCreateOptions",
+      "action": "remove",
+      "old": [
+        "PublisherDocument.Create(OfficeLength width, OfficeLength height, PublisherCreateOptions?, CancellationToken)",
+        "PublisherDocument.Create(PublisherCreateOptions?, CancellationToken)"
+      ],
+      "new": [
+        "PublisherDocument.Create(PublisherCreateOptions?)"
+      ],
+      "replacement": "Set the page size on the options: `PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(792), Height = OfficeLength.Points(612) })`. The default stays A4 portrait. Creation is in memory and no longer takes a cancellation token."
+    },
+    {
+      "id": "publisher-geometry",
+      "title": "Publisher read geometry is OfficeLength",
+      "action": "change",
+      "old": [
+        "PublisherPage.Width/Height (double)",
+        "PublisherShape.X/Y/Width/Height (double)",
+        "PublisherPicture.X/Y/Width/Height (double)",
+        "PublisherTextFrame.X/Y/Width/Height (double)",
+        "PublisherTable.X/Y/Width/Height (double)",
+        "PublisherTableCell.X/Y/Width/Height (double)",
+        "PublisherTable.ColumnWidths (IReadOnlyList<double>)",
+        "PublisherTable.RowHeights (IReadOnlyList<double>)"
+      ],
+      "new": [
+        "OfficeLength X/Y/Width/Height",
+        "IReadOnlyList<OfficeLength> ColumnWidths",
+        "IReadOnlyList<OfficeLength> RowHeights"
+      ],
+      "replacement": "Positions, sizes, column widths and row heights are `OfficeLength`, matching the editing methods that already take `OfficeLength`. Call `.ToPoints()` where you need the old point values."
+    },
+    {
+      "id": "publisher-names",
+      "title": "Publisher image asset and table merge names",
+      "action": "rename",
+      "old": [
+        "PublisherDocument.Images",
+        "PublisherImage.ByteCount",
+        "PublisherImage.GetBytes()",
+        "MergeTableCells(tableId, firstRow, firstColumn, rowCount, columnCount, ...)"
+      ],
+      "new": [
+        "PublisherDocument.ImageAssets",
+        "PublisherImage.Length",
+        "PublisherImage.ToBytes()",
+        "MergeTableCells(tableId, row, column, rowSpan, columnSpan, ...)"
+      ],
+      "replacement": "The embedded image store is `ImageAssets`, so it is not confused with the pictures placed on pages. An asset's size is `long Length` and its bytes come from `ToBytes()`. `MergeTableCells` names its range `row`, `column`, `rowSpan` and `columnSpan`; positional calls are unchanged.",
+      "renames": [
+        {
+          "old": "PublisherDocument.Images",
+          "new": "PublisherDocument.ImageAssets"
+        },
+        {
+          "old": "PublisherImage.ByteCount",
+          "new": "PublisherImage.Length"
+        },
+        {
+          "old": "PublisherImage.GetBytes()",
+          "new": "PublisherImage.ToBytes()"
+        }
+      ]
+    },
+    {
+      "id": "publisher-load",
+      "title": "Publisher input limit and byte loading",
+      "action": "change",
+      "old": [
+        "PublisherLoadOptions.Limits.MaxInputBytes",
+        "PublisherDocument.Load(byte[], ...)"
+      ],
+      "new": [
+        "PublisherLoadOptions.MaxInputBytes",
+        "PublisherDocument.Load(ReadOnlyMemory<byte>, ...)"
+      ],
+      "replacement": "Set the input cap with `PublisherLoadOptions.MaxInputBytes`, a `long`; Publisher no longer reads `Limits.MaxInputBytes`. The other values in `Limits` still apply. `Load` takes bytes as `ReadOnlyMemory<byte>`, and a `byte[]` still converts."
+    },
+    {
+      "id": "publisher-image-export",
+      "title": "Publisher async image export returns the report with the images",
+      "action": "change",
+      "old": [
+        "PublisherDocument.ToImagesAsync returning Task<IReadOnlyList<OfficeImageExportResult>>",
+        "PublisherDocument.ToImages(OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync",
+        "SaveAsImages"
+      ],
+      "replacement": "`ToImagesAsync` returns an `OfficeConversionResult` holding the images and their report; read `.Value` for the images. The overload that passed each image to a callback is removed; use `SaveAsImages(folder)` to write pages without keeping them in memory."
+    },
+    {
+      "id": "epub-publication-create-options",
+      "title": "`EpubPublication.Create` takes `EpubPublicationCreateOptions`",
+      "action": "change",
+      "old": [
+        "EpubPublication.Create(string, string, string?, EpubVersion, EpubPublicationLoadOptions?)"
+      ],
+      "new": [
+        "EpubPublication.Create(EpubPublicationCreateOptions?)",
+        "EpubPublicationCreateOptions.Title",
+        "EpubPublicationCreateOptions.Language",
+        "EpubPublicationCreateOptions.Identifier",
+        "EpubPublicationCreateOptions.Version",
+        "EpubPublicationCreateOptions.Limits"
+      ],
+      "replacement": "`Create` takes one optional `EpubPublicationCreateOptions`, like the create methods of the other engines. The title (default `Untitled`), language (default `en`), identifier, package version and retention limits are its properties.",
+      "example": {
+        "language": "csharp",
+        "before": "var book = EpubPublication.Create(\"Guide\", \"en\", \"urn:example:guide\", EpubVersion.Epub2);",
+        "after": "var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = \"Guide\", Language = \"en\", Identifier = \"urn:example:guide\", Version = EpubVersion.Epub2 });"
+      }
+    },
+    {
+      "id": "epub-manuscript-to-epub",
+      "title": "HTML manuscripts convert with `ToEpub` and `ToEpubAsync`",
+      "action": "change",
+      "old": [
+        "EpubManuscript",
+        "EpubManuscript.ImportHtml",
+        "EpubManuscript.ImportHtmlAsync",
+        "EpubManuscriptResult"
+      ],
+      "new": [
+        "HtmlEpubConverterExtensions.ToEpub",
+        "HtmlEpubConverterExtensions.ToEpubAsync",
+        "EpubManuscriptOptions.OnReport",
+        "OfficeConversionResult<EpubPublication, EpubManuscriptReport>",
+        "EpubManuscriptOptions.LossPolicy"
+      ],
+      "replacement": "Convert a parsed HTML manuscript like every other source: `manuscript.ToEpub(options)` returns the `EpubPublication` and hands the `EpubManuscriptReport` to `EpubManuscriptOptions.OnReport`; it throws `OfficeConversionException` when the import fails. `ToEpubAsync` returns `OfficeConversionResult<EpubPublication, EpubManuscriptReport>` and is the one to use with a `ResourceResolver`. `Succeeded` is on the report; `Value` replaces `Publication` and `RequireValue()`. `EpubManuscriptOptions` derives from `OfficeOutputOptions`, so `LossPolicy = OfficeLossPolicy.Fail` also refuses an import whose report lists lost content. `BookManuscriptImporter` returns the same result type and `BookProject.FromImport` takes it.",
+      "renames": [
+        {
+          "old": "EpubManuscript.ImportHtml(manuscript, options)",
+          "new": "manuscript.ToEpub(options)"
+        },
+        {
+          "old": "await EpubManuscript.ImportHtmlAsync(manuscript, options)",
+          "new": "await manuscript.ToEpubAsync(options)"
+        },
+        {
+          "old": "EpubManuscriptResult.Publication",
+          "new": "OfficeConversionResult<EpubPublication, EpubManuscriptReport>.Value"
+        },
+        {
+          "old": "EpubManuscriptResult.Succeeded",
+          "new": "OfficeConversionResult<EpubPublication, EpubManuscriptReport>.Report.Succeeded"
+        }
+      ]
+    },
+    {
+      "id": "comic-and-mobi-writer-options",
+      "title": "Save comics as CBZ and EPUB books as AZW3 from the document",
+      "action": "change",
+      "old": [
+        "ComicWriter",
+        "ComicWriter.ExportCbz",
+        "ComicWriter.ExportRar5VolumesAsCbz",
+        "ComicCbzExportOptions.SourceName",
+        "ComicCbzExportOptions.MaxInputBytes",
+        "ComicCbzExportOptions.Password",
+        "MobiWriter",
+        "MobiWriter.WriteAzw3",
+        "EpubAzw3ExportOptions.MaxInputBytes"
+      ],
+      "new": [
+        "ComicDocument.SaveAsCbz",
+        "ComicDocument.SaveAsCbzAsync",
+        "EpubMobiConverterExtensions.SaveAsAzw3"
+      ],
+      "replacement": "`ComicWriter` and `MobiWriter` are no longer public. Load the source first, with its input limit and password on the load options, then save: `ComicDocument.Load(path, loadOptions).SaveAsCbz(output, cbzOptions)` and `EpubDocument.Load(path, loadOptions).SaveAsAzw3(output, azw3Options)`. Both return the conversion report and honour `FileConflict`, `MaxOutputBytes` and `LossPolicy` on the options. `ComicDocument` is now disposable.",
+      "example": {
+        "language": "csharp",
+        "before": "ComicWriter.ExportCbz(source, destination, new ComicCbzExportOptions { MaxInputBytes = limit });",
+        "after": "using var comic = ComicDocument.Load(source, new ComicLoadOptions { MaxInputBytes = limit });\ncomic.SaveAsCbz(destination);"
+      }
+    },
+    {
+      "id": "books-input-limit-constants",
+      "title": "Book input-limit constants are internal",
+      "action": "internalize",
+      "old": [
+        "Fb2Document.MaxInputBytes",
+        "MobiDocument.MaxInputBytes",
+        "ComicDocument.MaxInputBytes"
+      ],
+      "new": [
+        "Fb2LoadOptions.MaxInputBytes",
+        "MobiLoadOptions.MaxInputBytes",
+        "ComicLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input limit is a property of the load options, whose default is the old constant."
+    },
+    {
+      "id": "epub-load-input-limit",
+      "title": "`EpubLoadOptions.MaxPackageBytes` is now `MaxInputBytes`",
+      "action": "rename",
+      "old": [
+        "EpubLoadOptions.MaxPackageBytes"
+      ],
+      "new": [
+        "EpubLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The compressed input limit has the same name as on every other load options class.",
+      "renames": [
+        {
+          "old": "EpubLoadOptions.MaxPackageBytes",
+          "new": "EpubLoadOptions.MaxInputBytes"
+        }
+      ]
+    },
+    {
+      "id": "chm-html-document",
+      "title": "CHM HTML projection",
+      "action": "change",
+      "old": [
+        "ChmDocument.ToHtmlDocumentResult(...)",
+        "ChmDocument.ToHtmlDocument",
+        "ChmTopic.ToHtmlDocument",
+        "ChmConversionResult<T>"
+      ],
+      "new": [
+        "ChmDocument.ToHtmlConversionDocument(options, cancellationToken)",
+        "ChmTopic.ToHtmlConversionDocument"
+      ],
+      "replacement": "`ChmDocument.ToHtmlConversionDocument(options, cancellationToken)` returns the `HtmlConversionDocument` like every other `To{Target}` method, named after the type it returns. The `ChmConversionReport` goes to `OnReport` on `ChmConversionOptions`; `LossPolicy = OfficeLossPolicy.Fail` throws `OfficeConversionException` after the report is delivered. `ChmConversionResult<T>` is no longer public. `ChmTopic.ToHtmlDocument` is `ToHtmlConversionDocument` too.",
+      "renames": [
+        {
+          "old": "var result = chm.ToHtmlDocumentResult(options); var html = result.Value; var report = result.Report;",
+          "new": "options.OnReport = r => report = (ChmConversionReport)r; HtmlConversionDocument html = chm.ToHtmlConversionDocument(options);"
+        },
+        {
+          "old": "ChmTopic.ToHtmlDocument()",
+          "new": "ChmTopic.ToHtmlConversionDocument()"
+        }
+      ]
+    },
+    {
+      "id": "chm-load-memory",
+      "title": "`ChmDocument.Load` reads `ReadOnlyMemory<byte>`",
+      "action": "change",
+      "old": [
+        "ChmDocument.Load(byte[], ChmLoadOptions?, CancellationToken)"
+      ],
+      "new": [
+        "ChmDocument.Load(ReadOnlyMemory<byte>, ChmLoadOptions?, CancellationToken)"
+      ],
+      "replacement": "Byte arrays convert implicitly, so existing calls compile unchanged. The archive is still copied before parsing."
+    },
+    {
+      "id": "docbook-opml-create-options",
+      "title": "DocBook and OPML create with options",
+      "action": "change",
+      "old": [
+        "DocBookDocument.CreateArticle",
+        "DocBookDocument.CreateBook",
+        "OpmlDocument.Create(OpmlVersion)"
+      ],
+      "new": [
+        "DocBookDocument.Create(DocBookCreateOptions?)",
+        "DocBookCreateOptions",
+        "OpmlDocument.Create(OpmlCreateOptions?)",
+        "OpmlCreateOptions"
+      ],
+      "replacement": "There is one `Create` per format. `DocBookCreateOptions.Kind` picks the article or book root and `Profile` the writer profile; `OpmlCreateOptions.Version` picks the OPML version. The defaults are unchanged: a DocBook 5.2 article and OPML 2.0.",
+      "renames": [
+        {
+          "old": "DocBookDocument.CreateArticle(profile)",
+          "new": "DocBookDocument.Create(new DocBookCreateOptions { Profile = profile })"
+        },
+        {
+          "old": "DocBookDocument.CreateBook(profile)",
+          "new": "DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile })"
+        },
+        {
+          "old": "OpmlDocument.Create(OpmlVersion.Opml10)",
+          "new": "OpmlDocument.Create(new OpmlCreateOptions { Version = OpmlVersion.Opml10 })"
+        }
+      ]
+    },
+    {
+      "id": "xml-character-limit-name",
+      "title": "XML character limits are `MaxXmlCharacters`",
+      "action": "rename",
+      "old": [
+        "DocBookLoadOptions.MaxCharacters",
+        "OpmlLoadOptions.MaxCharacters",
+        "ProjectLoadOptions.MaxCharacters"
+      ],
+      "new": [
+        "DocBookLoadOptions.MaxXmlCharacters",
+        "OpmlLoadOptions.MaxXmlCharacters",
+        "ProjectLoadOptions.MaxXmlCharacters"
+      ],
+      "replacement": "The XML reader limit has the same name in every XML-based format.",
+      "renames": [
+        {
+          "old": "DocBookLoadOptions.MaxCharacters",
+          "new": "DocBookLoadOptions.MaxXmlCharacters"
+        },
+        {
+          "old": "OpmlLoadOptions.MaxCharacters",
+          "new": "OpmlLoadOptions.MaxXmlCharacters"
+        },
+        {
+          "old": "ProjectLoadOptions.MaxCharacters",
+          "new": "ProjectLoadOptions.MaxXmlCharacters"
+        }
+      ]
+    },
+    {
+      "id": "bibliography-create",
+      "title": "Create bibliographies with `BibliographyDocument.Create`",
+      "action": "change",
+      "old": [
+        "BibliographyDocument(BibliographyFormat)"
+      ],
+      "new": [
+        "BibliographyDocument.Create(BibliographyCreateOptions?)",
+        "BibliographyCreateOptions"
+      ],
+      "replacement": "Documents are created through a static `Create`, as in every other engine. The destination format is `BibliographyCreateOptions.Format`, BibTeX by default.",
+      "renames": [
+        {
+          "old": "new BibliographyDocument(BibliographyFormat.Ris)",
+          "new": "BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris })"
+        }
+      ]
+    },
+    {
+      "id": "odf-text-decorations",
+      "title": "OpenDocument underline and strike-through styles use the shared decoration style",
+      "action": "change",
+      "old": [
+        "OdfTextDecorationStyle",
+        "OdfTextDecorationType",
+        "UnderlineStyle (OdfTextDecorationStyle?)",
+        "UnderlineType",
+        "LineThroughStyle",
+        "LineThroughType",
+        "UsesNonSolidUnderlineStyle",
+        "UsesNonSolidLineThroughStyle"
+      ],
+      "new": [
+        "UnderlineStyle (OfficeTextDecorationStyle?)",
+        "StrikethroughStyle (OfficeTextDecorationStyle?)"
+      ],
+      "replacement": "Text styles, paragraphs, spans, hyperlinks, runs and cells expose `UnderlineStyle` and `StrikethroughStyle` as `OfficeTextDecorationStyle?`, the type Word, PowerPoint, PDF and HTML use. One value covers the line pattern, the line count, bold width (`Thick` and the `*Heavy` styles) and word mode (`Words`). `Underline` and `Strikethrough` stay as the on/off switches. The accounting styles have no OpenDocument form and throw `ArgumentOutOfRangeException`.",
+      "renames": [
+        {
+          "old": "span.UnderlineStyle = OdfTextDecorationStyle.Wave; span.UnderlineType = OdfTextDecorationType.Double",
+          "new": "span.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble"
+        },
+        {
+          "old": "OdfTextDecorationStyle.Solid",
+          "new": "OfficeTextDecorationStyle.Single"
+        },
+        {
+          "old": "OdfTextDecorationStyle.Dash",
+          "new": "OfficeTextDecorationStyle.Dashed"
+        },
+        {
+          "old": "OdfTextDecorationStyle.LongDash",
+          "new": "OfficeTextDecorationStyle.DashedLong"
+        },
+        {
+          "old": "OdfTextDecorationStyle.Wave",
+          "new": "OfficeTextDecorationStyle.Wavy"
+        },
+        {
+          "old": "cell.LineThroughType = OdfTextDecorationType.Double",
+          "new": "cell.StrikethroughStyle = OfficeTextDecorationStyle.Double"
+        }
+      ]
+    },
+    {
+      "id": "odf-text-case",
+      "title": "OpenDocument case transformation uses the shared text case",
+      "action": "change",
+      "old": [
+        "OdfTextTransform",
+        "TextTransform"
+      ],
+      "new": [
+        "OfficeTextCase",
+        "TextCase"
+      ],
+      "replacement": "`TextTransform` is now `TextCase` of type `OfficeTextCase` (namespace `OfficeIMO.Drawing`) on styles, paragraphs, spans, hyperlinks, runs and cells. `None`, `Uppercase`, `Lowercase` and `Capitalize` map to `fo:text-transform`; other values throw `ArgumentOutOfRangeException`. `SmallCaps` is unchanged.",
+      "renames": [
+        {
+          "old": "span.TextTransform = OdfTextTransform.Uppercase",
+          "new": "span.TextCase = OfficeTextCase.Uppercase"
+        }
+      ]
+    },
+    {
+      "id": "odf-right-to-left",
+      "title": "OpenDocument paragraph direction is `RightToLeft`",
+      "action": "rename",
+      "old": [
+        "OdtParagraph.IsRightToLeft",
+        "OdpParagraph.IsRightToLeft"
+      ],
+      "new": [
+        "OdtParagraph.RightToLeft",
+        "OdpParagraph.RightToLeft"
+      ],
+      "replacement": "The property matches PowerPoint's `RightToLeft` and is now settable: `true` writes the `rl-tb` writing mode and `false` writes `lr-tb`. `WritingMode` still exposes the native token.",
+      "renames": [
+        {
+          "old": "paragraph.IsRightToLeft",
+          "new": "paragraph.RightToLeft"
+        }
+      ]
+    },
+    {
+      "id": "ods-chart-type",
+      "title": "ODS charts take the shared chart type",
+      "action": "change",
+      "old": [
+        "OdsChartType",
+        "OdsSheet.AddChart(OdsChartType, ...)"
+      ],
+      "new": [
+        "OdsSheet.AddChart(OfficeChartType, ...)"
+      ],
+      "replacement": "`AddChart` takes `OfficeChartType`, like Excel, Word and PowerPoint. Native authoring supports `ColumnClustered`, `BarClustered`, `Line`, `Pie` and `Doughnut`; other chart types throw `NotSupportedException`.",
+      "renames": [
+        {
+          "old": "OdsChartType.Column",
+          "new": "OfficeChartType.ColumnClustered"
+        },
+        {
+          "old": "OdsChartType.Bar",
+          "new": "OfficeChartType.BarClustered"
+        },
+        {
+          "old": "OdsChartType.Line",
+          "new": "OfficeChartType.Line"
+        },
+        {
+          "old": "OdsChartType.Pie",
+          "new": "OfficeChartType.Pie"
+        },
+        {
+          "old": "OdsChartType.Doughnut",
+          "new": "OfficeChartType.Doughnut"
+        }
+      ]
+    },
+    {
+      "id": "odf-shape-transform",
+      "title": "OpenDocument shape transforms use `OfficeTransform`",
+      "action": "change",
+      "old": [
+        "OdfShape.Transform (string)",
+        "OdgShape.TransformChildren(string)"
+      ],
+      "new": [
+        "OdfShape.Transform (OfficeTransform?)",
+        "OdgShape.TransformChildren(OfficeTransform)"
+      ],
+      "replacement": "`Transform` reads the native rotate, scale, skew, translate and matrix expression as an `OfficeTransform` with offsets in points, or `null` when the shape has none, and writes a native matrix. `TransformChildren` takes the same type. Shapes also gain `StrokeDashStyle` (`OfficeStrokeDashStyle`), `StrokeStartMarker` and `StrokeEndMarker` (`OfficeLineMarker`), `Fill` (`OfficeShapeFill`) and `Remove()`. The named native dash, marker and gradient properties stay for definitions the shared model does not cover.",
+      "renames": [
+        {
+          "old": "shape.Transform = \"rotate(0.5235987755982988) translate(10pt 20pt)\"",
+          "new": "shape.Transform = OfficeTransform.RotateDegrees(-30).Then(OfficeTransform.Translate(10, 20))"
+        },
+        {
+          "old": "group.TransformChildren(\"translate(20pt 30pt)\")",
+          "new": "group.TransformChildren(OfficeTransform.Translate(20, 30))"
+        }
+      ]
+    },
+    {
+      "id": "onenote-section-collections",
+      "title": "Section page and preserved-data collections are read-only",
+      "action": "readonly",
+      "old": [
+        "OneNoteSection.Pages",
+        "OneNoteSection.Revisions",
+        "OneNoteSection.UnknownObjects",
+        "OneNoteSection.Diagnostics"
+      ],
+      "new": [
+        "OneNoteSection.AddPage",
+        "OneNoteSection.InsertPage",
+        "OneNoteSection.RemovePage"
+      ],
+      "replacement": "The collections are `IReadOnlyList<T>`, like the notebook and section-group collections. Add, insert and remove pages with `AddPage`, `InsertPage` and `RemovePage`; the add and insert methods return the page. Revisions, preserved objects and diagnostics are filled by loading.",
+      "renames": [
+        {
+          "old": "section.Pages.Add(page)",
+          "new": "section.AddPage(page)"
+        },
+        {
+          "old": "section.Pages.Insert(index, page)",
+          "new": "section.InsertPage(index, page)"
+        },
+        {
+          "old": "section.Pages.Remove(page)",
+          "new": "section.RemovePage(page)"
+        }
+      ]
+    },
+    {
+      "id": "parquet-file",
+      "title": "`ParquetDocument` is `ParquetFile`; writes return a report",
+      "action": "rename",
+      "old": [
+        "ParquetDocument",
+        "ParquetDocument.Write",
+        "ParquetReadOptions.LeaveOpen"
+      ],
+      "new": [
+        "ParquetFile",
+        "ParquetFile.Open",
+        "ParquetFile.OpenColumns",
+        "ParquetFile.Write",
+        "ParquetColumnWriter.Complete",
+        "ParquetReadOptions.MaxInputBytes"
+      ],
+      "replacement": "A Parquet file is read through a reader rather than loaded as a document, so the entry class is `ParquetFile`. `Write` returns an `OfficeConversionReport` with the row count instead of `void`, and does not call `OnReport`. Whether disposing a reader closes its stream is the `leaveOpen` argument of `Open` and `OpenColumns` rather than an option. Stream parameters are named `stream`. `ParquetReadOptions.MaxInputBytes` (64 GiB by default) refuses longer files, and `ParquetColumnWriter.Complete` writes the footer and returns the report.",
+      "renames": [
+        {
+          "old": "ParquetDocument.Open(stream, new ParquetReadOptions { LeaveOpen = true })",
+          "new": "ParquetFile.Open(stream, options, leaveOpen: true)"
+        },
+        {
+          "old": "ParquetDocument.OpenColumns(source, options)",
+          "new": "ParquetFile.OpenColumns(stream, options, leaveOpen)"
+        },
+        {
+          "old": "ParquetDocument.Write(destination, ...)",
+          "new": "ParquetFile.Write(stream, ...)",
+          "note": "Returns `OfficeConversionReport`; `ItemsWritten` is the row count."
+        },
+        {
+          "old": "ParquetDocument.CreateColumns(destination, schema, options)",
+          "new": "ParquetFile.CreateColumns(stream, schema, options)"
+        }
+      ]
+    },
+    {
+      "id": "google-unsupported-content-loss-policy",
+      "title": "Google Docs and Sheets refuse unsupported content through `LossPolicy`",
+      "action": "change",
+      "old": [
+        "UnsupportedFeatureMode.Error",
+        "UnsupportedFeatureMode.WarnAndSkip"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "UnsupportedFeatureMode.Skip"
+      ],
+      "replacement": "`UnsupportedFeatureMode` only chooses a fallback (`Skip`, `Flatten`, `Rasterize`); `Error` is gone. Refusal is `LossPolicy = OfficeLossPolicy.Fail` on `GoogleDocsSaveOptions` or `GoogleSheetsSaveOptions`: content without a native equivalent is then reported as an error and the preflight refuses the export before anything is sent to Google. `GoogleSheetsSaveOptions` defaults to `Fail`, so unsupported charts and pivot tables are still refused by default, and print layout now is too; set `LossPolicy = OfficeLossPolicy.Report` to apply the per-feature fallbacks, which default to `Skip`. Google Docs keeps `Report` and `Skip`. The enum values are renumbered.",
+      "renames": [
+        {
+          "old": "UnsupportedFeatures.Charts = UnsupportedFeatureMode.Error",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "UnsupportedFeatureMode.WarnAndSkip",
+          "new": "UnsupportedFeatureMode.Skip",
+          "note": "With `LossPolicy = OfficeLossPolicy.Report` on Google Sheets."
+        }
+      ]
+    },
+    {
+      "id": "google-import-max-input-bytes",
+      "title": "Google Docs and Sheets import limits are `MaxInputBytes`",
+      "action": "rename",
+      "old": [
+        "GoogleDocsImportOptions.MaxResponseBytes",
+        "GoogleDocsImportOptions.DefaultMaxResponseBytes",
+        "GoogleSheetsImportOptions.MaxResponseBytes",
+        "GoogleSheetsImportOptions.DefaultMaxResponseBytes"
+      ],
+      "new": [
+        "GoogleDocsImportOptions.MaxInputBytes",
+        "GoogleDocsImportOptions.DefaultMaxInputBytes",
+        "GoogleSheetsImportOptions.MaxInputBytes",
+        "GoogleSheetsImportOptions.DefaultMaxInputBytes"
+      ],
+      "replacement": "The byte limit on the Drive export or native API response is named `MaxInputBytes`, like every other load and import limit. `DefaultMaxInputBytes` is a static property rather than a constant."
+    },
+    {
+      "id": "google-transport",
+      "title": "Use the Google Workspace clients for requests",
+      "action": "remove",
+      "old": [
+        "GoogleWorkspaceHttpTransport",
+        "GoogleWorkspaceHttpResponse"
+      ],
+      "new": [
+        "GoogleDriveClient",
+        "GoogleWorkspaceSession"
+      ],
+      "replacement": "The HTTP transport and its response are internal to the Google Workspace adapters. Pass the session to the client for the service. For example, use the Drive client’s CreateFolderAsync method to create a folder."
+    },
+    {
+      "id": "tool-iwork-options",
+      "title": "Pass iWork options through the tool request",
+      "action": "remove",
+      "old": [
+        "OfficeIMO.Tool.Agent.AgentIWorkOptions"
+      ],
+      "new": [],
+      "replacement": "The request model is internal to the OfficeIMO.Tool executable. The iworkOptions JSON field and its settings are unchanged."
     }
   ]
 }

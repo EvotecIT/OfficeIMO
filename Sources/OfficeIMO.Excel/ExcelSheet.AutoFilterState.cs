@@ -155,9 +155,23 @@ namespace OfficeIMO.Excel {
             Range = range;
             TableName = tableName;
             Columns = columns;
+            if (ExcelA1.TryParseRange(range, out int startRow, out int startColumn, out int endRow, out int endColumn)) {
+                StartRow = startRow;
+                StartColumn = startColumn;
+                EndRow = endRow;
+                EndColumn = endColumn;
+            }
         }
         /// <summary>A1 filter range.</summary>
         public string Range { get; }
+        /// <summary>1-based first row of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int StartRow { get; }
+        /// <summary>1-based last row of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int EndRow { get; }
+        /// <summary>1-based first column of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int StartColumn { get; }
+        /// <summary>1-based last column of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int EndColumn { get; }
         /// <summary>Owning table name, or null for a worksheet filter.</summary>
         public string? TableName { get; }
         /// <summary>Configured filter columns.</summary>

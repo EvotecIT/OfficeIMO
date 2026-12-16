@@ -18,7 +18,8 @@ public sealed class WordSmartArtStoryOwnershipTests {
 
     [Theory]
     [MemberData(nameof(StoryLayouts))]
-    public void HeaderAndFooterDiagramsOwnTheirPartsAndRoundTrip(bool footer, WordSmartArtType type) {
+    public void HeaderAndFooterDiagramsOwnTheirPartsAndRoundTrip(bool footer, object typeValue) {
+        var type = (WordSmartArtType)typeValue;
         using WordDocument document = WordDocument.Create();
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordSmartArt created = story.AddParagraph().AddSmartArt(type);

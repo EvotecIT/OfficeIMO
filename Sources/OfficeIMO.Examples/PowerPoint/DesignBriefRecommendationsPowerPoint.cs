@@ -10,11 +10,11 @@ namespace OfficeIMO.Examples.PowerPoint {
             string filePath = Path.Join(folderPath, "PowerPoint Design Brief Recommendations.pptx");
 
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "design-brief-recommendations", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "design-brief-recommendations", "technical rollout proposal")
                 .Identity("Client Theme", eyebrow: "OfficeIMO.PowerPoint", footerLeft: "OFFICEIMO",
                     footerRight: "Design brief")
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
-                .Palette(surfaceColor: "#F6FAFC", panelBorderColor: "#D5E3EA");
+                .Palette(surfaceColor: OfficeColor.Parse("#F6FAFC"), panelBorderColor: OfficeColor.Parse("#D5E3EA"));
 
             IReadOnlyList<PowerPointDeckDesignRecommendation> recommendations = brief.RecommendAlternatives(4);
             PowerPointDeckDesignRecommendation selected = recommendations
@@ -41,7 +41,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                         $"{recommendation.Design.Mood} / {recommendation.Design.VisualStyle}",
                         $"{recommendation.Design.HeadingFontFamily} + {recommendation.Design.BodyFontFamily}"
                     },
-                    recommendation.Design.AccentColor.ToString())),
+                    recommendation.Design.AccentColor)),
                 "brief-alternatives",
                 options => {
                     options.Variant = PowerPointCardGridLayoutVariant.AccentTop;

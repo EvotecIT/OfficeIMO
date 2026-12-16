@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Whether the workbook must define a document title. Defaults to false; the Strict profile turns it on.</summary>
         public bool RequireDocumentTitle { get; set; }
         /// <summary>Whether pictures, charts and shapes need alternative text unless marked decorative. Defaults to true.</summary>
-        public bool RequireAlternativeText { get; set; } = true;
+        public bool RequireAltText { get; set; } = true;
         /// <summary>Whether Excel tables need a header row. Defaults to true.</summary>
         public bool RequireTableHeaders { get; set; } = true;
         /// <summary>Whether merged cell ranges are reported. Defaults to true.</summary>

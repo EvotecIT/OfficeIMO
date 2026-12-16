@@ -119,13 +119,13 @@ Describe 'ChartForgeX visual artifacts' {
     }
 
     It 'converts once and reports the selected placement payload' {
-        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -SvgPolicy RasterizeWhenNeeded -Id service-health -Title 'Service Health' -AlternativeText 'Health of API and worker services.'
+        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -SvgPolicy RasterizeWhenNeeded -Id service-health -Title 'Service Health' -AltText 'Health of API and worker services.'
 
         $visual.GetType().FullName | Should -Be 'OfficeIMO.ChartForgeX.OfficeVisualConversionResult'
         $visual.Width.ToPoints() | Should -Be 300
-        $visual.GetPlacementBytes().Count | Should -BeGreaterThan 100
-        $visual.PlacementMediaType | Should -BeIn 'image/svg+xml', 'image/png'
-        $visual.AlternativeText | Should -Be 'Health of API and worker services.'
+        $visual.PlacementBytes.Count | Should -BeGreaterThan 100
+        $visual.PlacementContentType | Should -BeIn 'image/svg+xml', 'image/png'
+        $visual.AltText | Should -Be 'Health of API and worker services.'
     }
 
     It 'accepts a reusable Office visual source without treating it as a path' {
@@ -158,14 +158,14 @@ Describe 'ChartForgeX visual artifacts' {
     It 'accepts PathInfo and the ImagePlayground portable visual envelope' {
         $pathInfo = Resolve-Path -LiteralPath $SvgPath
         $fromPathInfo = $pathInfo | ConvertTo-OfficeVisual
-        $fromPathInfo.GetSvgBytes().Count | Should -BeGreaterThan 100
+        $fromPathInfo.SvgBytes.Count | Should -BeGreaterThan 100
 
         $driveName = 'VisualArtifacts' + [Guid]::NewGuid().ToString('N')
         try {
             New-PSDrive -Name $driveName -PSProvider FileSystem -Root $TestDrive | Out-Null
             $drivePathInfo = Resolve-Path -LiteralPath "${driveName}:\service-health.svg"
             $fromDrivePathInfo = $drivePathInfo | ConvertTo-OfficeVisual
-            $fromDrivePathInfo.GetSvgBytes().Count | Should -BeGreaterThan 100
+            $fromDrivePathInfo.SvgBytes.Count | Should -BeGreaterThan 100
         } finally {
             Remove-PSDrive -Name $driveName -ErrorAction SilentlyContinue
         }
@@ -181,7 +181,7 @@ Describe 'ChartForgeX visual artifacts' {
 
         $visual.Id | Should -Be 'portable-pipeline'
         $visual.Title | Should -Be 'Portable pipeline'
-        $visual.AlternativeText | Should -Be 'Portable visual across module load contexts.'
+        $visual.AltText | Should -Be 'Portable visual across module load contexts.'
         $visual.Width.ToPoints() | Should -Be 260
     }
 
@@ -201,7 +201,7 @@ Describe 'ChartForgeX visual artifacts' {
         $converted.Page.Connectors.Id | Should -Contain 'api-db'
         ($converted.Page.Shapes | Where-Object Id -EQ 'api').GetShapeDataValue('Extension.Owner') | Should -Be 'Platform'
 
-        $natural = $portable | ConvertTo-OfficeVisioVisual -UseNaturalPageSize -PixelsPerInch 100
+        $natural = $portable | ConvertTo-OfficeVisioVisual -UseNaturalPageSize -Dpi 100
         $natural.Page.Width | Should -BeGreaterThan $converted.Page.Width
     }
 
@@ -314,7 +314,7 @@ Describe 'ChartForgeX visual artifacts' {
     }
 
     It 'places one converted visual in Word, Excel, and PowerPoint' {
-        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AlternativeText 'Health of API and worker services.'
+        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AltText 'Health of API and worker services.'
         $wordPath = Join-Path $TestDrive 'visual.docx'
         $excelPath = Join-Path $TestDrive 'visual.xlsx'
         $powerPointPath = Join-Path $TestDrive 'visual.pptx'
@@ -329,7 +329,7 @@ Describe 'ChartForgeX visual artifacts' {
         } | Out-Null
         New-OfficePowerPoint -Path $powerPointPath {
             $slide = PowerPointSlide -PassThru
-            $visual | Add-OfficePowerPointImage -Slide $slide -X 36 -Y 54 | Out-Null
+            $visual | Add-OfficePowerPointImage -Slide $slide -Left 36 -Top 54 | Out-Null
         } | Out-Null
         Test-Path $wordPath | Should -BeTrue
         Test-Path $excelPath | Should -BeTrue
@@ -337,7 +337,7 @@ Describe 'ChartForgeX visual artifacts' {
     }
 
     It 'places one converted visual through both PDF composition paths' {
-        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AlternativeText 'Health of API and worker services.'
+        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AltText 'Health of API and worker services.'
         $dslPath = Join-Path $TestDrive 'visual-dsl.pdf'
         $documentPath = Join-Path $TestDrive 'visual-document.pdf'
 

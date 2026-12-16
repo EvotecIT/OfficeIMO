@@ -112,8 +112,8 @@ namespace OfficeIMO.Tests {
                     .AddParagraph("Footer pages: ")
                     .AddField(WordFieldType.NumPages);
 
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote anchor").AddEndnote("Endnote body");
 
                 WordTextBox textBox = document.AddTextBox("Text box host");
                 textBox.Paragraphs[0].AddField(WordFieldType.Subject);

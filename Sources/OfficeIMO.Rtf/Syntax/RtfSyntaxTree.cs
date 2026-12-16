@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Rtf.Diagnostics;
 
 namespace OfficeIMO.Rtf.Syntax;
@@ -45,20 +46,15 @@ public sealed class RtfSyntaxTree {
     }
 
     /// <summary>
-    /// Parses RTF content into a syntax tree.
+    /// Parses RTF content into a syntax tree. <see cref="RtfLoadOptions.Limits"/> bounds the input, including the nested
+    /// group depth.
     /// </summary>
-    public static RtfSyntaxTree Parse(string rtf) => RtfSyntaxParser.Parse(rtf);
-
-    /// <summary>
-    /// Parses RTF content into a syntax tree while limiting nested group depth.
-    /// </summary>
-    public static RtfSyntaxTree Parse(string rtf, int maxDepth) => RtfSyntaxParser.Parse(rtf, maxDepth);
-
-    /// <summary>
-    /// Parses RTF content using configured resource limits and cancellation.
-    /// </summary>
-    public static RtfSyntaxTree Parse(string rtf, RtfLoadOptions? options, CancellationToken cancellationToken = default) =>
-        RtfSyntaxParser.Parse(rtf, options, cancellationToken);
+    /// <param name="text">The RTF text.</param>
+    /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Observed while tokenizing and parsing.</param>
+    public static RtfSyntaxTree Parse(string text, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadValue("RTF", options?.OnReport, () => RtfSyntaxParser.Parse(text, options, cancellationToken),
+            static tree => tree.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>
     /// Serializes the original syntax tree without semantic normalization.

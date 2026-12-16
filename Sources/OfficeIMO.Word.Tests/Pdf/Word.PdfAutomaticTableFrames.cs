@@ -37,7 +37,7 @@ public partial class Word {
         for (int row = 0; row < spanStarts.Length; row++)
             AddAutomaticControlSpan(table, preferences, spanStarts[row],
                 shortSpanFirst && row == 0 ? 12 : 24, automaticLeft);
-        table.GridColumnWidth = preferences.Select(value => value * 20).ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = preferences.Select(value => value * 20).ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var words = page.GetWords().ToList();
@@ -107,13 +107,13 @@ public partial class Word {
         for (int column = 0; column < preferences.Length; column++) {
             WordTableCell cell = row.Cells[column];
             cell.Width = TableWidthFixture(automaticLeft && column == 0 ? WordTableWidthKind.Auto : WordTableWidthKind.Length, cell.Width?.Kind == WordTableWidthKind.Auto ? 0 : preferences[column] * 20);
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D); cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(5.4D); cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             var paragraph = cell.Paragraphs[0];
             paragraph.Text = "Span" + column;
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
         WordTableCell merged = row.Cells[startColumn];
         merged.MergeHorizontally(columnSpan - 1);
@@ -154,14 +154,14 @@ public partial class Word {
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = TableWidthFixture(automaticColumn == column ? WordTableWidthKind.Auto : WordTableWidthKind.Length, automaticColumn == column ? 0 : automaticColumn == 2 ? (column == 0 ? 1200 : 3300) : 2250);
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero; cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero; cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             var paragraph = cell.Paragraphs[0];
             paragraph.Text = column == 0 ? "ABCDEFGHIJ" : "Z";
             paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
-        table.GridColumnWidth = new List<int> { cachedGridTwips / 2, cachedGridTwips / 2 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { cachedGridTwips / 2, cachedGridTwips / 2 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }

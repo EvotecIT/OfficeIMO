@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <summary>Plans, creates, or updates a Confluence Cloud page.</summary>
 /// <example>
 /// <summary>Inspect the exact create request without contacting Confluence.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Publish-OfficeConfluencePage -SpaceId 42 -Title 'Daily status' -Content $markdown -PlanOnly</code>
 /// <para>Returns a serializable request plan and performs no network operation.</para>
 /// </example>
 /// <example>
 /// <summary>Update a page using optimistic versioning.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Publish-OfficeConfluencePage -Session $session -PageId 123 -Title 'Daily status' -VersionNumber 8 -Content $markdown -VersionMessage 'automation refresh'</code>
 /// <para>The version number must be the next Confluence page version.</para>
 /// </example>

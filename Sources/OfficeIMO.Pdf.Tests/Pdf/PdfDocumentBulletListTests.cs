@@ -68,7 +68,7 @@ public class PdfDocumentBulletListTests {
         var style = new PdfListStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(13),
             LineHeight = 1.2,
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(12),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(12),
             MarkerGap = global::OfficeIMO.OfficeLength.Points(8),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(9),
@@ -80,14 +80,14 @@ public class PdfDocumentBulletListTests {
         var numberedBlock = new NumberedListBlock(new[] { "One" }, OfficeAlignment.Left, null, 1, style);
 
         style.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
         style.Color = global::OfficeIMO.OfficeColor.Black;
 
         Assert.Equal(13, bulletBlock.Style!.FontSize?.ToPoints());
         Assert.Equal(1.2, bulletBlock.Style.LineHeight);
-        Assert.Equal(12, bulletBlock.Style.LeftIndent.ToPoints());
+        Assert.Equal(12, bulletBlock.Style.IndentStart.ToPoints());
         Assert.Equal(8, bulletBlock.Style.MarkerGap?.ToPoints());
-        Assert.Equal(4, bulletBlock.Style.SpacingBefore.ToPoints());
+        Assert.Equal(4, bulletBlock.Style.SpacingBefore.GetValueOrDefault().ToPoints());
         Assert.Equal(9, bulletBlock.Style.SpacingAfter?.ToPoints());
         Assert.Equal(5, bulletBlock.Style.ItemSpacing?.ToPoints());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30), bulletBlock.Style.Color);
@@ -98,7 +98,7 @@ public class PdfDocumentBulletListTests {
     public void Options_SnapshotDefaultListStyle() {
         var style = new PdfListStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(13),
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(14),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(14),
             Color = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30)
         };
         var options = new PdfCreateOptions {
@@ -106,7 +106,7 @@ public class PdfDocumentBulletListTests {
         };
 
         style.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
         style.Color = global::OfficeIMO.OfficeColor.Black;
 
         PdfListStyle readback = options.DefaultListStyle!;
@@ -115,7 +115,7 @@ public class PdfDocumentBulletListTests {
         PdfCreateOptions clone = options.Clone();
 
         Assert.Equal(13, (options.DefaultListStyle!.FontSize?.ToPoints()));
-        Assert.Equal(14, options.DefaultListStyle.LeftIndent.ToPoints());
+        Assert.Equal(14, options.DefaultListStyle.IndentStart.ToPoints());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30), options.DefaultListStyle.Color);
         Assert.Equal(13, (clone.DefaultListStyle!.FontSize?.ToPoints()));
     }
@@ -170,12 +170,13 @@ public class PdfDocumentBulletListTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
         var listItems = PdfTextExtractor.ExtractListItemsByPage(bytes)
             .SelectMany(page => page.ListItems)
             .ToList();
 
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "BulletAnchor");
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "SecondBulletAnchor");
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "BulletAnchor");
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "SecondBulletAnchor");
         Assert.Contains(listItems, item => item.Text == "Bookmarked bullet");
         Assert.Contains(listItems, item => item.Text == "Second bookmarked bullet");
         Assert.Contains(logical.GetLinksByDestinationName("SecondBulletAnchor"), link => link.Contents == "List bookmark jump");
@@ -411,7 +412,7 @@ public class PdfDocumentBulletListTests {
     public void DefaultListStyle_AppliesFontColorIndentAndSpacingToFollowingLists() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(260)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(260)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -420,7 +421,7 @@ public class PdfDocumentBulletListTests {
         var style = new PdfListStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(13),
             LineHeight = 1,
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(16),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(16),
             MarkerGap = global::OfficeIMO.OfficeLength.Points(10),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(8),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(18),
@@ -439,7 +440,7 @@ public class PdfDocumentBulletListTests {
             .ToBytes();
 
         style.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
         style.Color = global::OfficeIMO.OfficeColor.Black;
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -463,7 +464,7 @@ public class PdfDocumentBulletListTests {
     public void ListStyle_RejectsInvalidIntrinsicValues() {
         Assert.Equal("FontSize", Assert.Throws<ArgumentException>(() => new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(0) }).ParamName);
         Assert.Equal("LineHeight", Assert.Throws<ArgumentException>(() => new PdfListStyle { LineHeight = double.NaN }).ParamName);
-        Assert.Equal("LeftIndent", Assert.Throws<ArgumentException>(() => new PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(-1) }).ParamName);
+        Assert.Equal("IndentStart", Assert.Throws<ArgumentException>(() => new PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(-1) }).ParamName);
         Assert.Equal("MarkerGap", Assert.Throws<ArgumentException>(() => new PdfListStyle { MarkerGap = global::OfficeIMO.OfficeLength.Points(-1) }).ParamName);
         Assert.Equal("SpacingBefore", Assert.Throws<ArgumentException>(() => new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(-1) }).ParamName);
         Assert.Equal("SpacingAfter", Assert.Throws<ArgumentException>(() => new PdfListStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(-1) }).ParamName);
@@ -475,7 +476,7 @@ public class PdfDocumentBulletListTests {
     public void Bullets_SplitLongItemsAcrossPagesWithoutCrossingBottomMargin() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -498,7 +499,7 @@ public class PdfDocumentBulletListTests {
     public void Numbered_SplitLongItemsAcrossPagesWithoutCrossingBottomMargin() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -521,7 +522,7 @@ public class PdfDocumentBulletListTests {
     public void Bullets_WithIndentWiderThanContent_DoesNotShiftBulletPastMargin() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(110), global::OfficeIMO.OfficeLength.Points(792)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(110), global::OfficeIMO.OfficeLength.Points(792)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(50), Right = global::OfficeIMO.OfficeLength.Points(50) }
             },
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(11)

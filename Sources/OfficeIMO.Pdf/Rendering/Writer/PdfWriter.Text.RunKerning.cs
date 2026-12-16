@@ -238,7 +238,7 @@ internal static partial class PdfWriter {
 
     /// <summary>The formatting of the run a word space came from. Word kerns a space only within one formatting.</summary>
     private readonly record struct SpaceSeparatorFormat(PdfStandardFont Font, PdfNamedFontFace? NamedFont, double FontSize,
-        PdfTextBaseline Baseline, OfficeTextFeatureSettings FeatureSettings, double HorizontalTextScaling, double CharacterSpacing,
+        OfficeTextBaseline Baseline, OfficeTextFeatureSettings FeatureSettings, double HorizontalTextScaling, double CharacterSpacing,
         double BaselineShift) {
         internal bool Matches(RichSeg segment) => segment.Font == Font && segment.NamedFont == NamedFont &&
             segment.FontSize == FontSize && segment.Baseline == Baseline && segment.FeatureSettings.Equals(FeatureSettings) &&

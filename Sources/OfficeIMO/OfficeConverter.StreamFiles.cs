@@ -8,11 +8,15 @@ public static partial class OfficeConverter {
     /// <summary>Converts a caller-owned stream and atomically publishes a file selected by its physical extension.</summary>
     public static OfficeConversionReport Convert(Stream source, OfficeDocumentFormat sourceFormat, string destination,
         OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        ConvertAsync(source, sourceFormat, destination, options, cancellationToken).GetAwaiter().GetResult();
+        ConvertToFileAsync(source, sourceFormat, destination, options, cancellationToken, asynchronous: false).GetAwaiter().GetResult();
 
     /// <summary>Converts a caller-owned stream with bounded output, loss policy and atomic file publication. The source remains open and its seekable position is restored.</summary>
-    public static async Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination,
-        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination,
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ConvertToFileAsync(source, sourceFormat, destination, options, cancellationToken, asynchronous: true);
+
+    private static async Task<OfficeConversionReport> ConvertToFileAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination,
+        OfficeConversionOptions? options, CancellationToken cancellationToken, bool asynchronous) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         string outputPath = Path.GetFullPath(destination);
         if (source is FileStream file && IsSameFile(file, outputPath))
@@ -23,7 +27,7 @@ public static partial class OfficeConverter {
         SetStreamConversionSourceName(settings, sourceFormat);
         using var output = CreateConversionOutput(settings, UsesDiskStaging(settings));
         var report = await ConvertStreamAsync(source, sourceFormat, output, FormatForExtension(Path.GetExtension(outputPath)),
-            settings, outputPath, cancellationToken).ConfigureAwait(false);
+            settings, outputPath, cancellationToken, asynchronous).ConfigureAwait(false);
         try {
             outputPath = await PublishConvertedOutputAsync(output, outputPath, settings, cancellationToken).ConfigureAwait(false);
         } catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
@@ -49,11 +53,15 @@ public static partial class OfficeConverter {
     /// <summary>Converts a local file to a caller-owned stream, retaining its source-relative resource policy.</summary>
     public static OfficeConversionReport Convert(string source, Stream destination, OfficeDocumentFormat target,
         OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        ConvertAsync(source, destination, target, options, cancellationToken).GetAwaiter().GetResult();
+        ConvertFromFileAsync(source, destination, target, options, cancellationToken, asynchronous: false).GetAwaiter().GetResult();
 
     /// <summary>Reads a bounded local file into a caller-owned output stream. This does not create a main output file; explicitly configured conversion sidecars retain their normal publication policy.</summary>
-    public static async Task<OfficeConversionReport> ConvertAsync(string source, Stream destination, OfficeDocumentFormat target,
-        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<OfficeConversionReport> ConvertAsync(string source, Stream destination, OfficeDocumentFormat target,
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ConvertFromFileAsync(source, destination, target, options, cancellationToken, asynchronous: true);
+
+    private static async Task<OfficeConversionReport> ConvertFromFileAsync(string source, Stream destination, OfficeDocumentFormat target,
+        OfficeConversionOptions? options, CancellationToken cancellationToken, bool asynchronous) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         string inputPath = Path.GetFullPath(source);
         var settings = (options ?? new()).Snapshot();
@@ -62,7 +70,7 @@ public static partial class OfficeConverter {
         settings.ResourceSourcePath = inputPath;
         using var input = OfficeConversionInputReader.OpenLocalRead(inputPath);
         var report = await ConvertStreamAsync(input, FormatForExtension(Path.GetExtension(settings.SourceName)), destination, target,
-            settings, null, cancellationToken).ConfigureAwait(false);
+            settings, null, cancellationToken, asynchronous).ConfigureAwait(false);
         return new OfficeConversionReport(inputPath, report.Target, itemsWritten: report.ItemsWritten, elapsed: report.Elapsed, diagnostics: report.Diagnostics);
     }
 

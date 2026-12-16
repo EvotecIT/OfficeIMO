@@ -56,7 +56,7 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
 
-                WordUnderlineStyle? underline = run.Underline;
+                WordUnderlineStyle? underline = run.UnderlineToken;
                 if (!suppressUnderline && underline.HasValue && underline.Value != WordUnderlineStyle.None) {
                     if (underline.Value == WordUnderlineStyle.Single) {
                         var element = CreateOutputElement(htmlDocument, "u");

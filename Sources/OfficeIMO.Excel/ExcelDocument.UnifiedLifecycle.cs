@@ -32,6 +32,22 @@ public partial class ExcelDocument {
         catch { DiscardLoaded(document); throw; }
     }
 
+    // Under LossPolicy.Fail a load whose source projection lost content is refused and the workbook is discarded.
+    private static ExcelDocument EnforceLossPolicy(ExcelDocument document, ExcelLoadOptions? options, string source) {
+        if (options == null || options.LossPolicy == OfficeLossPolicy.Report) return document;
+        if (!Enum.IsDefined(typeof(OfficeLossPolicy), options.LossPolicy)) {
+            DiscardLoaded(document);
+            throw new ArgumentOutOfRangeException(nameof(options), "LossPolicy is not a defined value.");
+        }
+        try {
+            document.CreateLoadReport(source, TimeSpan.Zero).ThrowIfLoss();
+            return document;
+        } catch {
+            DiscardLoaded(document);
+            throw;
+        }
+    }
+
     // A load the caller doesn't receive must not save the workbook during disposal.
     private static void DiscardLoaded(ExcelDocument document) {
         document._persistenceMode = DocumentPersistenceMode.Explicit;

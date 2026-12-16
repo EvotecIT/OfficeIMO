@@ -68,7 +68,13 @@ public partial class Excel {
     private static double AssertRandomDependents(Dictionary<string, Cell> cells) {
         double draw = ReadRandomCache(cells["D2"], "D2");
         foreach (string address in new[] { "E2", "F2", "G2" }) Assert.Equal(draw, ReadRandomCache(cells[address], address));
-        Assert.Equal(draw * 2, ReadRandomCache(cells["H2"], "H2"));
+        double doubled = ReadRandomCache(cells["H2"], "H2");
+#if NETFRAMEWORK
+        // Framework parses the two decimal caches independently and can round one to the adjacent double.
+        Assert.InRange(Math.Abs(BitConverter.DoubleToInt64Bits(draw * 2) - BitConverter.DoubleToInt64Bits(doubled)), 0L, 1L);
+#else
+        Assert.Equal(draw * 2, doubled);
+#endif
         return draw;
     }
 

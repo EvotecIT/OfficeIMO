@@ -27,6 +27,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Sets the date system of a new workbook to match a 1904-based partner file before copying its sheets in.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelDateSystem", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelDocument))]
 public sealed class SetOfficeExcelDateSystemCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

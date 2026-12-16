@@ -64,7 +64,7 @@ public class Markdown_FrontMatter_Toml_Tests {
         toml.Set("params.draft", true);
         var document = MarkdownDocument.Create();
         document.Add(FrontMatterBlock.FromToml(toml));
-        document.H1("Body");
+        document.AddHeading("Body", 1);
 
         string markdown = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
         FrontMatterBlock parsed = MarkdownDocument.Parse(markdown).DocumentHeader!;

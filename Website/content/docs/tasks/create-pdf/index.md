@@ -9,7 +9,7 @@ cmdlets:
   - "Add-OfficePdfHeading"
   - "Add-OfficePdfParagraph"
   - "Add-OfficePdfTable"
-  - "Set-OfficePdfMetadata"
+  - "Set-OfficePdfDocumentProperty"
 search_terms:
   - "new pdf"
   - "generate pdf"
@@ -20,7 +20,7 @@ search_terms:
   - "Add-OfficePdfHeading"
   - "Add-OfficePdfParagraph"
   - "Add-OfficePdfTable"
-  - "Set-OfficePdfMetadata"
+  - "Set-OfficePdfDocumentProperty"
   - "PdfDocument.Create"
 ---
 
@@ -33,7 +33,7 @@ search_terms:
 | Create the PDF | [`New-OfficePdf`](/api/powershell/new-officepdf/) | [`PdfDocument.Create`](/api/pdf/officeimo-pdf-pdfdocument/#method-create-officeimo-pdf-pdfcreateoptions) |
 | Add headings and text | [`Add-OfficePdfHeading`](/api/powershell/add-officepdfheading/), [`Add-OfficePdfParagraph`](/api/powershell/add-officepdfparagraph/) | — |
 | Add a table | [`Add-OfficePdfTable`](/api/powershell/add-officepdftable/) | — |
-| Set title and author | [`Set-OfficePdfMetadata`](/api/powershell/set-officepdfmetadata/) | — |
+| Set title and author | [`Set-OfficePdfDocumentProperty`](/api/powershell/set-officepdfdocumentproperty/) | — |
 
 ## Example
 
@@ -59,14 +59,14 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Create-Pdf.ps1](https://github.
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+PdfDocument review = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
         .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
         .Table(new[] {
             new[] { "Task", "Owner", "Due" },
-            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
-    .Meta(title: "Service review", author: "Operations")
-    .Save("Service-review.pdf");
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })));
+review.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+review.Save("Service-review.pdf");
 ```
 
 Source: [Build/DocumentationExamples/Pdf/Program.cs](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/DocumentationExamples/Pdf/Program.cs)

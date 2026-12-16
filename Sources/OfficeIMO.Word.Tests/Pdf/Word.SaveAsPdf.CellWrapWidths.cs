@@ -20,22 +20,22 @@ public partial class Word {
         table.ConditionalFormattingFirstRow = false;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3000) * 635)));
         table.LayoutMode = layout;
-        table.GridColumnWidth = new List<int> { 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = TableWidthFixture(widthType, widthType == WordTableWidthKind.Percent ? 5000 : 3000);
         cell.WrapText = false;
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D);
-        cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(5.4D);
+        cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph paragraph = cell.Paragraphs[0];
         const string text = "Start Alpha Beta Gamma Delta Epsilon Zeta Eta Theta";
         paragraph.Text = text;
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
@@ -71,23 +71,23 @@ public partial class Word {
         table.Width = TableWidthFixture(tableWidthType, tableWidth);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
         int gridWidth = tableWidthType == WordTableWidthKind.Percent ? 4680 : tableWidth / 2;
-        table.GridColumnWidth = new List<int> { gridWidth, gridWidth }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { gridWidth, gridWidth }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         const string text = "Start Alpha Beta Gamma Delta Epsilon Zeta Eta Theta";
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = TableWidthFixture(cellWidthType, cellWidthType == WordTableWidthKind.Length ? gridWidth : 0);
             cell.WrapText = wrap;
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D);
-            cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero;
-            cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(5.4D);
+            cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = column == 0 ? text : "Short";
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

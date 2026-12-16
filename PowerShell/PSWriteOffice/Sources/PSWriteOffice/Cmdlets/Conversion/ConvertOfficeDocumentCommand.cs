@@ -1,4 +1,3 @@
-using OfficeIMO.Epub;
 using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
@@ -15,12 +14,16 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 ///   <code>Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf</code>
 /// </example>
 /// <example>
+///   <summary>Convert an EPUB for Kobo readers, with grayscale images.</summary>
+///   <code>Convert-OfficeDocument -Path ./book.epub -OutputPath ./book.kepub.epub -Options @{ ReaderProfile = 'Kobo'; GrayscaleImages = $true }</code>
+/// </example>
+/// <example>
 ///   <summary>Convert a PDF to an EPUB that preserves each page as an image.</summary>
 ///   <code>Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }</code>
 /// </example>
 /// <example>
 ///   <summary>Convert a file pipeline and retain complete batch counts.</summary>
-///   <code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary
+///   <code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -ReportVariable summary
 /// $summary</code>
 /// </example>
 /// <example>
@@ -82,24 +85,6 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Document")]
     public object[]? Options { get; set; }
 
-    /// <summary>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "PathFile")]
-    [Parameter(ParameterSetName = "LiteralPathFile")]
-    [Parameter(ParameterSetName = "Text")]
-    [Parameter(ParameterSetName = "Document")]
-    public EpubReaderProfile EpubReaderProfile { get; set; }
-
-    /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "PathFile")]
-    [Parameter(ParameterSetName = "LiteralPathFile")]
-    [Parameter(ParameterSetName = "Text")]
-    [Parameter(ParameterSetName = "Document")]
-    public SwitchParameter EpubGrayscale { get; set; }
-
     /// <summary>Built-in theme, shared theme object or document/template theme for Markdown to Word/PowerPoint and HTML to Word. Overrides route-option themes. Advanced creation settings are execution-only in saved jobs.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
@@ -157,15 +142,6 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter AllowLegacyImportLoss { get; set; }
 
-    /// <summary>Apply verified lossless compression to PDF output.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "PathFile")]
-    [Parameter(ParameterSetName = "LiteralPathFile")]
-    [Parameter(ParameterSetName = "Text")]
-    [Parameter(ParameterSetName = "Document")]
-    public SwitchParameter CompressPdf { get; set; }
-
     /// <summary>Leave existing file-input outputs unchanged and report their inputs as skipped. In-memory sources refuse an existing destination.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
@@ -222,9 +198,9 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [ValidateRange(1L, long.MaxValue)]
     public long MaxXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
 
-    /// <summary>Final batch counts or single-file evidence assigned before any terminal batch error.</summary>
+    /// <summary>Name of a variable that receives the final batch counts or the single-file report, assigned before any terminal batch error.</summary>
     [Parameter]
-    public string? SummaryVariable { get; set; }
+    public string? ReportVariable { get; set; }
 
     /// <inheritdoc />
     protected override Task BeginProcessingAsync() {
@@ -292,7 +268,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     }
 
     private void SetSummary(object value) {
-        if (!string.IsNullOrWhiteSpace(SummaryVariable)) SessionState.PSVariable.Set(SummaryVariable, value);
+        if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, value);
     }
 
     private async Task ConvertFileAsync() {

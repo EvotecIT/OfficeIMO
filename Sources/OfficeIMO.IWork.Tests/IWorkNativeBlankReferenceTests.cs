@@ -15,7 +15,7 @@ public sealed partial class IWorkBoundaryTests {
         VerifyInputs();
         JsonElement native = evidence.GetProperty("cases")[filled ? 1 : 0];
         JsonElement edited = evidence.GetProperty("cases")[1];
-        using var result = IWorkSourceDocument.Load(CorpusFixture(
+        using var result = IWorkDocument.Load(CorpusFixture(
             "native-exports/" + native.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ConvertToExcel(
                 new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = !filled });
         Assert.False(result.IsVisualFallback);

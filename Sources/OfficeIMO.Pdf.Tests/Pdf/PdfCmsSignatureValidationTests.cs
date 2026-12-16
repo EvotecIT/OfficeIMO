@@ -18,8 +18,8 @@ public class PdfCmsSignatureValidationTests {
         byte[] signed = CreateSignedPdf(certificate, fieldLayout);
         Assert.False(PdfDocument.Load(signed).PlanMutation(PdfMutationOperation.NormalizePageRotation).CanExecute);
         Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.Load(signed).Pages.NormalizeRotation());
-        byte[] rotated = PdfDocument.Load(signed).Pages.Rotate(90, 1).ToBytes();
-        byte[] cropped = PdfDocument.Load(rotated).Pages.SetCropBox(10, 10, 200, 300, 1).ToBytes();
+        byte[] rotated = PdfDocument.Load(signed).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1))).ToBytes();
+        byte[] cropped = PdfDocument.Load(rotated).Edited(copy => copy.Pages.SetCropBox(10, 10, 200, 300, OfficePageSelector.From(1))).ToBytes();
         foreach (byte[] output in new[] { signed, rotated, cropped }) {
             PdfSignatureValidationReport report = PdfSignatureValidator.Validate(output, CreateProvider((_, _) => true));
             Assert.True(report.MathematicalSignaturesVerified);

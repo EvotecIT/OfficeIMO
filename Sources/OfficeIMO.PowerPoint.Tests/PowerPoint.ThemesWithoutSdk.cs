@@ -21,9 +21,9 @@ public class PowerPointThemesWithoutSdkTests {
         Assert.Equal("Brand", loaded.ThemeName);
         PowerPointPackageFixture.Inspect(loaded, package => Assert.Equal("Brand family",
             package.PresentationPart!.SlideMasterParts.ElementAt(1).ThemePart!.Theme.Name!.Value));
-        Assert.Equal("1F4E79", loaded.GetThemeColor(PowerPointThemeColor.Accent1, 0));
-        Assert.Equal("70AD47", loaded.GetThemeColor(PowerPointThemeColor.Accent6, 0));
-        Assert.Equal("70AD47", loaded.GetThemeColor(PowerPointThemeColor.Accent6, 1));
+        Assert.Equal("1F4E79", loaded.GetThemeColor(OfficeColorRole.Accent1, 0)?.ToRgbHex());
+        Assert.Equal("70AD47", loaded.GetThemeColor(OfficeColorRole.Accent6, 0)?.ToRgbHex());
+        Assert.Equal("70AD47", loaded.GetThemeColor(OfficeColorRole.Accent6, 1)?.ToRgbHex());
         Assert.Equal("Segoe UI Semibold", loaded.GetThemeFonts(0).MajorLatin);
         Assert.Equal("Aptos Display", loaded.GetThemeFonts(1).MajorLatin);
     }
@@ -47,23 +47,23 @@ public class PowerPointThemesWithoutSdkTests {
 
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Assert.Null(presentation.GetThemeColor(PowerPointThemeColor.Accent1, 1));
-            presentation.ThemeColor(PowerPointThemeColor.Accent1, "C00000", 1);
+            Assert.Null(presentation.GetThemeColor(OfficeColorRole.Accent1, 1)?.ToRgbHex());
+            presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("C00000"), 1);
             saved = presentation.ToBytes();
         }
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
-        Assert.Equal("C00000", reopened.GetThemeColor(PowerPointThemeColor.Accent1, 1));
+        Assert.Equal("C00000", reopened.GetThemeColor(OfficeColorRole.Accent1, 1)?.ToRgbHex());
     }
 
     private static void Edit(PowerPointDocument presentation) {
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "1F4E79");
-        presentation.ThemeColors(new Dictionary<PowerPointThemeColor, string> {
-            [PowerPointThemeColor.Hyperlink] = "0563C1",
-            [PowerPointThemeColor.FollowedHyperlink] = "954F72",
-            [PowerPointThemeColor.Dark2] = "44546A"
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("1F4E79"));
+        presentation.ThemeColors(new Dictionary<OfficeColorRole, OfficeColor> {
+            [OfficeColorRole.Hyperlink] = OfficeColor.Parse("0563C1"),
+            [OfficeColorRole.FollowedHyperlink] = OfficeColor.Parse("954F72"),
+            [OfficeColorRole.TextMuted] = OfficeColor.Parse("44546A")
         });
-        presentation.ThemeColorForAllMasters(PowerPointThemeColor.Accent6, "70AD47");
+        presentation.ThemeColorForAllMasters(OfficeColorRole.Accent6, OfficeColor.Parse("70AD47"));
         presentation.ThemeFonts(new PowerPointThemeFontSet("Segoe UI Semibold", "Segoe UI", "Yu Gothic", null, null, "Arial"));
         presentation.ThemeLatinFontsForAllMasters("Aptos Display", "Aptos");
         presentation.ThemeFonts(new PowerPointThemeFontSet("Segoe UI Semibold", null, null, null, null, null));
@@ -77,8 +77,8 @@ public class PowerPointThemesWithoutSdkTests {
         text.Append("Name=").AppendLine(presentation.ThemeName);
         int masters = presentation.SlideMasters.Count;
         for (int index = 0; index < masters; index++) {
-            foreach (KeyValuePair<PowerPointThemeColor, string> color in presentation.GetThemeColors(index).OrderBy(pair => pair.Key)) {
-                text.Append(index).Append(' ').Append(color.Key).Append('=').AppendLine(color.Value);
+            foreach (KeyValuePair<OfficeColorRole, OfficeColor> color in presentation.GetThemeColors(index).OrderBy(pair => pair.Key)) {
+                text.Append(index).Append(' ').Append(color.Key).Append('=').AppendLine(color.Value.ToRgbHex());
             }
             PowerPointThemeFontSet fonts = presentation.GetThemeFonts(index);
             text.Append(index).Append(" Major=").Append(fonts.MajorLatin).Append(" Minor=").Append(fonts.MinorLatin)

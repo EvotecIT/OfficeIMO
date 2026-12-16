@@ -47,13 +47,12 @@ public sealed class PdfTicketComponent : IPdfComponent {
             if (StartsAt.HasValue) details.Add(new[] { "Starts", StartsAt.Value.ToString("g", _culture) });
             if (!string.IsNullOrWhiteSpace(Venue)) details.Add(new[] { "Venue", Venue! });
             if (!string.IsNullOrWhiteSpace(Holder)) details.Add(new[] { "Holder", Holder! });
-            if (details.Count > 0) panel.Table(details, style: new PdfTableStyle { HeaderRowCount = 0, RowStripeFill = null });
+            if (details.Count > 0) panel.Table(details, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, BandedRowFill = null } });
             if (!string.IsNullOrWhiteSpace(Instructions)) panel.Paragraph(paragraph => paragraph.AddText(Instructions!));
         }, new PdfPanelStyle {
             BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.15, 0.15, 0.15),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(1.2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(16),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(14),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(14), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(14)),
             KeepTogether = true
         });
     }

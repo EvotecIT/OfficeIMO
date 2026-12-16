@@ -11,9 +11,9 @@ public sealed class PublisherImageConversionTests {
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
     public async Task SharedImageOptionsUsePointCoordinatesAndPreserveSourceDiagnostics(OfficeImageExportFormat format) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(72), OfficeLength.Points(36));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(72), Height = OfficeLength.Points(36) });
         var options = new PublisherImageExportOptions { Scale = 1.5, Format = format };
-        OfficeImageExportResult image = Assert.Single(await document.ToImagesAsync(options));
+        OfficeImageExportResult image = Assert.Single((await document.ToImagesAsync(options)).Value);
         Assert.Equal((144, 72), (image.Width, image.Height));
         Assert.Equal("Publisher", image.Source);
         Assert.Equal(document.ReadReport.Diagnostics.Select(diagnostic => diagnostic.Code), image.CreateReport().Diagnostics.Select(diagnostic => diagnostic.Code));
@@ -31,7 +31,7 @@ public sealed class PublisherImageConversionTests {
 
     [Fact]
     public void PointSizedSvgKeepsThePhysicalPageSizeAndPrefixesResourceIds() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(72), OfficeLength.Points(36));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(72), Height = OfficeLength.Points(36) });
         var options = new PublisherImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point, SvgResourceIdPrefix = "page-1-" };
         OfficeImageExportResult image = Assert.Single(document.ToImages(options));
         var svg = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(image.Bytes));

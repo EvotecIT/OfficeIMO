@@ -28,12 +28,12 @@ public partial class Word {
         var body = document.AddParagraph(string.Join("\n", Enumerable.Repeat("BodyMarker", 25)));
         body.FontFamily = "Arial";
         body.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1);
+        body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1);
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
-        var placements = PdfCore.PdfDocument.Load(bytes).Images.Placements();
+        var placements = PdfCore.PdfDocument.Load(bytes).Images.GetPlacements();
         Assert.NotEmpty(placements);
         foreach (var page in pdf.GetPages()) {
             var image = Assert.Single(placements, placement => placement.PageNumber == page.Number);
@@ -70,12 +70,12 @@ public partial class Word {
             paragraph.PageBreakBefore = index > 0;
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(3, pdf.NumberOfPages);
-        var placements = PdfCore.PdfDocument.Load(bytes).Images.Placements();
+        var placements = PdfCore.PdfDocument.Load(bytes).Images.GetPlacements();
         double[] bodyBaselines = new double[3];
         for (int index = 0; index < heights.Length; index++) {
             var image = Assert.Single(placements, placement => placement.PageNumber == index + 1);
@@ -107,7 +107,7 @@ public partial class Word {
     private static void AddRunningGeometryPicture(WordParagraph paragraph, double width, double height) {
         byte[] png = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.Black), OfficeImageExportFormat.Png);
         using var image = new MemoryStream(png);
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.AddImage(image, "running-picture.png", OfficeIMO.OfficeLength.Pixels(width), OfficeIMO.OfficeLength.Pixels(height));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(width), OfficeIMO.OfficeLength.Pixels(height), new OfficeIMO.Word.WordImageOptions { FileName = "running-picture.png" });
     }
 }

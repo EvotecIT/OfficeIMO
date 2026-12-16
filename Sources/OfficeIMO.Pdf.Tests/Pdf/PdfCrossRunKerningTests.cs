@@ -49,7 +49,7 @@ public sealed class PdfCrossRunKerningTests {
         var options = new PdfCreateOptions {
             DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(20D),
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(250D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(250D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };
@@ -175,7 +175,7 @@ public sealed class PdfCrossRunKerningTests {
     public void PairPositioningPreservesSeparateLinksAndDecoratedRuns() {
         PdfTextRun Run(string text, string uri, bool underline) => new PdfTextRun(text,
             fontSize: OfficeLength.Points(20D), fontFamily: ManagedTextShapingTestAssets.FamilyName,
-            linkUri: uri, underline: underline, strike: !underline)
+            linkUri: uri, underline: underline, strikethrough: !underline)
             .WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1));
         var runs = new[] { Run("A", "https://example.test/a", true), Run("V", "https://example.test/v", false), Run("A", "https://example.test/last", true) };
         using var pdf = PdfPigDocument.Open(Create(100D, OfficeAlignment.Left, runs));
@@ -215,7 +215,7 @@ public sealed class PdfCrossRunKerningTests {
     private static byte[] Create(double width, OfficeAlignment align, PdfTextRun[] runs, byte[] font) {
         var options = new PdfCreateOptions {
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(20D), PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width + 40D), global::OfficeIMO.OfficeLength.Points(250D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width + 40D), global::OfficeIMO.OfficeLength.Points(250D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             },
             TextShapingMode = PdfTextShapingMode.OpenTypeLigatures

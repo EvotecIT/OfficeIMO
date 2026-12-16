@@ -11,15 +11,15 @@ public class PdfCanvasStampTests {
             .ToBytes();
         int callbackCount = 0;
 
-        PdfDocument stamped = PdfDocument.Load(target).Stamp.Content((canvas, context) => {
+        PdfDocument stamped = PdfDocument.Load(target).Edited(copy => copy.Stamp.Content((canvas, context) => {
             callbackCount++;
             canvas.Text("Canvas page " + context.PageNumber, global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(30D), fontSize: global::OfficeIMO.OfficeLength.Points(14D))
                 .Table(new[] {
                     new[] { PdfTableCell.TextCell("Name"), PdfTableCell.TextCell("Value") },
                     new[] { PdfTableCell.TextCell("Mode"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("General visual canvas").Bold() }) }
                 }, global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(90D), global::OfficeIMO.OfficeLength.Points(Math.Min(420D, context.Width.ToPoints() - 72D)), global::OfficeIMO.OfficeLength.Points(100D))
-                .Image(PdfPngTestImages.CreateRgbPng(20, 80, 180), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(210D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), alternativeText: "Blue marker");
-        });
+                .Image(PdfPngTestImages.CreateRgbPng(20, 80, 180), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(210D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), altText: "Blue marker");
+        }));
 
         string text = stamped.Reader.Text();
         Assert.Equal(1, callbackCount);
@@ -63,10 +63,10 @@ public class PdfCanvasStampTests {
             .ToBytes();
         int callbackCount = 0;
 
-        byte[] stamped = PdfDocument.Load(target).Stamp.Content((canvas, context) => {
+        byte[] stamped = PdfDocument.Load(target).Edited(copy => copy.Stamp.Content((canvas, context) => {
             callbackCount++;
             canvas.Text("Stamp page " + context.PageNumber, global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(180D), global::OfficeIMO.OfficeLength.Points(24D));
-        }).ToBytes();
+        })).ToBytes();
 
         PdfReadDocument readback = PdfReadDocument.Open(stamped);
         Assert.Equal(3, callbackCount);
@@ -85,14 +85,14 @@ public class PdfCanvasStampTests {
             .ToBytes();
         int callbackCount = 0;
 
-        byte[] stamped = PdfDocument.Load(target).Stamp.Content(
+        byte[] stamped = PdfDocument.Load(target).Edited(copy => copy.Stamp.Content(
             (canvas, _) => {
                 callbackCount++;
                 canvas.Text("Layer " + callbackCount, global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(30D + (callbackCount * 30D)), global::OfficeIMO.OfficeLength.Points(140D), global::OfficeIMO.OfficeLength.Points(24D));
             },
             new PdfCanvasStampOptions {
                 TargetPages = OfficePageSelector.Parse("1,1")
-            }).ToBytes();
+            })).ToBytes();
 
         string text = PdfReadDocument.Open(stamped).Pages[0].ExtractText();
         Assert.Equal(2, callbackCount);
@@ -165,9 +165,9 @@ public class PdfCanvasStampTests {
         PdfDocument target = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Existing body"));
 
-        PdfDocument stamped = target.Stamp.Content(
+        PdfDocument stamped = target.Edited(copy => copy.Stamp.Content(
             canvas => canvas.Text("Callback content", global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(30D)),
-            stampOptions);
+            stampOptions));
 
         string text = stamped.Reader.Text();
         Assert.Contains("Existing body", text, StringComparison.Ordinal);
@@ -187,7 +187,7 @@ public class PdfCanvasStampTests {
             }
         };
 
-        PdfDocument stamped = PdfDocument.Load(target).Stamp.OverlayPage(source, overlayOptions);
+        PdfDocument stamped = PdfDocument.Load(target).Edited(copy => copy.Stamp.OverlayPage(source, overlayOptions));
 
         Assert.Contains("Target", stamped.Reader.Text(), StringComparison.Ordinal);
         Assert.Contains("Encrypted", stamped.Reader.Text(), StringComparison.Ordinal);
@@ -210,14 +210,14 @@ public class PdfCanvasStampTests {
             .Paragraph(paragraph => paragraph.AddText("Existing body"))
             .ToBytes();
 
-        PdfDocument stamped = PdfDocument.Load(target).Stamp.Content(
+        PdfDocument stamped = PdfDocument.Load(target).Edited(copy => copy.Stamp.Content(
             canvas => canvas.Text(
                 new[] { PdfTextRun.Create("Named font stamp", fontFamily: familyName) },
                 global::OfficeIMO.OfficeLength.Points(36D),
                 global::OfficeIMO.OfficeLength.Points(36D),
                 global::OfficeIMO.OfficeLength.Points(220D),
                 global::OfficeIMO.OfficeLength.Points(30D)),
-            stampOptions);
+            stampOptions));
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(new MemoryStream(stamped.ToBytes()));
         Assert.Contains(

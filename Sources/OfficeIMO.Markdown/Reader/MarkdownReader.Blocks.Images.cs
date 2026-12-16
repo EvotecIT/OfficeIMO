@@ -90,7 +90,7 @@ internal static partial class MarkdownReader {
             titleLength = null;
         }
         string plainAlt = ExtractImageAltPlainText(alt, options, state);
-        image = new ImageBlock(src, alt, title, plainAlt: plainAlt);
+        image = new ImageBlock(src, alt, title, plainAltText: plainAlt);
         int? attributeStart = null;
         int? attributeLength = null;
         ranges = new MarkdownImageSyntaxRanges(
@@ -163,7 +163,7 @@ internal static partial class MarkdownReader {
         }
 
         string plainAlt = ExtractImageAltPlainText(alt, options, state);
-        image = new ImageBlock(src, alt, title, plainAlt: plainAlt) {
+        image = new ImageBlock(src, alt, title, plainAltText: plainAlt) {
             LinkUrl = href,
             LinkTitle = hrefTitle
         };

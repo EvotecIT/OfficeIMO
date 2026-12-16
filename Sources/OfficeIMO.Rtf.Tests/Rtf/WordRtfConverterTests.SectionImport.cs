@@ -21,14 +21,14 @@ public partial class WordRtfConverterTests {
         int red = rtfDocument.AddColor(255, 0, 0);
         int blue = rtfDocument.AddColor(0, 0, 255);
         rtfDocument.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        rtfDocument.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(1.5)).Space(OfficeLength.Points(24)).ColorIndex(red);
-        rtfDocument.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(2.25)).Space(OfficeLength.Points(30)).ColorIndex(blue);
+        rtfDocument.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(1.5)).Space(OfficeLength.Points(24)).Color(rtfDocument.ResolveColor(red));
+        rtfDocument.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(2.25)).Space(OfficeLength.Points(30)).Color(rtfDocument.ResolveColor(blue));
         rtfDocument.NoteSettings
             .FootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
             .FootnotePlacement(RtfFootnotePlacement.BeneathText)
             .EndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
             .EndnotePlacement(RtfEndnotePlacement.DocumentEnd);
-        rtfDocument.Settings.FacingPages = true;
+        rtfDocument.Settings.DifferentOddAndEvenPages = true;
         rtfDocument.Settings.MirrorMargins = true;
         rtfDocument.AddHeader().AddParagraph("Header ").AddText("bold").Bold();
         rtfDocument.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("First header");

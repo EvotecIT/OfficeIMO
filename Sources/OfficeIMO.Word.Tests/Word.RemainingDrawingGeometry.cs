@@ -8,6 +8,7 @@ using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using Wpg = DocumentFormat.OpenXml.Office2010.Word.DrawingGroup;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using WP14 = DocumentFormat.OpenXml.Office2010.Word.Drawing;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -23,7 +24,7 @@ public partial class Word {
             box.VerticalPositionOffset = OfficeLength.Emus(5);
             box.RelativeWidthPercentage = 37;
             box.RelativeHeightPercentage = 23;
-            if (inline) box.WrapText = WordImageTextWrapping.InLineWithText;
+            if (inline) box.WrapText = WordTextWrapping.InLineWithText;
             box.Width = OfficeLength.Emus(9526);
             box.Height = OfficeLength.Emus(19051);
             if (!inline) {
@@ -78,9 +79,9 @@ public partial class Word {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
             document.AddParagraph().AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Emus(2), OfficeLength.Emus(3),
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Emus(2), OfficeLength.Emus(3),
                     OfficeLength.Emus(9526), OfficeLength.Emus(19051)),
-                new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Emus(10001), OfficeLength.Emus(5),
+                new WordShapeGroupItem(OfficePresetShapeType.Ellipse, OfficeLength.Emus(10001), OfficeLength.Emus(5),
                     OfficeLength.Emus(12701), OfficeLength.Emus(7))
             }, OfficeLength.Emus(11), OfficeLength.Emus(13));
             document.Save(output);
@@ -112,14 +113,14 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordLineSpacingRule.Auto, 360)]
-    [InlineData(WordLineSpacingRule.Exact, 361)]
-    [InlineData(WordLineSpacingRule.AtLeast, 362)]
-    public void RemainingGeometry_MixedSpacingAndTableWidthUnitsRemainNative(WordLineSpacingRule rule, int value) {
+    [InlineData(OfficeLineSpacingRule.Multiple, 360)]
+    [InlineData(OfficeLineSpacingRule.Exact, 361)]
+    [InlineData(OfficeLineSpacingRule.AtLeast, 362)]
+    public void RemainingGeometry_MixedSpacingAndTableWidthUnitsRemainNative(OfficeLineSpacingRule rule, int value) {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
             var paragraph = document.AddParagraph("Mixed quantity");
-            paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((value) / 240D) };
+            paragraph.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((value) / 240D) };
             var percentage = document.AddTable(1, 1);
             percentage.WidthPercentage(37);
             var automatic = document.AddTable(1, 1);
@@ -131,7 +132,7 @@ public partial class Word {
         var body = package.MainDocumentPart!.Document!.Body!;
         var spacing = body.Elements<Paragraph>().First().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Equal(value.ToString(System.Globalization.CultureInfo.InvariantCulture), spacing.Line!.Value);
-        Assert.Equal(rule.ToString().ToLowerInvariant(), spacing.LineRule!.InnerText!.ToLowerInvariant());
+        Assert.Equal(rule.ToOpenXmlToken(), spacing.LineRule!.InnerText);
         var tables = body.Elements<Table>().ToArray();
         Assert.Equal(TableWidthUnitValues.Pct, tables[0].GetFirstChild<TableProperties>()!.TableWidth!.Type!.Value);
         Assert.Equal("1850", tables[0].GetFirstChild<TableProperties>()!.TableWidth!.Width!.Value);

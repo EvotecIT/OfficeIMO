@@ -13,12 +13,12 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                document.AddTableOfContent();
+                document.AddTableOfContents();
 
                 document.AddPageBreak();
 
                 WordList wordList = document.AddList(WordListStyle.Numbered);
-                wordList.AddItem("Embedded RTF").Style = WordParagraphStyles.Heading1;
+                wordList.AddItem("Embedded RTF").Style = WordParagraphStyle.Heading1;
 
                 document.AddParagraph("Add RTF document in front of the document");
 
@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddPageBreak();
 
-                wordList.AddItem("Embedded HTML").Style = WordParagraphStyles.Heading1;
+                wordList.AddItem("Embedded HTML").Style = WordParagraphStyle.Heading1;
 
                 document.AddParagraph("Add HTML document as last in the document");
 

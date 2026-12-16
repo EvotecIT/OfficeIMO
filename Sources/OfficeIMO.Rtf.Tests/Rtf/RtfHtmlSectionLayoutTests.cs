@@ -22,8 +22,8 @@ public class RtfHtmlSectionLayoutTests {
         document.PageSetup.PageBorders.IncludeFooter = true;
         document.PageSetup.PageBorders.SnapToPageBorder = true;
         document.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(0.6)).Space(OfficeLength.Points(24)).ColorIndex(red);
-        document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(0.9)).Space(OfficeLength.Points(30)).ColorIndex(blue);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(0.6)).Space(OfficeLength.Points(24)).Color(document.ResolveColor(red));
+        document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(0.9)).Space(OfficeLength.Points(30)).Color(document.ResolveColor(blue));
         document.NoteSettings
             .FootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
             .FootnotePlacement(RtfFootnotePlacement.BeneathText)
@@ -95,7 +95,7 @@ public class RtfHtmlSectionLayoutTests {
             .PageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
             .Landscape()
             .DifferentFirstPageHeaderFooter();
-        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(0.4)).Space(OfficeLength.Points(12)).ColorIndex(green);
+        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(0.4)).Space(OfficeLength.Points(12)).Color(document.ResolveColor(green));
         first.ColumnCount = 2;
         first.ColumnSpaceTwips = 720;
         first.ColumnSeparator = true;

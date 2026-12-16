@@ -17,7 +17,7 @@ public sealed partial class IWorkBoundaryTests {
         }, kind: kind, rowCount: 4, secondStyleReference: 31,
             modelDeclarations: Message(VarintField(9, 1), VarintField(10, 1), VarintField(11, 1), DoubleField(16, 40),
                 ReferenceField(18, 41), ReferenceField(19, 42), ReferenceField(20, 43), ReferenceField(21, 44)));
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkTable table;
@@ -32,13 +32,13 @@ public sealed partial class IWorkBoundaryTests {
             WordTable target = Assert.Single(reopened.Tables);
             foreach (var expected in defaults) {
                 var cell = target.Rows[expected.Row - 1].Cells[expected.Column - 1];
-                Assert.Equal((short)(expected.Padding * 20), checked((short?)(cell.MarginBottom?.ToTwips())));
+                Assert.Equal((short)(expected.Padding * 20), checked((short?)(cell.PaddingBottom?.ToTwips())));
                 Assert.Equal(expected.Vertical == OfficeTextVerticalAlignment.Center ? OfficeTextVerticalAlignment.Center : OfficeTextVerticalAlignment.Bottom,
                     cell.VerticalAlignment);
             }
             Assert.Equal(new[] { 800, 680, 680, 640 }, target.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
-            Assert.Equal((short)40, checked((short?)(target.Rows[0].Cells[0].MarginLeft?.ToTwips())));
-            Assert.Equal((short)0, checked((short?)(target.Rows[0].Cells[0].MarginBottom?.ToTwips())));
+            Assert.Equal((short)40, checked((short?)(target.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
+            Assert.Equal((short)0, checked((short?)(target.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, target.Rows[0].Cells[0].VerticalAlignment);
             Assert.Equal(OfficeTextVerticalAlignment.Top, target.Rows[0].Cells[1].VerticalAlignment);
             Assert.Empty(reopened.ValidateDocument());
@@ -48,9 +48,9 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
-            Assert.Equal("center", reopened.Sheets[0].Cell(2, 2).GetStyle().VerticalAlignment);
-            Assert.Equal("bottom", reopened.Sheets[0].Cell(4, 1).GetStyle().VerticalAlignment);
-            Assert.Equal("top", reopened.Sheets[0].Cell(1, 2).GetStyle().VerticalAlignment);
+            Assert.Equal(ExcelVerticalAlignment.Center, reopened.Sheets[0].Cell(2, 2).GetStyle().VerticalAlignment);
+            Assert.Equal(ExcelVerticalAlignment.Bottom, reopened.Sheets[0].Cell(4, 1).GetStyle().VerticalAlignment);
+            Assert.Equal(ExcelVerticalAlignment.Top, reopened.Sheets[0].Cell(1, 2).GetStyle().VerticalAlignment);
         } else {
             using var result = source.ConvertToPowerPoint(policy); table = Assert.Single(result.Projection.Slides[0].Tables);
             result.Value.Save(saved); saved.Position = 0;
@@ -90,7 +90,7 @@ public sealed partial class IWorkBoundaryTests {
             CellLayoutStyle(30, selected ? invalid : Message()),
             CellLayoutStyle(40, selected ? Message(VarintField(8, 1), BytesField(9, CellPadding(4))) : invalid)
         }, rowCount: 2, modelDeclarations: ReferenceField(18, 40));
-        var projection = IWorkSourceDocument.Load(package).ReadPages();
+        var projection = IWorkDocument.Load(package).ReadPages();
         var table = Assert.Single(projection.Tables);
         Assert.False(projection.HasEditableContent); Assert.Equal(42d, table.GetCell(1, 1)!.Value);
         Assert.Contains(projection.Diagnostics, diagnostic => diagnostic.Code == (selected
@@ -110,7 +110,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Unused_region_layout_references_are_not_traversed_and_inherited_layout_reaches_unstored_cells() {
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message()), CellLayoutStyle(40, Message(), 41), RegionLayout(41, 4, 1) },
             rowCount: 2, modelDeclarations: Message(ReferenceField(18, 40), ReferenceField(19, 99)));
-        var projection = IWorkSourceDocument.Load(package).ReadPages(); var table = Assert.Single(projection.Tables);
+        var projection = IWorkDocument.Load(package).ReadPages(); var table = Assert.Single(projection.Tables);
         Assert.True(projection.HasEditableContent); Assert.Empty(projection.SourceReferenceIssues); Assert.Empty(projection.SourceDeclarationIssues);
         Assert.Null(table.GetCell(2, 2)); Assert.Equal(4, table.GetPadding(2, 2)!.LeftPoints);
         Assert.Equal(OfficeTextVerticalAlignment.Center, table.GetVerticalAlignment(2, 2));

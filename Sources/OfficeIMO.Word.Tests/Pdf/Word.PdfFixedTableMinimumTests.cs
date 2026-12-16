@@ -27,7 +27,7 @@ public partial class Word {
         if (!separate) table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = null);
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
         foreach (WordTableCell cell in table.Rows[0].Cells)
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
         string xml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
@@ -109,7 +109,7 @@ public partial class Word {
             new W.RightBorder { Val = value, Size = (uint)border },
             new W.InsideVerticalBorder { Val = value, Size = (uint)border }));
         foreach (WordTableCell cell in table.Rows[0].Cells)
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         double left = Assert.Single(letters, letter => letter.Value == "L").StartBaseLine.X;
@@ -129,7 +129,7 @@ public partial class Word {
         table.Rows[0].Cells[0].MergeHorizontally(1);
         WordTableCell merged = table.Rows[0].Cells[0];
         merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4500) * 635)));
-        merged.MarginLeft = merged.MarginRight = global::OfficeIMO.OfficeLength.Points(20D);
+        merged.PaddingLeft = merged.PaddingRight = global::OfficeIMO.OfficeLength.Points(20D);
         merged.Paragraphs[0].Text = "Span";
         string xml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -152,11 +152,11 @@ public partial class Word {
         short spacing, short mergedMargin, short cellMargin, int first, double expectedGap) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateUnequalFixedMinimumControl(document, 2, first, spacing);
-        table.Rows[1].Cells[0].MarginLeft = table.Rows[1].Cells[0].MarginRight = global::OfficeIMO.OfficeLength.Points((cellMargin) / 20D);
+        table.Rows[1].Cells[0].PaddingLeft = table.Rows[1].Cells[0].PaddingRight = global::OfficeIMO.OfficeLength.Points((cellMargin) / 20D);
         table.Rows[0].Cells[0].MergeHorizontally(1);
         WordTableCell merged = table.Rows[0].Cells[0];
         merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4500) * 635)));
-        merged.MarginLeft = merged.MarginRight = global::OfficeIMO.OfficeLength.Points((mergedMargin) / 20D);
+        merged.PaddingLeft = merged.PaddingRight = global::OfficeIMO.OfficeLength.Points((mergedMargin) / 20D);
         merged.Paragraphs[0].Text = "S";
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
@@ -172,7 +172,7 @@ public partial class Word {
         WordTable table = document.AddTable(rows, 2, WordTableStyle.TableNormal);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4500) * 635)));
-        table.GridColumnWidth = new List<int> { first, 4500 - first }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { first, 4500 - first }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((spacing) / 20D);
         table.Edit(tableXml => tableXml.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Nil }, new W.LeftBorder { Val = W.BorderValues.Nil },
@@ -182,7 +182,7 @@ public partial class Word {
             for (int column = 0; column < 2; column++) {
                 WordTableCell cell = row.Cells[column];
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(column == 0 ? first : 4500 - first) * 635)));
-                cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
                 cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
             }
         return table;
@@ -190,8 +190,8 @@ public partial class Word {
 
     private static WordPdfExportOptions UnequalFixedMinimumOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
-        PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)),
-        Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
+        PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)),
+        Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72)),
         PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

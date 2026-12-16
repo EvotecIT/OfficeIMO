@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Patterns");
             sheet.Cell(1, 1).Value("Pattern");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(42));
             using ExcelDocument filled = ApplyPatternFill(sheet, 1, 1, PatternValues.DarkGrid, "FFC00000", "FFFFE5E5");
             sheet = filled.Sheets.Single();
 
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = Assert.Single(snapshot.Cells);
-            Assert.Equal("darkGrid", cell.Style.FillPatternType);
+            Assert.Equal("darkGrid", cell.Style.FillPatternToken);
             Assert.Equal("FFC00000", cell.Style.FillPatternForegroundColorArgb);
             Assert.Equal("FFFFE5E5", cell.Style.FillPatternBackgroundColorArgb);
             Assert.Contains("xl-fill-1-1", svg, StringComparison.Ordinal);
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Patterns");
             sheet.Cell(1, 1).Value("Gray");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(42));
             using ExcelDocument filled = ApplyPatternFill(sheet, 1, 1, PatternValues.Gray125, "FF00A000", "FFFFFFFF");
             sheet = filled.Sheets.Single();
 
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Gradient");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(42));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", 0D);
             sheet = filled.Sheets.Single();
 
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = Assert.Single(snapshot.Cells);
-            Assert.Equal("gradient", cell.Style.FillPatternType);
+            Assert.Equal("gradient", cell.Style.FillPatternToken);
             Assert.False(cell.Style.FillGradientUnsupported);
             Assert.Equal("FF0000FF", cell.Style.FillGradientStartColorArgb);
             Assert.Equal("FF00FF00", cell.Style.FillGradientEndColorArgb);
@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Multi");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(42));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", "FFFF0000", 0D);
             sheet = filled.Sheets.Single();
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             Assert.False(cell.Style.FillGradientUnsupported);
             Assert.Equal(3, cell.Style.FillGradientStops.Count);
             Assert.Equal(0.5D, cell.Style.FillGradientStops[1].Offset);
-            Assert.Equal("FF00FF00", cell.Style.FillGradientStops[1].ColorArgb);
+            Assert.Equal("FF00FF00", cell.Style.FillGradientStops[1].Color.ToArgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillGradientUnsupported);
             Assert.Contains("offset=\"50%\" stop-color=\"#00FF00\"", svg, StringComparison.Ordinal);
             Assert.Contains("stop-color=\"#0000FF\"", svg, StringComparison.Ordinal);
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Near");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(42));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, 0.0000005D, 0.5D, 0.9999995D);
             sheet = filled.Sheets.Single();
 
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Gradient");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(42));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1);
             sheet = filled.Sheets.Single();
 

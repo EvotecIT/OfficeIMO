@@ -21,10 +21,10 @@ This custom block uses the delegate-based block parser API.
 """;
 
             var options = CreateReaderOptions();
-            var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
+            var result = MarkdownDocument.Parse(markdown, options).ParseInfo!;
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions {
                 DocumentOutput = { Title = "Custom block parser sample" },
-                Style = MarkdownHtmlStyle.GithubAuto
+                Style = OfficeHtmlStyle.GitHubLike
             });
 
             string markdownPath = Path.Combine(mdFolder, "CustomBlockParsers.Source.md");

@@ -11,8 +11,8 @@ public sealed class PowerPointSlideContentOmissionTests {
     public void Pdf_reports_classic_and_modern_comments_as_omitted_per_slide() {
         var author = new PowerPointCommentAuthor("Reviewer", "RV");
         PdfCore.PdfDocumentConversionResult result = Convert((presentation, slide) => {
-            presentation.AddClassicComment(slide, author, "Classic note");
-            presentation.AddModernComment(slide, author, "Modern note");
+            slide.AddClassicComment("Classic note", author);
+            slide.AddComment("Modern note", author);
         });
 
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == OfficeDiagnosticCodes.CommentsOmitted);

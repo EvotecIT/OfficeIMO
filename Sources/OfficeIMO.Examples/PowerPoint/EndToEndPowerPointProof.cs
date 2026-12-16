@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             using PowerPointDocument presentation = PowerPointDocument.Create(presentationPath);
             presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#0B7FAB", "e2e-proof", "executive delivery review")
+                .FromBrand(OfficeColor.Parse("#0B7FAB"), "e2e-proof", "executive delivery review")
                 .Identity("Delivery Review", eyebrow: "OFFICEIMO", footerLeft: "DELIVERY",
                     footerRight: "Generated proof");
             string brandImagePath = Path.Combine(AppContext.BaseDirectory, "Assets", "OfficeIMO.png");
@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 new[] { "Adoption improved every quarter.", "Conversion increased with adoption." }) {
                 Caption = "Quarterly adoption and conversion",
                 Provenance = "Illustrative customer-success dataset",
-                AlternativeText = "Adoption columns with conversion line on a secondary axis",
+                AltText = "Adoption columns with conversion line on a secondary axis",
                 DataSummary = "Adoption rose from 28 to 72 while conversion rose from 6.2 to 11.4."
             };
             var appendixData = new PowerPointTableData(new[] { "Workstream", "Status", "Complete" },
@@ -123,7 +123,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointCompositionResult result = presentation.Compose(plan, composition);
             PowerPointDeckRhythmReport rhythm = result.Plan.InspectRhythm(result.Design);
             PowerPointDeckPreflightReport report = result.Preflight;
-            report.SaveJson(reportPath);
+            File.WriteAllText(reportPath, report.ToJson());
             OfficeAccessibilityReport accessibility = presentation.InspectAccessibility();
             accessibility.SaveJson(accessibilityPath);
             accessibility.EnsureCompliant();
@@ -161,7 +161,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     pdfResult.Diagnostics.Count)
                 .RecordArtifact(Path.GetFileName(htmlPath), "text/html", File.ReadAllBytes(htmlPath),
                     htmlResultReport.Diagnostics.Count);
-            visualProof.SaveJson(visualProofPath);
+            File.WriteAllText(visualProofPath, visualProof.ToJson());
 
             IReadOnlyList<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
             if (errors.Count > 0) {

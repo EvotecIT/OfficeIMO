@@ -12,7 +12,7 @@ New-OfficeExcel -Path .\asset-depreciation.xlsx -Theme Modern -SaveOptions @{ Ev
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Straight-line schedule in EUR. Cost above residual value, spread over the useful life.'
 
-        ExcelTable $assets -Address A4 -Name Assets -TableStyle TableStyleMedium2 -ColumnFormat @{
+        ExcelTable $assets -Address A4 -Name Assets -Style TableStyleMedium2 -ColumnFormat @{
             Cost = '#,##0.00'
             Residual = '#,##0.00'
             'Annual charge' = '#,##0.00'

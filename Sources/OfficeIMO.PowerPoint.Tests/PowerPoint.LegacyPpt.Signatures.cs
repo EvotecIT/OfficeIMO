@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(sourceBytes);
             using PowerPointDocument presentation = PowerPointDocument.Load(input);
-            PowerPointSignatureReport report = presentation.InspectSignatures();
+            PowerPointSignatureInfo report = presentation.InspectSignatures();
 
             Assert.True(report.HasSignatureMetadata);
             Assert.True(report.HasLegacyBinarySignatureStream);

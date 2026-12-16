@@ -71,7 +71,7 @@ internal static partial class PdfWriter {
                 backgroundColor: segment.BackgroundColor,
                 fontFamily: segment.NamedFont?.FamilyName,
                 underlineStyle: segment.UnderlineStyle,
-                strikeStyle: segment.StrikeStyle,
+                strikethroughStyle: segment.StrikethroughStyle,
                 decorationColor: segment.DecorationColor);
             if (preserveTab && segment.SourceTabRun != null) run = run.WithRelativeTabFrom(segment.SourceTabRun);
             if (HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing))

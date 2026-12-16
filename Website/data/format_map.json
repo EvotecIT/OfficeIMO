@@ -355,6 +355,10 @@
       "family": "other"
     },
     {
+      "name": "Report definition",
+      "family": "other"
+    },
+    {
       "name": "TOML",
       "family": "other"
     },
@@ -855,7 +859,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "BookProject.LoadProject(bytes).SaveAsEpub(output, options)",
+      "api": "BookProject.LoadProject(bytes).Save(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -1018,7 +1022,7 @@
       "package": "OfficeIMO.Csv",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "DbfDataReader.Open(path), then CsvDocument.WriteDataReader(writer, reader, options)",
+      "api": "DbfDataReader.Open(path), then new CsvRowWriter(writer, options).WriteDataReader(reader)",
       "surfaces": [
         "dotnet"
       ]
@@ -1765,7 +1769,7 @@
       "id": "email-jpeg",
       "source": "Email",
       "target": "JPEG",
-      "package": "OfficeIMO.Email.Image",
+      "package": "OfficeIMO.Email.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
       "api": "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })",
@@ -1883,7 +1887,7 @@
       "id": "email-png",
       "source": "Email",
       "target": "PNG",
-      "package": "OfficeIMO.Email.Image",
+      "package": "OfficeIMO.Email.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
       "api": "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })",
@@ -1895,7 +1899,7 @@
       "id": "email-svg",
       "source": "Email",
       "target": "SVG",
-      "package": "OfficeIMO.Email.Image",
+      "package": "OfficeIMO.Email.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
       "api": "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })",
@@ -1907,7 +1911,7 @@
       "id": "email-tiff",
       "source": "Email",
       "target": "TIFF",
-      "package": "OfficeIMO.Email.Image",
+      "package": "OfficeIMO.Email.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
       "api": "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })",
@@ -1966,7 +1970,7 @@
       "id": "email-webp",
       "source": "Email",
       "target": "WebP",
-      "package": "OfficeIMO.Email.Image",
+      "package": "OfficeIMO.Email.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
       "api": "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })",
@@ -2570,7 +2574,7 @@
       "package": "OfficeIMO.PowerPoint.IWork",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "IWorkSourceDocument.Load(path, readOptions).SaveAsPowerPoint(output, options)",
+      "api": "IWorkDocument.Load(path, readOptions).SaveAsPowerPoint(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3250,7 +3254,7 @@
       "package": "OfficeIMO.Excel.IWork",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "IWorkSourceDocument.Load(path, readOptions).SaveAsExcel(output, options)",
+      "api": "IWorkDocument.Load(path, readOptions).SaveAsExcel(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3341,7 +3345,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
+      "api": "OdpDocument.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3353,7 +3357,7 @@
       "package": "OfficeIMO.OpenDocument.Odp.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).SaveAsPdf(output, options)",
+      "api": "OdpDocument.Load(stream).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3367,7 +3371,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
+      "api": "OdpDocument.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3379,7 +3383,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "OdpPresentation.Load(stream).SaveAsPowerPoint(output, options)",
+      "api": "OdpDocument.Load(stream).SaveAsPowerPoint(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3396,7 +3400,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
+      "api": "OdpDocument.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3408,7 +3412,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
+      "api": "OdpDocument.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3420,7 +3424,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
+      "api": "OdpDocument.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3682,7 +3686,7 @@
       "package": "OfficeIMO.OneNote",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OneNoteSection.Load(stream).ToImages(new OneNotePageRenderingOptions { Format = format })",
+      "api": "OneNoteSection.Load(stream).ToImages(new OneNoteImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3724,7 +3728,7 @@
       "package": "OfficeIMO.OneNote",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OneNoteSection.Load(stream).ToImages(new OneNotePageRenderingOptions { Format = format })",
+      "api": "OneNoteSection.Load(stream).ToImages(new OneNoteImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3736,7 +3740,7 @@
       "package": "OfficeIMO.OneNote",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OneNoteSection.Load(stream).ToImages(new OneNotePageRenderingOptions { Format = format })",
+      "api": "OneNoteSection.Load(stream).ToImages(new OneNoteImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3748,7 +3752,7 @@
       "package": "OfficeIMO.OneNote",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OneNoteSection.Load(stream).ToImages(new OneNotePageRenderingOptions { Format = format })",
+      "api": "OneNoteSection.Load(stream).ToImages(new OneNoteImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3760,7 +3764,7 @@
       "package": "OfficeIMO.OneNote",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OneNoteSection.Load(stream).ToImages(new OneNotePageRenderingOptions { Format = format })",
+      "api": "OneNoteSection.Load(stream).ToImages(new OneNoteImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3772,7 +3776,7 @@
       "package": "OfficeIMO.Word.IWork",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "IWorkSourceDocument.Load(path, readOptions).SaveAsWord(output, options)",
+      "api": "IWorkDocument.Load(path, readOptions).SaveAsWord(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4417,6 +4421,102 @@
       "support": "Targeted",
       "fidelity": "Semantic",
       "api": "OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-csv",
+      "source": "Report definition",
+      "target": "CSV",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-docx",
+      "source": "Report definition",
+      "target": "DOCX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-html",
+      "source": "Report definition",
+      "target": "HTML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-json",
+      "source": "Report definition",
+      "target": "JSON",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-pdf",
+      "source": "Report definition",
+      "target": "PDF",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-rtf",
+      "source": "Report definition",
+      "target": "RTF",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-xlsx",
+      "source": "Report definition",
+      "target": "XLSX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-xml",
+      "source": "Report definition",
+      "target": "XML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
       "surfaces": [
         "dotnet"
       ]

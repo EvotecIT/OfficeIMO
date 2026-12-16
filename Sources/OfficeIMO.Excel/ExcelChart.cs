@@ -22,6 +22,8 @@ namespace OfficeIMO.Excel {
         private string _lastKnownSheetName;
         private ExcelChartDataRange? _dataRange;
         private bool _dataRangeNeedsRefresh;
+        // Set for an Excel 2016 (ChartEx) chart, which has its own part and supports a subset of the members.
+        private readonly ExcelChartExPart? _chartEx;
 
         internal ExcelChart(OfficeXmlNode frame, ExcelPartRef drawingsPart, ExcelSheet sheet, ExcelChartDataRange? dataRange = null) {
             ArgumentNullException.ThrowIfNull(sheet);
@@ -30,6 +32,22 @@ namespace OfficeIMO.Excel {
             _dataRange = dataRange;
             _drawingHandle = new ExcelDrawingHandle(frame, drawingsPart, sheet, RefreshDataRangeAfterReload);
         }
+
+        internal ExcelChart(ExcelChartExPart chartEx) : this(chartEx.Frame, chartEx.DrawingsPart, chartEx.Sheet, chartEx.DataRange) {
+            _chartEx = chartEx;
+        }
+
+        /// <summary>
+        /// Gets whether the chart uses the Excel 2016 chart format (funnel, waterfall, histogram, Pareto, box-and-whisker,
+        /// treemap and sunburst). These charts support the name, placement, title, data and accessibility members; the
+        /// series, axis, label and style members of classic charts throw <see cref="NotSupportedException"/>.
+        /// </summary>
+        public bool IsExcel2016Chart => _chartEx != null;
+
+        internal bool IsFrame(OfficeXmlNode frame) => FrameNode == frame;
+
+        /// <summary>The chart type of an Excel 2016 chart, or null for a layout without one or a classic chart.</summary>
+        internal OfficeChartType? ChartExType => _chartEx?.ChartType;
 
         internal ExcelChart(ExcelChartSheet chartSheet) {
             _chartSheet = chartSheet;
@@ -60,6 +78,23 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
+        /// Removes the chart from its worksheet, with its chart part and any data OfficeIMO stored for it on the hidden
+        /// chart data sheet. To remove a chart that fills a chart sheet, remove the chart sheet.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The chart fills a chart sheet.</exception>
+        public void Remove() {
+            if (_chartSheet != null) throw new InvalidOperationException("The chart fills a chart sheet. Remove the chart sheet instead.");
+            if (_chartEx != null) {
+                _chartEx.Remove();
+                return;
+            }
+            ExcelChartDataRange? range = DataRange;
+            ExcelSheet sheet = _drawingHandle!.Sheet;
+            sheet.RemoveDrawingContent(() => (FrameNode, DrawingsPartRef));
+            if (range != null) Locking.ExecuteWrite(_document.EnsureLock(), () => _document.ReleaseOwnedChartDataRange(range));
+        }
+
+        /// <summary>
         /// Re-reads the data range from the reloaded chart part on next use, so a save does not parse every chart again.
         /// </summary>
         private void RefreshDataRangeAfterReload() => _dataRangeNeedsRefresh = true;
@@ -68,8 +103,12 @@ namespace OfficeIMO.Excel {
         /// Gets or sets the chart name (non-visual drawing name).
         /// </summary>
         public string Name {
-            get => DrawingProperties.Attribute("name") ?? string.Empty;
+            get => _chartEx != null ? _chartEx.Name : DrawingProperties.Attribute("name") ?? string.Empty;
             set {
+                if (_chartEx != null) {
+                    _chartEx.Name = value ?? string.Empty;
+                    return;
+                }
                 OfficeXmlNode props = DrawingProperties;
                 if (props.Exists) {
                     props.SetAttribute("name", value ?? string.Empty);
@@ -84,6 +123,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelChartDataRange? DataRange {
             get {
+                if (_chartEx != null) return _chartEx.DataRange;
                 // Resolving the part also refreshes a range invalidated by a save.
                 ExcelPartRef chartPart = ChartPartRef();
                 return _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
@@ -137,6 +177,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public OfficeChartType ChartType {
             get {
+                if (_chartEx != null) return _chartEx.ChartType
+                    ?? throw new NotSupportedException("This Excel 2016 chart uses a layout, such as a region map, that has no OfficeChartType.");
                 OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
                 return plotArea.IsNone ? OfficeChartType.ColumnClustered : ExcelChartUtils.InferChartType(plotArea);
             }
@@ -145,13 +187,11 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the chart title text when present.
         /// </summary>
-        public string? Title => GetChartTitleText(ChartNode());
+        public string? Title => _chartEx != null ? _chartEx.Title : GetChartTitleText(ChartNode());
 
-        /// <summary>
-        /// Tries to read the chart data from the chart's source range.
-        /// </summary>
-        public bool TryGetData(out OfficeChartData data) {
-            if (TryReadData(out ExcelChartData source, out _)) {
+        // Reads the chart data from the chart's source range; TryGetOfficeSnapshot is the public read.
+        internal bool TryGetChartData(out OfficeChartData data) {
+            if (_chartEx == null && TryReadData(out ExcelChartData source, out _)) {
                 data = source.ToShared(ChartType);
                 return true;
             }
@@ -208,10 +248,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>
-        /// Tries to create a dependency-free snapshot for rendering/export consumers.
-        /// </summary>
-        public bool TryGetSnapshot(out ExcelChartInfo snapshot) =>
+        // A rendering snapshot with anchor geometry, for the PDF, HTML and other converters in this repository.
+        internal bool TryGetSnapshot(out ExcelChartInfo snapshot) =>
             TryGetSnapshotCore(null, out snapshot, out _);
 
         internal bool TryGetSnapshot(ExcelWorksheetGeometryIndex geometry, out ExcelChartInfo snapshot) =>
@@ -235,6 +273,11 @@ namespace OfficeIMO.Excel {
         private bool TryGetSnapshotCore(ExcelWorksheetGeometryIndex? geometry, OfficeChartFidelity fidelity, out ExcelChartInfo snapshot,
             out string? unsupportedReason) {
             unsupportedReason = null;
+            if (_chartEx != null) {
+                snapshot = null!;
+                unsupportedReason = "Excel 2016 charts are not drawn by the shared chart renderer.";
+                return false;
+            }
             using var scope = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Enter(fidelity);
             if (!TryReadData(out ExcelChartData data, out unsupportedReason)) {
                 snapshot = null!;
@@ -327,6 +370,12 @@ namespace OfficeIMO.Excel {
         public ExcelChart UpdateData(OfficeChartData data, ExcelChartDataRange? dataRange = null, bool writeToSheet = true) {
             ArgumentNullException.ThrowIfNull(data);
             dataRange?.RequireCells(nameof(dataRange));
+            if (_chartEx != null) {
+                if (dataRange != null || !writeToSheet)
+                    throw new NotSupportedException("An Excel 2016 chart keeps its data on the workbook's chart data sheet; pass only the data.");
+                _chartEx.UpdateData(data);
+                return this;
+            }
             return UpdateData(DataContextSheet(null).ToExcelChartData(data, ChartType, keepChartType: true), dataRange, writeToSheet);
         }
 
@@ -358,6 +407,10 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetTitle(string title) {
             ArgumentNullException.ThrowIfNull(title);
+            if (_chartEx != null) {
+                _chartEx.SetTitle(title);
+                return this;
+            }
 
             OfficeXmlNode chart = ChartNode();
             chart.SetOrdered(chart.NewVal(C, "autoTitleDeleted", false), CChartView.Order);
@@ -387,7 +440,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
-            ValidateDataLabelTextStyle(fontSize, color, fontFamily);
+            ValidateTextStyle(fontSize, color, fontFamily);
 
             OfficeXmlNode chart = ChartNode();
             OfficeXmlNode title = chart.Child(C, "title");
@@ -409,6 +462,10 @@ namespace OfficeIMO.Excel {
         /// Removes the chart title.
         /// </summary>
         public ExcelChart ClearTitle() {
+            if (_chartEx != null) {
+                _chartEx.SetTitle(null);
+                return this;
+            }
             OfficeXmlNode chart = ChartNode();
             chart.RemoveChild(C, "title");
             chart.SetOrdered(chart.NewVal(C, "autoTitleDeleted", true), CChartView.Order);
@@ -457,7 +514,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetLegendTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
-            ValidateDataLabelTextStyle(fontSize, color, fontFamily);
+            ValidateTextStyle(fontSize, color, fontFamily);
 
             OfficeXmlNode legend = ChartNode().Child(C, "legend");
             if (legend.IsNone) {
@@ -479,20 +536,11 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Applies a built-in chart style/color preset.
+        /// Applies a chart style/color preset; <see cref="ExcelChartStylePreset.Default"/> when none is given.
         /// </summary>
-        public ExcelChart ApplyStylePreset(int styleId = 251, int colorStyleId = 10) {
-            _document.EnsureWorkbookThemeAndStyles();
-            ExcelChartUtils.ApplyChartStyle(ChartPartRef(), styleId, colorStyleId);
-            Save();
-            return this;
-        }
-
-        /// <summary>
-        /// Applies a chart style/color preset.
-        /// </summary>
-        public ExcelChart ApplyStylePreset(ExcelChartStylePreset preset) {
-            ArgumentNullException.ThrowIfNull(preset);
+        /// <param name="preset">The style and color-style parts, or a built-in style id pair.</param>
+        public ExcelChart ApplyStylePreset(ExcelChartStylePreset? preset = null) {
+            preset ??= ExcelChartStylePreset.Default;
             _document.EnsureWorkbookThemeAndStyles();
             ExcelChartUtils.ApplyChartStyle(ChartPartRef(), preset);
             Save();
@@ -525,6 +573,10 @@ namespace OfficeIMO.Excel {
         internal ExcelChart SetAt(string cell, OfficeLength offsetX = default, OfficeLength offsetY = default) {
             (int row, int column) = ExcelDrawingAnchorGeometry.ParseTargetCell(cell);
             if (_chartSheet != null) throw new InvalidOperationException("The chart fills a chart sheet, which has no cells. Move it to a worksheet first.");
+            if (_chartEx != null) {
+                _chartEx.SetAt(cell, offsetX, offsetY);
+                return this;
+            }
             return Locking.ExecuteWrite(_document.EnsureLock(), () => {
                 OfficeXmlNode marker = GetFromMarker();
                 OfficeXmlNode anchor = marker.Exists ? marker.Parent : FrameNode.Ancestor(Xdr, "absoluteAnchor");

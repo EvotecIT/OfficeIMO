@@ -139,7 +139,7 @@ public static class ArchiveEditor {
                 cancellationToken.ThrowIfCancellationRequested();
                 writer.Add(addition, cancellationToken);
             }
-            writer.Finish();
+            writer.Complete();
         } catch {
             writer.Abandon();
             throw;
@@ -195,7 +195,7 @@ public static class ArchiveEditor {
                     }
                 }
                 foreach (ArchiveWriteEntry addition in edits.Additions) writer.Add(addition, cancellationToken);
-                writer.Finish();
+                writer.Complete();
             } catch {
                 writer.Abandon();
                 throw;

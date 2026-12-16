@@ -7,7 +7,7 @@ packages:
 cmdlets:
   - "New-OfficeVisio"
   - "Add-OfficeVisioPage"
-  - "Add-OfficeVisioRectangle"
+  - "Add-OfficeVisioShape"
   - "Add-OfficeVisioConnector"
 search_terms:
   - "vsdx"
@@ -18,7 +18,7 @@ search_terms:
   - "connectors"
   - "New-OfficeVisio"
   - "Add-OfficeVisioPage"
-  - "Add-OfficeVisioRectangle"
+  - "Add-OfficeVisioShape"
   - "Add-OfficeVisioConnector"
   - "VisioDocument.Create"
   - "VisioDocument.AddPage"
@@ -30,9 +30,9 @@ search_terms:
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| Create the drawing | [`New-OfficeVisio`](/api/powershell/new-officevisio/) | [`VisioDocument.Create`](/api/visio/officeimo-visio-visiodocument/#method-create) |
-| Add a page | [`Add-OfficeVisioPage`](/api/powershell/add-officevisiopage/) | [`VisioDocument.AddPage`](/api/visio/officeimo-visio-visiodocument/#method-addpage-string-action-officeimo-visio-visiopage) |
-| Add shapes | [`Add-OfficeVisioRectangle`](/api/powershell/add-officevisiorectangle/) | — |
+| Create the drawing | [`New-OfficeVisio`](/api/powershell/new-officevisio/) | [`VisioDocument.Create`](/api/visio/officeimo-visio-visiodocument/#method-create-officeimo-visio-visiocreateoptions) |
+| Add a page | [`Add-OfficeVisioPage`](/api/powershell/add-officevisiopage/) | [`VisioDocument.AddPage`](/api/visio/officeimo-visio-visiodocument/#method-addpage-string-nullable-officeimo-officelength-nullable-officeimo-officelength-nullable-system-int32) |
+| Add shapes | [`Add-OfficeVisioShape`](/api/powershell/add-officevisioshape/) | — |
 | Connect shapes | [`Add-OfficeVisioConnector`](/api/powershell/add-officevisioconnector/) | — |
 
 ## Example
@@ -42,8 +42,8 @@ search_terms:
 ```powershell
 New-OfficeVisio -Path .\Network.vsdx {
     Add-OfficeVisioPage -Name 'Overview' {
-        Add-OfficeVisioRectangle -Name 'Web' -Text 'Web' -X 2 -Y 4 -Width 2 -Height 1
-        Add-OfficeVisioRectangle -Name 'Database' -Text 'Database' -X 6 -Y 4 -Width 2 -Height 1
+        Add-OfficeVisioShape -Name 'Web' -Text 'Web' -Left 1in -Top 7.193in -Width 2in -Height 1in
+        Add-OfficeVisioShape -Name 'Database' -Text 'Database' -Left 5in -Top 7.193in -Width 2in -Height 1in
         Add-OfficeVisioConnector -From 'Web' -To 'Database' -Label 'SQL'
     }
 }
@@ -55,22 +55,27 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Draw-VisioDiagram.ps1](https://
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
 using var document = VisioDocument.Create("Flow.vsdx");
 document.Properties.Title = "Approval flow";
 var page = document.AddPage("Page-1");
 page.AddTitle("Approval flow");
-page.AddRectangle("start", OfficeLength.Inches(1), OfficeLength.Inches(1),
+var start = page.AddRectangle(OfficeLength.Inches(0.5), OfficeLength.Inches(1.5),
     OfficeLength.Inches(2), OfficeLength.Inches(1), "Start").Bold();
-page.AddDiamond("decision", OfficeLength.Inches(4), OfficeLength.Inches(1.5),
+var decision = page.AddDiamond(OfficeLength.Inches(3), OfficeLength.Inches(1),
     OfficeLength.Inches(2), OfficeLength.Inches(2), "Approved?");
-page.AddEllipse("end", OfficeLength.Inches(7), OfficeLength.Inches(1.5),
+var end = page.AddEllipse(OfficeLength.Inches(6), OfficeLength.Inches(1.5),
     OfficeLength.Inches(2), OfficeLength.Inches(1), "Done");
-page.AddConnector("start", "decision", fromSide: VisioSide.Right, toSide: VisioSide.Left)
-    .Kind(ConnectorKind.RightAngle).ArrowEnd(EndArrow.Triangle);
-page.AddConnector("decision", "end", fromSide: VisioSide.Right, toSide: VisioSide.Left)
-    .Kind(ConnectorKind.RightAngle).ArrowEnd(EndArrow.Triangle).Label("Yes");
+page.AddConnector(start, decision, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left,
+    EndArrow = OfficeLineMarkerKind.Triangle
+});
+page.AddConnector(decision, end, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left,
+    EndArrow = OfficeLineMarkerKind.Triangle, Label = "Yes"
+});
 document.Save();
 ```
 

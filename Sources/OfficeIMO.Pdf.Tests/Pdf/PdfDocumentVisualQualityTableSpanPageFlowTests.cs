@@ -13,7 +13,8 @@ public partial class PdfDocumentVisualQualityTests {
     public void Table_MergedTailSurvivesTheLastNeighbourRowSplitting(bool inRowColumn, double cellSpacing) {
         PdfTableStyle style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(0);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(cellSpacing);
         const int tokenCount = 40;
@@ -25,13 +26,13 @@ public partial class PdfDocumentVisualQualityTests {
         };
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
         });
         if (inRowColumn)
             document.Compose(builder => builder.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))));
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))));
         else document.Table(rows, style: style);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         var words = pdf.GetPages().SelectMany(page => page.GetWords().Select(word => (page.Number, Word: word))).ToArray();
@@ -56,9 +57,10 @@ public partial class PdfDocumentVisualQualityTests {
     public void Table_MergedTextAndPaintContinueWithinEachPage(bool inRowColumn, int tokenCount) {
         PdfTableStyle style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(0);
-        style.BorderColor = style.RowSeparatorColor = style.RowStripeFill = null;
+        style.BorderColor = style.RowSeparatorColor = style.BandedRowFill = null;
         style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>() { [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.31, .41, .51) };
         style.CellBorders = new Dictionary<(int Row, int Column), PdfCellBorder>() { [(0, 0)] = new PdfCellBorder { Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.61, .21, .11), Width = global::OfficeIMO.OfficeLength.Points(.5) } };
         PdfTableCell[][] rows = {
@@ -68,13 +70,13 @@ public partial class PdfDocumentVisualQualityTests {
         };
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
         });
         if (inRowColumn)
             document.Compose(builder => builder.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))));
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))));
         else document.Table(rows, style: style);
         byte[] bytes = document.ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);

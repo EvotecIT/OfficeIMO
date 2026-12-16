@@ -804,11 +804,11 @@ Install only the bridge required by the application:
 
 - `OfficeIMO.Html.Rtf` for semantic HTML/RTF conversion.
 - `OfficeIMO.Mhtml` for MHT/MHTML archives and embedded MIME resources.
-- `OfficeIMO.Email.Image` for email-body image rendering.
+- `OfficeIMO.Email.Pdf` for email-body image rendering.
 - `OfficeIMO.Html.Pdf` for PDF-to-HTML conversion.
 - `OfficeIMO.Mhtml.Pdf` for MHTML/PDF conversion.
 
-The public HTML/RTF and email-image namespaces remain familiar; the package references now describe the actual cross-format capability.
+The public HTML/RTF and email rendering namespaces remain familiar; the package references now describe the actual cross-format capability.
 
 ## URL Policy
 

@@ -121,7 +121,7 @@ namespace OfficeIMO.Pdf.Word {
                     source.Pages.Sum(static page => page.Tables.Count));
             }
             int documentOnlyFormCount = source.SourceFidelityFacts.UnplacedFormFieldCount +
-                (source.HasAcroFormXfa ? 1 : 0);
+                (source.Catalog.HasAcroFormXfa ? 1 : 0);
             if (documentOnlyFormCount > 0) {
                 AddWarning(
                     options,
@@ -134,10 +134,10 @@ namespace OfficeIMO.Pdf.Word {
                         ["Count"] = documentOnlyFormCount.ToString(CultureInfo.InvariantCulture),
                         ["FieldWithoutWidgetCount"] = source.SourceFidelityFacts.FieldWithoutWidgetCount.ToString(CultureInfo.InvariantCulture),
                         ["UnplacedFieldCount"] = source.SourceFidelityFacts.UnplacedFormFieldCount.ToString(CultureInfo.InvariantCulture),
-                        ["HasAcroFormXfa"] = source.HasAcroFormXfa ? "true" : "false"
+                        ["HasAcroFormXfa"] = source.Catalog.HasAcroFormXfa ? "true" : "false"
                     });
             }
-            if (source.Outlines.Count > 0) {
+            if (source.Catalog.Bookmarks.Count > 0) {
                 AddWarning(
                     options,
                     "pdf-outline-hierarchy-not-reconstructed",
@@ -145,15 +145,15 @@ namespace OfficeIMO.Pdf.Word {
                     "PDF outline hierarchy is retained as diagnostic source metadata; semantic Word import reconstructs supported destinations and links, not the viewer outline tree.",
                     OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
-                    new Dictionary<string, string> { ["OutlineCount"] = source.Outlines.Count.ToString(CultureInfo.InvariantCulture) });
+                    new Dictionary<string, string> { ["OutlineCount"] = source.Catalog.Bookmarks.Count.ToString(CultureInfo.InvariantCulture) });
             }
             ReportAttachmentsNotReconstructed(source.SourceFidelityFacts.AttachmentCount, options);
-            if (source.HasSecurityState) {
+            if (source.Catalog.HasSecurityState) {
                 AddWarning(options, "pdf-source-security-not-reconstructed", "Document/Security",
                     "PDF encryption, signature, permission, or revision state is not carried into the Word document.",
                     OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
-            if (source.PageLabels.Count > 0) {
+            if (source.Catalog.PageLabels.Count > 0) {
                 AddWarning(options, "pdf-page-labels-not-reconstructed", "Document/PageLabels",
                     "PDF page-label rules are not carried into the Word document.",
                     OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);

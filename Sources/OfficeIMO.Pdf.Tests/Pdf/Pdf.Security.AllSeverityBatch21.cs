@@ -59,7 +59,7 @@ public class PdfAllSeverityBatch21Tests {
     public void TopOfPageKeepTogetherIgnoresSuppressedSpacingBefore() {
         PdfCreateOptions options = new() {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -81,7 +81,7 @@ public class PdfAllSeverityBatch21Tests {
     public void KeepTogetherCollapsesSpacingBeforeAfterMovingToFreshPage() {
         PdfCreateOptions options = new() {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(170)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)

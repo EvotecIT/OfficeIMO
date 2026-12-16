@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
             ExcelWorkbookInfo snapshot = Inspect();
             var hiddenSheetNames = new HashSet<string>(snapshot.Worksheets.Where(sheet => sheet.Hidden).Select(sheet => sheet.Name), StringComparer.OrdinalIgnoreCase);
 
-            foreach (ExcelNamedRangeInfo name in ListNamedRanges(includeBuiltIn: false, includeHidden: true)) {
+            foreach (ExcelNamedRangeInfo name in ReadNamedRanges(includeBuiltIn: false, includeHidden: true)) {
                 bool pointsAtHiddenSheet = hiddenSheetNames.Any(sheetName => ReferencesSheet(name.Reference, sheetName));
                 if (!name.Hidden && !pointsAtHiddenSheet) continue;
                 string description = name.Hidden ? "Hidden defined name '" + name.Name + "'" : "Defined name '" + name.Name + "' pointing to a hidden sheet";

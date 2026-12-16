@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             WordList list = source.AddList(WordListStyle.Numbered);
             list.AddItem("First");
             list.AddItem("Keep prefix ");
-            source.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
             using WordDocument document = WordPackageFixture.Edit(source, package => {
                 W.Paragraph paragraph = WordPackageFixture.Body(package).Elements<W.Paragraph>().Single(_ => _.InnerText == "Keep prefix ");
                 W.Run run = paragraph.Elements<W.Run>().Last();
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExportCancelledWhileWaitingForTheDocumentLeavesTheDocumentUnchanged() {
             using WordDocument source = WordDocument.Create();
             source.AddParagraph("Keep prefix ");
-            source.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
             using WordDocument document = WordPackageFixture.Edit(source, package => {
                 W.Paragraph paragraph = WordPackageFixture.Body(package).Elements<W.Paragraph>().Single(_ => _.InnerText == "Keep prefix ");
                 paragraph.Elements<W.Run>().Last().AppendChild(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin });

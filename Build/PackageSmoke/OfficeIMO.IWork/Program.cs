@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.IWork;
@@ -14,16 +15,17 @@ string outputRoot = Path.Combine(Path.GetTempPath(), "officeimo-iwork-package-sm
 Directory.CreateDirectory(outputRoot);
 try {
     var created = IWorkKeynoteDocument.Create();
-    created.AddSlide("E6F2FF").AddText("Zażółć gęślą jaźń\nA😀B — café", 60, 100, 840, 260,
-        fontName: "Arial", fontSizePoints: 40, color: "003366");
+    created.AddSlide(OfficeColor.Parse("E6F2FF")).AddText("Zażółć gęślą jaźń\nA😀B — café",
+        OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260),
+        fontName: "Arial", fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
     created.AddSlide();
     string createdPath = Path.Combine(outputRoot, "created.key");
     created.Save(createdPath);
     if (!created.ToBytes().SequenceEqual(File.ReadAllBytes(createdPath)))
         throw new InvalidOperationException("Packed native creation is not deterministic.");
-    var createdSource = IWorkSourceDocument.Load(createdPath).ReadKeynote();
+    var createdSource = IWorkDocument.Load(createdPath).ReadKeynote();
     if (!createdSource.HasEditableContent || createdSource.Slides.Count != 2
-        || createdSource.Slides[0].TextBoxes[0].Content.Paragraphs[0].Runs[0].Style.Color?.RgbHex != "003366")
+        || createdSource.Slides[0].TextBoxes[0].Content.Paragraphs[0].Runs[0].Style.Color?.ToRgbHex() != "003366")
         throw new InvalidOperationException("Packed native Keynote creation lost its text or styles.");
     OfficeWorkflowResult createdResult = await runner.RunAsync(new OfficeWorkflowRequest {
         InputPath = createdPath, OutputPath = Path.Combine(outputRoot, "created.pptx"),
@@ -41,21 +43,21 @@ try {
         string hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
         OfficeDocumentReadResult read = await reader.ReadDocumentAsync(path);
         if (read.Kind != ReaderInputKind.IWork || read.Source.SourceHash != hash
-            || read.Source.LengthBytes != payload.LongLength
-            || read.Chunks.Any(chunk => chunk.SourceHash != hash || chunk.SourceLengthBytes != payload.LongLength)
+            || read.Source.Length != payload.LongLength
+            || read.Chunks.Any(chunk => chunk.SourceHash != hash || chunk.SourceLength != payload.LongLength)
             || !read.Chunks.Any(chunk => chunk.Text.Contains(text, StringComparison.Ordinal))) {
             throw new InvalidOperationException("Packed Reader ingestion failed for " + extension + ".");
         }
         if (extension == "key") {
-            IWorkKeynoteProjection source = IWorkSourceDocument.Load(path).ReadKeynote();
+            IWorkKeynoteProjection source = IWorkDocument.Load(path).ReadKeynote();
             IWorkTextBox body = source.Slides[0].TextBoxes.Single(box =>
                 box.Content.PlainText.Contains("first bullet", StringComparison.Ordinal));
             IWorkTextBoxLayout? frame = body.Layout;
             IWorkListLayout? list = body.Content.Paragraphs[0].ListLayout;
-            if (body.Geometry is not { WidthPoints: > 0, HeightPoints: > 0 }
-                || frame is not { ShrinkToFit: true, LeftInsetPoints: 4, TopInsetPoints: 4,
-                    RightInsetPoints: 4, BottomInsetPoints: 4 }
-                || list is null || list.TextIndentEm != 1 || list.MarkerIndentPoints != 0
+            if (body.Geometry is not { } geometry || geometry.Width.ToPoints() <= 0 || geometry.Height.ToPoints() <= 0
+                || frame is not { ShrinkToFit: true } || frame.LeftInset?.ToPoints() != 4 || frame.TopInset?.ToPoints() != 4
+                || frame.RightInset?.ToPoints() != 4 || frame.BottomInset?.ToPoints() != 4
+                || list is null || list.TextIndentEm != 1 || list.MarkerIndent.ToPoints() != 0
                 || Math.Abs(list.MarkerScale - 1.23) > 0.000001) {
                 throw new InvalidOperationException("Packed Keynote source APIs lost frame or list layout.");
             }

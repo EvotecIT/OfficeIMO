@@ -10,6 +10,20 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Writes a smaller or sanitized copy of a PDF.</summary>
 /// <example><summary>Use the native OfficePdf command.</summary><code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</code></example>
+/// <example>
+///   <summary>Shrink an archive folder.</summary>
+///   <code>$null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
+/// Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
+///     $output = Join-Path -Path .\Archive\Optimized -ChildPath $_.Name
+///     $null = Optimize-OfficePdf -LiteralPath $_.FullName -OutputPath $output -NoClobber
+///     [pscustomobject]@{
+///         File     = $_.Name
+///         BeforeKB = [math]::Round($_.Length / 1KB)
+///         AfterKB  = [math]::Round((Get-Item -LiteralPath $output).Length / 1KB)
+///     }
+/// }</code>
+///   <para>Optimizes every PDF in a folder into a separate output folder and lists the savings per file.</para>
+/// </example>
 [Cmdlet("Optimize", "OfficePdf", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(object))]
 public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
@@ -125,7 +139,6 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "PathSanitizeDirectory")]
     [Parameter(ParameterSetName = "LiteralPathSanitize")]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
-    [Alias("SanitizationOptions")]
     [OfficeOptionsTransformation(typeof(OfficeHiddenDataOptions))]
     public OfficeHiddenDataOptions? HiddenDataOptions { get; set; }
     /// <summary>LiteralPath for this operation.</summary>
@@ -151,7 +164,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
                     Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments
                 });
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
-                OfficeIMO.Core.Internal.OfficeFileOutput.Write(pair.Output, !NoClobber, temporary => File.WriteAllBytes(temporary, result.ToArray()));
+                OfficeFile.Write(pair.Output, stream => { byte[] bytes = result.ToArray(); stream.Write(bytes, 0, bytes.Length); }, NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
                 WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
             } else {
                 var result = document.Optimization.Apply(new PdfOptimizationOptions {
@@ -162,10 +175,8 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
                     MinStreamCompressionBytes = MinimumStreamCompressionSize ?? 128
                 });
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
-                using (var output = result.ToDocument()) {
-                    output.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
-                        ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
-                }
+                document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
+                    ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
                 WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
             }
         }

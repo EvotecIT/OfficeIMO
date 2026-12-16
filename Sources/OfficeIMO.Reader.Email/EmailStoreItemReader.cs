@@ -87,10 +87,11 @@ public static class EmailStoreItemReader {
                 : EmailStoreReaderProjection.CopyQuery(adapterOptions.Query,
                     Math.Min(adapterOptions.Query.MaxResults, probeLimit));
             IEnumerable<EmailStoreItemReference> references = query == null
-                ? session.EnumerateItems(new EmailStoreEnumerationOptions(
-                    includeAssociatedItems: EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
-                    includeOrphanedItems: EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeOrphanedItems,
-                    maxItems: probeLimit), cancellationToken)
+                ? session.EnumerateItems(new EmailStoreEnumerationOptions {
+                    IncludeAssociatedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
+                    IncludeOrphanedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeOrphanedItems,
+                    MaxItems = probeLimit
+                }, cancellationToken)
                 : session.Search(query, probeBeyondResultLimit: false, cancellationToken).Results.Select(result => result.Reference);
 
             var cursor = new EmailDocumentProjectionCursor();
@@ -137,10 +138,11 @@ public static class EmailStoreItemReader {
             EmailStoreReaderOptions storeOptions =
                 EmailStoreReaderProjection.GetStoreOptions(adapterOptions);
             EmailStoreItemReference? reference = session.EnumerateItems(
-                    new EmailStoreEnumerationOptions(
-                        includeAssociatedItems: storeOptions.IncludeAssociatedItems,
-                        includeOrphanedItems: storeOptions.IncludeOrphanedItems,
-                        maxItems: storeOptions.MaxItemCount),
+                    new EmailStoreEnumerationOptions {
+                        IncludeAssociatedItems = storeOptions.IncludeAssociatedItems,
+                        IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
+                        MaxItems = storeOptions.MaxItemCount
+                    },
                     cancellationToken)
                 .FirstOrDefault(candidate =>
                     string.Equals(candidate.Id, itemId, StringComparison.Ordinal));

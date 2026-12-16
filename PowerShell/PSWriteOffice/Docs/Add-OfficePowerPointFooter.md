@@ -34,6 +34,23 @@ New-OfficePowerPoint -Path ./Review.pptx {
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficePowerPoint -Path .\Reports\Security-Review.pptx -Theme Boardroom {
+    PowerPointFooter 'Contoso | Confidential' -Alignment Left
+    PowerPointFooter -Alignment Right {
+        PowerPointSlideNumber
+    }
+    PowerPointSlide -Title 'Security review' -Subtitle 'Q3 2026'
+    PowerPointSlide -Title 'External audit findings' {
+        PowerPointTable -InputObject $findings -Property Finding, Severity, Owner
+        PowerPointFooter 'Source: external audit report, September 2026'
+    }
+}
+```
+
+Puts the classification on the left and the slide number on the right of every slide, and gives one slide its own footer.
+
 ## PARAMETERS
 
 ### -Alignment
@@ -93,7 +110,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

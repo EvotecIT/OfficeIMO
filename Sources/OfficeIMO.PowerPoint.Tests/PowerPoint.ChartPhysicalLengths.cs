@@ -30,7 +30,7 @@ public sealed class PowerPointChartPhysicalLengthsTests {
                 .SetSeriesLineColor(0, OfficeColor.Parse("123456"), OfficeLength.Emus(19051))
                 .SetSeriesMarker(0, OfficeChartMarkerShape.Circle, OfficeLength.Points(8.5),
                     lineColor: OfficeColor.Parse("654321"), lineWidth: OfficeLength.Emus(6351))
-                .SetSeriesDataLabelTemplate("Revenue", new PowerPointChartDataLabelTemplate {
+                .SetSeriesDataLabelTemplate("Revenue", new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     FontSize = OfficeLength.Points(11.125),
                     LineColor = OfficeColor.Parse("234567"),

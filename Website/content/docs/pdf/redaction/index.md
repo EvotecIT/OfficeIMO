@@ -39,7 +39,7 @@ PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions {
 Console.WriteLine($"{plan.Matches.Count} matches, reviewable: {plan.IsReviewable}");
 
 PdfRedactionApplyResult result = source.Redactions.Apply(plan).ThrowIfUnverified();
-result.ToDocument().Save("statement-redacted.pdf");
+source.Save("statement-redacted.pdf");
 ```
 
 `ThrowIfUnverified` throws when the evidence reports residual or inconclusive matches, so an unverified file is never saved by accident. `MatchedGlyphs` removes only the matched characters; the default removes the whole text block that contains a match.

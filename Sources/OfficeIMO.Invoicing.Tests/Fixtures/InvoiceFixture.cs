@@ -59,7 +59,7 @@ internal static class InvoiceFixture {
         invoice.AccountingReference = "accounting-1"; invoice.ObjectIdentifier = new InvoiceIdentifier("object-1");
         invoice.Notes.Add(new InvoiceNote("Terms of the service agreement apply", "ADU"));
         invoice.PrecedingInvoices.Add(new InvoiceReference("prior-invoice", invoice.IssueDate.AddMonths(-1)));
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "hours", Description = "Hours delivered", FileName = "hours.csv", MimeType = "text/csv", Data = System.Text.Encoding.UTF8.GetBytes("hours\n8\n") });
+        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "hours", Description = "Hours delivered", FileName = "hours.csv", ContentType = "text/csv", Bytes = System.Text.Encoding.UTF8.GetBytes("hours\n8\n") });
         invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "contract", ExternalUri = "https://example.test/contract" });
         invoice.PaymentTerms = "Pay within thirty days.";
         invoice.PrepaidAmount = 10m; invoice.RoundingAmount = 0.01m;

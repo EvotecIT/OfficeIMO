@@ -51,7 +51,7 @@ public partial class InvoiceStandardsTests {
         invoice.Lines.Add(new InvoiceLine { Id = "2", Name = "Second service", Quantity = 1m,
             UnitPrice = 0.2m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m } });
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(
-            InvoiceSerializer.Write(invoice, InvoiceTestContracts.FacturX(InvoiceProfile.Extended))));
+            InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.FacturX(InvoiceProfile.Extended))));
         XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
         XElement[] details = document.Descendants(ram + "IncludedSupplyChainTradeLineItem").ToArray();
         foreach (XElement detail in details)
@@ -78,8 +78,8 @@ public partial class InvoiceStandardsTests {
     private static XDocument CurrentFacturXDocument(InvoiceProfile profile) {
         Invoice invoice = InvoiceFixture.Create();
         invoice.BusinessProcessId = null;
-        return XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice,
-            InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss))));
+        return XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice,
+            InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report))));
     }
 
     private static Task<InvoiceValidationReport> ValidateCurrentFacturX(XDocument document) =>

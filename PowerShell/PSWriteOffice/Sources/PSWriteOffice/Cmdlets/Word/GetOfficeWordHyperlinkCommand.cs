@@ -5,6 +5,19 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets hyperlinks, filtered by text, URL or bookmark anchor.</summary>
+/// <example>
+///   <summary>List the links in a document</summary>
+///   <code>Get-OfficeWordHyperlink -Path .\Guides\IT-Handbook.docx</code>
+///   <para>Returns every hyperlink with its text and target.</para>
+/// </example>
+/// <example>
+///   <summary>Find links to a retired site</summary>
+///   <code>Get-ChildItem -Path .\Guides -Filter *.docx |
+///     Get-OfficeWordHyperlink |
+///     Where-Object { $_.Uri -and $_.Uri.Host -eq 'intranet.contoso.local' } |
+///     Select-Object -Property Text, Uri</code>
+///   <para>Lists the links that still point to the old intranet across all guides.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordHyperlink", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordHyperlink))]
 public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
@@ -19,13 +32,13 @@ public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Section")]
     [Parameter(ParameterSetName = "Paragraph")]
     public string[]? Text { get; set; }
-    /// <summary>Url for this inspection.</summary>
+    /// <summary>Wildcard patterns matched against the hyperlink address.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "Section")]
     [Parameter(ParameterSetName = "Paragraph")]
-    public string[]? Url { get; set; }
+    public string[]? Uri { get; set; }
     /// <summary>Anchor for this inspection.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
@@ -57,7 +70,7 @@ public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
     private void Inspect(WordDocument document) => Emit(document.Hyperlinks);
     private void Emit(IEnumerable<WordHyperlink> items) {
         var text = WordFilterHelpers.BuildPatterns(Text);
-        var url = WordFilterHelpers.BuildPatterns(Url);
+        var url = WordFilterHelpers.BuildPatterns(Uri);
         var anchor = WordFilterHelpers.BuildPatterns(Anchor);
         WriteObject(items.Where(item => WordFilterHelpers.Matches(item.Text, text) && WordFilterHelpers.Matches(item.Uri?.ToString(), url) && WordFilterHelpers.Matches(item.Anchor, anchor)), true);
     }

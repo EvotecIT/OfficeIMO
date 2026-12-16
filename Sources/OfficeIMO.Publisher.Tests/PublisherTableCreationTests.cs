@@ -45,9 +45,9 @@ public sealed class PublisherTableCreationTests {
         PublisherTable table = Assert.Single(document.Pages.Single().Tables);
         Assert.True(table.HasTextMapping);
         Assert.True(table.CanEditCellText);
-        Assert.Equal((72D, 144D, 300D, 96D), (table.X, table.Y, table.Width, table.Height));
-        Assert.Equal(new[] { 120D, 180D }, table.ColumnWidths);
-        Assert.Equal(new[] { 42D, 54D }, table.RowHeights);
+        Assert.Equal((72D, 144D, 300D, 96D), (table.XPoints, table.YPoints, table.WidthPoints, table.HeightPoints));
+        Assert.Equal(new[] { 120D, 180D }, table.ColumnWidthPoints);
+        Assert.Equal(new[] { 42D, 54D }, table.RowHeightPoints);
         Assert.Equal(new[] { (0, 0), (0, 1), (1, 0), (1, 1) }, table.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex)));
         Assert.All(table.Cells, cell => Assert.Equal((1, 1), (cell.RowSpan, cell.ColumnSpan)));
         Assert.Equal(text, table.Cells.Select(cell => cell.Text));

@@ -24,16 +24,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads the runs of a status cell from an open workbook and keeps only the bold text.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelRichText", DefaultParameterSetName = "Document")]
+[OutputType(typeof(PSObject))]
 public sealed class GetOfficeExcelRichTextCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector? Sheet { get; set; }
 
     /// <summary>A1 address of the target cell.</summary>
@@ -55,7 +54,7 @@ public sealed class GetOfficeExcelRichTextCommand : PSCmdlet {
             var document = scope.Document;
             var current = Document == null && !scope.OwnsDocument ? ExcelDslContext.Current?.CurrentSheet : null;
             foreach (var sheet in ExcelSheetResolver.ResolveMany(document, Sheet == null ? null : new[] { Sheet }, current)) {
-                var (row, column) = ExcelHostExtensions.ResolveCellAddress(null, null, Address);
+                var (row, column) = ExcelHostHelpers.ParseCellAddress(Address);
                 var runs = sheet.Cell(row, column).GetRichText();
                 for (int i = 0; i < runs.Count; i++) WriteObject(ExcelRichTextRunService.CreateRecord(runs[i], i, Address, row, column, sheet.Name, document.FilePath));
             }

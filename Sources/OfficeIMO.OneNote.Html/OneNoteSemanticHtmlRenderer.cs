@@ -46,7 +46,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         return html.ToString();
     }
 
-    private static void AppendHierarchy(StringBuilder html, IList<OneNoteSection> sections, IList<OneNoteSectionGroup> groups,
+    private static void AppendHierarchy(StringBuilder html, IReadOnlyList<OneNoteSection> sections, IReadOnlyList<OneNoteSectionGroup> groups,
         int headingLevel, OneNoteMarkdownExportOptions options, int depth, OneNoteLinkTargets? links) {
         foreach (HierarchyItem item in Order(sections, groups)) {
             if (item.Section != null) {
@@ -61,7 +61,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         }
     }
 
-    private static IEnumerable<HierarchyItem> Order(IList<OneNoteSection> sections, IList<OneNoteSectionGroup> groups) {
+    private static IEnumerable<HierarchyItem> Order(IReadOnlyList<OneNoteSection> sections, IReadOnlyList<OneNoteSectionGroup> groups) {
         int sequence = 0;
         var items = new List<HierarchyItem>(sections.Count + groups.Count);
         foreach (OneNoteSection section in sections) items.Add(new HierarchyItem(section, sequence++));
@@ -248,13 +248,13 @@ internal static class OneNoteSemanticHtmlRenderer {
         OneNoteTag? styled = null;
         foreach (OneNoteTag tag in paragraph.Tags) {
             AppendTag(html, tag);
-            if (styled == null && (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue)) styled = tag;
+            if (styled == null && (tag.HighlightColor.HasValue || tag.TextColor.HasValue)) styled = tag;
         }
         if (styled != null) {
             html.Append("<mark class=\"officeimo-onenote-tag-highlight\" style=\"");
-            if (styled.HighlightColorArgb.HasValue) html.Append("background-color:").Append(Color(styled.HighlightColorArgb.Value)).Append(';');
+            if (styled.HighlightColor.HasValue) html.Append("background-color:").Append(Color(styled.HighlightColor.Value)).Append(';');
             else html.Append("background-color:transparent;");
-            if (styled.TextColorArgb.HasValue) html.Append("color:").Append(Color(styled.TextColorArgb.Value)).Append(';');
+            if (styled.TextColor.HasValue) html.Append("color:").Append(Color(styled.TextColor.Value)).Append(';');
             html.Append("\">");
         }
         foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) AppendRun(html, run);
@@ -268,8 +268,8 @@ internal static class OneNoteSemanticHtmlRenderer {
             .Append("\" data-onenote-tag-name=\"").Append(Attribute(OneNoteTextProjection.Normalize(name))).Append('"');
         if (checkable) html.Append(" data-onenote-tag-checked=\"").Append(tag.IsCompleted ? "true" : "false").Append('"');
         if (tag.Shape.HasValue) html.Append(" data-onenote-tag-shape=\"").Append(tag.Shape.Value.ToString(CultureInfo.InvariantCulture)).Append('"');
-        if (tag.HighlightColorArgb.HasValue) html.Append(" data-onenote-tag-highlight=\"").Append(Color(tag.HighlightColorArgb.Value)).Append('"');
-        if (tag.TextColorArgb.HasValue) html.Append(" data-onenote-tag-color=\"").Append(Color(tag.TextColorArgb.Value)).Append('"');
+        if (tag.HighlightColor.HasValue) html.Append(" data-onenote-tag-highlight=\"").Append(Color(tag.HighlightColor.Value)).Append('"');
+        if (tag.TextColor.HasValue) html.Append(" data-onenote-tag-color=\"").Append(Color(tag.TextColor.Value)).Append('"');
         if (tag.DueUtc.HasValue) html.Append(" data-onenote-tag-due=\"").Append(Timestamp(tag.DueUtc.Value)).Append('"');
         if (tag.IsCompleted && tag.CompletedUtc.HasValue) html.Append(" data-onenote-tag-completed=\"").Append(Timestamp(tag.CompletedUtc.Value)).Append('"');
         if (checkable) {
@@ -342,7 +342,7 @@ internal static class OneNoteSemanticHtmlRenderer {
             html.Append("<tr>");
             foreach (OneNoteTableCell cell in row.Cells) {
                 html.Append("<td");
-                if (cell.ShadingColorArgb.HasValue) html.Append(" style=\"background-color:").Append(Color(cell.ShadingColorArgb.Value)).Append("\"");
+                if (cell.ShadingColor.HasValue) html.Append(" style=\"background-color:").Append(Color(cell.ShadingColor.Value)).Append("\"");
                 html.Append('>');
                 AppendElements(html, cell.Content, options, depth + 1);
                 html.Append("</td>");
@@ -353,7 +353,7 @@ internal static class OneNoteSemanticHtmlRenderer {
     }
 
     private static void AppendImage(StringBuilder html, OneNoteImage image, Func<OneNoteBinaryElement, string?>? resolver) {
-        string source = image.Payload == null ? string.Empty : ResolveResourceUri(resolver?.Invoke(image));
+        string source = image.Bytes == null ? string.Empty : ResolveResourceUri(resolver?.Invoke(image));
         string label = image.AltText ?? image.FileName ?? "image";
         string hyperlink = SafeLink(image.Hyperlink);
         if (hyperlink.Length > 0) html.Append("<a href=\"").Append(Attribute(hyperlink)).Append("\">");
@@ -370,7 +370,7 @@ internal static class OneNoteSemanticHtmlRenderer {
     }
 
     private static void AppendBinary(StringBuilder html, OneNoteBinaryElement element, string label, Func<OneNoteBinaryElement, string?>? resolver) {
-        string target = element.Payload == null ? string.Empty : ResolveResourceUri(resolver?.Invoke(element));
+        string target = element.Bytes == null ? string.Empty : ResolveResourceUri(resolver?.Invoke(element));
         if (target.Length == 0) html.Append("<span class=\"officeimo-onenote-attachment\">[").Append(Text(label)).Append("]</span>");
         else {
             html.Append("<a class=\"officeimo-onenote-attachment\" href=\"").Append(Attribute(target)).Append('"');
@@ -383,8 +383,8 @@ internal static class OneNoteSemanticHtmlRenderer {
         var css = new List<string>();
         if (!string.IsNullOrWhiteSpace(style.FontFamily)) css.Add("font-family:\"" + CssString(style.FontFamily!) + "\"");
         if (style.FontSizePoints.HasValue) css.Add("font-size:" + style.FontSizePoints.Value.ToString("0.###", CultureInfo.InvariantCulture) + "pt");
-        if (style.ColorArgb.HasValue) css.Add("color:" + Color(style.ColorArgb.Value));
-        if (style.HighlightColorArgb.HasValue) css.Add("background-color:" + Color(style.HighlightColorArgb.Value));
+        if (style.Color.HasValue) css.Add("color:" + Color(style.Color.Value));
+        if (style.HighlightColor.HasValue) css.Add("background-color:" + Color(style.HighlightColor.Value));
         return string.Join(";", css);
     }
 
@@ -420,13 +420,8 @@ internal static class OneNoteSemanticHtmlRenderer {
     private static string Text(string? value) => WebUtility.HtmlEncode(OneNoteTextProjection.Normalize(value));
     private static string Attribute(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
     private static string CssString(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " ");
-    private static string Color(uint argb) {
-        string rgb = (argb & 0x00FFFFFFU).ToString("X6", CultureInfo.InvariantCulture);
-        byte alpha = (byte)(argb >> 24);
-        return alpha == 255
-            ? "#" + rgb
-            : "#" + rgb + alpha.ToString("X2", CultureInfo.InvariantCulture);
-    }
+    private static string Color(OfficeColor color) =>
+        color.A == 255 ? "#" + color.ToRgbHex() : "#" + color.ToHex();
 
     private static string EncodeUrl(string? value) {
         if (string.IsNullOrEmpty(value)) return string.Empty;

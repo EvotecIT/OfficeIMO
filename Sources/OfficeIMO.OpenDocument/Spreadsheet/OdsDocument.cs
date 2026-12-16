@@ -13,28 +13,28 @@ public sealed partial class OdsDocument : OdfDocument {
     public static OdsDocument Create() => new OdsDocument(OdfPackage.Create(OdfDocumentKind.Spreadsheet), null);
 
     /// <summary>Creates an empty ODF 1.4 spreadsheet associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdsDocument Create(string path) => (OdsDocument)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Spreadsheet });
+    public static OdsDocument Create(string path) => (OdsDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Spreadsheet);
 
     /// <summary>Loads an ODS package or flat .fods document from a path.</summary>
-    public new static OdsDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+    public new static OdsDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return new OdsDocument(package, fullPath);
-    });
+    }, LoadDiagnostics);
 
     /// <summary>Loads an ODS package or flat ODS XML from a stream.</summary>
-    public new static OdsDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdsDocument(OdfPackage.Load(stream, options, cancellationToken), null));
+    public new static OdsDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => new OdsDocument(OdfPackage.Load(stream, options, cancellationToken), null), LoadDiagnostics);
 
     /// <summary>Asynchronously loads an ODS document from a path.</summary>
-    public new static Task<OdsDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
-        OdfDocument document = await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false);
+    public new static Task<OdsDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => {
+        OdfDocument document = await LoadPathAsync(path, options, cancellationToken).ConfigureAwait(false);
         return document as OdsDocument ?? throw new InvalidDataException("Package is not an OpenDocument Spreadsheet document.");
-    });
+    }, LoadDiagnostics);
 
     /// <summary>Asynchronously loads an ODS document from a caller-owned stream.</summary>
-    public new static Task<OdsDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
+    public new static Task<OdsDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return new OdsDocument(package, null);
-    });
+    }, LoadDiagnostics);
 
     internal XElement SpreadsheetBody => GetBody(OdfNamespaces.Office + "spreadsheet");
 

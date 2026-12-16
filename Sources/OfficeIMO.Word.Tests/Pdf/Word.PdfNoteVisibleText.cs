@@ -15,7 +15,7 @@ public partial class Word {
     public void SaveAsPdf_BodyAndEndnotesFollowTheSelectedRevisionView(WordPdfMarkupView view) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.AddParagraph("BODYREFERENCE").Edit(body => AppendNoteRevisionVisibilityProbe(body, "BODY", firstRevisionId: 100));
-        source.AddParagraph("ENDREFERENCE").AddEndNote("ENDVISIBLE");
+        source.AddParagraph("ENDREFERENCE").AddEndnote("ENDVISIBLE");
         WordPartXml.EditEndnotes(source, endnotes => {
             W.Paragraph note = endnotes.Elements<W.Endnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
             AppendNoteRevisionVisibilityProbe(note, "END", firstRevisionId: 200);
@@ -50,7 +50,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_ComplexFieldFootnoteFallbackRetainsCachedDisplayWithoutInstructionsOrRemovedRevisions() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        source.AddParagraph("FOOTREFERENCE").AddFootNote("FOOTVISIBLE");
+        source.AddParagraph("FOOTREFERENCE").AddFootnote("FOOTVISIBLE");
         WordPartXml.EditFootnotes(source, footnotes => {
             W.Paragraph note = footnotes.Elements<W.Footnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
             AppendNoteRevisionVisibilityProbe(note, "FOOT", firstRevisionId: 300);

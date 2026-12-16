@@ -35,7 +35,7 @@ public partial class MarkdownDocument {
     }
 
     /// <summary>Appends a numbered list composed with <see cref="MarkdownOrderedListBuilder"/> and returns it.</summary>
-    public OrderedListBlock AddOrderedList(Action<MarkdownOrderedListBuilder> build) {
+    public OrderedListBlock AddNumberedList(Action<MarkdownOrderedListBuilder> build) {
         ArgumentNullException.ThrowIfNull(build);
         MarkdownOrderedListBuilder builder = new MarkdownOrderedListBuilder();
         build(builder);
@@ -45,9 +45,9 @@ public partial class MarkdownDocument {
     /// <summary>Appends a numbered list with one item per value, formatted with <c>ToString()</c>.</summary>
     /// <param name="items">Item values.</param>
     /// <param name="start">First item number.</param>
-    public OrderedListBlock AddOrderedList<T>(IEnumerable<T> items, int start = 1) {
+    public OrderedListBlock AddNumberedList<T>(IEnumerable<T> items, int start = 1) {
         ArgumentNullException.ThrowIfNull(items);
-        return AddOrderedList(builder => builder.StartAt(start).Items(items, null));
+        return AddNumberedList(builder => builder.StartAt(start).Items(items, null));
     }
 
     /// <summary>Appends a term/definition list composed with <see cref="MarkdownDefinitionListBuilder"/> and returns it.</summary>
@@ -75,4 +75,45 @@ public partial class MarkdownDocument {
         build(builder);
         return Add(builder.Build());
     }
+
+    /// <summary>Appends a block quote with a single line of text and returns it.</summary>
+    public QuoteBlock AddQuote(string text) => Add(new QuoteBlock(new[] { text ?? string.Empty }));
+
+    /// <summary>Appends a block quote composed with <see cref="MarkdownQuoteBuilder"/> and returns it.</summary>
+    public QuoteBlock AddQuote(Action<MarkdownQuoteBuilder> build) {
+        ArgumentNullException.ThrowIfNull(build);
+        MarkdownQuoteBuilder builder = new MarkdownQuoteBuilder();
+        build(builder);
+        return Add(builder.Build());
+    }
+
+    /// <summary>Appends a collapsible details block and returns it.</summary>
+    /// <param name="summary">Summary text shown when the block is collapsed.</param>
+    /// <param name="buildBody">Builds the body content.</param>
+    /// <param name="open">Whether the block starts expanded.</param>
+    public DetailsBlock AddDetails(string summary, Action<MarkdownDocument> buildBody, bool open = false) {
+        ArgumentNullException.ThrowIfNull(buildBody);
+        var body = MarkdownDocument.Create();
+        buildBody(body);
+        return Add(new DetailsBlock(new SummaryBlock(summary), body.Blocks, open));
+    }
+
+    /// <summary>Appends a horizontal rule and returns it.</summary>
+    public HorizontalRuleBlock AddHorizontalRule() => Add(new HorizontalRuleBlock());
+
+    /// <summary>Appends a callout (admonition) with a plain-text body and returns it.</summary>
+    public CalloutBlock AddCallout(string kind, string title, string body) => Add(new CalloutBlock(kind, title, body));
+
+    /// <summary>Appends a callout (admonition) with Markdown body content and returns it.</summary>
+    public CalloutBlock AddCallout(string kind, string title, Action<MarkdownDocument> buildBody) {
+        ArgumentNullException.ThrowIfNull(buildBody);
+        var body = MarkdownDocument.Create();
+        buildBody(body);
+        return Add(new CalloutBlock(kind, title, body.Blocks));
+    }
+
+    /// <summary>Appends a fenced code block and returns it.</summary>
+    /// <param name="language">Info-string language, or empty for none.</param>
+    /// <param name="content">Code text.</param>
+    public CodeBlock AddCode(string language, string content) => Add(new CodeBlock(language, content));
 }

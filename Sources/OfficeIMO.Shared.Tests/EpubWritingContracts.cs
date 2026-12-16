@@ -327,7 +327,7 @@ public sealed class EpubWritingContracts {
         byte[] bytes = CreateBook().Write().Bytes;
         bytes[8] = 8;
         Assert.Equal(OfficeLimitOwners.Epub, Assert.Throws<OfficeInvalidFileException>(() => EpubPublication.Load(new MemoryStream(bytes))).Owner);
-        EpubPublication book = EpubPublication.Create("Bounded", options: new EpubPublicationCreateOptions { Limits = new EpubPublicationLoadOptions { MaxEntryBytes = 1024 } });
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded", Limits = new EpubPublicationLoadOptions { MaxEntryBytes = 1024 } });
         Assert.Throws<InvalidDataException>(() => book.AddResource("large", "EPUB/large.bin", "application/octet-stream", new byte[1025]));
         Assert.DoesNotContain(book.Manifest, item => item.Id == "large");
     }
@@ -335,11 +335,11 @@ public sealed class EpubWritingContracts {
     [Fact]
     public void AddChapter_NavigationLimitFailureLeavesThePublicationUnchanged() {
         string title = new string('L', 300);
-        EpubPublication probe = EpubPublication.Create("Bounded");
+        EpubPublication probe = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded" });
         probe.AddChapter("large-title", "EPUB/title.xhtml", title, "<p>Text</p>");
         int maximumEntryBytes = probe.GetResourceBytes("navigation").Length - 1;
         Assert.True(probe.GetResourceBytes("large-title").Length <= maximumEntryBytes);
-        EpubPublication book = EpubPublication.Create("Bounded", options: new EpubPublicationCreateOptions { Limits = new EpubPublicationLoadOptions { MaxEntryBytes = maximumEntryBytes } });
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded", Limits = new EpubPublicationLoadOptions { MaxEntryBytes = maximumEntryBytes } });
         byte[] originalNavigation = book.GetResourceBytes("navigation");
         Assert.Throws<InvalidDataException>(() => book.AddChapter("large-title", "EPUB/title.xhtml", title, "<p>Text</p>"));
         Assert.Equal(originalNavigation, book.GetResourceBytes("navigation"));
@@ -516,7 +516,7 @@ public sealed class EpubWritingContracts {
     }
 
     internal static EpubPublication CreateBook(EpubVersion version = EpubVersion.Epub3) {
-        EpubPublication book = EpubPublication.Create("A publishing example", "en", new EpubPublicationCreateOptions { Identifier = "urn:uuid:98c1274a-f755-4ef7-8197-3273a46f1c51", Version = version });
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A publishing example", Language = "en", Identifier = "urn:uuid:98c1274a-f755-4ef7-8197-3273a46f1c51", Version = version });
         book.Creator = "Author";
         book.AddStylesheet("style", "EPUB/style.css", "body { color: #093c65; } p { line-height: 1.4; }");
         book.AddChapter("first", "EPUB/first.xhtml", "First", "<p>Hel<em>lo</em>, world<strong>!</strong> Zażółć</p>", new[] { "style" });

@@ -50,10 +50,10 @@ sales.Rows.Add("North", 10m);
 sales.Rows.Add("South", 7.5m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
+report.WithData(new ReportData(sales)).SaveAsPdf("RegionalSales.pdf");
 ```
 
-Attach the rows once with `WithData` to save several formats. The pages are laid out once and reused:
+Rows are attached with `WithData`, which returns the report to save. Saving several formats from it lays the pages out once:
 
 ```csharp
 using OfficeIMO.Reporting;
@@ -93,7 +93,7 @@ foreach (var parameter in report.Parameters) {
     Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), optional: {parameter.IsOptional}");
 }
 if (report.Parameters.Any(parameter => parameter.Name == "Region")) data.Parameters.Set("Region", "North");
-report.SaveAsPdf("RegionalSales.pdf", data);
+report.WithData(data).SaveAsPdf("RegionalSales.pdf");
 ```
 
 A parameter can be left out when it accepts no value, has a default, or isn't used by the layout. A missing, unknown or invalid value stops the export with a `REPORT_PARAMETER_...` code.

@@ -31,21 +31,34 @@ Sets or clears color, image and shape backgrounds in the enclosing PDF compositi
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficePdfBackground -Color 'Value'
+New-OfficePdf -Path .\Tinted.pdf {
+    Set-OfficePdfBackground '#F8FAFC'
+    PdfHeading 'Report'
+}
 ```
 
+Sets a soft background color on every generated page.
 
 ### EXAMPLE 2
 ```powershell
-Set-OfficePdfBackground -Clear
+New-OfficePdf -Path .\Letters\Welcome-Letter.pdf {
+    Set-OfficePdfBackground -ImagePath .\Branding\Letterhead.png -Fit Cover -Opacity 0.15
+    PdfParagraph 'Dear colleague,'
+    PdfParagraph 'Welcome to Northwind Traders.'
+}
 ```
 
+Draws a faint letterhead image behind the content of every page.
 
 ### EXAMPLE 3
 ```powershell
-Set-OfficePdfBackground -ImagePath 'C:\Path'
+New-OfficePdf -Path .\Plain.pdf -Theme Boardroom {
+    Set-OfficePdfBackground -Clear -Target Shapes
+    PdfHeading 'Plain variant'
+}
 ```
 
+Removes background shapes, such as bands a theme draws, while keeping the background color, for a plain print variant.
 
 ## PARAMETERS
 
@@ -154,7 +167,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

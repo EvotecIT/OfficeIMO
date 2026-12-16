@@ -15,7 +15,7 @@ internal sealed class IWorkTableCatalogIndex {
     /// <summary>An unreadable key can conceal a duplicate; known duplicate keys remain unresolved even after later healthy entries.</summary>
     internal bool CanResolveKey(uint key) => !_unknownKeys && !_ambiguousKeys.Contains(key);
 
-    internal static IWorkTableCatalogIndex Read(IWorkSourceDocument source, IWorkArchiveRecord list,
+    internal static IWorkTableCatalogIndex Read(IWorkDocument source, IWorkArchiveRecord list,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references, string catalogName, ulong expectedListKind) {
         var result = new IWorkTableCatalogIndex();
         int declaredEntries;

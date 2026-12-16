@@ -11,7 +11,7 @@ internal static class NativeNumbersBorderSmoke {
         using var expected = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "native-numbers-borders-decode.json")));
         Require(Hash(source) == expected.RootElement.GetProperty("sourceSha256").GetString(), "Native border source hash changed.");
         Require(Hash(reference) == expected.RootElement.GetProperty("nativeXlsxSha256").GetString(), "Native border XLSX hash changed.");
-        using var result = IWorkSourceDocument.Load(source, new() { ExpectedKind = IWorkDocumentKind.Numbers }).ConvertToExcel();
+        using var result = IWorkDocument.Load(source, new() { ExpectedKind = IWorkDocumentKind.Numbers }).ConvertToExcel();
         Require(!result.Report.IsPartialEditableReconstruction
             && result.Report.Diagnostics.Any(d => d.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"
                 && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation), "Native padding approximation was not reported.");
@@ -43,8 +43,8 @@ internal static class NativeNumbersBorderSmoke {
                 Require(side.HasValue && side.Value.Width.ToPoints() == width && side.Value.Color.ToRgbHex() == rgb, "Recovered border changed.");
                 Require((target?.Style ?? "none") == (width == 0 ? "none" : width == 1 ? "thin" : "medium"), "Saved border width changed.");
                 Require((nativeSide?.Style ?? "none") == (target?.Style ?? "none"), "Native border style changed.");
-                if (width > 0) Require(target!.ColorArgb == "FF" + rgb, "Saved border color changed.");
-                if (width > 0) Require(nativeSide!.ColorArgb == "FF" + rgb, "Native indexed palette changed.");
+                if (width > 0) Require(target!.Color?.ToArgbHex() == "FF" + rgb, "Saved border color changed.");
+                if (width > 0) Require(nativeSide!.Color?.ToArgbHex() == "FF" + rgb, "Native indexed palette changed.");
                 edges++;
             }
         }

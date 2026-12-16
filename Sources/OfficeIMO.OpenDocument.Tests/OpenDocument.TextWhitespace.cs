@@ -11,7 +11,7 @@ public sealed class OpenDocumentTextWhitespaceTests {
     public void ParagraphWhitespaceCollapsesAcrossStyledAndHyperlinkBoundariesWithoutEditingXml(bool flat) {
         var document = OdgDocument.Create();
         var page = document.AddPage();
-        var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Whitespace");
+        var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8), "Whitespace");
         var paragraph = shape.AddParagraph();
         var span = paragraph.AddRun(); span.Bold = true;
         span.Element.Add(new XText(" \n Beta  "), new XElement(OdfNamespaces.Text + "a",
@@ -54,8 +54,8 @@ public sealed class OpenDocumentTextWhitespaceTests {
         text.Element.Add("\n One  ", new XElement(OdfNamespaces.Text + "span", " Two \t "), " Three \n");
         Assert.Equal("One Two Three", text.Text);
         Assert.Equal(text.Text, string.Concat(text.InlineNodes.Select(n => n.Text)));
-        var odp = OdpPresentation.Create(); var slide = odp.AddSlide();
-        var paragraph = slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3)).AddParagraph();
+        var odp = OdpDocument.Create(); var slide = odp.AddSlide();
+        var paragraph = slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3)).AddParagraph();
         var element = odp.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "p").Single();
         element.Add("\n One  ", new XElement(OdfNamespaces.Text + "span", " Two \t "), " Three \n");
         Assert.Equal(text.Text, paragraph.Text);
@@ -75,7 +75,7 @@ public sealed class OpenDocumentTextWhitespaceTests {
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => OdfTextCodec.Read(new XElement(OdfNamespaces.Text + "p", new string(' ', 9)), ref small));
         Assert.Equal("opendocument", error.Owner); Assert.Equal("MaximumDecodedCharacters", error.LimitName); Assert.Equal(8, error.Limit);
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Budget");
+        var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8), "Budget");
         shape.AddParagraph().Element.Add(new string(' ', 100_000), "B");
         Assert.Equal("B", shape.Text);
         var result = page.ProjectDrawing();
@@ -85,7 +85,7 @@ public sealed class OpenDocumentTextWhitespaceTests {
 
     [Fact]
     public void CaseTransformsKeepRawWhitespaceOffsetsAndOtherStories() {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8));
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8));
         var paragraph = shape.AddParagraph(); paragraph.Element.Add(" \n mixed  ", new XElement(OdfNamespaces.Text + "span", " tail \n"));
         var note = new XElement(OdfNamespaces.Office + "annotation", new XElement(OdfNamespaces.Text + "p", "Do Not Edit"));
         paragraph.Element.Add(note); string before = note.ToString();

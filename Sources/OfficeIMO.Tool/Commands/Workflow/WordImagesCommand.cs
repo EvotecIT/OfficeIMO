@@ -27,8 +27,8 @@ internal static class WordImagesCommand {
                 case "--force": force = true; break;
                 case "--output": destination = Value(); break;
                 case "--output-directory": directory = Value(); break;
-                case "--format": json = WorkflowOutput.ParseJson(Value(), "--output-format"); break;
-                case "--output-format": format = Value().ToLowerInvariant(); break;
+                case "--format": json = WorkflowOutput.ParseJson(Value(), "--target"); break;
+                case "--target": format = Value().ToLowerInvariant(); break;
                 case "--mode": options.Mode = Value().ToLowerInvariant() switch {
                     "downsample" => OfficeImageOptimizationMode.Downsample,
                     "recompress" => OfficeImageOptimizationMode.Recompress,
@@ -53,7 +53,7 @@ internal static class WordImagesCommand {
         if (!analyze && destination == null && directory == null)
             throw new WorkflowUsageException("Choose --output or --output-directory for the optimized copy.");
         if (destination != null && format != null)
-            throw new WorkflowUsageException("The --output file extension selects its format; omit --output-format.");
+            throw new WorkflowUsageException("The --output file extension selects its format; omit --target.");
         try { options = options.Clone(); }
         catch (ArgumentException exception) { throw new WorkflowUsageException(exception.Message); }
         var requests = inputs.Select(input => new OfficeWorkflowRequest {

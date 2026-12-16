@@ -8,13 +8,20 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates OfficeIMO Word shape metadata, sizing, and colors.</summary>
 /// <example>
 ///   <summary>Restyle callout shapes in an opened report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc |
 ///     Get-OfficeWordShape |
-///     Set-OfficeWordShape -FillColor '#fff7e6' -StrokeColor '#fa8c16' -StrokeWidth 1.25 -Description 'Highlighted callout'
+///     Set-OfficeWordShape -FillColor '#fff7e6' -StrokeColor '#fa8c16' -StrokeWidth 1.25 -AltText 'Highlighted callout'
 /// $doc | Save-OfficeWord -Path .\Report-Shapes.docx</code>
 ///   <para>Updates OfficeIMO shape objects through the pipeline and persists the document with the standard save command.</para>
+/// </example>
+/// <example>
+///   <summary>Turn all status markers green.</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
+/// Get-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Recolors every shape in the service health report after the incident closes.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordShape", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordShape))]
@@ -31,10 +38,10 @@ public sealed class SetOfficeWordShapeCommand : PSCmdlet
     [Parameter, OfficeLengthTransformation] public OfficeLength? Height { get; set; }
 
     /// <summary>Anchored left position in points.</summary>
-    [Parameter, AllowNull, OfficeLengthTransformation(AllowNull = true)] public OfficeLength? X { get; set; }
+    [Parameter, AllowNull, OfficeLengthTransformation(AllowNull = true)] public OfficeLength? Left { get; set; }
 
     /// <summary>Anchored top position in points.</summary>
-    [Parameter, AllowNull, OfficeLengthTransformation(AllowNull = true)] public OfficeLength? Y { get; set; }
+    [Parameter, AllowNull, OfficeLengthTransformation(AllowNull = true)] public OfficeLength? Top { get; set; }
 
     /// <summary>Shape rotation in degrees.</summary>
     [Parameter] public double? Rotation { get; set; }
@@ -64,7 +71,7 @@ public sealed class SetOfficeWordShapeCommand : PSCmdlet
     [Parameter] public string? Title { get; set; }
 
     /// <summary>Shape alternate text metadata.</summary>
-    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? AltText { get; set; }
 
     /// <summary>Whether the shape is hidden.</summary>
     [Parameter] public SwitchParameter Hidden { get; set; }
@@ -82,16 +89,16 @@ public sealed class SetOfficeWordShapeCommand : PSCmdlet
 
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Width)) && Width.HasValue) Shape.Width = Width.Value;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Height)) && Height.HasValue) Shape.Height = Height.Value;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(X))) Shape.Left = X;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Y))) Shape.Top = Y;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Left))) Shape.Left = Left;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Top))) Shape.Top = Top;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Rotation))) Shape.Rotation = Rotation;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(FillColor))) Shape.FillColor = FillColor!.Value;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(StrokeColor))) Shape.StrokeColor = StrokeColor!.Value;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(StrokeWidth))) Shape.StrokeWeight = StrokeWidth;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(StrokeWidth))) Shape.StrokeWidth = StrokeWidth;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Stroked))) Shape.Stroked = Stroked.IsPresent;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ZIndex))) Shape.ZIndex = ZIndex;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Shape.Title = Title;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Description))) Shape.Description = Description;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(ZIndex))) Shape.ZOrder = ZIndex;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Shape.AltTextTitle = Title;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AltText))) Shape.AltText = AltText;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) Shape.Hidden = Hidden.IsPresent;
 
         if (PassThru.IsPresent)

@@ -7,9 +7,9 @@ namespace OfficeIMO.Tests;
 
 public sealed class OfficeQuickStartAuthoringTests {
     [Theory]
-    [InlineData(1, WordParagraphStyles.Heading1)]
-    [InlineData(9, WordParagraphStyles.Heading9)]
-    public void AddedHeadingRetainsItsStyleAfterReload(int level, WordParagraphStyles style) {
+    [InlineData(1, WordParagraphStyle.Heading1)]
+    [InlineData(9, WordParagraphStyle.Heading9)]
+    public void AddedHeadingRetainsItsStyleAfterReload(int level, WordParagraphStyle style) {
         using var bytes = new MemoryStream();
         using (var document = WordDocument.Create()) {
             var heading = document.AddHeading("Quarterly report", level);

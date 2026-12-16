@@ -63,7 +63,7 @@ public sealed class PdfCanvasImageLifecycleTests {
 
         byte[] bytes = CreateDocument()
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), triangle, clipped =>
-                clipped.Table(CreateImageRows(), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D), CreateTableStyle(), rotationAngle: 45D)))
+                clipped.Table(CreateImageRows(), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D), CreateTableStyle(), rotation: 45D)))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -77,7 +77,7 @@ public sealed class PdfCanvasImageLifecycleTests {
 
     private static PdfDocument CreateDocument() => PdfDocument.Create(new PdfCreateOptions {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(160D), global::OfficeIMO.OfficeLength.Points(160D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(160D), global::OfficeIMO.OfficeLength.Points(160D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
         },
         CompressContentStreams = false
@@ -93,8 +93,8 @@ public sealed class PdfCanvasImageLifecycleTests {
 
     private static PdfTableStyle CreateTableStyle() => new PdfTableStyle {
         RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80D) },
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D)
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6D),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D)
     };
 
     private static int CountOccurrences(string value, string pattern) {

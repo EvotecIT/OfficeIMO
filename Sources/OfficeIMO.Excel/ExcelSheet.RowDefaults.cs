@@ -7,8 +7,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the worksheet default row height as a physical dimension, or null when the sheet uses the application default.
         /// </summary>
-        public ExcelColumnWidth? DefaultRowHeight => ReadSheetFormat(format =>
-            ReadLayoutDouble(format, "defaultRowHeight") is double height ? ExcelColumnWidth.Length(OfficeLength.Points(height)) : (ExcelColumnWidth?)null);
+        public OfficeLength? DefaultRowHeight => ReadSheetFormat(format =>
+            ReadLayoutDouble(format, "defaultRowHeight") is double height ? OfficeLength.Points(height) : (OfficeLength?)null);
 
         /// <summary>
         /// Gets whether empty worksheet rows are hidden by default.
@@ -33,14 +33,14 @@ namespace OfficeIMO.Excel {
             worksheet => read(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr")));
 
         /// <summary>
-        /// Sets the worksheet default row height from characters or a physical length.
+        /// Sets the worksheet default row height.
         /// </summary>
         /// <param name="height">Default row height. Excel supports physical heights up to 409 points.</param>
         /// <param name="hidden">Whether empty rows should be hidden by default.</param>
         /// <param name="save">Whether to save the worksheet XML immediately.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetDefaultRowHeight(ExcelColumnWidth height, bool hidden = false, bool save = true) =>
-            SetDefaultRowHeightCore(height.ToRowPoints(this), hidden, save, roundToHundredths: true);
+        internal void SetDefaultRowHeight(OfficeLength height, bool hidden = false, bool save = true) =>
+            SetDefaultRowHeightCore(ExcelColumnWidth.Length(height).ToRowPoints(this), hidden, save, roundToHundredths: true);
 
         /// <summary>Retains native imported height zero independently of the hidden default.</summary>
         internal void SetDefaultRowHeightExact(double height, bool hidden = false, bool save = true) {

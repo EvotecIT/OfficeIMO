@@ -27,8 +27,8 @@ Without a block no file is written. A block publishes only after success; an exi
 ### EXAMPLE 1
 ```powershell
 New-OfficeVisio -Path ./ServiceMap.vsdx -Title 'Service map' {
-    VisioRectangle -Key web -Text 'Web' -X 1in -Y 4in
-    VisioRectangle -Key api -Text 'API' -X 4in -Y 4in
+    VisioShape -Key web -Text 'Web' -Left 1in -Top 1in
+    VisioShape -Key api -Text 'API' -Left 4in -Top 1in
     VisioConnector -From web -To api -Label 'calls'
 }
 ```

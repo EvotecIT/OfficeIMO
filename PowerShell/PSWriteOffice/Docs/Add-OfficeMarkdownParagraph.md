@@ -36,7 +36,7 @@ Adds a Markdown paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
     Add-OfficeMarkdownParagraph -Text 'This report is generated automatically from validated source data.'
     Add-OfficeMarkdownParagraph -Text 'Use the linked artifacts for workbook, PDF, and presentation proof.'
@@ -44,6 +44,21 @@ PS> New-OfficeMarkdown -Path .\Report.md {
 ```
 
 Appends paragraph text to the current Markdown document.
+
+### EXAMPLE 2
+```powershell
+New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
+    MarkdownHeading 'Backup status'
+    MarkdownParagraph {
+        MarkdownText 'Overall: ' -Bold
+        MarkdownText 'healthy. Details are on the '
+        MarkdownText 'backup dashboard' -Link 'https://status.example.com/backups'
+        MarkdownText '.'
+    }
+}
+```
+
+Builds the paragraph from MarkdownText runs so part of it is bold and part is a link.
 
 ## PARAMETERS
 
@@ -80,7 +95,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the paragraph.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -120,7 +135,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

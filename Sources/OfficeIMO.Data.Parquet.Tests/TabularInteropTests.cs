@@ -11,21 +11,21 @@ public sealed class TabularInteropTests {
         using var csv = new MemoryStream(Encoding.UTF8.GetBytes("Id,Label\n42,Słownik\n7,Różowy\n"));
         using var parquet = new MemoryStream();
         using (var csvRows = CsvDocument.OpenReader(csv, new CsvLoadOptions { InferSchema = true }))
-            ParquetDocument.Write(parquet, csvRows);
+            ParquetFile.Write(parquet, csvRows);
 
         using var xlsx = new MemoryStream();
-        using (var reader = ParquetDocument.Open(parquet))
+        using (var reader = ParquetFile.Open(parquet))
         using (var writer = ExcelDocument.CreateWriter(xlsx, leaveOpen: true))
             writer.WriteTable("Data", reader);
 
         xlsx.Position = 0;
         using var fromExcel = new MemoryStream();
         using (var worksheet = ExcelDocument.OpenReader(xlsx, new ExcelReaderOptions { InferSchema = true }))
-            ParquetDocument.Write(fromExcel, worksheet);
+            ParquetFile.Write(fromExcel, worksheet);
 
-        using var reconstructed = ParquetDocument.Open(fromExcel);
+        using var reconstructed = ParquetFile.Open(fromExcel);
         using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        CsvDocument.WriteDataReader(result, reconstructed);
+        using (var csvWriter = new CsvRowWriter(result, null, leaveOpen: true)) csvWriter.WriteDataReader(reconstructed);
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] { "Id,Label", "42,Słownik", "7,Różowy" }, lines);
     }
@@ -37,12 +37,12 @@ public sealed class TabularInteropTests {
         table.Rows.Add(-12.34m);
         table.Rows.Add(decimal.MaxValue);
         using var parquet = new MemoryStream();
-        using (var rows = table.CreateDataReader()) ParquetDocument.Write(parquet, rows);
+        using (var rows = table.CreateDataReader()) ParquetFile.Write(parquet, rows);
 
         parquet.Position = 0;
-        using var reader = ParquetDocument.Open(parquet);
+        using var reader = ParquetFile.Open(parquet);
         using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        CsvDocument.WriteDataReader(result, reader);
+        using (var csvWriter = new CsvRowWriter(result, null, leaveOpen: true)) csvWriter.WriteDataReader(reader);
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] {
             "Amount",

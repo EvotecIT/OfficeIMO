@@ -24,8 +24,8 @@ public class PdfMetadataEditorTests {
         Assert.Equal("Original author", info.Metadata.Author);
         Assert.Equal("Original subject", info.Metadata.Subject);
         Assert.Equal("updated,metadata", info.Metadata.Keywords);
-        Assert.Equal(595, info.Pages[0].Width);
-        Assert.Equal(842, info.Pages[0].Height);
+        Assert.Equal(595.276, info.Pages[0].Width, 3);
+        Assert.Equal(841.89, info.Pages[0].Height, 2);
         Assert.Equal(300, info.Pages[1].Width);
         Assert.Equal(500, info.Pages[1].Height);
 
@@ -375,7 +375,7 @@ public class PdfMetadataEditorTests {
 
     private static byte[] BuildTwoPagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(
+            .WithInfo(
                 title: "Original title",
                 author: "Original author",
                 subject: "Original subject",
@@ -383,12 +383,12 @@ public class PdfMetadataEditorTests {
 
         doc.Compose(compose => {
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page"))));
             });
 
             compose.Page(page => {
-                page.Size(new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)));
+                page.Size(new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)));
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page"))));
             });
         });

@@ -37,7 +37,7 @@ public sealed class PdfSemanticAuthoringTests {
             .Content(content => content.Semantic(
                 PdfSemanticRole.Figure,
                 figure => figure.Paragraph("Quarterly trend"),
-                alternativeText: "Line chart showing a rising quarterly trend")))
+                altText: "Line chart showing a rising quarterly trend")))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());
@@ -74,7 +74,7 @@ public sealed class PdfSemanticAuthoringTests {
                 .Semantic(PdfSemanticRole.BlockQuote)
                 .Background(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D))
                 .Border(global::OfficeIMO.OfficeColor.FromRgb(90, 100, 115))
-                .Padding(global::OfficeIMO.OfficeLength.Points(8))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(8)))
                 .Content(quote => quote.Paragraph("Measured twice, rendered once.")))))
             .ToBytes();
 
@@ -92,7 +92,7 @@ public sealed class PdfSemanticAuthoringTests {
     public void DecoratedElementAcceptsReusableComponentsThroughTheSameContentReceiver() {
         byte[] bytes = PdfDocument.Create(document => document.Content(content => content
             .Element(element => element
-                .Padding(global::OfficeIMO.OfficeLength.Points(6))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6)))
                 .Content(nested => nested.Component(new TestComponent())))))
             .ToBytes();
 
@@ -103,9 +103,7 @@ public sealed class PdfSemanticAuthoringTests {
     public void DecoratedElementCopiesReusableStylesBeforeCompositionContinues() {
         var style = new PdfPanelStyle {
             Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1D, 0.2D, 0.3D),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(5D),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(5D)
-        };
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(5D), global::OfficeIMO.OfficeLength.Points(5D), global::OfficeIMO.OfficeLength.Points(5D), global::OfficeIMO.OfficeLength.Points(5D))};
 
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => options.CompressContentStreams = false)
@@ -122,7 +120,7 @@ public sealed class PdfSemanticAuthoringTests {
     public void DecoratedElementAcceptsSizedRowsThroughTheNormalFlowEngine() {
         byte[] bytes = PdfDocument.Create(document => document
             .Content(content => content.Element(element => element
-                .Padding(global::OfficeIMO.OfficeLength.Points(6))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6)))
                 .Content(nested => nested.Row(row => row
                     .FixedColumn(global::OfficeIMO.OfficeLength.Points(48), column => column.Paragraph("Fixed"))
                     .AutoColumn(column => column.Paragraph("Automatic"))
@@ -139,14 +137,14 @@ public sealed class PdfSemanticAuthoringTests {
     public void DecoratedElementContinuesRowsAndDecorationAcrossPages() {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => {
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
                 options.CompressContentStreams = false;
             })
             .Content(content => content.Element(element => element
                 .Background(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D))
                 .Border(global::OfficeIMO.OfficeColor.FromRgb(90, 100, 115))
-                .Padding(global::OfficeIMO.OfficeLength.Points(6))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6)))
                 .Content(nested => nested.Row(row => row
                     .RelativeColumn(column => {
                         for (int index = 0; index < 24; index++) {
@@ -174,11 +172,11 @@ public sealed class PdfSemanticAuthoringTests {
     public void KeepTogetherMeasuresContentInsideSemanticGroups() {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => PdfDocument.Create(document => document
             .Settings(options => {
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
             })
             .Content(content => content.Element(element => element
-                .Padding(global::OfficeIMO.OfficeLength.Points(6))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6)))
                 .KeepTogether()
                 .Content(nested => nested.Semantic(PdfSemanticRole.Article, article => {
                     for (int index = 0; index < 20; index++) {
@@ -194,8 +192,8 @@ public sealed class PdfSemanticAuthoringTests {
     public void FlowKeepTogetherMeasuresCompleteSemanticGroups() {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => PdfDocument.Create(document => document
             .Settings(options => {
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
             })
             .Content(content => content.Flow(flow => flow.Semantic(PdfSemanticRole.Article, article => {
                 for (int index = 0; index < 20; index++) {
@@ -211,14 +209,14 @@ public sealed class PdfSemanticAuthoringTests {
     public void KeepTogetherMeasuresNestedSpacingWithTheRenderedCursorRules() {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => PdfDocument.Create(document => document
             .Settings(options => {
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)));
             })
             .Content(content => content.Element(element => element
                 .KeepTogether()
                 .Content(nested => nested
-                    .PanelParagraph(paragraph => paragraph.AddText("First"), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .PanelParagraph(paragraph => paragraph.AddText("Second"), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(90), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })))))
+                    .PanelParagraph(paragraph => paragraph.AddText("First"), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
+                    .PanelParagraph(paragraph => paragraph.AddText("Second"), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(90), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })))))
             .ToBytes());
 
         Assert.Contains("exceeds the available page content height", exception.Message, StringComparison.Ordinal);
@@ -228,8 +226,8 @@ public sealed class PdfSemanticAuthoringTests {
     public void KeepTogetherDoesNotApplyTopSpacingThatRenderingSuppresses() {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => {
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)));
             })
             .Content(content => content.Element(outer => outer
                 .KeepTogether()
@@ -246,15 +244,15 @@ public sealed class PdfSemanticAuthoringTests {
     public void ElementKeepWithNextParticipatesInTheCompleteKeepChain() {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => {
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(170));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(170));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)));
                 options.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10);
             })
             .Content(content => content
                 .Paragraph(paragraph => paragraph.AddText("IntroMarker"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(48) })
                 .H3("ElementChainHeading")
                 .Element(element => element
-                    .Padding(global::OfficeIMO.OfficeLength.Points(4))
+                    .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(4)))
                     .Spacing(after: global::OfficeIMO.OfficeLength.Points(0))
                     .KeepWithNext()
                     .Content(nested => nested.Paragraph("ElementChainBody")))
@@ -287,8 +285,8 @@ public sealed class PdfSemanticAuthoringTests {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => {
                 options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
             })
             .Content(content => content.Semantic(PdfSemanticRole.Article, article => {
                 for (int index = 0; index < 24; index++) {
@@ -312,8 +310,8 @@ public sealed class PdfSemanticAuthoringTests {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => {
                 options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
             })
             .Content(content => content.Semantic(PdfSemanticRole.Article, article => article.H1(heading))))
             .ToBytes();
@@ -334,14 +332,14 @@ public sealed class PdfSemanticAuthoringTests {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => {
                 options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
-                options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
-                options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+                options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180));
+                options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
             })
             .Content(content => content.Semantic(PdfSemanticRole.Figure, figure => {
                 for (int index = 0; index < 24; index++) {
                     figure.Paragraph("Figure narrative " + index);
                 }
-            }, alternativeText: "One cross-page figure")))
+            }, altText: "One cross-page figure")))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());

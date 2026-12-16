@@ -27,13 +27,13 @@ internal static class DocumentDelivery {
         DeliveryEvidence.SaveJson(Path.Combine(output, "visual-conversions.json"), specimens.Select(item => {
             var conversion = item.Convert(450D);
             return new { item.Name, item.ModeName, conversion.Id, conversion.Width, conversion.Height,
-                conversion.AlternativeText, conversion.PlacementMediaType, conversion.Report };
+                conversion.AltText, conversion.PlacementContentType, conversion.Report };
         }));
     }
 
     private static void WriteWord(string path, IReadOnlyList<VisualSpecimen> specimens) {
         using var document = WordDocument.Create(path);
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A4;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.PageSetup.Margins.Type = WordMargin.Normal;
         for (int index = 0; index < specimens.Count; index++) {
             if (index > 0) document.AddPageBreak();
@@ -52,7 +52,7 @@ internal static class DocumentDelivery {
         foreach (var specimen in specimens) {
             var sheet = document.AddSheet(specimen.Name);
             for (int column = 1; column <= 9; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(12D));
-            for (int row = 1; row <= 26; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
+            for (int row = 1; row <= 26; row++) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(18D));
             sheet.Range("B1:I2").Merge();
             sheet.Cell(1, 2).Value(Heading(specimen));
             sheet.Cell(1, 2).FontFamily(Style.FontFamily); sheet.Cell(1, 2).FontSize(Style.HeadingSize);
@@ -78,7 +78,7 @@ internal static class DocumentDelivery {
             slide.BackgroundColor = OfficeIMO.OfficeColor.Parse(colors.Background.ToHex());
             Text(slide, Heading(specimen), 36D, 16D, slideWidth - 72D, 30D, Style.HeadingSize.ToPoints(), colors.Foreground.ToHex());
             slide.AddVisualArtifact(specimen.Artifact,
-                new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(36D),OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(slideWidth - 72D),OfficeIMO.OfficeLength.Points(slideHeight - 130D)));
+                new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(36D),OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(slideWidth - 72D),OfficeIMO.OfficeLength.Points(slideHeight - 130D)));
             Text(slide, specimen.Caption, 36D, slideHeight - 52D,
                 slideWidth - 72D, 36D, Style.CaptionSize.ToPoints(), colors.Foreground.ToHex());
         }
@@ -86,14 +86,14 @@ internal static class DocumentDelivery {
     }
 
     private static void WritePdf(string path, IReadOnlyList<VisualSpecimen> specimens) {
-        var options = new PdfCreateOptions { PageSetup = { Size = PdfPageSizes.A4 }, DefaultFontSize = Style.CaptionSize };
+        var options = new PdfCreateOptions { PageSetup = { Size = OfficePageSizes.A4 }, DefaultFontSize = Style.CaptionSize };
         options.EnableTaggedPdfCatalogMarkers();
         PdfDocument.Create(document => document.Content(content => {
             for (int index = 0; index < specimens.Count; index++) {
                 if (index > 0) content.PageBreak();
                 var specimen = specimens[index];
                 content.H1(Heading(specimen));
-                content.AddVisualArtifact(specimen.Artifact, spacingBefore: 12D, spacingAfter: 18D);
+                content.VisualArtifact(specimen.Artifact, spacingBefore: OfficeLength.Points(12D), spacingAfter: OfficeLength.Points(18D));
                 content.Paragraph(specimen.Caption);
             }
         }), options).Save(path);
@@ -102,8 +102,9 @@ internal static class DocumentDelivery {
     private static void WriteVisio(string output, IReadOnlyList<VisualSpecimen> specimens) {
         var diagrams = specimens.Where(item => item.EditableDiagram).ToArray();
         // Auto keeps prepared topology bounds and routes; flow pages use native Visio layout and report LayoutRecomputed.
-        var book = diagrams.Select(item => item.Artifact.ToInterchangeEnvelope()).ToOfficeVisioBook(
-            new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Auto, PixelsPerInch = 96D });
+        var book = diagrams.Select(item => item.Artifact.ToInterchangeEnvelope()).ToVisioBook(new OfficeVisioVisualBookOptions {
+            PageOptions = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Auto, Dpi = 96D }
+        });
         book.Document.Save(Path.Combine(output, "service-delivery.vsdx"));
         DeliveryEvidence.SaveJson(Path.Combine(output, "native-visio-fidelity.json"), book.Pages.Select((page, index) => new {
             diagrams[index].Name, page.Report, page.Page.Width, page.Page.Height,

@@ -11,7 +11,7 @@ Creates discoverable Excel-to-PDF conversion options for Convert-OfficeDocument 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <PdfPageSize>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-WorksheetLayout <ExcelPdfWorksheetLayoutMode>] [-Sheet <OfficeSheetSelector[]>] [-WorksheetFeatures <ExcelPdfWorksheetFeatures>] [-ChartStyle <OfficeChartStyle>] [-ChartLayout <OfficeChartLayout>] [-IncludeSheetHeadings] [-HeaderRowCount <Int32>] [-MaxRowsPerSheet <Int32>] [-WorksheetRead <ExcelPdfWorksheetRead>] [-EmptyCellText <string>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [<CommonParameters>]
+New-OfficeExcelPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <OfficePageSize>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-WorksheetLayout <ExcelPdfWorksheetLayoutMode>] [-Sheet <OfficeSheetSelector[]>] [-WorksheetFeatures <ExcelPdfWorksheetFeatures>] [-ChartStyle <OfficeChartStyle>] [-ChartLayout <OfficeChartLayout>] [-IncludeSheetHeadings] [-HeaderRowCount <Int32>] [-MaxRowsPerSheet <Int32>] [-WorksheetRead <ExcelPdfWorksheetRead>] [-EmptyCellText <string>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -266,7 +266,7 @@ Accept wildcard characters: False
 PDF page size.
 
 ```yaml
-Type: PdfPageSize
+Type: OfficePageSize
 Parameter Sets: Default
 Aliases: None
 Possible values:

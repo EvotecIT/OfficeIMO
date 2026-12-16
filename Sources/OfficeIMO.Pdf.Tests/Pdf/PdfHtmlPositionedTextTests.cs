@@ -10,9 +10,9 @@ public sealed class PdfHtmlPositionedTextTests {
     [Fact]
     public void PositionedTextPreservesNativeBaselinesSizesAndColors() {
         var source = PdfDocument.Create().Paragraph(p => p.AddText("Original text"));
-        var stamped = PdfDocument.Load(source.ToBytes()).Stamp.Text("Review", new PdfTextStampOptions { BehindContent = true,
+        var stamped = PdfDocument.Load(source.ToBytes()).Edited(copy => copy.Stamp.Text("Review", new PdfTextStampOptions { BehindContent = true,
             X = global::OfficeIMO.OfficeLength.Points(210), Y = global::OfficeIMO.OfficeLength.Points(430), FontSize = global::OfficeIMO.OfficeLength.Points(22), RotationDegrees = 0, Color = global::OfficeIMO.OfficeColor.FromRgb(12, 34, 56)
-        });
+        }));
         var document = PdfDocument.Load(stamped.ToBytes()).Read();
         var result = document.ToHtmlResult(PdfHtmlExportOptions.CreatePositionedReviewProfile());
         int start = result.Value.IndexOf("<svg class=\"pdf-native-text\"", StringComparison.Ordinal);

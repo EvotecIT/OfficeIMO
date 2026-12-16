@@ -31,11 +31,22 @@ Aligns, distributes, or arranges PowerPoint shapes using OfficeIMO layout helper
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePowerPointShape -Slide $slide -Name 'Kpi.*' |
+Get-OfficePowerPointShape -Slide $slide -Name 'Kpi.*' |
                 Set-OfficePowerPointShapeLayout -Alignment Top
 ```
 
 Uses OfficeIMO.PowerPoint to align all matching shapes to the top edge of their selection bounds.
+
+### EXAMPLE 2
+```powershell
+$deck = Open-OfficePowerPoint -Path .\Reports\Status-Board.pptx
+Get-OfficePowerPointShape -Document $deck -Slide 1 -Kind AutoShape |
+    Set-OfficePowerPointShapeLayout -Distribute Horizontal -CrossAxisAlignment Middle -ToSlide -Margin 2cm
+Save-OfficePowerPoint -Document $deck
+Close-OfficePowerPoint -Document $deck
+```
+
+Distributes the named status shapes horizontally with equal spacing and centers them vertically.
 
 ## PARAMETERS
 

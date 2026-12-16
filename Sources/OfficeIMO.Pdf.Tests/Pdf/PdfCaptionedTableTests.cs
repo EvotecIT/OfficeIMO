@@ -54,7 +54,7 @@ public sealed class PdfCaptionedTableTests {
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = OfficeLength.Points(9),
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(380), OfficeLength.Points(215)),
+                Size = new OfficePageSize(OfficeLength.Points(380), OfficeLength.Points(215)),
                 Margins = { Left = OfficeLength.Points(30), Right = OfficeLength.Points(30), Top = OfficeLength.Points(34), Bottom = OfficeLength.Points(10) },
                 Header = {
                     Format = headerFormat,
@@ -76,8 +76,8 @@ public sealed class PdfCaptionedTableTests {
             HeaderRowCount = 1,
             RepeatHeaderRowCount = 1,
             AllowRowBreakAcrossPages = false,
-            CellPaddingX = OfficeLength.Points(5),
-            CellPaddingY = OfficeLength.Points(3),
+            CellPaddingLeft = OfficeLength.Points(5), CellPaddingRight = OfficeLength.Points(5),
+            CellPaddingTop = OfficeLength.Points(3), CellPaddingBottom = OfficeLength.Points(3),
             ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(70), OfficeLength.Points(90), OfficeLength.Points(120) }
         };
         using var generated = PdfDocument.Create(options).Table(rows, style: style);

@@ -207,7 +207,7 @@ namespace OfficeIMO.Visio {
                 string phaseId = ordered[0].PhaseId!;
                 VisioShape laneBody = lanes[laneId].Body;
                 VisioShape phaseHeader = phases[phaseId].Header;
-                double totalHeight = ordered.Sum(activity => activity.Shape.HeightInches) + Math.Max(0, ordered.Count - 1) * resolvedOptions.ActivityGap;
+                double totalHeight = ordered.Sum(activity => activity.Shape.HeightInches) + Math.Max(0, ordered.Count - 1) * resolvedOptions.ActivityGapInches;
                 double y = laneBody.PinYInches + (totalHeight / 2D);
                 foreach (VisioSwimlaneActivityPlacement activity in ordered) {
                     VisioShape shape = activity.Shape;
@@ -215,7 +215,7 @@ namespace OfficeIMO.Visio {
                     shape.PinXInches = phaseHeader.PinXInches;
                     shape.PinYInches = y;
                     MarkActivityPlacement(shape, laneId, phaseId, activity.ActivityKind);
-                    y -= shape.HeightInches / 2D + resolvedOptions.ActivityGap;
+                    y -= shape.HeightInches / 2D + resolvedOptions.ActivityGapInches;
                 }
             }
 
@@ -246,11 +246,11 @@ namespace OfficeIMO.Visio {
 
                 if (options.AvoidShapes) {
                     connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
-                        Padding = options.RoutingPadding,
+                        PaddingInches = options.RoutingPaddingInches,
                         MaxLanes = options.MaxRoutingLanes
                     });
                 } else {
-                    connector.RouteOrthogonal(offset: (routeIndex % 4) * 0.04D);
+                    connector.RouteOrthogonalInches(offset: (routeIndex % 4) * 0.04D);
                 }
 
                 routeIndex++;
@@ -258,11 +258,11 @@ namespace OfficeIMO.Visio {
         }
 
         private static void ValidateOptions(VisioSwimlaneRelayoutOptions options) {
-            if (double.IsNaN(options.ActivityGap) || double.IsInfinity(options.ActivityGap) || options.ActivityGap < 0D) {
+            if (double.IsNaN(options.ActivityGapInches) || double.IsInfinity(options.ActivityGapInches) || options.ActivityGapInches < 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Activity gap must be a non-negative finite value.");
             }
 
-            if (double.IsNaN(options.RoutingPadding) || double.IsInfinity(options.RoutingPadding) || options.RoutingPadding < 0D) {
+            if (double.IsNaN(options.RoutingPaddingInches) || double.IsInfinity(options.RoutingPaddingInches) || options.RoutingPaddingInches < 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Routing padding must be a non-negative finite value.");
             }
 

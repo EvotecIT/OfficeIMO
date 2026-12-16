@@ -53,16 +53,25 @@ public sealed class EmailHtmlImageDocument {
     /// <summary>
     /// Parses an HTML fragment or document under the shared OfficeIMO limits without performing network access.
     /// </summary>
-    /// <param name="html">HTML fragment or document to inspect.</param>
-    public static EmailHtmlImageDocument Parse(string html) {
-        ArgumentNullException.ThrowIfNull(html);
+    /// <param name="text">HTML fragment or document to inspect.</param>
+    /// <param name="options">
+    /// Parser limits and trust settings, or null for <see cref="HtmlLoadOptions.UntrustedDefaults"/> with the OfficeIMO resource
+    /// profile. The whole document is always kept, so image sources outside the body are found too.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the parse.</param>
+    public static EmailHtmlImageDocument Parse(string text, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(text);
 
-        HtmlUrlPolicy compatibleResources = HtmlUrlPolicy.CreateOfficeIMOProfile();
-        var options = HtmlLoadOptions.UntrustedDefaults;
-        options.IncludeNormalizedHtml = false;
-        options.UseBodyContentsOnly = false;
-        options.ResourceUrlPolicy = compatibleResources;
-        HtmlConversionDocument conversion = HtmlConversionDocument.Parse(html, options);
+        HtmlLoadOptions effective;
+        if (options == null) {
+            effective = HtmlLoadOptions.UntrustedDefaults;
+            effective.ResourceUrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile();
+        } else {
+            effective = options.Clone();
+        }
+        effective.IncludeNormalizedHtml = false;
+        effective.BodyContentsOnly = false;
+        HtmlConversionDocument conversion = HtmlConversionDocument.Parse(text, effective, cancellationToken);
         IHtmlDocument document = conversion.CreateNativeDocumentForConversion();
         IHtmlDocument sourceDocument = conversion.CreateSourceDocumentForConversion();
         var leadingNodes = new List<string>();

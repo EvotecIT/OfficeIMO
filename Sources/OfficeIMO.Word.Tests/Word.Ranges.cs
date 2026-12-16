@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph body = document.AddParagraph("Order 1");
                 body.AddText("2-3").Bold();
                 body.AddText("4 shipped");
-                body.AddFootNote("Note 11-22");
+                body.AddFootnote("Note 11-22");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell 56-78";
                 document.PageSetup.Header.AddParagraph("Header 90-12");
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Order 34/12 shipped", WordPartXml.Body(document).Elements<Paragraph>().First().InnerText);
                 Assert.Equal("Cell 78/56", document.Tables[0].Rows[0].Cells[0].Paragraphs[0].Xml().InnerText);
                 Assert.Contains("Header 12/90", document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.Select(p => p.Xml().InnerText));
-                Assert.Contains("Note 22/11", document.FootNotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p.Xml().InnerText).Distinct())));
+                Assert.Contains("Note 22/11", document.Footnotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p.Xml().InnerText).Distinct())));
             }
         }
 
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, document.ReplaceAll(new Regex(@"(?<=: )\w+"), match => match.Value.ToUpperInvariant()));
                 Assert.Equal(2, document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
-                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true)));
+                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), new WordHyperlinkOptions { ApplyStyle = true })));
                 document.Find("{{logo}}").Ranges.Single()
                     .Replace(paragraph => paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Points(40), OfficeLength.Points(20)));
                 document.Save();
@@ -125,11 +125,11 @@ namespace OfficeIMO.Tests {
                 WordParagraph second = document.AddParagraph("gamma delta");
                 WordRange range = first.GetRange(6, 4).ExtendTo(second.GetRange(0, 5));
                 Assert.Equal("beta\ngamma", range.Text);
-                range.AddComment("Przemysław Kłys", "PK", body => {
+                range.AddComment(body => {
                     body.AddText("Check ");
                     body.AddText("this").Bold();
                     body.AddHyperlink(" spec", new Uri("https://evotec.xyz/spec"));
-                });
+                }, "Przemysław Kłys", "PK");
                 document.Save();
             }
 
@@ -359,7 +359,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => page.ExtendTo(section).Replace("x"));
                 // Word does not allow comments in headers.
                 WordParagraph header = document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.First(p => p.Text.Length > 0);
-                Assert.Throws<InvalidOperationException>(() => header.GetRange().AddComment("A", "A", "x"));
+                Assert.Throws<InvalidOperationException>(() => header.GetRange().AddComment("x", "A", "A"));
 
                 Assert.Equal(before, WordPartXml.Body(document).InnerText);
             }
@@ -372,7 +372,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => document.Find("Kept inserted").Ranges.Single().Replace("x"));
                 Assert.Throws<InvalidOperationException>(() => document.Find("Before inside").Ranges.Single().Replace("x"));
                 document.Find("inside").Ranges.Single().Replace("changed");
-                Assert.Equal("changed", document.GetStructuredDocumentTagByTag("cc")!.Text);
+                Assert.Equal("changed", document.GetContentControl<WordStructuredDocumentTag>("cc", WordContentControlFormKey.Tag)!.Text);
             }
         }
     }

@@ -76,7 +76,7 @@ public sealed class LatexRequestedReviewTests {
     [Fact]
     public void ReverseLossReportsCoverCustomNumberingTaskStateCalloutAndImageMetadata() {
         var document = MarkdownDocument.Parse("5. first\n6. second\n\n- [x] done\n- [ ] pending\n");
-        document.Callout("warning", "Retained title", "Body");
+        document.AddCallout("warning", "Retained title", "Body");
         document.Add(new ImageBlock("figure.png", "alternate", "title"));
         var result = document.ToLatex(null, out OfficeIMO.OfficeConversionReport conversionReport7);
         var resultReport = (MarkdownToLatexReport)conversionReport7;

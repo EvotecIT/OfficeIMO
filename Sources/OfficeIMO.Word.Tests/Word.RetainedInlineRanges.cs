@@ -33,7 +33,7 @@ public partial class Word {
         WordRange middle = document.Paragraphs.First(p => p.Text.StartsWith("Middle", StringComparison.Ordinal)).GetRange(0, 6);
         middle.Format(run => run.Bold = true);
         middle.AddBookmark("middle");
-        middle.AddComment("Reviewer", "R", "Checked");
+        middle.AddComment("Checked", "Reviewer", "R");
         document.Paragraphs.Last(p => p.Text == "Linked text").GetRange(0, 6).AddHyperlink(new Uri("https://example.test/range"));
         links[0].Text = "First edited";
         links[1].Uri = new Uri("https://example.test/second");

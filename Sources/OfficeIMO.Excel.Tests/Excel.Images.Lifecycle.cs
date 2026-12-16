@@ -63,7 +63,7 @@ public sealed class ExcelImageLifecycleTests {
             ExcelSheet sheet = document.AddSheet("Pictures");
             ExcelImage keeper = sheet.AddImage("J1", Png, new ExcelImageOptions { Deduplicate = true, Name = "Keeper" });
             ExcelImage picture = sheet.AddImage("B2:E9", Png, new ExcelImageOptions {
-                Deduplicate = true, Name = "Logo", Description = "Company logo", Title = "Logo", Placement = ExcelImagePlacement.MoveOnly
+                Deduplicate = true, Name = "Logo", AltText = "Company logo", AltTextTitle = "Logo", Placement = ExcelDrawingPlacement.MoveOnly
             });
             picture.SetCropRatio(0.1, 0.2, 0.05, 0);
             picture.TransparencyPercent = 25;
@@ -80,10 +80,10 @@ public sealed class ExcelImageLifecycleTests {
             Assert.Equal(replacementType, picture.ContentType);
             Assert.Equal(replacement, picture.ToBytes());
             Assert.Equal((2, 2, 6, 10), (picture.RowIndex, picture.ColumnIndex, picture.ToColumnIndex, picture.ToRowIndex));
-            Assert.Equal(ExcelImagePlacement.MoveOnly, picture.Placement);
-            Assert.Equal((0.1, 0.2, 0.05, 0d), (picture.CropLeftRatio, picture.CropTopRatio, picture.CropRightRatio, picture.CropBottomRatio));
+            Assert.Equal(ExcelDrawingPlacement.MoveOnly, picture.Placement);
+            Assert.Equal((0.1, 0.2, 0.05, 0d), (picture.Crop.Left, picture.Crop.Top, picture.Crop.Right, picture.Crop.Bottom));
             Assert.Equal(25, picture.TransparencyPercent);
-            Assert.Equal(("Company logo", "Logo"), (picture.Description, picture.Title));
+            Assert.Equal(("Company logo", "Logo"), (picture.AltText, picture.AltTextTitle));
             Assert.Equal(link, picture.HyperlinkUri);
             Assert.Equal(Png, reopened.Sheets[0].GetImage("Keeper")!.ToBytes());
         }

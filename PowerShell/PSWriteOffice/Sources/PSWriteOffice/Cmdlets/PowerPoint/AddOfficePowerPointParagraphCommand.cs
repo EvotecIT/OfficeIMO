@@ -13,6 +13,21 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///     $paragraph = PowerPointParagraph { PowerPointText 'Healthy' -Bold } -PassThru
 ///     $paragraph.AddText(' in all regions')
 /// }</code></example>
+/// <example>
+///   <summary>Explain a decision in short paragraphs.</summary>
+///   <code>New-OfficePowerPoint -Path .\Reports\CRM-Decision.pptx {
+///     PowerPointSlide -Title 'CRM replacement' -Subtitle 'Decision paper'
+///     PowerPointSlide -Title 'Recommendation' {
+///         PowerPointParagraph 'Move to the hosted CRM in two waves, sales first and service second.'
+///         PowerPointParagraph 'The hosted option removes three on-premises servers and the yearly upgrade project.'
+///         PowerPointParagraph {
+///             PowerPointText 'Decision needed by: '
+///             PowerPointText '15 November' -Bold
+///         }
+///     }
+/// }</code>
+///   <para>Writes a decision slide from several paragraphs, one of them built from styled runs, inside a new deck.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointParagraph", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointParagraph))]
 [Alias("PowerPointParagraph") ]
@@ -43,15 +58,15 @@ public sealed class AddOfficePowerPointParagraphCommand : PowerPointTextPlacemen
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Gets or sets the native underline style.</summary>
     [Parameter(ParameterSetName = "Text")]
-    public PowerPointUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Gets or sets the text color or theme role.</summary>
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets the font family.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Font { get; set; }
@@ -92,8 +107,8 @@ public sealed class AddOfficePowerPointParagraphCommand : PowerPointTextPlacemen
                 using (OfficeDocumentContext.Push(inline.Document))
                 using (OfficeDocumentContext.Push(inline)) Content.Invoke();
             } else foreach (var run in paragraph.Runs) {
-                if (body != null) PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size);
-                else PowerPointTextFormatting.Apply(run, textScope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size);
+                if (body != null) PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size);
+                else PowerPointTextFormatting.Apply(run, textScope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size);
             }
             if (body != null) scope!.Blocks.Add(new PowerPointLayoutText(Text) { NativeBody = body });
             if (fixedBox != null) fixedScope?.TrackFixedFigure(fixedBox);

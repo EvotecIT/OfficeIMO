@@ -137,7 +137,7 @@ internal static partial class OneNotePackageStoreReader {
     }
 
     private static PackageObjectData ReadObjectData(Stream stream, FssHttpStreamObject item, OneNoteLoadOptions options) {
-        ulong max = options.MaxInputBytes.HasValue ? (ulong)Math.Min(options.MaxInputBytes.Value, int.MaxValue) : int.MaxValue;
+        ulong max = (ulong)Math.Min(options.MaxInputBytes, int.MaxValue);
         byte[] raw = FssHttpStreamObjectReader.ReadData(stream, item, max, "object data");
         var cursor = new FssHttpDataCursor(raw, item.DataOffset);
         IReadOnlyList<OneNoteExtendedGuid> objectReferences = cursor.ReadExtendedGuidArray(options.MaxObjects);

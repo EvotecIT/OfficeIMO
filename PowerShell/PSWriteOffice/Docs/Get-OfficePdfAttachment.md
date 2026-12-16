@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Get-OfficePdfAttachment
 ## SYNOPSIS
-Lists embedded files, or extracts them with -OutputDirectory.
+Lists the files embedded in a PDF. Use Export-OfficePdfAttachment to write them to files.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficePdfAttachment [-Path] <string[]> [-Name <string>] [-OutputDirectory <string>] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficePdfAttachment [-Path] <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Name <string>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficePdfAttachment -LiteralPath <string[]> [-Name <string>] [-OutputDirectory <string>] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficePdfAttachment -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Name <string>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Get-OfficePdfAttachment -Document <PdfDocument> [-Name <string>] [-OutputDirectory <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficePdfAttachment -Document <PdfDocument> [-Name <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,26 +31,28 @@ Lists embedded files, or extracts them with -OutputDirectory.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfAttachment -Path @('C:\Path')
+Get-OfficePdfAttachment -Path ./invoice.pdf
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficePdfAttachment -Document 'Value'
+$pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
+try {
+    Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length
+    Export-OfficePdfAttachment -Document $pdf -Name 'q3-sales.json' -OutputDirectory .\Extracted -NoClobber
+} finally {
+    Close-OfficePdf -Document $pdf
+}
+Get-Content -Path .\Extracted\q3-sales.json -Raw | ConvertFrom-Json
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficePdfAttachment -LiteralPath @('C:\Path')
-```
-
+Lists the files embedded in the report, saves the named data file to a folder and loads it back as objects.
 
 ## PARAMETERS
 
 ### -Document
-Document for PDF inspection or extraction.
+Live PDF document.
 
 ```yaml
 Type: PdfDocument
@@ -66,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -IgnorePermissionRestrictions
-IgnorePermissionRestrictions for PDF inspection or extraction.
+Read a file whose permissions restrict content extraction.
 
 ```yaml
 Type: SwitchParameter
@@ -82,7 +84,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for PDF inspection or extraction.
+Literal PDF file, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -98,7 +100,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for PDF inspection or extraction.
+Load options or a hashtable of their properties.
 
 ```yaml
 Type: PdfLoadOptions
@@ -114,39 +116,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Name for PDF inspection or extraction.
-
-```yaml
-Type: String
-Parameter Sets: Path, LiteralPath, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoClobber
-NoClobber for PDF inspection or extraction.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutputDirectory
-OutputDirectory for PDF inspection or extraction.
+Attachment name or file name to select. All attachments by default.
 
 ```yaml
 Type: String
@@ -162,7 +132,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for PDF inspection or extraction.
+Password that opens an encrypted file.
 
 ```yaml
 Type: SecureString
@@ -178,7 +148,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for PDF inspection or extraction.
+PDF file with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -204,7 +174,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Pdf.PdfExtractedAttachment`
-- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

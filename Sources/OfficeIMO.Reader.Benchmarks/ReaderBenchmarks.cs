@@ -105,7 +105,7 @@ public class ReaderTransportBenchmarks {
     public string Serialize() => _result.ToJson();
 
     [Benchmark]
-    public OfficeDocumentReadResult Deserialize() => OfficeDocumentReadResultJson.Deserialize(_json);
+    public OfficeDocumentReadResult Deserialize() => OfficeDocumentReadResult.Parse(_json);
 }
 
 [MemoryDiagnoser]

@@ -3,7 +3,7 @@ using System.Text;
 
 internal static class SvgPageFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("SVG fixed-layout qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:svg-page" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "SVG fixed-layout qualification", Language = "en", Identifier = "urn:officeimo:fixture:svg-page" });
         book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         book.Creator = "OfficeIMO validation";
         book.AddResource("page", "EPUB/page.svg", "image/svg+xml", Encoding.UTF8.GetBytes("""

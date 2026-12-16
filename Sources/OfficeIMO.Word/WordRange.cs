@@ -253,23 +253,23 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Adds a comment on the range.</summary>
+        /// <param name="text">Comment text.</param>
         /// <param name="author">Comment author.</param>
         /// <param name="initials">Author initials.</param>
-        /// <param name="text">Comment text.</param>
         /// <returns>The created comment.</returns>
-        public WordComment AddComment(string author, string initials, string text) {
+        public WordComment AddComment(string text, string author, string initials) {
             ArgumentNullException.ThrowIfNull(text);
-            return AddComment(author, initials, paragraph => paragraph.AddText(text));
+            return AddComment(paragraph => paragraph.AddText(text), author, initials);
         }
 
         /// <summary>Adds a comment on the range with a formatted body.</summary>
-        /// <param name="author">Comment author.</param>
-        /// <param name="initials">Author initials.</param>
         /// <param name="content">
         /// Writes the comment body into its first paragraph, for example <c>p =&gt; p.AddText("Check ").AddText("this").SetBold()</c>.
         /// </param>
+        /// <param name="author">Comment author.</param>
+        /// <param name="initials">Author initials.</param>
         /// <returns>The created comment.</returns>
-        public WordComment AddComment(string author, string initials, Action<WordParagraph> content) {
+        public WordComment AddComment(Action<WordParagraph> content, string author, string initials) {
             ArgumentNullException.ThrowIfNull(content);
             Sync();
             OfficeXmlNode root = GetStoryRoot(_startParagraph);
@@ -295,18 +295,18 @@ namespace OfficeIMO.Word {
         /// <returns>The created hyperlink.</returns>
         public WordHyperlink AddHyperlink(Uri uri) {
             ArgumentNullException.ThrowIfNull(uri);
-            return AddHyperlink(null, uri);
+            return AddLink(null, uri);
         }
 
         /// <summary>Turns the range text into a link to a bookmark in the document. The text keeps its formatting and gets the Hyperlink character style.</summary>
-        /// <param name="anchor">Name of the target bookmark.</param>
-        /// <returns>The created hyperlink.</returns>
-        public WordHyperlink AddHyperlink(string anchor) {
-            if (string.IsNullOrWhiteSpace(anchor)) throw new ArgumentException("Anchor cannot be empty.", nameof(anchor));
-            return AddHyperlink(anchor, null);
+        /// <param name="bookmarkName">Name of the target bookmark.</param>
+        /// <returns>The created link.</returns>
+        public WordHyperlink AddBookmarkLink(string bookmarkName) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(bookmarkName);
+            return AddLink(bookmarkName, null);
         }
 
-        private WordHyperlink AddHyperlink(string? anchor, Uri? uri) {
+        private WordHyperlink AddLink(string? anchor, Uri? uri) {
             Sync();
             if (_startParagraph != _endParagraph || _start == _end) {
                 throw Unsafe("a hyperlink needs non-empty text within one paragraph");

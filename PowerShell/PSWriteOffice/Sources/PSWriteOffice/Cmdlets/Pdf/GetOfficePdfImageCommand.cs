@@ -1,83 +1,54 @@
 using System.Management.Automation;
 using System.Security;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Lists image resources, or extracts them with -OutputDirectory.</summary>
-[Cmdlet(VerbsCommon.Get, "OfficePdfImage", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(PdfExtractedImage), typeof(FileInfo))]
+/// <summary>Lists the image resources of a PDF. Use Export-OfficePdfImage to write them to files.</summary>
+/// <example><summary>List the images on the first two pages.</summary>
+/// <code>Get-OfficePdfImage -Path ./report.pdf -Page 1-2</code></example>
+/// <example>
+///   <summary>Extract product photos.</summary>
+///   <code>Get-OfficePdfImage -Path .\Marketing\Catalog-2026.pdf -Page '3-18' | Measure-Object
+/// Export-OfficePdfImage -Path .\Marketing\Catalog-2026.pdf -Page '3-18' -OutputDirectory .\Marketing\Photos -BaseName 'catalog-2026'</code>
+///   <para>Counts the images on the catalog pages, then saves them to a folder with a common file name prefix.</para>
+/// </example>
+[Cmdlet(VerbsCommon.Get, "OfficePdfImage", DefaultParameterSetName = "Path")]
+[OutputType(typeof(PdfExtractedImage))]
 public sealed class GetOfficePdfImageCommand : PSCmdlet {
-    /// <summary>Path for PDF inspection or extraction.</summary>
+    /// <summary>PDF file with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Page for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    [OfficePageRangeTransformation]
-    public OfficePageRange? Page { get; set; }
-    /// <summary>OutputDirectory for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    public string? OutputDirectory { get; set; }
-    /// <summary>BaseName for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    public string BaseName { get; set; } = "image";
-    /// <summary>NoClobber for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    public SwitchParameter NoClobber { get; set; }
-    /// <summary>Password for PDF inspection or extraction.</summary>
+    /// <summary>Literal PDF file, including FileInfo.FullName and provider PSPath.</summary>
+    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Alias("PSPath", "FullName")]
+    public string[] LiteralPath { get; set; } = Array.Empty<string>();
+    /// <summary>Live PDF document.</summary>
+    [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
+    public PdfDocument? Document { get; set; }
+    /// <summary>Password that opens an encrypted file.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
-    /// <summary>IgnorePermissionRestrictions for PDF inspection or extraction.</summary>
+    /// <summary>Read a file whose permissions restrict content extraction.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for PDF inspection or extraction.</summary>
+    /// <summary>Load options or a hashtable of their properties.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>LiteralPath for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
-    [Alias("PSPath", "FullName")]
-    public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
-    public PdfDocument? Document { get; set; }
+    /// <summary>Pages to read, such as 1, 2-4 or 1,3. All pages by default.</summary>
+    [Parameter]
+    [OfficePageRangeTransformation]
+    public OfficePageRange? Page { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => PdfInspectionSource.Visit(this, ParameterSetName, Path, LiteralPath, Document, LoadOptions, Password, IgnorePermissionRestrictions, Inspect);
-
-    private void Inspect(PdfDocument document) {
-        string? directory = OutputDirectory == null ? null : OfficePath.ResolveOutput(SessionState, OutputDirectory, directory: true);
-        if (directory != null && !ShouldProcess(directory, "Extract PDF images")) return;
-        var images = Page == null ? document.Images.Extract() : document.Images.Extract(Page.Selection);
-        int savedIndex = 0;
-        foreach (var image in images) {
-            if (directory == null) { WriteObject(image); continue; }
-            if (!image.IsImageFile || string.IsNullOrWhiteSpace(image.FileExtension)) continue;
-            string name = $"{BaseName}-{++savedIndex:D4}.{image.FileExtension!.TrimStart('.')}";
-            WriteObject(new FileInfo(WriteExtraction(directory, name, image.Bytes)));
-        }
-    }
-
-    private string WriteExtraction(string directory, string name, byte[] bytes) {
-        if (!NoClobber) return OfficeFileOutput.WriteUnique(directory, name, bytes);
-        string path = System.IO.Path.Combine(directory, OfficeFileOutput.GetSafeFileName(name));
-        OfficeFileOutput.Write(path, bytes, overwrite: false);
-        return path;
-    }
+    protected override void ProcessRecord() => PdfInspectionSource.Visit(this, ParameterSetName, Path, LiteralPath, Document, LoadOptions, Password, IgnorePermissionRestrictions,
+        document => WriteObject(Page == null ? document.Images.Extract() : document.Images.Extract(Page.Selection), enumerateCollection: true));
 }

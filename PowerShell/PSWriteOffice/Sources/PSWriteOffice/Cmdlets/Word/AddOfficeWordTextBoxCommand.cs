@@ -7,11 +7,19 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds an OfficeIMO Word text box to the current Word DSL location.</summary>
 /// <example>
 ///   <summary>Add a positioned report callout.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Report.docx {
-///     WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -X 1.5cm -Y 1cm -AutoFitToTextSize
+///     WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -Left 1.5cm -Top 1cm -AutoFitToTextSize
 /// }</code>
 ///   <para>Creates a native OfficeIMO Word text box and applies sizing/positioning through OfficeIMO's text-box API.</para>
+/// </example>
+/// <example>
+///   <summary>Add a key-figure call-out beside the text.</summary>
+///   <code>New-OfficeWord -Path .\Reports\Annual-IT-Review.docx {
+///     WordHeading 'Annual IT review'
+///     WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Top 1cm
+///     WordParagraph 'This year the team completed the data centre move, retired 140 legacy servers and moved email to the cloud.'
+/// }</code>
+///   <para>Positions a right-aligned call-out that the body text wraps around.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTextBox", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTextBox))]
@@ -25,7 +33,7 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
 
     /// <summary>Word text wrapping mode.</summary>
     [Parameter]
-    public WordImageTextWrapping Wrap { get; set; } = WordImageTextWrapping.Square;
+    public WordTextWrapping Wrap { get; set; } = WordTextWrapping.Square;
 
     /// <summary>Width; numbers mean points and unit suffixes are accepted.</summary>
     [Parameter]
@@ -40,12 +48,12 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
     /// <summary>Horizontal offset; numbers mean points and unit suffixes are accepted.</summary>
     [Parameter]
     [PSWriteOffice.Foundation.OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
 
     /// <summary>Vertical offset; numbers mean points and unit suffixes are accepted.</summary>
     [Parameter]
     [PSWriteOffice.Foundation.OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
 
     /// <summary>Horizontal alignment for anchored text boxes.</summary>
     [Parameter]
@@ -80,7 +88,7 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
             throw new PSArgumentOutOfRangeException(nameof(Height), Height, "Text-box height must be positive.");
         var context = WordDslContext.Require(this);
         var paragraph = context.CurrentParagraph ?? context.RequireParagraphHost().AddParagraph();
-        var textBox = new WordTextBox(context.Document, paragraph, Text, Wrap);
+        var textBox = paragraph.AddTextBox(Text, new WordTextBoxOptions { Wrapping = Wrap });
 
         if (Width.HasValue)
         {
@@ -94,14 +102,14 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
             textBox.RelativeHeightPercentage = 0;
         }
 
-        if (X.HasValue)
+        if (Left.HasValue)
         {
-            textBox.HorizontalPositionOffset = X.Value;
+            textBox.HorizontalPositionOffset = Left.Value;
         }
 
-        if (Y.HasValue)
+        if (Top.HasValue)
         {
-            textBox.VerticalPositionOffset = Y.Value;
+            textBox.VerticalPositionOffset = Top.Value;
         }
 
         if (HorizontalAlignment.HasValue)

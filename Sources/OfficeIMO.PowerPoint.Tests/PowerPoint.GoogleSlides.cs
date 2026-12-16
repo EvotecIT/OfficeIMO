@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             slide.AddTextBox("Hello Slides",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80)).Paragraphs[0].Runs[0].Bold = true;
             PowerPointTextBox hiddenText = slide.AddTextBox("Hidden shape",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(40));
             hiddenText.Hidden = true;
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(400),global::OfficeIMO.OfficeLength.Points(160));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(140), Width = global::OfficeIMO.OfficeLength.Points(400), Height = global::OfficeIMO.OfficeLength.Points(160) });
             table.Rows[0].Cells[0].Text = "A1";
             table.Rows[0].Cells[0].Runs[0].Italic = true;
             slide.Notes.Text = "Speaker note";
@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual("GG0000", Assert.Single(text.TextRuns).ForegroundColorHex);
 
             // A malformed direct fill must still allow a valid inherited theme color.
-            malformed.ThemeColor(PowerPointThemeColor.Accent1, "2468AC");
+            malformed.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("2468AC"));
             using var withTheme = PowerPointPackageFixture.LoadEdited(malformed, package =>
                 package.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
                     .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide source = presentation.AddSlide();
             PowerPointSlide target = presentation.AddSlide();
             PowerPointTextRun shapeRun = source.AddTextBox("Shape link").Paragraphs.Single().Runs.Single();
-            PowerPointTextRun tableRun = source.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60))
+            PowerPointTextRun tableRun = source.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(100), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) })
                 .GetCell(0, 0).Runs.Single();
             tableRun.Text = "Table link";
             shapeRun.Hyperlink(target);
@@ -194,8 +194,8 @@ namespace OfficeIMO.Tests {
             run.Underline = false;
             run.Strikethrough = false;
 
-            Assert.Equal(PowerPointUnderlineStyle.None, run.UnderlineStyle);
-            Assert.Equal(PowerPointStrikeStyle.None, run.StrikeStyle);
+            Assert.Equal(OfficeTextDecorationStyle.None, run.UnderlineStyle);
+            Assert.Equal(PowerPointStrikeStyle.None, run.StrikethroughStyle);
             A.RunProperties explicitProperties = run.ReadFixtureRunProperties()!;
             Assert.Equal(A.TextUnderlineValues.None, explicitProperties.Underline!.Value);
             Assert.Equal(A.TextStrikeValues.NoStrike, explicitProperties.Strike!.Value);
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox textBox = slide.AddTextBox("textbox",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             cell.Text = "table";
             string baselineFingerprint = string.Join("|", GoogleSlidesDiffPlanner.CreateCheckpoint(presentation).ContentHashes
                 .Where(pair => pair.Key.Contains("/element/", StringComparison.Ordinal))
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox textBox = slide.AddTextBox("textbox",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             cell.Text = "table";
             textBox.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(
                 new A.DefaultRunProperties {
@@ -348,7 +348,7 @@ namespace OfficeIMO.Tests {
             list.Append(new OfficeXmlNode(markup, markup.Root));
             styles.MarkEdited();
 
-            PowerPointTable table = slide.AddTable(3,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120));
+            PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(120) });
             table.StyleId = styleId;
             table.FirstRow = true;
             table.FirstColumn = true;
@@ -389,14 +389,15 @@ namespace OfficeIMO.Tests {
         public void BatchCompiler_PreservesTableFieldsAndLineBreaksInAuthoredOrder() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTableCell cell = presentation.AddSlide()
-                .AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(100))
+                .AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(100) })
                 .GetCell(0, 0);
             PowerPointParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = "Before ";
-            paragraph.AddField("2", "slidenum", fieldId: null, configure: run => {
+            {
+                PowerPointTextRun run = paragraph.AddField("slidenum", "2");
                 run.Bold = true;
                 run.Color = OfficeColor.Parse("336699");
-            });
+            }
             paragraph.AddLineBreak();
             paragraph.AddText("After").Italic = true;
 
@@ -481,7 +482,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void BatchCompiler_RasterizesMergedTablesToPreserveCellLayout() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            PowerPointTable table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(120));
+            PowerPointTable table = presentation.AddSlide().AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(120) });
             table.MergeCells(0, 0, 1, 1);
 
             GoogleSlidesBatch batch = presentation.BuildGoogleSlidesBatch();
@@ -574,7 +575,7 @@ namespace OfficeIMO.Tests {
                 run.Superscript();
             }
             authoredSlide.AddTextShape(OfficePresetShapeType.RightArrow, "Next step", OfficeIMO.OfficeLength.Points(340), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(80));
-            PowerPointTableCell styledCell = authoredSlide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell styledCell = authoredSlide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             styledCell.Text = "Styled cell";
             styledCell.Runs[0].Italic = true;
             styledCell.Runs[0].Underline = true;
@@ -729,9 +730,9 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = presentation.AddSlide().AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(40));
             shape.HorizontalFlip = true;
             shape.FillColor = OfficeColor.Parse("336699");
-            shape.FillTransparency = 25;
-            shape.OutlineColor = OfficeColor.Parse("CC3300");
-            shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(3);
+            shape.FillOpacity = 0.75D;
+            shape.StrokeColor = OfficeColor.Parse("CC3300");
+            shape.StrokeWidth = global::OfficeIMO.OfficeLength.Points(3);
             string? batchBody = null;
             using var httpClient = new HttpClient(new DelegateHandler(async request => {
                 string uri = request.RequestUri!.AbsoluteUri;
@@ -1065,9 +1066,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape importedShape = Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
                 Assert.Equal(OfficePresetShapeType.Rectangle, importedShape.ShapeType);
                 Assert.Equal(OfficeColor.Parse("CC6633BF"), importedShape.FillColor);
-                Assert.Equal(25, importedShape.FillTransparency);
-                Assert.Equal(OfficeColor.Parse("336699"), importedShape.OutlineColor);
-                Assert.Equal(2.5d, importedShape.OutlineWidth?.ToPoints());
+                Assert.Equal(0.75D, importedShape.FillOpacity!.Value, 3);
+                Assert.Equal(OfficeColor.Parse("336699"), importedShape.StrokeColor);
+                Assert.Equal(2.5d, importedShape.StrokeWidth?.ToPoints());
                 Assert.Equal("Cell", Assert.Single(slide.Tables).Rows[0].Cells[0].Text);
                 Assert.Equal("Imported notes", slide.Notes.Text);
                 Assert.Equal("r4", imported.Source.RevisionId);
@@ -1277,12 +1278,12 @@ namespace OfficeIMO.Tests {
             secondImage[secondImage.Length - 12] ^= 0x01;
             using PowerPointDocument presentation = PowerPointDocument.Create();
             using var firstStream = new MemoryStream(firstImage);
-            PowerPointImage picture = presentation.AddSlide().AddImage(firstStream, OfficeIMO.OfficeImageFormat.Png);
+            PowerPointImage picture = presentation.AddSlide().AddImage(firstStream);
             string baseline = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
-            using (var secondStream = new MemoryStream(secondImage)) picture.UpdateImage(secondStream, OfficeIMO.OfficeImageFormat.Png);
+            using (var secondStream = new MemoryStream(secondImage)) picture.ReplaceImage(secondStream);
             string contentChanged = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
-            picture.Crop(10, 0, 0, 0);
+            picture.CropPercent(10, 0, 0, 0);
             string cropChanged = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
             Assert.NotEqual(baseline, contentChanged);
@@ -1297,10 +1298,10 @@ namespace OfficeIMO.Tests {
             slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45.5D);
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(30.5D), OfficeIMO.OfficeLength.Points(160.75D), OfficeIMO.OfficeLength.Points(90.125D));
             shape.Rotation = 22.5D;
-            shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.25D);
+            shape.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.25D);
             using var imageStream = new MemoryStream(imageBytes);
-            PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
-            picture.Crop(10, 5, 0, 0);
+            PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
+            picture.CropPercent(10, 5, 0, 0);
 
             CultureInfo previousCulture = CultureInfo.CurrentCulture;
             try {
@@ -1448,7 +1449,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(projected, ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation)));
 
             using PowerPointDocument tablePresentation = PowerPointDocument.Create();
-            PowerPointTextRun tableRun = tablePresentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0).Runs.Single();
+            PowerPointTextRun tableRun = tablePresentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(80), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0).Runs.Single();
             tableRun.Text = "Cell";
             string tableBaseline = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(tablePresentation));
             tableRun.Strikethrough = true;

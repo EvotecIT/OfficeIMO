@@ -41,14 +41,14 @@ var search = new PdfRedactionSearchOptions { MatchCase = false };
 search.AddLiteral("Account 1234");
 
 PdfRedactionPlan plan = source.Redactions.Search(search);
-PdfDocument redacted = source.Redactions.Apply(plan);
+source.Redactions.Apply(plan).ThrowIfUnverified();
 
 var verify = new PdfRedactionVerificationOptions { MatchCase = false };
 verify.RequireRemovedText("Account 1234");
-PdfRedactionVerificationReport report = redacted.Redactions.Verify(verify);
+PdfRedactionVerificationReport report = source.Redactions.Verify(verify);
 report.ThrowIfFailed();
 
-File.WriteAllBytes("case-file.redacted.pdf", redacted.ToBytes());
+File.WriteAllBytes("case-file.redacted.pdf", source.ToBytes());
 ```
 
 The verification report checks extracted text, raw PDF bytes, encoded strings, and decoded streams according to the selected markers. Keep the plan and report when the redaction decision must be auditable.

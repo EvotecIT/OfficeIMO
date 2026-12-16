@@ -8,13 +8,13 @@ internal static class TestArchives {
         ArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
         using ArchiveWriter writer = ArchiveWriter.Create(destination, format, options, leaveOpen: true);
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, cancellationToken);
-        writer.Finish();
+        writer.Complete(cancellationToken);
     }
 
-    internal static void Write(ArchiveFormat format, string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
+    internal static OfficeConversionReport Write(ArchiveFormat format, string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
         ArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
         using ArchiveWriter writer = ArchiveWriter.Create(destinationPath, format, options);
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, cancellationToken);
-        writer.Finish();
+        return writer.Complete(cancellationToken);
     }
 }

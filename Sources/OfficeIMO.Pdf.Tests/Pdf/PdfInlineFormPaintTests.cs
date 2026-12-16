@@ -96,7 +96,7 @@ public sealed class PdfInlineFormPaintTests {
             if (inline) run = run.WithFormField(field);
             return PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }, DefaultFont = PdfStandardFont.TimesRoman, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(16)
             }).Compose(compose => compose.Page(page => page.Content(content => content.Paragraph(paragraph =>
@@ -104,7 +104,7 @@ public sealed class PdfInlineFormPaintTests {
         }
 
         byte[] source = Create(true);
-        byte[] visible = PdfDocument.Load(source).Forms.Flatten().ToBytes();
+        byte[] visible = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         byte[] reference = Create(false);
         using var actualPdf = PdfPigDocument.Open(visible);
         using var expectedPdf = PdfPigDocument.Open(reference);
@@ -141,7 +141,7 @@ public sealed class PdfInlineFormPaintTests {
             0, 0, 1, 10, 10, style, style));
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         }).Compose(compose => compose.Page(page => page.Content(content => content.Paragraph(paragraph =>
@@ -152,7 +152,7 @@ public sealed class PdfInlineFormPaintTests {
                 PdfTextRun.Create(" TAIL")
             }))))).ToBytes();
         PdfFormWidget widget = Assert.Single(Assert.Single(PdfReadDocument.Open(source).FormFields).Widgets);
-        byte[] initial = PdfDocument.Load(source).Forms.Flatten().ToBytes();
+        byte[] initial = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         using var initialPdf = PdfPigDocument.Open(initial);
         var initialWords = initialPdf.GetPage(1).GetWords().ToArray();
         var obsolete = Assert.Single(initialWords, word => word.Text == "OBSOLETE");
@@ -161,11 +161,11 @@ public sealed class PdfInlineFormPaintTests {
         int separatorRight = (int)Math.Floor(value.Letters[0].StartBaseLine.X * 2D);
         Assert.True(separatorRight > separatorLeft, "The cached words must have a visible separator region.");
 
-        byte[] filled = PdfDocument.Load(source).Forms.Fill(new Dictionary<string, string> {
+        byte[] filled = PdfDocument.Load(source).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
             ["Underlined"] = "NEW"
-        }).ToBytes();
+        })).ToBytes();
         Assert.Equal("NEW", Assert.Single(PdfReadDocument.Open(filled).FormFields).Value);
-        byte[] flattened = PdfDocument.Load(filled).Forms.Flatten().ToBytes();
+        byte[] flattened = PdfDocument.Load(filled).Edited(copy => copy.Forms.Flatten()).ToBytes();
         Assert.Empty(PdfReadDocument.Open(flattened).FormFields);
         using var flattenedPdf = PdfPigDocument.Open(flattened);
         var words = flattenedPdf.GetPage(1).GetWords().ToArray();
@@ -194,7 +194,7 @@ public sealed class PdfInlineFormPaintTests {
         const double size = 20D, pageWidth = 300D, pageHeight = 120D;
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         }.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family,
@@ -215,20 +215,20 @@ public sealed class PdfInlineFormPaintTests {
                 PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D))), PdfTextRun.Create("RIGHT")
             }))))).ToBytes();
         PdfFormWidget beforeWidget = Assert.Single(Assert.Single(PdfReadDocument.Open(source).FormFields).Widgets);
-        byte[] initial = PdfDocument.Load(source).Forms.Flatten().ToBytes();
+        byte[] initial = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         using var initialPdf = PdfPigDocument.Open(initial);
         var initialLetters = initialPdf.GetPage(1).Letters;
         var originalGlyph = Assert.Single(initialLetters, letter => letter.Value == "A");
 
-        byte[] filled = PdfDocument.Load(source).Forms.Fill(new Dictionary<string, string> {
+        byte[] filled = PdfDocument.Load(source).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
             ["InkToggle"] = "false"
-        }).ToBytes();
+        })).ToBytes();
         PdfFormField updatedField = Assert.Single(PdfReadDocument.Open(filled).FormFields);
         Assert.Equal("Off", updatedField.Value);
         PdfFormWidget afterWidget = Assert.Single(updatedField.Widgets);
         Assert.Equal((beforeWidget.PageNumber, beforeWidget.X1, beforeWidget.Y1, beforeWidget.X2, beforeWidget.Y2),
             (afterWidget.PageNumber, afterWidget.X1, afterWidget.Y1, afterWidget.X2, afterWidget.Y2));
-        byte[] flattened = PdfDocument.Load(filled).Forms.Flatten().ToBytes();
+        byte[] flattened = PdfDocument.Load(filled).Edited(copy => copy.Forms.Flatten()).ToBytes();
         Assert.Empty(PdfReadDocument.Open(flattened).FormFields);
         using var flattenedPdf = PdfPigDocument.Open(flattened);
         var filledLetters = flattenedPdf.GetPage(1).Letters;

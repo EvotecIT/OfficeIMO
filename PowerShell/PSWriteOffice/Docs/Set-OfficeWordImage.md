@@ -11,7 +11,7 @@ Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordImage [-Image] <WordImage> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Wrap <WordImageTextWrapping>] [-CropTop <Int32>] [-CropBottom <Int32>] [-CropLeft <Int32>] [-CropRight <Int32>] [-Rotation <Int32>] [-Opacity <Double>] [-HorizontalFlip] [-VerticalFlip] [-Title <string>] [-Description <string>] [-Hidden] [-PassThru] [<CommonParameters>]
+Set-OfficeWordImage [-Image] <WordImage> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Wrap <WordTextWrapping>] [-CropTop <Double>] [-CropBottom <Double>] [-CropLeft <Double>] [-CropRight <Double>] [-Rotation <Int32>] [-Opacity <Double>] [-HorizontalFlip] [-VerticalFlip] [-Title <string>] [-AltText <string>] [-Hidden] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,22 +21,50 @@ Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc |
     Get-OfficeWordImage |
-    Set-OfficeWordImage -Width 320 -Wrap Square -Title 'Report image' -Description 'Image used in the report'
+    Set-OfficeWordImage -Width 320 -Wrap Square -Title 'Report image' -AltText 'Image used in the report'
 $doc | Save-OfficeWord -Path .\Report-Images.docx
 ```
 
 Gets OfficeIMO image objects from an open document, applies thin image metadata and layout updates, and saves the document.
 
+### EXAMPLE 2
+```powershell
+$doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
+Get-OfficeWordImage -Document $doc |
+    Where-Object { -not $_.AltText } |
+    Set-OfficeWordImage -Width 14cm -AltText 'Screenshot of the setup step'
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Gives every image without a description a placeholder text and a consistent width for accessibility review.
+
 ## PARAMETERS
 
-### -CropBottom
-Bottom crop value.
+### -AltText
+Image alternate text metadata.
 
 ```yaml
-Type: Int32
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CropBottom
+Fraction of the source image cut from the bottom edge, from 0 to 1; the displayed frame keeps its size.
+
+```yaml
+Type: Double
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -49,10 +77,10 @@ Accept wildcard characters: False
 ```
 
 ### -CropLeft
-Left crop value.
+Fraction of the source image cut from the left edge, from 0 to 1; the displayed frame keeps its size.
 
 ```yaml
-Type: Int32
+Type: Double
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -65,10 +93,10 @@ Accept wildcard characters: False
 ```
 
 ### -CropRight
-Right crop value.
+Fraction of the source image cut from the right edge, from 0 to 1; the displayed frame keeps its size.
 
 ```yaml
-Type: Int32
+Type: Double
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -81,26 +109,10 @@ Accept wildcard characters: False
 ```
 
 ### -CropTop
-Top crop value.
+Fraction of the source image cut from the top edge, from 0 to 1; the displayed frame keeps its size.
 
 ```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Description
-Image alternate text metadata.
-
-```yaml
-Type: String
+Type: Double
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -177,7 +189,7 @@ Accept wildcard characters: False
 ```
 
 ### -Opacity
-Fixed opacity from 0 (transparent) to 1 (opaque), kept to a whole percent.
+Opacity from 0 (transparent) to 1 (opaque).
 
 ```yaml
 Type: Double
@@ -276,7 +288,7 @@ Accept wildcard characters: False
 Text wrapping mode.
 
 ```yaml
-Type: WordImageTextWrapping
+Type: WordTextWrapping
 Parameter Sets: Default
 Aliases: None
 Possible values: InLineWithText, Square, Tight, Through, TopAndBottom, BehindText, InFrontOfText

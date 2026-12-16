@@ -8,9 +8,9 @@ internal static partial class PdfWriter {
         private void RenderCanvasSvgImage(PdfCanvasImageItem item, PdfImageStyle style, double bottomY) {
             ImageBlock block = item.Block;
             OfficeImageRenderPlan plan = OfficeImageRenderPlan.CreateTopLeft(block.Info.Width, block.Info.Height,
-                item.X, item.Y, block.Width, block.Height, style.Fit, style.SourceCrop?.ToOfficeImageSourceCrop() ?? default);
+                item.X, item.Y, block.Width, block.Height, style.Fit, style.Crop);
             OfficeImageProjection projection = plan.ToVisibleProjection(
-                rotationDegrees: -item.RotationAngle - style.RotationAngle,
+                rotationDegrees: -item.RotationAngle - style.Rotation,
                 rotationCenterX: item.X + block.Width / 2D,
                 rotationCenterY: item.Y + block.Height / 2D,
                 flipHorizontal: item.HorizontalFlip ^ style.HorizontalFlip, flipVertical: item.VerticalFlip ^ style.VerticalFlip);

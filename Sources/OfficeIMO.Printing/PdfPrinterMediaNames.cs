@@ -21,7 +21,7 @@ internal static class PdfPrinterMediaNames {
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
     /// <summary>Returns the portrait size of a PPD keyword or PWG self-describing media name, or null when unknown.</summary>
-    internal static PdfPageSize? TryGetSize(string keyword) {
+    internal static OfficePageSize? TryGetSize(string keyword) {
         if (keyword.StartsWith("Custom.", StringComparison.OrdinalIgnoreCase)) return null;
         Match match = Dimensions.Match(keyword);
         if (match.Success) {
@@ -40,7 +40,7 @@ internal static class PdfPrinterMediaNames {
     }
 
     /// <summary>Finds the media whose size matches the paper within two points, preferring the default and plain keywords.</summary>
-    internal static PrinterMedia? Match(IReadOnlyList<PrinterMedia> media, PrinterMedia? preferred, PdfPageSize paper) {
+    internal static PrinterMedia? Match(IReadOnlyList<PrinterMedia> media, PrinterMedia? preferred, OfficePageSize paper) {
         if (preferred?.Size is { } preferredSize && SameSize(preferredSize, paper)) return preferred;
         PrinterMedia? variant = null;
         foreach (PrinterMedia item in media) {
@@ -52,18 +52,18 @@ internal static class PdfPrinterMediaNames {
     }
 
     /// <summary>Returns the standard PPD keyword for a paper size, or null when it has none.</summary>
-    internal static string? TryGetKeyword(PdfPageSize paper) {
+    internal static string? TryGetKeyword(OfficePageSize paper) {
         foreach (KeyValuePair<string, (double Width, double Height)> entry in PpdSizes)
             if (entry.Key != "Ledger" && SameSize(paper, Portrait(entry.Value.Width, entry.Value.Height))) return entry.Key;
         return null;
     }
 
-    internal static bool SameSize(PdfPageSize first, PdfPageSize second) {
+    internal static bool SameSize(OfficePageSize first, OfficePageSize second) {
         double firstShort = Math.Min(first.Width.ToPoints(), first.Height.ToPoints()), firstLong = Math.Max(first.Width.ToPoints(), first.Height.ToPoints());
         double secondShort = Math.Min(second.Width.ToPoints(), second.Height.ToPoints()), secondLong = Math.Max(second.Width.ToPoints(), second.Height.ToPoints());
         return Math.Abs(firstShort - secondShort) <= 2 && Math.Abs(firstLong - secondLong) <= 2;
     }
 
-    internal static PdfPageSize Portrait(double width, double height) =>
+    internal static OfficePageSize Portrait(double width, double height) =>
         new(OfficeLength.Points(Math.Min(width, height)), OfficeLength.Points(Math.Max(width, height)));
 }

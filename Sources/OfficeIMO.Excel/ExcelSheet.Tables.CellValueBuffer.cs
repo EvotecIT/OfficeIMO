@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
             ExcelCellValueBuffer? buffer = _pendingCellValueDirectSaveBuffer;
             int cellIndex = buffer?.FindCell(row, column) ?? -1;
             if (cellIndex < 0) {
-                return !string.IsNullOrWhiteSpace(GetCellStyle(row, column).HorizontalAlignment);
+                return !string.IsNullOrWhiteSpace(GetCellStyle(row, column).HorizontalAlignmentToken);
             }
 
             uint style = buffer!.GetStyle(cellIndex);

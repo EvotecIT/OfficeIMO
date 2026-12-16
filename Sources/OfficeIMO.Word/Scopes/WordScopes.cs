@@ -37,7 +37,7 @@ public sealed partial class WordDocumentScope {
     /// <summary>Adds a table composed row by row at the end of the document.</summary>
     /// <param name="compose">Sets the columns, header and rows.</param>
     /// <returns>The same scope.</returns>
-    public WordDocumentScope Table(Action<WordTableBuilder> compose) {
+    internal WordDocumentScope Table(Action<WordTableBuilder> compose) {
         WordTableBuilder.Compose(compose, (rows, columns, style) => Model.AddTable(rows, columns, style));
         return this;
     }
@@ -50,7 +50,7 @@ public sealed partial class WordDocumentScope {
     /// <param name="configure">Edits the created table.</param>
     /// <returns>The same scope.</returns>
     [RequiresUnreferencedCode("Uses reflection over arbitrary object graphs. For AOT-safe usage, use AddTable<T> with declared rows or pre-flatten items.")]
-    public WordDocumentScope Table(IEnumerable<object?> items, OfficeTableOptions? options = null, Action<WordTableScope>? configure = null) {
+    internal WordDocumentScope Table(IEnumerable<object?> items, OfficeTableOptions? options = null, Action<WordTableScope>? configure = null) {
         WordTable table = Model.AddTable(items, options);
         configure?.Invoke(new WordTableScope(table));
         return this;
@@ -88,7 +88,7 @@ public sealed partial class WordSectionScope {
     /// <summary>Adds a table composed row by row at the end of the section.</summary>
     /// <param name="compose">Sets the columns, header and rows.</param>
     /// <returns>The same scope.</returns>
-    public WordSectionScope Table(Action<WordTableBuilder> compose) {
+    internal WordSectionScope Table(Action<WordTableBuilder> compose) {
         WordTableBuilder.Compose(compose, (rows, columns, style) => Model.AddTable(rows, columns, style));
         return this;
     }
@@ -107,7 +107,7 @@ public sealed partial class WordHeaderScope {
     /// <summary>Adds a table composed row by row to the header.</summary>
     /// <param name="compose">Sets the columns, header row and rows.</param>
     /// <returns>The same scope.</returns>
-    public WordHeaderScope Table(Action<WordTableBuilder> compose) {
+    internal WordHeaderScope Table(Action<WordTableBuilder> compose) {
         WordTableBuilder.Compose(compose, (rows, columns, style) => Model.AddTable(rows, columns, style));
         return this;
     }
@@ -126,7 +126,7 @@ public sealed partial class WordFooterScope {
     /// <summary>Adds a table composed row by row to the footer.</summary>
     /// <param name="compose">Sets the columns, header row and rows.</param>
     /// <returns>The same scope.</returns>
-    public WordFooterScope Table(Action<WordTableBuilder> compose) {
+    internal WordFooterScope Table(Action<WordTableBuilder> compose) {
         WordTableBuilder.Compose(compose, (rows, columns, style) => Model.AddTable(rows, columns, style));
         return this;
     }
@@ -145,7 +145,7 @@ public sealed partial class WordTableCellScope {
     /// <summary>Adds a nested table composed row by row to the cell.</summary>
     /// <param name="compose">Sets the columns, header and rows.</param>
     /// <returns>The same scope.</returns>
-    public WordTableCellScope Table(Action<WordTableBuilder> compose) {
+    internal WordTableCellScope Table(Action<WordTableBuilder> compose) {
         WordTableBuilder.Compose(compose, (rows, columns, style) => Model.AddTable(rows, columns, style));
         return this;
     }

@@ -6,15 +6,15 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Handles endnotes.
     /// </summary>
-    public sealed partial class WordEndNote : WordElement {
+    public sealed partial class WordEndnote : WordElement {
         /// <summary>Gets the paragraph handle containing this note's reference run.</summary>
         public WordParagraph Paragraph => _note.Paragraph;
 
         private readonly WordNoteReference _note;
 
-        private WordEndNote(WordNoteReference note) => _note = note;
+        private WordEndnote(WordNoteReference note) => _note = note;
 
-        internal WordEndNote(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode reference) {
+        internal WordEndnote(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode reference) {
             _note = new WordNoteReference(document, paragraph, run, "endnote", reference);
         }
 
@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void Remove() => _note.Remove();
 
-        internal static WordEndNote AddEndNote(WordDocument document, WordParagraph paragraph, WordParagraph content) =>
+        internal static WordEndnote AddEndnote(WordDocument document, WordParagraph paragraph, WordParagraph content) =>
             new(WordNoteReference.Add(document, paragraph, "endnote", content));
     }
 }

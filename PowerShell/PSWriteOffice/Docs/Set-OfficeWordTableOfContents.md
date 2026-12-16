@@ -16,7 +16,7 @@ Set-OfficeWordTableOfContents [-Document <WordDocument>] [-Text <string>] [-Text
 
 ### TableOfContents
 ```powershell
-Set-OfficeWordTableOfContents -TableOfContents <WordTableOfContent> [-Text <string>] [-TextNoContent <string>] [-PassThru] [<CommonParameters>]
+Set-OfficeWordTableOfContents -TableOfContents <WordTableOfContents> [-Text <string>] [-TextNoContent <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,7 +26,7 @@ Sets properties on a table of contents in a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\Report.docx {
+New-OfficeWord -Path .\Report.docx {
     Add-OfficeWordTableOfContents
     Set-OfficeWordTableOfContents -Text 'Contents' -TextNoContent 'No entries yet'
     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
@@ -38,7 +38,7 @@ Updates TOC display text, adds heading content, and marks the TOC for refresh.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc |
     Get-OfficeWordTableOfContents |
     Set-OfficeWordTableOfContents -Text 'Report contents'
@@ -85,7 +85,7 @@ Accept wildcard characters: False
 Table of contents to update.
 
 ```yaml
-Type: WordTableOfContent
+Type: WordTableOfContents
 Parameter Sets: TableOfContents
 Aliases: None
 Possible values:
@@ -139,7 +139,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.WordTableOfContent`
+- `OfficeIMO.Word.WordTableOfContents`
 
 ## RELATED LINKS
 

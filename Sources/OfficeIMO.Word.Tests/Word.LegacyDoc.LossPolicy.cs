@@ -14,7 +14,7 @@ public partial class Word {
         document.AddParagraph("Kept before");
         document.AddParagraph("Floating picture")
             .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50),
-                options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                options: new WordImageOptions { Wrapping = WordTextWrapping.Square });
         WordParagraph scaled = document.AddParagraph("Scaled text");
         scaled.EditRun(run => {
             run.RunProperties ??= new RunProperties();
@@ -126,7 +126,7 @@ public partial class Word {
             LegacyDocTestBuilder.CreateSimpleDocWithUnsupportedFeatureStorage("Imported text")));
         document.AddParagraph("Floating picture")
             .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50),
-                options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                options: new WordImageOptions { Wrapping = WordTextWrapping.Square });
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
             document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));

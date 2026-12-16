@@ -9,12 +9,12 @@ internal static partial class OneNoteReaderAdapter {
             Name = source.Name,
             SourcePath = source.SourcePath,
             Id = source.Id,
-            ColorArgb = source.ColorArgb,
+            Color = source.Color,
             TableOfContentsOrder = source.TableOfContentsOrder
         };
-        foreach (OneNoteDiagnostic diagnostic in source.Diagnostics) projection.Diagnostics.Add(diagnostic);
-        foreach (OneNoteRevision revision in source.Revisions) projection.Revisions.Add(revision);
-        foreach (OneNoteOpaqueObject item in source.UnknownObjects) projection.UnknownObjects.Add(item);
+        foreach (OneNoteDiagnostic diagnostic in source.Diagnostics) projection.DiagnosticList.Add(diagnostic);
+        foreach (OneNoteRevision revision in source.Revisions) projection.RevisionList.Add(revision);
+        foreach (OneNoteOpaqueObject item in source.UnknownObjects) projection.UnknownObjectList.Add(item);
 
         string[] currentHierarchy = BuildPageHierarchy(source);
         var hierarchy = new List<string>();
@@ -34,7 +34,7 @@ internal static partial class OneNoteReaderAdapter {
         string pageHierarchy,
         ReaderOneNoteOptions options) {
         if (!visited.Add(page)) return;
-        projection.Pages.Add(page);
+        projection.AddPage(page);
         hierarchy.Add(pageHierarchy);
 
         if (options.IncludeConflictPages) {

@@ -45,9 +45,12 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
     /// <summary>Markdown to parse without a file or authoring block.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Text"), AllowEmptyString]
     public string Text { get; set; } = string.Empty;
-    /// <summary>Native reader options followed by optional native-property hashtable overrides.</summary>
-    [Parameter, ValidateNotNull]
-    public object[]? LoadOptions { get; set; }
+    /// <summary>Load options, or a hashtable of their properties.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
+    public MarkdownLoadOptions? LoadOptions { get; set; }
+    /// <summary>Use the engine's untrusted limits, for files from outside. Use -LoadOptions instead to set the limits yourself.</summary>
+    [Parameter]
+    public SwitchParameter Untrusted { get; set; }
     /// <summary>Native settings used when saving a file content block.</summary>
     [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
@@ -55,8 +58,11 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
-        MarkdownLoadOptions? reader = MarkdownOptionUtilities.BindReaderOptions(engine, LoadOptions);
+        if (Untrusted.IsPresent && LoadOptions != null) {
+            InvalidArgument(new PSArgumentException("Use either -Untrusted or -LoadOptions."), LoadOptions);
+            return;
+        }
+        MarkdownLoadOptions? reader = Untrusted.IsPresent ? MarkdownLoadOptions.UntrustedDefaults : LoadOptions;
         if (ParameterSetName == "Text") {
             if (Content != null || MyInvocation.BoundParameters.ContainsKey(nameof(PassThru)) ||
                 MyInvocation.BoundParameters.ContainsKey(nameof(Show)) || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) {

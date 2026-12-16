@@ -36,7 +36,7 @@ Adds a Markdown list.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Plan.md {
+New-OfficeMarkdown -Path .\Plan.md {
     Add-OfficeMarkdownHeading -Level 2 -Text 'Priorities'
     Add-OfficeMarkdownList -Items 'PDF examples', 'PowerPoint layout', 'Word report polish'
     Add-OfficeMarkdownHeading -Level 2 -Text 'Release order'
@@ -45,6 +45,23 @@ PS> New-OfficeMarkdown -Path .\Plan.md {
 ```
 
 Appends bullet and ordered lists to the current Markdown document.
+
+### EXAMPLE 2
+```powershell
+$failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
+New-OfficeMarkdown -Path .\Reports\Service-Check.md {
+    MarkdownHeading 'Automatic services that are not running'
+    MarkdownList -Items $failed.DisplayName
+    MarkdownHeading 'Next steps' -Level 2
+    MarkdownList -Numbered {
+        MarkdownListItem 'Check the System event log for each service'
+        MarkdownListItem 'Restart the service and confirm it stays running'
+        MarkdownListItem 'Open a ticket if it stops again'
+    }
+}
+```
+
+Adds a bulleted list from Get-Service and a numbered list built from list items.
 
 ## PARAMETERS
 
@@ -113,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the list.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -153,7 +170,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

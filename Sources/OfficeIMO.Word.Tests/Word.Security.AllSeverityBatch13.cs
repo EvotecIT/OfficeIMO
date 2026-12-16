@@ -46,7 +46,7 @@ public sealed class WordAllSeverityBatch13SecurityTests {
     public void MarkdownConversionCapsBlockquoteDepth() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("bounded");
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((int.MaxValue) / 20D);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points((int.MaxValue) / 20D);
 
         string markdown = ((document.ToMarkdown().ToMarkdown()));
 
@@ -158,8 +158,8 @@ public sealed class WordAllSeverityBatch13SecurityTests {
     public void MacroParserStopsOnCyclicDirectorySectorChain() {
         byte[] compound = CreateCyclicCompoundFile();
         using WordDocument document = WordDocument.Create();
-        document.AddMacro(compound);
-        Assert.Empty(document.Macros);
+        document.AddVbaProject(compound);
+        Assert.Empty(document.InspectVbaProject()!.ModuleNames);
     }
 
     private static byte[] CreateCyclicCompoundFile() {

@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraph.AddImage(Path.Combine(imagePaths, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
                 var images = document.Images;
                 var insertedImage = Guard.GetRequiredItem(images, images.Count - 1, "Document should contain the inserted image before setting transparency.");
-                insertedImage.Transparency = 30;
+                insertedImage.Opacity = 0.7;
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }
@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var loadedImages = document.Images;
                 var firstImage = Guard.GetRequiredItem(loadedImages, 0, "Template document should contain at least one image before adjusting transparency.");
-                firstImage.Transparency = 75;
+                firstImage.Opacity = 0.25;
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

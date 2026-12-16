@@ -26,7 +26,7 @@ Adds a Markdown code block.
 
 ### EXAMPLE 1
 ```powershell
-PS> $script = @(
+$script = @(
     'Import-Module PSWriteOffice'
     'Get-OfficeExcelSummary -Path .\report.xlsx'
 ) -join [Environment]::NewLine
@@ -37,6 +37,19 @@ New-OfficeMarkdown -Path .\Cookbook.md {
 ```
 
 Appends a fenced code block with a language identifier.
+
+### EXAMPLE 2
+```powershell
+New-OfficeMarkdown -Path .\Docs\Log-Cleanup.md {
+    MarkdownHeading 'Log cleanup task'
+    MarkdownParagraph 'The scheduled task runs this script every night at 02:00.'
+    MarkdownCode -Language powershell -Text (Get-Content -Path .\Scripts\Remove-OldLogs.ps1 -Raw)
+    MarkdownHeading 'Configuration' -Level 2
+    MarkdownCode -Language json -Text (Get-Content -Path .\Scripts\cleanup.json -Raw)
+}
+```
+
+Embeds the script and its configuration file in a runbook page.
 
 ## PARAMETERS
 
@@ -73,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the code block.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -113,7 +126,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

@@ -107,8 +107,10 @@ using OfficeIMO.Reader.Word;
 using OfficeIMO.Word.Legacy;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
-        Limits = new LegacyImportLimits { MaxInputBytes = 64 * 1024 * 1024 }
+    .AddWordAndLegacyHandlers(new ReaderWordOptions {
+        LegacyImport = new WordProcessorImportOptions {
+            MaxInputBytes = 64 * 1024 * 1024
+        }
     })
     .Build();
 

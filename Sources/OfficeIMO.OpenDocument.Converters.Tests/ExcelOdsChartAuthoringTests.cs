@@ -48,7 +48,7 @@ public sealed class ExcelOdsChartAuthoringTests {
         using ExcelDocument roundTrip = back.Value;
         ExcelChart converted = Assert.Single(roundTrip["Summary"].Charts);
         Assert.Equal(type, converted.ChartType);
-        Assert.True(converted.TryGetData(out OfficeChartData actual));
+        Assert.True(converted.TryGetChartData(out OfficeChartData actual));
         Assert.Equal(new[] { "Jan", "Feb" }, actual.Categories);
         Assert.Equal(new[] { 10d, 20d }, Assert.Single(actual.Series).Values);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(

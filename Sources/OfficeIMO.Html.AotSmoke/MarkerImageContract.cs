@@ -6,13 +6,13 @@ using OfficeIMO.Html;
 internal static class MarkerImageContract {
     private static readonly OfficeColor MarkerColor = OfficeColor.FromRgb(231, 17, 165);
 
-    internal static byte[] CreateFixture() => OfficePngWriter.Encode(new OfficeRasterImage(5, 5, MarkerColor));
+    internal static byte[] CreateFixture() => new OfficeRasterImage(5, 5, MarkerColor).ToBytes(OfficeImageExportFormat.Png);
 
     internal static void Verify(HtmlRenderDocument rendered, string svg, byte[] png, byte[] markerPng) {
         HtmlRenderImage[] markers = Visuals(rendered.Pages[0].Scene).OfType<HtmlRenderImage>()
             .Where(image => image.Bytes.SequenceEqual(markerPng)).ToArray();
         if (markers.Length != 2 || markers.Any(image => image.Width != 5D || image.Height != 5D)
-            || !OfficeRasterImageDecoder.TryDecode(markerPng, out OfficeRasterImage? source)
+            || !OfficeRasterImage.TryLoad(markerPng, out OfficeRasterImage? source)
             || source!.GetPixel(2, 2) != MarkerColor) {
             throw new InvalidOperationException("The NativeAOT list and footnote markers lost their generated PNG sources.");
         }
@@ -20,7 +20,7 @@ internal static class MarkerImageContract {
             || CountMarkerIslands(drawing!.ToRasterImage(new OfficeImageExportOptions { Scale = 2D, BackgroundColor = OfficeColor.White }), allowWhiteCompositedPaint: true) != 2) {
             throw new InvalidOperationException("The NativeAOT SVG lost visible list or footnote image-marker paint.");
         }
-        if (!OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? raster) || CountMarkerIslands(raster!) != 2) {
+        if (!OfficeRasterImage.TryLoad(png, out OfficeRasterImage? raster) || CountMarkerIslands(raster!) != 2) {
             throw new InvalidOperationException("The NativeAOT PNG lost visible list or footnote image-marker paint.");
         }
     }

@@ -13,7 +13,7 @@ public sealed class EpubResourceRenameContracts {
     public void LongDirectoryLinkExpansionStopsBeforeRetainingOversizedXml() {
         string directory = "EPUB/" + new string('a', 100) + "/" + new string('b', 100) + "/"
             + new string('c', 100) + "/";
-        var book = EpubPublication.Create("Bounded rename", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded rename", Language = "en" });
         book.AddChapter("one", directory + "one.xhtml", "First",
             string.Concat(Enumerable.Repeat("<a href='peer.xhtml'>Peer</a>", 100)));
         book.AddChapter("peer", directory + "peer.xhtml", "Peer", "<p>Peer</p>");
@@ -221,7 +221,7 @@ public sealed class EpubResourceRenameContracts {
     }
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Rename", "en", new EpubPublicationCreateOptions { Version = version });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Rename", Language = "en", Version = version });
         book.AddResource("image", "EPUB/images/dot.png", "image/png", Png);
         book.AddChapter("one", "EPUB/text/one.xhtml", "One", "<h1 id='one'>One</h1><p><a href='two.xhtml?view=1#two'>Two</a></p>");
         book.AddChapter("two", "EPUB/text/two.xhtml", "Two", "<h1 id='two'>Two</h1><p><a href='one.xhtml#one'>One</a></p>");

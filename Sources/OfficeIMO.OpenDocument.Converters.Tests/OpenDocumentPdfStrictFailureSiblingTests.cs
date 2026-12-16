@@ -88,15 +88,15 @@ public sealed class OpenDocumentPdfStrictFailureSiblingTests {
             }
             case "odp": {
                 // Existing fixture: OdpHyperlinkTargetBehaviorIsReportedWhileTheTargetIsPreserved.
-                OdpPresentation source = OdpPresentation.Create();
+                OdpDocument source = OdpDocument.Create();
                 OdpHyperlink hyperlink = source.AddSlide("Source")
-                    .AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+                    .AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
                     .AddParagraph()
                     .AddHyperlink("Docs", "https://example.test/docs");
                 hyperlink.TargetFrameName = "_blank";
                 hyperlink.ShowBehavior = "new";
                 using var input = new MemoryStream(source.ToBytes());
-                OdpPresentation persisted = OdpPresentation.Load(input);
+                OdpDocument persisted = OdpDocument.Load(input);
                 var options = new OdpPowerPointExportOptions();
                 return (
                     path => persisted.SaveAsPdf(path, Export(options)),

@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
 
         private static WordParagraph AddSpacedBoxParagraph(WordDocument document, string text) {
             var paragraph = document.AddParagraph(text);
-            paragraph.IndentationBefore = OfficeLength.Points(36);
+            paragraph.IndentStart = OfficeLength.Points(36);
             paragraph.Borders.LeftStyle = paragraph.Borders.RightStyle = paragraph.Borders.TopStyle = paragraph.Borders.BottomStyle = WordBorderStyle.Single;
             paragraph.Borders.LeftSize = paragraph.Borders.RightSize = paragraph.Borders.TopSize = paragraph.Borders.BottomSize = OfficeLength.Points(1);
             paragraph.Borders.LeftSpace = paragraph.Borders.RightSpace = OfficeLength.Points(4);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             Assert.All(roundTrip.Paragraphs.Where(_ => _.Text is "First" or "Second"),
-                _ => Assert.Equal(OfficeLength.Points(36), _.IndentationBefore));
+                _ => Assert.Equal(OfficeLength.Points(36), _.IndentStart));
         }
 
         // B and A share a border, but B is a figure with a trailing caption, so it stays out of A's box.
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordBorderStyle.Single, paragraph.Borders.RightStyle);
                 Assert.Equal(OfficeLength.Points(2), paragraph.Borders.TopSpace);
                 Assert.Equal(OfficeLength.Points(4), paragraph.Borders.LeftSpace);
-                Assert.Equal(OfficeLength.Points(36), paragraph.IndentationBefore);
+                Assert.Equal(OfficeLength.Points(36), paragraph.IndentStart);
             }
         }
 
@@ -221,8 +221,8 @@ namespace OfficeIMO.Tests {
 
             var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "X");
             Assert.Equal(OfficeColor.Parse("0000FF"), paragraph.Borders.TopColor);
-            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingBefore);
-            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingAfter);
+            Assert.Equal(OfficeLength.Points(6), paragraph.SpacingBefore);
+            Assert.Equal(OfficeLength.Points(6), paragraph.SpacingAfter);
         }
 
         [Fact]
@@ -245,8 +245,8 @@ namespace OfficeIMO.Tests {
             var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
             Assert.Equal(OfficeLength.Points(3), paragraph.Borders.TopSpace);
             Assert.Equal(OfficeLength.Points(3), paragraph.Borders.BottomSpace);
-            Assert.Null(paragraph.LineSpacingBefore);
-            Assert.Null(paragraph.LineSpacingAfter);
+            Assert.Null(paragraph.SpacingBefore);
+            Assert.Null(paragraph.SpacingAfter);
         }
 
         [Fact]
@@ -272,8 +272,8 @@ namespace OfficeIMO.Tests {
 
             var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "X");
             Assert.Equal(WordBorderStyle.Dashed, paragraph.Borders.TopStyle);
-            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingBefore);
-            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingAfter);
+            Assert.Equal(OfficeLength.Points(6), paragraph.SpacingBefore);
+            Assert.Equal(OfficeLength.Points(6), paragraph.SpacingAfter);
         }
 
         [Fact]
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
-            Assert.Equal(OfficeLength.Points(3), paragraph.LineSpacingBefore);
+            Assert.Equal(OfficeLength.Points(3), paragraph.SpacingBefore);
         }
 
         [Theory]
@@ -318,8 +318,8 @@ namespace OfficeIMO.Tests {
             using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
-            Assert.Equal(OfficeLength.Zero, paragraph.IndentationBefore);
-            Assert.Equal(OfficeLength.Zero, paragraph.IndentationAfter);
+            Assert.Equal(OfficeLength.Zero, paragraph.IndentStart);
+            Assert.Equal(OfficeLength.Zero, paragraph.IndentEnd);
         }
 
         // Matching rules would share a border box; each stays its own hr with its own line.
@@ -354,13 +354,13 @@ namespace OfficeIMO.Tests {
             using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var paragraph = Assert.Single(roundTrip.Paragraphs, _ => _.Text == "Boxed");
-            Assert.Equal(OfficeLength.Points(36), paragraph.IndentationBefore);
-            Assert.Equal(OfficeLength.Zero, paragraph.IndentationAfter);
+            Assert.Equal(OfficeLength.Points(36), paragraph.IndentStart);
+            Assert.Equal(OfficeLength.Zero, paragraph.IndentEnd);
             Assert.Equal(OfficeLength.Points(4), paragraph.Borders.LeftSpace);
             Assert.Equal(OfficeLength.Points(4), paragraph.Borders.RightSpace);
             Assert.Equal(OfficeLength.Points(2), paragraph.Borders.TopSpace);
             Assert.Equal(OfficeLength.Points(2), paragraph.Borders.BottomSpace);
-            Assert.Null(paragraph.LineSpacingBefore);
+            Assert.Null(paragraph.SpacingBefore);
         }
     }
 }

@@ -11,18 +11,18 @@ namespace OfficeIMO.Examples.Word {
                 // Standard way to open document and be asked about Updating Fields including TOC
                 document.Settings.UpdateFieldsOnOpen = true;
 
-                WordTableOfContent wordTableContent = document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+                WordTableOfContents wordTableContent = document.AddTableOfContents(WordTableOfContentsStyle.Template1);
                 wordTableContent.Text = "This is Table of Contents";
                 wordTableContent.TextNoContent = "Add headings to build the table of contents.";
 
                 document.AddPageBreak();
 
                 WordList wordList = document.AddList(WordListStyle.Numbered);
-                wordList.AddItem("Text 1").Style = WordParagraphStyles.Heading1;
+                wordList.AddItem("Text 1").Style = WordParagraphStyle.Heading1;
 
                 document.AddPageBreak();
 
-                wordList.AddItem("Text 2.1", 1).Color(Color.Brown).Style = WordParagraphStyles.Heading2;
+                wordList.AddItem("Text 2.1", 1).Color(Color.Brown).Style = WordParagraphStyle.Heading2;
 
                 document.Save();
             }

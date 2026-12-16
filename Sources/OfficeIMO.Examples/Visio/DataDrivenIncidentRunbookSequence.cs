@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
             Console.WriteLine("[*] Visio - Data-driven incident runbook sequence");
             string filePath = Path.Combine(folderPath, "Data Driven Incident Runbook Sequence.vsdx");
 
-            VisioDocument document = VisioGallery.CreateIncidentRunbookSequence(filePath);
+            VisioDocument document = VisioGallerySamples.CreateIncidentRunbookSequence(filePath);
             document.Save();
 
             IReadOnlyList<string> issues = VisioValidator.Validate(filePath);

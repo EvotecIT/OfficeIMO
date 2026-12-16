@@ -32,15 +32,16 @@ This route is intentionally named PDF tables to Excel. It does not pretend that 
 ## Import from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
 
 PdfDocument pdf = PdfDocument.Load("statement.pdf");
-PdfExcelTableImportResult result = pdf.ImportTablesToExcelDocumentResult();
-using var workbook = result.Value;
+OfficeConversionReport report = null!;
+using var workbook = pdf.ToExcel(new() { OnReport = value => report = value });
 
 File.WriteAllBytes("statement.tables.xlsx", workbook.ToBytes());
-foreach (var entry in result.Report.Entries) {
+foreach (var entry in report.Diagnostics) {
     Console.WriteLine(entry);
 }
 ```

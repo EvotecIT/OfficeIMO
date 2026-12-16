@@ -425,7 +425,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static ExcelDocument Load(string path, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(path, ForLoad(options, cancellationToken)), cancellationToken)),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => EnforceLossPolicy(CompleteCancellableLoad(LoadCore(path, ForLoad(options, cancellationToken)), cancellationToken), options, path)),
                 (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static ExcelDocument LoadCore(string filePath, ExcelLoadOptions? options) {
@@ -489,7 +489,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(stream, ForLoad(options, cancellationToken)), cancellationToken)),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => EnforceLossPolicy(CompleteCancellableLoad(LoadCore(stream, ForLoad(options, cancellationToken)), cancellationToken), options, "Excel stream")),
                 (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
 
         private static ExcelDocument LoadCore(Stream stream, ExcelLoadOptions? options) {
@@ -548,7 +548,7 @@ namespace OfficeIMO.Excel {
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
         public static Task<ExcelDocument> LoadAsync(string path, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(path, options, cancellationToken)),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, async () => EnforceLossPolicy(await LoadCoreAsync(path, options, cancellationToken).ConfigureAwait(false), options, path)),
                 (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static async Task<ExcelDocument> LoadCoreAsync(string filePath, ExcelLoadOptions? options, CancellationToken cancellationToken) {
@@ -601,7 +601,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         public static Task<ExcelDocument> LoadAsync(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(stream, options, cancellationToken)),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, async () => EnforceLossPolicy(await LoadCoreAsync(stream, options, cancellationToken).ConfigureAwait(false), options, "Excel stream")),
                 (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
 
         private static async Task<ExcelDocument> LoadCoreAsync(Stream stream, ExcelLoadOptions? options, CancellationToken cancellationToken) {

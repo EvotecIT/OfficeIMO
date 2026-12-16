@@ -78,7 +78,7 @@ namespace OfficeIMO.Word.Html {
                 if (vml && stroke == OfficeColor.Transparent && string.IsNullOrEmpty(shape.VmlShapeNode.Attribute("strokecolor"))) {
                     stroke = OfficeColor.FromRgb(0, 0, 0);
                 }
-                double strokeWidth = shape.StrokeWeight?.ToPoints() ?? 0D;
+                double strokeWidth = shape.StrokeWidth?.ToPoints() ?? 0D;
                 if (strokeWidth <= 0D) strokeWidth = DefaultStrokePoints;
                 if (stroke != OfficeColor.Transparent && !(vml && shape.Stroked == false)) {
                     styles.Add($"border:{FormatPoints(strokeWidth)} solid {stroke.ToCssColor()}");
@@ -88,7 +88,7 @@ namespace OfficeIMO.Word.Html {
             bool flexLayout = AddTextFrameStyles(styles, GetTextBoxInsets(textBox, vml), GetTextBoxVerticalAnchor(textBox, vml));
 
             if (!vml && !textBox.AnchorNode.IsNone) {
-                WordImageTextWrapping? wrap;
+                WordTextWrapping? wrap;
                 try {
                     wrap = textBox.WrapText;
                 } catch (InvalidOperationException) {

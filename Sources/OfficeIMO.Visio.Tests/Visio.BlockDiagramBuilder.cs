@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, page.Connectors.Count(connector => connector.LinePattern == 1));
             Assert.Single(page.Connectors, connector => connector.LinePattern == 2);
             Assert.Contains(page.Connectors, connector => connector.Label == "Control");
-            Assert.All(page.Connectors, connector => Assert.Equal(EndArrow.Triangle, connector.EndArrow));
+            Assert.All(page.Connectors, connector => Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -136,10 +136,10 @@ namespace OfficeIMO.Tests {
                     .Block("input", "Input", 0, 0)
                     .EmphasisBlock("processor", "Processor", 1, 0)
                     .DataFlow("input", "processor")
-                    .Callout(" processor ", "processor-note", "High throughput path", 5.8, 5.9, options => {
-                        options.Width = 2.4;
-                        options.Height = 0.7;
-                        options.RouteOffset = 0.1;
+                    .Callout(" processor ", "processor-note", "High throughput path", OfficeLength.Inches(5.8), OfficeLength.Inches(5.9), options => {
+                        options.Width = OfficeLength.Inches(2.4);
+                        options.Height = OfficeLength.Inches(0.7);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -154,36 +154,12 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void BlockDiagramBuilderKeepsRegionsAndCalloutsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .BlockDiagram("Metric Blocks", diagram => diagram
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .Region("compute", "Compute", 0, 0, 2, 1)
-                    .Block("input", "Input", 0, 0)
-                    .Block("processor", "Processor", 1, 0)
-                    .Callout("processor", "processor-note", "Metric note", 9, 8, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape region = Assert.Single(page.Shapes, shape => shape.Id == "compute");
-            VisioShape processor = Assert.Single(page.Shapes, shape => shape.Id == "processor");
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.True(Contains(region, processor));
-            Assert.Equal(9D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(8D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
-            Assert.Equal(3D.ToInches(VisioMeasurementUnit.Centimeters), callout.Width.ToInches(), 6);
         }
 
         [Fact]
@@ -197,11 +173,11 @@ namespace OfficeIMO.Tests {
                     .Block("input", "Input", 0, 0)
                     .EmphasisBlock("processor", "Processor", 1, 0)
                     .DataFlow("input", "processor")
-                    .Callout("processor", "processor-note", "High throughput path", VisioSide.Right, 0.4, options => {
-                        options.Width = 2.4;
-                        options.Height = 0.7;
+                    .Callout("processor", "processor-note", "High throughput path", VisioSide.Right, OfficeLength.Inches(0.4), options => {
+                        options.Width = OfficeLength.Inches(2.4);
+                        options.Height = OfficeLength.Inches(0.7);
                     })
-                    .Callout("input", "Validate source", VisioSide.Left, 0.25));
+                    .Callout("input", "Validate source", VisioSide.Left, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape processor = Assert.Single(page.Shapes, shape => shape.Id == "processor");
@@ -212,11 +188,11 @@ namespace OfficeIMO.Tests {
             Assert.Equal(processor.PinY.ToInches(), explicitCallout.PinY.ToInches(), 6);
             Assert.Equal(processor.Id, explicitCallout.CalloutTargetId);
             Assert.Equal(2.4, explicitCallout.Width.ToInches());
-            Assert.True(generatedCallout.PinX.ToInches() < page.FindShapeById("input")!.PinX.ToInches());
+            Assert.True(generatedCallout.PinX.ToInches() < page.GetShape("input")!.PinX.ToInches());
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(processor, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -227,8 +203,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .BlockDiagram("Generated", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "First note", 3.5, 4.5)
-                    .Callout("processor", "Second note", 3.5, 3.6));
+                    .Callout("processor", "First note", OfficeLength.Inches(3.5), OfficeLength.Inches(4.5))
+                    .Callout("processor", "Second note", OfficeLength.Inches(3.5), OfficeLength.Inches(3.6)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "processor-callout", "processor-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -263,16 +239,16 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException blockCollision = Assert.Throws<ArgumentException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "processor", "Duplicate id", 4, 4)));
+                    .Callout("processor", "processor", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException regionCollision = Assert.Throws<ArgumentException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Region("compute", "Compute", 0, 0, 1, 1)
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "compute", "Duplicate id", 4, 4)));
+                    .Callout("processor", "compute", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown block id", unknownTarget.Message);
             Assert.Contains("already exists", blockCollision.Message);
@@ -290,7 +266,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("processor", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

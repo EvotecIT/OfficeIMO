@@ -19,15 +19,15 @@ public enum PdfReadProfile {
 public sealed partial class PdfLoadOptions {
 
     /// <summary>Semantic reconstruction profile. Structured is the default public contract.</summary>
-    public PdfReadProfile Profile { get; init; } = PdfReadProfile.Structured;
+    public PdfReadProfile Profile { get; set; } = PdfReadProfile.Structured;
 
     /// <summary>Includes image placements, image-region analysis and extracted image payloads. Default: true.
     /// False retains native text, including text inside Form XObjects, without materializing image assets.</summary>
-    public bool IncludeImages { get; init; } = true;
+    public bool IncludeImages { get; set; } = true;
 
     /// <summary>Includes logical AcroForm widget projections. Default: true.
     /// False retains bounded source field facts and values while omitting secondary widget objects.</summary>
-    public bool IncludeFormWidgets { get; init; } = true;
+    public bool IncludeFormWidgets { get; set; } = true;
 
     /// <summary>
     /// Retains decodable text on a partially unmappable page or from leading page content streams
@@ -35,19 +35,19 @@ public sealed partial class PdfLoadOptions {
     /// The page remains incomplete.
     /// Default: false.
     /// </summary>
-    public bool RecoverDecodableTextForInspection { get; init; }
+    public bool RecoverDecodableTextForInspection { get; set; }
 
     /// <summary>Optional caller-ordered page selection. Null reads every page in document order.</summary>
     public OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>Layout and geometry settings shared by every built-in semantic stage.</summary>
-    public PdfTextLayoutOptions LayoutOptions { get; init; } = new PdfTextLayoutOptions();
+    public PdfTextLayoutOptions LayoutOptions { get; set; } = new PdfTextLayoutOptions();
 
     /// <summary>
     /// Optional semantic-stage customization. Null selects the built-in stages for <see cref="Profile"/>.
     /// Custom stages still run inside the canonical read engine and produce the same result contract.
     /// </summary>
-    public PdfUnderstandingPipelineOptions? Pipeline { get; init; }
+    public PdfUnderstandingPipelineOptions? Pipeline { get; set; }
 
 
 

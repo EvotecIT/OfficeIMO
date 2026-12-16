@@ -47,7 +47,7 @@ public sealed class EpubDescendantLanguageContracts {
 
     private static EpubPreflightCheck Language(EpubPublication book) => book.Preflight().Checks.Single(c => c.Code == "document-language");
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Language preflight", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Language preflight", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "Chapter", "<h1>Chapter</h1><p id='passage'>Passage</p>"); return book;
     }
 }

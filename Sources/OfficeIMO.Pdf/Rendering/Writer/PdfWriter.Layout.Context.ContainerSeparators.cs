@@ -24,7 +24,7 @@ internal static partial class PdfWriter {
                     return true;
                 y -= spacingAfter;
                 var frame = ResolveContainerFrame(next, style, currentOpts.MarginLeft.ToPoints(), width);
-                var visual = MeasureContainerFirstVisual(next, style, frame.X + style.PaddingX.ToPoints(), frame.ContentWidth);
+                var visual = MeasureContainerFirstVisual(next, style, frame.X + style.LeftPadding, frame.ContentWidth);
                 double needed = ResolveContainerSpacingBefore(style) + style.TopPadding +
                     style.FragmentPaddingReservation + style.FragmentBottomInset.ToPoints() + visual.Height;
                 if (ShouldAdvanceForBlockHeight(needed) || visual.Overflow != PdfKeepTogetherOverflowBehavior.Reject &&

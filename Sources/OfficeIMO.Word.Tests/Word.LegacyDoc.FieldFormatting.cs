@@ -47,7 +47,7 @@ public partial class Word {
     [InlineData(" STYLEREF \"Heading 1\" ", "Heading")]
     public void LegacyDoc_FieldTextReferences_SurviveNativeSaveAndEditableMigration(string instruction, string cachedText) {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+        source.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
         source.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction }));
         source.PageSetup.Header.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction }));
         using var native = new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
@@ -162,8 +162,8 @@ public partial class Word {
     private static WordParagraph[] CreateFieldFormattingStoryParagraphs(WordDocument source) {
         _ = source.PageSetup.Header;
         WordParagraph notes = source.AddParagraph("References");
-        WordParagraph footnote = notes.AddFootNote("Placeholder").Paragraph.FootNote!.Paragraphs![1];
-        WordParagraph endnote = notes.AddEndNote("Placeholder").Paragraph.EndNote!.Paragraphs![1];
+        WordParagraph footnote = notes.AddFootnote("Placeholder").Paragraph.Footnote!.Paragraphs![1];
+        WordParagraph endnote = notes.AddEndnote("Placeholder").Paragraph.Endnote!.Paragraphs![1];
         return new[] {
             source.AddParagraph(), source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0],
             source.Sections[0].PageSetup.Header.AddParagraph(),

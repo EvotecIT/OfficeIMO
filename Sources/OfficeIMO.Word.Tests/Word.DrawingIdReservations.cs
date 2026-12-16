@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public class WordDrawingIdReservations {
@@ -17,7 +18,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(fixture));
-            document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
+            document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
             using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
             var main = package.MainDocumentPart!;
             Assert.Equal(500U, Assert.Single(main.FootnotesPart!.Footnotes.Descendants<DW.DocProperties>()).Id!.Value);

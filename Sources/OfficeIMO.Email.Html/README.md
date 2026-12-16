@@ -27,8 +27,6 @@ document.SaveAsHtml(outputStream);
 
 Embedded body resources, such as `cid:` images, become `data:` URIs, so the page is self-contained. They are read within the projection's resource budgets, and a read that exceeds them throws. Regular attachments are not included, so `IncludeAttachments` must stay off for a stream. The page keeps the same sanitization, Content-Security-Policy, and blocking of remote resources as the file copy. A stream save writes UTF-8 without a byte order mark and leaves the caller-owned stream open. The complete page also observes the shared untrusted HTML serialized-character boundary (`HtmlConversionLimits.MaxInputCharacters`, 72 MiB characters by default); this is separate from decoded resource read budgets. Output that would exceed it fails with `OfficeLimitExceededException` before the oversized serialized value is appended.
 
-A message read from a store or a message file (`EmailMessage`) has the same `SaveAsHtml(path)` and `ToHtml()`; each reads the message once for the call and keeps no handle to the source.
-
 `OfficeIMO.Email.Html` is the optional HTML bridge for `OfficeIMO.Email`. It selects an HTML, RTF, or plain-text body once, applies the shared untrusted HTML policy, indexes CID and content-location resources, and exposes a prepared `HtmlConversionDocument` to renderers and readers.
 
 ```powershell
@@ -70,7 +68,7 @@ Set `IncludeResourceReferences` to `false` to exclude resource URLs from project
 
 `EmailBodyProjectionOptions` bounds each projection by indexed resource count, bytes per resource, and declared or read bytes across all resources. The defaults are 128 resources, 128 MiB per resource, and 256 MiB per projection. `OpenReadStream`, `CopyTo`, and their asynchronous counterparts let consumers process content without first allocating another full byte array. Repeated reads share the projection-wide budget. Body-only consumers can set `IncludeResources` to `false` to avoid indexing attachments.
 
-`OfficeIMO.Email.Image` uses the prepared HTML and resource index for rendering. `OfficeIMO.Reader.Email` uses the same projection before producing safe text or Markdown, so those adapters do not choose bodies, sanitize markup, or resolve embedded resources independently.
+`OfficeIMO.Email.Pdf` uses the prepared HTML and resource index for rendering. `OfficeIMO.Reader.Email` uses the same projection before producing safe text or Markdown, so those adapters do not choose bodies, sanitize markup, or resolve embedded resources independently.
 
 The core `OfficeIMO.Email` package does not depend on HTML libraries. Install this bridge only when safe HTML, RTF fallback, resource resolution, rendering, or Markdown projection is needed. The dependency footprint is `OfficeIMO.Email`, `OfficeIMO.Html`, and `OfficeIMO.Html.Rtf`.
 

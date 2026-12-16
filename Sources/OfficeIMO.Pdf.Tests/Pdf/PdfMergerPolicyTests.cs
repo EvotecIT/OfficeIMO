@@ -209,7 +209,7 @@ public class PdfMergerPolicyTests {
         Assert.Equal("Primary", readback.Metadata.Title);
         Assert.Equal("Primary author", readback.Metadata.Author);
         Assert.Equal("Imported subject", readback.Metadata.Subject);
-        Assert.Collection(readback.Outlines,
+        Assert.Collection(readback.Bookmarks,
             outline => { Assert.Equal("Primary heading", outline.Title); Assert.Equal(1, outline.PageNumber); },
             outline => { Assert.Equal("Secondary heading", outline.Title); Assert.Equal(2, outline.PageNumber); });
         Assert.Collection(attachments.OrderBy(static attachment => attachment.FileName, StringComparer.Ordinal),
@@ -241,10 +241,10 @@ public class PdfMergerPolicyTests {
     [Fact]
     public void Merge_DefaultAttachmentPolicyReportsIncomingMetadataWithoutDecodingPayload() {
         byte[] first = PdfDocument.Create().Paragraph(p => p.AddText("Primary without attachments")).ToBytes();
-        var incomingOptions = new PdfCreateOptions().AddEmbeddedFile(
+        var incomingOptions = new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile(
             "oversized.bin",
             Enumerable.Repeat((byte)0x41, 128).ToArray(),
-            "application/octet-stream");
+            "application/octet-stream"));
         byte[] second = PdfDocument.Create(incomingOptions).Paragraph(p => p.AddText("Incoming attachment")).ToBytes();
         var tightAttachmentLimit = new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTotalAttachmentBytes = 16 }
@@ -447,7 +447,7 @@ public class PdfMergerPolicyTests {
             "<< /Nums [0 [8 0 R]] >>",
             "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length 0 >>\nstream\n\nendstream");
 
-        PdfOutlineItem outline = Assert.Single(PdfReadDocument.Open(PdfMerger.Merge(source, source)).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfReadDocument.Open(PdfMerger.Merge(source, source)).Bookmarks);
 
         Assert.Equal("Intro", outline.Title);
         Assert.Equal(1, outline.PageNumber);
@@ -483,7 +483,7 @@ public class PdfMergerPolicyTests {
 
         PdfReadDocument readback = PdfReadDocument.Open(PdfMerger.MergeResult(options, source).ToBytes());
 
-        PdfOutlineItem outline = Assert.Single(readback.Outlines);
+        PdfBookmarkItem outline = Assert.Single(readback.Bookmarks);
         Assert.Equal("Child", outline.Title);
         Assert.Equal(1, outline.PageNumber);
     }
@@ -593,7 +593,7 @@ public class PdfMergerPolicyTests {
         byte[] source = PdfDocument.Create().Paragraph(p => p.AddText("Source")).ToBytes();
         byte[] sourceSnapshot = (byte[])source.Clone();
         var options = new PdfMergeOptions {
-            ResizePages = new PdfPageResizeOptions(PdfPageSizes.A4) { Mode = PdfPageResizeMode.Fit }
+            ResizePages = new PdfPageResizeOptions(OfficePageSizes.A4) { Mode = PdfPageResizeMode.Fit }
         };
 
         PdfMergeResult result = PdfDocument.MergeBytesResult(options, new[] { source });
@@ -606,9 +606,9 @@ public class PdfMergerPolicyTests {
 
     private static byte[] BuildStructuredPdf(string title, string? author, string? subject, string heading, string attachmentPayload) {
         var options = new PdfCreateOptions { CreateOutlineFromHeadings = true };
-        options.AddEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes(attachmentPayload), "text/plain", PdfAssociatedFileRelationship.Data, heading);
+        options.AddEmbeddedFile(new PdfEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes(attachmentPayload), "text/plain", PdfAssociatedFileRelationship.Data, heading));
         return PdfDocument.Create(options)
-            .Meta(title: title, author: author, subject: subject)
+            .WithInfo(title: title, author: author, subject: subject)
             .H1(heading)
             .Paragraph(p => p.AddText(heading + " body"))
             .ToBytes();

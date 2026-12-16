@@ -14,7 +14,7 @@ public static class OfficeDocumentReaderBuilderEmailStoreExtensions {
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderEmailStoreOptions registeredOptions = ReaderEmailStoreOptionsCloner.CloneOrDefault(options);
-        EmailStoreReaderOptions storeOptions = registeredOptions.StoreOptions ?? EmailStoreReaderOptions.Default;
+        EmailStoreReaderOptions storeOptions = registeredOptions.StoreOptions ?? EmailStoreReaderOptions.Defaults;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

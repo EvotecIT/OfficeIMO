@@ -237,7 +237,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle highlight = source.Styles.CreateNamed("Highlight", OdfStyleFamily.TableCell);
-        highlight.BackgroundColor = OdfColor.Parse("#FFE699");
+        highlight.BackgroundColor = OfficeColor.Parse("#FFE699");
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap(condition, highlight.Name, "$'Data'.$A$1");
         sheet.Cell(0, 0).StyleName = ordinary.Name;
@@ -266,9 +266,9 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle first = source.Styles.CreateNamed("First", OdfStyleFamily.TableCell);
-        first.BackgroundColor = OdfColor.Parse("#F4CCCC");
+        first.BackgroundColor = OfficeColor.Parse("#F4CCCC");
         OdfStyle second = source.Styles.CreateNamed("Second", OdfStyleFamily.TableCell);
-        second.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        second.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content()>0", first.Name);
         ordinary.AddConditionalMap("cell-content()>10", second.Name);
@@ -306,7 +306,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content-is-whole-number()", fill.Name);
         ordinary.AddConditionalMap("cell-content()>0", fill.Name);
@@ -326,7 +326,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         for (int threshold = 0; threshold < mapCount; threshold++)
             ordinary.AddConditionalMap("cell-content()>" + threshold, fill.Name);
@@ -352,11 +352,11 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle highlight = source.Styles.CreateNamed("Highlight", OdfStyleFamily.TableCell);
-        highlight.Color = OdfColor.Parse("#C00000");
+        highlight.Color = OfficeColor.Parse("#C00000");
         highlight.Bold = true;
         highlight.Italic = true;
         highlight.Underline = true;
-        if (includeFill) highlight.BackgroundColor = OdfColor.Parse("#FFE699");
+        if (includeFill) highlight.BackgroundColor = OfficeColor.Parse("#FFE699");
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content()>=2", highlight.Name);
         sheet.Cell(0, 0).StyleName = ordinary.Name;
@@ -444,8 +444,8 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle typography = source.Styles.CreateNamed("Typography", OdfStyleFamily.TableCell);
         typography.FontFamily = "Liberation Serif";
-        typography.FontSize = OdfLength.Parse(size);
-        typography.Color = OdfColor.Parse("#C00000");
+        typography.FontSizeValue = OdfLength.Parse(size);
+        typography.Color = OfficeColor.Parse("#C00000");
         typography.Bold = true;
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content()>0", typography.Name);
@@ -478,7 +478,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle typography = source.Styles.CreateNamed("Typography", OdfStyleFamily.TableCell);
         typography.FontFamily = family;
-        typography.FontSize = size == null ? null : OdfLength.Parse(size);
+        typography.FontSizeValue = size == null ? null : OdfLength.Parse(size);
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content()>0", typography.Name);
         sheet.Cell(0, 0).StyleName = ordinary.Name;
@@ -497,8 +497,8 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle typography = source.Styles.CreateNamed("Typography", OdfStyleFamily.TableCell);
-        typography.FontSize = OdfLength.Points(12);
-        if (includeFill) typography.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        typography.FontSize = OfficeLength.Points(12);
+        if (includeFill) typography.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content()>0", typography.Name);
         sheet.Cell(0, 0).StyleName = ordinary.Name;
@@ -547,8 +547,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle applied = source.Styles.CreateNamed("DoubleStrike", OdfStyleFamily.TableCell);
-        applied.Strikethrough = true;
-        applied.LineThroughType = OdfTextDecorationType.Double;
+        applied.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         OdfStyle baseStyle = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         baseStyle.AddConditionalMap("cell-content()>0", applied.Name);
         sheet.Cell(0, 0).StyleName = baseStyle.Name;
@@ -565,7 +564,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         mapped.AddConditionalMap("cell-content-is-between(3,1)", fill.Name);
         sheet.Cell(0, 0).StyleName = mapped.Name;
@@ -582,7 +581,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         mapped.AddConditionalMap("cell-content()<=-1.5", fill.Name);
         OdfStyle unmodeled = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
@@ -608,7 +607,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         mapped.AddConditionalMap("cell-content()>0", fill.Name);
         sheet.Cell(0, 0).StyleName = mapped.Name;
@@ -633,7 +632,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         mapped.AddConditionalMap("cell-content()>0", fill.Name);
         sheet.Cell(0, 0).StyleName = mapped.Name;
@@ -656,7 +655,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
     public void SharedStyleReportsASeparateLimitWhenOnlyOneSheetExceedsTheBudget() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OdfColor.Parse("#D9EAD3");
+        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         mapped.AddConditionalMap("cell-content()>0", fill.Name);
         source.AddSheet("Small").Cell(0, 0).StyleName = mapped.Name;

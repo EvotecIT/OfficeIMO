@@ -7,8 +7,11 @@ namespace OfficeIMO.Pdf.ChartForgeX;
 internal static class OfficeVisualPdfDrawingResolver {
     public static OfficeDrawing Resolve(OfficeVisualConversionResult conversion) {
         if (!RequiresRasterFallback(conversion.Drawing)) return conversion.Drawing;
-        if (conversion.SvgPolicy == OfficeVisualSvgPolicy.RequireVector) {
-            throw new NotSupportedException("The converted SVG contains a blend mode or soft mask that OfficeIMO.Pdf cannot preserve as vector content.");
+        if (conversion.LossPolicy == OfficeLossPolicy.Fail) {
+            throw new OfficeConversionException("The converted visual uses a blend mode or soft mask that OfficeIMO.Pdf cannot keep as vector content.",
+                conversion.Report.With(OfficeDiagnosticCodes.SvgFeaturesRasterized,
+                    "The visual uses a blend mode or soft mask that PDF drawing cannot keep; it would be placed as a PNG.",
+                    OfficeConversionLossKind.Approximation));
         }
 
         byte[] png = OfficeDrawingRasterRenderer.ToPng(conversion.Drawing, scale: 96D / 72D);
@@ -17,7 +20,7 @@ internal static class OfficeVisualPdfDrawingResolver {
             png,
             "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, conversion.WidthPoints, conversion.HeightPoints)),
-            new OfficeDrawingImageOptions { AltText = conversion.AlternativeText });
+            new OfficeDrawingImageOptions { AltText = conversion.AltText });
         return drawing;
     }
 

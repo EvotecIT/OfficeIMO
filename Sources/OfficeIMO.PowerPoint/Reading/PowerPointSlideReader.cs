@@ -62,25 +62,19 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>Opens a presentation file for streaming slide reads with the default input limits.</summary>
-        /// <param name="path">Path to an Open XML presentation.</param>
-        public static PowerPointSlideReader Open(string path) => Open(path, null, CancellationToken.None);
-
-        /// <summary>Opens a presentation stream for streaming slide reads with the default input limits.</summary>
-        /// <param name="stream">Readable presentation stream; see <see cref="Open(Stream, PowerPointLoadOptions?, CancellationToken)"/>.</param>
-        public static PowerPointSlideReader Open(Stream stream) => Open(stream, null, CancellationToken.None);
-
         /// <summary>Opens a presentation file for streaming slide reads.</summary>
         /// <param name="path">Path to an Open XML presentation.</param>
         /// <param name="options">
-        ///     Input limits: <see cref="PowerPointLoadOptions.MaxInputBytes"/>,
+        ///     Input limits, or null for the defaults: <see cref="PowerPointLoadOptions.MaxInputBytes"/>,
         ///     <see cref="PowerPointLoadOptions.PackageSecurity"/> and
         ///     <see cref="OfficeOpenXmlPackageOptions.MaxCharactersInPart"/> apply as they do to a model load.
         ///     Passwords and binary PPT input are not supported.
         /// </param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
-        public static PowerPointSlideReader Open(string path, PowerPointLoadOptions? options,
-            CancellationToken cancellationToken) =>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
+        public static PowerPointSlideReader Open(string path, PowerPointLoadOptions? options = null,
+#pragma warning restore RS0026, RS0027
+            CancellationToken cancellationToken = default) =>
             OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(path, options, cancellationToken));
 
         private static PowerPointSlideReader OpenCore(string path, PowerPointLoadOptions? options,
@@ -104,8 +98,10 @@ namespace OfficeIMO.PowerPoint {
         /// </param>
         /// <param name="options">Input limits, as for <see cref="Open(string, PowerPointLoadOptions?, CancellationToken)"/>.</param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
-        public static PowerPointSlideReader Open(Stream stream, PowerPointLoadOptions? options,
-            CancellationToken cancellationToken) =>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
+        public static PowerPointSlideReader Open(Stream stream, PowerPointLoadOptions? options = null,
+#pragma warning restore RS0026, RS0027
+            CancellationToken cancellationToken = default) =>
             OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(stream, options, cancellationToken));
 
         private static PowerPointSlideReader OpenCore(Stream stream, PowerPointLoadOptions? options,

@@ -36,9 +36,9 @@ public sealed class PdfContentStreamBoundaryTests {
         byte[] expected = BuildPdf(version, string.Join("\n", contents));
         PdfDocument target = PdfDocument.Load(BuildPdf(version, ""));
 
-        byte[] imported = target.Stamp.OverlayPage(source, new PdfPageOverlayOptions {
+        byte[] imported = target.Edited(copy => copy.Stamp.OverlayPage(source, new PdfPageOverlayOptions {
             X = 0D, Y = 0D, Fit = PdfPageOverlayFit.None
-        }).ToBytes();
+        })).ToBytes();
 
         Assert.Equal(Render(expected), Render(source));
         Assert.Equal(Render(expected), Render(imported));
@@ -66,7 +66,6 @@ public sealed class PdfContentStreamBoundaryTests {
         var spans = PdfReadDocument.Open(result.ToDocument().ToBytes()).Pages[0].GetTextSpans();
         Assert.Equal(new[] { "BEFORE", "AFTER" }, spans.Select(span => span.Text));
         Assert.Equal(new[] { 110D, 40D }, spans.Select(span => span.Y));
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Fact]
@@ -103,7 +102,6 @@ public sealed class PdfContentStreamBoundaryTests {
 
         Assert.True(result.IsVerified, result.Evidence.Summary);
         Assert.Empty(result.ToDocument().Read().TextBlocks);
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Fact]

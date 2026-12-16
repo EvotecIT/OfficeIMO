@@ -11,6 +11,21 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Adds a table to a newly created native database model.</summary>
 ///   <code>$table = $database | Add-OfficeAccessTable -Name Contacts -PassThru</code>
 /// </example>
+/// <example>
+///   <summary>Add related tables.</summary>
+///   <code>New-OfficeAccess -Path .\Data\Orders.accdb -Title 'Orders' {
+///     AccessTable Customers {
+///         AccessColumn CustomerId -Type AutoNumber
+///         AccessColumn Name -MaxLength 100
+///     }
+///     AccessTable Orders {
+///         AccessColumn OrderId -Type AutoNumber -AutoNumberSeed 1000
+///         AccessColumn CustomerId -Type Int32
+///         AccessColumn Total -Type Currency
+///     }
+/// }</code>
+///   <para>Creates a customers table and an orders table with their fields.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeAccessTable", DefaultParameterSetName = "Document")]
 [OutputType(typeof(AccessTable))]
 [Alias("AccessTable") ]

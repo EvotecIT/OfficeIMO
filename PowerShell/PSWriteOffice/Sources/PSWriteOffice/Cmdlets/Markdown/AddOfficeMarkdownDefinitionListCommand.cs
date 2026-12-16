@@ -8,12 +8,24 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown definition list.</summary>
 /// <example>
 ///   <summary>Add term/definition pairs.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownDefinitionList -Definition @{ SLA = 'Service level agreement'; SLO = 'Service level objective' }</code>
 ///   <para>Appends a definition list built from the provided pairs.</para>
 /// </example>
+/// <example>
+///   <summary>Write a glossary in a fixed order.</summary>
+///   <code>$terms = [ordered]@{
+///     SLA = 'Service level agreement: the availability we commit to customers.'
+///     SLO = 'Service level objective: the internal target that protects the SLA.'
+///     MTTR = 'Mean time to restore: the average time from incident start to recovery.'
+/// }
+/// New-OfficeMarkdown -Path .\Docs\Glossary.md {
+///     MarkdownHeading 'Glossary'
+///     MarkdownDefinitionList -Definition $terms
+/// }</code>
+///   <para>An ordered dictionary keeps the terms in the order they are written.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownDefinitionList", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownDefinitionList") ]
 public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
 {
@@ -28,7 +40,7 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public IDictionary Definition { get; set; } = new Hashtable();
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -36,13 +48,14 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         var pairs = NormalizePairs(Definition);
         if (pairs.Count == 0)
         {
             throw new PSArgumentException("Provide at least one term/definition pair.", nameof(Definition));
         }
 
-        doc.DefinitionList(builder =>
+        doc.AddDefinitionList(builder =>
         {
             foreach (var pair in pairs)
             {
@@ -52,7 +65,7 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

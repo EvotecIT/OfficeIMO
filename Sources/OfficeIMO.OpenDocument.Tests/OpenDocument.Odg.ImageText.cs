@@ -55,9 +55,9 @@ public sealed class OpenDocumentOdgImageTextTests {
     public void ImageCropAndMirrorDoNotMoveOrReflectTheCaption(bool mirror) {
         var (document, image, resource) = CreateImage();
         OdfTextParagraph paragraph = image.AddParagraph("Caption");
-        paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(10);
+        paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(10);
         var original = Assert.Single(Texts(document.Pages[0].ProjectDrawing().Value));
-        image.Crop = new OdfInsets(OdfLength.Points(0), OdfLength.Points(10), OdfLength.Points(0), OdfLength.Points(0));
+        image.Crop = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(10), OfficeLength.Points(0));
         image.Mirror = mirror ? OdfImageMirror.Horizontal : OdfImageMirror.None;
         foreach (OdgDocument read in RoundTrips(document)) {
             var projection = read.Pages[0].ProjectDrawing().RequireSupported();
@@ -74,7 +74,7 @@ public sealed class OpenDocumentOdgImageTextTests {
     public void MissingImageBytesStillProjectTheCaptionAndRejectTheImageOmission() {
         var (document, image, _) = CreateImage();
         var paragraph = image.AddParagraph("Available caption");
-        paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(10);
+        paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(10);
         image.Element.Element(OdfNamespaces.Draw + "image")!.SetAttributeValue(OdfNamespaces.XLink + "href", "Pictures/missing.png");
         string before = document.GetXml("content.xml").ToString();
         var projection = document.Pages[0].ProjectDrawing();
@@ -139,7 +139,7 @@ public sealed class OpenDocumentOdgImageTextTests {
     public void AlternativeTextBoxStoryIsPreservedAndReported(bool hasImage, bool selectedStoryIsEmpty) {
         var (document, image, resource) = CreateImage();
         OdgShape frame = hasImage ? image : document.Pages[0].Shapes.AddTextBox(
-            OdfRect.FromCentimeters(8, 1, 6, 3), string.Empty, "TextFrame");
+            OdfTestGeometry.Cm(8, 1, 6, 3), string.Empty, "TextFrame");
         if (hasImage)
             frame.Element.Add(new XElement(OdfNamespaces.Draw + "text-box"));
         if (!selectedStoryIsEmpty) frame.AddParagraph("Selected story");
@@ -173,7 +173,7 @@ public sealed class OpenDocumentOdgImageTextTests {
     [InlineData(true)]
     public void FrameTableStoriesRemainNativeAndRejectSilentOmission(bool selectedStory) {
         var document = OdgDocument.Create();
-        var frame = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 6, 3), string.Empty, "TableFrame");
+        var frame = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 6, 3), string.Empty, "TableFrame");
         XElement story = frame.Element.Element(OdfNamespaces.Draw + "text-box")!;
         if (!selectedStory) {
             story = new XElement(OdfNamespaces.Draw + "text-box");
@@ -204,7 +204,7 @@ public sealed class OpenDocumentOdgImageTextTests {
     [InlineData(true, true)]
     public void FrameStructuredStoriesRemainNativeAndRejectSilentOmission(bool selectedStory, bool numberedParagraph) {
         var document = OdgDocument.Create();
-        var frame = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 6, 3), string.Empty, "StructuredFrame");
+        var frame = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 6, 3), string.Empty, "StructuredFrame");
         XElement story = frame.Element.Element(OdfNamespaces.Draw + "text-box")!;
         if (!selectedStory) {
             story = new XElement(OdfNamespaces.Draw + "text-box");
@@ -232,7 +232,7 @@ public sealed class OpenDocumentOdgImageTextTests {
         var raster = new OfficeRasterImage(40, 20);
         new OfficeRasterCanvas(raster).FillRectangle(0, 0, 40, 20, OfficeColor.FromRgb(80, 160, 220));
         byte[] resource = OfficePngWriter.Encode(raster, new OfficePngEncodeOptions { DpiX = 96, DpiY = 96 });
-        var image = document.AddPage().Shapes.AddImage(resource, "caption.png", OdfRect.FromCentimeters(1, 1, 6, 3), "Image");
+        var image = document.AddPage().Shapes.AddImage(resource, OdfTestGeometry.Cm(1, 1, 6, 3), new OdfImageOptions { FileName = "caption.png", Name = "Image" });
         return (document, image, resource);
     }
 

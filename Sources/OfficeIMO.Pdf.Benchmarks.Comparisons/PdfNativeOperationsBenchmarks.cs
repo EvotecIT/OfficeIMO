@@ -69,8 +69,8 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons {
                         using var sourceInput = new MemoryStream(bytes, writable: false);
                         documents.Add(PdfDocument.Load(sourceInput));
                     }
-                    using PdfDocument merged = documents[0].Append(documents.Skip(1)).ToDocument();
-                    return merged.ToBytes();
+                    documents[0].Append(documents.Skip(1));
+                    return documents[0].ToBytes();
                 } finally {
                     foreach (PdfDocument document in documents) document.Dispose();
                 }
@@ -81,7 +81,7 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons {
                 case "ReadText": return source.ExtractText();
                 case "ReadStructured": return source.Read(new PdfLoadOptions { Profile = PdfReadProfile.Structured }).Text;
                 case "Select":
-                    using (PdfDocument selected = source.Pages.Extract(_selection)) return selected.ToBytes();
+                    using (PdfDocument selected = source.Pages.Extract(OfficePageSelector.From(_selection))) return selected.ToBytes();
                 case "Split":
                 case "SplitSelections":
                     IReadOnlyList<PdfDocument> parts = Operation == "Split"

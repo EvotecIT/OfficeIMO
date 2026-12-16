@@ -10,7 +10,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 
 ## Password-protected conversions that keep the source
 
-`WordDocument.Convert`, `ExcelDocument.Convert` and `PowerPointDocument.Convert` throw their conversion exception with `DestinationFeatureUnsupported` when `SaveOptions.Password` is set together with `EmbedSourceWhenLossy` or `PreservationOnly`, because the kept copy of the source is not encrypted. Drop one of the two settings. The Word and Excel conversions also throw when a password applies to a conversion that uses the visual compatibility fallback (`CompatibilityMode` `PreferVisual`, or `PreservationOnly`), whatever `EmbedSourceWhenLossy` says, because the fallback is written without encryption. That includes the password of an encrypted source, which the save keeps unless `SaveOptions.Password` is set to null. Remove the password, or use a conversion path that doesn't fall back to the visual copy.
+Word, Excel and PowerPoint conversions report `DestinationFeatureUnsupported` when `SaveOptions.Password` is set together with `EmbedSourceWhenLossy` or `PreservationOnly`, because the kept copy of the source is not encrypted. Drop one of the two settings. The Word and Excel conversions also throw when a password applies to a conversion that uses the visual compatibility fallback (`CompatibilityMode` `PreferVisual`, or `PreservationOnly`), whatever `EmbedSourceWhenLossy` says, because the fallback is written without encryption. That includes the password of an encrypted source, which the save keeps unless `SaveOptions.Password` is set to null. Remove the password, or use a conversion path that doesn't fall back to the visual copy.
 
 ## Workflow builder
 
@@ -189,7 +189,11 @@ Leave the format out and the output extension selects it; it used to default to 
 
 ## `officeimo tabular --sheet-index`
 
-Sheets count from 1. Add one to the number you pass; 0 is refused.
+`--sheet` takes a sheet name or a position, and sheets count from 1. A sheet whose name matches the value wins over the position. `--sheet-index` is gone, and 0 is refused.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--sheet-index` | `--sheet` | officeimo tabular schema and tabular convert |
 
 ## Batch checkpoint schema
 
@@ -214,11 +218,63 @@ Commands that write a folder take `--output-directory`; `--output` is for one fi
 
 ## PDF redline password option for the newer PDF
 
-`officeimo pdf redline` names the password variable for the newer PDF `--comparison-password-env`, matching `workflow compare` and the `officeimo_pdf_redline` MCP tool.
+`officeimo pdf redline` names the password variable for the newer PDF `--comparison-password-env`, matching `workflow compare` and the `officeimo_redline_pdf` MCP tool.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `--new-password-env` | `--comparison-password-env` | officeimo pdf redline |
+
+## MCP tool names start with a verb
+
+Every MCP tool is named `officeimo_<verb>` or `officeimo_<verb>_<object>`, so the PDF tools and the capability list were renamed. Update tool allow-lists and agent prompts that name them.
+
+| Before | After |
+| --- | --- |
+| `officeimo_pdf_compare` | `officeimo_compare_pdf` |
+| `officeimo_pdf_redline` | `officeimo_redline_pdf` |
+| `officeimo_pdf_print_plan` | `officeimo_plan_pdf_print` |
+| `officeimo_pdf_split` | `officeimo_split_pdf` |
+| `officeimo_pdf_ocr` | `officeimo_ocr_pdf` |
+| `officeimo_pdf_ocr_providers` | `officeimo_list_pdf_ocr_providers` |
+| `officeimo_pdf_extract_assets` | `officeimo_extract_pdf_assets` |
+| `officeimo_pdf_export_pages` | `officeimo_export_pdf_pages` |
+| `officeimo_pdf_assemble` | `officeimo_assemble_pdf` |
+| `officeimo_pdf_convert_to_pdfa` | `officeimo_convert_pdf_to_pdfa` |
+| `officeimo_capabilities` | `officeimo_list_capabilities` |
+
+## `officeimo_pdf` split into one tool per operation
+
+Call the tool for the operation and drop the `operation` argument. Each tool takes only the arguments its operation uses: `pages` is required for extraction and `passwordEnvironmentVariable` for decryption.
+
+## PDF comparison and redline MCP tools take paths
+
+Pass the two PDFs as `path` and `comparisonPath`, like the other PDF tools. Inspecting them first is no longer needed.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `sourceId` | `path` | officeimo_compare_pdf and officeimo_redline_pdf |
+| `comparisonSourceId` | `comparisonPath` | officeimo_compare_pdf and officeimo_redline_pdf |
+
+## `--target` chooses the document format in the CLI
+
+`--format` now only chooses how a command prints its result (`text` or `json`). The format of the document a command writes is `--target`, as in `workflow batch` and `markup`. `--format markdown|json` on `read`, `reader read` and `reader folder` is refused with a hint.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--format` | `--target` | read, reader read, reader folder and agent convert |
+| `--output-format` | `--target` | workflow optimize-images |
+
+## `officeimo extract` alias
+
+Use `officeimo read`, or `officeimo reader read`. `archive extract` and `pdf extract` are unchanged.
+
+## `officeimo mailbox --loss-policy`
+
+Migration refuses to publish when known loss would occur. Add `--allow-loss` to accept and report it instead; leave it out for the old `--loss-policy fail`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--loss-policy report` | `--allow-loss` | officeimo mailbox migrate |
 
 ## `--max-…` options, MCP `max…` arguments and saved-job `max…` keys
 
@@ -247,3 +303,57 @@ officeimo pdf split report.pdf --output-directory parts --max-pages 50
 ## Workflow and Access export methods take the token last
 
 `RunOcrSessionAsync(requests, engine, progress, resultsProgress, protectedOutputPaths, protectedInputs, cancellationToken)` takes the token last; name it or move it after the protected lists. `AccessTable.SaveAsCsv` and `SaveAsExcel` gain stream overloads that leave the stream open.
+
+## PDF rendering settings on `OfficeConversionOptions` name their target
+
+The per-format PDF settings name the target like their neighbours `PdfWord`, `PdfHtml`, `WordLoad` and `WordSave`: `Word` is `WordPdf`, `Excel` is `ExcelPdf`, `PowerPoint` is `PowerPointPdf`, `Markdown` is `MarkdownPdf`, `Html` is `HtmlPdf` and `PlainText` is `PlainTextPdf`. Saved batch definitions keep their format.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Word =` | `WordPdf =` | OfficeConversionOptions initializers |
+| `Excel =` | `ExcelPdf =` | OfficeConversionOptions initializers |
+| `PowerPoint =` | `PowerPointPdf =` | OfficeConversionOptions initializers |
+| `Markdown =` | `MarkdownPdf =` | OfficeConversionOptions initializers |
+| `Html =` | `HtmlPdf =` | OfficeConversionOptions initializers |
+| `PlainText =` | `PlainTextPdf =` | OfficeConversionOptions initializers |
+
+```csharp
+// Before
+var options = new OfficeConversionOptions { Word = new WordPdfExportOptions { IncludeComments = true } };
+
+// After
+var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup } };
+```
+
+## `OfficeDocument.InspectAccessibility` takes `OfficeAccessibilityOptions`
+
+The profile and the password of an encrypted file move onto `OfficeAccessibilityOptions` (`Profile`, `Password`), so a password is never a positional argument. The first argument is still a path or an open `WordDocument`, `ExcelDocument` or `PowerPointDocument`; `Password` applies only to a path.
+
+```csharp
+// Before
+var report = OfficeDocument.InspectAccessibility(path, OfficeAccessibilityPolicyProfile.Strict, password);
+
+// After
+var report = OfficeDocument.InspectAccessibility(path,
+    new OfficeAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict, Password = password });
+```
+
+## Conversion engines register with `OfficeConverter` only
+
+The workflow runner's second registration model is internal. Conversion engines plug in through `OfficeConverter.Register(IOfficeConversionRoute)`; the iWork adapter registers its routes with `IWorkWorkflow.RegisterConversions()`. For a runner with the iWork routes use `IWorkWorkflow.CreateRunner()`; `CreateRunner(includeBuiltInRoutes: false)` replaces `OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations())` for NativeAOT applications that need only the iWork conversions. `OfficeWorkflowConversionEvidence` stays public on `OfficeWorkflowResult.ConversionEvidence`. `OfficeWorkflowOperation.Convert` stays: it is the workflow step that runs the registered `OfficeConverter` routes with the runner's publication guard, provider streams, directory packages and progress, not a separate conversion API.
+
+```csharp
+// Before
+var runner = OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations());
+
+// After
+var runner = IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);
+```
+
+## Batch reports and definitions load with a token and save with a conflict policy
+
+`OfficeBatchReport.Save` takes the same `fileConflict` argument as `OfficeBatchOptions.Save`: `Fail`, the default, keeps an existing file and `Replace` replaces it atomically. Both `Load` methods take an optional cancellation token. Existing calls compile unchanged.
+
+## `OfficeDocument.RemoveHiddenData` takes the file conflict policy
+
+The file-to-file overload has an optional `fileConflict` parameter, `OfficeFileConflictPolicy.Replace` by default, so source code compiles unchanged. Recompile code built against 3.x. Pass `OfficeFileConflictPolicy.Fail` to keep an existing output file.

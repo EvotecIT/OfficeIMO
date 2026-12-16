@@ -41,11 +41,13 @@ public sealed class NewOfficeDocumentReaderCommand : AsyncPSCmdlet {
             configuration.Formats.Email.Stores = OfficeReadConfiguration.Copy(configuration.Formats.Email.Stores);
             configuration.Formats.Email.Stores.MaxItems = MaxStoreItems == 0 ? int.MaxValue : MaxStoreItems;
         }
+        bool recognize = Ocr || OcrOptions != null;
+        if (recognize) OfficeReadOcr.KeepImagePayloads(configuration.Formats);
         var builder = ReaderCommandUtilities.CreateBuilder(configuration.Formats)
-            .WithMaxConcurrentReads(MaxConcurrentReads).WithProcessorFailureBehavior(ProcessorFailureBehavior);
-        if (configuration.HasCommonOptions) builder.WithDefaultOptions(configuration.Common);
+            .MaxConcurrentReads(MaxConcurrentReads).ProcessorFailureBehavior(ProcessorFailureBehavior);
+        if (configuration.HasCommonOptions) builder.DefaultOptions(configuration.Common);
         if (Processor != null) builder.AddProcessors(Processor);
-        if (Ocr || OcrOptions != null) {
+        if (recognize) {
             var settings = OfficeReadOcr.Capture(OcrOptions ?? new OfficeOcrOptions());
             var engine = await OfficeReadOcr.CreateEngineAsync(settings, CancelToken);
             builder.AddProcessor(new OfficeDocumentOcrProcessor(engine, settings.ExecutionOptions));

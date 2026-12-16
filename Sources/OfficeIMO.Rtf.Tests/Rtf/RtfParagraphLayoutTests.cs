@@ -13,7 +13,7 @@ public class RtfParagraphLayoutTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         RtfParagraph layout = result.Paragraphs[0];
         Assert.Equal("Layout", layout.ToPlainText());
@@ -156,9 +156,9 @@ public class RtfParagraphLayoutTests {
         paragraph.PageBreakBefore = true;
         paragraph.KeepWithNext = true;
         paragraph.KeepLinesTogether = true;
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
         paragraph.Edit(xml => xml.ParagraphProperties ??= new ParagraphProperties());
         paragraph.Edit(xml => xml.ParagraphProperties.SpacingBetweenLines ??= new SpacingBetweenLines());
         paragraph.Edit(xml => xml.ParagraphProperties.SpacingBetweenLines.BeforeAutoSpacing = true);
@@ -220,8 +220,8 @@ public class RtfParagraphLayoutTests {
         Assert.False(roundTripParagraph.Xml().ParagraphProperties?.SnapToGrid?.Val?.Value ?? true);
         Assert.False(roundTripParagraph.Xml().ParagraphProperties?.WidowControl?.Val?.Value ?? true);
         Assert.Equal(2, roundTripParagraph.Xml().ParagraphProperties?.OutlineLevel?.Val?.Value);
-        Assert.Equal(120, checked((int?)(roundTripParagraph.LineSpacingBefore?.ToTwips())));
-        Assert.Equal(240, checked((int?)(roundTripParagraph.LineSpacingAfter?.ToTwips())));
+        Assert.Equal(120, checked((int?)(roundTripParagraph.SpacingBefore?.ToTwips())));
+        Assert.Equal(240, checked((int?)(roundTripParagraph.SpacingAfter?.ToTwips())));
         Assert.True(roundTripParagraph.Xml().ParagraphProperties?.SpacingBetweenLines?.BeforeAutoSpacing?.Value ?? false);
         Assert.False(roundTripParagraph.Xml().ParagraphProperties?.SpacingBetweenLines?.AfterAutoSpacing?.Value ?? true);
         Assert.Equal(360, roundTripParagraph.NativeLineSpacingValue);
@@ -253,8 +253,8 @@ public class RtfParagraphLayoutTests {
         Assert.False(paragraph.Xml().ParagraphProperties?.SnapToGrid?.Val?.Value ?? true);
         Assert.True(paragraph.Xml().ParagraphProperties?.WidowControl?.Val?.Value ?? false);
         Assert.Equal(3, paragraph.Xml().ParagraphProperties?.OutlineLevel?.Val?.Value);
-        Assert.Equal(180, checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-        Assert.Equal(300, checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+        Assert.Equal(180, checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+        Assert.Equal(300, checked((int?)(paragraph.SpacingAfter?.ToTwips())));
         Assert.False(paragraph.Xml().ParagraphProperties?.SpacingBetweenLines?.BeforeAutoSpacing?.Value ?? true);
         Assert.True(paragraph.Xml().ParagraphProperties?.SpacingBetweenLines?.AfterAutoSpacing?.Value ?? false);
         Assert.Equal(480, paragraph.NativeLineSpacingValue);
@@ -269,34 +269,34 @@ public class RtfParagraphLayoutTests {
         using WordDocument word = result.ToWord();
 
         Assert.Equal(4, word.Paragraphs.Count);
-        Assert.Equal(WordParagraphAlignment.Center, word.Paragraphs[0].Alignment);
-        Assert.Equal(WordParagraphAlignment.Right, word.Paragraphs[1].Alignment);
-        Assert.Equal(WordParagraphAlignment.Both, word.Paragraphs[2].Alignment);
+        Assert.Equal(OfficeAlignment.Center, word.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, word.Paragraphs[1].Alignment);
+        Assert.Equal(OfficeAlignment.Justify, word.Paragraphs[2].Alignment);
         Assert.Null(word.Paragraphs[3].Alignment);
-        Assert.Equal(720, checked((int?)(word.Paragraphs[3].IndentationBefore?.ToTwips())));
-        Assert.Equal(360, checked((int?)(word.Paragraphs[3].IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(word.Paragraphs[3].IndentationFirstLine?.ToTwips())));
-        Assert.Equal(360, checked((int?)(word.Paragraphs[3].IndentationHanging?.ToTwips())));
+        Assert.Equal(720, checked((int?)(word.Paragraphs[3].IndentStart?.ToTwips())));
+        Assert.Equal(360, checked((int?)(word.Paragraphs[3].IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(word.Paragraphs[3].FirstLineIndent?.ToTwips())));
+        Assert.Equal(360, checked((int?)(word.Paragraphs[3].HangingIndent?.ToTwips())));
     }
 
     [Fact]
     public void Word_To_Rtf_Bridge_Carries_Paragraph_Alignment_And_Indents() {
         using WordDocument word = WordDocument.Create();
         WordParagraph centred = word.AddParagraph("Centred");
-        centred.Alignment = WordParagraphAlignment.Center;
+        centred.Alignment = OfficeAlignment.Center;
         WordParagraph justified = word.AddParagraph("Justified");
-        justified.Alignment = WordParagraphAlignment.Both;
+        justified.Alignment = OfficeAlignment.Justify;
         WordParagraph indented = word.AddParagraph("Indented");
-        indented.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-        indented.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-        indented.IndentationHanging = global::OfficeIMO.OfficeLength.Points(18D);
+        indented.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+        indented.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+        indented.HangingIndent = global::OfficeIMO.OfficeLength.Points(18D);
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
-        Assert.Equal(RtfTextAlignment.Center, rtfDocument.Paragraphs[0].DirectAlignment);
-        Assert.Equal(RtfTextAlignment.Justify, rtfDocument.Paragraphs[1].DirectAlignment);
+        Assert.Equal(OfficeAlignment.Center, rtfDocument.Paragraphs[0].DirectAlignment);
+        Assert.Equal(OfficeAlignment.Justify, rtfDocument.Paragraphs[1].DirectAlignment);
         Assert.Null(rtfDocument.Paragraphs[2].DirectAlignment);
         Assert.Equal(720, rtfDocument.Paragraphs[2].LeftIndentTwips);
         Assert.Equal(360, rtfDocument.Paragraphs[2].RightIndentTwips);
@@ -308,14 +308,14 @@ public class RtfParagraphLayoutTests {
         Assert.Contains(@"\fi-360", rtf, StringComparison.Ordinal);
 
         Assert.Equal(3, roundTrip.Paragraphs.Count);
-        Assert.Equal(WordParagraphAlignment.Center, roundTrip.Paragraphs[0].Alignment);
-        Assert.Equal(WordParagraphAlignment.Both, roundTrip.Paragraphs[1].Alignment);
+        Assert.Equal(OfficeAlignment.Center, roundTrip.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Justify, roundTrip.Paragraphs[1].Alignment);
         // The Normal style retains the source's unset direct alignment.
         Assert.Null(roundTrip.Paragraphs[2].Alignment);
-        Assert.Equal(720, checked((int?)(roundTrip.Paragraphs[2].IndentationBefore?.ToTwips())));
-        Assert.Equal(360, checked((int?)(roundTrip.Paragraphs[2].IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(roundTrip.Paragraphs[2].IndentationFirstLine?.ToTwips())));
-        Assert.Equal(360, checked((int?)(roundTrip.Paragraphs[2].IndentationHanging?.ToTwips())));
+        Assert.Equal(720, checked((int?)(roundTrip.Paragraphs[2].IndentStart?.ToTwips())));
+        Assert.Equal(360, checked((int?)(roundTrip.Paragraphs[2].IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(roundTrip.Paragraphs[2].FirstLineIndent?.ToTwips())));
+        Assert.Equal(360, checked((int?)(roundTrip.Paragraphs[2].HangingIndent?.ToTwips())));
     }
 
     [Fact]
@@ -324,7 +324,7 @@ public class RtfParagraphLayoutTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         Assert.Equal(RtfTextDirection.RightToLeft, result.Paragraphs[0].Direction);
         Assert.Null(result.Paragraphs[1].Direction);
@@ -349,7 +349,7 @@ public class RtfParagraphLayoutTests {
     public void Word_To_Rtf_Bridge_Carries_Paragraph_Direction() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("RTL");
-        paragraph.BiDi = true;
+        paragraph.RightToLeft = true;
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -358,7 +358,7 @@ public class RtfParagraphLayoutTests {
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal(RtfTextDirection.RightToLeft, rtfParagraph.Direction);
         Assert.Contains(@"\rtlpar", rtf, StringComparison.Ordinal);
-        Assert.True(Assert.Single(roundTrip.Paragraphs).BiDi);
+        Assert.True(Assert.Single(roundTrip.Paragraphs).RightToLeft);
     }
 
     [Fact]
@@ -368,7 +368,7 @@ public class RtfParagraphLayoutTests {
 
         using WordDocument word = document.ToWord();
 
-        Assert.True(Assert.Single(word.Paragraphs).BiDi);
+        Assert.True(Assert.Single(word.Paragraphs).RightToLeft);
     }
 
     [Fact]
@@ -377,7 +377,7 @@ public class RtfParagraphLayoutTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(2, result.Paragraphs.Count);
         RtfParagraph framed = result.Paragraphs[0];
         Assert.Equal("Framed", framed.ToPlainText());

@@ -33,10 +33,10 @@ public class WordHtmlParagraphExportBenchmarks {
                     paragraph.AddText("coloured").Color = OfficeColor.Parse("c00000");
                     break;
                 case 2:
-                    _document.AddParagraph("Heading " + number).Style = WordParagraphStyles.Heading2;
+                    _document.AddParagraph("Heading " + number).Style = WordParagraphStyle.Heading2;
                     break;
                 default:
-                    _document.AddParagraph("Centred " + number).Alignment = WordParagraphAlignment.Center;
+                    _document.AddParagraph("Centred " + number).Alignment = OfficeAlignment.Center;
                     break;
             }
         }

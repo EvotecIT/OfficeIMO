@@ -189,7 +189,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
                 if (clientData != null) children.Add(clientData);
-            } else if (shape is PowerPointConnectionShape connector) {
+            } else if (shape is PowerPointConnector connector) {
                 if (!TryReadOfficeArtShapeType(connector,
                         requireConnector: true, out shapeType,
                         out string? reason)) {
@@ -275,7 +275,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
                 if (clientData != null) children.Add(clientData);
-            } else if (shape is PowerPointOleObject) {
+            } else if (shape is PowerPointEmbeddedObject) {
                 LegacyPptWriterOleObject ole = oleCatalog?.Get(shape)
                     ?? throw new InvalidOperationException(
                         "The OLE shape has no external-object catalog entry.");
@@ -288,7 +288,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         ?? throw new InvalidOperationException(
                             "The OLE preview has no BLIP store catalog entry.");
                     formatting = BuildOlePreviewFoptRecord(
-                        (PowerPointOleObject)shape, ole.Preview,
+                        (PowerPointEmbeddedObject)shape, ole.Preview,
                         previewPicture.OneBasedStoreIndex);
                 } else {
                     formatting = BuildShapeFoptRecord(shape);

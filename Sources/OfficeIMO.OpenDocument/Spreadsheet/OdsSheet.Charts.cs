@@ -3,16 +3,20 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdsSheet {
-    /// <summary>Adds a bounded chart linked to existing ODS cells and anchored in this sheet.</summary>
-    public OdsChart AddChart(OdsChartType type, string categoriesAddress,
+    /// <summary>
+    /// Adds a bounded chart linked to existing ODS cells and anchored in this sheet. Native authoring supports
+    /// <see cref="OfficeChartType.ColumnClustered"/>, <see cref="OfficeChartType.BarClustered"/>, <see cref="OfficeChartType.Line"/>,
+    /// <see cref="OfficeChartType.Pie"/> and <see cref="OfficeChartType.Doughnut"/>; other chart types throw <see cref="NotSupportedException"/>.
+    /// </summary>
+    public OdsChart AddChart(OfficeChartType type, string categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, long anchorRow, long anchorColumn,
-        OdfRect bounds, string? title = null, string? name = null) {
-        if (!Enum.IsDefined(typeof(OdsChartType), type)) throw new ArgumentOutOfRangeException(nameof(type));
+        OfficeRect bounds, string? title = null, string? name = null) {
+        if (!IsSupportedChartType(type)) throw new NotSupportedException($"ODS chart authoring does not support {type} charts.");
         ArgumentOutOfRangeException.ThrowIfNegative(anchorRow);
         ArgumentOutOfRangeException.ThrowIfNegative(anchorColumn);
         if (series == null || series.Count < 1 || series.Count > 16)
             throw new ArgumentException("A chart requires one to sixteen series.", nameof(series));
-        if (type == OdsChartType.Pie && series.Count != 1)
+        if (type == OfficeChartType.Pie && series.Count != 1)
             throw new ArgumentException("A pie chart requires one series.", nameof(series));
         int pointCount = ValidateChartRange(categoriesAddress, nameof(categoriesAddress), singleCell: false);
         if (pointCount > 4096) throw new ArgumentOutOfRangeException(nameof(categoriesAddress));
@@ -23,14 +27,13 @@ public sealed partial class OdsSheet {
             if (item.LabelAddress != null) ValidateChartRange(item.LabelAddress, nameof(series), singleCell: true);
             if (item.PointStyles != null && item.PointStyles.Count != pointCount)
                 throw new ArgumentException("Point-style count must match the category count.", nameof(series));
-            if (type == OdsChartType.Line && item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true)
+            if (type == OfficeChartType.Line && item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true)
                 throw new NotSupportedException("Native line chart point styles require visible point symbols.");
             OdsChartPointStyles.Validate(item.PointStyles);
         }
-        if (!bounds.X.TryToPoints(out double x) || !bounds.Y.TryToPoints(out double y) ||
-            !bounds.Width.TryToPoints(out double width) || !bounds.Height.TryToPoints(out double height) ||
-            x < 0 || y < 0 || width <= 0 || height <= 0 || width > 1500 || height > 1500)
-            throw new ArgumentOutOfRangeException(nameof(bounds), "Chart bounds require positive absolute sizes up to 1500 points.");
+        double x = bounds.Left.ToPoints(), y = bounds.Top.ToPoints(), width = bounds.Width.ToPoints(), height = bounds.Height.ToPoints();
+        if (x < 0 || y < 0 || width <= 0 || height <= 0 || width > 1500 || height > 1500)
+            throw new ArgumentOutOfRangeException(nameof(bounds), "Chart bounds require positive sizes up to 1500 points.");
         if (title?.Length > 32767) throw new ArgumentOutOfRangeException(nameof(title));
         OdsCell anchor = Cell(anchorRow, anchorColumn);
         if (anchor.IsCovered) throw new InvalidOperationException("A chart cannot be anchored in a covered cell.");
@@ -45,9 +48,9 @@ public sealed partial class OdsSheet {
         do { directory = "Object " + ordinal++.ToString(CultureInfo.InvariantCulture) + "/"; }
         while (occupiedDirectories.Contains(directory));
         string chartClass = type switch {
-            OdsChartType.Line => "chart:line",
-            OdsChartType.Pie => "chart:circle",
-            OdsChartType.Doughnut => "chart:ring",
+            OfficeChartType.Line => "chart:line",
+            OfficeChartType.Pie => "chart:circle",
+            OfficeChartType.Doughnut => "chart:ring",
             _ => "chart:bar"
         };
         string chartName = string.IsNullOrWhiteSpace(name) ? "Chart " + (ordinal - 1).ToString(CultureInfo.InvariantCulture) : name!;
@@ -64,7 +67,7 @@ public sealed partial class OdsSheet {
             OdsChartSeries item = series[seriesIndex];
             var output = new XElement(chart + "series",
                 new XAttribute(chart + "values-cell-range-address", item.ValuesAddress),
-                new XAttribute(chart + "class", type == OdsChartType.Doughnut ? "chart:circle" : chartClass));
+                new XAttribute(chart + "class", type == OfficeChartType.Doughnut ? "chart:circle" : chartClass));
             // Calc keeps authored data-point styles only when their series has a chart style.
             if (item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true) {
                 string seriesStyleName = "ChartSeries" + seriesIndex.ToString(CultureInfo.InvariantCulture);
@@ -73,7 +76,7 @@ public sealed partial class OdsSheet {
                     new XAttribute(OdfNamespaces.Style + "name", seriesStyleName),
                     new XAttribute(OdfNamespaces.Style + "family", "chart")));
             }
-            if (type is not (OdsChartType.Pie or OdsChartType.Doughnut))
+            if (type is not (OfficeChartType.Pie or OfficeChartType.Doughnut))
                 output.SetAttributeValue(chart + "attached-axis", "primary-y");
             if (item.LabelAddress != null)
                 output.SetAttributeValue(chart + "label-cell-address", item.LabelAddress);
@@ -84,8 +87,8 @@ public sealed partial class OdsSheet {
         var chartElement = new XElement(chart + "chart",
             new XAttribute(chart + "class", chartClass),
             new XAttribute(chart + "style-name", "ChartStyle"),
-            new XAttribute(OdfNamespaces.Svg + "width", bounds.Width.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "height", bounds.Height.ToString()));
+            new XAttribute(OdfNamespaces.Svg + "width", OdfLength.From(bounds.Width).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "height", OdfLength.From(bounds.Height).ToString()));
         if (!string.IsNullOrEmpty(title)) {
             var paragraph = new XElement(OdfNamespaces.Text + "p");
             OdfTextCodec.Append(paragraph, title);
@@ -100,8 +103,8 @@ public sealed partial class OdsSheet {
             new XAttribute(chart + "stacked", "false"),
             new XAttribute(chart + "percentage", "false"),
             new XAttribute(chart + "three-dimensional", "false"));
-        if (type is OdsChartType.Column or OdsChartType.Bar)
-            properties.SetAttributeValue(chart + "vertical", type == OdsChartType.Bar ? "true" : "false");
+        if (type is OfficeChartType.ColumnClustered or OfficeChartType.BarClustered)
+            properties.SetAttributeValue(chart + "vertical", type == OfficeChartType.BarClustered ? "true" : "false");
         root.Add(new XElement(OdfNamespaces.Office + "automatic-styles",
             new XElement(OdfNamespaces.Style + "style",
                 new XAttribute(OdfNamespaces.Style + "name", "ChartStyle"),
@@ -116,10 +119,10 @@ public sealed partial class OdsSheet {
         var part = new XDocument(new XDeclaration("1.0", "UTF-8", null), root);
         var frame = new XElement(OdfNamespaces.Draw + "frame",
             new XAttribute(OdfNamespaces.Draw + "name", chartName),
-            new XAttribute(OdfNamespaces.Svg + "x", bounds.X.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "y", bounds.Y.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "width", bounds.Width.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "height", bounds.Height.ToString()),
+            new XAttribute(OdfNamespaces.Svg + "x", OdfLength.From(bounds.Left).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "y", OdfLength.From(bounds.Top).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "width", OdfLength.From(bounds.Width).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "height", OdfLength.From(bounds.Height).ToString()),
             new XElement(OdfNamespaces.Draw + "object",
                 new XAttribute(OdfNamespaces.XLink + "href", directory),
                 new XAttribute(OdfNamespaces.XLink + "type", "simple"),
@@ -161,4 +164,7 @@ public sealed partial class OdsSheet {
             throw new ArgumentOutOfRangeException(parameter, "Chart ranges are limited to 4096 cells; labels require one cell.");
         return checked((int)count);
     }
+
+    internal static bool IsSupportedChartType(OfficeChartType type) => type is OfficeChartType.ColumnClustered
+        or OfficeChartType.BarClustered or OfficeChartType.Line or OfficeChartType.Pie or OfficeChartType.Doughnut;
 }

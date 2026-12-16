@@ -26,8 +26,8 @@ public sealed class ReaderPublisherShapeEditingTests {
         Assert.NotEqual(original.Id, created.Id);
         Assert.Equal(2, document.Pages[0].Shapes.Count);
         Assert.Equal(document.Pages[0].Id, created.PageId);
-        Assert.Equal(72, original.X, 5);
-        Assert.Equal(90, Assert.Single(document.Pages[0].Shapes, shape => shape.Id == original.Id).X);
+        Assert.Equal(72, original.X.ToPoints(), 5);
+        Assert.Equal(90, Assert.Single(document.Pages[0].Shapes, shape => shape.Id == original.Id).X.ToPoints());
         Assert.Equal(OfficeColor.FromRgb(0, 128, 0), created.CreateShape().FillColor);
 
         OfficeDocumentReadResult after = document.ReadDocument("shape-edited.pub", options);
@@ -42,7 +42,7 @@ public sealed class ReaderPublisherShapeEditingTests {
         foreach (var finding in document.ReadReport.Diagnostics)
             Assert.Contains(after.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Message == finding.Message);
         Assert.Null(after.Source.SourceHash);
-        Assert.Null(after.Source.LengthBytes);
+        Assert.Null(after.Source.Length);
         Assert.Equal(OfficeDocumentPageProvenance.Native, after.GetPageProvenance());
         Assert.Same(sourceReport, document.SourceReadReport);
         Assert.Equal(input, File.ReadAllBytes(path));

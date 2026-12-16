@@ -90,7 +90,7 @@ public sealed class PdfWrappedPictureShapeTests {
             anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
         });
         // A 63pt column: the notch's tip leaves 43pt beside it, the polygon's full width none.
-        document.Paragraphs[0].IndentationAfter = OfficeLength.Points(405D);
+        document.Paragraphs[0].IndentEnd = OfficeLength.Points(405D);
         using (document) {
             byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             using var pdf = PdfPigDocument.Open(bytes);
@@ -125,8 +125,8 @@ public sealed class PdfWrappedPictureShapeTests {
     public void SaveAsPdf_WrappedPictureWithBehindDocPaintsByZOrder(string kind) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Text");
-        AddPagePicture(paragraph, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 100D, 200D, 1U);
-        WordImage image = AddPagePicture(paragraph, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 150D, 250D, 2U);
+        AddPagePicture(paragraph, OfficeColor.Red, WordTextWrapping.InFrontOfText, 100D, 200D, 1U);
+        WordImage image = AddPagePicture(paragraph, OfficeColor.Parse("00FF00"), WordTextWrapping.Square, 150D, 250D, 2U);
         WordNodeXml.Edit<DW.Anchor>(document, image.ImageDrawingNode.Child(WordXml.Wp, "anchor"), wrapped => {
             wrapped.BehindDoc = true;
             if (kind == "tight") SetPolygonWrap(wrapped, "tight", Rectangle);
@@ -147,8 +147,7 @@ public sealed class PdfWrappedPictureShapeTests {
         string text = string.Join(" ", Enumerable.Range(1, 120).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, OfficeColor.Parse("1E5AC8")), OfficeImageExportFormat.Png));
-        WordImage image = paragraph.AddImage(stream, "shape.png", OfficeLength.Points(width), OfficeLength.Points(height),
-            options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+        WordImage image = paragraph.AddImage(stream, OfficeLength.Points(width), OfficeLength.Points(height), new WordImageOptions { FileName = "shape.png", Wrapping = WordTextWrapping.Square });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.HorizontalPositionOffset = OfficeLength.Points(0);
@@ -179,11 +178,10 @@ public sealed class PdfWrappedPictureShapeTests {
         anchor.RemoveAllChildren<DW.WrapSquare>();
     }
 
-    private static WordImage AddPagePicture(WordParagraph paragraph, OfficeColor color, WordImageTextWrapping wrapping,
+    private static WordImage AddPagePicture(WordParagraph paragraph, OfficeColor color, WordTextWrapping wrapping,
         double left, double top, uint zOrder) {
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, color), OfficeImageExportFormat.Png));
-        WordImage image = paragraph.AddImage(stream, "fill.png", OfficeLength.Points(100), OfficeLength.Points(100),
-            options: new WordImageOptions { Wrapping = wrapping });
+        WordImage image = paragraph.AddImage(stream, OfficeLength.Points(100), OfficeLength.Points(100), new WordImageOptions { FileName = "fill.png", Wrapping = wrapping });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeLength.Points(left);

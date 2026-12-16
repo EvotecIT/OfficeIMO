@@ -25,7 +25,7 @@ public sealed class TabularCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Success, sheetsExit);
             Assert.Equal("Orders", sheets.Trim());
 
-            (int schemaExit, string schema, _) = await RunAsync("tabular", "schema", odsPath, "--sheet-index", "1");
+            (int schemaExit, string schema, _) = await RunAsync("tabular", "schema", odsPath, "--sheet", "1");
             Assert.Equal((int)OfficeImoToolExitCode.Success, schemaExit);
             Assert.Contains("0\tId\t", schema, StringComparison.Ordinal);
 
@@ -62,6 +62,31 @@ public sealed class TabularCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Success, sheetsExit);
             Assert.Contains("Data", sheetsOutput, StringComparison.Ordinal);
             Assert.Equal(string.Empty, sheetsError);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SheetSelectsByNameBeforePosition() {
+        string directory = CreateTestDirectory();
+        string workbookPath = Path.Combine(directory, "numbered.xlsx");
+        try {
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                document.AddSheet("2").Cell(1, 1).Value("Named");
+                document.AddSheet("Summary").Cell(1, 1).Value("Second");
+                document.Save(workbookPath);
+            }
+
+            (int namedExit, string named, string namedError) = await RunAsync("tabular", "schema", workbookPath, "--sheet", "2");
+            Assert.True(namedExit == (int)OfficeImoToolExitCode.Success, namedError);
+            Assert.Contains("Named", named, StringComparison.Ordinal);
+            (int positionExit, string position, _) = await RunAsync("tabular", "schema", workbookPath, "--sheet", "summary");
+            Assert.Equal((int)OfficeImoToolExitCode.Success, positionExit);
+            Assert.Contains("Second", position, StringComparison.Ordinal);
+            (int missingExit, _, string missing) = await RunAsync("tabular", "schema", workbookPath, "--sheet", "3");
+            Assert.Equal((int)OfficeImoToolExitCode.Usage, missingExit);
+            Assert.Contains("There is no sheet 3", missing, StringComparison.Ordinal);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -129,7 +154,7 @@ public sealed class TabularCommandTests {
             Assert.ThrowsAny<OperationCanceledException>(() =>
                 SheetNames(
                     workbookPath,
-                    new ExcelReaderOptions { CancellationToken = cancellation.Token }));
+                    cancellationToken: cancellation.Token));
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -594,8 +619,8 @@ public sealed class TabularCommandTests {
         }
     }
 
-    private static IReadOnlyList<string> SheetNames(string path, ExcelReaderOptions? options = null) {
-        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path, options);
+    private static IReadOnlyList<string> SheetNames(string path, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) {
+        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path, options, cancellationToken);
         return reader.SheetNames;
     }
 

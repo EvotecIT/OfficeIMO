@@ -520,7 +520,7 @@ internal static partial class RtfSemanticReader {
 
         private RtfImage? ReadPicture(RtfGroup group) {
             _limits.BeginImage(group.Position);
-            RtfImageFormat format = RtfImageFormat.Unknown;
+            OfficeImageFormat format = OfficeImageFormat.Unknown;
             int? sourceWidth = null;
             int? sourceHeight = null;
             int? desiredWidth = null;
@@ -534,19 +534,19 @@ internal static partial class RtfSemanticReader {
                 if (node is RtfControlWord control) {
                     switch (control.Name) {
                         case "pngblip":
-                            format = RtfImageFormat.Png;
+                            format = OfficeImageFormat.Png;
                             break;
                         case "jpegblip":
-                            format = RtfImageFormat.Jpeg;
+                            format = OfficeImageFormat.Jpeg;
                             break;
                         case "dibitmap":
-                            format = RtfImageFormat.Dib;
+                            format = OfficeImageFormat.Dib;
                             break;
                         case "wmetafile":
-                            format = RtfImageFormat.Wmf;
+                            format = OfficeImageFormat.Wmf;
                             break;
                         case "emfblip":
-                            format = RtfImageFormat.Emf;
+                            format = OfficeImageFormat.Emf;
                             break;
                         case "picw":
                             sourceWidth = control.Parameter;
@@ -587,7 +587,7 @@ internal static partial class RtfSemanticReader {
                 return null;
             }
 
-            if (format == RtfImageFormat.Unknown && _options.WarnOnUnsupportedDestinations) {
+            if (format == OfficeImageFormat.Unknown && _options.WarnOnUnsupportedDestinations) {
                 _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF102", "Picture payload was read, but the picture format is unknown.", group.Position));
             }
 

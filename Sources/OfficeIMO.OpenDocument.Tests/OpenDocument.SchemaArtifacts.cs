@@ -19,11 +19,11 @@ public class OpenDocumentSchemaArtifactTests {
                 text.AddHeading("Schema proof", 1);
                 OdtParagraph richText = text.AddParagraph("Native ODT ");
                 richText.Alignment = OfficeAlignment.Center;
-                richText.IndentStart = OdfLength.Points(12);
+                richText.IndentStart = OfficeLength.Points(12);
                 OdtSpan richSpan = richText.AddRun("with formatting");
                 richSpan.Bold = true;
                 richSpan.Underline = true;
-                richSpan.BackgroundColor = OdfColor.Parse("#FFF200");
+                richSpan.BackgroundColor = OfficeColor.Parse("#FFF200");
                 richText.AddText(" and ");
                 richText.AddHyperlink("a link", "https://example.com").Italic = true;
                 text.AddParagraph("Date: ").AddField(OdtFieldKind.Date, "September 25, 2026");
@@ -35,7 +35,7 @@ public class OpenDocumentSchemaArtifactTests {
                 text.AddTable(2, 2, "Proof").Cell(0, 0).Text = "Value";
                 text.PageLayout.Header.AddParagraph("OfficeIMO");
                 text.AddTrackedParagraphInsertion("Tracked schema proof", "OfficeIMO", new DateTimeOffset(2026, 7, 10, 0, 0, 0, TimeSpan.Zero));
-                text.AddParagraph("Embedded image").AddImage(TinyPng, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+                text.AddParagraph("Embedded image").AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
                 text.Save(Path.Combine(output, "schema-proof-1.4.odt"));
                 text.Save(Path.Combine(output, "schema-proof-1.4.fodt"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
                 text.Save(Path.Combine(output, "schema-proof-1.3.odt"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
@@ -56,14 +56,14 @@ public class OpenDocumentSchemaArtifactTests {
                 validation.HelpMessage("Input", "Enter a positive whole number.");
                 formula.ValidationName = validation.Name;
                 OdfStyle highlight = spreadsheet.Styles.CreateNamed("PositiveValue", OdfStyleFamily.TableCell);
-                highlight.BackgroundColor = OdfColor.Parse("#D9EAD3");
+                highlight.BackgroundColor = OfficeColor.Parse("#D9EAD3");
                 OdfStyle conditional = spreadsheet.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
                 conditional.AddConditionalMap("cell-content()>0", highlight.Name, "$'Data'.$A$2");
                 conditional.Bold = true;
                 conditional.TextAlign = "center";
                 conditional.CellVerticalAlign = "middle";
                 conditional.CellWrapOption = "wrap";
-                conditional.BackgroundColor = OdfColor.Parse("#FFFFFF");
+                conditional.BackgroundColor = OfficeColor.Parse("#FFFFFF");
                 formula.StyleName = conditional.Name;
                 spreadsheet.Save(Path.Combine(output, "schema-proof-1.4.ods"));
                 spreadsheet.Save(Path.Combine(output, "schema-proof-1.4.fods"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
@@ -79,9 +79,9 @@ public class OpenDocumentSchemaArtifactTests {
                 data.Cell(1, 1).Number(10);
                 data.Cell(2, 0).Text("Feb");
                 data.Cell(2, 1).Number(20);
-                data.AddChart(OdsChartType.Column, "ChartData.$A$2:.$A$3",
+                data.AddChart(OfficeChartType.ColumnClustered, "ChartData.$A$2:.$A$3",
                     new[] { new OdsChartSeries("ChartData.$B$2:.$B$3", "ChartData.$B$1") },
-                    4, 2, OdfRect.FromCentimeters(1, 1, 10, 6), "Sales");
+                    4, 2, OdfTestGeometry.Cm(1, 1, 10, 6), "Sales");
                 chartDocument.Save(Path.Combine(output, "schema-chart-1.4.ods"));
                 chartDocument.Save(Path.Combine(output, "schema-chart-1.3.ods"),
                     new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
@@ -107,39 +107,39 @@ public class OpenDocumentSchemaArtifactTests {
             {
                 OdgDocument drawing = OdgDocument.Create();
                 OdgPage page = drawing.AddPage("Drawing proof");
-                OdgShape box = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 6, 3));
+                OdgShape box = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 6, 3));
                 box.Text = "Native ODG";
-                box.FontSize = OdfLength.Points(18);
-                box.FillColor = OdfColor.Parse("#D1E9FF");
-                page.Shapes.AddGroup("Group").Children.AddEllipse(OdfRect.FromCentimeters(9, 1, 4, 3)).Text = "Grouped";
-                page.Shapes.AddLine(OdfLength.Centimeters(7), OdfLength.Centimeters(2), OdfLength.Centimeters(9), OdfLength.Centimeters(2));
-                var image = page.Shapes.AddImage(TinyPng, "pixel.png", OdfRect.FromCentimeters(1, 5, 7, 3));
-                image.AddParagraph("First caption").FontSize = OdfLength.Points(12);
-                image.AddParagraph("Second caption").FontSize = OdfLength.Points(10);
+                box.FontSize = OfficeLength.Points(18);
+                box.FillColor = OfficeColor.Parse("#D1E9FF");
+                page.Shapes.AddGroup("Group").Children.AddEllipse(OdfTestGeometry.Cm(9, 1, 4, 3)).Text = "Grouped";
+                page.Shapes.AddLine(OfficeLength.Centimeters(7), OfficeLength.Centimeters(2), OfficeLength.Centimeters(9), OfficeLength.Centimeters(2));
+                var image = page.Shapes.AddImage(TinyPng, OdfTestGeometry.Cm(1, 5, 7, 3), new OdfImageOptions { FileName = "pixel.png" });
+                image.AddParagraph("First caption").FontSize = OfficeLength.Points(12);
+                image.AddParagraph("Second caption").FontSize = OfficeLength.Points(10);
                 drawing.Save(Path.Combine(output, "schema-proof-1.4.odg"));
                 drawing.Save(Path.Combine(output, "schema-proof-1.4.fodg"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
                 drawing.Save(Path.Combine(output, "schema-proof-1.3.odg"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
                 Assert.True(drawing.Validate().IsValid);
             }
             {
-                OdpPresentation presentation = OdpPresentation.Create();
+                OdpDocument presentation = OdpDocument.Create();
                 OdpSlide slide = presentation.AddSlide("Schema proof");
-                presentation.MasterPages[0].BackgroundColor = OdfColor.Parse("#F8FBFF");
-                presentation.Layouts[0].AddPlaceholder("title", OdfRect.FromCentimeters(1, 1, 12, 2));
-                OdpTextBox title = slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 2));
+                presentation.MasterPages[0].BackgroundColor = OfficeColor.Parse("#F8FBFF");
+                presentation.Layouts[0].AddPlaceholder("title", OdfTestGeometry.Cm(1, 1, 12, 2));
+                OdpTextBox title = slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 12, 2));
                 title.PresentationClass = "title";
                 OdpParagraph presentationText = title.AddParagraph();
                 presentationText.AddText("Native ODP ");
                 OdpRun presentationRun = presentationText.AddRun("with formatting");
                 presentationRun.Bold = true;
                 presentationRun.Strikethrough = true;
-                presentationRun.BackgroundColor = OdfColor.Parse("#FFF200");
+                presentationRun.BackgroundColor = OfficeColor.Parse("#FFF200");
                 presentationText.AddText(" and ");
                 presentationText.AddHyperlink("a link", "https://example.com").Underline = true;
-                OdpRectangle rectangle = slide.AddRectangle(OdfRect.FromCentimeters(1, 4, 4, 2));
-                rectangle.FillColor = OdfColor.Parse("#D1E9FF");
+                OdpRectangle rectangle = slide.AddRectangle(OdfTestGeometry.Cm(1, 4, 4, 2));
+                rectangle.FillColor = OfficeColor.Parse("#D1E9FF");
                 slide.AddFadeInAnimation(rectangle, TimeSpan.FromSeconds(1));
-                slide.AddTable(OdfRect.FromCentimeters(7, 4, 8, 3), 2, 2, "Proof").Cell(0, 0).Text = "Value";
+                slide.AddTable(OdfTestGeometry.Cm(7, 4, 8, 3), 2, 2, "Proof").Cell(0, 0).Text = "Value";
                 slide.GetOrCreateSpeakerNotes().AddParagraph("Speaker notes");
                 slide.TransitionType = "automatic";
                 slide.TransitionStyle = "fade-from-center";
@@ -216,7 +216,7 @@ public class OpenDocumentSchemaArtifactTests {
                     map.Condition.EndsWith("cell-content()>0", StringComparison.Ordinal) &&
                     spreadsheet.Styles.Named.Any(style => style.Family == OdfStyleFamily.TableCell &&
                         style.Name == map.ApplyStyleName));
-            } else if (document is OdpPresentation presentation) {
+            } else if (document is OdpDocument presentation) {
                 OdpParagraph rich = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<OdpTextBox>()
                     .SelectMany(box => box.Paragraphs).Single(paragraph => paragraph.Text.IndexOf("Native ODP", StringComparison.Ordinal) >= 0);
                 Assert.Contains(rich.InlineNodes, node => node.Kind == OdpInlineNodeKind.Run && node.Run!.Strikethrough == true);

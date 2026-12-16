@@ -9,6 +9,33 @@ using PSWriteOffice.Services.Table;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates a native PDF cell containing text, images or form fields.</summary>
+/// <example>
+///   <summary>Span a cell across columns</summary>
+///   <code>New-OfficePdf -Path .\Totals.pdf {
+///     PdfTable -InputObject @(
+///         @('Region', 'Q3 (USD m)'),
+///         @('North', '1.71'),
+///         @(New-OfficePdfTableCell 'Total 1.71' -ColumnSpan 2 -Bold -Alignment Right)
+///     )
+/// }</code>
+///   <para>Creates a cell that spans two columns of an explicit table row.</para>
+/// </example>
+/// <example>
+///   <summary>Build a sign-off table with form fields</summary>
+///   <code>$controls = 'Backups tested', 'Access reviewed', 'Patching current'
+/// New-OfficePdf -Path .\Audit\Q4-Controls.pdf {
+///     PdfHeading 'Q4 control sign-off'
+///     $rows = @(, @('Control', 'Done', 'Reviewer'))
+///     foreach ($control in $controls) {
+///         $id = $control -replace '\W', ''
+///         $done = New-OfficePdfTableCell { PdfFormField "$id-Done" -Type CheckBox }
+///         $reviewer = New-OfficePdfTableCell { PdfFormField "$id-Reviewer" -Type Choice -Option 'Unassigned', 'Ada', 'Grace' -Value 'Unassigned' }
+///         $rows += , @($control, $done, $reviewer)
+///     }
+///     PdfTable -InputObject $rows
+/// }</code>
+///   <para>Places check boxes and a reviewer choice field inside table cells so approvers can complete the sheet in any PDF reader.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfTableCell", DefaultParameterSetName = "Text")]
 [OutputType(typeof(OfficeTableCellSpec))]
 public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
@@ -88,7 +115,7 @@ public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
             using (OfficeDocumentContext.Push(content))
             using (OfficeDocumentContext.Push(content.Runs)) Content.InvokeReturnAsIs();
         } else content.Runs.Add(new PdfTextRun(Text ?? string.Empty, bold: Bold, italic: Italic,
-            strike: Strikethrough, color: Color, fontSize: Size, underlineStyle: Underline ?? OfficeTextDecorationStyle.None));
+            strikethrough: Strikethrough, color: Color, fontSize: Size, underlineStyle: Underline ?? OfficeTextDecorationStyle.None));
         foreach (var run in content.Runs) {
             if (run.Color == null && Color.HasValue) run.Color(Color.Value);
             if (run.FontSize == null && Size.HasValue) run.FontSize(Size.Value);

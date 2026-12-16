@@ -41,7 +41,7 @@ public static partial class PowerPointOdpConverterExtensions {
             // PowerPoint stores thousandths of a percent. Do not write an empty source window after rounding.
             if (Math.Round(crop.Left * 100000D) + Math.Round(crop.Right * 100000D) >= 100000D ||
                 Math.Round(crop.Top * 100000D) + Math.Round(crop.Bottom * 100000D) >= 100000D) return 1;
-            target.Crop(crop.Left * 100D, crop.Top * 100D, crop.Right * 100D, crop.Bottom * 100D);
+            target.CropPercent(crop.Left * 100D, crop.Top * 100D, crop.Right * 100D, crop.Bottom * 100D);
             return 0;
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException) {
             return 1;

@@ -153,8 +153,10 @@ public sealed partial class EmailStorePstMutationTransaction {
             throw new InvalidOperationException(
                 "CopyItem requires an existing source-store item; add the staged document again when copying a newly staged item.");
         }
-        var readOptions = new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+        var readOptions = new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.All,
+            PreferStreamingAttachmentContent = true
+        };
         EmailDocument copy = _source!.ReadItem(source.Source!, readOptions, cancellationToken).Document;
         string copyId = AddItem(destinationFolderId, copy,
             isAssociated ?? source.IsAssociated, cancellationToken);
@@ -313,7 +315,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         if (patch.IsEmpty) return;
         ItemState item = GetItem(itemId, cancellationToken);
         EmailDocument document = GetMutableDocument(item, cancellationToken);
-        patch.Apply(document.Attachments);
+        patch.Apply(document.AttachmentList);
         item.AttachmentPatchChanges = checked(item.AttachmentPatchChanges + patch.Changes.Count);
     }
 
@@ -401,8 +403,10 @@ public sealed partial class EmailStorePstMutationTransaction {
 
     private EmailDocument GetMutableDocument(ItemState item, CancellationToken cancellationToken) {
         if (item.Document != null) return item.Document;
-        var readOptions = new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+        var readOptions = new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.All,
+            PreferStreamingAttachmentContent = true
+        };
         item.Document = _source!.ReadItem(item.Source!, readOptions, cancellationToken).Document;
         return item.Document;
     }

@@ -84,7 +84,7 @@ public class PdfOpenTypeDefaultLigatureTests {
     public void EmbeddedCompositeJustificationPositionsWordsAtMeasuredGap(bool cff) {
         byte[] data = File.ReadAllBytes((cff ? PdfComplianceTestFonts.FindBundledOpenTypeCffFont() : PdfComplianceTestFonts.FindBundledTrueTypeFont())!);
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(250), global::OfficeIMO.OfficeLength.Points(792)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(250), global::OfficeIMO.OfficeLength.Points(792)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
         } }
             .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test");

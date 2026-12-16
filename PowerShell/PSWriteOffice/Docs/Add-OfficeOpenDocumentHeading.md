@@ -11,7 +11,7 @@ Adds a heading to an OpenDocument text document.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeOpenDocumentHeading [-Text] <string> [-Document <OdtDocument>] [-Level <int>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OdfTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficeOpenDocumentHeading [-Text] <string> [-Document <OdtDocument>] [-Level <int>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,9 +21,23 @@ Adds a heading to an OpenDocument text document.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2
+Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2
 ```
 
+
+### EXAMPLE 2
+```powershell
+$departments = Import-OfficeCsv -Path .\Data\Departments.csv
+New-OfficeOpenDocument -Path .\Reports\Headcount.odt {
+    OpenDocumentHeading 'Headcount by department'
+    foreach ($department in $departments) {
+        OpenDocumentHeading $department.Name -Level 2
+        OpenDocumentParagraph "$($department.Headcount) people, $($department.OpenRoles) open roles."
+    }
+}
+```
+
+Adds a level-2 heading and a summary paragraph per department.
 
 ## PARAMETERS
 
@@ -207,10 +221,10 @@ Accept wildcard characters: False
 Native ODF underline line style.
 
 ```yaml
-Type: OdfTextDecorationStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: None, Solid, Dotted, Dash, LongDash, DotDash, DotDotDash, Wave
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

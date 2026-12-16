@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// JSON-friendly summary of a PDF rewrite-preservation matrix report.
 /// </summary>
-public sealed class PdfRewritePreservationMatrixSummary {
+internal sealed class PdfRewritePreservationMatrixSummary {
     internal PdfRewritePreservationMatrixSummary(PdfRewritePreservationMatrixReport report) {
         Passed = report.Passed;
         Summary = report.Summary;

@@ -8,9 +8,9 @@ public class OpenDocumentOdgOpacityTests {
     [Fact]
     public void PreservesIndependentFillAndStrokeOpacityAndProjectsThroughSharedDrawing() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
-        shape.FillColor = OdfColor.Parse("#FF0000"); shape.FillOpacity = .5; shape.StrokeOpacity = .25;
-        var line = page.Shapes.AddLine(OdfLength.Centimeters(1), OdfLength.Centimeters(4), OdfLength.Centimeters(3), OdfLength.Centimeters(4));
+        var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
+        shape.FillColor = OfficeColor.Parse("#FF0000"); shape.FillOpacity = .5; shape.StrokeOpacity = .25;
+        var line = page.Shapes.AddLine(OfficeLength.Centimeters(1), OfficeLength.Centimeters(4), OfficeLength.Centimeters(3), OfficeLength.Centimeters(4));
         line.StrokeOpacity = .75;
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(.5, read.Pages[0].Shapes[0].FillOpacity); Assert.Equal(.25, read.Pages[0].Shapes[0].StrokeOpacity);
@@ -33,7 +33,7 @@ public class OpenDocumentOdgOpacityTests {
             new XElement(OdfNamespaces.Style + "graphic-properties", new XAttribute(OdfNamespaces.Draw + "opacity", "60%"))));
         OdfStyle named = document.Styles.CreateNamed("Inherited", OdfStyleFamily.Graphic);
         named.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Svg + "stroke-opacity", "0.4");
-        var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
+        var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
         shape.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", named.Name); document.MarkPartDirty("content.xml");
         Assert.Equal(.6, shape.FillOpacity); Assert.Equal(.4, shape.StrokeOpacity);
         shape.FillOpacity = .2; shape.StrokeOpacity = .8;
@@ -46,8 +46,8 @@ public class OpenDocumentOdgOpacityTests {
     [Fact]
     public void EditsSharedAutomaticStyleWithoutChangingTheOtherShape() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var first = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2)); first.FillOpacity = .5; first.StrokeOpacity = .25;
-        var other = page.Shapes.AddRectangle(OdfRect.FromCentimeters(5, 1, 2, 2));
+        var first = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2)); first.FillOpacity = .5; first.StrokeOpacity = .25;
+        var other = page.Shapes.AddRectangle(OdfTestGeometry.Cm(5, 1, 2, 2));
         other.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", first.Element.Attribute(OdfNamespaces.Draw + "style-name")!.Value);
         document.MarkPartDirty("content.xml");
         first.FillOpacity = .3;
@@ -61,7 +61,7 @@ public class OpenDocumentOdgOpacityTests {
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     public void RejectsInvalidEditsBeforeCreatingOrChangingStyles(double value) {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
         string before = document.GetXml("content.xml").ToString();
         Assert.Throws<ArgumentOutOfRangeException>(() => shape.FillOpacity = value);
         Assert.Throws<ArgumentOutOfRangeException>(() => shape.StrokeOpacity = value);
@@ -76,7 +76,7 @@ public class OpenDocumentOdgOpacityTests {
     [InlineData("stroke-opacity", "NaN")]
     public void InvalidNativeOpacityIsReportedAndStrictProjectionRejectsIt(string name, string value) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2), "Invalid");
+        var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2), "Invalid");
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", (name == "opacity" ? OdfNamespaces.Draw : OdfNamespaces.Svg) + name, value);
         Assert.Empty(page.ProjectDrawing().Value.Elements);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
@@ -85,7 +85,7 @@ public class OpenDocumentOdgOpacityTests {
     [Fact]
     public void PreservesOpacityGradientsAndReportsTheOpaqueProjectionFallback() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2), "Gradient");
+        var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2), "Gradient");
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "opacity-name", "Fade");
         string before = document.GetXml("content.xml").ToString();
         Assert.Throws<NotSupportedException>(() => shape.FillOpacity = .5);
@@ -99,7 +99,7 @@ public class OpenDocumentOdgOpacityTests {
     public void ProjectsImageOpacityWithoutChangingTheEmbeddedResource() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        var shape = page.Shapes.AddImage(png, "pixel.png", OdfRect.FromCentimeters(1, 1, 2, 2)); shape.ImageOpacity = .4; shape.FillOpacity = .8;
+        var shape = page.Shapes.AddImage(png, OdfTestGeometry.Cm(1, 1, 2, 2), new OdfImageOptions { FileName = "pixel.png" }); shape.ImageOpacity = .4; shape.FillOpacity = .8;
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(png, read.Pages[0].Shapes[0].GetImageBytes());
             Assert.Equal(.8, read.Pages[0].Shapes[0].FillOpacity);
@@ -112,18 +112,18 @@ public class OpenDocumentOdgOpacityTests {
     public void ReportsGroupPaintOpacityWithoutDroppingItsVisibleChildren() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var group = page.Shapes.AddGroup("Transparent group"); group.FillOpacity = .5;
-        group.Children.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
+        group.Children.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
         Assert.Single(page.ProjectDrawing().Value.Elements);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
     public void SharedOdfShapePropertiesAlsoPreservePresentationOpacity() {
-        var presentation = OdpPresentation.Create();
-        var shape = presentation.AddSlide("Opacity").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
+        var presentation = OdpDocument.Create();
+        var shape = presentation.AddSlide("Opacity").AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
         shape.FillOpacity = .2; shape.StrokeOpacity = .8;
         using var flat = new MemoryStream(); presentation.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
-        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(presentation.ToBytes())), OdpPresentation.Load(flat) }) {
+        foreach (var read in new[] { OdpDocument.Load(new MemoryStream(presentation.ToBytes())), OdpDocument.Load(flat) }) {
             Assert.Equal(.2, read.Slides[0].Shapes[0].FillOpacity);
             Assert.Equal(.8, read.Slides[0].Shapes[0].StrokeOpacity);
         }

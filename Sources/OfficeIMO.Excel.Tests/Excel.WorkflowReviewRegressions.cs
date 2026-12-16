@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.RowLayout(ExcelA1.MaxRows + 1, new ExcelRowLayoutOptions { Height = ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)) }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.RowLayout(ExcelA1.MaxRows + 1, new ExcelRowLayoutOptions { Height = OfficeIMO.OfficeLength.Points(20) }));
         }
 
         [Fact]
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => sheet.AddDashboard(data, new ExcelDashboardOptions {
                 Title = "Sales Dashboard",
                 TableRow = 1,
-                AddChart = false
+                IncludeChart = false
             }));
         }
 

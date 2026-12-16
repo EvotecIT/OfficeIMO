@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Word {
                 var section0Header = GetRequiredHeader(section0);
 
                 var imagePathToAdd = System.IO.Path.Combine(imagePaths, "PrzemyslawKlysAndKulkozaurr.jpg");
-                var watermark = section0Header.AddWatermark(WordWatermarkStyle.Image, imagePathToAdd);
+                var watermark = section0Header.AddWatermark(new WordWatermarkOptions { ImagePath = imagePathToAdd });
 
                 //Console.WriteLine(watermark.Height);
                 //Console.WriteLine(watermark.Width);

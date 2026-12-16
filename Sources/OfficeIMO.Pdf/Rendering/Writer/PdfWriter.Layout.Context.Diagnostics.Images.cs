@@ -34,8 +34,8 @@ internal static partial class PdfWriter {
                 flipHorizontal: placed.HorizontalFlip, flipVertical: placed.VerticalFlip).CreateUnitSquareTransform();
             OfficeTransform sampleToLocal = GetImageOrientationTransform(stream.Orientation).Then(placement);
             var clips = new List<OfficeTextInkClip>();
-            if (placed.SourceCrop?.HasCrop == true) {
-                PdfImageSourceCrop crop = placed.SourceCrop;
+            if (placed.SourceCrop.HasCrop) {
+                OfficeImageSourceCrop crop = placed.SourceCrop;
                 clips.Add(DiagnosticRectangleClip(new TableCellContentFrame(crop.Left, 1D - crop.Top,
                     1D - crop.Left - crop.Right, 1D - crop.Top - crop.Bottom), placement));
             }

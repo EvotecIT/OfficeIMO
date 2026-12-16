@@ -97,14 +97,14 @@ Lead[^1]
     [Fact]
     public void Appending_blocks_one_at_a_time_keeps_every_tree_position_consistent() {
         var parsed = MarkdownDocument.Parse("Moved **paragraph** with [a link](https://example.com).\n\n> quoted\n");
-        var document = MarkdownDocument.Create()
-            .H1("Title")
-            .Paragraph(inlines => inlines.Text("Lead ").Bold("bold").Text(" and ").Code("code"))
-            .BulletList(list => list.Item("first").ItemTask("second", done: true))
-            .Code("csharp", "var x = 1;")
-            .Quote("quoted line")
-            .NumberedList(list => list.Item("one").Item("two"))
-            .Table(table => table.Headers("Name", "Value").Row("One", "1"));
+        var document = MarkdownDocument.Create();
+        document.AddHeading("Title", 1);
+        document.AddParagraph(inlines => inlines.Text("Lead ").Bold("bold").Text(" and ").Code("code"));
+        document.AddList(list => list.Item("first").ItemTask("second", done: true));
+        document.AddCode("csharp", "var x = 1;");
+        document.AddQuote("quoted line");
+        document.AddNumberedList(list => list.Item("one").Item("two"));
+        document.AddTable(table => table.Headers("Name", "Value").Row("One", "1"));
         foreach (IMarkdownBlock block in parsed.Blocks.ToArray()) {
             document.Add(block);
         }
@@ -113,18 +113,19 @@ Lead[^1]
 
         // Front matter becomes the first child, so every block after it moves.
         document.FrontMatter(new { title = "Report" });
-        document.Paragraph("After front matter");
+        document.AddParagraph("After front matter");
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
     }
 
     [Fact]
     public void Editing_the_last_block_before_appending_the_next_keeps_its_new_inlines_bound() {
-        var document = MarkdownDocument.Create().Paragraph("before");
+        var document = MarkdownDocument.Create();
+        document.AddParagraph("before");
         var paragraph = (ParagraphBlock)document.Blocks[document.Blocks.Count - 1];
         paragraph.Inlines.Bold("after");
 
-        document.Paragraph("next");
+        document.AddParagraph("next");
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
         var bold = Assert.IsType<BoldInline>(paragraph.Inlines.Nodes[paragraph.Inlines.Nodes.Count - 1]);
@@ -133,7 +134,9 @@ Lead[^1]
 
     [Fact]
     public void Inlines_added_to_an_earlier_block_are_bound_as_they_are_added() {
-        var document = MarkdownDocument.Create().Paragraph("first").Paragraph("second");
+        var document = MarkdownDocument.Create();
+        document.AddParagraph("first");
+        document.AddParagraph("second");
         var first = (ParagraphBlock)document.Blocks[0];
 
         first.Inlines.Italic("later");
@@ -148,12 +151,13 @@ Lead[^1]
 
     [Fact]
     public void Append_after_a_block_whose_children_failed_to_bind_binds_them() {
-        var document = MarkdownDocument.Create().Paragraph("lead");
+        var document = MarkdownDocument.Create();
+        document.AddParagraph("lead");
         var panel = new ThrowingPanelBlock(new ParagraphBlock(new InlineSequence().Text("inside"))) { ThrowOnChildBlocks = true };
 
         Assert.Throws<InvalidOperationException>(() => document.Add(panel));
         panel.ThrowOnChildBlocks = false;
-        document.Paragraph("after");
+        document.AddParagraph("after");
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
         Assert.Same(panel, ((MarkdownObject)panel.ChildBlocks[0]).Parent);
@@ -200,17 +204,17 @@ Lead[^1]
 
     [Fact]
     public void FluentDocument_RepresentativeStructure_Satisfies_SemanticTreeInvariants() {
-        var document = MarkdownDocument.Create()
-            .H1("Title")
-            .Paragraph("Lead paragraph")
-            .BulletList(list => {
-                list.Item("first");
-                list.Item("second");
-            })
-            .Table(table => {
-                table.Headers("Name", "Value");
-                table.Row("One", "1");
-            });
+        var document = MarkdownDocument.Create();
+        document.AddHeading("Title", 1);
+        document.AddParagraph("Lead paragraph");
+        document.AddList(list => {
+            list.Item("first");
+            list.Item("second");
+        });
+        document.AddTable(table => {
+            table.Headers("Name", "Value");
+            table.Row("One", "1");
+        });
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
     }

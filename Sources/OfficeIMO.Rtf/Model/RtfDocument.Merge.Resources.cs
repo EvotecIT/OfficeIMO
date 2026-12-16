@@ -67,7 +67,7 @@ public sealed partial class RtfDocument {
         if (!defaultStyle.HasValue) {
             var normal = new RtfStyle(styleId, "Imported Normal") {
                 FontId = map.DefaultFont, Bold = false, Italic = false,
-                UnderlineStyle = RtfUnderlineStyle.None, ParagraphAlignment = RtfTextAlignment.Left
+                UnderlineStyle = OfficeTextDecorationStyle.None, ParagraphAlignment = OfficeAlignment.Left
             };
             _styles.Add(normal);
             defaultStyle = normal.Id;

@@ -13,10 +13,10 @@ internal static partial class ArchiveExtractor {
         string target = StagingPath(staging, path);
         if (FilesystemTime(lastWriteTime) is DateTime time) File.SetLastWriteTimeUtc(target, time);
 #if NET6_0_OR_GREATER
-        if (limits.UnixPermissions != ArchiveExtractionPermissions.None && unixMode.HasValue && !OperatingSystem.IsWindows()) {
+        if (limits.UnixPermissions != ArchiveExtractionPermission.None && unixMode.HasValue && !OperatingSystem.IsWindows()) {
             const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
             // Setuid, setgid and sticky bits are never applied.
-            UnixFileMode applied = limits.UnixPermissions == ArchiveExtractionPermissions.All ? (UnixFileMode)0x1FF : execute;
+            UnixFileMode applied = limits.UnixPermissions == ArchiveExtractionPermission.All ? (UnixFileMode)0x1FF : execute;
             File.SetUnixFileMode(target, (File.GetUnixFileMode(target) & ~applied) | ((UnixFileMode)unixMode.Value & applied));
         }
 #endif

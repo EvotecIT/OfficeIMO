@@ -6,6 +6,15 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 
 /// <summary>Creates native AsciiDocLoadOptions settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeAsciiDocLoadOptions</code></example>
+/// <example>
+///   <summary>Check uploaded docs before publishing.</summary>
+///   <code>$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000
+/// Get-ChildItem -Path .\Uploads -Filter *.adoc | ForEach-Object {
+///     $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options
+///     [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }
+/// }</code>
+///   <para>Report parse diagnostics for each file under the same limits.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeAsciiDocLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.AsciiDoc.AsciiDocLoadOptions))]
 public sealed class NewOfficeAsciiDocLoadOptionsCommand : OfficeCmdlet {
@@ -29,7 +38,7 @@ public sealed class NewOfficeAsciiDocLoadOptionsCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         var options = new OfficeIMO.AsciiDoc.AsciiDocLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
-        if (MaxInputLength != null) options.MaxInputLength = MaxInputLength.Value;
+        if (MaxInputLength != null) options.MaxInputCharacters = MaxInputLength.Value;
         if (MaxBlockCount != null) options.MaxBlockCount = MaxBlockCount.Value;
         if (MaxInlineNestingDepth != null) options.MaxInlineNestingDepth = MaxInlineNestingDepth.Value;
         if (MaxInlineNodeCount != null) options.MaxInlineNodeCount = MaxInlineNodeCount.Value;

@@ -8,7 +8,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_even_header_mode_populates_every_section() {
         using MemoryStream package = CreatePagesPackageWithSectionWideEvenHeaders();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
 
         Assert.False(result.IsVisualFallback);
         Assert.Equal(2, result.Value.Sections.Count);
@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
             includePreview: true,
             textBoxDrawable: Message(StringField(4, "https://example.test/empty-pages-shape")));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Equal("https://example.test/empty-pages-shape",
@@ -52,7 +52,7 @@ public sealed partial class IWorkBoundaryTests {
             text: string.Empty,
             textBoxDrawable: Message(StringField(4, "https://example.test/empty-keynote-shape")));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
 
         Assert.False(result.IsVisualFallback);
         Assert.Equal("https://example.test/empty-keynote-shape",

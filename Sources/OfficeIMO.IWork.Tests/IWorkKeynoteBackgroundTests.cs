@@ -16,11 +16,11 @@ public sealed partial class IWorkBoundaryTests {
         byte[]? child = mode == "inherit" ? null : mode == "clear" ? Message() : FillColor(0, 0, 1);
         using var package = KeynoteWithBuildDeclarations(ReferenceField(1, 10),
             SlideBackgroundStyle(10, child, 11), SlideBackgroundStyle(11, FillColor(1, 0, 0)));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
         Assert.False(result.IsVisualFallback);
         IWorkKeynoteSlide source = Assert.Single(result.Projection.Slides);
         Assert.True(source.HasBackgroundFill);
-        Assert.Equal(color, source.BackgroundColor?.RgbHex);
+        Assert.Equal(color, source.BackgroundColor?.ToRgbHex());
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Equal(color == null ? (OfficeIMO.OfficeColor?)null : OfficeIMO.OfficeColor.Parse(color), reopened.Slides[0].BackgroundColor);
@@ -59,13 +59,13 @@ public sealed partial class IWorkBoundaryTests {
             _ => new byte[] { 0x80 }
         };
         using var package = KeynoteWithBuildDeclarations(ReferenceField(1, 10), SlideBackgroundStyle(10, fill));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.False(result.Projection.Slides[0].HasBackgroundFill);
         Assert.Contains(result.Report.SourceDeclarationIssues, issue => issue.FieldPath == "11/1");
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BACKGROUND_UNSUPPORTED");
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var partial = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Null(partial.Value.Slides[0].BackgroundColor);
     }
@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
             _ => new[] { SlideBackgroundStyle(10, FillColor(1, 0, 0)) }
         };
         using var package = KeynoteWithBuildDeclarations(reference, records);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.False(result.Projection.Slides[0].HasBackgroundFill);
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BACKGROUND_UNSUPPORTED");
@@ -98,7 +98,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_background_inheritance_respects_the_configured_depth() {
         using var package = KeynoteWithBuildDeclarations(ReferenceField(1, 10),
             SlideBackgroundStyle(10, null, 11), SlideBackgroundStyle(11, FillColor(1, 0, 0)));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, new IWorkLoadOptions { MaxTextStyleInheritanceDepth = 1 }).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote, new IWorkLoadOptions { MaxTextStyleInheritanceDepth = 1 }).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.False(result.Projection.Slides[0].HasBackgroundFill);
     }
@@ -110,7 +110,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = KeynoteWithBuildDeclarations(Message(ReferenceField(17, 12),
             hasStyle ? ReferenceField(1, 10) : Message()), SlideBackgroundStyle(10, null),
             ArchiveRecord(12, 5, ReferenceField(1, 11)), SlideBackgroundStyle(11, FillColor(1, 0, 0)));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.SourceDeclarationIssues, issue => issue.FieldPath == "17");
     }
@@ -118,7 +118,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Keynote_unused_background_style_does_not_gate_selected_content() {
         using var package = KeynoteWithBuildDeclarations(Message(), SlideBackgroundStyle(10, BytesField(2, Message())));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
         Assert.False(result.IsVisualFallback);
         Assert.False(result.Projection.Slides[0].HasBackgroundFill);
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BACKGROUND_UNSUPPORTED");
@@ -130,7 +130,7 @@ public sealed partial class IWorkBoundaryTests {
         foreach (JsonElement expectedSource in manifest.RootElement.GetProperty("sources").EnumerateArray()) {
             string path = Fixture(expectedSource.GetProperty("path").GetString()!);
             Assert.Equal(expectedSource.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
+            using var result = IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
             Assert.False(result.IsVisualFallback);
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
             using var reopened = PowerPointDocument.Load(saved);
@@ -139,8 +139,8 @@ public sealed partial class IWorkBoundaryTests {
                     .Single(item => item.GetProperty("identifier").GetUInt64() == slide.SourceIdentity!.RecordIdentifier);
                 string kind = expected.GetProperty("backgroundKind").GetString()!;
                 Assert.Equal(kind is "solid" or "none", slide.HasBackgroundFill);
-                Assert.Equal(expected.GetProperty("rgb").GetString(), slide.BackgroundColor?.RgbHex);
-                Assert.Equal(slide.BackgroundColor?.RgbHex is { } rgb ? OfficeIMO.OfficeColor.Parse(rgb) : (OfficeIMO.OfficeColor?)null, reopened.Slides[slide.Index - 1].BackgroundColor);
+                Assert.Equal(expected.GetProperty("rgb").GetString(), slide.BackgroundColor?.ToRgbHex());
+                Assert.Equal(slide.BackgroundColor?.ToRgbHex() is { } rgb ? OfficeIMO.OfficeColor.Parse(rgb) : (OfficeIMO.OfficeColor?)null, reopened.Slides[slide.Index - 1].BackgroundColor);
                 if (kind == "unsupported") Assert.Contains(result.Report.NativeDiagnostics,
                     d => d.Code == "IWORK_KEYNOTE_BACKGROUND_UNSUPPORTED" && d.RecordIdentifier == slide.SourceIdentity!.RecordIdentifier);
             }
@@ -149,10 +149,10 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Keynote_15_4_native_color_profile_survives_strict_conversion_and_saved_output() {
-        using var result = IWorkSourceDocument.Load(Fixture("native-exports/keynote-colors-v15.4.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(Fixture("native-exports/keynote-colors-v15.4.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint();
         result.Report.RequireCompleteEditableReconstruction();
         Assert.False(result.IsVisualFallback);
-        Assert.Equal(new[] { "56C1FF", "FF968D" }, result.Projection.Slides.Select(slide => slide.BackgroundColor?.RgbHex));
+        Assert.Equal(new[] { "56C1FF", "FF968D" }, result.Projection.Slides.Select(slide => slide.BackgroundColor?.ToRgbHex()));
         Assert.Contains("wrapped title keeps all of its lines in this fixed frame", result.Projection.Slides[1].TitleBox!.Content.PlainText);
         using var saved = new MemoryStream();
         result.Value.Save(saved); saved.Position = 0;

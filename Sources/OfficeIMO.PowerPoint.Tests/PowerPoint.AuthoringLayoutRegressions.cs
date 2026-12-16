@@ -31,7 +31,7 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         layout.MarkEdited();
         var native = template.EnsureLayoutPlaceholderTextBox(0, layoutIndex, type, index: 7U);
         native.Text = "Native title";
-        native.Bounds = new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(48), OfficeLength.Points(600), OfficeLength.Points(80));
+        native.Bounds = new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(48), OfficeLength.Points(600), OfficeLength.Points(80));
         native.FontSize = OfficeLength.Points(31);
         native.Color = OfficeColor.Parse("123456");
         if (inherited) {

@@ -36,18 +36,18 @@ public sealed class RtfMergeDocumentSettingsRegressionTests {
     public void AnEmptyDestinationAdoptsSourceGlobalSettingsButACompositeReportsConflicts() {
         RtfDocument source = RtfDocument.Create();
         source.Settings.DefaultTabWidthTwips = 360;
-        source.Settings.FacingPages = true;
+        source.Settings.DifferentOddAndEvenPages = true;
         source.Settings.ReadOnlyProtection = true;
         source.AddParagraph("Imported\tcontent");
         RtfDocument empty = RtfDocument.Create();
         empty.AppendDocument(source).Report.ThrowIfLoss();
         Assert.Equal(360, empty.Settings.DefaultTabWidthTwips);
-        Assert.True(empty.Settings.FacingPages);
+        Assert.True(empty.Settings.DifferentOddAndEvenPages);
         Assert.True(empty.Settings.ReadOnlyProtection);
 
         RtfDocument destination = RtfDocument.Create();
         destination.Settings.DefaultTabWidthTwips = 720;
-        destination.Settings.FacingPages = false;
+        destination.Settings.DifferentOddAndEvenPages = false;
         destination.Settings.ReadOnlyProtection = false;
         destination.AddParagraph("Destination");
         var result = destination.AppendDocument(source, new RtfDocumentMergeOptions { PreserveSections = true });
@@ -55,7 +55,7 @@ public sealed class RtfMergeDocumentSettingsRegressionTests {
         Assert.Equal(3, loss.Count);
         Assert.Throws<RtfConversionLossException>(() => result.Report.ThrowIfLoss());
         Assert.Equal(720, destination.Settings.DefaultTabWidthTwips);
-        Assert.False(destination.Settings.FacingPages);
+        Assert.False(destination.Settings.DifferentOddAndEvenPages);
         Assert.False(destination.Settings.ReadOnlyProtection);
         Assert.True(source.Settings.ReadOnlyProtection);
     }

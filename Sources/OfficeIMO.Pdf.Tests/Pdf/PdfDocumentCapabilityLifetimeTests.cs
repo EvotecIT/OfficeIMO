@@ -16,7 +16,7 @@ public sealed class PdfDocumentCapabilityLifetimeTests {
         Assert.Same(document.Pages, document.Pages);
         Assert.Same(document.Render, document.Render);
         Assert.Same(document.Resources, document.Resources);
-        Assert.Same(document.Text, document.Text);
+        Assert.Same(document.TextEditor, document.TextEditor);
         Assert.Same(document.Images, document.Images);
         Assert.Same(document.Stamp, document.Stamp);
         Assert.Same(document.Forms, document.Forms);

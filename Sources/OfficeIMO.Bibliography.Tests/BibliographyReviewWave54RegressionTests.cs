@@ -39,7 +39,7 @@ public sealed class BibliographyReviewWave54RegressionTests {
     }
 
     private static BibliographyDocument CreateEndNoteDocument() {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
         return document;
     }

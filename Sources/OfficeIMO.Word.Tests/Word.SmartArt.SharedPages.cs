@@ -17,7 +17,8 @@ public sealed class WordSmartArtSharedPageTests {
     [InlineData(WordSmartArtType.Hierarchy, "hierarchy")]
     [InlineData(WordSmartArtType.PictureOrgChart, "hierarchy")]
     [InlineData(WordSmartArtType.CustomSmartArt1, "persisted")]
-    public void SmartArtTextAndGeometrySurviveSharedPdfAndImagePages(WordSmartArtType type, string expectedProjection) {
+    public void SmartArtTextAndGeometrySurviveSharedPdfAndImagePages(object typeValue, string expectedProjection) {
+        var type = (WordSmartArtType)typeValue;
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Before diagram");
         WordSmartArt smartArt = document.AddSmartArt(type);
@@ -132,7 +133,8 @@ public sealed class WordSmartArtSharedPageTests {
     [InlineData(true, WordSmartArtType.CustomSmartArt1, "native-smart-art-persisted-layout")]
     [InlineData(false, WordSmartArtType.CustomSmartArt2, "native-smart-art-persisted-layout")]
     [InlineData(true, WordSmartArtType.CustomSmartArt2, "native-smart-art-persisted-layout")]
-    public void HeaderAndFooterSmartArtEnterSharedRunningContent(bool footer, WordSmartArtType type, string warningCode) {
+    public void HeaderAndFooterSmartArtEnterSharedRunningContent(bool footer, object typeValue, string warningCode) {
+        var type = (WordSmartArtType)typeValue;
         using WordDocument document = WordDocument.Create();
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordSmartArt smartArt = story.AddParagraph().AddSmartArt(type);

@@ -138,7 +138,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Optional default page size applied when creating new documents.
         /// </summary>
-        public WordPageSize? DefaultPageSize { get; set; }
+        public WordPaperSize? DefaultPageSize { get; set; }
 
         /// <summary>
         /// Optional default page orientation applied when creating new documents.
@@ -146,9 +146,9 @@ namespace OfficeIMO.Word.Html {
         public OfficePageOrientation? DefaultOrientation { get; set; }
 
         /// <summary>
-        /// Maps HTML class names to paragraph styles. Example: <code>ClassStyles["title"] = WordParagraphStyles.Heading1;</code>
+        /// Maps HTML class names to paragraph styles. Example: <code>ClassStyles["title"] = WordParagraphStyle.Heading1;</code>
         /// </summary>
-        public IDictionary<string, WordParagraphStyles> ClassStyles { get; } = new Dictionary<string, WordParagraphStyles>(StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, WordParagraphStyle> ClassStyles { get; } = new Dictionary<string, WordParagraphStyle>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// When true, attempts to include list styling information during conversion.

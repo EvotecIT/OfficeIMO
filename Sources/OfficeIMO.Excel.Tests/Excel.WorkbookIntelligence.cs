@@ -48,14 +48,14 @@ namespace OfficeIMO.Tests {
 
             using (var left = ExcelDocument.Load(leftPath))
             using (var right = ExcelDocument.Load(rightPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                ExcelFormulaAnalysisReport formulas = left.AnalyzeFormulas();
-                Assert.Equal(1, formulas.FormulaCount);
-                Assert.Equal(1, formulas.VolatileFormulaCount);
+                var formulas = left.InspectFormulas();
+                Assert.Equal(1, formulas.TotalFormulas);
+                Assert.Equal(1, formulas.VolatileFormulas);
                 Assert.Contains("SUM", formulas.Formulas[0].Functions);
 
-                Assert.Contains(left.ListNamedRanges(), name => name.Name == "TotalValue");
+                Assert.Contains(left.GetNamedRanges(), name => name.Name == "TotalValue");
                 left.RenameNamedRange("TotalValue", "GrandTotal", save: false);
-                Assert.Contains(left.ListNamedRanges(), name => name.Name == "GrandTotal");
+                Assert.Contains(left.GetNamedRanges(), name => name.Name == "GrandTotal");
 
                 ExcelWorkbookDiagnosticReport doctor = left.RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { CheckStructure = true });
                 Assert.False(doctor.HasErrors);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("{{CustomerName}}");
                 sheet.Cell(1, 2).Value(10);
                 sheet.Cell(1, 3).Formula("SUM(B1:B1)");
-                sheet.SetComment("A1", "Needs customer binding", author: "Reviewer", initials: "RV");
+                sheet.AddComment("A1", "Needs customer binding", author: "Reviewer", initials: "RV");
                 sheet.AddTable("A1:C1", hasHeader: true, name: "DataTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.SetNamedRange("CustomerCell", "'Data'!A1", save: false);
                 document.AddPowerQueryMetadata(new ExcelPowerQueryMetadataOptions {

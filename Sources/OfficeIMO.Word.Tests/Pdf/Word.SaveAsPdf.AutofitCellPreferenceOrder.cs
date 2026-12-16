@@ -24,7 +24,7 @@ public partial class Word {
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "A";
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(pictureWidth * 96D / 72D), OfficeIMO.OfficeLength.Pixels(24));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(pictureWidth * 96D / 72D), OfficeIMO.OfficeLength.Pixels(24), new OfficeIMO.Word.WordImageOptions { FileName = "marker.png" });
         paragraph.AddText("B");
         ReverseAutofitPreferenceRows(table, reversed);
         string source = WordPartXml.Document(document).OuterXml;
@@ -91,9 +91,9 @@ public partial class Word {
         automatic.Width = WordTableWidth.Auto;
         automatic.Paragraphs[0].Text = "Alpha Bravo Charlie Delta";
         table.AddRow();
-        table.MergeCells(2, 0, 1, 2, copyParagraphs: false);
+        table.MergeCells(2, 0, 1, 2, keepContent: false);
         WordTableCell merged = table.Rows[2].Cells[0];
-        merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum()) * 635)));
+        merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum()) * 635)));
         merged.Paragraphs[0].Text = "MERGED";
         if (automaticLast) {
             table.Edit(t => {
@@ -121,7 +121,7 @@ public partial class Word {
         var second = Assert.Single(words, word => word.Text == "M1");
         // Native Word retains automatic single-column growth in either order:
         // an absolute merged cell constrains the span, not each column's frame.
-        Assert.True(second.BoundingBox.Left - first.BoundingBox.Left > table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList()[0] / 20D);
+        Assert.True(second.BoundingBox.Left - first.BoundingBox.Left > table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList()[0] / 20D);
         Assert.Contains("P1", page.Text, StringComparison.Ordinal);
         Assert.Single(words, word => word.Text == "MERGED");
         Assert.Equal(source, WordPartXml.Document(document).OuterXml);
@@ -134,16 +134,16 @@ public partial class Word {
             for (int column = 0; column < 2; column++) {
                 WordTableCell cell = table.Rows[row].Cells[column];
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1600) * 635)));
-                cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
-                cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
                 WordParagraph paragraph = cell.Paragraphs[0];
                 paragraph.Text = (row == 0 ? "M" : "P") + column;
                 paragraph.FontFamily = "Arial";
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+                paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
             }
-        table.GridColumnWidth = new List<int> { 1600, 1600 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 1600, 1600 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         return table;
     }
 

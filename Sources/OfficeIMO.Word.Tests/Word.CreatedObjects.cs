@@ -53,9 +53,9 @@ public sealed class WordCreatedObjectTests {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         if (linked) paragraph.AddHyperlink("Linked text", new Uri("https://example.com/"));
-        WordComment comment = paragraph.AddComment("Reviewer", "RV", "Initial");
+        WordComment comment = paragraph.AddComment("Initial", "Reviewer", "RV");
         comment.Text = "Edited";
-        WordComment tableComment = document.AddTable(1, 1).AddComment("Reviewer", "RV", "Table");
+        WordComment tableComment = document.AddTable(1, 1).AddComment("Table", "Reviewer", "RV");
         tableComment.Text = "Edited table";
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { "Edited", "Edited table" }, loaded.Comments.Select(item => item.Text));
@@ -66,19 +66,19 @@ public sealed class WordCreatedObjectTests {
     public void ReturnedNotesAddressTheNewReferenceAndEditableBody() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Text");
-        WordFootNote first = paragraph.AddFootNote("First");
-        WordFootNote second = paragraph.AddFootNote("Second");
-        WordEndNote end = paragraph.AddEndNote("End");
+        WordFootnote first = paragraph.AddFootnote("First");
+        WordFootnote second = paragraph.AddFootnote("Second");
+        WordEndnote end = paragraph.AddEndnote("End");
         Assert.NotEqual(first.ReferenceId, second.ReferenceId);
         first.Paragraphs![0].Text = "Updated first";
         second.Paragraphs![0].Text = "Updated second";
         end.Paragraphs![0].Text = "Updated end";
-        Assert.Equal(first.ReferenceId, first.Paragraph.FootNote!.ReferenceId);
-        Assert.Equal(second.ReferenceId, second.Paragraph.FootNote!.ReferenceId);
+        Assert.Equal(first.ReferenceId, first.Paragraph.Footnote!.ReferenceId);
+        Assert.Equal(second.ReferenceId, second.Paragraph.Footnote!.ReferenceId);
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Contains(loaded.FootNotes, note => note.Paragraphs!.Any(body => body.Text == "Updated first"));
-        Assert.Contains(loaded.FootNotes, note => note.Paragraphs!.Any(body => body.Text == "Updated second"));
-        Assert.Contains(loaded.EndNotes, note => note.Paragraphs!.Any(body => body.Text == "Updated end"));
+        Assert.Contains(loaded.Footnotes, note => note.Paragraphs!.Any(body => body.Text == "Updated first"));
+        Assert.Contains(loaded.Footnotes, note => note.Paragraphs!.Any(body => body.Text == "Updated second"));
+        Assert.Contains(loaded.Endnotes, note => note.Paragraphs!.Any(body => body.Text == "Updated end"));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class WordCreatedObjectTests {
         using var document = WordDocument.Create();
         WordBookmark bookmark = document.AddBookmark("Original");
         bookmark.Name = "Destination";
-        WordHyperlink link = document.AddHyperlink("Go", "Original");
+        WordHyperlink link = document.AddBookmarkLink("Go", "Original");
         link.Anchor = "Destination";
         WordEquation equation = document.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
         equation.Text = "y";

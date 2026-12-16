@@ -3,6 +3,7 @@ using OfficeIMO.Word.Pdf;
 using UglyToad.PdfPig;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -18,7 +19,7 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph paragraph = scope == "body" ? document.AddParagraph("PREFIX")
             : document.PageSetup.Header.AddParagraph("PREFIX");
-        paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
+        paragraph.AddText(string.Empty).AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.Edit(paragraphXml => {
             W.Run boxRun = paragraphXml.Elements<W.Run>().Last();
             boxRun.Remove();
@@ -63,12 +64,13 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph paragraph;
         if (chart) {
-            WordChart drawing = document.AddEmptyChart("MIXEDCHART",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(150));
-            drawing.AddPie("FIRST", 4D); drawing.AddPie("SECOND", 2D);
+            document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "FIRST", "SECOND" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 4D, 2D }) }),
+                new WordChartOptions { Title = "MIXEDCHART", Width = OfficeIMO.OfficeLength.Pixels(240), Height = OfficeIMO.OfficeLength.Pixels(150) });
             paragraph = document.Paragraphs.Last();
         } else {
             paragraph = document.AddParagraph("PREFIX");
-            paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D), OfficeIMO.OfficeColor.Parse("#CCB399"));
+            paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#CCB399"), Vml = true });
             paragraph.Edit(paragraphXml => {
                 var rectangle = paragraphXml.Descendants<DocumentFormat.OpenXml.Vml.Rectangle>().Single();
                 var picture = Assert.IsType<W.Picture>(rectangle.Parent);
@@ -80,7 +82,7 @@ public partial class Word {
                 picture.Append(group);
             });
         }
-        paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
+        paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.AddText("SUFFIX");
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
@@ -103,11 +105,11 @@ public partial class Word {
         double Measure(double spacing) {
             using WordDocument document = CreateJoinedParagraphDocument();
             WordParagraph paragraph = document.AddParagraph("PREFIX");
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(before ? spacing : 0D);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(before ? 0D : spacing);
-            paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(before ? spacing : 0D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(before ? 0D : spacing);
+            paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             paragraph.AddText("SUFFIX");
-            document.AddParagraph("AFTER").LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            document.AddParagraph("AFTER").SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
             var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             return Assert.Single(pdf.Pages.SelectMany(page => page.GetTextSpans()),
                 span => span.Text.Contains(before ? "PREFIX" : "AFTER")).Y;
@@ -127,7 +129,7 @@ public partial class Word {
         paragraph.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>MATH</m:t></m:r></m:oMath>");
         // A box added to the original text run precedes the following math
         // element. Use the new run after the equation to author this order.
-        paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
+        paragraph.AddText(string.Empty).AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.AddText("SUFFIX");
         if (scope != "body") {
             document.PageSetup.Header.AddParagraph().AddField(WordFieldType.SectionPages);
@@ -151,9 +153,9 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.Sections[0].AddEndnoteProperties(WordNumberFormat.Decimal);
         WordParagraph paragraph = document.AddParagraph("PREFIX");
-        paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
+        paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.AddText("SUFFIX");
-        if (endnote) paragraph.AddEndNote("NOTEBODY"); else paragraph.AddFootNote("NOTEBODY");
+        if (endnote) paragraph.AddEndnote("NOTEBODY"); else paragraph.AddFootnote("NOTEBODY");
         paragraph.Edit(paragraphXml => {
             if (sharedRun) {
                 var runs = paragraphXml.Elements<W.Run>().ToArray();
@@ -188,9 +190,9 @@ public partial class Word {
     public void MixedTextBoxRetainsSiblingShapePaint(bool drawingMl) {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph paragraph = document.AddParagraph("PREFIX");
-        paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
-        WordShape shape = drawingMl ? paragraph.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D))
-            : paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D), OfficeIMO.OfficeColor.Parse("#CCB399"));
+        paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+        WordShape shape = drawingMl ? paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D))
+            : paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#CCB399"), Vml = true });
         shape.FillColor = OfficeColor.Parse("#CCB399");
         paragraph.AddText("SUFFIX");
         Assert.Empty(document.ValidateDocument());
@@ -206,11 +208,10 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph paragraph = document.AddParagraph("PREFIX");
         // A floating box with floating pictures beside it takes the placed route, which keeps the same limit.
-        paragraph.AddTextBox("BOX", placed ? WordImageTextWrapping.InFrontOfText : WordImageTextWrapping.Square);
+        paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = placed ? WordTextWrapping.InFrontOfText : WordTextWrapping.Square });
         for (int index = 0; index < 2; index++) {
             using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-            WordImage picture = paragraph.AddImage(image, "picture" + index + ".png", OfficeIMO.OfficeLength.Pixels(16D), OfficeIMO.OfficeLength.Pixels(32D),
-                options: placed ? new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText } : null);
+            WordImage picture = paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16D), OfficeIMO.OfficeLength.Pixels(32D), new WordImageOptions { FileName = "picture" + index + ".png", Wrapping = placed ? WordTextWrapping.InFrontOfText : WordTextWrapping.InLineWithText });
             if (!placed) continue;
             picture.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             picture.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;

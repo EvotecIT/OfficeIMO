@@ -99,7 +99,7 @@ public sealed class PublisherEmptyParagraphRetentionWritingTests {
         PublisherDocument saved = PublisherDocument.Load(output);
         if (cells) {
             PublisherTable actual = saved.Pages[page].Tables.Single();
-            Assert.Equal(table!.RowHeights, actual.RowHeights); Assert.Equal(table.ColumnWidths, actual.ColumnWidths);
+            Assert.Equal(table!.RowHeightPoints, actual.RowHeightPoints); Assert.Equal(table.ColumnWidthPoints, actual.ColumnWidthPoints);
             foreach (int index in new[] { 0, 3 }) AssertParagraphs(order.Select(i => table.Cells[index].Paragraphs[i]).ToArray(), actual.Cells[index].Paragraphs);
             Assert.Equal(table.Cells[1].Text, actual.Cells[1].Text); Assert.Equal(table.Cells[2].Text, actual.Cells[2].Text);
         } else AssertParagraphs(order.Select(i => paragraphs[i]).ToArray(), saved.TextStories[page].Paragraphs);

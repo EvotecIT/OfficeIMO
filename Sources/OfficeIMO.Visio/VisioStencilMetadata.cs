@@ -33,14 +33,14 @@ namespace OfficeIMO.Visio {
             Set(shape, VisioSemanticUserCells.StencilTags,
                 Join(stencil.Tags, encodeLists));
             Set(shape, VisioSemanticUserCells.StencilIconNameU, stencil.IconNameU);
-            Set(shape, VisioSemanticUserCells.StencilDefaultWidth, FormatDouble(stencil.DefaultWidth));
-            Set(shape, VisioSemanticUserCells.StencilDefaultHeight, FormatDouble(stencil.DefaultHeight));
+            Set(shape, VisioSemanticUserCells.StencilDefaultWidth, FormatDouble(ToRecordedUnit(stencil.DefaultWidthInches, stencil.DefaultUnit)));
+            Set(shape, VisioSemanticUserCells.StencilDefaultHeight, FormatDouble(ToRecordedUnit(stencil.DefaultHeightInches, stencil.DefaultUnit)));
             Set(shape, VisioSemanticUserCells.StencilDefaultUnit, stencil.DefaultUnit?.ToString());
             Set(shape, VisioSemanticUserCells.StencilPreviewImageRelationshipId, stencil.PreviewImage?.RelationshipId);
             Set(shape, VisioSemanticUserCells.StencilPreviewImageTarget, stencil.PreviewImage?.Target);
             Set(shape, VisioSemanticUserCells.StencilPreviewImageContentType, stencil.PreviewImage?.ContentType);
             Set(shape, VisioSemanticUserCells.StencilPreviewImageExtension, stencil.PreviewImage?.Extension);
-            Set(shape, VisioSemanticUserCells.StencilPreviewImageByteLength, FormatLong(stencil.PreviewImage?.ByteLength));
+            Set(shape, VisioSemanticUserCells.StencilPreviewImageLength, FormatLong(stencil.PreviewImage?.Length));
             ApplyConnectionPoints(shape, stencil);
         }
 
@@ -66,14 +66,14 @@ namespace OfficeIMO.Visio {
             master.StencilAliases = Normalize(stencil.Aliases);
             master.StencilTags = Normalize(stencil.Tags);
             master.StencilIconNameU = stencil.IconNameU;
-            master.StencilDefaultWidth = stencil.DefaultWidth;
-            master.StencilDefaultHeight = stencil.DefaultHeight;
+            master.StencilDefaultWidthInches = stencil.DefaultWidthInches;
+            master.StencilDefaultHeightInches = stencil.DefaultHeightInches;
             master.StencilDefaultUnit = stencil.DefaultUnit;
             master.StencilPreviewImageRelationshipId = stencil.PreviewImage?.RelationshipId;
             master.StencilPreviewImageTarget = stencil.PreviewImage?.Target;
             master.StencilPreviewImageContentType = stencil.PreviewImage?.ContentType;
             master.StencilPreviewImageExtension = stencil.PreviewImage?.Extension;
-            master.StencilPreviewImageByteLength = stencil.PreviewImage?.ByteLength;
+            master.StencilPreviewImageLength = stencil.PreviewImage?.Length;
         }
 
         internal static void EnsureSourcePackageMatches(VisioMaster master,
@@ -192,14 +192,14 @@ namespace OfficeIMO.Visio {
             master.StencilAliases = Coalesce(SplitList(Get(values, VisioSemanticUserCells.StencilAliases), encodedLists), master.StencilAliases);
             master.StencilTags = Coalesce(SplitList(Get(values, VisioSemanticUserCells.StencilTags), encodedLists), master.StencilTags);
             master.StencilIconNameU = Get(values, VisioSemanticUserCells.StencilIconNameU) ?? master.StencilIconNameU;
-            master.StencilDefaultWidth = GetDouble(values, VisioSemanticUserCells.StencilDefaultWidth) ?? master.StencilDefaultWidth;
-            master.StencilDefaultHeight = GetDouble(values, VisioSemanticUserCells.StencilDefaultHeight) ?? master.StencilDefaultHeight;
             master.StencilDefaultUnit = GetUnit(values, VisioSemanticUserCells.StencilDefaultUnit) ?? master.StencilDefaultUnit;
+            master.StencilDefaultWidthInches = FromRecordedUnit(GetDouble(values, VisioSemanticUserCells.StencilDefaultWidth), master.StencilDefaultUnit) ?? master.StencilDefaultWidthInches;
+            master.StencilDefaultHeightInches = FromRecordedUnit(GetDouble(values, VisioSemanticUserCells.StencilDefaultHeight), master.StencilDefaultUnit) ?? master.StencilDefaultHeightInches;
             master.StencilPreviewImageRelationshipId = Get(values, VisioSemanticUserCells.StencilPreviewImageRelationshipId) ?? master.StencilPreviewImageRelationshipId;
             master.StencilPreviewImageTarget = Get(values, VisioSemanticUserCells.StencilPreviewImageTarget) ?? master.StencilPreviewImageTarget;
             master.StencilPreviewImageContentType = Get(values, VisioSemanticUserCells.StencilPreviewImageContentType) ?? master.StencilPreviewImageContentType;
             master.StencilPreviewImageExtension = Get(values, VisioSemanticUserCells.StencilPreviewImageExtension) ?? master.StencilPreviewImageExtension;
-            master.StencilPreviewImageByteLength = GetLong(values, VisioSemanticUserCells.StencilPreviewImageByteLength) ?? master.StencilPreviewImageByteLength;
+            master.StencilPreviewImageLength = GetLong(values, VisioSemanticUserCells.StencilPreviewImageLength) ?? master.StencilPreviewImageLength;
         }
 
         internal static IReadOnlyList<VisioUserCell> CreateMasterUserCells(VisioMaster master) {
@@ -226,14 +226,14 @@ namespace OfficeIMO.Visio {
             Add(cells, VisioSemanticUserCells.StencilTags,
                 Join(master.StencilTags, encodeLists));
             Add(cells, VisioSemanticUserCells.StencilIconNameU, master.StencilIconNameU);
-            Add(cells, VisioSemanticUserCells.StencilDefaultWidth, FormatDouble(master.StencilDefaultWidth));
-            Add(cells, VisioSemanticUserCells.StencilDefaultHeight, FormatDouble(master.StencilDefaultHeight));
+            Add(cells, VisioSemanticUserCells.StencilDefaultWidth, FormatDouble(ToRecordedUnit(master.StencilDefaultWidthInches, master.StencilDefaultUnit)));
+            Add(cells, VisioSemanticUserCells.StencilDefaultHeight, FormatDouble(ToRecordedUnit(master.StencilDefaultHeightInches, master.StencilDefaultUnit)));
             Add(cells, VisioSemanticUserCells.StencilDefaultUnit, master.StencilDefaultUnit?.ToString());
             Add(cells, VisioSemanticUserCells.StencilPreviewImageRelationshipId, master.StencilPreviewImageRelationshipId);
             Add(cells, VisioSemanticUserCells.StencilPreviewImageTarget, master.StencilPreviewImageTarget);
             Add(cells, VisioSemanticUserCells.StencilPreviewImageContentType, master.StencilPreviewImageContentType);
             Add(cells, VisioSemanticUserCells.StencilPreviewImageExtension, master.StencilPreviewImageExtension);
-            Add(cells, VisioSemanticUserCells.StencilPreviewImageByteLength, FormatLong(master.StencilPreviewImageByteLength));
+            Add(cells, VisioSemanticUserCells.StencilPreviewImageLength, FormatLong(master.StencilPreviewImageLength));
             return cells.AsReadOnly();
         }
 
@@ -275,7 +275,7 @@ namespace OfficeIMO.Visio {
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageTarget, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageContentType, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageExtension, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(name, VisioSemanticUserCells.StencilPreviewImageByteLength, StringComparison.OrdinalIgnoreCase)) {
+                    string.Equals(name, VisioSemanticUserCells.StencilPreviewImageLength, StringComparison.OrdinalIgnoreCase)) {
                     shape.UserCells.RemoveAt(i);
                 }
             }
@@ -452,21 +452,22 @@ namespace OfficeIMO.Visio {
             }
 
             foreach (VisioStencilConnectionPoint point in stencil.SourceConnectionPoints) {
-                double baseWidth = point.SourceWidth ?? GetDefaultSizeInInches(stencil.DefaultWidth, stencil.DefaultUnit);
-                double baseHeight = point.SourceHeight ?? GetDefaultSizeInInches(stencil.DefaultHeight, stencil.DefaultUnit);
+                double baseWidth = point.SourceWidthInches ?? stencil.DefaultWidthInches;
+                double baseHeight = point.SourceHeightInches ?? stencil.DefaultHeightInches;
                 double scaleX = baseWidth > 0 ? shape.WidthInches / baseWidth : 1D;
                 double scaleY = baseHeight > 0 ? shape.HeightInches / baseHeight : 1D;
-                shape.ConnectionPoints.Add(new VisioConnectionPoint(point.X * scaleX, point.Y * scaleY, point.DirX, point.DirY) {
+                shape.ConnectionPoints.Add(new VisioConnectionPoint(point.XInches * scaleX, point.YInches * scaleY, point.DirX, point.DirY) {
                     SectionIndex = point.SectionIndex
                 });
             }
         }
 
-        private static double GetDefaultSizeInInches(double value, VisioMeasurementUnit? unit) {
-            return unit.HasValue
-                ? value.ToInches(unit.Value)
-                : value;
-        }
+        // Default sizes are recorded in the stencil's own unit (inches when none is named) so saved files stay readable by earlier versions.
+        internal static double? ToRecordedUnit(double? inches, VisioMeasurementUnit? unit) =>
+            inches.HasValue ? VisioMeasurementUnitExtensions.FromInches(inches.Value, unit ?? VisioMeasurementUnit.Inches) : null;
+
+        internal static double? FromRecordedUnit(double? value, VisioMeasurementUnit? unit) =>
+            value.HasValue ? value.Value.ToInches(unit ?? VisioMeasurementUnit.Inches) : null;
 
         private static IReadOnlyList<string> Coalesce(IReadOnlyList<string> candidate, IReadOnlyList<string> fallback) {
             return candidate.Count > 0 ? candidate : fallback;

@@ -9,9 +9,9 @@ public sealed class WordInspectionPhysicalLengthTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Measured text");
         paragraph.FontSize = OfficeLength.Points(11.5);
-        paragraph.IndentationHanging = OfficeLength.Points(3.45);
-        paragraph.LineSpacingBefore = OfficeLength.Points(2.35);
-        paragraph.LineSpacingAfter = OfficeLength.Zero;
+        paragraph.HangingIndent = OfficeLength.Points(3.45);
+        paragraph.SpacingBefore = OfficeLength.Points(2.35);
+        paragraph.SpacingAfter = OfficeLength.Zero;
         paragraph.Borders.TopStyle = WordBorderStyle.Single;
         paragraph.Borders.TopSize = OfficeLength.Points(1);
         paragraph.Borders.TopSpace = OfficeLength.Points(0);
@@ -32,7 +32,7 @@ public sealed class WordInspectionPhysicalLengthTests {
             WordSectionInfo section = Assert.Single(snapshot.Sections);
             Assert.True(section.PageWidth!.Value > OfficeLength.Zero);
             WordParagraphInfo[] paragraphs = section.Elements.OfType<WordParagraphInfo>().ToArray();
-            Assert.Equal(OfficeLength.Points(-3.45), paragraphs[0].IndentFirstLine);
+            Assert.Equal(OfficeLength.Points(3.45), paragraphs[0].HangingIndent);
             Assert.Equal(OfficeLength.Points(2.35), paragraphs[0].SpaceAbove);
             Assert.Equal(OfficeLength.Zero, paragraphs[0].SpaceBelow);
             Assert.Equal(OfficeLength.Points(1), paragraphs[0].TopBorder!.Size);

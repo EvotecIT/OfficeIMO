@@ -547,20 +547,20 @@ internal sealed partial class ExcelStylesheet {
         };
     }
 
-    internal static ExcelVerticalTextAlignment? GetLegacyVerticalTextAlignment(LegacyXlsFontEscapement escapement) {
+    internal static OfficeTextBaseline? GetLegacyVerticalTextAlignment(LegacyXlsFontEscapement escapement) {
         return escapement == LegacyXlsFontEscapement.Superscript
-            ? ExcelVerticalTextAlignment.Superscript
+            ? OfficeTextBaseline.Superscript
             : escapement == LegacyXlsFontEscapement.Subscript
-                ? ExcelVerticalTextAlignment.Subscript
+                ? OfficeTextBaseline.Subscript
                 : null;
     }
 
-    internal static ExcelUnderlineStyle? GetLegacyUnderlineStyle(byte underlineStyle) {
+    internal static OfficeTextDecorationStyle? GetLegacyUnderlineStyle(byte underlineStyle) {
         return underlineStyle switch {
-            0x01 => ExcelUnderlineStyle.Single,
-            0x02 => ExcelUnderlineStyle.Double,
-            0x21 => ExcelUnderlineStyle.SingleAccounting,
-            0x22 => ExcelUnderlineStyle.DoubleAccounting,
+            0x01 => OfficeTextDecorationStyle.Single,
+            0x02 => OfficeTextDecorationStyle.Double,
+            0x21 => OfficeTextDecorationStyle.SingleAccounting,
+            0x22 => OfficeTextDecorationStyle.DoubleAccounting,
             _ => null
         };
     }

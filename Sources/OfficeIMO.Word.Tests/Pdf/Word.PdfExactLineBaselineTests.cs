@@ -24,21 +24,21 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(columns ? 2040 : 4800) * 635)));
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)table.Width!.Value.ToNativeValue() * 635)));
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero; cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero; cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Edit(p => {
             p.RemoveAllChildren<Run>();
             p.Append(TextLine("A", 48, true), TextLine("B", 48, true), TextLine("C", 48, false));
         });
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(6D));
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(-30);
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(6D));
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(-30);
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = new PdfCreateOptions { CompressContentStreams = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         // Word retains the authored negative glyph positions in the PDF but
@@ -71,7 +71,7 @@ public partial class Word {
             WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
             table.StyleDetails!.BordersForAllSides(WordBorderStyle.Nil, global::OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeColor.Black);
             WordTableCell cell = table.Rows[0].Cells[0];
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             paragraph = cell.Paragraphs[0];
         } else paragraph = source.AddParagraph();
         if (frame == "columns") source.Sections[0].ColumnCount = 2;
@@ -79,13 +79,13 @@ public partial class Word {
             p.RemoveAllChildren<Run>();
             p.Append(TextLine("A", 8, true), TextLine("B", 48, true), TextLine("C", 8, false));
         });
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height));
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height));
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;

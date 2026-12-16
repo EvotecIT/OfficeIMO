@@ -105,7 +105,7 @@ public class PdfCatalogPageOperationScalingBenchmarks {
             throw new InvalidOperationException("Catalog selection added page labels to an unlabelled source.");
         }
         if (FeatureMode == PdfCatalogFeatureMode.PerPageBookmark) {
-            IReadOnlyList<PdfNamedDestination> destinations = selected.NamedDestinations;
+            IReadOnlyList<PdfNamedDestination> destinations = selected.Inspect().NamedDestinations;
             if (destinations.Count != selectedCount ||
                 destinations.Any(destination => destination.PageNumber is not int outputPage ||
                     outputPage < 1 || outputPage > selectedCount ||
@@ -131,7 +131,7 @@ public class PdfCatalogPageOperationScalingBenchmarks {
     public byte[] Select() {
         using var input = new MemoryStream(_source, writable: false);
         using PdfDocument source = PdfDocument.Load(input);
-        using PdfDocument output = source.Pages.Extract(_selectedPages);
+        using PdfDocument output = source.Pages.Extract(OfficePageSelector.From(_selectedPages));
         return output.ToBytes();
     }
 

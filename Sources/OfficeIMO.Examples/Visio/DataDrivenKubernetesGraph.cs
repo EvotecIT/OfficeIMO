@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
             Console.WriteLine("[*] Visio - Data-driven Kubernetes service-mesh graph");
             string filePath = Path.Combine(folderPath, "Data Driven Kubernetes Service Mesh Graph.vsdx");
 
-            VisioDocument document = VisioGallery.CreateKubernetesServiceMeshGraph(filePath);
+            VisioDocument document = VisioGallerySamples.CreateKubernetesServiceMeshGraph(filePath);
             document.Save();
 
             IReadOnlyList<string> issues = VisioValidator.Validate(filePath);

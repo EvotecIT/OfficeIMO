@@ -43,7 +43,7 @@ public sealed class BibliographyReviewWave25RegressionTests {
     [Fact]
     public void NBIB_compact_initials_preserve_supplementary_Unicode_scalars() {
         string scalar = char.ConvertFromUtf32(0x10437);
-        var document = new BibliographyDocument(BibliographyFormat.Nbib);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "Unicode" };
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Smith", Given = scalar + " Name" }));
@@ -64,7 +64,7 @@ public sealed class BibliographyReviewWave25RegressionTests {
     [InlineData(BibliographyFormat.Nbib, "Smith")]
     [InlineData(BibliographyFormat.EndNoteXml, "Smith")]
     public void Family_only_multiword_names_reopen_as_family_only(BibliographyFormat format, string family) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book, Title = "Names" };
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = family }));

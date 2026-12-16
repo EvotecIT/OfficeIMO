@@ -89,7 +89,7 @@ public sealed class ReaderAllPresetTests {
         var reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
         foreach (var format in new[] { OfficeIMO.Xps.XpsFormat.Xps, OfficeIMO.Xps.XpsFormat.OpenXps }) {
             var document = OfficeIMO.Xps.XpsDocument.Create(new OfficeIMO.Xps.XpsCreateOptions { Format = format });
-            var page = document.AddPage(200, 100);
+            var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(100)));
             var markup = page.GetMarkup();
             markup.Add(new System.Xml.Linq.XElement(markup.Name.Namespace + "Glyphs",
                 new System.Xml.Linq.XAttribute("UnicodeString", "Native preset text")));
@@ -112,19 +112,19 @@ public sealed class ReaderAllPresetTests {
         AssertOneNotePresetResult(sectionResult);
 
         OneNoteNotebook notebook = CreateOneNoteNotebook();
-        using (var package = new MemoryStream(OneNotePackageWriter.Write(notebook))) {
+        using (var package = new MemoryStream(notebook.ToBytes())) {
             OfficeDocumentReadResult packageResult = reader.ReadDocument(package, "preset.onepkg");
             AssertOneNotePresetResult(packageResult);
         }
         // A OneNote package is a Cabinet file, so the archive handler's .cab registration must not claim it.
-        byte[] cabinetNotebook = OneNotePackageWriter.Write(notebook);
+        byte[] cabinetNotebook = notebook.ToBytes();
         foreach (ReaderDetectionMode mode in new[] { ReaderDetectionMode.ContentWhenUnknown, ReaderDetectionMode.PreferContent }) {
             AssertOneNotePresetResult(reader.ReadDocument(new MemoryStream(cabinetNotebook), "preset.cab", new ReaderOptions { DetectionMode = mode }));
         }
 
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-Reader-All-OneNote-" + Guid.NewGuid().ToString("N"));
         try {
-            OneNoteNotebookWriter.Write(notebook, root);
+            notebook.SaveToDirectory(root);
             OfficeDocumentReadResult notebookResult = reader.ReadDocument(
                 Path.Combine(root, "Open Notebook.onetoc2"));
             Assert.Equal(ReaderInputKind.OneNote, notebookResult.Kind);
@@ -201,9 +201,9 @@ public sealed class ReaderAllPresetTests {
         text.AddParagraph("ODT semantic marker");
         OdsDocument spreadsheet = OdsDocument.Create();
         spreadsheet.AddSheet("Data").Cell(0, 0).Text("ODS semantic marker");
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         presentation.AddSlide("Summary")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 3), "ODP semantic marker");
+            .AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(3)), "ODP semantic marker");
         var cases = new[] {
             (
                 Name: "document.odt",
@@ -307,14 +307,15 @@ public sealed class ReaderAllPresetTests {
     }
 
     private static OneNoteNotebook CreateOneNoteNotebook() {
-        var notebook = new OneNoteNotebook { Name = "Reader All" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Reader All";
         var section = new OneNoteSection { Name = "Preset" };
         var page = new OneNotePage { Title = "OneNote preset" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Reader All OneNote content" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
-        notebook.Sections.Add(section);
+        section.AddPage(page);
+        notebook.AddSection(section);
         return notebook;
     }
 

@@ -11,12 +11,12 @@ Adds a plain or rich paragraph backed by native content before layout.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointParagraph [-Text] <string> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <PowerPointUnderlineStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointParagraph [-Text] <string> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficePowerPointParagraph [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointParagraph [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -33,6 +33,23 @@ PowerPointSlide -Title 'Status' {
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficePowerPoint -Path .\Reports\CRM-Decision.pptx {
+    PowerPointSlide -Title 'CRM replacement' -Subtitle 'Decision paper'
+    PowerPointSlide -Title 'Recommendation' {
+        PowerPointParagraph 'Move to the hosted CRM in two waves, sales first and service second.'
+        PowerPointParagraph 'The hosted option removes three on-premises servers and the yearly upgrade project.'
+        PowerPointParagraph {
+            PowerPointText 'Decision needed by: '
+            PowerPointText '15 November' -Bold
+        }
+    }
+}
+```
+
+Writes a decision slide from several paragraphs, one of them built from styled runs, inside a new deck.
+
 ## PARAMETERS
 
 ### -Alignment
@@ -43,6 +60,22 @@ Type: OfficeAlignment
 Parameter Sets: Text, Content
 Aliases: None
 Possible values: Left, Center, Right, Justify, Start, End, Distribute
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -BackgroundColor
+Gets or sets the text background (highlight) color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Text
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -84,7 +117,7 @@ Accept wildcard characters: False
 ```
 
 ### -Column
-Gets or sets the one-based theme grid column; explicit X overrides its position.
+Gets or sets the one-based theme grid column; explicit Left overrides its position.
 
 ```yaml
 Type: Int32
@@ -147,11 +180,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Highlight
-Gets or sets the highlight color.
+### -Italic
+Gets or sets whether plain text is italic.
 
 ```yaml
-Type: OfficeColor
+Type: SwitchParameter
 Parameter Sets: Text
 Aliases: None
 Possible values:
@@ -163,12 +196,12 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Italic
-Gets or sets whether plain text is italic.
+### -Left
+Gets or sets the left coordinate; numbers mean points.
 
 ```yaml
-Type: SwitchParameter
-Parameter Sets: Text
+Type: OfficeLength
+Parameter Sets: Text, Content
 Aliases: None
 Possible values:
 
@@ -307,14 +340,30 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Gets or sets the top coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Underline
 Gets or sets the native underline style.
 
 ```yaml
-Type: PowerPointUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Text
 Aliases: None
-Possible values: None, Words, Single, Double, Heavy, Dotted, HeavyDotted, Dash, DashHeavy, DashLong, DashLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, Wavy, WavyHeavy, WavyDouble
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named
@@ -325,38 +374,6 @@ Accept wildcard characters: False
 
 ### -Width
 Gets or sets the width; omission uses the native default for fixed placement.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Gets or sets the left coordinate; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Gets or sets the top coordinate; numbers mean points.
 
 ```yaml
 Type: OfficeLength

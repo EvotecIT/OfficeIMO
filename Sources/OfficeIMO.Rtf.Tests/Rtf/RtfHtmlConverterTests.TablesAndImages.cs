@@ -36,13 +36,13 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(1250, firstHeader.PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Percent, firstHeader.PreferredWidthUnit);
         Assert.Equal(OfficeTextVerticalAlignment.Center, firstHeader.VerticalAlignment);
-        Assert.Equal(RtfTextAlignment.Center, firstHeader.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Center, firstHeader.Paragraphs[0].Alignment);
         Assert.Contains(firstHeader.Paragraphs[0].Runs, run => run.Text == "Name" && run.Bold);
 
         RtfTableCell secondHeader = table.Rows[0].Cells[1];
         Assert.Equal(1440, secondHeader.PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Twips, secondHeader.PreferredWidthUnit);
-        Assert.Equal(RtfTextAlignment.Right, secondHeader.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, secondHeader.Paragraphs[0].Alignment);
 
         RtfTableCell pulseCell = table.Rows[1].Cells[0];
         Assert.Equal(2, pulseCell.BackgroundColorIndex);
@@ -90,7 +90,7 @@ public partial class RtfHtmlConverterTests {
     [Fact]
     public void RtfDocument_ToHtml_Reports_Diagnostic_When_Image_Embedding_Is_Disabled() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Png, new byte[] { 0x89, 0x50, 0x4E, 0x47 });
+        document.AddImage(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         var options = new RtfHtmlExportOptions {
             ImageExportMode = OfficeImageExportMode.None
         };
@@ -102,13 +102,13 @@ public partial class RtfHtmlConverterTests {
         HtmlRtfConversionDiagnostic diagnostic = Assert.Single(result.RtfDiagnostics);
         Assert.Equal("RtfHtmlImageEmbeddingDisabled", diagnostic.Code);
         Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal(RtfImageFormat.Png.ToString(), diagnostic.Source);
+        Assert.Equal(OfficeImageFormat.Png.ToString(), diagnostic.Source);
     }
 
     [Fact]
     public void RtfDocument_ToHtml_Reports_Diagnostic_For_Unsupported_Image_Format() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 0x01, 0x02, 0x03 });
+        document.AddImage(new byte[] { 0x01, 0x02, 0x03 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
         RtfHtmlExportOptions options = RtfHtmlExportOptions.CreateRoundTripProfile();
 
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);
@@ -117,7 +117,7 @@ public partial class RtfHtmlConverterTests {
         Assert.DoesNotContain("<img", html, StringComparison.Ordinal);
         HtmlRtfConversionDiagnostic diagnostic = Assert.Single(result.RtfDiagnostics);
         Assert.Equal("RtfHtmlImageFormatUnsupported", diagnostic.Code);
-        Assert.Equal(RtfImageFormat.Emf.ToString(), diagnostic.Source);
+        Assert.Equal(OfficeImageFormat.Emf.ToString(), diagnostic.Source);
     }
 
     [Fact]
@@ -225,10 +225,10 @@ public partial class RtfHtmlConverterTests {
     }
 
     [Theory]
-    [InlineData("<td style=\"text-align:start\">Cell</td>", RtfTextAlignment.Left)]
-    [InlineData("<td dir=\"rtl\" style=\"text-align:start\">Cell</td>", RtfTextAlignment.Right)]
-    [InlineData("<td dir=\"rtl\" style=\"text-align:end\">Cell</td>", RtfTextAlignment.Left)]
-    public void Html_ToRtfDocument_Resolves_Logical_Cell_Alignment(string cellHtml, RtfTextAlignment expected) {
+    [InlineData("<td style=\"text-align:start\">Cell</td>", OfficeAlignment.Left)]
+    [InlineData("<td dir=\"rtl\" style=\"text-align:start\">Cell</td>", OfficeAlignment.Right)]
+    [InlineData("<td dir=\"rtl\" style=\"text-align:end\">Cell</td>", OfficeAlignment.Left)]
+    public void Html_ToRtfDocument_Resolves_Logical_Cell_Alignment(string cellHtml, OfficeAlignment expected) {
         RtfDocument document = HtmlConversionDocument.Parse("<table><tr>" + cellHtml + "</tr></table>").ToRtf();
 
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(document.Blocks));
@@ -243,7 +243,7 @@ public partial class RtfHtmlConverterTests {
 
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(document.Blocks));
         RtfTableCell cell = table.Rows[0].Cells[0];
-        Assert.Equal(RtfTextAlignment.Right, cell.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, cell.Paragraphs[0].Alignment);
         Assert.Equal(OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
         Assert.Equal(1, cell.BackgroundColorIndex);
         Assert.Equal(1500, cell.PreferredWidthValue);
@@ -334,8 +334,8 @@ public partial class RtfHtmlConverterTests {
 
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         RtfImage image = Assert.Single(paragraph.Inlines.OfType<RtfImage>());
-        Assert.Equal(RtfImageFormat.Png, image.Format);
-        Assert.Equal("Chart", image.Description);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
+        Assert.Equal("Chart", image.AltText);
         Assert.Equal(96, image.SourceWidth);
         Assert.Equal(48, image.SourceHeight);
         Assert.Equal(2400, image.DesiredWidthTwips);
@@ -393,15 +393,15 @@ public partial class RtfHtmlConverterTests {
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();
 
         RtfImage image = Assert.Single(Assert.Single(document.Paragraphs).Inlines.OfType<RtfImage>());
-        Assert.Equal(RtfImageFormat.Jpeg, image.Format);
-        Assert.Equal("Chart", image.Description);
+        Assert.Equal(OfficeImageFormat.Jpeg, image.Format);
+        Assert.Equal("Chart", image.AltText);
     }
 
     [Fact]
     public void RtfDocument_ToHtml_Renders_Image_Dimensions() {
         RtfDocument document = RtfDocument.Create();
-        RtfImage image = document.AddImage(RtfImageFormat.Png, new byte[] { 0x89, 0x50, 0x4E, 0x47 });
-        image.Description = "Chart";
+        RtfImage image = document.AddImage(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
+        image.AltText = "Chart";
         image.SourceWidth = 96;
         image.SourceHeight = 48;
         image.DesiredWidthTwips = 1440;

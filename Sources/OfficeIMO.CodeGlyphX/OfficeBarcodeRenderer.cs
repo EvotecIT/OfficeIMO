@@ -14,7 +14,7 @@ internal sealed class OfficeBarcodeRendering {
         _maximumElements = maximumElements;
         Width = width;
         Height = height;
-        AlternativeText = alternativeText;
+        AltText = alternativeText;
         FileName = fileName;
     }
 
@@ -25,14 +25,23 @@ internal sealed class OfficeBarcodeRendering {
 
     internal OfficeLength Height { get; }
 
-    internal string AlternativeText { get; }
+    internal string AltText { get; }
+
+    internal string? AltTextTitle { get; private set; }
+
+    internal bool Decorative { get; private set; }
+
+    internal OfficeBarcodeRendering WithAccessibility(OfficeBarcodeOptions options) {
+        Decorative = options.Decorative;
+        AltTextTitle = options.Decorative ? null : options.AltTextTitle;
+        return this;
+    }
 
     internal string FileName { get; }
 
     /// <summary>Imports the SVG as a vector drawing measured in points at the placement size.</summary>
     internal OfficeDrawing ToDrawing() {
-        OfficeDrawing source = CodeGlyphDrawingExtensions.ReadSvg(Encoding.UTF8.GetString(Svg), _maximumElements, out int unsupported);
-        if (unsupported != 0) throw new NotSupportedException("The code appearance uses SVG features that cannot be kept as vector drawing content.");
+        OfficeDrawing source = CodeGlyphDrawingExtensions.ReadCompleteSvg(Encoding.UTF8.GetString(Svg), _maximumElements);
         double width = Width.ToPoints(), height = Height.ToPoints();
         return new OfficeDrawing(width, height).AddEffectDrawing(source, OfficeTransform.Scale(width / source.Width, height / source.Height));
     }
@@ -57,9 +66,14 @@ internal static class OfficeBarcodeRenderer {
         var options = new OfficeBarcodeOptions();
         configure?.Invoke(options);
         Validate(format, options);
+        return RenderSymbol(format, payload, options, configure).WithAccessibility(options);
+    }
+
+    private static OfficeBarcodeRendering RenderSymbol(SymbolFormat format, string payload, OfficeBarcodeOptions options,
+        Action<OfficeBarcodeOptions>? configure) {
 
         SymbolCapability capability = SymbolCapabilities.Get(format);
-        string alternativeText = options.AlternativeText ?? capability.DisplayName + ": " + payload;
+        string alternativeText = options.Decorative ? string.Empty : options.AltText ?? capability.DisplayName + ": " + payload;
         if (format == SymbolFormat.QrCode) {
             var encoding = new QrEncodingOptions();
             if (options.ErrorCorrection.HasValue) encoding.ErrorCorrectionLevel = options.ErrorCorrection.Value;

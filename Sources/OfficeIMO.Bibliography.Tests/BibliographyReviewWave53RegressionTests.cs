@@ -7,7 +7,7 @@ public sealed class BibliographyReviewWave53RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Bib_whitespace_only_literal_names_round_trip(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "  " }));
         document.Items.Add(item);
@@ -22,7 +22,7 @@ public sealed class BibliographyReviewWave53RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Bib_literal_names_with_structured_components_report_their_omission(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Organization", Family = "Hidden" }));
         document.Items.Add(item);
@@ -41,7 +41,7 @@ public sealed class BibliographyReviewWave53RegressionTests {
         string value = owner == "typed" ? new string('x', 64 * 1024 * 1024)
             : owner == "native-field" ? new string('\\', 64 * 1024 * 1024)
             : new string('x', 64 * 1024 * 1024) + "}";
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         if (owner == "native-entry") {
             document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.BibLatex, "comment", value));
         } else {

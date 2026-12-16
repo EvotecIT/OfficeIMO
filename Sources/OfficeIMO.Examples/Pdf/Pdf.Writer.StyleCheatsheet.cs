@@ -5,16 +5,14 @@ namespace OfficeIMO.Examples.Pdf {
         public static void Example_Pdf_StyleCheatsheet(string folderPath, bool open = false) {
             string path = Path.Combine(folderPath, "Pdf.StyleCheatsheet.pdf");
 
-            var doc = PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Style Cheatsheet", OfficeAlignment.Left)
                 .PanelParagraph(
                     p => p.AddText("A compact visual sample for rich text, color, underline, and alignment behavior."),
                     new PdfPanelStyle {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                    })
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
                 .Paragraph(p => {
                     p.AddText("Normal ");
                     p.AddText("Bold ").Bold();
@@ -54,7 +52,9 @@ namespace OfficeIMO.Examples.Pdf {
                         Header = { Format = "OfficeIMO.Pdf style cheatsheet", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     }
-                }).Meta(title: "OfficeIMO.Pdf Style Cheatsheet", author: "OfficeIMO");
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Style Cheatsheet", Author = "OfficeIMO" });
+            var doc = pdfWithInfo;
 
             doc.Save(path);
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });

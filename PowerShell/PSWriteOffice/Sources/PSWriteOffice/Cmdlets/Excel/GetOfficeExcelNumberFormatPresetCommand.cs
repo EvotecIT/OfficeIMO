@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Management.Automation;
 using OfficeIMO.Excel;
+using PSWriteOffice.Services.Excel;
 
 namespace PSWriteOffice.Cmdlets.Excel;
 
@@ -16,6 +17,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Shows the presets with one decimal place as they are written for German workbooks.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelNumberFormatPreset", DefaultParameterSetName = "Default")]
+[OutputType(typeof(PSObject))]
 public sealed class GetOfficeExcelNumberFormatPresetCommand : PSCmdlet
 {
     /// <summary>Decimal places used for decimal, percent, currency, and scientific presets.</summary>
@@ -39,7 +41,7 @@ public sealed class GetOfficeExcelNumberFormatPresetCommand : PSCmdlet
             record.Properties.Add(new PSNoteProperty("Preset", preset));
             record.Properties.Add(new PSNoteProperty("Decimals", Decimals));
             record.Properties.Add(new PSNoteProperty("Culture", culture.Name));
-            record.Properties.Add(new PSNoteProperty("FormatCode", ExcelNumberFormats.Get(preset, Decimals, culture)));
+            record.Properties.Add(new PSNoteProperty("FormatCode", ExcelHostHelpers.NumberFormat(preset, Decimals, culture)));
             WriteObject(record);
         }
     }

@@ -58,7 +58,7 @@ namespace OfficeIMO.Word.Html {
                 if (options.IncludeComments && run.RunNode().WChild("commentReference").Exists) return false;
                 bool hasContent = (options.ContentControlPolicy == WordContentControlExportPolicy.FormControls &&
                     run.IsStructuredDocumentTag && !run.IsRepeatingSection) || !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || HasGraphicContent(run) || run.IsCheckBox ||
-                    run.IsDropDownList || run.IsComboBox || run.IsDatePicker || run.FootNote != null || run.EndNote != null;
+                    run.IsDropDownList || run.IsComboBox || run.IsDatePicker || run.Footnote != null || run.Endnote != null;
                 if (hasContent && !IsHiddenRun(htmlDoc, run)) return false;
             }
             return true;

@@ -25,7 +25,7 @@ public sealed class KsefReceipt {
     /// <summary>SHA-256 of exact UPO bytes, hexadecimal encoded.</summary>
     public string Sha256 { get; }
     /// <summary>Returns a defensive copy of the receipt as delivered.</summary>
-    public byte[] GetBytes() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
     /// <summary>Inspects offline receipt bytes without claiming authenticated retrieval.</summary>
     public static KsefReceipt Inspect(byte[] xml, KsefContext context, string sessionReference, string ksefNumber, string invoiceHash, CancellationToken cancellationToken = default) =>
         Read(xml, context, sessionReference, ksefNumber, invoiceHash, false, cancellationToken);

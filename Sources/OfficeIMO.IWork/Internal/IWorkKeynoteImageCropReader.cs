@@ -56,7 +56,7 @@ internal static class IWorkKeynoteImageCropReader {
     internal static bool IsUntransformed(IWorkWireMessage drawable, IWorkGeometry frame, bool allowAutoHeight = false) {
         IWorkWireMessage? geometry = IWorkObjectIndex.TryGetMessage(drawable, 1);
         ulong expectedFlags = allowAutoHeight && frame.HeightPoints == 0 ? 1UL : UnflippedGeometryFlags;
-        return frame.RotationDegrees == 0 && geometry != null
+        return frame.Rotation == 0 && geometry != null
             && HasOnlyFields(geometry, 1, 2, 3, 4)
             && IWorkStrokeReader.ValidScalar(geometry, 3, IWorkWireKind.Varint)
             && geometry.GetUnsigned(3) == expectedFlags

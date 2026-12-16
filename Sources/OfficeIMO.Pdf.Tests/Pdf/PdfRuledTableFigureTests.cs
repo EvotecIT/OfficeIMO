@@ -41,7 +41,7 @@ public sealed class PdfRuledTableFigureTests {
             Height = OfficeLength.Points(220D)
         });
         using var source = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(OfficeLength.Points(500D), OfficeLength.Points(320D)),
+            Size = new OfficePageSize(OfficeLength.Points(500D), OfficeLength.Points(320D)),
             Margins = { Left = OfficeLength.Points(36D), Right = OfficeLength.Points(36D), Top = OfficeLength.Points(36D), Bottom = OfficeLength.Points(36D) }
         } }).Drawing(drawing, OfficeAlignment.Left);
         using var pdf = PdfDocument.Load(source.ToBytes());

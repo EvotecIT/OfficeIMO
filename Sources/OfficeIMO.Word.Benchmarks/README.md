@@ -259,7 +259,7 @@ dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filt
 
 `WordSectionCollectionBenchmarks` reads the document-wide lists (`Paragraphs`,
 `Tables`, `ParagraphsHyperlinks`, `Elements`, `Fields`, `Hyperlinks`,
-`Bookmarks`, `CheckBoxes`, `StructuredDocumentTags`, `FootNotes` and
+`Bookmarks`, `CheckBoxes`, `StructuredDocumentTags`, `Footnotes` and
 `TablesIncludingNestedTables`) of a loaded document with 25 and 100 sections.
 Each section has 20 paragraphs, two tables, a hyperlink, a field, a bookmark, a
 check box and a footnote. Setup checks the lists against the sections. Four times the sections should cost about four times

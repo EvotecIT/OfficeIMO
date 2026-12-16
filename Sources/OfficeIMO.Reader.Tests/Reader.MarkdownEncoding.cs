@@ -20,9 +20,9 @@ public sealed class ReaderMarkdownEncodingTests {
             File.WriteAllBytes(path, payload);
             using var stream = new MemoryStream(payload, writable: false);
 
-            string fromBytes = reader.ToMarkdown(payload, "sample.md");
-            string fromStream = reader.ToMarkdown(stream, "sample.md");
-            string fromPath = reader.ToMarkdown(path);
+            string fromBytes = reader.ReadDocument(payload, "sample.md").Markdown ?? string.Empty;
+            string fromStream = reader.ReadDocument(stream, "sample.md").Markdown ?? string.Empty;
+            string fromPath = reader.ReadDocument(path).Markdown ?? string.Empty;
 
             Assert.Contains("Zażółć gęślą jaźń", fromBytes, StringComparison.Ordinal);
             Assert.Contains("Treść akapitu.", fromBytes, StringComparison.Ordinal);

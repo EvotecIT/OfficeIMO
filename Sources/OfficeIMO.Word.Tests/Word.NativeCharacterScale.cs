@@ -18,9 +18,9 @@ public partial class Word {
         WordParagraph paragraph = story switch {
             "header" => source.PageSetup.Header.AddParagraph("Story heading"),
             "footer" => source.PageSetup.Footer.AddParagraph("Story heading"),
-            "footnote" => source.AddParagraph("Reference").AddFootNote("Story heading").Paragraph.FootNote!.Paragraphs!.Single(item => item.Text == "Story heading"),
+            "footnote" => source.AddParagraph("Reference").AddFootnote("Story heading").Paragraph.Footnote!.Paragraphs!.Single(item => item.Text == "Story heading"),
             "comment" => AddCharacterScaleComment(source),
-            _ => source.AddParagraph("Reference").AddEndNote("Story heading").Paragraph.EndNote!.Paragraphs!.Single(item => item.Text == "Story heading")
+            _ => source.AddParagraph("Reference").AddEndnote("Story heading").Paragraph.Endnote!.Paragraphs!.Single(item => item.Text == "Story heading")
         };
         paragraph.Edit(p => {
             p.ParagraphProperties ??= new ParagraphProperties();
@@ -42,7 +42,7 @@ public partial class Word {
     }
 
     private static WordParagraph AddCharacterScaleComment(WordDocument source) {
-        source.AddParagraph("Anchor").AddComment("Reviewer", "R", "Story heading");
+        source.AddParagraph("Anchor").AddComment("Story heading", "Reviewer", "R");
         return source.Comments.Single().Paragraphs.Single(item => item.Text == "Story heading");
     }
 
@@ -56,10 +56,10 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Width and tracking");
         paragraph.CharacterScale = percentage;
-        paragraph.Spacing = OfficeLength.Emus((long)(-10) * 635);
+        paragraph.CharacterSpacing = OfficeLength.Emus((long)(-10) * 635);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(percentage, loaded.Paragraphs[0].CharacterScale);
-        Assert.Equal(OfficeLength.Emus(-10L * 635), loaded.Paragraphs[0].Spacing);
+        Assert.Equal(OfficeLength.Emus(-10L * 635), loaded.Paragraphs[0].CharacterSpacing);
         using WordDocument docx = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
         Assert.Equal(percentage, docx.Paragraphs[0].CharacterScale);
         Assert.Empty(docx.ValidateDocument());
@@ -72,9 +72,9 @@ public partial class Word {
         source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0].AddText("Cell").CharacterScale = 100;
         source.PageSetup.Header.AddParagraph("Header").CharacterScale = 125;
         source.PageSetup.Footer.AddParagraph("Footer").CharacterScale = 150;
-        source.AddParagraph("Reference").AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs!
+        source.AddParagraph("Reference").AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs!
             .Single(item => item.Text == "Footnote").CharacterScale = 50;
-        source.AddParagraph("Reference").AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs!
+        source.AddParagraph("Reference").AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs!
             .Single(item => item.Text == "Endnote").CharacterScale = 200;
         source.AddParagraph("Prefix ").AddHyperlink("Link", new Uri("https://example.test/width")).Paragraph.CharacterScale = 175;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -82,8 +82,8 @@ public partial class Word {
         Assert.Equal(100, loaded.Tables[0].Rows[0].Cells[0].Paragraphs.Single(item => item.Text == "Cell").CharacterScale);
         Assert.Equal(125, loaded.Sections[0].PageSetup.Header.Paragraphs.Single(item => item.Text == "Header").CharacterScale);
         Assert.Equal(150, loaded.Sections[0].PageSetup.Footer.Paragraphs.Single(item => item.Text == "Footer").CharacterScale);
-        Assert.Equal(50, Assert.Single(loaded.FootNotes).Paragraphs!.Single(item => item.Text == "Footnote").CharacterScale);
-        Assert.Equal(200, Assert.Single(loaded.EndNotes).Paragraphs!.Single(item => item.Text == "Endnote").CharacterScale);
+        Assert.Equal(50, Assert.Single(loaded.Footnotes).Paragraphs!.Single(item => item.Text == "Footnote").CharacterScale);
+        Assert.Equal(200, Assert.Single(loaded.Endnotes).Paragraphs!.Single(item => item.Text == "Endnote").CharacterScale);
         WordParagraph link = Assert.Single(loaded.Paragraphs, item => item.IsHyperlink);
         Assert.Equal(175, link.CharacterScale);
         Assert.Equal(new Uri("https://example.test/width"), link.Hyperlink!.Uri);

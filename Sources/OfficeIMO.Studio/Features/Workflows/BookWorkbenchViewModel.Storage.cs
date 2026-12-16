@@ -36,7 +36,7 @@ public sealed partial class BookWorkbenchViewModel {
                 policy.AllowedUrlSchemes.Clear(); policy.AllowedUrlSchemes.Add("file"); policy.AllowedUrlSchemes.Add("data");
                 htmlOptions = new HtmlLoadOptions { BaseUri = new Uri(Path.GetFullPath(local)), ResourceUrlPolicy = policy };
             }
-            EpubManuscriptResult imported = await Task.Run(() => BookManuscriptImporter.ImportBytesAsync(input.Bytes, extension, options, htmlOptions, token), token);
+            var imported = await Task.Run(() => BookManuscriptImporter.ImportBytesAsync(input.Bytes, extension, options, htmlOptions, token), token);
             project = BookProject.FromImport(imported);
         }
         token.ThrowIfCancellationRequested();
@@ -67,7 +67,7 @@ public sealed partial class BookWorkbenchViewModel {
             "book.epub", new StudioFileType("EPUB publication", ["epub"], "application/epub+zip"), token);
         if (destination == null) return;
         await ApplyDraftsAsync(token);
-        byte[] bytes = await Task.Run(() => _project!.ToEpubBytes(cancellationToken: token), token);
+        byte[] bytes = await Task.Run(() => _project!.ToBytes(cancellationToken: token), token);
         string? expected = await GetDestinationFingerprintAsync(destination, token);
         await PublishBookOutputAsync(destination, bytes, expected, allowProjectSource: false, token);
         Status = T("Exported", "EPUB exported and verified. Save the book project to retain your editing and review state.");

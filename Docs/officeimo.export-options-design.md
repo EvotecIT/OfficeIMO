@@ -58,7 +58,7 @@ rather than on each format's options.
 | Generated per-part headings | `<Part>Headings` (`OfficeHeadingMode`): `SheetHeadings`, `SlideHeadings`, `ChapterHeadings` | per format | `IncludeSheetHeadings`, `IncludeSlideHeadings`, `IncludeChapterTitle`, `IncludeSourceTitles` |
 | Source metadata carried into the output | `Metadata` (`OfficeMetadataMode`: `Include` = 0, `Omit` = 1) | per format | `IncludeMetadata`; one meaning: copy source properties where the target has a place for them |
 | Built-in stylesheet | `DefaultStyles` (`OfficeHtmlStyleDelivery`: `Inline` = 0, `None` = 1, `Link` = 2, `ExternalFile` = 3) with `StylesheetHref` for `Link`; `ExternalFile` writes the generated stylesheet beside a path save and links it | HTML group | `IncludeDefaultStyles`, `IncludeDefaultCss`, Markdown `CssDelivery`/`CssHref`/`IncludeCssInFragment`, `ApplyDefaultTheme` (where it means the built-in CSS) |
-| Stylesheet preset | `Style` (`OfficeHtmlStyle`; `MarkdownHtmlStyle` for Markdown) | each format's HTML options, beside the group | `Theme` of type `OfficeHtmlStyle` |
+| Stylesheet preset | `Style` (`OfficeHtmlStyle`; `OfficeHtmlStyle` for Markdown) | each format's HTML options, beside the group | `Theme` of type `OfficeHtmlStyle` |
 | Palette and typography | `Theme` (`OfficeTheme?`; `MarkdownVisualTheme` for Markdown) | each format's HTML options, beside the group; flat elsewhere | `DocumentTheme` |
 | Body CSS class | `BodyClass` (string) | HTML group; `ArticleClass` is the class of Markdown's `<article>` wrapper | Markdown's own `BodyClass` |
 | Output language (BCP 47) | `Language` (string?) | HTML group; `PdfCreateOptions.Language` | unchanged |
@@ -128,7 +128,7 @@ the image renderer use the same presets, so a name that mentions HTML would be
 wrong for them.
 
 `Style` and `Theme` are not group members. Their types differ by format, and
-`OfficeIMO.Core` can't reference `MarkdownHtmlStyle` or `MarkdownVisualTheme`,
+`OfficeIMO.Core` can't reference `OfficeHtmlStyle` or `MarkdownVisualTheme`,
 so each format's HTML options declare both next to `DocumentOutput`: Excel,
 PowerPoint, Word, PDF, RTF and the other Office exporters with `OfficeHtmlStyle`
 and `OfficeTheme?`, Markdown with its own types. Nothing shadows a group member.
@@ -502,7 +502,7 @@ Each item below comes with the exact code location in the review notes.
 - **HTML.** `HtmlLoadOptions.NormalizationOptions` shrinks to the
   four switches that are actually read. HTML importers stop repeating base URI,
   URL policies and limits that the source `HtmlConversionDocument` already owns.
-  The HTML reader adapter stops overriding `Encoding`, `UseBodyContentsOnly`
+  The HTML reader adapter stops overriding `Encoding`, `BodyContentsOnly`
   and `IncludeNormalizedHtml`. Word HTML resolves the document theme through the
   shared shell, as Excel and PowerPoint do. `OfficeDiffHtmlOptions` and
   OneNote's visual HTML use the shared document group instead of writing their
@@ -565,7 +565,7 @@ Each item below comes with the exact code location in the review notes.
    `Style`.** That frees `Theme` for one meaning in every format and lines HTML
    up with Markdown's existing `Style`. Its type is `OfficeTheme` in every
    format except Markdown, which keeps `MarkdownVisualTheme` (and
-   `MarkdownHtmlStyle` for `Style`); replacing them with the Office types is a
+   `OfficeHtmlStyle` for `Style`); replacing them with the Office types is a
    separate change if their fields fit.
 5. **The HTML group moves to Core** so `OfficeIMO.Markdown` (no `OfficeIMO.Html`
    reference) can compose it. The property keeps the name `DocumentOutput`.

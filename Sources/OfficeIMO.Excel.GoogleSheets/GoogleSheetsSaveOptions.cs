@@ -4,14 +4,25 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Planning-time options for Excel to Google Sheets export.
     /// </summary>
+    /// <remarks>
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> decides what happens to charts, pivot tables and print layout without a native
+    /// Sheets equivalent. It defaults to <see cref="OfficeLossPolicy.Fail"/> here: that content is reported as an error, so the
+    /// preflight in <see cref="FidelityPolicy"/> refuses the export before anything is sent to Google. Set it to
+    /// <see cref="OfficeLossPolicy.Report"/> to apply the fallbacks chosen in <see cref="UnsupportedFeatures"/> instead.
+    /// </remarks>
     public sealed partial class GoogleSheetsSaveOptions : OfficeOutputOptions {
+        /// <summary>Creates export settings that refuse content Google Sheets cannot hold natively.</summary>
+        public GoogleSheetsSaveOptions() {
+            LossPolicy = OfficeLossPolicy.Fail;
+        }
+
         /// <summary>Gets or sets the Drive destination or existing spreadsheet target.</summary>
         public GoogleDriveFileLocation Location { get; set; } = new GoogleDriveFileLocation();
         /// <summary>Gets or sets an optional spreadsheet title; a blank value uses the source workbook name or <c>Workbook</c>.</summary>
         public string? Title { get; set; }
         /// <summary>Gets or sets the policy checked against fidelity notices before mutation.</summary>
         public GoogleWorkspaceFidelityPolicy FidelityPolicy { get; set; } = new GoogleWorkspaceFidelityPolicy();
-        /// <summary>Gets or sets handling for charts, pivots, and print layout without direct equivalents.</summary>
+        /// <summary>Gets or sets the fallbacks for charts, pivots, and print layout without direct equivalents.</summary>
         public GoogleSheetsUnsupportedFeatureOptions UnsupportedFeatures { get; set; } = new GoogleSheetsUnsupportedFeatureOptions();
         /// <summary>Gets or sets the Drive-version preflight check used when replacing an existing spreadsheet.</summary>
         public GoogleSheetsReplaceOptions Replace { get; set; } = new GoogleSheetsReplaceOptions();
@@ -25,6 +36,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
         public GoogleSheetsProtectionOptions Protection { get; set; } = new GoogleSheetsProtectionOptions();
         /// <summary>Gets or sets optional developer metadata identifying generated spreadsheets.</summary>
         public GoogleSheetsIdentityOptions Identity { get; set; } = new GoogleSheetsIdentityOptions();
+
+        /// <summary>The fallback to apply, or null when <see cref="OfficeOutputOptions.LossPolicy"/> refuses the content.</summary>
+        internal UnsupportedFeatureMode? FallbackFor(UnsupportedFeatureMode mode) => LossPolicy == OfficeLossPolicy.Fail ? null : mode;
     }
 
     /// <summary>Controls how compiled requests are sent to Google Sheets.</summary>
@@ -75,14 +89,18 @@ namespace OfficeIMO.Excel.GoogleSheets {
         public IDictionary<string, string> FunctionMappings { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Per-feature policy when no reliable native Google Sheets representation exists.</summary>
+    /// <summary>
+    /// Per-feature fallbacks when no reliable native Google Sheets representation exists. They apply while
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Report"/>; Sheets has no flatten or
+    /// rasterize adapter yet, so those choices are reported as errors.
+    /// </summary>
     public sealed class GoogleSheetsUnsupportedFeatureOptions {
-        /// <summary>Gets or sets the unsupported-chart policy; defaults to error.</summary>
-        public UnsupportedFeatureMode Charts { get; set; } = UnsupportedFeatureMode.Error;
-        /// <summary>Gets or sets the unsupported-pivot policy; defaults to error.</summary>
-        public UnsupportedFeatureMode PivotTables { get; set; } = UnsupportedFeatureMode.Error;
-        /// <summary>Gets or sets the print-layout policy; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode PrintLayout { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
+        /// <summary>Gets or sets the fallback for unsupported charts; defaults to skipping them with a warning.</summary>
+        public UnsupportedFeatureMode Charts { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets the fallback for unsupported pivot tables; defaults to skipping them with a warning.</summary>
+        public UnsupportedFeatureMode PivotTables { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets the fallback for print layout; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode PrintLayout { get; set; } = UnsupportedFeatureMode.Skip;
     }
 
     /// <summary>Google spreadsheet properties that have no reliable workbook equivalent.</summary>

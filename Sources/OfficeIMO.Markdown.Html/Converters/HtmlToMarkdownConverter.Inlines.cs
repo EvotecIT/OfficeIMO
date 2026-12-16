@@ -397,7 +397,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static (string src, string? alt, string? title, string? plainAlt) ResolveInlineImageMetadata(IElement element, ConversionContext? context) {
         if (context != null && TryCreateImageBlock(element, context, out var image)) {
-            return (image.Path, image.Alt, image.Title, image.PlainAlt);
+            return (image.Path, image.AltText, image.Title, image.PlainAltText);
         }
 
         if (context != null

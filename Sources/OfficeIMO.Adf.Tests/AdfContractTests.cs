@@ -119,7 +119,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void MarkdownProjection_ReportsExplicitEmptyParagraphLoss() {
-        var document = new AdfDocument(new[] { new AdfNode("paragraph") });
+        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -134,7 +134,7 @@ public sealed class AdfContractTests {
         var heading = new AdfNode("heading") { Content = { AdfNode.TextNode("Status") } };
         heading.SetAttribute("level", 2).SetAttribute("localId", "heading-1");
         heading.ExtensionData["vendorHeadingOption"] = JsonSerializer.SerializeToElement(true);
-        var document = new AdfDocument(new[] { heading });
+        var document = AdfDocument.Create(new[] { heading });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -202,7 +202,7 @@ public sealed class AdfContractTests {
     [InlineData("mention")]
     [InlineData("tableCell")]
     public void Validation_RejectsKnownNonBlockNodesAtDocumentRoot(string nodeType) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(nodeType == "text" ? AdfNode.TextNode("invalid") : new AdfNode(nodeType));
 
         AdfValidationResult result = document.Validate();
@@ -271,7 +271,7 @@ public sealed class AdfContractTests {
     public void Validation_RejectsKnownNonTextPayloadsAndMarks() {
         var paragraph = new AdfNode("paragraph") { Text = "invalid" };
         paragraph.Marks.Add(new AdfMark("strong"));
-        var document = new AdfDocument(new[] { paragraph });
+        var document = AdfDocument.Create(new[] { paragraph });
 
         AdfValidationResult result = document.Validate();
 
@@ -282,7 +282,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void Validation_RejectsEmptyTextNodes() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(string.Empty) } });
 
         AdfValidationResult result = document.Validate();
@@ -295,7 +295,7 @@ public sealed class AdfContractTests {
     public void Validation_ReportsNullNestedNodesWithoutThrowing() {
         var paragraph = new AdfNode("paragraph");
         paragraph.Content.Add(null!);
-        var document = new AdfDocument(new[] { paragraph });
+        var document = AdfDocument.Create(new[] { paragraph });
 
         AdfValidationResult result = document.Validate();
 
@@ -328,7 +328,7 @@ public sealed class AdfContractTests {
     public void Validation_RejectsKnownInvalidParentChildPairs(string parentType, string childType) {
         var parent = new AdfNode(parentType);
         parent.Content.Add(childType == "text" ? AdfNode.TextNode("invalid") : new AdfNode(childType));
-        var document = new AdfDocument(new[] { parent });
+        var document = AdfDocument.Create(new[] { parent });
 
         AdfValidationResult result = document.Validate();
 
@@ -355,7 +355,7 @@ public sealed class AdfContractTests {
     public void Validation_AcceptsKnownParentChildPairs(string parentType, string childType) {
         var parent = new AdfNode(parentType);
         parent.Content.Add(childType == "text" ? AdfNode.TextNode("valid") : new AdfNode(childType));
-        var document = new AdfDocument(new[] { parent });
+        var document = AdfDocument.Create(new[] { parent });
 
         AdfValidationResult result = document.Validate();
 
@@ -373,7 +373,7 @@ public sealed class AdfContractTests {
         var link = new AdfMark("link");
         if (addNonStringHref) link.SetAttribute("href", 42);
         else if (href != null) link.SetAttribute("href", href);
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = { AdfNode.TextNode("broken", new[] { link }) }
         });
@@ -414,7 +414,7 @@ public sealed class AdfContractTests {
             .SetAttribute("href", "https://example.com/details")
             .SetAttribute("title", "Ready \"now\"")
             .SetAttribute("collection", "other");
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode("details", new[] { link }) } });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
@@ -451,7 +451,7 @@ public sealed class AdfContractTests {
     public void LinkProjection_EscapesAndRoundTripsDestinationDelimiters() {
         const string href = "https://example.test/a(b)/docs\\[one]|two";
         var link = new AdfMark("link").SetAttribute("href", href);
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = { AdfNode.TextNode("details", new[] { link }) }
         });
@@ -486,7 +486,7 @@ public sealed class AdfContractTests {
     [Fact]
     public void CodeBlockProjection_UsesFenceThatCannotCollideWithContent() {
         const string content = "before\n```\n# still code\nafter";
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("codeBlock") { Content = { AdfNode.TextNode(content) } });
 
         AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
@@ -514,7 +514,7 @@ public sealed class AdfContractTests {
     [Fact]
     public void CodeBlockProjection_NormalizesExternalLanguageToOneSafeToken() {
         const string content = "Get-Date";
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("codeBlock") {
             Content = { AdfNode.TextNode(content) }
         }.SetAttribute("language", "powershell\n```\n# Heading"));
@@ -533,7 +533,7 @@ public sealed class AdfContractTests {
     [Fact]
     public void CodeBlockProjection_PreventsLanguageFromExtendingTildeFence() {
         const string content = "````\n~";
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("codeBlock") {
             Content = { AdfNode.TextNode(content) }
         }.SetAttribute("language", "~~~"));
@@ -555,7 +555,7 @@ public sealed class AdfContractTests {
         var codeBlock = new AdfNode("codeBlock") { Content = { AdfNode.TextNode("Get-Date") } };
         codeBlock.SetAttribute("uniqueId", "code-1");
         codeBlock.ExtensionData["vendorCodeOption"] = JsonSerializer.SerializeToElement(true);
-        var document = new AdfDocument(new[] { codeBlock });
+        var document = AdfDocument.Create(new[] { codeBlock });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -569,7 +569,7 @@ public sealed class AdfContractTests {
         var codeBlock = new AdfNode("codeBlock") {
             Content = { AdfNode.TextNode("Get-Date", new[] { new AdfMark("strong") }) }
         };
-        var document = new AdfDocument(new[] { codeBlock });
+        var document = AdfDocument.Create(new[] { codeBlock });
 
         AdfValidationResult result = document.Validate();
 
@@ -582,7 +582,7 @@ public sealed class AdfContractTests {
     [InlineData("first\r\nsecond")]
     [InlineData("first\rsecond")]
     public void CodeBlockProjection_ReportsCarriageReturnLineEndingNormalization(string content) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("codeBlock") { Content = { AdfNode.TextNode(content) } });
 
         AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
@@ -600,7 +600,7 @@ public sealed class AdfContractTests {
     [InlineData("- item")]
     [InlineData("1. item")]
     public void ParagraphProjection_EscapesLineLeadingBlockSyntax(string text) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(text) } });
 
         AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
@@ -614,7 +614,7 @@ public sealed class AdfContractTests {
     [Fact]
     public void ParagraphProjection_PreservesLiteralHtmlLikeAndEntityLikeText() {
         const string content = "before <u>value</u> &copy; after";
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(content) } });
 
         AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
@@ -627,7 +627,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void ParagraphProjection_PreservesTerminalHardBreak() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = { AdfNode.TextNode("ready"), new AdfNode("hardBreak") }
         });
@@ -644,7 +644,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void HeadingProjection_ReportsMultilineTextAsLossy() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("heading") {
             Content = { AdfNode.TextNode("first\nsecond") }
         }.SetAttribute("level", 2));
@@ -658,7 +658,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void TableProjection_PreservesLiteralPipesAndHardBreaks() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("table") {
             Content = {
                 new AdfNode("tableRow") {
@@ -710,7 +710,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void TableProjection_ReportsDroppedCellAttributes() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("table") {
             Content = {
                 new AdfNode("tableRow") {
@@ -735,7 +735,7 @@ public sealed class AdfContractTests {
         var table = new AdfNode("table").SetAttribute("layout", "wide");
         table.ExtensionData["vendorTableProperty"] = JsonSerializer.SerializeToElement(true);
         table.Content.Add(new AdfNode("tableRow") { Content = { TableCell("tableHeader", "Header") } });
-        var document = new AdfDocument(new[] { table });
+        var document = AdfDocument.Create(new[] { table });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -763,7 +763,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void MarkdownProjection_ReportsDroppedRootExtensionProperties() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.ExtensionData["vendorRoot"] = JsonSerializer.SerializeToElement(true);
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode("Ready") } });
 
@@ -778,7 +778,7 @@ public sealed class AdfContractTests {
     public void TableProjection_ReportsFlattenedCellBlockStructure() {
         var header = TableCell("tableHeader", "First");
         header.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode("Second") } });
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("table") {
             Content = { new AdfNode("tableRow") { Content = { header } } }
         });
@@ -800,7 +800,7 @@ public sealed class AdfContractTests {
         var secondRow = new AdfNode("tableRow");
         secondRow.Content.Add(TableCell("tableCell", "Third"));
         secondRow.Content.Add(TableCell(mixedFirstRow ? "tableCell" : "tableHeader", "Fourth"));
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("table") { Content = { firstRow, secondRow } });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
@@ -817,7 +817,7 @@ public sealed class AdfContractTests {
                      new[] { new AdfMark("strong"), new AdfMark("code") },
                      new[] { new AdfMark("code"), new AdfMark("strong") },
                  }) {
-            var document = new AdfDocument();
+            var document = AdfDocument.Create();
             document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(content, marks) } });
 
             AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
@@ -835,7 +835,7 @@ public sealed class AdfContractTests {
     [InlineData("em", "*ready*")]
     [InlineData("strike", "~~ready~~")]
     public void DelimiterMarkProjection_MovesBoundaryWhitespaceOutsideMarkup(string markType, string renderedCore) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = {
                 AdfNode.TextNode("before"),
@@ -858,7 +858,7 @@ public sealed class AdfContractTests {
     [Fact]
     public void InlineCodeProjection_ReportsMarkdownLineBreakNormalization() {
         const string content = "first\nsecond";
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = { AdfNode.TextNode(content, new[] { new AdfMark("code") }) }
         });
@@ -876,7 +876,7 @@ public sealed class AdfContractTests {
     [InlineData("sup", "^2^")]
     [InlineData("sub", "~2~")]
     public void SubsupProjection_RoundTripsThroughMarkdownAndHtml(string script, string expectedMarkdown) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = {
                 AdfNode.TextNode("2", new[] { new AdfMark("subsup").SetAttribute("type", script) })
@@ -898,7 +898,7 @@ public sealed class AdfContractTests {
     [InlineData("sup", "x^y", "^x\\^y^")]
     [InlineData("sub", "x~y", "~x\\~y~")]
     public void SubsupProjectionEscapesItsOwnDelimiter(string script, string text, string expectedMarkdown) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = {
                 AdfNode.TextNode(text, new[] { new AdfMark("subsup").SetAttribute("type", script) })
@@ -919,7 +919,7 @@ public sealed class AdfContractTests {
     [InlineData("sup", "before ^ready^ after")]
     [InlineData("sub", "before ~ready~ after")]
     public void SubsupProjectionMovesBoundaryWhitespaceOutsideMarkdownDelimiters(string script, string expectedMarkdown) {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = {
                 AdfNode.TextNode("before"),
@@ -941,7 +941,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void UnderlineProjection_RoundTripsThroughMarkdownAndHtml() {
-        var document = new AdfDocument();
+        var document = AdfDocument.Create();
         document.Content.Add(new AdfNode("paragraph") {
             Content = { AdfNode.TextNode("underlined", new[] { new AdfMark("underline") }) }
         });

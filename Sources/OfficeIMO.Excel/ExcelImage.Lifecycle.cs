@@ -13,14 +13,14 @@ namespace OfficeIMO.Excel {
         /// Media the picture no longer uses is deleted unless another picture shares it.
         /// </summary>
         /// <param name="imageBytes">The new image bytes.</param>
-        /// <param name="contentType">The MIME type, such as <c>image/jpeg</c>; null detects it from the bytes.</param>
         /// <returns>The same picture.</returns>
-        public ExcelImage ReplaceImage(byte[] imageBytes, string? contentType = null) {
-            (byte[] bytes, string resolvedType) = ExcelSheet.PrepareReplacementImage(imageBytes, contentType, null, nameof(imageBytes));
+        /// <remarks>The image format is detected from the bytes.</remarks>
+        public ExcelImage ReplaceImage(byte[] imageBytes) {
+            (byte[] bytes, string resolvedType) = ExcelSheet.PrepareReplacementImage(imageBytes, null, null, nameof(imageBytes));
             return ReplaceImageCore(bytes, resolvedType);
         }
 
-        /// <summary>Replaces the picture's image in place with an image read from a stream, which stays open. See <see cref="ReplaceImage(byte[], string?)"/>.</summary>
+        /// <summary>Replaces the picture's image in place with an image read from a stream, which stays open. See <see cref="ReplaceImage(byte[])"/>.</summary>
         /// <param name="stream">The stream to read the new image from.</param>
         /// <returns>The same picture.</returns>
         public ExcelImage ReplaceImage(Stream stream) {
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
             return ReplaceImageCore(bytes, contentType);
         }
 
-        /// <summary>Replaces the picture's image in place with an image file. See <see cref="ReplaceImage(byte[], string?)"/>.</summary>
+        /// <summary>Replaces the picture's image in place with an image file. See <see cref="ReplaceImage(byte[])"/>.</summary>
         /// <param name="path">The image file path.</param>
         /// <returns>The same picture.</returns>
         public ExcelImage ReplaceImage(string path) {

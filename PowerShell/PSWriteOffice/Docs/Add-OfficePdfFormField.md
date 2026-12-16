@@ -26,7 +26,7 @@ Adds a simple AcroForm field to a generated PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfForm.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfForm.pdf {
   Add-OfficePdfHeading -Text 'Access request'
   Add-OfficePdfParagraph -Text 'Requester'
   Add-OfficePdfFormField -Name 'Requester' -Type Text -Width 240
@@ -37,6 +37,23 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfForm.pdf {
 ```
 
 Adds text, choice, and checkbox form fields to a generated PDF.
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Forms\Access-Request.pdf {
+    PdfHeading 'Access request'
+    PdfParagraph 'Requester'
+    PdfFormField 'Requester' -Type Text -Width 8cm
+    PdfParagraph 'System'
+    PdfFormField 'System' -Type Choice -Option 'ERP', 'CRM', 'Data warehouse' -Value 'ERP'
+    PdfParagraph 'Access level'
+    PdfFormField 'AccessLevel' -Type RadioButton -Option 'Read', 'Write', 'Admin' -Value 'Read'
+    PdfParagraph 'Manager approval'
+    PdfFormField 'Approved' -Type CheckBox
+}
+```
+
+Creates a form with a text field, a priority choice with a default, radio options and an approval check box.
 
 ## PARAMETERS
 

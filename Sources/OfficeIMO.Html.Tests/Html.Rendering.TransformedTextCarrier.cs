@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
                     Margins = HtmlRenderMargins.All(0D),
                     PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
                 }));
-        PdfReadPage page = Assert.Single(PdfReadDocument.Open(result.ToBytes()).Pages);
+        PdfReadPage page = Assert.Single(PdfReadDocument.Open(result.Value.ToBytes()).Pages);
         PdfTextSpan carrier = Assert.Single(page.GetTextSpans(), span => span.Text.Contains("TransformCarrierMarker", StringComparison.Ordinal));
         AssertCarrierWithinPhysicalPage(page, carrier);
         Assert.Single(page.GetTextSpans(), span => span.Text == "SiblingMarker");
@@ -64,7 +64,7 @@ public sealed partial class HtmlRenderingTests {
                     ViewportHeight = 400D,
                     Margins = HtmlRenderMargins.All(0D),
                     PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
-                })).ToBytes());
+                })).Value.ToBytes());
 
     private static void AssertCarrierWithinPhysicalPage(PdfReadPage page, PdfTextSpan carrier) {
         var size = page.GetPageSize();

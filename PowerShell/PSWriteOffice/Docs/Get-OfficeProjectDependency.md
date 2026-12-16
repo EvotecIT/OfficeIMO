@@ -25,6 +25,14 @@ $project | Get-OfficeProjectDependency
 ```
 
 
+### EXAMPLE 2
+```powershell
+$project = Open-OfficeProject -Path .\Plans\Release.mpp -ReadOnly
+Get-OfficeProjectDependency -Document $project | Group-Object Type | Select-Object Name, Count
+```
+
+Summarises how the plan's tasks are linked.
+
 ## PARAMETERS
 
 ### -Document

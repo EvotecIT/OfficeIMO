@@ -12,17 +12,22 @@ public sealed class SaveContractTests {
         "OfficeIMO.Html.HtmlRenderArchiveResult",
         // One payload taken out of a document, written as stored.
         "OfficeIMO.Excel.ExcelMacroProject",
-        "OfficeIMO.Pdf.PdfCiiInvoiceDocument",
         "OfficeIMO.Visio.Stencils.VisioStencilPreviewImageData",
         "OfficeIMO.Word.WordEmbeddedDocument",
         "OfficeIMO.Word.WordImage",
-        "OfficeIMO.Word.WordMacroProject",
-        // A read-only view of a message in a store; saving exports it through EmailDocument.
-        "OfficeIMO.Email.EmailMessage",
+        "OfficeIMO.Word.WordVbaProject",
         // Settings, a run log and a stencil index, stored as JSON.
         "OfficeIMO.OfficeBatchOptions",
         "OfficeIMO.OfficeBatchReport",
-        "OfficeIMO.Visio.Stencils.VisioStencilCatalog"
+        "OfficeIMO.Visio.Stencils.VisioStencilCatalog",
+        // Pixel buffers encoded to a chosen raster format; the format, not save settings, decides the output.
+        "OfficeIMO.Drawing.OfficeRasterImage",
+        "OfficeIMO.Drawing.OfficeRasterFrames",
+        // An editing view over a parsed syntax tree with no source file; it saves to a named path or stream.
+        "OfficeIMO.Rtf.RtfLosslessEditor",
+        // A book project saves its publication as EPUB through the EPUB writer's own options; the project itself is
+        // stored with ToProjectBytes and has no source file.
+        "OfficeIMO.Workflows.BookProject"
     };
 
     [Fact]

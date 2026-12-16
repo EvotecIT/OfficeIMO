@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             using var target = ExcelDocument.Create();
             target.AddSheet("Summary").Cell(1, 1).Value("summary");
             foreach (string name in new[] { "Lookup", "Report", "Secret" }) {
-                target.CopyWorksheetFrom(source, name, name, ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = copyMode });
+                target.ImportSheet(source.GetSheet(name), name, ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = copyMode });
             }
 
             Assert.True(target["Lookup"].Hidden);
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             });
 
             // The empty target's active tab defaulted to the first imported sheet, which is hidden.
-            Assert.Equal("b - Report", target.ActiveWorksheet?.Name);
+            Assert.Equal("b - Report", target.ActiveSheet?.Name);
 
             target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                 SheetNamePrefix = "c - ",
@@ -87,9 +87,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_ExcelWorksheetCopy_CopyWorksheetKeepsVisibilityWithinWorkbook() {
             using ExcelDocument workbook = LoadVisibilitySource(readOnly: false);
-            workbook.CopyWorksheet("Lookup", "Lookup copy");
-            workbook.CopyWorksheet("Secret", "Secret copy");
-            workbook.CopyWorksheetFrom(workbook, "Report", "Report copy");
+            workbook.DuplicateSheet(workbook.GetSheet("Lookup"), "Lookup copy");
+            workbook.DuplicateSheet(workbook.GetSheet("Secret"), "Secret copy");
+            workbook.ImportSheet(workbook.GetSheet("Report"), "Report copy");
 
             AssertSavedVisibility(
                 SaveToBytes(workbook),
@@ -107,10 +107,10 @@ namespace OfficeIMO.Tests {
             using ExcelDocument source = LoadVisibilitySource();
 
             using (var target = ExcelDocument.Create()) {
-                target.CopyWorksheetFrom(source, "Lookup", "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                target.ImportSheet(source.GetSheet("Lookup"), "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 Assert.False(target["Lookup"].Hidden);
 
-                target.CopyWorksheetFrom(source, "Secret", "Secret", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                target.ImportSheet(source.GetSheet("Secret"), "Secret", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
                 AssertSavedVisibility(
                     SaveToBytes(target),
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using (ExcelDocument target = ExcelDocument.Load(stream)) {
-                target.CopyWorksheetFrom(source, "Lookup", "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                target.ImportSheet(source.GetSheet("Lookup"), "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 Assert.True(target["Lookup"].Hidden);
 
                 using var saved = new MemoryStream(SaveToBytes(target));
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
                 book.AddSheet("Lookup").Cell(1, 1).Value(1);
                 book.AddSheet("Report").Cell(1, 1).Value(2);
                 book.AddSheet("Secret").Cell(1, 1).Value(3);
-                book.ActiveWorksheet("Report");
+                book.ActiveSheet(book.GetSheet("Report"));
                 book["Lookup"].Hidden(true);
                 book["Secret"].VeryHidden(true);
                 bytes = SaveToBytes(book);

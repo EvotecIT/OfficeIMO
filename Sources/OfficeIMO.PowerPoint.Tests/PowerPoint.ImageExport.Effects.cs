@@ -16,8 +16,8 @@ namespace OfficeIMO.Tests {
 
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
             shape.FillColor = OfficeColor.Parse("E0F2FE");
-            shape.OutlineColor = OfficeColor.Parse("0284C7");
-            shape.Shadow(OfficeColor.Parse("000000"), distance: OfficeIMO.OfficeLength.Points(16), angleDegrees: 45, transparencyPercent: 0);
+            shape.StrokeColor = OfficeColor.Parse("0284C7");
+            shape.Shadow(OfficeColor.Parse("000000"), distance: OfficeIMO.OfficeLength.Points(16), angleDegrees: 45, opacity: 1);
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = OnePixelPerPoint });
             // The 4 pt blur is a native SVG Gaussian with a 2 pt standard deviation. The SVG reader approximates
@@ -48,8 +48,8 @@ namespace OfficeIMO.Tests {
 
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(32), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(48), OfficeIMO.OfficeLength.Points(28));
             shape.FillColor = OfficeColor.Parse("E0F2FE");
-            shape.OutlineColor = OfficeColor.Parse("0284C7");
-            shape.Glow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(6), transparencyPercent: 25);
+            shape.StrokeColor = OfficeColor.Parse("0284C7");
+            shape.Glow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(6), opacity: 0.75);
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = OnePixelPerPoint });
             OfficeRasterImage svgImage = ReadSvgOutput(svg);

@@ -14,7 +14,7 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
     /// <summary>Apply strikethrough; explicit false clears it.</summary>
     [Parameter] public SwitchParameter Strikethrough { get; set; }
     /// <summary>Native ODF underline line style.</summary>
-    [Parameter] public OdfTextDecorationStyle? Underline { get; set; }
+    [Parameter] public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Font family.</summary>
     [Parameter, ValidateNotNullOrEmpty] public string? Font { get; set; }
     /// <summary>Font size; a number means points.</summary>
@@ -39,7 +39,7 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
         if (BoundSwitch(nameof(Strikethrough)) is bool strike) paragraph.Strikethrough = strike;
         if (Underline.HasValue) paragraph.UnderlineStyle = Underline.Value;
         if (Font != null) paragraph.FontFamily = Font;
-        if (Size.HasValue) paragraph.FontSize = OdfLength.Points(Size.Value.ToPoints());
+        if (Size.HasValue) paragraph.FontSize = OfficeLength.Points(Size.Value.ToPoints());
         if (Color.HasValue) paragraph.Color = ToNativeColor();
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
             OfficeAlignment.Center => OfficeAlignment.Center,
@@ -58,7 +58,7 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
         if (BoundSwitch(nameof(Strikethrough)) is bool strike) paragraph.Strikethrough = strike;
         if (Underline.HasValue) paragraph.UnderlineStyle = Underline.Value;
         if (Font != null) paragraph.FontFamily = Font;
-        if (Size.HasValue) paragraph.FontSize = OdfLength.Points(Size.Value.ToPoints());
+        if (Size.HasValue) paragraph.FontSize = OfficeLength.Points(Size.Value.ToPoints());
         if (Color.HasValue) paragraph.Color = ToNativeColor();
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
             OfficeAlignment.Center => OfficeAlignment.Center,
@@ -70,8 +70,8 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
         };
     }
 
-    private OdfColor ToNativeColor() {
+    private OfficeColor ToNativeColor() {
         OfficeColor color = Color!.Value.Resolve(OfficeTheme.Default);
-        return new OdfColor(color.R, color.G, color.B);
+        return OfficeColor.FromRgb(color.R, color.G, color.B);
     }
 }

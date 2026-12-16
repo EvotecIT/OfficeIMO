@@ -78,7 +78,7 @@ public sealed class EpubMergeRelationshipSelectorContracts {
     }
 
     private static EpubPublication Book(string secondBody) {
-        var book = EpubPublication.Create("Relationship selectors", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Relationship selectors", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1 id='heading'>First</h1>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1 id='heading'>Second</h1>" + secondBody);
         return book;

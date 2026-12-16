@@ -6,6 +6,7 @@ using A = DocumentFormat.OpenXml.Drawing;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using V = DocumentFormat.OpenXml.Vml;
 using WDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -14,13 +15,13 @@ public partial class Word {
     public void ShapeLengths_VmlAndLineRetainSubPointGeometryAfterSave() {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
-            var shape = document.AddParagraph().AddShape(OfficeLength.Emus(2), OfficeLength.Millimeters(2));
+            var shape = document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Emus(2), OfficeLength.Millimeters(2), new WordShapeOptions { Vml = true });
             shape.Left = OfficeLength.Emus(-2);
             shape.Top = OfficeLength.Emus(12701);
-            shape.StrokeWeight = OfficeLength.Emus(2);
+            shape.StrokeWidth = OfficeLength.Emus(2);
             var line = document.AddParagraph().AddLine(OfficeLength.Emus(-2), OfficeLength.Zero,
-                OfficeLength.Inches(1), OfficeLength.Millimeters(2), strokeWeight: OfficeLength.Emus(2));
-            line.StrokeWeight = OfficeLength.Emus(3);
+                OfficeLength.Inches(1), OfficeLength.Millimeters(2), strokeWidth: OfficeLength.Emus(2));
+            line.StrokeWidth = OfficeLength.Emus(3);
             document.Save(output);
         }
         output.Position = 0;
@@ -42,8 +43,8 @@ public partial class Word {
         Assert.Equal(OfficeLength.Emus(2), loadedShape.Width);
         Assert.Equal(OfficeLength.Millimeters(2), loadedShape.Height);
         Assert.Equal(OfficeLength.Emus(-2), loadedShape.Left);
-        Assert.Equal(OfficeLength.Emus(2), loadedShape.StrokeWeight);
-        Assert.Equal(OfficeLength.Emus(3), loaded.Paragraphs[1].Line!.StrokeWeight);
+        Assert.Equal(OfficeLength.Emus(2), loadedShape.StrokeWidth);
+        Assert.Equal(OfficeLength.Emus(3), loaded.Paragraphs[1].Line!.StrokeWidth);
     }
 
     [Theory]
@@ -56,16 +57,15 @@ public partial class Word {
             var paragraph = document.AddParagraph("Geometry marker");
             bool anchored = placement != "inline";
             var shape = anchored
-                ? paragraph.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Emus(9526), OfficeLength.Emus(19051),
-                    OfficeLength.Emus(3), OfficeLength.Emus(5))
-                : paragraph.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Emus(9526), OfficeLength.Emus(19051));
+                ? paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Emus(9526), OfficeLength.Emus(19051), new WordShapeOptions { Left = OfficeLength.Emus(3), Top = OfficeLength.Emus(5) })
+                : paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Emus(9526), OfficeLength.Emus(19051));
             shape.FillColor = OfficeColor.Blue;
             WDrawing Drawing() => WordNodeXml.Read<WDrawing>(shape.ShapeDrawingNode);
             void EditDrawing(Action<WDrawing> edit) => WordNodeXml.Edit(document, shape.ShapeDrawingNode, edit);
             var withoutOutline = Drawing().OuterXml;
-            shape.StrokeWeight = null;
+            shape.StrokeWidth = null;
             Assert.Equal(withoutOutline, Drawing().OuterXml);
-            shape.StrokeWeight = OfficeLength.Emus(7);
+            shape.StrokeWidth = OfficeLength.Emus(7);
             shape.StrokeColor = OfficeColor.Parse("1F4E79");
             EditDrawing(drawing => Assert.Single(drawing.Descendants<A.Outline>()).CapType = A.LineCapValues.Round);
             var outlineWithoutWidth = (A.Outline)Assert.Single(Drawing().Descendants<A.Outline>()).CloneNode(true);
@@ -109,7 +109,7 @@ public partial class Word {
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Height = OfficeLength.Zero);
             Assert.Throws<OverflowException>(() => shape.Left = OfficeLength.Emus((long)int.MaxValue + 1));
             Assert.Throws<OverflowException>(() => shape.Top = OfficeLength.Emus((long)int.MinValue - 1));
-            Assert.Throws<OverflowException>(() => shape.StrokeWeight = OfficeLength.Emus((long)int.MaxValue + 1));
+            Assert.Throws<OverflowException>(() => shape.StrokeWidth = OfficeLength.Emus((long)int.MaxValue + 1));
             Assert.Equal(beforeInvalid, Drawing().OuterXml);
             shape.Width = OfficeLength.Inches(1);
             shape.Height = OfficeLength.Inches(0.25);
@@ -133,8 +133,8 @@ public partial class Word {
             // Resize after conversion so a stale copy of the graphic cannot pass.
             shape.Width = OfficeLength.Inches(2);
             shape.Height = OfficeLength.Inches(0.5);
-            shape.StrokeWeight = null;
-            Assert.Null(shape.StrokeWeight);
+            shape.StrokeWidth = null;
+            Assert.Null(shape.StrokeWidth);
             drawing = Drawing();
             Assert.Equal(outlineWithoutWidth.OuterXml, Assert.Single(drawing.Descendants<A.Outline>()).OuterXml);
             Assert.Equal(OfficeColor.Parse("1F4E79"), shape.StrokeColor);
@@ -174,7 +174,7 @@ public partial class Word {
         Assert.Equal(OfficeLength.Pixels(32), saved.Left);
         Assert.Equal(OfficeLength.Points(12), saved.Top);
         Assert.Equal(OfficeColor.Blue, saved.FillColor);
-        Assert.Null(saved.StrokeWeight);
+        Assert.Null(saved.StrokeWidth);
         Assert.Equal(OfficeColor.Parse("1F4E79"), saved.StrokeColor);
         Assert.Equal("Geometry marker", loaded.Paragraphs[0].Text);
         saved.Left = OfficeLength.Emus(-2);
@@ -195,23 +195,22 @@ public partial class Word {
         Assert.Equal(OfficeLength.Emus(-2), Assert.Single(reopened.Shapes).Left);
         Assert.Null(Assert.Single(reopened.Shapes).Top);
         Assert.Equal(OfficeLength.Inches(2), Assert.Single(reopened.Shapes).Width);
-        Assert.Null(Assert.Single(reopened.Shapes).StrokeWeight);
+        Assert.Null(Assert.Single(reopened.Shapes).StrokeWidth);
         Assert.Equal(OfficeColor.Parse("1F4E79"), Assert.Single(reopened.Shapes).StrokeColor);
     }
 
     [Fact]
     public void ShapeLengths_NullVmlGeometryRemovesOnlyTheExplicitAttributes() {
         using var document = WordDocument.Create();
-        var shape = document.AddParagraph().AddShape(WordShapeType.RoundedRectangle,
-            OfficeLength.Centimeters(1), OfficeLength.Points(12));
+        var shape = document.AddParagraph().AddShape(OfficePresetShapeType.RoundRectangle, OfficeLength.Centimeters(1), OfficeLength.Points(12), new WordShapeOptions { StrokeColor = OfficeColor.Black, StrokeWidth = OfficeLength.Points(1), Vml = true });
         Assert.Equal(OfficeColor.White, shape.FillColor);
         Assert.Equal(OfficeColor.Black, shape.StrokeColor);
-        Assert.Equal(OfficeLength.Points(1), shape.StrokeWeight);
+        Assert.Equal(OfficeLength.Points(1), shape.StrokeWidth);
         shape.Left = OfficeLength.Emus(-2);
         shape.Top = OfficeLength.Emus(3);
         shape.Left = null;
         shape.Top = null;
-        shape.StrokeWeight = null;
+        shape.StrokeWidth = null;
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;
@@ -219,7 +218,7 @@ public partial class Word {
         var saved = loaded.Paragraphs[0].Shape!;
         Assert.Null(saved.Left);
         Assert.Null(saved.Top);
-        Assert.Null(saved.StrokeWeight);
+        Assert.Null(saved.StrokeWidth);
         Assert.Equal(OfficeLength.Centimeters(1), saved.Width);
         Assert.Equal(OfficeLength.Points(12), saved.Height);
         Assert.Equal(0.25, saved.ArcSize);
@@ -230,25 +229,23 @@ public partial class Word {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
             var paragraph = document.AddParagraph();
-            var rectangle = paragraph.AddShape(OfficeLength.Points(10), OfficeLength.Points(11));
-            var firstEllipse = WordShape.AddEllipse(paragraph, OfficeLength.Points(20), OfficeLength.Points(21));
-            var ellipse = paragraph.AddShape(WordShapeType.Ellipse, OfficeLength.Points(30), OfficeLength.Points(31),
-                strokeColor: OfficeColor.Red, strokeWeight: OfficeLength.Points(3));
-            var rounded = WordShape.AddRoundedRectangle(paragraph, OfficeLength.Points(40), OfficeLength.Points(41));
-            var line = WordShape.AddLine(paragraph, OfficeLength.Zero, OfficeLength.Zero,
-                OfficeLength.Points(50), OfficeLength.Points(51));
-            var polygon = WordShape.AddPolygon(paragraph, "0,0 20,0 10,20");
+            var rectangle = paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(10), OfficeLength.Points(11), new WordShapeOptions { Vml = true });
+            var firstEllipse = paragraph.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Points(21), new WordShapeOptions { Vml = true });
+            var ellipse = paragraph.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(30), OfficeLength.Points(31), new WordShapeOptions { StrokeColor = OfficeColor.Red, StrokeWidth = OfficeLength.Points(3), Vml = true });
+            var rounded = paragraph.AddShape(OfficePresetShapeType.RoundRectangle, OfficeLength.Points(40), OfficeLength.Points(41), new WordShapeOptions { Vml = true });
+            var line = paragraph.AddLine(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(50), OfficeLength.Points(51));
+            var polygon = paragraph.AddPolygon("0,0 20,0 10,20");
             Assert.Equal(6, document.Shapes.Count);
             Assert.Equal(OfficeLength.Points(30), ellipse.Width);
             Assert.Equal(OfficeLength.Points(40), rounded.Width);
             ellipse.Width = OfficeLength.Points(32);
-            line.StrokeWeight = OfficeLength.Points(5);
+            line.StrokeWidth = OfficeLength.Points(5);
             polygon.FillColor = OfficeColor.Blue;
             Assert.Equal(OfficeLength.Points(10), rectangle.Width);
             Assert.Equal(OfficeColor.White, rectangle.FillColor);
-            Assert.Null(rectangle.StrokeWeight);
+            Assert.Null(rectangle.StrokeWidth);
             Assert.Equal(OfficeLength.Points(20), firstEllipse.Width);
-            Assert.Null(firstEllipse.StrokeWeight);
+            Assert.Null(firstEllipse.StrokeWidth);
             Assert.Equal(OfficeColor.White, rounded.FillColor);
             ellipse.Remove();
             rounded.Remove();

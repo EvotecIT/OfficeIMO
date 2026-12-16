@@ -223,6 +223,34 @@ namespace OfficeIMO.Excel {
             tableParts.SetUInt32Attribute("count", count);
         }
 
+        /// <summary>Removes a table definition and its worksheet reference; the cell values stay.</summary>
+        internal bool RemoveTable(string tableOrRange) {
+            if (string.IsNullOrWhiteSpace(tableOrRange)) throw new ArgumentNullException(nameof(tableOrRange));
+            bool removed = false;
+            WriteLock(() => {
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) return;
+                ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+                string? relationshipId = worksheet.GetIdOfPart(tablePart);
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode tables = WorksheetMetadataRoot.Child(spreadsheet, "tableParts");
+                foreach (OfficeXmlNode entry in tables.Children(spreadsheet, "tablePart")) {
+                    if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") != relationshipId) continue;
+                    entry.Remove();
+                    break;
+                }
+                if (tables.Exists) {
+                    int count = tables.Children(spreadsheet, "tablePart").Count;
+                    if (count > 0) tables.SetUInt32Attribute("count", (uint)count);
+                    else tables.Remove();
+                }
+                DeleteTableDefinitionPart(tablePart);
+                worksheet.SaveRoot();
+                removed = true;
+            });
+            return removed;
+        }
+
         private void DeleteTableDefinitionPart(ExcelPartRef tablePart) {
             OfficeXmlNode table = tablePart.Root;
             _excelDocument.RemoveReservedTableName(table.Attribute("displayName") ?? string.Empty);

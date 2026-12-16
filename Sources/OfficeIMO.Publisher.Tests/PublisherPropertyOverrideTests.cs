@@ -43,6 +43,6 @@ public sealed class PublisherPropertyOverrideTests {
         Assert.DoesNotContain(publication.ReadReport.Diagnostics, item => item.Code == "PUB_IMAGE_REFERENCE_UNRESOLVED");
         Assert.Equal(unsupported, publication.ReadReport.Diagnostics.Any(item => item.Code == "PUB_IMAGE_DATA_UNSUPPORTED"
             && item.Location == "Contents/object/2"));
-        Assert.Equal(image, Assert.Single(publication.Images).GetBytes());
+        Assert.Equal(image, Assert.Single(publication.ImageAssets).ToBytes());
     }
 }

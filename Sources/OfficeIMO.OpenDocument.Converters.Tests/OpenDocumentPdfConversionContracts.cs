@@ -48,10 +48,10 @@ public sealed class OpenDocumentPdfConversionContracts {
 
     [Fact]
     public void OdpFacadeUsesPowerPointPdfEngineAndKeepsAnimationLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Overview");
-        slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Direct ODP PDF");
-        OdpRectangle animated = slide.AddRectangle(OdfRect.FromCentimeters(1, 4, 2, 2));
+        slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Direct ODP PDF");
+        OdpRectangle animated = slide.AddRectangle(OdfTestGeometry.Cm(1, 4, 2, 2));
         slide.AddFadeInAnimation(animated, TimeSpan.FromSeconds(1));
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
@@ -76,7 +76,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         table.Rows[0].Cells[1].Paragraphs[0].Text = "Revenue";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "North";
         table.Rows[1].Cells[1].Paragraphs[0].Text = "1200";
-        source.AddParagraph().AddImage(OnePixelPng, "logo.png", OdfLength.Centimeters(2), OdfLength.Centimeters(2));
+        source.AddParagraph().AddImage(OnePixelPng, OfficeLength.Centimeters(2), OfficeLength.Centimeters(2), new OdtImageOptions { FileName = "logo.png" });
         source.AddPageBreak();
         source.AddParagraph("Closing page");
 
@@ -89,7 +89,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Equal("Quarterly header Quarterly review Region Revenue North 1200 Confidential footer",
             NormalizedText(reopened.Pages[0].ExtractText()));
         Assert.Equal("Quarterly header Closing page Confidential footer", NormalizedText(reopened.Pages[1].ExtractText()));
-        Assert.Single(reopened.ExtractImages());
+        Assert.Single(reopened.Images.Extract());
         AssertNoLossBeyondHostFontSubstitution(report);
     }
 
@@ -113,16 +113,16 @@ public sealed class OpenDocumentPdfConversionContracts {
 
     [Fact]
     public void OdpPdfRendersOneSlideSizedPagePerSlideWithTablesAndImages() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide first = source.AddSlide("Overview");
-        first.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 2), "Quarterly overview");
-        OdpTable table = first.AddTable(OdfRect.FromCentimeters(1, 4, 10, 3), 2, 2);
+        first.AddTextBox(OdfTestGeometry.Cm(1, 1, 12, 2), "Quarterly overview");
+        OdpTable table = first.AddTable(OdfTestGeometry.Cm(1, 4, 10, 3), 2, 2);
         table.Cell(0, 0).Text = "Region";
         table.Cell(0, 1).Text = "Revenue";
         table.Cell(1, 0).Text = "North";
         table.Cell(1, 1).Text = "1200";
-        first.AddImage(OnePixelPng, "logo.png", OdfRect.FromCentimeters(14, 1, 3, 3));
-        source.AddSlide("Details").AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 2), "Second slide details");
+        first.AddImage(OnePixelPng, OdfTestGeometry.Cm(14, 1, 3, 3), new OdfImageOptions { FileName = "logo.png" });
+        source.AddSlide("Details").AddTextBox(OdfTestGeometry.Cm(1, 1, 12, 2), "Second slide details");
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
         PdfDocument reopened = PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes()));
@@ -132,7 +132,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Equal(source.PageHeight.ToPoints(), reopened.Pages[1].GetPageSize().Height, 0);
         Assert.Equal("Quarterly overview Region Revenue North 1200", NormalizedText(reopened.Pages[0].ExtractText()));
         Assert.Equal("Second slide details", NormalizedText(reopened.Pages[1].ExtractText()));
-        Assert.Single(reopened.ExtractImages());
+        Assert.Single(reopened.Images.Extract());
         AssertNoLossBeyondHostFontSubstitution(report);
     }
 

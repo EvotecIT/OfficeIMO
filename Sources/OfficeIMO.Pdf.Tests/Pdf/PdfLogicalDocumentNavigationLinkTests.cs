@@ -7,39 +7,39 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfDocumentReadResultTests {
     [Fact]
     public void Load_ExposesDocumentNavigationObjects() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildNavigationPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildNavigationPdf()).Inspect();
 
-        Assert.Equal("FullScreen", logical.CatalogPageMode);
-        Assert.Equal("TwoColumnLeft", logical.CatalogPageLayout);
-        Assert.Equal("1.7", logical.CatalogVersion);
-        Assert.Equal("en-US", logical.CatalogLanguage);
+        Assert.Equal("FullScreen", logicalInfo.CatalogPageMode);
+        Assert.Equal("TwoColumnLeft", logicalInfo.CatalogPageLayout);
+        Assert.Equal("1.7", logicalInfo.CatalogVersion);
+        Assert.Equal("en-US", logicalInfo.CatalogLanguage);
 
-        Assert.True(logical.HasOutlines);
-        PdfOutlineItem outline = Assert.Single(logical.Outlines);
+        Assert.True(logicalInfo.HasBookmarks);
+        PdfBookmarkItem outline = Assert.Single(logicalInfo.Bookmarks);
         Assert.Equal("Logical outline", outline.Title);
         Assert.Equal(1, outline.PageNumber);
 
-        Assert.True(logical.HasReadablePageLabels);
-        PdfPageLabel label = Assert.Single(logical.PageLabels);
+        Assert.True(logicalInfo.HasReadablePageLabels);
+        PdfPageLabel label = Assert.Single(logicalInfo.PageLabels);
         Assert.Equal(0, label.StartPageIndex);
         Assert.Equal("D", label.Style);
         Assert.Equal("A-", label.Prefix);
         Assert.Equal(3, label.StartNumber);
 
-        Assert.True(logical.HasNamedDestinations);
-        PdfNamedDestination destination = Assert.Single(logical.NamedDestinations);
+        Assert.True(logicalInfo.HasNamedDestinations);
+        PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations);
         Assert.Equal("Chapter1", destination.Name);
         Assert.Equal(1, destination.PageNumber);
 
-        Assert.True(logical.HasReadableOpenAction);
-        Assert.NotNull(logical.OpenAction);
-        Assert.Equal("Destination", logical.OpenAction!.ActionType);
-        Assert.Equal(1, logical.OpenAction.PageNumber);
+        Assert.True(logicalInfo.HasReadableOpenAction);
+        Assert.NotNull(logicalInfo.OpenAction);
+        Assert.Equal("Destination", logicalInfo.OpenAction!.ActionType);
+        Assert.Equal(1, logicalInfo.OpenAction.PageNumber);
 
-        Assert.True(logical.HasReadableViewerPreferences);
-        Assert.NotNull(logical.ViewerPreferences);
-        Assert.True(logical.ViewerPreferences!.GetBoolean("HideToolbar"));
-        Assert.True(logical.ViewerPreferences.GetBoolean("DisplayDocTitle"));
+        Assert.True(logicalInfo.HasReadableViewerPreferences);
+        Assert.NotNull(logicalInfo.ViewerPreferences);
+        Assert.True(logicalInfo.ViewerPreferences!.GetBoolean("HideToolbar"));
+        Assert.True(logicalInfo.ViewerPreferences.GetBoolean("DisplayDocTitle"));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("1.7", document.Reader.CatalogVersion());
         Assert.Equal("en-US", document.Reader.CatalogLanguage());
 
-        PdfOutlineItem outline = Assert.Single(document.Reader.Outlines());
+        PdfBookmarkItem outline = Assert.Single(document.Reader.Bookmarks());
         Assert.Equal("Logical outline", outline.Title);
         Assert.Equal(1, outline.PageNumber);
 
@@ -73,7 +73,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.True(preferences!.GetBoolean("HideToolbar"));
         Assert.True(preferences.GetBoolean("DisplayDocTitle"));
 
-        PdfOperationResult<IReadOnlyList<PdfOutlineItem>> safeOutlines = document.Reader.OutlinesResult();
+        PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> safeOutlines = document.Reader.OutlinesResult();
         Assert.True(safeOutlines.Succeeded);
         Assert.Equal("Logical outline", Assert.Single(safeOutlines.RequireValue()).Title);
 
@@ -90,7 +90,7 @@ public partial class PdfDocumentReadResultTests {
     public void Load_ExposesLinkAnnotationsAsLogicalElements() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 }
             })
@@ -125,7 +125,7 @@ public partial class PdfDocumentReadResultTests {
     public void Reader_ExposesLinkHelpersAndDiagnostics() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 }
             })
@@ -169,7 +169,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.False(blockedLinks.CanAttempt);
         Assert.NotEmpty(blockedLinks.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfOutlineItem>> blockedOutlines = invalid.Reader.OutlinesResult();
+        PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> blockedOutlines = invalid.Reader.OutlinesResult();
         Assert.False(blockedOutlines.CanAttempt);
         Assert.NotEmpty(blockedOutlines.Diagnostics);
     }
@@ -189,7 +189,7 @@ public partial class PdfDocumentReadResultTests {
                 // Built-in heading metrics keep this reading fixture independent of the document theme.
                 DefaultHeadingStyles = new PdfHeadingStyles(),
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 }
             })
@@ -198,9 +198,10 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
         Assert.Contains(logical.Headings, heading => heading.Text == "Jump to details");
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "Details");
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "Details");
         PdfLogicalLinkAnnotation[] links = logical.GetLinksByDestinationName("Details").ToArray();
         Assert.Equal(2, links.Length);
         PdfLogicalLinkAnnotation link = links[0];
@@ -292,7 +293,7 @@ public partial class PdfDocumentReadResultTests {
     public void Load_ExposesTableCellNamedDestinationLinksAsLogicalElements() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 }
             })
@@ -307,8 +308,9 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
-        PdfNamedDestination destination = Assert.Single(logical.NamedDestinations);
+        PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations);
         Assert.Equal("TargetCell", destination.Name);
         PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByDestinationName("TargetCell"));
         Assert.True(link.IsNamedDestinationLink);

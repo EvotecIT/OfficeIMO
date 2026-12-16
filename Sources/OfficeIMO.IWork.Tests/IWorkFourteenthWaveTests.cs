@@ -53,7 +53,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Reused_pages_headers_are_charged_by_destination_text_complexity() {
         using MemoryStream package = CreatePagesPackageWithRepeatedHeader(sectionCount: 2);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 5 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
@@ -68,7 +68,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Table", 1, 1, 42d)
         }, includePreview: true, includeWrongWireDrawableReference: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics,
@@ -81,9 +81,9 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Tall table", 4097, 1, 42d, defaultRowHeight: 20d)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
 
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20d)), result.Value.Sheets[0].DefaultRowHeight);
+        Assert.Equal(OfficeIMO.OfficeLength.Points(20d), result.Value.Sheets[0].DefaultRowHeight);
     }
 
     private static MemoryStream CreatePagesPackageWithRepeatedHeader(int sectionCount) {

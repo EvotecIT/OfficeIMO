@@ -16,9 +16,8 @@ Describe 'Native nonExcel mutation decisions' {
             PdfImage -Path (Join-Path $PSScriptRoot 'Assets/CellImage.png') -Width 20 -Height 20
             Add-OfficePdfAttachment -Path $attachment
         }
-        foreach ($command in 'Get-OfficePdfImage', 'Get-OfficePdfAttachment') {
+        foreach ($command in 'Export-OfficePdfImage', 'Export-OfficePdfAttachment') {
             $directory = Join-Path $TestDrive $command
-            @(& $command -Path $source).Count | Should -BeGreaterThan 0
             @(& $command -Path $source -OutputDirectory $directory -WhatIf).Count | Should -Be 0
             Test-Path -LiteralPath $directory | Should -BeFalse
             @(& $command -Path $source -OutputDirectory $directory -Confirm:$false).Count | Should -BeGreaterThan 0
@@ -32,19 +31,14 @@ Describe 'Native nonExcel mutation decisions' {
         Test-Path -LiteralPath $directory | Should -BeFalse
     }
 
-    It 'keeps a no-save Word document live and tracked when WhatIf refuses closure' {
+    It 'closes the current tracked Word document when no document is passed' {
         $document = New-OfficeWord
         try {
             $document | Add-OfficeWordParagraph -Text 'Unsaved work'
-            Close-OfficeWord -Document $document -WhatIf
-            $document.IsDisposed | Should -BeFalse
-            Close-OfficeWord -WhatIf
-            $document.IsDisposed | Should -BeFalse
-            $document | Add-OfficeWordParagraph -Text 'Still editable'
-            Close-OfficeWord -Confirm:$false
+            Close-OfficeWord
             $document.IsDisposed | Should -BeTrue
         } finally {
-            if (-not $document.IsDisposed) { Close-OfficeWord -Document $document -Confirm:$false }
+            if (-not $document.IsDisposed) { Close-OfficeWord -Document $document }
         }
     }
 }
@@ -65,7 +59,7 @@ Describe 'NonExcel source and rich content contracts' {
             $runs[0].Italic | Should -BeFalse
             $runs[1].Bold | Should -BeTrue
             $runs[1].Italic | Should -BeTrue
-        } finally { Close-OfficeWord -Document $document -Confirm:$false }
+        } finally { Close-OfficeWord -Document $document }
     }
 
     It 'rejects conflicting rich inputs through native parameter binding' {
@@ -79,7 +73,7 @@ Describe 'NonExcel source and rich content contracts' {
                 Should -Throw -ErrorId 'NamedParameterNotFound,*'
             $empty = Add-OfficeWordParagraph -Document $document -PassThru
             $empty | Should -Not -BeNullOrEmpty
-        } finally { Close-OfficeWord -Document $document -Confirm:$false }
+        } finally { Close-OfficeWord -Document $document }
     }
 
     It 'reads literal bracket PDF filenames and preserves a caller-owned live document' {
@@ -121,7 +115,7 @@ Describe 'NonExcel source and rich content contracts' {
     It 'accepts the shared loss policy for Word Excel and PowerPoint' {
         foreach ($policy in 'Report', 'Fail') {
             foreach ($command in 'New-OfficeWordOdtOptions', 'New-OfficeOdtWordOptions', 'New-OfficeExcelOdsOptions', 'New-OfficeOdsExcelOptions', 'New-OfficePowerPointOdpOptions', 'New-OfficeOdpPowerPointOptions') {
-                (& $command -LossPolicy $policy).LossPolicy.ToString() | Should -Be $policy
+                (& $command -FailOnLoss:($policy -eq 'Fail')).LossPolicy.ToString() | Should -Be $policy
             }
         }
     }

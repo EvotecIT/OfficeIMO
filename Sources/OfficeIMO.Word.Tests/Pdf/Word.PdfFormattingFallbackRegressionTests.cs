@@ -46,8 +46,8 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
             paragraphXml.RemoveAllChildren<W.Run>();
             paragraphXml.Append(Text("Small ", 8), Text("Body", 11));
         });
-        if (endnote) paragraph.AddEndNote("Endnote text");
-        else paragraph.AddFootNote("Footnote text");
+        if (endnote) paragraph.AddEndnote("Endnote text");
+        else paragraph.AddFootnote("Footnote text");
         paragraph.Edit(paragraphXml => {
             OpenXmlElement reference = endnote ? paragraphXml.Descendants<W.EndnoteReference>().Single() :
                 paragraphXml.Descendants<W.FootnoteReference>().Single();
@@ -88,7 +88,7 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
         }
         var options = Options();
         options.PdfOptions!.DefaultTableStyle = new PdfTableStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(12.5), LineHeight = 1.4, HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            FontSize = global::OfficeIMO.OfficeLength.Points(12.5), LineHeight = 1.4, HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         };
         using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -137,8 +137,8 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
             paragraphXml.Append(new W.Run(new W.Text("Body ")));
         });
         if (kind == "link") paragraph.AddHyperlink("Linked", new Uri("https://example.com/"));
-        else if (kind == "footnote") paragraph.AddFootNote("Note text");
-        else paragraph.AddEndNote("Note text");
+        else if (kind == "footnote") paragraph.AddFootnote("Note text");
+        else paragraph.AddEndnote("Note text");
         paragraph.Edit(paragraphXml => {
             var sourceRun = paragraphXml.Descendants<W.Run>().Last();
             sourceRun.RunProperties ??= new W.RunProperties();

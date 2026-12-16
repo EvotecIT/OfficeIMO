@@ -115,7 +115,7 @@ internal sealed partial class PstStoreReader {
             _cancellationToken.ThrowIfCancellationRequested();
             EmailStoreFolder folder = folders[selection.FolderNid];
             EmailStoreItem item = ReadItem(selection.Node, folder.Id, format,
-                selection.IsAssociated, selection.IsOrphaned, EmailStoreItemReadOptions.Default,
+                selection.IsAssociated, selection.IsOrphaned, EmailStoreItemReadOptions.Defaults,
                 selection.Summary);
             if (selection.IsAssociated) folder.MutableAssociatedItems.Add(item);
             else folder.MutableItems.Add(item);

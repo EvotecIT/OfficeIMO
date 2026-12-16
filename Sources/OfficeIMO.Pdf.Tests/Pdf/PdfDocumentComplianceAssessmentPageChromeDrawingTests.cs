@@ -12,8 +12,8 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .Header(header => header.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), alternativeText: "Header logo"))
-            .Footer(footer => footer.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), alternativeText: "Footer logo"))
+            .Header(header => header.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), new PdfImageStyle { AltText = "Header logo" }))
+            .Footer(footer => footer.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), new PdfImageStyle { AltText = "Footer logo" }))
             .Paragraph(paragraph => paragraph.AddText("Header and footer image marked content."))
             .ToBytes();
 
@@ -148,13 +148,11 @@ public partial class PdfDocumentComplianceAssessmentTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-        };
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))};
         PdfTableStyle tableStyle = PdfTableStyles.Minimal();
         tableStyle.HeaderRowCount = 1;
         tableStyle.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(229, 231, 235);
-        tableStyle.RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
+        tableStyle.BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
         tableStyle.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184);
         tableStyle.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7);
         tableStyle.RowSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225);
@@ -202,10 +200,10 @@ public partial class PdfDocumentComplianceAssessmentTests {
             })
             .TaggedPdfCatalogMarkers()
             .Shape(shape, style: new PdfDrawingStyle {
-                AlternativeText = "Risk status badge"
+                AltText = "Risk status badge"
             }, linkUri: "https://officeimo.net/shape", linkContents: "Risk shape")
             .Drawing(drawing, style: new PdfDrawingStyle {
-                AlternativeText = "Approval workflow diagram"
+                AltText = "Approval workflow diagram"
             }, linkUri: "https://officeimo.net/drawing", linkContents: "Approval drawing")
             .ToBytes();
 
@@ -231,7 +229,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .TaggedPdfCatalogMarkers()
-            .Drawing(drawing, style: new PdfDrawingStyle { AlternativeText = "Composite drawing alternative text" })
+            .Drawing(drawing, style: new PdfDrawingStyle { AltText = "Composite drawing alternative text" })
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(pdf);

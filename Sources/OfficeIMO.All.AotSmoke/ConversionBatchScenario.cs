@@ -26,12 +26,12 @@ internal static class ConversionBatchScenario {
         var request = new OfficeBatchOptions {
             InputDirectory = input, OutputDirectory = output, ResumeFrom = Path.Combine(state, "batch.json"),
             ConversionOptions = new() {
-                PlainText = new() { PdfOptions = new PdfCreateOptions().Encryption(password, "Native smoke owner password") },
-                Word = new() { PdfOptions = { Metadata = { Title = "Native Word" } } },
-                Excel = new() { IncludeSheetHeadings = true },
-                PowerPoint = new() { Content = OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Default | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.HiddenSlides },
-                Html = new() { InteractiveFormControls = false },
-                Markdown = new() { PdfOptions = { Metadata = { Title = "Native Markdown" } } },
+                PlainTextPdf = new() { PdfOptions = new PdfCreateOptions().Encryption(password, "Native smoke owner password") },
+                WordPdf = new() { PdfOptions = { Metadata = { Title = "Native Word" } } },
+                ExcelPdf = new() { IncludeSheetHeadings = true },
+                PowerPointPdf = new() { Content = OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Default | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.HiddenSlides },
+                HtmlPdf = new() { InteractiveFormControls = false },
+                MarkdownPdf = new() { PdfOptions = { Metadata = { Title = "Native Markdown" } } },
                 RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { Content = OfficeIMO.Rtf.Pdf.RtfPdfContent.Default | OfficeIMO.Rtf.Pdf.RtfPdfContent.HiddenText, PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
                     DefaultTextColor = OfficeColor.FromNormalizedRgb(0.123456, 0.3, 0.6) } } }
             }
@@ -47,7 +47,7 @@ internal static class ConversionBatchScenario {
         OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(request);
         if (resumed.Summary.Reused != 7 || resumed.Summary.Failed != 0) throw new InvalidOperationException("Native checkpoint reuse failed.");
         OfficeConversionOptions changedText = request.ConversionOptions.Clone();
-        changedText.PlainText!.PdfOptions!.DefaultFontSize += OfficeLength.Emus(1);
+        changedText.PlainTextPdf!.PdfOptions!.DefaultFontSize += OfficeLength.Emus(1);
         OfficeBatchReport textRejected = await OfficeConverter.ConvertBatchAsync(request with { ConversionOptions = changedText });
         if (textRejected.Summary.Failed != 1 || textRejected.Summary.Reused != 6)
             throw new InvalidOperationException("Native checkpoint reused changed text geometry.");

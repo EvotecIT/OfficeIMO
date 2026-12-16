@@ -220,20 +220,20 @@ namespace OfficeIMO.Visio {
 
             VisioMeasurementUnit unit = page.LayoutGridUnit;
             string unitCode = unit.ToVisioUnitCode();
-            if (page.LayoutBlockSizeX.HasValue) {
-                WritePageCell(writer, ns, "BlockSizeX", page.LayoutBlockSizeX.Value, unitCode);
+            if (page.LayoutBlockSizeXInches.HasValue) {
+                WritePageCell(writer, ns, "BlockSizeX", page.LayoutBlockSizeXInches.Value, unitCode);
             }
 
-            if (page.LayoutBlockSizeY.HasValue) {
-                WritePageCell(writer, ns, "BlockSizeY", page.LayoutBlockSizeY.Value, unitCode);
+            if (page.LayoutBlockSizeYInches.HasValue) {
+                WritePageCell(writer, ns, "BlockSizeY", page.LayoutBlockSizeYInches.Value, unitCode);
             }
 
-            if (page.LayoutAvenueSizeX.HasValue) {
-                WritePageCell(writer, ns, "AvenueSizeX", page.LayoutAvenueSizeX.Value, unitCode);
+            if (page.LayoutAvenueSizeXInches.HasValue) {
+                WritePageCell(writer, ns, "AvenueSizeX", page.LayoutAvenueSizeXInches.Value, unitCode);
             }
 
-            if (page.LayoutAvenueSizeY.HasValue) {
-                WritePageCell(writer, ns, "AvenueSizeY", page.LayoutAvenueSizeY.Value, unitCode);
+            if (page.LayoutAvenueSizeYInches.HasValue) {
+                WritePageCell(writer, ns, "AvenueSizeY", page.LayoutAvenueSizeYInches.Value, unitCode);
             }
         }
 
@@ -244,20 +244,20 @@ namespace OfficeIMO.Visio {
 
             VisioMeasurementUnit unit = page.ConnectorSpacingUnit;
             string unitCode = unit.ToVisioUnitCode();
-            if (page.LineToLineX.HasValue) {
-                WritePageCell(writer, ns, "LineToLineX", page.LineToLineX.Value, unitCode);
+            if (page.LineToLineXInches.HasValue) {
+                WritePageCell(writer, ns, "LineToLineX", page.LineToLineXInches.Value, unitCode);
             }
 
-            if (page.LineToLineY.HasValue) {
-                WritePageCell(writer, ns, "LineToLineY", page.LineToLineY.Value, unitCode);
+            if (page.LineToLineYInches.HasValue) {
+                WritePageCell(writer, ns, "LineToLineY", page.LineToLineYInches.Value, unitCode);
             }
 
-            if (page.LineToNodeX.HasValue) {
-                WritePageCell(writer, ns, "LineToNodeX", page.LineToNodeX.Value, unitCode);
+            if (page.LineToNodeXInches.HasValue) {
+                WritePageCell(writer, ns, "LineToNodeX", page.LineToNodeXInches.Value, unitCode);
             }
 
-            if (page.LineToNodeY.HasValue) {
-                WritePageCell(writer, ns, "LineToNodeY", page.LineToNodeY.Value, unitCode);
+            if (page.LineToNodeYInches.HasValue) {
+                WritePageCell(writer, ns, "LineToNodeY", page.LineToNodeYInches.Value, unitCode);
             }
         }
 

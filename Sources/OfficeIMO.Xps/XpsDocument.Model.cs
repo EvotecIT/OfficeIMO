@@ -4,12 +4,11 @@ namespace OfficeIMO.Xps;
 
 public sealed partial class XpsDocument {
     /// <summary>Projects literal Unicode, native reading order and semantic structure into the shared document model.</summary>
-    /// <param name="sourceName">Optional source path or logical name.</param>
-    /// <param name="includeSvgPreviewAssets">Includes self-contained page SVG assets through the strict native renderer.</param>
+    /// <param name="options">Source name and preview asset settings; null uses the defaults.</param>
     /// <param name="cancellationToken">Cancels native structure reading and rendering.</param>
     /// <remarks>Unreferenced Unicode follows declared stories in page/markup order. Glyph identifiers are not reverse-mapped to text. Cell spans remain in the recursive structure; rectangular table projections use blank occupied cells. Preview assets are limited to 512 pages and 128 MiB in aggregate.</remarks>
-    public OfficeDocumentModel ToOfficeDocumentModel(string? sourceName = null, bool includeSvgPreviewAssets = false,
-        CancellationToken cancellationToken = default) => new XpsDocumentModelProjection(this, sourceName, cancellationToken).Build(includeSvgPreviewAssets);
+    public OfficeDocumentModel ToOfficeDocumentModel(XpsDocumentModelOptions? options = null, CancellationToken cancellationToken = default) =>
+        new XpsDocumentModelProjection(this, options?.SourceName, cancellationToken).Build(options?.IncludeSvgPreviewAssets ?? false);
 }
 
 internal sealed partial class XpsDocumentModelProjection {
@@ -91,7 +90,7 @@ internal sealed partial class XpsDocumentModelProjection {
                 assets.Add(asset); pageAssets.Add(asset);
             }
             pages.Add(new OfficeDocumentModelPage { Number = pageIndex + 1, Name = page.PartName,
-                Width = page.Width * .75, Height = page.Height * .75, Text = string.Join("\n", blocks.Select(b => b.Text)),
+                Width = page.PixelWidth * .75, Height = page.PixelHeight * .75, Text = string.Join("\n", blocks.Select(b => b.Text)),
                 Blocks = blocks, Tables = tablesByPage[pageIndex + 1].ToArray(), Assets = pageAssets,
                 Links = linksByPage[pageIndex + 1].ToArray(),
                 Location = Location(pageIndex, null, "fixed-page") });

@@ -19,7 +19,7 @@ public sealed class OabV4RecordReaderTests {
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             OabV4RecordReader.Parse(envelope, new[] { definition },
-                OfflineAddressBookReaderOptions.Default, "entry"));
+                OfflineAddressBookReaderOptions.Defaults, "entry"));
 
         Assert.Contains("Non-canonical compact OAB integer", exception.Message);
     }
@@ -32,7 +32,7 @@ public sealed class OabV4RecordReaderTests {
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             OabV4RecordReader.Parse(envelope, new[] { definition },
-                OfflineAddressBookReaderOptions.Default, "entry"));
+                OfflineAddressBookReaderOptions.Defaults, "entry"));
 
         Assert.Contains("Empty OAB string value is marked present", exception.Message);
     }
@@ -45,7 +45,7 @@ public sealed class OabV4RecordReaderTests {
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             OabV4RecordReader.Parse(envelope, new[] { definition },
-                OfflineAddressBookReaderOptions.Default, "entry"));
+                OfflineAddressBookReaderOptions.Defaults, "entry"));
 
         Assert.Contains("Required OAB primary-key property", exception.Message);
     }
@@ -57,7 +57,7 @@ public sealed class OabV4RecordReaderTests {
         var envelope = new OabRecordEnvelope(7, new byte[] { 0x81, 0x06, 0x7F });
 
         OabParsedRecord parsed = OabV4RecordReader.Parse(envelope, new[] { definition },
-            OfflineAddressBookReaderOptions.Default, "entry");
+            OfflineAddressBookReaderOptions.Defaults, "entry");
 
         Assert.Equal(2, parsed.Diagnostics.Count);
         Assert.Contains(parsed.Diagnostics, diagnostic => diagnostic.Code == "OAB_RECORD_UNUSED_PRESENCE_BITS");

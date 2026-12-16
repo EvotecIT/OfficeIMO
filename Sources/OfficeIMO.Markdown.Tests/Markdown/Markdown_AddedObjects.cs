@@ -32,15 +32,4 @@ public sealed class Markdown_AddedObjects {
         Assert.Same(group, Assert.Single(list.Groups));
         Assert.Contains("Body", ((IMarkdownBlock)list).RenderHtml());
     }
-
-    [Fact]
-    public void AddedTableRow_RemainsEditableBeforeRendering() {
-        var table = new MarkdownTable(new[] { "Name", "Status" });
-        var row = table.AddRow("Example", "Draft");
-        row[1] = "Reviewed";
-        string markdown = ((IMarkdownBlock)table).RenderMarkdown();
-        Assert.Contains("Reviewed", markdown);
-        Assert.DoesNotContain("Draft", markdown);
-        Assert.Contains("Reviewed", ((IMarkdownBlock)table).RenderHtml());
-    }
 }

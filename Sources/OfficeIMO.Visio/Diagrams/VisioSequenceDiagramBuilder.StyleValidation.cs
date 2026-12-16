@@ -13,10 +13,10 @@ namespace OfficeIMO.Visio.Diagrams {
             style.Bold = true;
             style.HorizontalAlignment = OfficeAlignment.Left;
             style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-            style.LeftMargin = 0.06D;
-            style.RightMargin = 0.04D;
-            style.TopMargin = 0.02D;
-            style.BottomMargin = 0.02D;
+            style.LeftMarginInches = 0.06D;
+            style.RightMarginInches = 0.04D;
+            style.TopMarginInches = 0.02D;
+            style.BottomMarginInches = 0.02D;
             style.BackgroundColor = _theme.Container.FillColor;
             style.BackgroundTransparency = 0D;
             return style;
@@ -38,7 +38,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 LineColor = OfficeColor.Transparent
             };
             VisioSemanticUserCells.MarkGeneratedAdornment(anchor);
-            page.Shapes.Add(anchor);
+            page.ShapeList.Add(anchor);
             page.AddToLayer(GuideLayer, anchor);
             return anchor;
         }
@@ -48,7 +48,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioSequenceMessageKind.Async => _theme.DataConnector,
                 VisioSequenceMessageKind.Return => _theme.ControlConnector,
                 VisioSequenceMessageKind.Event => _theme.Marker.TextStyle != null
-                    ? new VisioConnectorStyle(_theme.Marker.LineColor, _theme.Marker.LineWeight, 1, EndArrow.Arrow) { TextStyle = _theme.Marker.TextStyle.Clone() }
+                    ? new VisioConnectorStyle(_theme.Marker.LineColor, _theme.Marker.LineWeight, 1, OfficeLineMarkerKind.Arrow) { TextStyle = _theme.Marker.TextStyle.Clone() }
                     : _theme.Connector,
                 _ => _theme.Connector
             };
@@ -56,8 +56,8 @@ namespace OfficeIMO.Visio.Diagrams {
             connector.LineColor = style.LineColor;
             connector.LineWeight = style.LineWeight;
             connector.LinePattern = kind == VisioSequenceMessageKind.Return ? 2 : style.LinePattern;
-            connector.EndArrow = kind == VisioSequenceMessageKind.Call ? EndArrow.Triangle : EndArrow.Arrow;
-            connector.BeginArrow = EndArrow.None;
+            connector.EndArrow = kind == VisioSequenceMessageKind.Call ? OfficeLineMarkerKind.Triangle : OfficeLineMarkerKind.Arrow;
+            connector.StartArrow = OfficeLineMarkerKind.None;
             if (style.TextStyle != null) {
                 connector.TextStyle = style.TextStyle.Clone();
             }

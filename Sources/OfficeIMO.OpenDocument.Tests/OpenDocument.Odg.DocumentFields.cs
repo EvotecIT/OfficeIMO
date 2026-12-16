@@ -15,7 +15,7 @@ public sealed class OpenDocumentOdgDocumentFieldTests {
         var second = document.AddPage("Second");
         second.MasterPageName = first.MasterPageName;
         AddMarker(first); AddMarker(second);
-        var paragraph = first.MasterShapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 14, 8), "Page [", "Header").Paragraphs[0];
+        var paragraph = first.MasterShapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 14, 8), "Page [", "Header").Paragraphs[0];
         var number = paragraph.AddField(OdfTextFieldKind.PageNumber, NumberCache);
         paragraph.AddText("] of ");
         paragraph.AddField(OdfTextFieldKind.PageCount, CountCache).NumberFormat = "1";
@@ -24,7 +24,7 @@ public sealed class OpenDocumentOdgDocumentFieldTests {
         document.MovePage(1, 0);
         AssertProjection(document, new[] { "Second", "First" }, new[] { "1", "2" }, "2");
 
-        var copy = document.ClonePage(1, "Copy");
+        var copy = document.DuplicatePage(1, "Copy");
         copy.Shapes[0].Text = copy.Name;
         AssertProjection(document, new[] { "Second", "First", "Copy" }, new[] { "1", "2", "3" }, "3");
         var added = document.AddPage("Added");
@@ -90,7 +90,7 @@ public sealed class OpenDocumentOdgDocumentFieldTests {
     }
 
     private static void AddMarker(OdgPage page) =>
-        page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 10, 14, 2), page.Name, "Marker");
+        page.Shapes.AddTextBox(OdfTestGeometry.Cm(1, 10, 14, 2), page.Name, "Marker");
 
     private static string[] Text(OfficeDrawing drawing) => drawing.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText).ToArray();
 

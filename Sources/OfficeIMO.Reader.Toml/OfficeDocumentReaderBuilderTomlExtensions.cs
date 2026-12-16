@@ -14,10 +14,10 @@ public static class OfficeDocumentReaderBuilderTomlExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddTomlHandler(
         this OfficeDocumentReaderBuilder builder,
-        TomlReadOptions? tomlOptions = null,
-        bool replaceExisting = true) {
+        ReaderTomlOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        TomlReadOptions? registered = Clone(tomlOptions);
+        ReaderTomlOptions? registered = Clone(options);
         long? limit = (registered?.LoadOptions ?? OfficeIMO.Toml.TomlLoadOptions.UntrustedDefaults).MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             MaxInputBytesCeiling = limit,
@@ -33,9 +33,9 @@ public static class OfficeDocumentReaderBuilderTomlExtensions {
         }, replaceExisting);
     }
 
-    private static TomlReadOptions? Clone(TomlReadOptions? options) {
+    private static ReaderTomlOptions? Clone(ReaderTomlOptions? options) {
         if (options == null) return null;
-        return new TomlReadOptions {
+        return new ReaderTomlOptions {
             ChunkRows = options.ChunkRows,
             IncludeMarkdown = options.IncludeMarkdown,
             MaxDepth = options.MaxDepth,

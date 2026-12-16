@@ -14,11 +14,11 @@ public abstract partial class OdfDocument {
         return OdfPackagePath.NormalizeHref(reference);
     }
 
-    /// <summary>Declared media type of an already-loaded package entry. External references are never fetched.</summary>
-    public string? GetPackageEntryMediaType(string reference) => Package.GetRequiredEntry(NormalizePackageEntryPath(reference)).MediaType;
+    /// <summary>Declared content type of an already-loaded package entry. External references are never fetched.</summary>
+    public string? GetPackageEntryContentType(string reference) => Package.GetRequiredEntry(NormalizePackageEntryPath(reference)).MediaType;
 
     /// <summary>Decoded or declared byte length of a package entry without expanding a deferred binary payload.</summary>
-    public long GetPackageEntryByteLength(string reference) => Package.GetRequiredEntry(NormalizePackageEntryPath(reference)).ByteLength;
+    public long GetPackageEntryLength(string reference) => Package.GetRequiredEntry(NormalizePackageEntryPath(reference)).ByteLength;
 
     /// <summary>Reports whether native entry bytes are deferred, fully loaded or checked by the supported ODF decryption profile.</summary>
     public OdfPackageEntryPayloadState GetPackageEntryPayloadState(string reference) =>

@@ -14,14 +14,14 @@ public sealed class IWorkPagesParagraphWritingTests {
     [Fact]
     public void Native_saved_layout_matches_Apple_Word_text_spacing_and_tabs_and_keeps_rich_resets() {
         string source = Fixture("pages-created-layout-edited-v15.4.pages");
-        var projection = IWorkSourceDocument.Load(source).ReadPages();
+        var projection = IWorkDocument.Load(source).ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         Assert.Equal("Default reset Native layout edit.", projection.Body.Paragraphs[6].Text);
         Assert.Equal(18, projection.Body.Paragraphs[4].Style.TextStyle.FontSizePoints);
         Assert.True(projection.Body.Paragraphs[5].Runs[0].Style.Bold);
         Assert.False(projection.Body.Paragraphs[5].Runs[1].Style.Bold);
         Assert.Equal(12, projection.Body.Paragraphs[5].Runs[1].Style.FontSizePoints);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(source, IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
@@ -52,7 +52,7 @@ public sealed class IWorkPagesParagraphWritingTests {
         document.AddParagraph("Default reset");
         document.AddRichParagraph(new[] { new IWorkTextRunData("", fontSize: OfficeLength.Points(18)) }, new(2, OfficeLength.Points(12), OfficeLength.Points(18)));
         byte[] bytes = document.ToBytes();
-        var projection = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages();
+        var projection = IWorkDocument.Load(new MemoryStream(bytes)).ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         var paragraphs = projection.Body.Paragraphs;
         Assert.Equal(document.Paragraphs[0].Text, paragraphs[0].Text);
@@ -65,7 +65,7 @@ public sealed class IWorkPagesParagraphWritingTests {
         Assert.Empty(paragraphs[1].Style.TabStops!);
         Assert.Equal(2, paragraphs[2].Style.LineSpacingMultiplier); Assert.Equal(12, paragraphs[2].Style.SpaceBeforePoints);
         Assert.Equal(18, paragraphs[2].Style.SpaceAfterPoints); Assert.Equal("", paragraphs[2].Text);
-        using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
@@ -112,7 +112,7 @@ public sealed class IWorkPagesParagraphWritingTests {
             Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
             limits.MaxTabStops = 8;
-            var projection = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes(limits))).ReadPages();
+            var projection = IWorkDocument.Load(new MemoryStream(document.ToBytes(limits))).ReadPages();
             Assert.All(projection.Body.Paragraphs.Take(2), paragraph => Assert.Equal(4, paragraph.Style.TabStops!.Count));
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
             Assert.Throws<OperationCanceledException>(() => document.Save(path, options: limits, cancellationToken: cancelled.Token));

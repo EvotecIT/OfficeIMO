@@ -129,14 +129,14 @@ public partial class Word {
         WordHeaderFooter story = footer ? source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordTableCell cell = story.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0];
         cell.Paragraphs[0].Text = "FORMATTED";
-        cell.ShadingFillColor = OfficeColor.Parse("FFFF00");
+        cell.FillColor = OfficeColor.Parse("FFFF00");
         cell.Borders.BottomStyle = WordBorderStyle.Double;
         cell.Borders.BottomColor = OfficeColor.Parse("00FF00");
         cell.Borders.BottomSize = global::OfficeIMO.OfficeLength.Points(1);
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordHeaderFooter restoredStory = footer ? restored.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : restored.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordTableCell restoredCell = Assert.Single(restoredStory.Tables).Rows[0].Cells[0];
-        Assert.Equal(OfficeColor.Parse("FFFF00"), restoredCell.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("FFFF00"), restoredCell.FillColor);
         Assert.Equal(WordBorderStyle.Double, restoredCell.Borders.BottomStyle);
         Assert.Equal(OfficeColor.Parse("00FF00"), restoredCell.Borders.BottomColor);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), restoredCell.Borders.BottomSize);
@@ -246,12 +246,12 @@ public partial class Word {
         WordTable outer = storyKind == 0 ? source.AddTable(1, 1, WordTableStyle.TableNormal)
             : (storyKind == 1 ? (WordHeaderFooter)source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) : source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)).AddTable(1, 1, WordTableStyle.TableNormal);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableNormal);
-        nested.GridColumnWidth = new List<int> { 1800, 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        nested.GridColumnWidths = new List<int> { 1800, 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         nested.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(36D);
         for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
             WordTableCell cell = nested.Rows[row].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(column == 0 ? 1800 : 3000) * 635)));
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(12D);
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(12D);
             cell.Paragraphs[0].Text = $"CELL{row}{column}";
             cell.AddParagraph("SECOND");
         }
@@ -273,7 +273,7 @@ public partial class Word {
                 Assert.Equal(2, restoredNested.Rows[row].Cells.Count);
                 Assert.Equal(1800, restoredNested.Rows[row].Cells[0].Width?.ToNativeValue());
                 Assert.Equal(3000, restoredNested.Rows[row].Cells[1].Width?.ToNativeValue());
-                Assert.All(restoredNested.Rows[row].Cells, cell => Assert.Equal((short)240, checked((short?)(cell.MarginLeft?.ToTwips()))));
+                Assert.All(restoredNested.Rows[row].Cells, cell => Assert.Equal((short)240, checked((short?)(cell.PaddingLeft?.ToTwips()))));
                 for (int column = 0; column < 2; column++) Assert.Equal(new[] { $"CELL{row}{column}", "SECOND" },
                     restoredNested.Rows[row].Cells[column].Paragraphs.Select(paragraph => paragraph.Text));
             }

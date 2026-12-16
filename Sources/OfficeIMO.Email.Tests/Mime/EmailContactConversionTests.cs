@@ -585,7 +585,7 @@ public sealed class EmailContactConversionTests {
         };
         byte[] ordinary = Encoding.ASCII.GetBytes(
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ordinary file\r\nEND:VCARD\r\n");
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "ordinary.vcf",
             ContentType = "text/vcard",
             Content = ordinary,

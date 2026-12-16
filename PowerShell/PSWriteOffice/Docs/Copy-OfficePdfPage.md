@@ -41,21 +41,22 @@ Copy PDF pages through the native PDF engine.
 
 ### EXAMPLE 1
 ```powershell
-Copy-OfficePdfPage -Page 'Value'
+Copy-OfficePdfPage -Path .\Report.pdf -OutputPath .\Summary.pdf -Page '1-3'
 ```
 
+Copies pages 1 to 3 into a new PDF.
 
 ### EXAMPLE 2
 ```powershell
-Copy-OfficePdfPage -Page 'Value' -LiteralPath @('C:\Path') -OutputPath 'C:\Path'
+Get-ChildItem -Path .\BoardPacks -Filter '*.pdf' | ForEach-Object {
+                $extract = Join-Path -Path .\Extracts -ChildPath "$($_.BaseName)-Executive.pdf"
+                Copy-OfficePdfPage -LiteralPath $_.FullName -OutputPath $extract -Page '1-2,last' -PassThru
+            } | ForEach-Object {
+                Get-OfficeDocumentInfo -Path $_.FullName | Select-Object Path, PageCount
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Copy-OfficePdfPage -Page 'Value' -LiteralPath @('C:\Path') -OutputDirectory 'Value'
-```
-
+Copies the summary pages and the last page of each board pack into an extract and reports the page count.
 
 ## PARAMETERS
 

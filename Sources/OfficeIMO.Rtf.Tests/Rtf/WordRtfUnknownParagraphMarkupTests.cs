@@ -43,15 +43,14 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         using (var stream = new MemoryStream(OnePixelPng(), writable: false)) {
-            paragraph.AddImage(stream, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16),
-                options: new WordImageOptions { AltText = "Inline image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new WordImageOptions { FileName = "inline.png", AltText = "Inline image" });
         }
         Assert.IsType<RtfImage>(Assert.Single(document.ToRtf().Blocks));
 
         paragraph.Edit(sdkParagraph => sdkParagraph.AppendChild(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--note-->")));
 
         RtfParagraph converted = Assert.IsType<RtfParagraph>(Assert.Single(document.ToRtf().Blocks));
-        Assert.Equal("Inline image", Assert.IsType<RtfImage>(Assert.Single(converted.Inlines)).Description);
+        Assert.Equal("Inline image", Assert.IsType<RtfImage>(Assert.Single(converted.Inlines)).AltText);
     }
 
     private static byte[] OnePixelPng() => Convert.FromBase64String(
@@ -61,7 +60,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         using var document = WordDocument.Create();
         WordParagraph header = document.PageSetup.Header.AddParagraph("Header text");
         WordParagraph body = document.AddParagraph("Body text");
-        WordFootNote note = body.AddFootNote("Note text");
+        WordFootnote note = body.AddFootnote("Note text");
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
         WordTextBox box = document.AddTextBox("Box text");

@@ -55,8 +55,8 @@ internal static class PdfTransformedPageEditOperations {
             }
             case "Redaction": {
                 (double x, double y, double w, double h) = UserRectangle(f, 200, 60, 250, 90);
-                return PdfDocument.Load(f.Bytes).Redactions.Apply(new[] { new PdfRedactionArea(1, x, y, w, h) },
-                    new PdfRedactionApplyOptions { FillColor = Red }).ToBytes();
+                return PdfDocument.Load(f.Bytes).Edited(copy => copy.Redactions.Apply(new[] { new PdfRedactionArea(1, x, y, w, h) },
+                    new PdfRedactionApplyOptions { FillColor = Red })).ToBytes();
             }
             case "SquareFlatten": {
                 (double x, double y, double w, double h) = UserRectangle(f, 200, 60, 250, 90);
@@ -77,7 +77,7 @@ internal static class PdfTransformedPageEditOperations {
             case "TextAdd": {
                 // Text and image editor regions are measured from the page box origin.
                 (double x, double y, double w, double h) = UserRectangle(f, 60, 120, 260, 160);
-                return PdfDocument.Load(f.Bytes).Text.Add(new PdfPageRegion(1, x - f.Left, y - f.Bottom, w, h), "EDITMARK",
+                return PdfDocument.Load(f.Bytes).TextEditor.Add(new PdfPageRegion(1, x - f.Left, y - f.Bottom, w, h), "EDITMARK",
                     new PdfTextEditOptions { Color = Red, FontSize = 14 }).Document.ToBytes();
             }
             case "ImageAdd": {
@@ -88,9 +88,9 @@ internal static class PdfTransformedPageEditOperations {
                 return PdfBatesNumberer.Apply(new[] { new PdfBatesDocument(f.Bytes) },
                     new PdfBatesNumberingOptions { Color = Red, Prefix = "BATES" }).Documents[0].ToBytes();
             case "NUp":
-                return PdfDocument.Load(f.Bytes).Pages.ImposeNUp(new PdfNUpOptions(new PdfPageSize(Pt(900), Pt(500)), 2, 1)).Bytes;
+                return PdfDocument.Load(f.Bytes).Pages.ImposeNUp(new PdfNUpOptions(new OfficePageSize(Pt(900), Pt(500)), 2, 1)).Bytes;
             case "Resize":
-                return PdfPageEditor.ResizePages(f.Bytes, new PdfPageSize(Pt(500), Pt(500)), 1);
+                return PdfPageEditor.ResizePages(f.Bytes, new OfficePageSize(Pt(500), Pt(500)), 1);
             case "Crop":
                 return PdfPageEditor.CropAndTranslatePages(f.Bytes, f.Left + 10, f.Bottom + 10, f.Right - 10, f.Top - 10, 1);
             case "NormalizeRotation":

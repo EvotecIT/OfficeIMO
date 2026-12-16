@@ -10,7 +10,7 @@ internal static class NamedRangePricing {
         ExcelSheet sheet = document.AddSheet("Quote");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Quote Q-1184, workshop laptops").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Prices in EUR, excluding tax. Change a blue cell and the totals follow.");
         sheet.Cell("A4").Value("Line");
         sheet.Cell("B4").Value("Value");

@@ -28,7 +28,7 @@ public class PdfEncryptedMutationTests {
         byte[] rotated = rotation.RequireValue().ToBytes();
         Assert.True(rotated.AsSpan(0, source.Length).SequenceEqual(source));
         AssertProtected(source, rotated);
-        byte[] cropped = rotation.RequireValue().Pages.SetCropBox(10, 20, 200, 300, 1).ToBytes();
+        byte[] cropped = rotation.RequireValue().Edited(copy => copy.Pages.SetCropBox(10, 20, 200, 300, OfficePageSelector.From(1))).ToBytes();
         Assert.True(cropped.AsSpan(0, rotated.Length).SequenceEqual(rotated));
         AssertProtected(source, cropped);
         Assert.Equal(90, PdfReadDocument.Open(cropped, new PdfLoadOptions { Password = "open" }).Pages[0].RotationDegrees);
@@ -36,14 +36,14 @@ public class PdfEncryptedMutationTests {
         var afterPage = Assert.IsType<PdfDictionary>(afterObjects[pageNumber].Value);
         Assert.Equal("Retained page label", Assert.IsType<PdfStringObj>(afterPage.Items["PrivateLabel"]).Value);
         Assert.Equal(payload, Assert.IsType<PdfStringObj>(Assert.IsType<PdfDictionary>(afterPage.Items["PrivateData"]).Items["Payload"]).RawBytes);
-        PdfDocument normalized = rotation.RequireValue().Pages.NormalizeRotation();
+        PdfDocument normalized = rotation.RequireValue().Edited(copy => copy.Pages.NormalizeRotation());
         AssertProtected(source, normalized.ToBytes());
         Assert.Equal(0, PdfReadDocument.Open(normalized.ToBytes(), ownerOptions).Pages[0].RotationDegrees);
 
         PdfDocument user = PdfDocument.Load(source, new PdfLoadOptions { Password = "open" });
         Assert.False(user.PlanMutation(PdfMutationOperation.ModifyPageAttributes).CanExecute);
-        Assert.Throws<PdfMutationBlockedException>(() => user.Pages.Rotate(90, 1));
-        Assert.Throws<PdfMutationBlockedException>(() => user.Pages.SetCropBox(10, 20, 200, 300, 1));
+        Assert.Throws<PdfMutationBlockedException>(() => user.Pages.Rotate(90, OfficePageSelector.From(1)));
+        Assert.Throws<PdfMutationBlockedException>(() => user.Pages.SetCropBox(10, 20, 200, 300, OfficePageSelector.From(1)));
         Assert.Throws<PdfMutationBlockedException>(() => user.Pages.NormalizeRotation());
     }
 
@@ -61,13 +61,13 @@ public class PdfEncryptedMutationTests {
             PermissionPolicy = useUserAuthorization ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce
         };
         PdfDocument current = PdfDocument.Load(source, options);
-        current = current.Text.ReplaceAll("ORIGINAL", "CHANGED").Document;
+        current = current.TextEditor.ReplaceAll("ORIGINAL", "CHANGED").Document;
         AssertProtected(source, current.ToBytes());
         Assert.Contains("CHANGED", current.Reader.Text());
-        current = current.Stamp.Text("Added stamp");
+        current = current.Edited(copy => copy.Stamp.Text("Added stamp"));
         AssertProtected(source, current.ToBytes());
         Assert.Contains("Added stamp", current.Reader.Text());
-        current = current.Pages.Rotate(90, 1);
+        current = current.Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1)));
         AssertProtected(source, current.ToBytes());
         Assert.Equal(90, PdfReadDocument.Open(current.ToBytes(), options).Pages[0].RotationDegrees);
         current = current.Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
@@ -75,10 +75,10 @@ public class PdfEncryptedMutationTests {
             X = 20, Y = 20, Width = 120, Height = 30
         })).ToDocument();
         AssertProtected(source, current.ToBytes());
-        current = current.Forms.Fill(new Dictionary<string, string> { ["Entry"] = "Protected value" });
+        current = current.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["Entry"] = "Protected value" }));
         AssertProtected(source, current.ToBytes());
         Assert.Equal("Protected value", Assert.Single(PdfReadDocument.Open(current.ToBytes(), options).FormFields).Value);
-        current = current.Forms.Flatten();
+        current = current.Edited(copy => copy.Forms.Flatten());
         AssertProtected(source, current.ToBytes());
         Assert.Empty(PdfReadDocument.Open(current.ToBytes(), options).FormFields);
         Assert.Contains("Protected value", current.Reader.Text());
@@ -92,7 +92,7 @@ public class PdfEncryptedMutationTests {
         byte[] source = CreateEncryptedSource(algorithm);
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
         PdfDocument extra = PdfDocument.Create(pdf => pdf.Content(c => c.Paragraph(p => p.AddText("Imported page"))));
-        PdfDocument merged = document.Append(extra);
+        PdfDocument merged = document.Edited(copy => copy.Append(extra));
         AssertProtected(source, merged.ToBytes());
         Assert.Equal(2, PdfReadDocument.Open(merged.ToBytes(), new PdfLoadOptions { Password = "owner" }).Pages.Count);
         Assert.Contains("Imported page", merged.Reader.Text());
@@ -105,8 +105,8 @@ public class PdfEncryptedMutationTests {
     public void RedactionRetainsEncryptionWithoutRetainingOriginalText(PdfStandardEncryptionAlgorithm algorithm) {
         byte[] source = CreateEncryptedSource(algorithm);
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
-        PdfTextMatch match = Assert.Single(document.Text.Find("ORIGINAL"));
-        PdfDocument output = document.Redactions.Apply(new[] { new PdfRedactionArea(1, match.X, match.Y, match.Width, match.Height) });
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("ORIGINAL"));
+        PdfDocument output = document.Edited(copy => copy.Redactions.Apply(new[] { new PdfRedactionArea(1, match.X, match.Y, match.Width, match.Height) }));
         AssertProtected(source, output.ToBytes());
         Assert.DoesNotContain("ORIGINAL", output.Reader.Text());
         Assert.Contains("neighbor", output.Reader.Text());
@@ -121,7 +121,7 @@ public class PdfEncryptedMutationTests {
     public void UserRestrictionsStillBlockOrdinaryEditing() {
         byte[] source = CreateEncryptedSource(PdfStandardEncryptionAlgorithm.Aes256);
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "open" });
-        Assert.Throws<PdfPermissionDeniedException>(() => document.Text.ReplaceAll("ORIGINAL", "CHANGED"));
+        Assert.Throws<PdfPermissionDeniedException>(() => document.TextEditor.ReplaceAll("ORIGINAL", "CHANGED"));
         Assert.Equal(source, document.ToBytes());
     }
 
@@ -170,7 +170,7 @@ public class PdfEncryptedMutationTests {
                 OwnerPassword = "owner", Algorithm = algorithm, EncryptMetadata = false
             })).ToBytes();
         var options = new PdfLoadOptions { Password = "owner" };
-        PdfDocument output = PdfDocument.Load(source, options).SynchronizeMetadata(title: "Visible XMP", createXmpMetadata: true).Pages.Rotate(90, 1);
+        PdfDocument output = PdfDocument.Load(source, options).Edited(copy => { copy.UpdateProperties(new PdfDocumentProperties { Title = "Visible XMP" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }); copy.Pages.Rotate(90, OfficePageSelector.From(1)); });
         Assert.False(PdfReadDocument.Open(output.ToBytes(), options).Security.EncryptMetadata);
         Assert.Contains("Visible XMP", System.Text.Encoding.ASCII.GetString(output.ToBytes()));
         AssertProtected(source, output.ToBytes());
@@ -195,16 +195,20 @@ public class PdfEncryptedMutationTests {
         byte[] protectedSource = source.Security.Encrypt(new PdfStandardEncryptionOptions("open") {
             OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes256, AllowedPermissions = permissions | PdfStandardPermissions.CopyContents
         }).ToDocument().ToBytes();
-        PdfDocument user = PdfDocument.Load(protectedSource, new PdfLoadOptions { Password = "open" });
         Action<PdfAcroFormEditSession>[] edits = {
             edit => edit.Create(new PdfFormFieldCreateOptions { Name = "New", Kind = PdfFormFieldCreationKind.Text, PageNumber = 1, X = 20, Y = 50, Width = 100, Height = 20 }),
             edit => edit.Rename("Original", "Renamed"),
             edit => edit.Remove("Original")
         };
         foreach (Action<PdfAcroFormEditSession> edit in edits) {
-            if (allowed) AssertProtected(protectedSource, user.Forms.Edit(edit).ToDocument().ToBytes());
-            else Assert.Throws<PdfMutationBlockedException>(() => user.Forms.Edit(edit));
-            Assert.Equal(protectedSource, user.ToBytes());
+            using PdfDocument user = PdfDocument.Load(protectedSource, new PdfLoadOptions { Password = "open" });
+            if (allowed) {
+                user.Forms.Edit(edit);
+                AssertProtected(protectedSource, user.ToBytes());
+            } else {
+                Assert.Throws<PdfMutationBlockedException>(() => user.Forms.Edit(edit));
+                Assert.Equal(protectedSource, user.ToBytes());
+            }
         }
         PdfDocument owner = PdfDocument.Load(protectedSource, new PdfLoadOptions { Password = "owner" });
         Assert.Single(owner.Forms.Edit(edit => edit.Rename("Original", "OwnerRenamed")).ToDocument().Reader.FormFields());
@@ -217,7 +221,7 @@ public class PdfEncryptedMutationTests {
         byte[] source = CreateEncryptedSource(algorithm);
         int count = PdfReadDocument.Open(source, new PdfLoadOptions { Password = "owner" }).RawStructure().TotalObjectCount;
         var options = new PdfLoadOptions { Password = "owner", Limits = new PdfReadLimits { MaxIndirectObjects = count } };
-        PdfDocument output = PdfDocument.Load(source, options).Stamp.Text("Generated stamp");
+        PdfDocument output = PdfDocument.Load(source, options).Edited(copy => copy.Stamp.Text("Generated stamp"));
         AssertProtected(source, output.ToBytes());
         Assert.Contains("Generated stamp", output.Reader.Text());
         Assert.Equal(count, options.Limits.MaxIndirectObjects);
@@ -264,7 +268,7 @@ public class PdfEncryptedMutationTests {
     public void EncryptedStampUsesGeneratedPlaintextAndCiphertextStreamBudgets(PdfStandardEncryptionAlgorithm algorithm) {
         byte[] source = CreateCompactEncryptedSource(algorithm);
         var options = new PdfLoadOptions { Password = "owner", Limits = new PdfReadLimits { MaxRawStreamBytes = LargestStoredStream(source) } };
-        PdfDocument output = PdfDocument.Load(source, options).Stamp.Text("A longer generated stamp with additional text");
+        PdfDocument output = PdfDocument.Load(source, options).Edited(copy => copy.Stamp.Text("A longer generated stamp with additional text"));
         AssertProtected(source, output.ToBytes());
         Assert.Contains("A longer generated stamp", output.Reader.Text());
         Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
@@ -278,7 +282,7 @@ public class PdfEncryptedMutationTests {
         byte[] incoming = PdfDocument.Create().Paragraph(p => p.AddText(string.Join(" ", Enumerable.Range(0, 150).Select(index => "item" + index.ToString("X4"))))).ToBytes();
         int incomingLength = LargestStoredStream(incoming, encrypted: false);
         var options = new PdfLoadOptions { Password = "owner", Limits = new PdfReadLimits { MaxRawStreamBytes = incomingLength } };
-        PdfDocument output = PdfDocument.Load(source, options).Pages.Insert(2, incoming);
+        PdfDocument output = PdfDocument.Load(source, options).Edited(copy => copy.Pages.Insert(2, incoming));
         AssertProtected(source, output.ToBytes());
         Assert.Equal(3, output.Reader.Pages().Count);
         Assert.Contains("item0000", output.Reader.Text());

@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal static HeaderGeometry MeasureHeader(PowerPointLayoutContext context, PowerPointLayoutSlide slide) {
-            if (TemplateTitleBounds(context, slide) is PowerPointLayoutBox titleBox) return MeasureTemplateHeader(context, slide, titleBox);
+            if (TemplateTitleBounds(context, slide) is OfficeRect titleBox) return MeasureTemplateHeader(context, slide, titleBox);
             FitTitle(context, slide);
             PowerPointLayoutGrid grid = context.Grid;
             PowerPointTextStyleSpec title = context.Style(PowerPointTextRole.Title);
@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Reads the selected layout's authored title frame without creating a provisional slide.</summary>
-        internal static PowerPointLayoutBox? TemplateTitleBounds(PowerPointLayoutContext context, PowerPointLayoutSlide slide) {
+        internal static OfficeRect? TemplateTitleBounds(PowerPointLayoutContext context, PowerPointLayoutSlide slide) {
             if (context.Document.OwnsLayoutTheme && slide.TemplateLayout == null) return null;
             int master, layout;
             if (slide.TemplateLayout != null) {
@@ -116,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode placeholder = PowerPointLayoutTemplateNodes.Placeholder(shape);
                 string? type = placeholder.Attribute("type");
                 if (placeholder.IsNone || type is not ("title" or "ctrTitle")) continue;
-                PowerPointLayoutBox? bounds = PowerPointLayoutTemplateNodes.ExportPlaceholderBounds(layout, placeholder);
+                OfficeRect? bounds = PowerPointLayoutTemplateNodes.ExportPlaceholderBounds(layout, placeholder);
                 if (!bounds.HasValue || !WithinSlide(context.Document, bounds.Value.Left.ToPoints(), bounds.Value.Top.ToPoints(),
                         bounds.Value.Width.ToPoints(), bounds.Value.Height.ToPoints())) continue;
                 PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(type, out PowerPointPlaceholderType placeholderType);
@@ -131,7 +131,7 @@ namespace OfficeIMO.PowerPoint {
             left + width <= document.SlideSize.Width.ToPoints() + 1D / 12700D &&
             top + height <= document.SlideSize.Height.ToPoints() + 1D / 12700D;
 
-        private static HeaderGeometry MeasureTemplateHeader(PowerPointLayoutContext context, PowerPointLayoutSlide slide, PowerPointLayoutBox titleBox) {
+        private static HeaderGeometry MeasureTemplateHeader(PowerPointLayoutContext context, PowerPointLayoutSlide slide, OfficeRect titleBox) {
             double bottom = titleBox.Bottom.ToPoints();
             double subtitleY = 0D;
             if (!string.IsNullOrWhiteSpace(slide.Subtitle)) {
@@ -199,7 +199,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>The subtitle's frame under a measured title, on the template's title column when the layout has one.</summary>
         internal static PowerPointLayoutRect SubtitleFrame(PowerPointLayoutContext context, PowerPointLayoutSlide slide, HeaderGeometry header) {
-            if (TemplateTitleBounds(context, slide) is PowerPointLayoutBox title) {
+            if (TemplateTitleBounds(context, slide) is OfficeRect title) {
                 return new PowerPointLayoutRect(title.Left.ToPoints(), header.SubtitleY, title.Width.ToPoints(), header.Bottom - header.SubtitleY);
             }
             PowerPointTextStyleSpec style = context.Style(PowerPointTextRole.Subtitle);
@@ -213,7 +213,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         private static HeaderGeometry RenderTemplateHeader(PowerPointLayoutContext context, PowerPointLayoutWriter writer,
             PowerPointLayoutSlide slide, PowerPointLayoutPlaceholderInfo placeholder, bool subtitle) {
-            PowerPointLayoutBox titleBox = placeholder.Bounds!.Value;
+            OfficeRect titleBox = placeholder.Bounds!.Value;
             HeaderGeometry header = MeasureTemplateHeader(context, slide, titleBox);
             var title = new PowerPointLayoutRect(titleBox.Left.ToPoints(), titleBox.Top.ToPoints(), titleBox.Width.ToPoints(), titleBox.Height.ToPoints());
             string? eyebrow = Eyebrow(context, slide, null);

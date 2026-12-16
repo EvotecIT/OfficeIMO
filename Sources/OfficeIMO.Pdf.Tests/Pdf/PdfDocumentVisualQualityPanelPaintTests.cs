@@ -15,11 +15,11 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData("image-row", false)]
     public void Panel_BordersRemainVisibleOverDescendantFills(string child, bool rowColumn) {
         var options = new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, DefaultFont = PdfStandardFont.Helvetica,
+            PageSetup = { Size = new OfficePageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = Pt(10), MaxGeneratedPages = 1
         };
         var style = new PdfPanelStyle {
-            PaddingX = Pt(0), PaddingY = Pt(0), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
+            Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(0), Pt(0), Pt(0)), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), BorderWidth = Pt(2),
             Background = global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0), RepeatFragmentDecoration = false
         };
@@ -30,18 +30,18 @@ public partial class PdfDocumentVisualQualityTests {
                 if (child == "image-row") panel.Row(row => row.PercentColumn(100, Image));
                 else Image(panel);
             } else if (child == "table") {
-                panel.Table(new[] { new[] { "A" }, new[] { "B" } }, style: new PdfTableStyle {
+                panel.Table(new[] { new[] { "A" }, new[] { "B" } }, new PdfTableOptions { Style = new PdfTableStyle {
                     HeaderRowCount = 0, FontSize = Pt(10), LineHeight = 2,
-                    FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { Pt(20), Pt(20) }, CellPaddingX = Pt(0), CellPaddingY = Pt(0),
-                    BorderWidth = Pt(0), BorderColor = null, RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0),
+                    FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { Pt(20), Pt(20) }, CellPaddingLeft = Pt(0), CellPaddingRight = Pt(0), CellPaddingTop = Pt(0), CellPaddingBottom = Pt(0),
+                    BorderWidth = Pt(0), BorderColor = null, BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0),
                     SpacingBefore = Pt(0), SpacingAfter = Pt(0), KeepTogether = true
-                });
+                } });
             } else {
                 panel.Panel(inner => inner.Paragraph(p => p.AddText("A\nB"), style: new PdfParagraphStyle {
                     FontSize = Pt(10), LineSpacing = PdfLineSpacing.Exact(Pt(20)),
                     SpacingBefore = Pt(0), SpacingAfter = Pt(0), WidowControl = false
                 }), new PdfPanelStyle {
-                    PaddingX = Pt(0), PaddingY = Pt(0), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
+                    Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(0), Pt(0), Pt(0)), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
                     BorderWidth = Pt(0), Background = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)
                 });
             }
@@ -71,12 +71,12 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void Panel_FlowImageKeepsItsDebugBoxAndPlacement() {
         var options = new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, Debug = new PdfDebugOptions { ShowFlowObjectBoxes = true }
+            PageSetup = { Size = new OfficePageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, Debug = new PdfDebugOptions { ShowFlowObjectBoxes = true }
         };
         void Image(PdfContentBuilder content) => content.Image(PdfPngTestImages.CreateRgbaPng(255, 0, 0, 255), Pt(40), Pt(20),
             style: new PdfImageStyle { SpacingBefore = Pt(0), SpacingAfter = Pt(0), Alignment = OfficeAlignment.Center, ScaleDownToFit = false });
         byte[] bytes = PdfDocument.Create(options).Compose(document => document.Page(page => page.Content(content =>
-            content.Panel(Image, new PdfPanelStyle { PaddingX = Pt(0), PaddingY = Pt(2), SpacingBefore = Pt(0), SpacingAfter = Pt(0) })))).ToBytes();
+            content.Panel(Image, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(2), Pt(0), Pt(2)), SpacingBefore = Pt(0), SpacingAfter = Pt(0) })))).ToBytes();
         PdfImagePlacement placement = Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(80, placement.X, 3);
         Assert.Equal(68, placement.Y, 3);

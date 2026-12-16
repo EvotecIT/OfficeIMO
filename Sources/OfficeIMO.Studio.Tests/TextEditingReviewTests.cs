@@ -19,7 +19,7 @@ public sealed class TextEditingReviewTests {
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), pickSavePdf: _ => Task.FromResult<string?>(files.Output));
             await model.OpenDocumentAsync(files.Source);
             model.ShowEditModeCommand.Execute(null);
-            PdfTextMatch match = document.Text.Find("Account")[0];
+            PdfTextMatch match = document.TextEditor.Find("Account")[0];
             model.Pages[0].SelectObject(Selection(match));
             await WaitUntilAsync(() => model.TextEditDraft?.IsReady == true);
             Assert.Same(model.TextEditDraft, model.Pages[0].InlineTextDraft);
@@ -46,7 +46,7 @@ public sealed class TextEditingReviewTests {
             Assert.Null(model.Pages[0].InlineTextDraft);
             await model.SaveAsCommand.ExecuteAsync(null);
             Assert.Contains("Record", PdfDocument.Load(files.Output).Read().Text);
-            Assert.Equal(3, PdfDocument.Load(files.Source).Text.Find("Account").Count);
+            Assert.Equal(3, PdfDocument.Load(files.Source).TextEditor.Find("Account").Count);
             return true;
         }, default);
     }
@@ -74,8 +74,8 @@ public sealed class TextEditingReviewTests {
             await model.ApplyReviewedTextEditCommand.ExecuteAsync(null);
             await model.SaveAsCommand.ExecuteAsync(null);
             PdfDocument result = PdfDocument.Load(files.Output);
-            Assert.Equal(2, result.Text.Find("Record").Count);
-            Assert.Single(result.Text.Find("Account"));
+            Assert.Equal(2, result.TextEditor.Find("Record").Count);
+            Assert.Single(result.TextEditor.Find("Account"));
             model.ReplaceAllFindText = "Record";
             await model.FindTextReplacementsCommand.ExecuteAsync(null);
             await model.PreviewTextEditCommand.ExecuteAsync(null);
@@ -97,7 +97,7 @@ public sealed class TextEditingReviewTests {
             [0], new PdfTextEditOptions(), [1], default);
         await workspace.ReplaceAllTextAsync("Account", "Entry", false, false, default);
         await Assert.ThrowsAsync<InvalidOperationException>(() => workspace.ApplyPreparedTextEditAsync(prepared, default));
-        Assert.Equal(3, PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Text.Find("Entry").Count);
+        Assert.Equal(3, PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).TextEditor.Find("Entry").Count);
     }
 
     [Theory]
@@ -152,10 +152,10 @@ public sealed class TextEditingReviewTests {
             }, default);
             try {
                 await acquired.Task;
-                Task first = model.BeginInlineTextEditAsync(Selection(document.Text.Find("Account")[0]));
+                Task first = model.BeginInlineTextEditAsync(Selection(document.TextEditor.Find("Account")[0]));
                 PdfTextDraftViewModel firstDraft = Assert.IsType<PdfTextDraftViewModel>(model.TextEditDraft);
                 Assert.False(first.IsCompleted);
-                Task second = model.BeginInlineTextEditAsync(Selection(document.Text.Find("Account")[1]));
+                Task second = model.BeginInlineTextEditAsync(Selection(document.TextEditor.Find("Account")[1]));
                 await first.WaitAsync(TimeSpan.FromSeconds(3));
                 Assert.False(firstDraft.IsReady);
                 Assert.False(second.IsCompleted);
@@ -252,7 +252,7 @@ public sealed class TextEditingReviewTests {
             model.ShowEditModeCommand.Execute(null);
             model.ReplaceAllFindText = "Account";
             if (change.StartsWith("inline", StringComparison.Ordinal)) {
-                model.Pages[0].SelectObject(Selection(document.Text.Find("Account")[0]));
+                model.Pages[0].SelectObject(Selection(document.TextEditor.Find("Account")[0]));
                 await WaitUntilAsync(() => model.TextEditDraft?.IsReady == true);
             } else if (change != "search-query") await model.FindTextReplacementsCommand.ExecuteAsync(null);
             using PdfWorkspace blocker = await PdfWorkspace.OpenAsync(files.Source, default);

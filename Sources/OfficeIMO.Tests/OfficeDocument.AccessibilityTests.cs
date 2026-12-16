@@ -60,9 +60,9 @@ public sealed class OfficeDocumentAccessibilityTests {
     public void SarifWithoutAnArtifactUsesLogicalLocationsAndStaysValid() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Q1 Sales");
-        sheet.Cell(1, 1).Value("Total").Color(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
+        sheet.Cell(1, 1).Value("Total").FontColor(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
         sheet.Range("A1:B1").Merge();
-        OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook, OfficeAccessibilityPolicyProfile.Strict);
+        OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook, new OfficeAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict });
 
         string sarif = report.ToSarif(indented: false);
 
@@ -87,7 +87,7 @@ public sealed class OfficeDocumentAccessibilityTests {
     [Fact]
     public void SarifMessagesDoubleLiteralBraces() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Links").SetHyperlink("A1", "https://officeimo.com", "{}");
+        workbook.AddSheet("Links").SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "{}" });
         OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook);
         OfficeAccessibilityFinding finding = Assert.Single(report.Findings, item => item.Code == OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
         Assert.Contains("'{}'", finding.Message, StringComparison.Ordinal);
@@ -183,7 +183,7 @@ public sealed class OfficeDocumentAccessibilityTests {
                     ExcelSheet sheet = document.AddSheet("Sheet1");
                     sheet.Cell(1, 1).Value("Total");
                     sheet.Range("A1:B1").Merge();
-                    sheet.SetHyperlink("A3", "https://officeimo.com", "here");
+                    sheet.SetHyperlink("A3", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "here" });
                     document.Save();
                 }
                 break;

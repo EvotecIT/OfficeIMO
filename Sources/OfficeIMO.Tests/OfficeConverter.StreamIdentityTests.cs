@@ -66,7 +66,7 @@ public sealed class OfficeConverterStreamIdentityTests {
         byte[] pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using (var document = WordDocument.Create()) {
             using var image = new MemoryStream(pixel);
-            document.AddParagraph().AddImage(image, "pixel.png", OfficeLength.Pixels(10), OfficeLength.Pixels(10)).FileName = hardLink ? "sidecar.png" : collideWithOutput ? "output.md" : "source.docx";
+            document.AddParagraph().AddImage(image, OfficeLength.Pixels(10), OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" }).FileName = hardLink ? "sidecar.png" : collideWithOutput ? "output.md" : "source.docx";
             document.Save(input);
         }
         byte[] original = File.ReadAllBytes(input), existingOutput = Encoding.UTF8.GetBytes("Keep the caller's output");
@@ -93,7 +93,7 @@ public sealed class OfficeConverterStreamIdentityTests {
             string input = Path.Combine(scope.Root, name + ".docx");
             using (var document = WordDocument.Create()) {
                 using var image = new MemoryStream(pixel);
-                document.AddParagraph().AddImage(image, "pixel.png", OfficeLength.Pixels(10), OfficeLength.Pixels(10));
+                document.AddParagraph().AddImage(image, OfficeLength.Pixels(10), OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" });
                 document.Save(input);
             }
             await OfficeConverter.ConvertAsync(input, Path.Combine(scope.Root, name + ".md"), new OfficeConversionOptions {

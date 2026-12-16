@@ -51,7 +51,7 @@ public static class OfficeDocumentReaderBuilderEmailExtensions {
             ReadDocumentStream = (stream, sourceName, readerOptions, token) => EmailArtifactReaderAdapter.ReadDocument(stream, sourceName, readerOptions, configured, token),
             ReadDocumentPathAsync = (path, readerOptions, token) => EmailArtifactReaderAdapter.ReadDocumentAsync(path, readerOptions, configured, token),
             ReadDocumentStreamAsync = (stream, sourceName, readerOptions, token) => EmailArtifactReaderAdapter.ReadDocumentAsync(stream, sourceName, readerOptions, configured, token),
-            DefaultMaxInputBytes = configured.MailboxOptions!.MaxMailboxBytes,
+            DefaultMaxInputBytes = configured.MailboxOptions!.MaxInputBytes,
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true
         }, replaceExisting);

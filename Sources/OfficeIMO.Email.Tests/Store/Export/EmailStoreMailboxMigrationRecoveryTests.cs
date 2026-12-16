@@ -46,7 +46,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         using var fixture = new Fixture(withoutMessageProperties: true, overflowingDiagnostics: true);
 
         EmailStoreMailboxMigrationReport result = EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, new EmailStoreMailboxMigrationOptions(policy));
+            fixture.Destination, new EmailStoreMailboxMigrationOptions { LossPolicy = policy });
 
         Assert.Equal(publishes, result.IsCommitted);
         Assert.Equal(publishes, Directory.Exists(fixture.Destination));
@@ -164,7 +164,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     }
 
     private static EmailStoreMailboxMigrationOptions Options(bool resume) =>
-        new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report, resume: resume, checkpointInterval: 1);
+        new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = resume, CheckpointInterval = 1 };
 
     private static EmailStoreMailboxMigrationReport Migrate(Fixture fixture, bool resume = false) =>
         EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options(resume));

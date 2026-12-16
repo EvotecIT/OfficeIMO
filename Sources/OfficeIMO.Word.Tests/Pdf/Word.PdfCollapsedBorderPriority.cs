@@ -56,9 +56,9 @@ public partial class Word {
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         if (side == "left" || side == "right") {
             var target = table.Rows[1].Cells[side == "right" ? 1 : 0];
-            target.MarginLeft = target.MarginRight = OfficeLength.Zero;
+            target.PaddingLeft = target.PaddingRight = OfficeLength.Zero;
             target.Paragraphs[0].Text = "Edge";
-            if (side == "left") target.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            if (side == "left") target.Paragraphs[0].Alignment = OfficeAlignment.Right;
         }
         for (int row = 2; row < table.Rows.Count; row++) table.Rows[row].Cells[0].Paragraphs[0].Text = $"Body {row}";
         if (repeated) {
@@ -69,8 +69,8 @@ public partial class Word {
         if (side == "repeated-merged-header") table.MergeCells(3, 0, 4, 1);
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (repeated) {
-            options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(180));
-            options.Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(20));
+            options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(180));
+            options.Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20));
         }
         using var converted = document.ToPdf(options);
         using var pdf = PdfPigDocument.Open(converted.ToBytes());
@@ -112,7 +112,7 @@ public partial class Word {
         var table = document.AddTable(16, 1, WordTableStyle.TableGrid);
         table.ConditionalFormattingFirstRow = false;
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = profile == "header-nil" || profile == "body-cell";
+        table.Rows[0].RepeatHeaderRow = profile == "header-nil" || profile == "body-cell";
         for (int row = 0; row < table.Rows.Count; row++) {
             var cell = table.Rows[row].Cells[0];
             cell.Paragraphs[0].Text = row == 0 ? "Header" : "Body" + row;
@@ -124,8 +124,8 @@ public partial class Word {
         }
         if (profile == "header-nil") table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Nil;
         using var converted = document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(180)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(20))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(180)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
         });
         using var pdf = PdfPigDocument.Open(converted.ToBytes());
         Assert.True(pdf.NumberOfPages > 1);

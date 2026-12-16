@@ -16,7 +16,7 @@ public sealed class MarkdownAllSeverityBatch11SecurityTests {
         MarkdownDocument document = MarkdownDocument.Parse(markdown.ToString());
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
-        Assert.Contains("safe", image.PlainAlt, StringComparison.Ordinal);
+        Assert.Contains("safe", image.PlainAltText, StringComparison.Ordinal);
     }
 
     [Fact]

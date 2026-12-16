@@ -15,7 +15,6 @@ namespace OfficeIMO.Tests.Pdf
             AssertNoObjects(() => PdfReadDocument.Open(bytes));
             PdfDocument document = PdfDocument.Load(bytes);
             AssertNoObjects(() => document.InspectForViewing());
-            AssertNoObjects(() => document.InspectGeometryForViewing());
             AssertNoObjects(() => document.Read());
 
             PdfDocumentPreflight preflight = document.Preflight();
@@ -41,7 +40,7 @@ namespace OfficeIMO.Tests.Pdf
                 Assert.Equal(5, stream.Position);
                 AssertNoObjects(() => PdfDocument.Load(stream).InspectForViewing());
                 PdfDocument asyncStream = await PdfDocument.LoadAsync(stream);
-                AssertNoObjects(() => asyncStream.InspectGeometryForViewing());
+                AssertNoObjects(() => asyncStream.InspectForViewing());
                 Assert.True(stream.CanRead);
                 Assert.Equal(5, stream.Position);
             } finally { File.Delete(path); }
@@ -190,7 +189,7 @@ namespace OfficeIMO.Tests.Pdf
             Assert.Equal("1.7", PdfInspector.Probe(bytes).HeaderVersion);
             PdfArtifactInfo artifact = PdfArtifactInfo.Capture(bytes);
             Assert.Null(artifact.PageCount);
-            Assert.Equal(bytes.LongLength, artifact.ByteCount);
+            Assert.Equal(bytes.LongLength, artifact.Length);
             Assert.False(string.IsNullOrEmpty(artifact.Sha256));
         }
 

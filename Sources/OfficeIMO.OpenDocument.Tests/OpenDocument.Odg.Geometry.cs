@@ -11,7 +11,7 @@ public class OpenDocumentOdgGeometryTests {
     [InlineData("polyline")]
     public void NativeGeometryKeepsDeclaredViewBoxEdgesInsideTheProjectedCanvas(string kind) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var bounds = new OdfRect(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(100), OdfLength.Points(100));
+        var bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(100));
         var box = new OdfViewBox(0, 0, 11, 11);
         var points = new[] { new OfficePoint(0, 0), new OfficePoint(11, 0), new OfficePoint(11, 11), new OfficePoint(0, 11) };
         var shape = kind == "path" ? page.Shapes.AddPath(bounds, box, "M0 0L11 0 11 11 0 11Z") :
@@ -27,7 +27,7 @@ public class OpenDocumentOdgGeometryTests {
     [Fact]
     public void EditingTypedCommandsPreservesSmallCoordinatesAndControlPoints() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var bounds = OdfRect.FromCentimeters(1, 1, 20, 20); var box = new OdfViewBox(0, 0, 1, 1);
+        var bounds = OdfTestGeometry.Cm(1, 1, 20, 20); var box = new OdfViewBox(0, 0, 1, 1);
         var shape = page.Shapes.AddPath(bounds, box, "M0.0004 0.00000003Q0.123456789012345 0.987654321098765 0.999999999999999 0.00000009C0.2 0.3 0.4 0.5 0.6 0.7Z");
         var original = shape.PathCommands.ToArray();
         shape.PathCommands(original);
@@ -47,10 +47,10 @@ public class OpenDocumentOdgGeometryTests {
     [InlineData(true)]
     [InlineData(false)]
     public void ShapePaintUsesContentStyleScopeBeforeAndAfterEditing(bool drawing) {
-        OdfDocument document = drawing ? OdgDocument.Create() : OdpPresentation.Create();
-        var bounds = OdfRect.FromCentimeters(1, 1, 4, 2);
+        OdfDocument document = drawing ? OdgDocument.Create() : OdpDocument.Create();
+        var bounds = OdfTestGeometry.Cm(1, 1, 4, 2);
         OdfShape shape = drawing ? ((OdgDocument)document).AddPage().Shapes.AddRectangle(bounds)
-            : ((OdpPresentation)document).AddSlide().AddRectangle(bounds);
+            : ((OdpDocument)document).AddSlide().AddRectangle(bounds);
         var style = document.Styles.CreateNamed("G", OdfStyleFamily.Graphic);
         XName properties = OdfNamespaces.Style + "graphic-properties";
         style.SetProperty(properties, OdfNamespaces.Svg + "fill-rule", "evenodd");
@@ -68,13 +68,13 @@ public class OpenDocumentOdgGeometryTests {
         document.Package.MarkXmlDirty("styles.xml");
         shape.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", "G"); document.Package.MarkXmlDirty("content.xml");
         Assert.Equal(OfficeFillRule.EvenOdd, shape.FillRule);
-        Assert.Equal(OdfColor.Parse("#FF0000"), shape.FillColor);
-        Assert.Equal(OdfColor.Parse("#0000FF"), shape.StrokeColor);
+        Assert.Equal(OfficeColor.Parse("#FF0000"), shape.FillColor);
+        Assert.Equal(OfficeColor.Parse("#0000FF"), shape.StrokeColor);
         Assert.Equal(2, shape.StrokeWidth!.Value.ToPoints());
-        shape.StrokeWidth = OdfLength.Points(3);
+        shape.StrokeWidth = OfficeLength.Points(3);
         Assert.Equal(OfficeFillRule.EvenOdd, shape.FillRule);
-        Assert.Equal(OdfColor.Parse("#FF0000"), shape.FillColor);
-        Assert.Equal(OdfColor.Parse("#0000FF"), shape.StrokeColor);
+        Assert.Equal(OfficeColor.Parse("#FF0000"), shape.FillColor);
+        Assert.Equal(OfficeColor.Parse("#0000FF"), shape.StrokeColor);
         Assert.Equal(3, shape.StrokeWidth!.Value.ToPoints());
     }
 
@@ -95,19 +95,19 @@ public class OpenDocumentOdgGeometryTests {
             else Assert.Contains(shape.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
         }
         OdgShape curve = document.Pages[2].Shapes[0];
-        string data = curve.PathData, transform = curve.Transform!;
-        curve.Bounds = OdfRect.FromCentimeters(0, 0, 7, 3); curve.Name = "Edited curve";
+        string data = curve.PathData, transform = curve.NativeTransform!;
+        curve.Bounds = OdfTestGeometry.Cm(0, 0, 7, 3); curve.Name = "Edited curve";
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
         var reopened = OdgDocument.Load(flat);
         Assert.Equal(data, reopened.Pages[2].Shapes[0].PathData);
-        Assert.Equal(transform, reopened.Pages[2].Shapes[0].Transform);
+        Assert.Equal(transform, reopened.Pages[2].Shapes[0].NativeTransform);
         Assert.Equal(7, reopened.Pages[2].Shapes[0].Bounds.Width.ToCentimeters(), 3);
     }
 
     [Fact]
     public void PathEditingScalesTheDeclaredCanvasWithoutNormalizingAwayItsOrigin() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var bounds = new OdfRect(OdfLength.Points(10), OdfLength.Points(20), OdfLength.Points(80), OdfLength.Points(40));
+        var bounds = new OfficeRect(OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(40));
         var shape = page.Shapes.AddPath(bounds, new OdfViewBox(-100, 50, 400, 200), "M-100 50 L300 50 L300 250 Z");
         shape.FillRule = OfficeFillRule.EvenOdd;
         var projected = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
@@ -116,7 +116,7 @@ public class OpenDocumentOdgGeometryTests {
         Assert.Equal(new OfficePoint(80, 40), projected.Shape.PathCommands[2].Point);
         Assert.Equal(OfficeFillRule.EvenOdd, projected.Shape.FillRule);
         shape.PathCommands(new[] { OfficePathCommand.MoveTo(-100, 50), OfficePathCommand.QuadraticBezierTo(100, 150, 300, 250) });
-        shape.Bounds = new OdfRect(bounds.X, bounds.Y, OdfLength.Points(160), bounds.Height);
+        shape.Bounds = new OfficeRect(bounds.Left, bounds.Top, OfficeLength.Points(160), bounds.Height);
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         projected = Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(OfficePathCommandKind.QuadraticBezierTo, projected.Shape.PathCommands[1].Kind);
@@ -128,8 +128,8 @@ public class OpenDocumentOdgGeometryTests {
     public void PolygonAndPolylineEditingPreservesClosureAndDegeneratePageBounds() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var points = new[] { new OfficePoint(10, 20), new OfficePoint(110, 20), new OfficePoint(110, 120) };
-        var polygon = page.Shapes.AddPolygon(OdfRect.FromCentimeters(1, 1, 4, 2), new OdfViewBox(10, 20, 100, 100), points);
-        var line = page.Shapes.AddPolyline(OdfRect.FromCentimeters(1, 4, 4, 0), new OdfViewBox(10, 20, 100, 100), points);
+        var polygon = page.Shapes.AddPolygon(OdfTestGeometry.Cm(1, 1, 4, 2), new OdfViewBox(10, 20, 100, 100), points);
+        var line = page.Shapes.AddPolyline(OdfTestGeometry.Cm(1, 4, 4, 0), new OdfViewBox(10, 20, 100, 100), points);
         Assert.Null(line.FillColor);
         polygon.Points(Enumerable.Reverse(points));
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
@@ -144,25 +144,25 @@ public class OpenDocumentOdgGeometryTests {
     [Fact]
     public void RoundedRectangleRadiiFollowNativePrecedenceAndClampToTheCurrentBounds() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = page.Shapes.AddRoundedRectangle(OdfRect.FromCentimeters(1, 1, 4, 2), OdfLength.Centimeters(5));
+        var shape = page.Shapes.AddRoundedRectangle(OdfTestGeometry.Cm(1, 1, 4, 2), OfficeLength.Centimeters(5));
         var rounded = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Equal(OfficeShapeKind.RoundedRectangle, rounded.Kind);
-        Assert.Equal(OdfLength.Centimeters(1).ToPoints(), rounded.CornerRadius, 3);
-        shape.CornerRadiusX = OdfLength.Centimeters(1); shape.CornerRadiusY = OdfLength.Centimeters(0.25);
+        Assert.Equal((1 * 72D / 2.54D), rounded.CornerRadius, 3);
+        shape.CornerRadiusX = OfficeLength.Centimeters(1); shape.CornerRadiusY = OfficeLength.Centimeters(0.25);
         Assert.Null(shape.CornerRadius);
         var elliptical = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         Assert.Equal(OfficeShapeKind.Path, elliptical.Kind);
         Assert.Contains(elliptical.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
-        shape.CornerRadius = OdfLength.Points(5);
+        shape.CornerRadius = OfficeLength.Points(5);
         Assert.Null(shape.CornerRadiusX); Assert.Null(shape.CornerRadiusY);
-        Assert.Throws<ArgumentOutOfRangeException>(() => shape.CornerRadius = OdfLength.Points(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => shape.CornerRadius = OfficeLength.Points(-1));
         Assert.Equal(5, shape.CornerRadius!.Value.ToPoints());
     }
 
     [Fact]
     public void InvalidOrExcessiveGeometryDoesNotReplaceExistingShapeData() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var box = new OdfViewBox(0, 0, 100, 100); var bounds = OdfRect.FromCentimeters(1, 1, 2, 2);
+        var box = new OdfViewBox(0, 0, 100, 100); var bounds = OdfTestGeometry.Cm(1, 1, 2, 2);
         var shape = page.Shapes.AddPath(bounds, box, "M0 0L100 100");
         Assert.Throws<InvalidDataException>(() => shape.PathData = "M0 0 Q1 2");
         Assert.ThrowsAny<ArgumentException>(() => shape.PathData = "M1e308 0l1e308 10");

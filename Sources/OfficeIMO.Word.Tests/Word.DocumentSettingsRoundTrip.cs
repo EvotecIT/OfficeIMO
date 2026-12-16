@@ -35,7 +35,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         retained.Text = "Pending edit";
 
         using (var picture = new MemoryStream(imageBytes, writable: false)) {
-            background.Image(picture, "BackgroundImage.png", OfficeLength.Pixels(60), OfficeLength.Pixels(80));
+            background.Image(picture, OfficeLength.Pixels(60), OfficeLength.Pixels(80));
         }
 
         Assert.Null(background.Color);
@@ -276,7 +276,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using var document = WordDocument.Load(fixture);
         WordParagraph retained = document.AddParagraph("Report heading");
-        document.AddTableOfContent(insertAtTop: true);
+        document.AddTableOfContents(insertAtTop: true);
         document.AutoUpdateToc = true;
         document.AddSection();
         retained.Text = "Updated report heading";
@@ -353,7 +353,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     public void CreatedTemplateKeepsImportedStylesAfterAnOperationOpensTheSdk() {
         var creation = new WordCreateOptions { DocumentType = WordDocumentType.Template };
         using (var defaultTemplate = WordDocument.Create(creation)) {
-            Assert.False(defaultTemplate.HasMacros);
+            Assert.False(defaultTemplate.HasVbaProject);
             defaultTemplate.AddTable(1, 1, WordTableStyle.TableGrid);
         }
 
@@ -363,7 +363,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using var document = WordDocument.Create(creation);
         document.Styles.Import(source, styleIds: new[] { "ImportedTemplateStyle" });
 
-        Assert.False(document.HasMacros);
+        Assert.False(document.HasVbaProject);
         document.AddTable(1, 1, WordTableStyle.TableGrid);
         const string password = "fixture-password";
         byte[] bytes = document.ToBytes(new WordSaveOptions { Password = password });

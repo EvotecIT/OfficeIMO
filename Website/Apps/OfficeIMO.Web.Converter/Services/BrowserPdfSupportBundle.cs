@@ -30,7 +30,7 @@ internal static class BrowserPdfSupportBundle {
                 result.Bytes.LongLength,
                 outputDocument.Pipeline.Output!.Sha256,
                 result.PageCount,
-                outputDocument.HasTaggedContent),
+                outputDocument.Inspect().HasTaggedContent),
             result.Profile is null
                 ? null
                 : new ManifestProfile(result.Profile.Id, result.Profile.Label, result.Profile.Description),

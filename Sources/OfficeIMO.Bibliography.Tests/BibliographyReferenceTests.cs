@@ -85,7 +85,7 @@ public sealed class BibliographyReferenceTests {
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBREF007" && diagnostic.Field == "xdata");
         Assert.Throws<NotSupportedException>(() => ((IList<BibliographyDiagnostic>)result.Diagnostics).Clear());
 
-        var authored = new BibliographyDocument(BibliographyFormat.BibTex);
+        var authored = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         authored.Items.Add(new BibliographyItem());
         authored.Items.Add(new BibliographyItem { Key = "Case", Publisher = "Parent" });
         var child = new BibliographyItem { Key = "child" };
@@ -169,7 +169,7 @@ public sealed class BibliographyReferenceTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ResolveReferences(new BibliographyReferenceOptions { MaxDepth = -1 }));
         Assert.Throws<InvalidOperationException>(() => source.ResolveReferences(new BibliographyReferenceOptions { MaxReferences = 1 }));
 
-        var expanded = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var expanded = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         expanded.Items.Add(new BibliographyItem { Key = "base", NativeType = "xdata", Publisher = new string('p', 100) });
         for (int index = 0; index < 15; index++) {
             var item = new BibliographyItem { Key = "child" + index, Type = BibliographyItemType.Book };

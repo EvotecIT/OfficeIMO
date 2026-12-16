@@ -215,7 +215,7 @@ namespace OfficeIMO.Word {
         /// Gets the resolved background color. Setting a role retains native theme slots and resolves status colors against the document.
         /// An automatic or unspecified fill returns null; setting null removes the shading.
         /// </summary>
-        public Color? ShadingFillColor {
+        public Color? FillColor {
             get {
                 string fill = ShadingFillValue;
                 return OfficeColor.TryParse(fill, OfficeColorSyntax.Hex, out var color) ? color : null;
@@ -304,7 +304,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the top margin as a physical length for the current cell.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? MarginTop {
+        public global::OfficeIMO.OfficeLength? PaddingTop {
             get => ReadMargin("top");
             set => SetMargin("top", value);
         }
@@ -312,7 +312,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the bottom margin as a physical length for the current cell.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? MarginBottom {
+        public global::OfficeIMO.OfficeLength? PaddingBottom {
             get => ReadMargin("bottom");
             set => SetMargin("bottom", value);
         }
@@ -320,7 +320,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the left margin as a physical length for the current cell.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? MarginLeft {
+        public global::OfficeIMO.OfficeLength? PaddingLeft {
             get => ReadMargin("left");
             set => SetMargin("left", value);
         }
@@ -328,7 +328,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the right margin as a physical length for the current cell.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? MarginRight {
+        public global::OfficeIMO.OfficeLength? PaddingRight {
             get => ReadMargin("right");
             set => SetMargin("right", value);
         }

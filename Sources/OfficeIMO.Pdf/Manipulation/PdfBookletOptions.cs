@@ -4,10 +4,10 @@ namespace OfficeIMO.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class PdfBookletOptions {
     /// <summary>Creates a booklet layout using the physical sheet size in PDF points.</summary>
-    public PdfBookletOptions(PdfPageSize sheetSize) => SheetSize = sheetSize;
+    public PdfBookletOptions(OfficePageSize sheetSize) => SheetSize = sheetSize;
 
     /// <summary>Physical sheet dimensions in PDF points.</summary>
-    public PdfPageSize SheetSize { get; }
+    public OfficePageSize SheetSize { get; }
     /// <summary>Outer sheet margin in PDF points.</summary>
     public OfficeLength Margin { get; set; } = OfficeIMO.OfficeLength.Points(18D);
     /// <summary>Space between the two page cells in PDF points.</summary>

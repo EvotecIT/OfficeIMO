@@ -20,7 +20,7 @@ public sealed class OpenDocumentStyleLookupTests {
         styled.StyleName = document.Styles.CreateNamed("Italic", OdfStyleFamily.Paragraph).Name;
         styled.Italic = true;
         Assert.True(unstyled.Bold);
-        Assert.Equal(OdfLength.Parse("20pt"), unstyled.FontSize);
+        Assert.Equal(OfficeLength.Parse("20pt"), unstyled.FontSize);
         Assert.True(styled.Bold);
         Assert.True(styled.Italic);
         styled.Bold = false;
@@ -29,7 +29,7 @@ public sealed class OpenDocumentStyleLookupTests {
 
     [Fact]
     public void IndexedLookupKeepsPartPrecedenceAndTracksMarkedXmlChanges() {
-        OdpPresentation document = OdpPresentation.Create();
+        OdpDocument document = OdpDocument.Create();
         OdfStyle named = document.Styles.CreateNamed("Shared", OdfStyleFamily.Paragraph);
         Assert.Same(named.Element, document.Styles.Find(OdfStyleFamily.Paragraph, "Shared")!.Element);
 

@@ -18,7 +18,7 @@ public class InvoiceXmlWriteBenchmarks {
     [Benchmark]
     [BenchmarkCategory("xml-write")]
     [BenchmarkCategory("library:OfficeIMO", "case:WriteXml")]
-    public byte[] WriteXml() => InvoiceSerializer.Write(_corpus.Invoice, InvoiceBenchmarkCorpus.Contract);
+    public byte[] WriteXml() => InvoiceSerializer.ToBytes(_corpus.Invoice, InvoiceBenchmarkCorpus.Contract);
 }
 
 [MemoryDiagnoser]

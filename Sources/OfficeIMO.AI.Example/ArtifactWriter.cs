@@ -45,8 +45,8 @@ internal static class ArtifactWriter {
             ("report.json", Encoding.UTF8.GetBytes(OfficeAiArtifacts.SerializeReport(document, result)))
         };
         if (result.Operation == OfficeAiOperation.Parse) {
-            string readback = OfficeDocumentReadResultJson.Serialize(OfficeAiArtifacts.CreateProposedReadResult(document, result), indented: true);
-            _ = OfficeDocumentReadResultJson.Deserialize(readback);
+            string readback = OfficeDocumentReadResultJson.ToJson(OfficeAiArtifacts.CreateProposedReadResult(document, result), indented: true);
+            _ = OfficeDocumentReadResult.Parse(readback);
             artifacts.Add(("proposed-reader.json", Encoding.UTF8.GetBytes(readback)));
         }
         cancellationToken.ThrowIfCancellationRequested();

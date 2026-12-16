@@ -41,7 +41,7 @@ public sealed class PdfOptimizerConformanceTests {
         Assert.Equal(sourceAttachment.Bytes, attachment.Bytes);
         Assert.Equal(sourceAttachment.FileName, attachment.FileName);
         Assert.Equal(sourceAttachment.UnicodeFileName, attachment.UnicodeFileName);
-        Assert.Equal("text/plain", attachment.MimeType);
+        Assert.Equal("text/plain", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         PdfStream outputEmbedded = Assert.IsType<PdfStream>(after[attachment.EmbeddedFileObjectNumber].Value);
         AssertStreamUnchanged(sourceEmbedded, before, outputEmbedded, after);
@@ -83,7 +83,7 @@ public sealed class PdfOptimizerConformanceTests {
     [InlineData(PdfOptimizationProfile.Archival)]
     public void Optimize_PdfA4GroundworkDoesNotCreateInfo(PdfOptimizationProfile profile) {
         byte[] source = PdfDocument.Create(new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA4))
-            .Meta(title: "XMP-only archival title", author: "OfficeIMO")
+            .WithInfo(title: "XMP-only archival title", author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF/A-4 metadata preservation"))
             .ToBytes();
         Assert.Null(PdfInspector.Inspect(source).Security.InfoObjectNumber);

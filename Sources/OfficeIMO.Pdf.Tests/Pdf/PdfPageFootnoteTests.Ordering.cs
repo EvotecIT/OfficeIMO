@@ -8,7 +8,7 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void StaggeredSpanReferencesUseSourceOrderAndOnePageSeparatorAcrossRepeatedSerialization() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         // Deliberately create the right-cell definition first. Source order comes from
         // the body inventory; the earlier left-cell reference is admitted in row two.
@@ -25,7 +25,7 @@ public partial class PdfPageFootnoteTests {
                 new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(laterSource), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
-        }, style: style);
+        }, new PdfTableOptions { Style = style });
 
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(bytes);

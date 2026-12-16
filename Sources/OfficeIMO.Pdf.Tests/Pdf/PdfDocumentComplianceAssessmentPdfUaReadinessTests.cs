@@ -10,7 +10,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     [Fact]
     public void AssessComplianceUsesDocumentMetadataForPdfUaTitleReadiness() {
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Paragraph(paragraph => paragraph.AddText("PDF/UA title readiness."));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -51,7 +51,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void AssessComplianceRecognizesTaggedCatalogMarkersForPdfUaGroundwork() {
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Paragraph(paragraph => paragraph.AddText("PDF/UA marker readiness."));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -94,7 +94,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
             .UseFontFamily("PDF/UA Unicode readiness font", fontPath)
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Paragraph(paragraph => paragraph.AddText("PDF/UA embedded Unicode mapping readiness."));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -115,17 +115,17 @@ public partial class PdfDocumentComplianceAssessmentTests {
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
 
         PdfComplianceRequirement requirement = AssertRequirement(report, "document-title", PdfComplianceRequirementStatus.Missing);
-        Assert.Contains("Meta(title", requirement.Diagnostic, StringComparison.Ordinal);
+        Assert.Contains("UpdateProperties", requirement.Diagnostic, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AssessComplianceReportsGeneratedImageAlternativeTextReadiness() {
         byte[] png = CreateMinimalRgbPng();
         PdfDocument missingDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Image(png, 24, 24);
         PdfDocument satisfiedDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Image(png, 24, 24, altText: "Product approval badge");
 
         PdfComplianceReadinessReport missingReport = missingDocument.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -165,7 +165,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void AssessComplianceUsesDefaultImageStyleAlternativeTextReadiness() {
         byte[] png = CreateMinimalRgbPng();
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .DefaultImageStyle(new PdfImageStyle {
                 AltText = "Default product badge"
             })
@@ -182,7 +182,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] png = CreateMinimalRgbPng();
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Image(png, 24, 24);
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -197,14 +197,14 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] png = CreateMinimalRgbPng();
         PdfDocument decorativeDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10)))
             .Paragraph(paragraph => paragraph.AddText("Header image without alt text."));
         PdfDocument satisfiedDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
-            .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), alternativeText: "Company logo"))
-            .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), alternativeText: "Security footer mark"))
+            .WithInfo(title: "Accessible title")
+            .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), new PdfImageStyle { AltText = "Company logo" }))
+            .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), new PdfImageStyle { AltText = "Security footer mark" }))
             .Paragraph(paragraph => paragraph.AddText("Header and footer image alt text."));
 
         PdfComplianceReadinessReport decorativeReport = decorativeDocument.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -241,7 +241,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] png = CreateMinimalRgbPng();
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .BackgroundImage(png, OfficeIMO.OfficeImageFit.Stretch, opacity: 0.2)
             .Watermark(PdfTestWatermarks.Image(png, 80, 40, opacity: 0.2))
             .Paragraph(paragraph => paragraph.AddText("Decorative image readiness."));
@@ -277,13 +277,13 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void AssessComplianceReportsGeneratedDrawingAlternativeTextReadiness() {
         OfficeShape shape = CreateComplianceShape();
         PdfDocument missingDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Shape(shape);
         PdfDocument satisfiedDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Shape(shape, style: new PdfDrawingStyle {
-                AlternativeText = "Risk status badge"
+                AltText = "Risk status badge"
             });
 
         PdfComplianceReadinessReport missingReport = missingDocument.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -303,7 +303,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void AssessComplianceTreatsDecorativeDrawingsAsArtifacts() {
         PdfDocument document = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .Shape(CreateComplianceShape(), style: new PdfDrawingStyle {
                 Decorative = true
             });
@@ -319,11 +319,11 @@ public partial class PdfDocumentComplianceAssessmentTests {
     [Fact]
     public void AssessComplianceReportsGeneratedFormWidgetStructureReadiness() {
         PdfDocument missingDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .TextField("Contact.Email", value: "info@example.com");
         PdfDocument satisfiedDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .TextField("Contact.Email", value: "info@example.com");
 
         PdfComplianceReadinessReport missingReport = missingDocument.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -339,11 +339,11 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void AssessComplianceReportsGeneratedFormAccessibleNameReadiness() {
         PdfDocument missingDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .TextField("Contact.Email", value: "info@example.com");
         PdfDocument satisfiedDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
-            .Meta(title: "Accessible title")
+            .WithInfo(title: "Accessible title")
             .TextField("Contact.Email", value: "info@example.com", style: new PdfFormFieldStyle {
                 AlternateName = "Contact email address"
             });

@@ -17,7 +17,6 @@ public enum MarkdownTocPlacement {
 /// <summary>Adds a Markdown table of contents placeholder.</summary>
 /// <example>
 ///   <summary>Add a TOC at the top of a generated report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release Report'
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
@@ -28,8 +27,21 @@ public enum MarkdownTocPlacement {
 /// }</code>
 ///   <para>Inserts a generated table of contents for headings in the document.</para>
 /// </example>
+/// <example>
+///   <summary>Number the contents of a runbook.</summary>
+///   <code>New-OfficeMarkdown -Path .\Docs\Runbook.md {
+///     MarkdownHeading 'Payroll service runbook'
+///     MarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Numbered -Placement Top
+///     MarkdownHeading 'Start and stop' -Level 2
+///     MarkdownHeading 'Health checks' -Level 2
+///     MarkdownHeading 'Database' -Level 3
+///     MarkdownHeading 'Queues' -Level 3
+///     MarkdownHeading 'Escalation' -Level 2
+/// }</code>
+///   <para>Adds a titled, numbered table of contents covering levels 2 and 3.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTableOfContents", DefaultParameterSetName = "Placement")]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTableOfContents") ]
 public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
 {
@@ -71,7 +83,7 @@ public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
     [Parameter(Mandatory = true, ParameterSetName = "DocumentSection")]
     public string? Section { get; set; }
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -79,35 +91,38 @@ public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         ValidateParameters();
 
+        var options = new MarkdownTocOptions
+        {
+            Title = Title ?? string.Empty,
+            MinLevel = MinLevel,
+            MaxLevel = MaxLevel,
+            Ordered = Numbered.IsPresent,
+            TitleLevel = TitleLevel
+        };
         if (!string.IsNullOrWhiteSpace(Section))
         {
-            doc.TocForSection(Section!, Title, MinLevel, MaxLevel, Numbered.IsPresent, TitleLevel);
+            options.Scope = MarkdownTocScope.HeadingTitle;
+            options.ScopeHeadingTitle = Section;
+            options.IncludeTitle = !string.IsNullOrEmpty(Title);
         }
         else if (Placement == MarkdownTocPlacement.PreviousHeading)
         {
-            doc.TocForPreviousHeading(Title, MinLevel, MaxLevel, Numbered.IsPresent, TitleLevel);
+            options.Scope = MarkdownTocScope.PreviousHeading;
+            options.IncludeTitle = !string.IsNullOrEmpty(Title);
         }
         else if (Placement == MarkdownTocPlacement.Top)
         {
-            doc.TocAtTop(Title, MinLevel, MaxLevel, Numbered.IsPresent, TitleLevel);
+            options.PlaceAtTop = true;
         }
-        else
-        {
-            doc.Toc(opts =>
-            {
-                opts.Title = Title;
-                opts.MinLevel = MinLevel;
-                opts.MaxLevel = MaxLevel;
-                opts.Ordered = Numbered.IsPresent;
-                opts.TitleLevel = TitleLevel;
-            });
-        }
+
+        doc.AddTableOfContents(options);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

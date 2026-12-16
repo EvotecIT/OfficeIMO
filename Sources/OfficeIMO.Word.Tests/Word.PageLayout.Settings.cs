@@ -21,7 +21,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
         WordHeader oldHeader = document.PageSetup.Header;
         WordField oldField = Assert.Single(oldHeader.Fields);
-        WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
+        document.RemoveHeaders(OfficeHeaderFooterKind.Default);
         WordHeader replacement = document.PageSetup.Header;
         replacement.AddParagraph("Replacement header");
 
@@ -54,7 +54,7 @@ public partial class Word {
         }
 
         using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-        WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
+        document.RemoveHeaders(OfficeHeaderFooterKind.Default);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(WordPackageXml.Parts(reopened, WordPackageView.HeaderRelationshipType));
@@ -94,8 +94,8 @@ public partial class Word {
 #if NET
 #endif
 
-        WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Even);
-        WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Even);
+        document.RemoveHeaders(OfficeHeaderFooterKind.Even);
+        document.RemoveFooters(OfficeHeaderFooterKind.Even);
 #if NET
 #endif
 

@@ -26,6 +26,15 @@ Convert-OfficeDocument -Path ./Report.html -To Word -OutputPath ./Report.docx -O
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficeHtmlWordOptions -BasePath .\Site -StylesheetPath .\Site\css\brand.css -IncludeListStyles -ContinueNumbering
+Get-ChildItem -Path .\Site\Policies -Filter *.html |
+    Convert-OfficeDocument -To Word -OutputDirectory .\Docs\Policies -Options $options
+```
+
+Applies the site stylesheet, resolves relative images from the site folder and keeps list numbering across lists.
+
 ## PARAMETERS
 
 ### -BasePath

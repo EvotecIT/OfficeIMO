@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests {
                 data.Cell(9, 1).Value(1);
                 data.Cell(9, 2).Value("one");
                 data.AddTable("A8:B9", hasHeader: true, name: "Codes", style: ExcelTableStyle.TableStyleDark2, includeAutoFilter: false)
-                    .Style(ExcelTableStyle.TableStyleDark2, showFirstColumn: true, showColumnStripes: true);
+                    .ShowFirstColumn(true).ShowColumnStripes(true);
                 if (sumSheet) {
                     data.Cell(12, 1).Formula("SUM(Orders[Amount])");
                     ExcelSheet other = document.AddSheet("Other");

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Sets generated PDF compliance profile and readiness groundwork.</summary>
 /// <example>
 ///   <summary>Configure PDF/A groundwork before saving.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$path = '.\Examples\Documents\PdfCompliance.pdf'
 /// New-OfficePdf -Path $path {
 ///     Set-OfficePdfCompliance -Profile PdfA3B -Groundwork -Language 'en-US'
@@ -16,7 +15,25 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Test-OfficeDocument -Path $path -Check Compliance -Options @{ Profile = 'PdfA3B' }</code>
 ///   <para>Applies OfficeIMO.Pdf compliance groundwork during composition, saves the PDF, then inspects the saved file.</para>
 /// </example>
+/// <example>
+///   <summary>Create an accessible report and check it.</summary>
+///   <code>$services = @(
+///     [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }
+///     [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }
+///     [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }
+///     [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }
+/// )
+/// New-OfficePdf -Path .\Reports\Accessible-Review.pdf {
+///     Set-OfficePdfCompliance PdfUa1 -Groundwork -Language 'en-US'
+///     Set-OfficePdfDocumentProperty -Title 'Service review'
+///     PdfHeading 'Service review'
+///     PdfTable -InputObject $services
+/// }
+/// Test-OfficeDocument -Path .\Reports\Accessible-Review.pdf -Check Accessibility, Compliance -Options @{ Profile = 'PdfUa1' }</code>
+///   <para>Applies PDF/UA groundwork with a document language, then checks readiness of the saved file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfCompliance", DefaultParameterSetName = "Context")]
+[OutputType(typeof(void))]
 public sealed class SetOfficePdfComplianceCommand : PSCmdlet
 {
     /// <summary>Requested generated PDF compliance profile.</summary>

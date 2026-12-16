@@ -7,9 +7,29 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
-        /// Enumerates charts on the worksheet.
+        /// Enumerates the charts on the worksheet in drawing order, including Excel 2016 charts such as funnel,
+        /// waterfall, histogram, Pareto, box-and-whisker, treemap and sunburst.
         /// </summary>
         public IEnumerable<ExcelChart> Charts {
+            get {
+                ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
+                OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;
+                if (worksheetDrawing.IsNone) return Enumerable.Empty<ExcelChart>();
+                IReadOnlyList<ExcelChart> chartEx = ChartExCharts;
+                var charts = new List<ExcelChart>();
+                foreach (OfficeXmlNode frame in worksheetDrawing.Descendants(Xdr, "graphicFrame")) {
+                    if (frame.Child(A, "graphic").Child(A, "graphicData").Child(C, "chart").Exists) {
+                        charts.Add(new ExcelChart(frame, drawingPart, this));
+                    } else if (chartEx.FirstOrDefault(chart => chart.IsFrame(frame)) is { } extended) {
+                        charts.Add(extended);
+                    }
+                }
+                return charts;
+            }
+        }
+
+        /// <summary>The classic (<c>c:chartSpace</c>) charts on the worksheet, which the renderers and converters read.</summary>
+        internal IEnumerable<ExcelChart> ClassicCharts {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
                 OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;

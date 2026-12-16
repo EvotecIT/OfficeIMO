@@ -75,7 +75,7 @@ Aliases stay only on `Add-` DSL commands. Replace each of these aliases with the
 | `PdfCompliance` | `Set-OfficePdfCompliance` |
 | `PdfFooter` | `Set-OfficePdfFooter` |
 | `PdfHeader` | `Set-OfficePdfHeader` |
-| `PdfMetadata` | `Set-OfficePdfMetadata` |
+| `PdfMetadata` | `Set-OfficePdfDocumentProperty` |
 | `PdfPageBorder` | `Set-OfficePdfPageBorder` |
 | `PdfPageSetup` | `Set-OfficePdfPageSetup` |
 | `PdfTableCell` | `New-OfficePdfTableCell` |
@@ -137,17 +137,17 @@ $paragraph.Bold = $true
 
 ## Image option cmdlets
 
-- `New-Office*ImageOptions` cmdlets gain `-LossPolicy`; `New-OfficeHtmlRenderOptions -FidelityPolicy` → `-LossPolicy`.
-- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaxOutputWidth` and `-MaxOutputHeight`; new `-Target Display|Print`.
-- The PowerPoint, Visio and Excel option cmdlets replace their include and exclude switches with `-Content`, and Excel adds `-HiddenContent`, `-Scope` and `-PageBreaks`. `New-OfficeVisioImageOptions -FontCollectionIndex` is removed.
-- `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`: `-Dpi` together with `-Scale` throws; without `-Dpi`, PDF and Word pages render at 96 DPI; `-Page '3,1,3'` keeps the order and repeats.
+- Use `-AllowLoss` on image export options and `New-OfficeHtmlRenderOptions` to accept a lossy result.
+- Replace `New-OfficePdfImageOptions -ThumbnailMaxDimension` with `New-OfficePdfImageExportOptions -MaxOutputWidth` and `-MaxOutputHeight`. Select the target with `-Target Display` or `-Target Print`.
+- Use `-Content` for PowerPoint, Visio and Excel. Excel also accepts `-HiddenContent`, `-Scope` and `-PageBreaks`. Remove `-FontCollectionIndex` from Visio calls.
+- Choose either `-Dpi` or `-Scale` on `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`. PDF and Word default to 96 DPI. Page selections such as `-Page '3,1,3'` keep the order and repeats.
 
 ```powershell
 # Before
 New-OfficePowerPointImageOptions -NoCharts -IncludeHiddenSlides
 
 # After
-New-OfficePowerPointImageOptions -Content Visible, HiddenSlides
+New-OfficePowerPointImageExportOptions -Content Background, Pictures, AutoShapes, SmartArt, TextBoxes, Tables, HiddenSlides
 ```
 
 ## PDF option cmdlets
@@ -169,25 +169,24 @@ New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBa
 ## Email option cmdlets and mailbox loss policy
 
 - `New-OfficeEmailWriterOptions` → `New-OfficeEmailSaveOptions` and `New-OfficeEmailMailboxWriterOptions` → `New-OfficeEmailMailboxSaveOptions`; `-UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).
-- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.
-- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.
+- Omit `-LossPolicy` on `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore` for strict handling. Pass `-AllowLoss` to accept reported losses.
+- For `officeimo mailbox plan` and `migrate`, replace `--loss-policy block` with `--loss-policy fail` and `warn` or `allow` with `report`.
 
 ```powershell
 # Before
 Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Warn
 
 # After
-Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report
+Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -AllowLoss
 ```
 
 ## Access commands
 
-`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Names of tables use `-TableName`, and `-Table` takes a table object.
+`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Pass a table name to `Open-OfficeAccess -Table`. On `Get-OfficeAccessRow`, `-Table` accepts a name or a table object.
 
-| Before | After | Notes |
-| --- | --- | --- |
-| `Open-OfficeAccess -Table` | `Open-OfficeAccess -ReadOnly -TableName` |  |
-| `Get-OfficeAccessRow -Table` | `Get-OfficeAccessRow -TableName` | `-Table` accepts a table from `Get-OfficeAccessTable`. |
+| Before | After |
+| --- | --- |
+| `Open-OfficeAccess -Table` | `Open-OfficeAccess -ReadOnly -Table` |
 
 ```powershell
 # Before
@@ -195,18 +194,18 @@ $db = Open-OfficeAccess -Path .\contacts.accdb -Table Contacts
 $db | Get-OfficeAccessRow -Table Contacts
 
 # After
-$db = Open-OfficeAccess -Path .\contacts.accdb -ReadOnly -TableName Contacts
-$db | Get-OfficeAccessRow -TableName Contacts
+$db = Open-OfficeAccess -Path .\contacts.accdb -ReadOnly -Table Contacts
+$db | Get-OfficeAccessRow -Table Contacts
 ```
 
 ## OpenDocument option cmdlets use the shared loss policy
 
-`-LossPolicy` on the OpenDocument conversion option cmdlets takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.
+OpenDocument conversions report losses by default. Check `Diagnostics` on the report. Pass `-FailOnLoss` to reject losses, including approximations. This is stricter than `ThrowOnSkippedOrUnsupported`.
 
 | Before | After |
 | --- | --- |
-| `-LossPolicy ReportOnly` | `-LossPolicy Report` |
-| `-LossPolicy ThrowOnAnyLoss` | `-LossPolicy Fail` |
+| `-LossPolicy ReportOnly` | `Omit the switch` |
+| `-LossPolicy ThrowOnAnyLoss` | `-FailOnLoss` |
 | `-MaximumExpandedCells` | `-MaxCells` |
 | `-MaximumRows` | `-MaxRows` |
 | `-MaximumColumns` | `-MaxColumns` |
@@ -339,7 +338,7 @@ Rows, columns, list items, notebook cells, sections and list levels count from 1
 | `Move-OfficePowerPointSection -Index` | `Move-OfficePowerPointSection -Position` | Counts from 1. |
 | `Set-OfficePowerPointLayoutPlaceholder -Level 0` | `Set-OfficePowerPointLayoutPlaceholder -Level 1` | Levels run from 1 to 9. |
 | `Add-OfficeMarkdownTaskList -Completed 0` | `Add-OfficeMarkdownTaskList -Completed 1` |  |
-| `Get-OfficeNotebookCell -Index 0` | `Get-OfficeNotebookCell -Index 1` | The same for `Remove-` and `Move-OfficeNotebookCell`, `Get-OfficeNotebookOutput -Index` and `Invoke-OfficeNotebook -CellIndex`. Execution results carry `CellNumber`, the number these parameters take. |
+| `Get-OfficeNotebookCell -Index 0` | `Get-OfficeJupyterCell -Index 1` | The same for `Remove-` and `Move-OfficeJupyterCell`, `Get-OfficeJupyterOutput -Index` and `Invoke-OfficeJupyter -CellIndex`. Execution results carry `CellNumber`, the number these parameters take. |
 
 ## `Set-OfficeWordImage -Opacity`
 
@@ -450,4 +449,61 @@ Convert-OfficeDocument -Path .\Inbox -To pdf -OutputDirectory .\Out -MaximumFile
 
 # After
 Convert-OfficeDocument -Path .\Inbox -To pdf -OutputDirectory .\Out -MaxFiles 100
+```
+
+## Use the current command names and capture replacement counts
+
+Capture the number of replacements returned by `Update-OfficeWordText` and `Update-OfficePowerPointText`. Keep the original document object for further edits. Pass mailbox load options directly to `Open-OfficeEmailMailbox`. Use the `OfficeJupyter` commands for notebook cells and outputs. Extract PDF attachments and images with `Export-OfficePdfAttachment` and `Export-OfficePdfImage`.
+
+| Before | After |
+| --- | --- |
+| `New-OfficeWordImageOptions` | `New-OfficeWordImageExportOptions` |
+| `New-OfficeExcelImageOptions` | `New-OfficeExcelImageExportOptions` |
+| `New-OfficePowerPointImageOptions` | `New-OfficePowerPointImageExportOptions` |
+| `New-OfficeVisioImageOptions` | `New-OfficeVisioImageExportOptions` |
+| `New-OfficePdfImageOptions` | `New-OfficePdfImageExportOptions` |
+| `New-OfficeHtmlConversionOptions` | `New-OfficeHtmlLoadOptions` |
+| `New-OfficeEmailStoreReaderOptions` | `Open-OfficeEmailMailbox -LoadOptions` |
+| `Set-OfficePdfMetadata` | `Set-OfficePdfDocumentProperty` |
+| `Set-OfficeEpubMetadata` | `Set-OfficeEpubDocumentProperty` |
+| `Add-OfficeWordTableCell` | `Set-OfficeWordTableCell` |
+| `Convert-OfficeDocument -SummaryVariable` | `Convert-OfficeDocument -ReportVariable` |
+| `Add-OfficeVisioRectangle` | `Add-OfficeVisioShape -Type Rectangle` |
+| `Add-OfficeVisioDiamond` | `Add-OfficeVisioShape -Type Diamond` |
+| `Add-OfficeVisioEllipse` | `Add-OfficeVisioShape -Type Ellipse` |
+| `Update-OfficeWordText -PassThru` | `Update-OfficeWordText` |
+| `Update-OfficePowerPointText -PassThru` | `Update-OfficePowerPointText` |
+
+## Jupyter notebook commands
+
+Replace the `OfficeNotebook` noun with `OfficeJupyter`. Cell and output positions start at 1, including `-DestinationIndex` and `-CellIndex`. For example, the first cell is now `Get-OfficeJupyterCell -Index 1`.
+
+| Before | After |
+| --- | --- |
+| `Add-OfficeNotebookCell` | `Add-OfficeJupyterCell` |
+| `Add-OfficeNotebookOutput` | `Add-OfficeJupyterOutput` |
+| `Clear-OfficeNotebookOutput` | `Clear-OfficeJupyterOutput` |
+| `Close-OfficeNotebook` | `Close-OfficeJupyter` |
+| `Export-OfficeNotebook` | `Export-OfficeJupyter` |
+| `Get-OfficeNotebookCell` | `Get-OfficeJupyterCell` |
+| `Get-OfficeNotebookOutput` | `Get-OfficeJupyterOutput` |
+| `Invoke-OfficeNotebook` | `Invoke-OfficeJupyter` |
+| `Move-OfficeNotebookCell` | `Move-OfficeJupyterCell` |
+| `New-OfficeNotebook` | `New-OfficeJupyter` |
+| `Open-OfficeNotebook` | `Open-OfficeJupyter` |
+| `Remove-OfficeNotebookCell` | `Remove-OfficeJupyterCell` |
+| `Save-OfficeNotebook` | `Save-OfficeJupyter` |
+| `Set-OfficeNotebookCell` | `Set-OfficeJupyterCell` |
+
+## HTML import options for RTF
+
+Pass `New-OfficeHtmlWordOptions` to `Convert-OfficeDocument -Options` to import HTML through Word when writing RTF. The same command accepts `-Font`, `-BasePath`, `-StylesheetPath` and `-StylesheetContent`.
+
+```powershell
+# Before
+$options = New-OfficeHtmlRtfOptions -Font Arial
+
+# After
+$options = New-OfficeHtmlWordOptions -Font Arial
+Convert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $options
 ```

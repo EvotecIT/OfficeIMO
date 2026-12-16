@@ -81,7 +81,7 @@ public static class PdfInvoicePresentation {
                 PdfInvoicePresentationField.PayableAmount => invoice.DeclaredTotals?.PayableAmount?.ToString(CultureInfo.InvariantCulture),
                 _ => throw new ArgumentOutOfRangeException(nameof(fields), "Unknown invoice presentation field.")
             };
-            string actual = document.Text.InspectContained(region)?.Text ?? string.Empty;
+            string actual = document.TextEditor.InspectContained(region)?.Text ?? string.Empty;
             comparisons.Add(new PdfInvoicePresentationComparison(selection.Key, region, expected, actual,
                 CompareValue(selection.Key, expected, actual, invoice.Currency, culture)));
         }
@@ -98,7 +98,7 @@ public static class PdfInvoicePresentation {
         if (matches.Length == 0 || matches.Any(item => item.FileSpecObjectNumber <= 0 || item.EmbeddedFileObjectNumber <= 0) ||
             matches.Select(item => (item.FileSpecObjectNumber, item.EmbeddedFileObjectNumber)).Distinct().Count() != 1)
             throw new InvalidDataException("The PDF does not identify a unique invoice XML attachment.");
-        InvoiceReadResult result = InvoiceParser.Read(document.Attachments.Extract(matches[0], InvoiceProfileDeclaration.MaxXmlBytes).Bytes);
+        InvoiceReadResult result = InvoiceParser.Read(document.Attachments.Extract(matches[0], new InvoiceLoadOptions().MaxInputBytes).Bytes);
         if (result.Declaration.Syntax != InvoiceSyntax.Cii || !result.HasCompleteMapping)
             throw new InvalidDataException("The embedded attachment does not have a supported, completely mapped CII invoice.");
         return result.Invoice;

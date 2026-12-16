@@ -11,7 +11,7 @@ public sealed class IWorkKeynoteWritingTests {
     public void Apple_saved_native_creation_retains_the_edit_fonts_colors_geometry_and_zero_padding() {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports",
             "keynote-created-edited-v15.4.key");
-        IWorkKeynoteProjection projection = IWorkSourceDocument.Load(path).ReadKeynote();
+        IWorkKeynoteProjection projection = IWorkDocument.Load(path).ReadKeynote();
         Assert.True(projection.HasEditableContent);
         Assert.Empty(projection.SourceDeclarationIssues);
         Assert.Equal(3, projection.Slides.Count);
@@ -19,13 +19,13 @@ public sealed class IWorkKeynoteWritingTests {
         Assert.Equal("Zażółć gęślą jaźń\nA😀B — Edited in Keynote\n", box.Content.PlainText);
         Assert.Equal(60, box.Geometry!.LeftPoints);
         Assert.Equal(840, box.Geometry.WidthPoints);
-        Assert.Equal("003366", box.Content.Paragraphs[0].Runs[0].Style.Color!.RgbHex);
+        Assert.Equal("003366", box.Content.Paragraphs[0].Runs[0].Style.Color!.Value.ToRgbHex());
         Assert.Equal("Arial", box.Content.Paragraphs[0].Runs[0].Style.FontName);
         Assert.Equal(40, box.Content.Paragraphs[0].Runs[0].Style.FontSizePoints);
         Assert.Equal(0, box.Layout!.LeftInsetPoints);
         Assert.Equal(0, box.Layout.TopInsetPoints);
         Assert.Equal("Times New Roman", projection.Slides[0].TextBoxes[1].Content.Paragraphs[0].Runs[0].Style.FontName);
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream();
         result.Value.Save(saved); saved.Position = 0;
@@ -40,7 +40,7 @@ public sealed class IWorkKeynoteWritingTests {
         var document = Example();
         byte[] bytes = document.ToBytes();
         using var input = new MemoryStream(bytes);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(input);
+        IWorkDocument source = IWorkDocument.Load(input);
         Assert.True(input.CanRead);
         Assert.Equal(IWorkDocumentKind.Keynote, source.Kind);
         IWorkKeynoteProjection deck = source.ReadKeynote();
@@ -49,9 +49,9 @@ public sealed class IWorkKeynoteWritingTests {
         Assert.Empty(deck.SourceReferenceIssues);
         Assert.Equal(3, deck.Slides.Count);
         Assert.Equal(960, deck.SlideSize!.WidthPoints);
-        Assert.Equal("E6F2FF", deck.Slides[0].BackgroundColor!.RgbHex);
-        Assert.Equal("FFE6D9", deck.Slides[1].BackgroundColor!.RgbHex);
-        Assert.Equal("FFFFFF", deck.Slides[2].BackgroundColor!.RgbHex);
+        Assert.Equal("E6F2FF", deck.Slides[0].BackgroundColor!.Value.ToRgbHex());
+        Assert.Equal("FFE6D9", deck.Slides[1].BackgroundColor!.Value.ToRgbHex());
+        Assert.Equal("FFFFFF", deck.Slides[2].BackgroundColor!.Value.ToRgbHex());
         Assert.Empty(deck.Slides[2].TextBoxes);
         Assert.Equal(2, deck.Slides[0].TextBoxes.Count);
         IWorkTextBox box = Assert.Single(deck.Slides[1].TextBoxes);
@@ -63,11 +63,11 @@ public sealed class IWorkKeynoteWritingTests {
         IWorkTextRun run = box.Content.Paragraphs[0].Runs[0];
         Assert.Equal("Arial", run.Style!.FontName);
         Assert.Equal(40, run.Style.FontSizePoints);
-        Assert.Equal("003366", run.Style.Color!.RgbHex);
+        Assert.Equal("003366", run.Style.Color!.Value.ToRgbHex());
         Assert.Equal("Times New Roman", deck.Slides[0].TextBoxes[1].Content.Paragraphs[0].Runs[0].Style!.FontName);
 
         input.Position = 0;
-        using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(input, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream();
         result.Value.Save(saved);
@@ -86,7 +86,7 @@ public sealed class IWorkKeynoteWritingTests {
         for (int index = 0; index < 10; index++)
             slide.AddText("BOX " + index, OfficeLength.Points(0), OfficeLength.Points(index * 40), OfficeLength.Points(600), OfficeLength.Points(40));
         byte[] package = document.ToBytes();
-        IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(package));
+        IWorkDocument source = IWorkDocument.Load(new MemoryStream(package));
         var identifiers = source.Records.Select(record => record.Identifier).ToHashSet();
         Assert.DoesNotContain(71UL, identifiers);
         Assert.DoesNotContain(72UL, identifiers);
@@ -94,7 +94,7 @@ public sealed class IWorkKeynoteWritingTests {
         Assert.All(source.Records, record => Assert.All(record.ObjectReferences,
             identifier => Assert.Contains(identifier, identifiers)));
         Assert.Equal(10, Assert.Single(source.ReadKeynote().Slides).TextBoxes.Count);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
@@ -105,11 +105,11 @@ public sealed class IWorkKeynoteWritingTests {
 
     [Fact]
     public void Native_slide_and_paragraph_profile_protects_Apple_editing_and_export_regressions() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(Example().ToBytes()));
+        IWorkDocument source = IWorkDocument.Load(new MemoryStream(Example().ToBytes()));
         var ids = source.Records.Select(record => record.Identifier).ToHashSet();
         foreach (IWorkArchiveRecord record in source.Records) {
             Assert.All(record.ObjectReferences, id => Assert.Contains(id, ids));
-            IWorkWireMessage wire = IWorkProtobuf.Parse(record.GetPayload(), new IWorkLoadOptions());
+            IWorkWireMessage wire = IWorkProtobuf.Parse(record.ToBytes(), new IWorkLoadOptions());
             if (record.MessageType == 5) {
                 // Apple creates a layout class when field 10 is present; putting it on a show slide breaks editing/export.
                 Assert.Equal(wire.HasField(17) ? null : "Blank", wire.GetString(10));
@@ -147,7 +147,7 @@ public sealed class IWorkKeynoteWritingTests {
             Assert.Equal(bytes, File.ReadAllBytes(path));
             Assert.Throws<IOException>(() => document.Save(path, new IWorkKeynoteSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(bytes, File.ReadAllBytes(path));
-            document.AddSlide("000000");
+            document.AddSlide(OfficeColor.Parse("000000"));
             byte[] changed = document.ToBytes();
             Assert.NotEqual(DocumentId(bytes), DocumentId(changed));
             document.Save(path);
@@ -213,7 +213,7 @@ public sealed class IWorkKeynoteWritingTests {
         string text = string.Concat(Enumerable.Repeat("A😀B café\n", 12_000));
         document.AddSlide().AddText(text, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(540));
         byte[] bytes = document.ToBytes();
-        IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(bytes),
+        IWorkDocument source = IWorkDocument.Load(new MemoryStream(bytes),
             options: new IWorkLoadOptions { MaxSnappyChunkBytes = 65_536 });
         Assert.Equal(text + "\n", Assert.Single(source.ReadKeynote().Slides[0].TextBoxes).Content.PlainText);
         using var zip = new ZipArchive(new MemoryStream(bytes));
@@ -234,7 +234,7 @@ public sealed class IWorkKeynoteWritingTests {
     [InlineData(0)]
     [InlineData(-1)]
     public void Native_creation_rejects_invalid_canvas_and_font_sizes(float value) {
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkKeynoteDocument.Create(OfficeLength.Points(value)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions { Width = OfficeLength.Points(value) }));
         var slide = IWorkKeynoteDocument.Create().AddSlide();
         Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("text", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100), fontSize: OfficeLength.Points(value)));
         Assert.Empty(slide.TextBoxes);
@@ -244,7 +244,7 @@ public sealed class IWorkKeynoteWritingTests {
     public void Native_creation_normalizes_lines_and_rejects_unencodable_text_and_invalid_frames() {
         var document = IWorkKeynoteDocument.Create();
         Assert.Throws<InvalidOperationException>(() => document.ToBytes());
-        Assert.Throws<ArgumentException>(() => document.AddSlide("#FFFFFF"));
+        Assert.Throws<ArgumentException>(() => document.AddSlide(OfficeColor.FromRgba(255, 255, 255, 128)));
         var slide = document.AddSlide();
         Assert.Equal("one\ntwo\nthree", slide.AddText("one\r\ntwo\rthree", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)).Text);
         Assert.Throws<EncoderFallbackException>(() => slide.AddText("\ud800", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
@@ -256,11 +256,11 @@ public sealed class IWorkKeynoteWritingTests {
 
     private static IWorkKeynoteDocument Example() {
         var document = IWorkKeynoteDocument.Create();
-        var first = document.AddSlide("E6F2FF");
+        var first = document.AddSlide(OfficeColor.Parse("E6F2FF"));
         first.AddText("OfficeIMO native Keynote\nCreated without a template", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150), fontSize: OfficeLength.Points(40));
-        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), "003366");
-        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260),
-            fontSize: OfficeLength.Points(40), color: "003366");
+        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), OfficeColor.Parse("003366"));
+        document.AddSlide(OfficeColor.Parse("FFE6D9")).AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260),
+            fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
         document.AddSlide();
         return document;
     }

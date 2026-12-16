@@ -59,6 +59,8 @@ namespace OfficeIMO.Excel {
             UnsupportedFormulas = TotalFormulas - SupportedFormulas;
             MissingCachedResults = formulas.Count(formula => !formula.HasCachedValue);
             DirtyFormulas = formulas.Count(formula => formula.IsDirty);
+            VolatileFormulas = formulas.Count(formula => formula.IsVolatile);
+            ExternalReferenceFormulas = formulas.Count(formula => formula.HasExternalReference);
             DependencyGraph = ExcelFormulaDependencyGraph.Create(formulas);
             DependencyIssueCount = formulas.Sum(formula => formula.DependencyIssues.Count) +
                 DependencyGraph.CircularReferenceCount +
@@ -82,6 +84,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Formula cells marked dirty for recalculation.</summary>
         public int DirtyFormulas { get; }
+
+        /// <summary>Formula count that uses a known volatile function such as <c>NOW</c> or <c>INDIRECT</c>.</summary>
+        public int VolatileFormulas { get; }
+
+        /// <summary>Formula count whose text contains an opening bracket, which marks external-workbook and structured table references.</summary>
+        public int ExternalReferenceFormulas { get; }
 
         /// <summary>Total dependency issues found across formula cells.</summary>
         public int DependencyIssueCount { get; }
@@ -705,6 +713,47 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Reference-aware syntax tree for the authored formula.</summary>
         public ExcelFormulaSyntaxTree SyntaxTree => ExcelFormulaSyntaxTree.Parse(Formula);
+
+        /// <summary>Distinct cell, range and name references written in the formula, in first-use order.</summary>
+        public IReadOnlyList<string> References => EnsureSyntaxSummary().References;
+
+        /// <summary>Distinct function names called by the formula, in first-use order.</summary>
+        public IReadOnlyList<string> Functions => EnsureSyntaxSummary().Functions;
+
+        /// <summary>True when the formula calls a known volatile function such as <c>NOW</c>, <c>RAND</c>, <c>OFFSET</c> or <c>INDIRECT</c>.</summary>
+        public bool IsVolatile => EnsureSyntaxSummary().IsVolatile;
+
+        /// <summary>True when the formula text contains an opening bracket, which marks an external workbook or a structured table reference.</summary>
+        public bool HasExternalReference => Formula.IndexOf('[') >= 0;
+
+        private FormulaSyntaxSummary? _syntaxSummary;
+
+        private FormulaSyntaxSummary EnsureSyntaxSummary() {
+            if (_syntaxSummary != null) return _syntaxSummary;
+            ExcelFormulaSyntaxTree tree = SyntaxTree;
+            string[] references = tree.Nodes.OfType<ExcelFormulaReferenceSyntax>()
+                .Select(reference => reference.Text)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            string[] functions = tree.Nodes.OfType<ExcelFormulaFunctionSyntax>()
+                .Select(function => function.Name)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            bool isVolatile = functions.Any(function => ExcelDocument.WorkbookIntelligenceFunctions.Volatile.Contains(function));
+            return _syntaxSummary = new FormulaSyntaxSummary(references, functions, isVolatile);
+        }
+
+        private sealed class FormulaSyntaxSummary {
+            internal FormulaSyntaxSummary(IReadOnlyList<string> references, IReadOnlyList<string> functions, bool isVolatile) {
+                References = references;
+                Functions = functions;
+                IsVolatile = isVolatile;
+            }
+
+            internal IReadOnlyList<string> References { get; }
+            internal IReadOnlyList<string> Functions { get; }
+            internal bool IsVolatile { get; }
+        }
     }
 
     /// <summary>

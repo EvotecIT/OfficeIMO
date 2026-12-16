@@ -518,11 +518,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             || includePictures && shape is PowerPointImage
             || includeCharts && shape is PowerPointChart
             || includeSmartArt && shape is PowerPointSmartArt
-            || includeOleObjects && shape is PowerPointOleObject
+            || includeOleObjects && shape is PowerPointEmbeddedObject
             || shape is PowerPointGroupShape group
             && LegacyPptWriter.TryReadGroupForWrite(group,
                 out _, out _)
-            || shape is PowerPointConnectionShape connector
+            || shape is PowerPointConnector connector
             && LegacyPptWriter.TryReadOfficeArtShapeType(connector,
                 requireConnector: true, out _, out _)
             || shape is PowerPointAutoShape autoShape

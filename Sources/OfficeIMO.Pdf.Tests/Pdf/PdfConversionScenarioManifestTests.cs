@@ -156,7 +156,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.Contains(logical.TextBlocks, block => block.Text.IndexOf("Practical HTML", StringComparison.Ordinal) >= 0);
         Assert.Contains(logical.TextBlocks, block => block.Text.IndexOf("Second page marker", StringComparison.Ordinal) >= 0);
         Assert.Contains(logical.GetLinksByUri(linkUri), link => link.Contents == "Report link");
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
 
         WriteReviewArtifact("practical-html.pdf", pdf);
     }
@@ -255,7 +255,7 @@ public sealed class PdfConversionScenarioManifestTests {
                     CompressContentStreams = false,
                     CompressEmbeddedFonts = false,
                     PageSetup = {
-                        Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(420)),
+                        Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(420)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     }
                 }
@@ -273,8 +273,8 @@ public sealed class PdfConversionScenarioManifestTests {
                     new[] { "Україна", "Київ", "Watch" }
                 }, style: new PdfCore.PdfTableStyle {
                     HeaderRowCount = 1,
-                    CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                    CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                    CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                    CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
                 })
                 .Footer(footer => footer.Text("Generated proof {page}/{pages}"))
                 .ToBytes();
@@ -1535,7 +1535,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 asset.FileName,
                 asset.Width,
                 asset.Height,
-                asset.LengthBytes,
+                asset.Length,
                 asset.PayloadHash,
                 placedX = asset.Region!.X,
                 placedY = asset.Region.Y,
@@ -1590,21 +1590,22 @@ public sealed class PdfConversionScenarioManifestTests {
     public void PdfReaderXfaFormCorpus_ProducesManifestedReaderProof() {
         byte[] pdf = CreateReaderXfaFormCorpusPdf();
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(
             new MemoryStream(pdf, writable: false),
             sourceName: "pdf-reader-xfa-form-corpus.pdf",
             readerOptions: new ReaderOptions { MaxChars = 8_000 });
 
-        Assert.NotNull(logical.AcroFormXfa);
-        Assert.True(logical.HasAcroFormXfa);
-        Assert.Equal("array", logical.AcroFormXfa!.ObjectKind);
-        Assert.Equal(2, logical.AcroFormXfa.PacketCount);
-        Assert.Equal(new[] { "template", "datasets" }, logical.AcroFormXfa.PacketNames);
-        Assert.Equal(2, logical.AcroFormXfa.StreamCount);
-        Assert.True(logical.AcroFormXfa.TotalPayloadBytes > 0);
-        Assert.True(logical.AcroFormXfa.HasTemplatePacket);
-        Assert.True(logical.AcroFormXfa.HasDatasetsPacket);
+        Assert.NotNull(logicalInfo.AcroFormXfa);
+        Assert.True(logicalInfo.HasAcroFormXfa);
+        Assert.Equal("array", logicalInfo.AcroFormXfa!.ObjectKind);
+        Assert.Equal(2, logicalInfo.AcroFormXfa.PacketCount);
+        Assert.Equal(new[] { "template", "datasets" }, logicalInfo.AcroFormXfa.PacketNames);
+        Assert.Equal(2, logicalInfo.AcroFormXfa.StreamCount);
+        Assert.True(logicalInfo.AcroFormXfa.TotalPayloadBytes > 0);
+        Assert.True(logicalInfo.AcroFormXfa.HasTemplatePacket);
+        Assert.True(logicalInfo.AcroFormXfa.HasDatasetsPacket);
         Assert.True(info.HasForms);
         Assert.True(info.HasAcroFormXfa);
         Assert.Equal("true", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-acroform-xfa-present").Value);
@@ -1635,16 +1636,16 @@ public sealed class PdfConversionScenarioManifestTests {
                 "OfficeIMO.Reader.Pdf carries the same XFA facts in stable reader metadata for downstream routing"
             },
             logical = new {
-                logical.HasAcroFormXfa,
-                logical.AcroFormXfa.ObjectKind,
-                logical.AcroFormXfa.PacketCount,
-                logical.AcroFormXfa.PacketNames,
-                logical.AcroFormXfa.StreamCount,
-                logical.AcroFormXfa.StringCount,
-                logical.AcroFormXfa.DictionaryCount,
-                logical.AcroFormXfa.TotalPayloadBytes,
-                logical.AcroFormXfa.HasTemplatePacket,
-                logical.AcroFormXfa.HasDatasetsPacket
+                logicalInfo.HasAcroFormXfa,
+                logicalInfo.AcroFormXfa.ObjectKind,
+                logicalInfo.AcroFormXfa.PacketCount,
+                logicalInfo.AcroFormXfa.PacketNames,
+                logicalInfo.AcroFormXfa.StreamCount,
+                logicalInfo.AcroFormXfa.StringCount,
+                logicalInfo.AcroFormXfa.DictionaryCount,
+                logicalInfo.AcroFormXfa.TotalPayloadBytes,
+                logicalInfo.AcroFormXfa.HasTemplatePacket,
+                logicalInfo.AcroFormXfa.HasDatasetsPacket
             },
             inspector = new {
                 info.HasForms,
@@ -1692,7 +1693,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.Contains("HTML CSS Resource Policy Gate", text, StringComparison.Ordinal);
         Assert.Contains("Local stylesheet marker", text, StringComparison.Ordinal);
         Assert.Contains("Blocked remote stylesheet marker", text, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
 
         var summary = new {
             scenario = "html-css-resource-policy",
@@ -1716,20 +1717,20 @@ public sealed class PdfConversionScenarioManifestTests {
         };
 
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(CreateCssResourcePolicyHtml(stylesheetUri)).ConvertToPdfWithEvidence(options);
-        PdfCore.PdfDocumentConversionResult processed = result.Process(document => document.AppendMetadataRevision(title: "Processed HTML PDF"));
+        PdfCore.PdfDocumentConversionResult processed = result.Process(document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Processed HTML PDF" }, new PdfMetadataUpdateOptions { AppendRevision = true })));
 
         Assert.True(result.HasWarnings);
         Assert.True(processed.HasWarnings);
         Assert.Equal("Processed HTML PDF", processed.Value.Inspect().Metadata.Title);
         Assert.Contains(result.Warnings, warning => warning.Code == HtmlRenderDiagnosticCodes.ExternalStylesheetPending);
         Assert.Contains("HTML CSS Resource Policy Gate", result.Value.Reader.Text(), StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]
     public void PdfStandardSecurityRoundtrip_ProducesManifestedReviewProof() {
         byte[] encrypted = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions().Encryption("open", "owner"))
-            .Meta(title: "PDF Standard Security Gate", author: "OfficeIMO")
+            .WithInfo(title: "PDF Standard Security Gate", author: "OfficeIMO")
             .H1("PDF Standard Security Gate")
             .Paragraph(paragraph => paragraph.AddText("Credential protected marker"))
             .Paragraph(paragraph => paragraph.AddText("Extracted page marker"))
@@ -2239,7 +2240,7 @@ public sealed class PdfConversionScenarioManifestTests {
         document.PageSetup.PaperSize(OfficeLength.Points(360), OfficeLength.Points(360));
         document.PageSetup.Margins(left: OfficeLength.Points(36), right: OfficeLength.Points(36), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
 
-        int accentColor = document.AddColor(68, 114, 196);
+        OfficeColor accentColor = OfficeColor.FromRgb(68, 114, 196);
         document.AddParagraph("RTF PDF Roundtrip Gate").Style(1);
 
         RtfParagraph rich = document.AddParagraph();
@@ -2266,12 +2267,12 @@ public sealed class PdfConversionScenarioManifestTests {
         return PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 CreateOutlineFromHeadings = true,
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(460)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(460)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
-            .Meta(title: "Logical PDF sample", author: "OfficeIMO")
+            .WithInfo(title: "Logical PDF sample", author: "OfficeIMO")
             .H1("Logical Heading", linkUri: "https://example.com/logical-proof", linkContents: "Logical PDF sample")
             .Paragraph(paragraph => paragraph.AddText("Logical readback marker."))
             .Bullets(new[] { "Detected logical bullet" })
@@ -2285,8 +2286,8 @@ public sealed class PdfConversionScenarioManifestTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(PdfPngTestImages.CreateRgbPng(1, 1), 24, 24, altText: "Logical proof pixel")
             .ToBytes();
@@ -2441,11 +2442,10 @@ public sealed class PdfConversionScenarioManifestTests {
             sheet.Range("B4:B7").ConditionalFormat().ColorScale(OfficeColor.Parse("FFF2CC"), OfficeColor.Parse("70AD47"));
             sheet.Range("C4:C7").ConditionalFormat().DataBar(OfficeColor.Parse("5B9BD5"));
             sheet.AddImage(10, 1, PdfPngTestImages.CreateRgbPng(2, 2), new OfficeIMO.Excel.ExcelImageOptions {
-                ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(36),
                 Height = OfficeIMO.OfficeLength.Pixels(24),
                 Name = "Dashboard badge",
-                Description = "Dashboard badge"
+                AltText = "Dashboard badge"
             });
             var chartData = new OfficeChartData(
                 new[] { "Renewals", "New business", "Services", "Expansion" },
@@ -2469,8 +2469,8 @@ public sealed class PdfConversionScenarioManifestTests {
             return (document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
                 HeaderRowCount = 3,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(360)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(360)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24))
             })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         } finally {
             Directory.Delete(tempDirectory, recursive: true);
@@ -2481,8 +2481,8 @@ public sealed class PdfConversionScenarioManifestTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "1D4ED8");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "16A34A");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("1D4ED8"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("16A34A"));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundGradient(OfficeColor.Parse("172554"), OfficeColor.Parse("38BDF8"), 35D);
         PowerPointTextBox title = slide.AddTextBox("Layout Theme Group Gate",global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(8),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(34));
@@ -2493,7 +2493,7 @@ public sealed class PdfConversionScenarioManifestTests {
         marker.Color = OfficeColor.Parse("0F172A");
         PowerPointAutoShape preset = slide.AddShape(OfficeIMO.Drawing.OfficePresetShapeType.Triangle, OfficeIMO.OfficeLength.Points(176), OfficeIMO.OfficeLength.Points(44), OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(36));
         preset.FillColor = OfficeColor.Parse("1F4E79");
-        preset.OutlineColor = OfficeColor.Parse("1F4E79");
+        preset.StrokeColor = OfficeColor.Parse("1F4E79");
         PowerPointAutoShape first = slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20));
         first.FillColor = OfficeColor.Parse("FF0000");
         PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20));
@@ -2519,21 +2519,21 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.DoesNotContain(
             result.Warnings,
             warning => warning.Code != "font-family-substitution");
-        Assert.Equal("1D4ED8", presentation.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal("1D4ED8", presentation.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         return pdf;
     }
 
     private static byte[] CreateLogicalDiagnosticsPdf() {
         return PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(460), OfficeLength.Points(380)),
+                    Size = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(460), OfficeLength.Points(380)),
                     Margins = { Left = OfficeLength.Points(36), Right = OfficeLength.Points(36), Top = OfficeLength.Points(36), Bottom = OfficeLength.Points(36) }
                 },
                 DefaultFontSize = OfficeLength.Points(10),
                 // Built-in heading metrics keep this reading fixture independent of the document theme.
                 DefaultHeadingStyles = new PdfCore.PdfHeadingStyles()
             })
-            .Meta(title: "Revenue Readback Diagnostics", author: "OfficeIMO")
+            .WithInfo(title: "Revenue Readback Diagnostics", author: "OfficeIMO")
             .H1("Revenue Readback Diagnostics", linkUri: "https://example.com/pdf-logical-diagnostics", linkContents: "Logical diagnostics")
             .Paragraph(paragraph => paragraph.AddText("Image geometry and table confidence marker."))
             .Table(new[] {
@@ -2544,8 +2544,8 @@ public sealed class PdfConversionScenarioManifestTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(110) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(PdfPngTestImages.CreateRgbPng(3, 2), 48, 32, altText: "Wide diagnostics badge")
             .Image(PdfPngTestImages.CreateRgbPng(2, 3), 32, 48, altText: "Tall diagnostics badge")
@@ -2555,7 +2555,7 @@ public sealed class PdfConversionScenarioManifestTests {
     private static byte[] CreateReaderOcrHandoffCorpusPdf() {
         return PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }
             })

@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             using var doc = conversion.Value;
 
             var run = doc.Paragraphs[0].GetRuns().Single();
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Wave, run.Underline);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
             var diagnostic = Assert.Single(conversion.Report.NativeDiagnostics, diagnostic =>
                 string.Equals(diagnostic.Code, "unsupported-css-value", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(diagnostic.Source, "p:text-decoration", StringComparison.OrdinalIgnoreCase));

@@ -9,19 +9,16 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Acts as the primary DSL container for inline content such as text runs, bold segments, and images.</para>
 /// <example>
 ///   <summary>Write a formatted sentence.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Hello '; Add-OfficeWordText -Text 'World' -Bold }</code>
 ///   <para>Outputs “Hello World” with the second word bolded.</para>
 /// </example>
 /// <example>
 ///   <summary>Apply a paragraph style by id.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordParagraph -Text 'Executive summary' -StyleId 'ReportHeading'</code>
 ///   <para>Applies a paragraph style id, including custom styles already present in a template document.</para>
 /// </example>
 /// <example>
 ///   <summary>Add mixed-format text through explicit objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$paragraph = $document | Add-OfficeWordParagraph -PassThru
 /// $paragraph | Add-OfficeWordText 'Owner: ' -Bold
 /// $paragraph | Add-OfficeWordText 'Platform'</code>
@@ -62,7 +59,7 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
 
     /// <summary>Paragraph style.</summary>
     [Parameter]
-    public WordParagraphStyles? Style { get; set; }
+    public WordParagraphStyle? Style { get; set; }
 
     /// <summary>Paragraph style id, including custom style ids from a template document.</summary>
     [Parameter]
@@ -128,11 +125,11 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
         if (Alignment.HasValue)
         {
             paragraph.Alignment = Alignment.Value switch {
-                OfficeAlignment.Left or OfficeAlignment.Start => WordParagraphAlignment.Left,
-                OfficeAlignment.Right or OfficeAlignment.End => WordParagraphAlignment.Right,
-                OfficeAlignment.Center => WordParagraphAlignment.Center,
-                OfficeAlignment.Justify => WordParagraphAlignment.Both,
-                OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
+                OfficeAlignment.Left or OfficeAlignment.Start => OfficeAlignment.Left,
+                OfficeAlignment.Right or OfficeAlignment.End => OfficeAlignment.Right,
+                OfficeAlignment.Center => OfficeAlignment.Center,
+                OfficeAlignment.Justify => OfficeAlignment.Justify,
+                OfficeAlignment.Distribute => OfficeAlignment.Distribute,
                 _ => throw new PSArgumentException("Unsupported paragraph alignment.", nameof(Alignment))
             };
         }

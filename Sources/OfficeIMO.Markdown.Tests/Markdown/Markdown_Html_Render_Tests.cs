@@ -5,8 +5,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_Html_Render_Tests {
         [Fact]
         public void Fragment_Has_No_Html_Tag_And_Wrapper() {
-            var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello");
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
+            doc.AddParagraph("Hello");
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Clean });
             Assert.DoesNotContain("<html", html);
             Assert.Contains("<article", html);
             Assert.Contains("markdown-body", html);
@@ -14,8 +16,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Document_Has_Full_Structure() {
-            var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello");
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc" }, Style = MarkdownHtmlStyle.Clean });
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
+            doc.AddParagraph("Hello");
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc" }, Style = OfficeHtmlStyle.Clean });
             Assert.Contains("<html", html);
             Assert.Contains("<head>", html);
             Assert.Contains("</body>", html);
@@ -72,17 +76,17 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Contains("Georgia", edited, StringComparison.Ordinal);
             Assert.Contains("37pt; }", edited, StringComparison.Ordinal);
 
-            options.Style = MarkdownHtmlStyle.Word;
+            options.Style = OfficeHtmlStyle.WordLike;
             string explicitStyle = document.ToHtml(options);
             Assert.Contains("font-family: Cambria", explicitStyle, StringComparison.Ordinal);
             Assert.DoesNotContain(":where(article.markdown-body) h1 { font-size: var(--office-size-h1)", explicitStyle, StringComparison.Ordinal);
 
-            string html = MarkdownDocument.Create()
-                .H1("Title")
-                .Paragraph("Hello")
-                .ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions {
+            var markdown6 = MarkdownDocument.Create();
+            markdown6.AddHeading("Title", 1);
+            markdown6.AddParagraph("Hello");
+            string html = markdown6.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions {
                     DocumentOutput = { Shell = OfficeHtmlShell.Document },
-                    Style = global::OfficeIMO.Markdown.MarkdownHtmlStyle.Word,
+                    Style = global::OfficeIMO.OfficeHtmlStyle.WordLike,
                     Theme = MarkdownVisualTheme.WordLike()
                 });
 
@@ -94,10 +98,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Default_VisualTheme_Can_Be_Disabled_For_Plain_Html_Css() {
-            string html = MarkdownDocument.Create()
-                .H1("Title")
-                .Paragraph("Hello")
-                .ToHtml(new MarkdownHtmlExportOptions
+            var markdown5 = MarkdownDocument.Create();
+            markdown5.AddHeading("Title", 1);
+            markdown5.AddParagraph("Hello");
+            string html = markdown5.ToHtml(new MarkdownHtmlExportOptions
                 {
                     DocumentOutput = { Shell = OfficeHtmlShell.Document }
                 });
@@ -108,7 +112,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public async System.Threading.Tasks.Task SaveAsHtml_WithoutOptions_WritesTheSameDocumentToFilesAndStreams() {
-            MarkdownDocument doc = MarkdownDocument.Create().H1("Report title").Paragraph("Body");
+            MarkdownDocument doc = MarkdownDocument.Create();
+            doc.AddHeading("Report title", 1);
+            doc.AddParagraph("Body");
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".html");
             try {
                 doc.SaveAsHtml(path);
@@ -133,8 +139,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
             var path = Path.Combine(temp, "sample.html");
-            var doc = MarkdownDocument.Create().H1("Title");
-            doc.SaveAsHtml(path, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc", DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile }, Style = MarkdownHtmlStyle.Clean });
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
+            doc.SaveAsHtml(path, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc", DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile }, Style = OfficeHtmlStyle.Clean });
             Assert.True(File.Exists(path));
             var cssPath = Path.ChangeExtension(path, ".css");
             Assert.True(File.Exists(cssPath));
@@ -146,11 +153,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public async System.Threading.Tasks.Task External_Css_Counts_Toward_The_Output_Limit_Before_Either_File_Is_Written(bool async) {
             string temp = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
             try {
-                MarkdownDocument doc = MarkdownDocument.Create().H1("Title");
+                MarkdownDocument doc = MarkdownDocument.Create();
+                doc.AddHeading("Title", 1);
                 string path = Path.Combine(temp, "sample.html"), css = Path.ChangeExtension(path, ".css");
                 MarkdownHtmlExportOptions Options(long limit) => new() {
                     DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile },
-                    Style = MarkdownHtmlStyle.Clean, MaxOutputBytes = limit
+                    Style = OfficeHtmlStyle.Clean, MaxOutputBytes = limit
                 };
                 async System.Threading.Tasks.Task Save(long limit) {
                     if (async) await doc.SaveAsHtmlAsync(path, Options(limit));
@@ -192,7 +200,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             };
             options.AdditionalCssHrefs.Add("https://example.com/site.css");
 
-            string fragment = MarkdownDocument.Create().H1("Title").ToHtml(options);
+            var markdown4 = MarkdownDocument.Create();
+            markdown4.AddHeading("Title", 1);
+            string fragment = markdown4.ToHtml(options);
 
             Assert.DoesNotContain("<html", fragment, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(OfficeHtmlShell.Fragment, options.DocumentOutput.Shell);
@@ -208,9 +218,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var options = new MarkdownHtmlExportOptions
             {
                 DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile },
-                Style = MarkdownHtmlStyle.Clean
+                Style = OfficeHtmlStyle.Clean
             };
-            MarkdownDocument doc = MarkdownDocument.Create().H1("Title");
+            MarkdownDocument doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
             string first = Path.Combine(temp, "first.html");
             string second = Path.Combine(temp, "second.html");
 
@@ -239,11 +250,11 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             theme.Table.CellPaddingX = OfficeLength.Pixels(11);
             theme.Table.CellPaddingY = OfficeLength.Inches(5D / 96D);
             theme.Table.EmphasizeHeader = false;
-            theme.Table.UseRowStripes = false;
+            theme.Table.BandedRows = false;
 
-            using var document = MarkdownDocument.Create()
-                .H1("Theme")
-                .Table(t => t.Headers("Name", "Value").Row("Accent", "Emerald"));
+            using var document = MarkdownDocument.Create();
+            document.AddHeading("Theme", 1);
+            document.AddTable(t => t.Headers("Name", "Value").Row("Accent", "Emerald"));
             using var saved = new MemoryStream();
             document.SaveAsHtml(saved, new MarkdownHtmlExportOptions
                 {
@@ -270,9 +281,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void ColorOverridesApplyToHtmlThemeVariables() {
-            string html = MarkdownDocument.Create()
-                .H1("Legacy colors")
-                .ToHtml(new MarkdownHtmlExportOptions
+            var markdown3 = MarkdownDocument.Create();
+            markdown3.AddHeading("Legacy colors", 1);
+            string html = markdown3.ToHtml(new MarkdownHtmlExportOptions
                 {
                     DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Custom colors" },
                     ColorOverrides = new MarkdownHtmlColorOverrides
@@ -288,7 +299,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Cdn_Online_Uses_Link_Tag() {
-            var doc = MarkdownDocument.Create().H1("Title");
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "https://cdn.example.com/style.css" },
@@ -301,7 +313,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Cdn_Offline_Inlines_Style() {
-            var doc = MarkdownDocument.Create().H1("Title");
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
             const string authoredCss = "h1 { color: #123456; }";
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
@@ -317,15 +330,17 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Null_CssScopeSelector_DisablesArticleScope() {
-            var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello world");
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Title", 1);
+            doc.AddParagraph("Hello world");
             var standard = doc.ToHtml(new MarkdownHtmlExportOptions {
-                Style = MarkdownHtmlStyle.Clean,
+                Style = OfficeHtmlStyle.Clean,
                 DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
             Assert.Contains("article.markdown-body h1", standard, StringComparison.Ordinal);
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Clean,
+                Style = OfficeHtmlStyle.Clean,
                 ArticleClass = null,
                 CssScopeSelector = null,
 
@@ -338,7 +353,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Prism_ManifestOnly_Does_Not_Emit_Tags() {
-            var doc = MarkdownDocument.Create().H1("Code").Code("csharp", "Console.WriteLine(\"x\");");
+            var doc = MarkdownDocument.Create();
+            doc.AddHeading("Code", 1);
+            doc.AddCode("csharp", "Console.WriteLine(\"x\");");
             var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions
             {
                 AssetOutputMode = MarkdownAssetOutputMode.ManifestOnly,
@@ -352,8 +369,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void AssetMerger_Dedupes_And_Produces_Media() {
             var opts = new MarkdownHtmlExportOptions { AssetOutputMode = MarkdownAssetOutputMode.ManifestOnly, Prism = new MarkdownPrismOptions { Enabled = true, Theme = MarkdownPrismTheme.GithubAuto, Languages = { "csharp" } } };
-            var p1 = MarkdownDocument.Create().Code("csharp", "Console.WriteLine(1);").ToHtmlParts(opts);
-            var p2 = MarkdownDocument.Create().Code("csharp", "Console.WriteLine(2);").ToHtmlParts(opts);
+            var markdown2 = MarkdownDocument.Create();
+            markdown2.AddCode("csharp", "Console.WriteLine(1);");
+            var p1 = markdown2.ToHtmlParts(opts);
+            var markdown = MarkdownDocument.Create();
+            markdown.AddCode("csharp", "Console.WriteLine(2);");
+            var p2 = markdown.ToHtmlParts(opts);
             var merged = OfficeIMO.Markdown.MarkdownHtmlAssetMerger.Build(new[] { p1.Assets, p2.Assets });
             // Only one core and one light/dark theme pair expected
             Assert.Contains("data-asset-id=\"prism-core\"", merged.headLinks);
@@ -362,10 +383,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void HorizontalRule_Renders_In_Markdown_And_Html() {
-            var doc = MarkdownDocument.Create()
-                .Paragraph("Before the break.")
-                .HorizontalRule()
-                .Paragraph("After the break.");
+            var doc = MarkdownDocument.Create();
+            doc.AddParagraph("Before the break.");
+            doc.AddHorizontalRule();
+            doc.AddParagraph("After the break.");
 
             string markdown = doc.ToMarkdown();
             string normalizedMarkdown = markdown.Replace("\r\n", "\n");
@@ -381,7 +402,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 AutoHeadingIdentifiers = false,
@@ -403,7 +424,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback
@@ -420,7 +441,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback
@@ -444,13 +465,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             var defaultHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
             var markdigStyleHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -477,12 +498,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             var doc = MarkdownDocument.Create();
             doc.Add(toc);
-            doc.H2("åHeading");
+            doc.AddHeading("åHeading", 2);
             doc.Add(new ImageBlock("https://example.com/image.png", "åAlt", "åTitle") { Caption = "åCaption" });
 
             string html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false,
@@ -503,7 +524,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string documentHtml = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "åDocument", DefaultStyles = OfficeHtmlStyleDelivery.None },
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 ArticleClass = null,
                 EscapeNonAsciiText = false
             });
@@ -512,7 +533,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string blockedLinkedImage = OfficeIMO.Markdown.MarkdownDocument.Parse("[![åBadge](https://img.example/badge.svg)](https://example.com)")
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
-                    Style = MarkdownHtmlStyle.Plain,
+                    Style = OfficeHtmlStyle.Plain,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     ArticleClass = null,
                     EscapeNonAsciiText = false,
@@ -540,7 +561,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -566,7 +587,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             });
 
             var doc = MarkdownDocument.Create();
-            doc.H2("åHeading");
+            doc.AddHeading("åHeading", 2);
             doc.Add(toc);
             doc.Add(new ParagraphBlock(new InlineSequence().Link("åExternal", "https://example.com/docs", linkTarget: "åtarget", linkRel: "årel").Link("åPlainExternal", "https://example.com/plain").Image("åImage", "https://example.com/image.png").FootnoteRef("ånote")));
             doc.Add(new CodeBlock("ålang", "åcode"));
@@ -576,7 +597,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             var options = new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false,
@@ -606,7 +627,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string documentHtml = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "åDocument", DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "https://cdn.example.com/å.css" },
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 ArticleClass = "å-body",
                 EscapeNonAsciiText = false,
                 AssetMode = MarkdownAssetMode.Online,
@@ -650,7 +671,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown)
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
-                    Style = MarkdownHtmlStyle.Plain,
+                    Style = OfficeHtmlStyle.Plain,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     ArticleClass = null
                 });
@@ -685,9 +706,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Image_With_Dimensions_Renders_Size_And_Caption() {
-            var doc = MarkdownDocument.Create()
-                .Image("images/photo.png", altText: "Alt text", title: "Title text", width: OfficeIMO.OfficeLength.Pixels(640), height: OfficeIMO.OfficeLength.Pixels(480))
-                .Caption("Photo caption");
+            var doc = MarkdownDocument.Create();
+            doc.AddImage("images/photo.png", altText: "Alt text", title: "Title text", width: OfficeIMO.OfficeLength.Pixels(640), height: OfficeIMO.OfficeLength.Pixels(480));
+            doc.Caption("Photo caption");
 
             var block = Assert.IsType<ImageBlock>(Assert.Single(doc.Blocks));
             Assert.Equal(640d, block.Width.GetValueOrDefault().ToPixels());
@@ -840,7 +861,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 CodeBlockHtmlRenderer = (block, _) => $"<aside class=\"code-proxy\">{System.Net.WebUtility.HtmlEncode(block.Content)}</aside>"

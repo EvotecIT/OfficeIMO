@@ -15,8 +15,7 @@ namespace OfficeIMO.Tests {
                     left: null, top: OfficeLength.Points(18), width: null, height: null);
                 slide.AddTextShape(OfficeIMO.Drawing.OfficePresetShapeType.Ellipse,
                     "Mixed units", width: OfficeLength.Points(144));
-                slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
-                    top: OfficeLength.Points(36));
+                slide.AddSmartArt(OfficeDiagramKind.Process, bounds: new OfficeRect(OfficeLength.Zero, OfficeLength.Points(36), OfficeLength.Emus(5486400L), OfficeLength.Emus(3200400L)));
                 slide.AddLinkedAudio(new Uri("https://example.test/audio.wav"), width: null);
                 slide.AddLinkedVideo(new Uri("https://example.test/video.mp4"), height: null);
                 presentation.Save();
@@ -60,13 +59,13 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(4000));
 
-                PowerPointLayoutBox bounds = shape.Bounds;
+                OfficeRect bounds = shape.Bounds;
                 Assert.Equal(1000, bounds.Left.ToEmus());
                 Assert.Equal(2000, bounds.Top.ToEmus());
                 Assert.Equal(3000, bounds.Width.ToEmus());
                 Assert.Equal(4000, bounds.Height.ToEmus());
 
-                shape.Bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(2000),OfficeIMO.OfficeLength.Emus(3000),OfficeIMO.OfficeLength.Emus(4000),OfficeIMO.OfficeLength.Emus(5000));
+                shape.Bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(2000),OfficeIMO.OfficeLength.Emus(3000),OfficeIMO.OfficeLength.Emus(4000),OfficeIMO.OfficeLength.Emus(5000));
                 Assert.Equal(2000, shape.Left.ToEmus());
                 Assert.Equal(3000, shape.Top.ToEmus());
                 Assert.Equal(4000, shape.Width.ToEmus());
@@ -128,7 +127,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
 
-                PowerPointLayoutBox bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(2500),OfficeIMO.OfficeLength.Emus(1500));
+                OfficeRect bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(2500),OfficeIMO.OfficeLength.Emus(1500));
                 var intersects = slide.GetShapesInBounds(bounds, includePartial: true);
                 Assert.Contains(a, intersects);
                 Assert.Contains(b, intersects);

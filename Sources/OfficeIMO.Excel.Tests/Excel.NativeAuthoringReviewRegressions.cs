@@ -83,7 +83,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
             sheet.AddTable(Rows(), new (string, Func<int, object?>)[] {
                 ("Value", value => { selectors++; return value; })
-            }, new ExcelTableOptions { CancellationToken = cancellation.Token }));
+            }, cancellationToken: cancellation.Token));
         Assert.Equal(cancellation.Token, error.CancellationToken);
         Assert.Equal(cancelAtEnd ? 2 : 1, reads);
         Assert.True(disposed);
@@ -177,7 +177,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
             ["Revenue"] = ExcelTableTotalsFunction.Sum, ["Cost"] = ExcelTableTotalsFunction.Sum
         });
         var authored = sheet.AddChart(OfficeChartType.Column3DClustered, "Sales", new ExcelChartOptions { IncludeCachedData = cache });
-        Assert.True(authored.TryGetData(out var currentData));
+        Assert.True(authored.TryGetChartData(out var currentData));
         Assert.Equal(new[] { "Revenue", "Cost" }, currentData.Series.Select(series => series.Name));
         using var saved = new MemoryStream();
         workbook.Save(saved);
@@ -192,7 +192,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         Assert.Empty(new OpenXmlValidator().Validate(package));
         using var source = new MemoryStream(saved.ToArray());
         using var reopened = ExcelDocument.Load(source);
-        Assert.True(reopened.Sheets.Single().Charts.Single().TryGetData(out var savedData));
+        Assert.True(reopened.Sheets.Single().Charts.Single().TryGetChartData(out var savedData));
         Assert.Equal(new[] { "Revenue", "Cost" }, savedData.Series.Select(series => series.Name));
     }
 
@@ -206,7 +206,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         sheet.WriteData(rows);
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new ExcelChartOptions { IncludeCachedData = cache });
         sheet.Cell(1, 2).Value("Updated revenue");
-        Assert.True(chart.TryGetData(out var current));
+        Assert.True(chart.TryGetChartData(out var current));
         Assert.Equal("Updated revenue", Assert.Single(current.Series).Name);
     }
 
@@ -216,12 +216,12 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         var sheet = workbook.AddSheet("Data");
         using var cancellation = new CancellationTokenSource();
         int formats = 0;
-        var options = new ExcelTableOptions { CancellationToken = cancellation.Token };
+        var options = new ExcelTableOptions();
         options.Formatters["Value"] = value => { formats++; return value?.ToString() ?? string.Empty; };
         var columns = new (string Header, Func<int, object?> Selector)[] {
             ("Value", value => { cancellation.Cancel(); return value; })
         };
-        var error = Assert.Throws<OperationCanceledException>(() => sheet.AddTable(new[] { 1 }, columns, options));
+        var error = Assert.Throws<OperationCanceledException>(() => sheet.AddTable(new[] { 1 }, columns, options, cancellationToken: cancellation.Token));
         Assert.Equal(cancellation.Token, error.CancellationToken);
         Assert.Equal(0, formats);
         Assert.Empty(sheet.GetTables());

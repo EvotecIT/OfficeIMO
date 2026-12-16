@@ -2,9 +2,9 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed basic ODP animation effect.</summary>
 public sealed class OdpAnimation {
-    private readonly OdpPresentation _presentation;
+    private readonly OdpDocument _presentation;
     private readonly XElement _element;
-    internal OdpAnimation(OdpPresentation presentation, XElement element) { _presentation = presentation; _element = element; }
+    internal OdpAnimation(OdpDocument presentation, XElement element) { _presentation = presentation; _element = element; }
     /// <summary>Target shape XML identifier.</summary>
     public string TargetElement => (string?)_element.Attribute(OdfNamespaces.Smil + "targetElement") ?? string.Empty;
     /// <summary>Animated attribute name.</summary>

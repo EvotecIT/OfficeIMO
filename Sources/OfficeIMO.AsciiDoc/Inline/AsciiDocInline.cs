@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Base class for a source-backed AsciiDoc inline node.</summary>
@@ -47,13 +48,16 @@ public sealed class AsciiDocInlineSequence {
     }
 
     /// <summary>Parses standalone AsciiDoc inline source without interpreting it as block syntax.</summary>
-    public static AsciiDocInlineSequence Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+    public static AsciiDocInlineSequence Parse(string text, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadValue("AsciiDoc", options?.OnReport, () => ParseCore(text, options, cancellationToken));
+
+    internal static AsciiDocInlineSequence ParseCore(string text, AsciiDocLoadOptions? options, System.Threading.CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(text);
         options ??= new AsciiDocLoadOptions();
-        AsciiDocParser.ValidateOptions(source, options);
+        AsciiDocParser.ValidateOptions(text, options);
         cancellationToken.ThrowIfCancellationRequested();
-        var factory = new AsciiDocSyntaxFactory(new AsciiDocSourceText(source, cancellationToken), cancellationToken, options);
-        return new AsciiDocInlineParser(factory, options, cancellationToken).Parse(0, source.Length);
+        var factory = new AsciiDocSyntaxFactory(new AsciiDocSourceText(text, cancellationToken), cancellationToken, options);
+        return new AsciiDocInlineParser(factory, options, cancellationToken).Parse(0, text.Length);
     }
 
     /// <summary>Lossless syntax for the whole sequence.</summary>

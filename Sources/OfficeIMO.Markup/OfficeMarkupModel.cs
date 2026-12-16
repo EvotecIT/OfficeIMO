@@ -407,6 +407,9 @@ public sealed class OfficeMarkupSlideBlock : OfficeMarkupBlock {
     public string? Section { get; set; }
     /// <summary>Gets or sets the transition expression for a target renderer.</summary>
     public string? Transition { get; set; }
+    /// <summary>Gets the transition expression split into its effect and attributes, or null when the slide has none.</summary>
+    public OfficeMarkupResolvedTransition? ResolvedTransition =>
+        string.IsNullOrWhiteSpace(Transition) ? null : OfficeMarkupTransitionResolver.Parse(Transition);
     /// <summary>Gets or sets the slide background expression.</summary>
     public string? Background { get; set; }
     /// <summary>Gets or sets speaker-notes text.</summary>
@@ -538,12 +541,16 @@ public sealed class OfficeMarkupChartBlock : OfficeMarkupBlock {
     private readonly List<IReadOnlyList<string>> _data = new List<IReadOnlyList<string>>();
 
     /// <summary>Creates a chart; blank chart types become <c>column</c>.</summary>
-    public OfficeMarkupChartBlock(string chartType) : base(OfficeMarkupNodeKind.Chart) {
-        ChartType = string.IsNullOrWhiteSpace(chartType) ? "column" : chartType.Trim();
+    /// <param name="chartTypeText">Chart type as written in the source, such as <c>column</c>, <c>stacked-bar</c> or <c>pie</c>.</param>
+    public OfficeMarkupChartBlock(string chartTypeText) : base(OfficeMarkupNodeKind.Chart) {
+        ChartTypeText = string.IsNullOrWhiteSpace(chartTypeText) ? "column" : chartTypeText.Trim();
+        Type = OfficeMarkupChartKindResolver.TryResolve(ChartTypeText);
     }
 
-    /// <summary>Gets the trimmed chart-type name, or <c>column</c> for blank input.</summary>
-    public string ChartType { get; }
+    /// <summary>Gets the chart type, or null when <see cref="ChartTypeText"/> names a type the renderers do not know (they draw columns).</summary>
+    public OfficeChartType? Type { get; }
+    /// <summary>Gets the trimmed chart type as written in the source, or <c>column</c> for blank input.</summary>
+    public string ChartTypeText { get; }
     /// <summary>Gets or sets an optional chart title.</summary>
     public string? Title { get; set; }
     /// <summary>Gets or sets an optional chart data-source expression.</summary>
@@ -552,8 +559,15 @@ public sealed class OfficeMarkupChartBlock : OfficeMarkupBlock {
     public string? Sheet { get; set; }
     /// <summary>Gets or sets optional placement expressions for a target renderer.</summary>
     public OfficeMarkupPlacement? Placement { get; set; }
-    /// <summary>Gets the mutable sequence of inline chart-data rows.</summary>
-    public IList<IReadOnlyList<string>> Data => _data;
+    /// <summary>Gets the inline chart-data rows.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Data => _data;
+
+    /// <summary>Adds a row of inline chart data.</summary>
+    /// <param name="cells">Row cells: the category followed by one value per series.</param>
+    public void AddDataRow(IEnumerable<string> cells) {
+        ArgumentNullException.ThrowIfNull(cells);
+        _data.Add(cells.ToArray());
+    }
 }
 
 /// <summary>Text requested in an optionally positioned text box.</summary>

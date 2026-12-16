@@ -56,7 +56,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
 
     /// <summary>Composition tuning layered on the theme; Auto uses the theme and purpose-matched recipe.</summary>
     [Parameter]
-    public PowerPointDeckStyle Style { get; set; }
+    public PowerPointCreativeDirectionPack Style { get; set; }
 
     /// <summary>Plain-language purpose matched by the native design brief to a built-in recipe.</summary>
     [Parameter, ValidateNotNullOrEmpty]
@@ -90,6 +90,11 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
     [Parameter, ValidateNotNullOrEmpty]
     public string? Template { get; set; }
 
+    /// <summary>Native save options or a hashtable, applied when a completed content block is saved.</summary>
+    [Parameter(ParameterSetName = "Content")]
+    [OfficeOptionsTransformation(typeof(PowerPointSaveOptions)), ValidateNotNull]
+    public PowerPointSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Password for the saved file; plaintext input warns, and credentials contribute their password.</summary>
     [Parameter(ParameterSetName = "Content")]
     [OfficePasswordTransformation]
@@ -101,7 +106,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
             InvalidArgument(new PSArgumentException("Choose a supported slide size.", nameof(SlideSize)), SlideSize);
             return;
         }
-        if (!Enum.IsDefined(typeof(PowerPointDeckStyle), Style) || !Enum.IsDefined(typeof(PowerPointAutoLayoutStrategy), LayoutStrategy)) {
+        if (!Enum.IsDefined(typeof(PowerPointCreativeDirectionPack), Style) || !Enum.IsDefined(typeof(PowerPointAutoLayoutStrategy), LayoutStrategy)) {
             InvalidArgument(new PSArgumentException("Choose a supported deck style and layout strategy."), Style);
             return;
         }
@@ -120,10 +125,9 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
         };
         RunDocument(Path, isNew: true, force: Force.IsPresent,
             path => CreateDocument(path, options),
-            (document, path, allowLoss) => {
-                return document.Save(path, PowerPointDocumentService.NativeSaveOptions(allowLoss, Password,
-                    MyInvocation.BoundParameters.ContainsKey(nameof(Password))));
-            });
+            (document, path, allowLoss) => document.Save(path, PowerPointDocumentService.NativeSaveOptions(SaveOptions, allowLoss, Password,
+                MyInvocation.BoundParameters.ContainsKey(nameof(Password)))),
+            saveOptions: SaveOptions);
     }
 
     /// <summary>Transfers the configured native document to the lifecycle only after initialization succeeds.</summary>
@@ -134,7 +138,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Accent))) {
                 OfficeTheme theme = document.GetTheme();
                 OfficeColor color = Accent.Resolve(theme);
-                var brand = PowerPointDesignTheme.FromBrand(color.ToRgbHex());
+                var brand = PowerPointDesignTheme.FromBrand(color);
                 document.ApplyTheme(theme.WithPalette(theme.Palette.With(accent1: color,
                     accent2: brand.Accent2Color, accent3: brand.Accent3Color)));
             }
@@ -144,7 +148,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
             }
             if (Date.HasValue) document.LayoutDeck.TitleMetadata.Add(Date.Value.ToString("d", CultureInfo.CurrentCulture));
             document.LayoutDeck.Seed = Seed;
-            if (Style != PowerPointDeckStyle.Auto || Purpose != null || MyInvocation.BoundParameters.ContainsKey(nameof(LayoutStrategy))) {
+            if (Style != PowerPointCreativeDirectionPack.Auto || Purpose != null || MyInvocation.BoundParameters.ContainsKey(nameof(LayoutStrategy))) {
                 document.LayoutDeck.Design = PowerPointDocumentService.CreateDesign(document, Style, Purpose,
                     MyInvocation.BoundParameters.ContainsKey(nameof(LayoutStrategy)) ? LayoutStrategy : null, Seed);
             }

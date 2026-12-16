@@ -1,265 +1,19 @@
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        /// <summary>
-        ///     Stacks shapes within their selection bounds using a fixed spacing.
-        /// </summary>
+        /// <summary>Stacks shapes one after another within a region.</summary>
         /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
         /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
+        /// <param name="bounds">Region to stack within. Null uses the bounds of the shapes themselves; use <see cref="GetContentBox"/> for the slide.</param>
+        /// <param name="options">Spacing, alignment, justification and scaling settings, or null for the defaults.</param>
         /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing) {
-            StackShapes(shapes, direction, GetSelectionBounds(shapes), spacing,
-                GetDefaultStackAlignment(direction), PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within their selection bounds using a fixed spacing and alignment.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing,
-            PowerPointShapeAlignment alignment) {
-            StackShapes(shapes, direction, GetSelectionBounds(shapes), spacing, alignment, PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within their selection bounds using a fixed spacing and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing,
-            PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, GetSelectionBounds(shapes), spacing,
-                GetDefaultStackAlignment(direction), justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within their selection bounds using a fixed spacing, alignment, and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing,
-            PowerPointShapeAlignment alignment, PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, GetSelectionBounds(shapes), spacing, alignment, justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within a custom bounding box using a fixed spacing.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, PowerPointLayoutBox bounds,
-            OfficeLength spacing) {
-            StackShapes(shapes, direction, bounds, spacing, GetDefaultStackAlignment(direction),
-                PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within a custom bounding box using a fixed spacing and alignment.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, PowerPointLayoutBox bounds,
-            OfficeLength spacing, PowerPointShapeAlignment alignment) {
-            StackShapes(shapes, direction, bounds, spacing, alignment, PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within a custom bounding box using a fixed spacing and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, PowerPointLayoutBox bounds,
-            OfficeLength spacing, PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, bounds, spacing, GetDefaultStackAlignment(direction), justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within a custom bounding box using a fixed spacing, alignment, and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, PowerPointLayoutBox bounds,
-            OfficeLength spacing, PowerPointShapeAlignment alignment, PowerPointShapeStackJustify justify) {
-            StackShapesInternal(shapes, direction, bounds, spacing.ToEmus(), alignment, justify,
-                clampSpacingToBounds: false, scaleToFitBounds: false, preserveAspect: false);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within a custom bounding box using options.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="bounds">Target region; positions may be signed and dimensions must be nonnegative.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, PowerPointLayoutBox bounds,
-            PowerPointShapeStackOptions? options) {
+        public void StackShapes(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
+            OfficeRect? bounds = null, PowerPointShapeStackOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(shapes);
             PowerPointShapeStackOptions resolvedOptions = options ?? new PowerPointShapeStackOptions();
             PowerPointShapeAlignment alignment = resolvedOptions.Alignment ?? GetDefaultStackAlignment(direction);
-            StackShapesInternal(shapes, direction, bounds, resolvedOptions.Spacing.ToEmus(), alignment,
+            StackShapesInternal(shapes, direction, bounds ?? GetSelectionBounds(shapes), resolvedOptions.Spacing.ToEmus(), alignment,
                 resolvedOptions.Justify, resolvedOptions.ClampSpacingToBounds,
                 resolvedOptions.ScaleToFitBounds, resolvedOptions.PreserveAspect);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide bounds using a fixed spacing.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing) {
-            StackShapes(shapes, direction, GetSlideBounds(), spacing,
-                GetDefaultStackAlignment(direction), PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide bounds using a fixed spacing and alignment.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing,
-            PowerPointShapeAlignment alignment) {
-            StackShapes(shapes, direction, GetSlideBounds(), spacing, alignment, PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide bounds using a fixed spacing and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing,
-            PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, GetSlideBounds(), spacing, GetDefaultStackAlignment(direction), justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide bounds using a fixed spacing, alignment, and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction, OfficeLength spacing,
-            PowerPointShapeAlignment alignment, PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, GetSlideBounds(), spacing, alignment, justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide bounds using options.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        public void StackShapesToSlide(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            PowerPointShapeStackOptions? options) {
-            StackShapes(shapes, direction, GetSlideBounds(), options);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide content bounds using a margin.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            OfficeLength spacing, OfficeLength margin) {
-            StackShapes(shapes, direction, GetSlideContentBounds(margin), spacing,
-                GetDefaultStackAlignment(direction), PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide content bounds using a margin and alignment.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            OfficeLength spacing, OfficeLength margin, PowerPointShapeAlignment alignment) {
-            StackShapes(shapes, direction, GetSlideContentBounds(margin), spacing, alignment,
-                PowerPointShapeStackJustify.Start);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide content bounds using a margin and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            OfficeLength spacing, OfficeLength margin, PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, GetSlideContentBounds(margin), spacing,
-                GetDefaultStackAlignment(direction), justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide content bounds using a margin, alignment, and justification.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="spacing">Nonnegative distance between adjacent shapes.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="alignment">Alignment within the bounds on the applicable axis.</param>
-        /// <param name="justify">Position of the stack along its main axis.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            OfficeLength spacing, OfficeLength margin, PowerPointShapeAlignment alignment, PowerPointShapeStackJustify justify) {
-            StackShapes(shapes, direction, GetSlideContentBounds(margin), spacing, alignment, justify);
-        }
-
-        /// <summary>
-        ///     Stacks shapes within the slide content bounds using a margin and options.
-        /// </summary>
-        /// <param name="shapes">Shapes to arrange; null entries are ignored.</param>
-        /// <param name="direction">Axis along which the stack grows.</param>
-        /// <param name="margin">Nonnegative inset on every side of the slide.</param>
-        /// <param name="options">Layout settings, or null to use the default settings.</param>
-        /// <remarks>Geometry uses whole native EMUs. OfficeLength factories specify the input unit.</remarks>
-        public void StackShapesToSlideContent(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            OfficeLength margin, PowerPointShapeStackOptions? options) {
-            StackShapes(shapes, direction, GetSlideContentBounds(margin), options);
         }
 
         private static PowerPointShapeAlignment GetDefaultStackAlignment(PowerPointShapeStackDirection direction) {
@@ -269,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void StackShapesInternal(IEnumerable<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            PowerPointLayoutBox bounds, long spacingEmus, PowerPointShapeAlignment alignment,
+            OfficeRect bounds, long spacingEmus, PowerPointShapeAlignment alignment,
             PowerPointShapeStackJustify justify, bool clampSpacingToBounds, bool scaleToFitBounds, bool preserveAspect) {
             ArgumentNullException.ThrowIfNull(shapes);
             if (spacingEmus < 0) {
@@ -309,7 +63,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void ApplyScaleToFitBounds(IReadOnlyList<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            PowerPointLayoutBox bounds, long spacingEmus, bool preserveAspect) {
+            OfficeRect bounds, long spacingEmus, bool preserveAspect) {
             if (shapes.Count == 0) {
                 return;
             }
@@ -332,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static long ResolveSpacingForBounds(IReadOnlyList<PowerPointShape> shapes, PowerPointShapeStackDirection direction,
-            PowerPointLayoutBox bounds, long spacingEmus, bool clampSpacingToBounds) {
+            OfficeRect bounds, long spacingEmus, bool clampSpacingToBounds) {
             if (!clampSpacingToBounds || shapes.Count < 2) {
                 return spacingEmus;
             }
@@ -357,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
             return Math.Min(spacingEmus, maxSpacing);
         }
 
-        private static void StackHorizontal(IReadOnlyList<PowerPointShape> shapes, PowerPointLayoutBox bounds,
+        private static void StackHorizontal(IReadOnlyList<PowerPointShape> shapes, OfficeRect bounds,
             long spacingEmus, PowerPointShapeAlignment alignment, PowerPointShapeStackJustify justify) {
             long totalWidth = 0;
             for (int i = 0; i < shapes.Count; i++) {
@@ -383,7 +137,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void StackVertical(IReadOnlyList<PowerPointShape> shapes, PowerPointLayoutBox bounds,
+        private static void StackVertical(IReadOnlyList<PowerPointShape> shapes, OfficeRect bounds,
             long spacingEmus, PowerPointShapeAlignment alignment, PowerPointShapeStackJustify justify) {
             long totalHeight = 0;
             for (int i = 0; i < shapes.Count; i++) {
@@ -409,7 +163,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static long ResolveTop(PowerPointLayoutBox bounds, PowerPointShape shape, PowerPointShapeAlignment alignment) {
+        private static long ResolveTop(OfficeRect bounds, PowerPointShape shape, PowerPointShapeAlignment alignment) {
             return alignment switch {
                 PowerPointShapeAlignment.Top => bounds.Top.ToEmus(),
                 PowerPointShapeAlignment.Middle => bounds.Top.ToEmus() + (long)Math.Round((bounds.Height.ToEmus() - shape.Height.ToEmus()) / 2d),
@@ -419,7 +173,7 @@ namespace OfficeIMO.PowerPoint {
             };
         }
 
-        private static long ResolveLeft(PowerPointLayoutBox bounds, PowerPointShape shape, PowerPointShapeAlignment alignment) {
+        private static long ResolveLeft(OfficeRect bounds, PowerPointShape shape, PowerPointShapeAlignment alignment) {
             return alignment switch {
                 PowerPointShapeAlignment.Left => bounds.Left.ToEmus(),
                 PowerPointShapeAlignment.Center => bounds.Left.ToEmus() + (long)Math.Round((bounds.Width.ToEmus() - shape.Width.ToEmus()) / 2d),

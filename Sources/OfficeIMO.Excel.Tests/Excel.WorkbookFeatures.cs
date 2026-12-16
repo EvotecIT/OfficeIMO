@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(3, 2).Value(10d);
                 sheet.Cell(4, 1).Value("Bob");
                 sheet.Cell(4, 2).Value(20d);
-                sheet.SetComment(3, 1, "temporary comment", author: "Tester", initials: "TT");
+                sheet.AddComment(3, 1, "temporary comment", author: "Tester", initials: "TT");
 
                 sheet.Range("A1:B4").SortByColumn(2, ascending: true, hasHeader: true);
                 Assert.Equal("Alice", sheet.Cell(2, 1).GetValue<string>());
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests
                 Assert.False(sheet.HasComment(3, 1));
 
                 sheet.Range("A1:B4").AutoFilter();
-                ExcelTable table = sheet.Range("A1:B4").CreateTable("Scores");
+                ExcelTable table = sheet.AddTable("A1:B4", name: "Scores");
                 Assert.Equal("A1:B4", table.Range);
                 table.Style(ExcelTableStyle.TableStyleMedium4);
 
@@ -457,7 +457,7 @@ namespace OfficeIMO.Tests
                 data.Cell(4, 1).Value("US");
                 data.Cell(4, 2).Value(30d);
                 data.Cell(4, 3).Value(3d);
-                data.Range("A1:C4").CreateTable("SalesData");
+                data.AddTable("A1:C4", name: "SalesData");
 
                 calc.Cell(1, 1).Formula("SUM(SalesData[Amount])");
                 calc.Cell(2, 1).Formula("SUM(SalesData[[#Data],[Tax]])");
@@ -503,7 +503,7 @@ namespace OfficeIMO.Tests
                 data.Cell(3, 1).Value("US");
                 data.Cell(3, 2).Value(5d);
                 data.Cell(3, 3).Formula("B3*3");
-                data.Range("A1:C3").CreateTable("SalesData");
+                data.AddTable("A1:C3", name: "SalesData");
 
                 calc.Cell(1, 1).Formula("SUM(SalesData[Amount])");
 
@@ -970,7 +970,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(4, 2).Value("A");
                 sheet.Cell(4, 3).Value(30d);
                 sheet.Cell(5, 3).Formula("SUM(C2:C4)");
-                sheet.Range("A1:C4").CreateTable("SalesData");
+                sheet.AddTable("A1:C4", name: "SalesData");
                 sheet.Range("B2:B4").Validation().List("A", "B");
                 sheet.Range("C2:C4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.Parse("#5B9BD5"));
                 sheet.AddSparklines("C2:C4", "D2:D4", ExcelSparklineType.Column);
@@ -1618,7 +1618,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(3, 1).Value("Two");
                 sheet.Cell(3, 3).Value(2d);
                 sheet.Cell(3, 2).Formula("C3+0");
-                sheet.SetComment(3, 1, "moves with Two", author: "Tester");
+                sheet.AddComment(3, 1, "moves with Two", author: "Tester");
 
                 Assert.Equal(2, document.RecalculateSupportedFormulas());
                 sheet.Range("A1:B3").SortByColumn(2, ascending: true, hasHeader: true);
@@ -1847,7 +1847,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 1).Value("Alpha");
                 sheet.Cell(2, 2).Value(10d);
 
-                ExcelTable table = sheet.Range("A1:B2").CreateTable("My Table");
+                ExcelTable table = sheet.AddTable("A1:B2", name: "My Table");
                 Assert.Equal("My_Table", table.NameOrRange);
                 Assert.Equal("A1:B2", table.Range);
                 table.Style(ExcelTableStyle.TableStyleMedium4);
@@ -2170,9 +2170,9 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
-                sheet.SetComment(1, 1, "Remove first", author: "Tester");
-                sheet.SetComment(5, 5, "Remove second", author: "Tester");
-                sheet.SetComment(7, 7, "Keep outside", author: "Tester");
+                sheet.AddComment(1, 1, "Remove first", author: "Tester");
+                sheet.AddComment(5, 5, "Remove second", author: "Tester");
+                sheet.AddComment(7, 7, "Keep outside", author: "Tester");
 
                 sheet.Range("A1:E5").Clear(ExcelClearOptions.Comments);
 
@@ -2214,7 +2214,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
-                sheet.SetComment(1, 1, "Keep", author: "Tester");
+                sheet.AddComment(1, 1, "Keep", author: "Tester");
 
                 sheet.Range("C3:D4").Clear(ExcelClearOptions.Comments);
                 Assert.True(sheet.HasComment(1, 1));
@@ -2251,7 +2251,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
-                sheet.SetComment(1, 1, "Keep", author: "Tester");
+                sheet.AddComment(1, 1, "Keep", author: "Tester");
 
                 sheet.ClearComment("C3");
                 Assert.True(sheet.HasComment(1, 1));

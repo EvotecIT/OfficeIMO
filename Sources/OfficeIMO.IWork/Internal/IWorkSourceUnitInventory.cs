@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork.Internal;
 
 internal static class IWorkSourceUnitInventory {
-    internal static IReadOnlyList<IWorkSourceUnit> Create(IWorkSourceDocument source, IWorkProjectionKind projectionKind,
+    internal static IReadOnlyList<IWorkSourceUnit> Create(IWorkDocument source, IWorkProjectionKind projectionKind,
         IEnumerable<IWorkObjectIdentity?>? reconstructed, IEnumerable<IWorkObjectIdentity?>? omitted) {
         var recoveredIds = Identifiers(reconstructed);
         var omittedIds = Identifiers(omitted);

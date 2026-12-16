@@ -15,7 +15,7 @@ public sealed class OfflineAddressBookIdentityIndexTests {
             "/o=Example/ou=Recipients/cn=ada", "Ada") { AddressType = "EX" });
         OfflineAddressBookIdentityResolution account = index.Resolve("ada");
         OfflineAddressBookIdentityResolution display = index.Resolve("Ada Lovelace",
-            options: new OfflineAddressBookIdentityResolutionOptions(allowDisplayNameMatch: true));
+            options: new OfflineAddressBookIdentityResolutionOptions { AllowDisplayNameMatch = true });
 
         Assert.True(index.IsComplete);
         Assert.Equal(3, index.EntriesScanned);
@@ -36,12 +36,12 @@ public sealed class OfflineAddressBookIdentityIndexTests {
         using var stream = new MemoryStream(new OabV4Fixture().Build());
         using OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "display.oab");
         OfflineAddressBookIdentityIndex index = session.BuildIdentityIndex(
-            new OfflineAddressBookIdentityIndexOptions(includeDisplayNames: true));
+            new OfflineAddressBookIdentityIndexOptions { IncludeDisplayNames = true });
 
         Assert.Equal(OfflineAddressBookIdentityResolutionStatus.NotFound,
             index.Resolve("Ada Lovelace").Status);
         OfflineAddressBookIdentityResolution resolved = index.Resolve("Ada Lovelace",
-            options: new OfflineAddressBookIdentityResolutionOptions(allowDisplayNameMatch: true));
+            options: new OfflineAddressBookIdentityResolutionOptions { AllowDisplayNameMatch = true });
 
         Assert.Equal(OfflineAddressBookIdentityResolutionStatus.Resolved, resolved.Status);
         Assert.Equal(OfflineAddressBookIdentityMatchSource.DisplayName, resolved.Candidate!.MatchSource);
@@ -58,7 +58,7 @@ public sealed class OfflineAddressBookIdentityIndexTests {
         OfflineAddressBookIdentityResolution ambiguous = session.BuildIdentityIndex()
             .Resolve("ada@example.test");
         OfflineAddressBookIdentityIndex bounded = session.BuildIdentityIndex(
-            new OfflineAddressBookIdentityIndexOptions(maxEntries: 1));
+            new OfflineAddressBookIdentityIndexOptions { MaxEntries = 1 });
         OfflineAddressBookIdentityResolution missing = bounded.Resolve("grace@example.test");
 
         Assert.Equal(OfflineAddressBookIdentityResolutionStatus.Ambiguous, ambiguous.Status);

@@ -10,25 +10,25 @@ public sealed class VisioLifecycleWorkflowTests {
     [Theory]
     [InlineData("Rectangle", 2D, 1D)]
     [InlineData("Ellipse", 2D, 1D)]
-    [InlineData("Diamond", 1D, 1D)]
+    [InlineData("Diamond", 2D, 1D)]
     [InlineData("TextBox", 2D, 0.5D)]
     public void BasicShapeCommandsBindPhysicalStyleAndRetainTheirNativeDefaultSize(string kind, double width, double height) {
         var document = VisioDocument.Create();
         VisioPage page = document.AddPage("Diagram");
         page.DefaultUnit = VisioMeasurementUnit.Centimeters;
         var state = InitialSessionState.CreateDefault();
-        state.Commands.Add(new SessionStateCmdletEntry("Add-OfficeVisioRectangle", typeof(AddOfficeVisioRectangleCommand), null));
-        state.Commands.Add(new SessionStateCmdletEntry("Add-OfficeVisioEllipse", typeof(AddOfficeVisioEllipseCommand), null));
-        state.Commands.Add(new SessionStateCmdletEntry("Add-OfficeVisioDiamond", typeof(AddOfficeVisioDiamondCommand), null));
+        state.Commands.Add(new SessionStateCmdletEntry("Add-OfficeVisioShape", typeof(AddOfficeVisioShapeCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("Add-OfficeVisioTextBox", typeof(AddOfficeVisioTextBoxCommand), null));
         using var runspace = RunspaceFactory.CreateRunspace(state);
         runspace.Open();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        shell.AddCommand("Add-OfficeVisio" + kind).AddParameter("Page", page).AddParameter("Text", "Service")
-            .AddParameter("X", "2in").AddParameter("Y", 72).AddParameter("LineWeight", "2pt")
-            .AddParameter("Angle", 90).AddParameter("NameU", "service").AddParameter("FillColor", "#123456")
-            .AddParameter("LinePattern", 2).AddParameter("FillPattern", 3).AddParameter("PassThru");
+        bool textBox = kind == "TextBox";
+        shell.AddCommand(textBox ? "Add-OfficeVisioTextBox" : "Add-OfficeVisioShape").AddParameter("Page", page).AddParameter("Text", "Service");
+        if (!textBox) shell.AddParameter("Type", kind);
+        shell.AddParameter("Left", OfficeIMO.OfficeLength.Inches(2 - width / 2)).AddParameter("Top", OfficeIMO.OfficeLength.Inches(page.Height.ToInches() - 1 - height / 2))
+            .AddParameter("StrokeWidth", "2pt").AddParameter("Rotation", -90).AddParameter("NameU", "service").AddParameter("FillColor", "#123456")
+            .AddParameter("StrokeDashStyle", "Dash").AddParameter("FillPattern", 3).AddParameter("PassThru");
         var shape = Assert.IsAssignableFrom<VisioShape>(Assert.Single(shell.Invoke()).BaseObject);
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
         Assert.Same(shape, Assert.Single(page.Shapes));
@@ -36,11 +36,11 @@ public sealed class VisioLifecycleWorkflowTests {
         Assert.Equal(1, shape.PinY.ToInches(), 6);
         Assert.Equal(width, shape.Width.ToInches(), 6);
         Assert.Equal(height, shape.Height.ToInches(), 6);
-        Assert.Equal(2D / 72D, shape.LineWeight, 6);
-        Assert.Equal(Math.PI / 2D, shape.Angle, 6);
+        Assert.Equal(2D / 72D, shape.StrokeWidth.ToInches(), 6);
+        Assert.Equal(-90, shape.Rotation, 6);
         Assert.Equal("service", shape.NameU);
         Assert.Equal(OfficeIMO.OfficeColor.FromRgb(0x12, 0x34, 0x56), shape.FillColor);
-        Assert.Equal(2, shape.LinePattern);
+        Assert.Equal(2, shape.NativeLinePattern);
         Assert.Equal(3, shape.FillPattern);
     }
 

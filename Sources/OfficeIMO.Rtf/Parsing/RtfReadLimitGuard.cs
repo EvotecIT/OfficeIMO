@@ -23,7 +23,7 @@ internal sealed class RtfReadLimitGuard {
 
     public void CheckInputCharacters(long actual) => Check("RtfInputCharacterLimitExceeded", nameof(RtfReadLimits.MaxInputCharacters), actual, _options.Limits.MaxInputCharacters, -1);
 
-    public void CheckInputBytes(long actual) => Check("RtfInputByteLimitExceeded", nameof(RtfReadLimits.MaxInputBytes), actual, _options.Limits.MaxInputBytes, -1);
+    public void CheckInputBytes(long actual) => Check("RtfInputByteLimitExceeded", nameof(RtfLoadOptions.MaxInputBytes), actual, _options.MaxInputBytes, -1);
 
     public void AddToken(int position) {
         Check("RtfTokenLimitExceeded", nameof(RtfReadLimits.MaxTokens), ++_tokenCount, _options.Limits.MaxTokens, position);

@@ -119,11 +119,11 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("FirstRow");
         sheet.PageSetup.Header.Center.Text = "Logo Header";
-        sheet.PageSetup.Header.Center.Image(CreateMinimalRgbPng(), "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(40));
+        sheet.PageSetup.Header.Center.Image(CreateMinimalRgbPng(), width: OfficeLength.Points(96), height: OfficeLength.Points(40));
 
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(420), OfficeLength.Points(320)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(420), OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(54))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
         OfficeIMO.Pdf.PdfImagePlacement image = Assert.Single(OfficeIMO.Pdf.PdfImageExtractor.ExtractImagePlacements(bytes));

@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 internal static partial class PdfEpubConversion {
     private static EpubPublication BuildFixedLayout(PdfDocument document, PdfEpubOptions options,
         int[] selected, long maxOutputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        EpubPublication book = EpubPublication.Create(options.Title!, options.Language!);
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = options.Title!, Language = options.Language! });
         if (options.Author != null) book.AddDublinCoreMetadata("creator", options.Author);
         PdfDocumentProperties metadata = document.Properties;
         if (!string.IsNullOrWhiteSpace(metadata.Subject)) book.AddDublinCoreMetadata("description", metadata.Subject!);
@@ -33,16 +33,16 @@ internal static partial class PdfEpubConversion {
         }
 
         bool omitted = false;
-        EpubNavigationEntry[] bookmarks = MapBookmarks(document.Outlines).Select(item => item.Entry).ToArray();
+        EpubNavigationEntry[] bookmarks = MapBookmarks(document.Inspect().Bookmarks).Select(item => item.Entry).ToArray();
         book.Navigation(bookmarks.Length == 0 ? pageList : bookmarks, pageList);
         if (omitted) diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_BOOKMARK_OMITTED", OfficeDiagnosticSeverity.Warning,
             "One or more PDF bookmarks have an unresolved or unselected destination or no title.",
             format: "PDF", lossKind: OfficeConversionLossKind.Omission));
         return book;
 
-        IEnumerable<(int Index, EpubNavigationEntry Entry)> MapBookmarks(IReadOnlyList<PdfOutlineItem> outline) {
+        IEnumerable<(int Index, EpubNavigationEntry Entry)> MapBookmarks(IReadOnlyList<PdfBookmarkItem> outline) {
             var entries = new List<(int Index, EpubNavigationEntry Entry)>();
-            foreach (PdfOutlineItem bookmark in outline) {
+            foreach (PdfBookmarkItem bookmark in outline) {
                 token.ThrowIfCancellationRequested();
                 var children = MapBookmarks(bookmark.Children).ToArray();
                 if (bookmark.PageNumber is int page && firstOccurrence.TryGetValue(page, out int index) &&

@@ -160,9 +160,9 @@ public static partial class HtmlPowerPointConverterExtensions {
         ReadPictureSize(item, budget, result, out double width, out double height);
         ReadPicturePosition(item, fallbackLeft, fallbackTop, budget, result, out double left, out double pictureTop);
         using var stream = new MemoryStream(bytes);
-        PptCore.PowerPointImage picture = slide.AddImage(stream, imagePartType, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(pictureTop), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
+        PptCore.PowerPointImage picture = slide.AddImage(stream, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(pictureTop), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         // Reconstruction keeps the authored frame, including deliberate stretching and crop.
-        picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(left), OfficeLength.Points(pictureTop), OfficeLength.Points(width), OfficeLength.Points(height));
+        picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(left), OfficeLength.Points(pictureTop), OfficeLength.Points(width), OfficeLength.Points(height));
         string label = NormalizeText(item.QuerySelector(".officeimo-feature-label")?.TextContent);
         string alt = NormalizeText(image.GetAttribute("alt"));
         if (label.Length > 0) {
@@ -694,7 +694,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         NormalizeCropPair(ref left, ref right, result, "horizontal");
         NormalizeCropPair(ref top, ref bottom, result, "vertical");
         if (left > 0D || top > 0D || right > 0D || bottom > 0D) {
-            picture.Crop(left * 100D, top * 100D, right * 100D, bottom * 100D);
+            picture.CropPercent(left * 100D, top * 100D, right * 100D, bottom * 100D);
         }
     }
 

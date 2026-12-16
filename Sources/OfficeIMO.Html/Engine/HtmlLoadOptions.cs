@@ -5,6 +5,9 @@ namespace OfficeIMO.Html;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Inert parser supplying the document contract. The current provider is retained by default.</summary>
     public Dom.IHtmlParserProvider ParserProvider { get; set; } = HtmlDocumentEngine.Default.ParserProvider;
     /// <summary>Charset labels used when loading source HTML bytes. Explicit encodings override sniffing.
@@ -84,7 +87,7 @@ public sealed class HtmlLoadOptions {
     }
 
     /// <summary>When true, logical analysis and normalized output use body contents as the conversion root.</summary>
-    public bool UseBodyContentsOnly { get; set; } = true;
+    public bool BodyContentsOnly { get; set; } = true;
 
     /// <summary>When true, the builder emits a normalized HTML representation alongside the source HTML.</summary>
     public bool IncludeNormalizedHtml { get; set; } = true;
@@ -110,6 +113,7 @@ public sealed class HtmlLoadOptions {
     public HtmlLoadOptions Clone() {
         HtmlNormalizationOptions normalization = NormalizationOptions ?? new HtmlNormalizationOptions();
         var clone = new HtmlLoadOptions {
+            OnReport = OnReport,
             ParserProvider = ParserProvider,
             EncodingProvider = EncodingProvider,
             Encoding = Encoding,
@@ -119,7 +123,7 @@ public sealed class HtmlLoadOptions {
             UrlPolicy = (UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone(),
             ResourceUrlPolicy = (ResourceUrlPolicy ?? ResolveDefaultResourceUrlPolicy(Trust)).Clone(),
             Limits = (Limits ?? ResolveDefaultLimits(Trust)).Clone(),
-            UseBodyContentsOnly = UseBodyContentsOnly,
+            BodyContentsOnly = BodyContentsOnly,
             IncludeNormalizedHtml = IncludeNormalizedHtml,
             NormalizationOptions = new HtmlNormalizationOptions {
                 BaseUri = normalization.BaseUri,
@@ -128,7 +132,7 @@ public sealed class HtmlLoadOptions {
                 ResourceUrlPolicy = normalization.ResourceUrlPolicy?.Clone(),
                 Limits = (normalization.Limits ?? ResolveDefaultLimits(Trust)).Clone(),
                 MaxResponsiveImageCandidates = normalization.MaxResponsiveImageCandidates,
-                UseBodyContentsOnly = normalization.UseBodyContentsOnly,
+                BodyContentsOnly = normalization.BodyContentsOnly,
                 PreserveComments = normalization.PreserveComments,
                 PreserveSkippedElementMarkers = normalization.PreserveSkippedElementMarkers,
                 PreserveStyleElements = normalization.PreserveStyleElements,

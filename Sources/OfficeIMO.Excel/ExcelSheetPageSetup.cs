@@ -113,8 +113,8 @@ namespace OfficeIMO.Excel {
                 Right = OfficeLength.Inches(margins.DoubleAttribute("right") ?? 0D),
                 Top = OfficeLength.Inches(margins.DoubleAttribute("top") ?? 0D),
                 Bottom = OfficeLength.Inches(margins.DoubleAttribute("bottom") ?? 0D),
-                Header = OfficeLength.Inches(margins.DoubleAttribute("header") ?? 0D),
-                Footer = OfficeLength.Inches(margins.DoubleAttribute("footer") ?? 0D)
+                HeaderDistance = OfficeLength.Inches(margins.DoubleAttribute("header") ?? 0D),
+                FooterDistance = OfficeLength.Inches(margins.DoubleAttribute("footer") ?? 0D)
             };
         }, readsCells: false);
 
@@ -192,10 +192,10 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>Header on every page, or on odd pages when <see cref="DifferentOddEven"/> is on.</summary>
+        /// <summary>Header on every page, or on odd pages when <see cref="DifferentOddAndEvenPages"/> is on.</summary>
         public ExcelHeaderFooter Header { get; }
 
-        /// <summary>Footer on every page, or on odd pages when <see cref="DifferentOddEven"/> is on.</summary>
+        /// <summary>Footer on every page, or on odd pages when <see cref="DifferentOddAndEvenPages"/> is on.</summary>
         public ExcelHeaderFooter Footer { get; }
 
         /// <summary>Header on the first page; writing text turns <see cref="DifferentFirstPage"/> on.</summary>
@@ -204,10 +204,10 @@ namespace OfficeIMO.Excel {
         /// <summary>Footer on the first page; writing text turns <see cref="DifferentFirstPage"/> on.</summary>
         public ExcelHeaderFooter FirstPageFooter { get; }
 
-        /// <summary>Header on even pages; writing text turns <see cref="DifferentOddEven"/> on.</summary>
+        /// <summary>Header on even pages; writing text turns <see cref="DifferentOddAndEvenPages"/> on.</summary>
         public ExcelHeaderFooter EvenPageHeader { get; }
 
-        /// <summary>Footer on even pages; writing text turns <see cref="DifferentOddEven"/> on.</summary>
+        /// <summary>Footer on even pages; writing text turns <see cref="DifferentOddAndEvenPages"/> on.</summary>
         public ExcelHeaderFooter EvenPageFooter { get; }
 
         /// <summary>
@@ -223,7 +223,7 @@ namespace OfficeIMO.Excel {
         /// Whether even pages use their own header and footer. Turning it on copies the running header and footer
         /// into a missing even-page variant; existing even-page text is kept when it is turned off.
         /// </summary>
-        public bool DifferentOddEven {
+        public bool DifferentOddAndEvenPages {
             get => ReadHeaderFooterFlag("differentOddEven") ?? false;
             set => _sheet.SetHeaderCore(differentOddEven: value);
         }
@@ -298,27 +298,28 @@ namespace OfficeIMO.Excel {
         /// <summary>The section picture; null when it has none. Pictures are supported in the running header and footer.</summary>
         public ExcelHeaderFooterImageInfo? Image => _sheet.GetHeaderFooterSectionImage(_kind, Position);
 
-        /// <summary>Sets the section picture and adds the &amp;G placeholder to its text.</summary>
+        /// <summary>Sets the section picture and adds the &amp;G placeholder to its text. The image format is detected from the bytes.</summary>
         /// <param name="imageBytes">Image bytes.</param>
-        /// <param name="contentType">Image content type, such as image/png or image/jpeg.</param>
         /// <param name="width">Optional physical width; inferred from the image when omitted.</param>
         /// <param name="height">Optional physical height; inferred from the image when omitted.</param>
         /// <exception cref="NotSupportedException">The section belongs to a first-page or even-page variant.</exception>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetImage(byte[] imageBytes, string contentType = "image/png", OfficeLength? width = null, OfficeLength? height = null) {
-            if (RequireRunningHeaderOrFooter()) _sheet.SetHeaderImageCore(Position, imageBytes, contentType, width, height);
-            else _sheet.SetFooterImageCore(Position, imageBytes, contentType, width, height);
+        internal void SetImage(byte[] imageBytes, OfficeLength? width = null, OfficeLength? height = null) {
+            (byte[] bytes, string contentType) = ExcelSheet.PrepareReplacementImage(imageBytes, null, null, nameof(imageBytes));
+            if (RequireRunningHeaderOrFooter()) _sheet.SetHeaderImageCore(Position, bytes, contentType, width, height);
+            else _sheet.SetFooterImageCore(Position, bytes, contentType, width, height);
         }
 
         /// <summary>Downloads an image and sets it as the section picture.</summary>
-        public Task SetImageFromUrlAsync(string url, OfficeLength? width = null, OfficeLength? height = null, CancellationToken cancellationToken = default) =>
-            SetImageFromUrlCoreAsync(url, null, width, height, cancellationToken);
-
-        /// <summary>Downloads an image under an explicit remote-network policy and sets it as the section picture.</summary>
-        public Task SetImageFromUrlAsync(string url, OfficeRemoteLoadOptions remoteImageOptions, OfficeLength? width = null,
-            OfficeLength? height = null, CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(remoteImageOptions);
-            return SetImageFromUrlCoreAsync(url, remoteImageOptions, width, height, cancellationToken);
+        /// <param name="uri">The HTTP or HTTPS image address.</param>
+        /// <param name="width">Optional physical width; inferred from the image when omitted.</param>
+        /// <param name="height">Optional physical height; inferred from the image when omitted.</param>
+        /// <param name="remoteOptions">Network policy for the download; null uses the default policy.</param>
+        /// <param name="cancellationToken">Cancels the download.</param>
+        public Task SetImageAsync(Uri uri, OfficeLength? width = null, OfficeLength? height = null,
+            OfficeRemoteLoadOptions? remoteOptions = null, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(uri);
+            return SetImageFromUrlCoreAsync(uri.OriginalString, remoteOptions, width, height, cancellationToken);
         }
 
         private Task SetImageFromUrlCoreAsync(string url, OfficeRemoteLoadOptions? options, OfficeLength? width, OfficeLength? height, CancellationToken cancellationToken) {

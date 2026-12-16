@@ -319,7 +319,7 @@ public sealed partial class MarkdownPdfStyle {
             BorderWidth = global::OfficeIMO.OfficeLength.Zero,
             HeaderFill = null,
             FooterFill = null,
-            RowStripeFill = null,
+            BandedRowFill = null,
             HeaderBold = false,
             FooterBold = false,
             AutoFitColumns = true

@@ -14,19 +14,19 @@ namespace OfficeIMO.Tests {
                 document.Properties.Category = "This is a test for Category";
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 Assert.True(document.Paragraphs.Count == 5, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -55,19 +55,19 @@ namespace OfficeIMO.Tests {
                 document.Properties.Category = "This is a test for Category";
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 string date = "7/7/2011 10:48";
@@ -168,12 +168,12 @@ namespace OfficeIMO.Tests {
         public void Test_ReadBiDiProperty() {
             string tempFile = Path.GetTempFileName();
             using (WordDocument document = WordDocument.Create(tempFile)) {
-                document.AddParagraph("BiDi paragraph").BiDi = true;
+                document.AddParagraph("BiDi paragraph").RightToLeft = true;
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(tempFile)) {
-                Assert.True(document.Paragraphs[0].BiDi);
+                Assert.True(document.Paragraphs[0].RightToLeft);
             }
         }
 
@@ -184,13 +184,13 @@ namespace OfficeIMO.Tests {
             string tempFile = Path.GetTempFileName();
 
             using (WordDocument document = WordDocument.Load(originalFile)) {
-                stateBefore = document.Paragraphs[0].BiDi;
-                document.Paragraphs[0].BiDi = !stateBefore;
+                stateBefore = document.Paragraphs[0].RightToLeft;
+                document.Paragraphs[0].RightToLeft = !stateBefore;
                 document.Save(tempFile);
             }
 
             using (WordDocument document = WordDocument.Load(tempFile)) {
-                Assert.True(document.Paragraphs[0].BiDi != stateBefore);
+                Assert.True(document.Paragraphs[0].RightToLeft != stateBefore);
             }
         }
 
@@ -204,8 +204,8 @@ namespace OfficeIMO.Tests {
 
                 var p1 = document.Paragraphs[0];
                 p1.Text = "Chapter1";
-                p1.StyleId(WordParagraphStyles.Heading1.ToString());
-                var p2 = document.AddParagraph("Chatper2").Style(WordParagraphStyles.Heading1);
+                p1.StyleId(WordParagraphStyle.Heading1.ToString());
+                var p2 = document.AddParagraph("Chatper2").Style(WordParagraphStyle.Heading1);
                 Assert.NotNull(p1.Style);
                 Assert.NotNull(p2.Style);
                 var style1 = p1.Style!.Value;

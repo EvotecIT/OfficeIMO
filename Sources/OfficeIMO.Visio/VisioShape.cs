@@ -35,7 +35,7 @@ namespace OfficeIMO.Visio {
         /// Initializes a new instance of the <see cref="VisioShape"/> class with the specified identifier.
         /// </summary>
         /// <param name="id">Identifier of the shape.</param>
-        public VisioShape(string id) {
+        internal VisioShape(string id) {
             Data = new VisioShapeDataDictionary(ShapeData);
             Id = id;
             LineWeight = DefaultLineWeight;
@@ -146,10 +146,8 @@ namespace OfficeIMO.Visio {
         /// </summary>
         internal double HeightInches { get; set; }
 
-        /// <summary>
-        /// Gets or sets the line weight of the shape.
-        /// </summary>
-        public double LineWeight { get; set; }
+        // Native line weight in inches; the public form is StrokeWidth.
+        internal double LineWeight { get; set; }
 
         /// <summary>
         /// Gets or sets the X coordinate of the local pin.
@@ -163,10 +161,8 @@ namespace OfficeIMO.Visio {
         internal double LocPinYInches { get => _locPinY; set { _locPinY = value; HasExplicitLocPinY = true; } }
         private double _locPinY;
 
-        /// <summary>
-        /// Gets or sets the rotation angle of the shape in radians.
-        /// </summary>
-        public double Angle { get; set; }
+        // Native Angle cell in radians, counterclockwise; the public form is Rotation.
+        internal double Angle { get; set; }
 
         /// <summary>
         /// Gets or sets the text contained in the shape.
@@ -184,20 +180,16 @@ namespace OfficeIMO.Visio {
         /// </summary>
         public VisioTextStyle? TextStyle { get; set; }
         
-        /// <summary>
-        /// Line (border) color of the shape.
-        /// </summary>
-        public Color LineColor { get; set; }
+        // Native LineColor cell; the public form is StrokeColor.
+        internal Color LineColor { get; set; }
         
         /// <summary>
         /// Fill color of the shape.
         /// </summary>
         public Color FillColor { get; set; }
         
-        /// <summary>
-        /// Line pattern (0=None, 1=Solid, 2=Dashed, etc.).
-        /// </summary>
-        public int LinePattern { get; set; }
+        // Native LinePattern cell (0 = no line); the public forms are StrokeDashStyle and NativeLinePattern.
+        internal int LinePattern { get; set; }
         
         /// <summary>
         /// Fill pattern (0=None, 1=Solid, etc.).
@@ -212,9 +204,12 @@ namespace OfficeIMO.Visio {
         internal VisioPage? OwnerPage { get; private set; }
 
         /// <summary>
-        /// Child shapes when this shape represents a group.
+        /// Child shapes when this shape represents a group. Add children with <see cref="AddChild"/> and remove them with <see cref="Remove"/>.
         /// </summary>
-        public IList<VisioShape> Children => _childCollection;
+        public IReadOnlyList<VisioShape> Children => _children.AsReadOnly();
+
+        // Ownership-tracking view used by the engine while it builds and edits groups.
+        internal IList<VisioShape> ChildList => _childCollection;
 
         /// <summary>
         /// Connection points associated with the shape.
@@ -229,7 +224,9 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Hyperlinks attached to this shape.
         /// </summary>
-        public IList<VisioHyperlink> Hyperlinks { get; } = new List<VisioHyperlink>();
+        public IReadOnlyList<VisioHyperlink> Hyperlinks => HyperlinkList.AsReadOnly();
+
+        internal List<VisioHyperlink> HyperlinkList { get; } = new List<VisioHyperlink>();
 
         /// <summary>
         /// User-defined ShapeSheet cells attached to this shape.
@@ -382,7 +379,7 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(address);
 
             VisioHyperlink hyperlink = new(address, description, subAddress);
-            Hyperlinks.Add(hyperlink);
+            HyperlinkList.Add(hyperlink);
             return hyperlink;
         }
 
@@ -409,7 +406,7 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(pageName);
 
             VisioHyperlink hyperlink = new(null, description, pageName);
-            Hyperlinks.Add(hyperlink);
+            HyperlinkList.Add(hyperlink);
             return hyperlink;
         }
 
@@ -706,23 +703,23 @@ namespace OfficeIMO.Visio {
             const double tolerance = 1e-9;
             return side switch {
                 VisioSide.Left =>
-                    Math.Abs(point.X) <= tolerance &&
-                    Math.Abs(point.Y - HeightInches / 2) <= tolerance &&
+                    Math.Abs(point.XInches) <= tolerance &&
+                    Math.Abs(point.YInches - HeightInches / 2) <= tolerance &&
                     Math.Abs(point.DirX - 1) <= tolerance &&
                     Math.Abs(point.DirY) <= tolerance,
                 VisioSide.Right =>
-                    Math.Abs(point.X - WidthInches) <= tolerance &&
-                    Math.Abs(point.Y - HeightInches / 2) <= tolerance &&
+                    Math.Abs(point.XInches - WidthInches) <= tolerance &&
+                    Math.Abs(point.YInches - HeightInches / 2) <= tolerance &&
                     Math.Abs(point.DirX + 1) <= tolerance &&
                     Math.Abs(point.DirY) <= tolerance,
                 VisioSide.Bottom =>
-                    Math.Abs(point.X - WidthInches / 2) <= tolerance &&
-                    Math.Abs(point.Y) <= tolerance &&
+                    Math.Abs(point.XInches - WidthInches / 2) <= tolerance &&
+                    Math.Abs(point.YInches) <= tolerance &&
                     Math.Abs(point.DirX) <= tolerance &&
                     Math.Abs(point.DirY - 1) <= tolerance,
                 VisioSide.Top =>
-                    Math.Abs(point.X - WidthInches / 2) <= tolerance &&
-                    Math.Abs(point.Y - HeightInches) <= tolerance &&
+                    Math.Abs(point.XInches - WidthInches / 2) <= tolerance &&
+                    Math.Abs(point.YInches - HeightInches) <= tolerance &&
                     Math.Abs(point.DirX) <= tolerance &&
                     Math.Abs(point.DirY + 1) <= tolerance,
                 _ => false
@@ -734,9 +731,14 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="x">X coordinate of the point relative to the shape's local coordinate system.</param>
         /// <param name="y">Y coordinate of the point relative to the shape's local coordinate system.</param>
-        /// <returns>The point's absolute coordinates on the page, including cached reflections and every containing group.</returns>
+        /// <returns>The point's page position, measured from the page's left and bottom edges, including reflections and every containing group.</returns>
         /// <exception cref="System.IO.InvalidDataException">A native reflection has neither a finite cache nor a constant numeric formula.</exception>
-        public (double X, double Y) GetAbsolutePoint(double x, double y) {
+        public (OfficeLength X, OfficeLength Y) GetAbsolutePoint(OfficeLength x, OfficeLength y) {
+            (double pageX, double pageY) = GetAbsolutePointInches(x.ToInches(), y.ToInches());
+            return (OfficeLength.Inches(pageX), OfficeLength.Inches(pageY));
+        }
+
+        internal (double X, double Y) GetAbsolutePointInches(double x, double y) {
             OfficeIMO.Drawing.OfficePoint point = VisioNativeShapeTransform.Create(this).PagePoint(x, y);
             return (point.X, point.Y);
         }

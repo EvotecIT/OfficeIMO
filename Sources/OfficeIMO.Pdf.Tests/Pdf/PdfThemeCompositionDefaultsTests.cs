@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfThemeCompositionDefaultsTests {
     private static PdfCreateOptions SmallPage() => new PdfCreateOptions {
         PageSetup = {
-            Size = new PdfPageSize(OfficeLength.Points(420), OfficeLength.Points(600)),
+            Size = new OfficePageSize(OfficeLength.Points(420), OfficeLength.Points(600)),
             Margins = { Left = OfficeLength.Points(40), Right = OfficeLength.Points(40), Top = OfficeLength.Points(40), Bottom = OfficeLength.Points(40) }
         }
     };
@@ -39,7 +39,7 @@ public class PdfThemeCompositionDefaultsTests {
     [Fact]
     public void Heading_KeepsThemeSpaceBeforeAfterAnExplicitlyStyledTable() {
         byte[] bytes = PdfDocument.Create(SmallPage())
-            .Table(new[] { new[] { "Head" }, new[] { "Lastrow" } }, style: new PdfTableStyle { CellPaddingY = OfficeLength.Points(2) })
+            .Table(new[] { new[] { "Head" }, new[] { "Lastrow" } }, style: new PdfTableStyle { CellPaddingTop = OfficeLength.Points(2), CellPaddingBottom = OfficeLength.Points(2) })
             .H2("Following")
             .ToBytes();
 
@@ -90,7 +90,7 @@ public class PdfThemeCompositionDefaultsTests {
 
         Letter[] letters = Letters(bytes);
         Assert.True(Word(letters, "Handbook")[0].PointSize > Word(letters, "Before")[0].PointSize + 4);
-        PdfOutlineItem outline = Assert.Single(PdfInspector.Inspect(bytes).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(bytes).Bookmarks);
         Assert.Equal("Before", outline.Title);
     }
 
@@ -98,7 +98,7 @@ public class PdfThemeCompositionDefaultsTests {
     public void HyphenatedIdentifier_MovesToTheNextLineWhole() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(300)),
+                    Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(300)),
                     Margins = { Left = OfficeLength.Points(20), Right = OfficeLength.Points(20), Top = OfficeLength.Points(20), Bottom = OfficeLength.Points(20) }
                 }
             })
@@ -118,7 +118,7 @@ public class PdfThemeCompositionDefaultsTests {
         PdfDocument document = PdfDocument.Create(options);
         document.Content
             .Spacer(OfficeLength.Points(150))
-            .Table(rows, style: new PdfTableStyle { KeepWithNext = true, CellPaddingY = OfficeLength.Points(2) })
+            .Table(rows, new PdfTableOptions { Style = new PdfTableStyle { KeepWithNext = true, CellPaddingTop = OfficeLength.Points(2), CellPaddingBottom = OfficeLength.Points(2) } })
             .PanelParagraph(p => p.AddText("Summary line one\nSummary line two\nSummary line three\nSummary line four\nSummary line five\nSummary line six\nSummary line seven"));
         byte[] bytes = document.ToBytes();
 
@@ -143,7 +143,7 @@ public class PdfThemeCompositionDefaultsTests {
 
     [Fact]
     public void PanelParagraph_DropsTrailingParagraphSpacingInsideThePanel() {
-        var style = new PdfPanelStyle { PaddingX = OfficeLength.Points(10), PaddingY = OfficeLength.Points(10), SpacingAfter = OfficeLength.Points(0) };
+        var style = new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10)), SpacingAfter = OfficeLength.Points(0) };
         byte[] collapsed = PdfDocument.Create(SmallPage())
             .PanelParagraph(p => p.AddText("Inside"), style)
             .Paragraph(p => p.AddText("After"))

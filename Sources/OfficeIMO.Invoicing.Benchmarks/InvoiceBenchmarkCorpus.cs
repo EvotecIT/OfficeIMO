@@ -6,10 +6,11 @@ namespace OfficeIMO.Invoicing.Benchmarks;
 internal sealed class InvoiceBenchmarkCorpus {
     internal const int LineCount = 25;
     internal const string Marker = "FINAL-BENCHMARK-MARKER";
-    internal static readonly InvoiceXmlOptions Contract = new(
-        InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-        InvoiceSyntax.Cii,
-        InvoiceProfile.En16931);
+    internal static readonly InvoiceXmlOptions Contract = new() {
+        Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+        Syntax = InvoiceSyntax.Cii,
+        Profile = InvoiceProfile.En16931
+    };
 
     private InvoiceBenchmarkCorpus(Invoice invoice, byte[] xml, PdfCreateOptions pdfOptions) {
         Invoice = invoice;
@@ -57,7 +58,7 @@ internal sealed class InvoiceBenchmarkCorpus {
         }
         invoice.Notes.Add(new InvoiceNote("Benchmark corpus uses one deterministic semantic invoice across every operation."));
         InvoiceModelValidator.Validate(invoice).ThrowIfInvalid();
-        byte[] xml = InvoiceSerializer.Write(invoice, Contract);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, Contract);
         return new InvoiceBenchmarkCorpus(invoice, xml, CreatePdfOptions());
     }
 

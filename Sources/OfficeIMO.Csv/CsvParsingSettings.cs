@@ -236,7 +236,7 @@ internal sealed class CsvParsingSettings
         ?? (StreamsInput || Mode == CsvLoadMode.Stream ? long.MaxValue : DefaultMaxInputBytes);
 
     /// <summary>The cancellation token of the read these settings belong to.</summary>
-    public CancellationToken CancellationToken { get; set; }
+    internal CancellationToken CancellationToken { get; set; }
 
     internal CancellationToken OperationCancellationToken { get; set; }
 

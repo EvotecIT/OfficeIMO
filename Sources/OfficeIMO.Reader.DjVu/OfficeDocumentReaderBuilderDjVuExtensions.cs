@@ -12,8 +12,8 @@ public static class OfficeDocumentReaderBuilderDjVuExtensions {
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO, Id = HandlerId, DisplayName = "DjVu Reader Adapter",
             Description = "Managed DjVu stored text, native geometry and optional complete page images.", Kind = ReaderInputKind.DjVu,
-            Extensions = new[] { ".djvu", ".djv" }, DefaultMaxInputBytes = snapshot.ReadOptions.MaxSourceBytes,
-            MaxInputBytesCeiling = snapshot.ReadOptions.MaxSourceBytes,
+            Extensions = new[] { ".djvu", ".djv" }, DefaultMaxInputBytes = snapshot.ReadOptions.MaxInputBytes,
+            MaxInputBytesCeiling = snapshot.ReadOptions.MaxInputBytes,
             ReadPath = (path, reader, token) => DjVuReaderAdapter.Read(path, reader, snapshot.Clone(), token).Chunks,
             ReadStream = (stream, name, reader, token) => DjVuReaderAdapter.Read(stream, name, reader, snapshot.Clone(), token).Chunks,
             ReadDocumentPath = (path, reader, token) => DjVuReaderAdapter.Read(path, reader, snapshot.Clone(), token),

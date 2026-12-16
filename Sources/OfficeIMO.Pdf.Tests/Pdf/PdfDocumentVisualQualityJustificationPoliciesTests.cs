@@ -131,7 +131,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void CharacterJustificationKeepsAnExplicitTabAnchorAndExpandsOnlyItsTrailingWordSeparators() {
         var style = CharacterJustificationPolicy();
-        style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(120)));
+        style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(120)));
         byte[] bytes = PdfDocument.Create(JustificationPolicyOptions()).Paragraph(paragraph => paragraph.AddText("Alpha one\tBeta last words"),
             OfficeAlignment.Justify, style: style).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
@@ -182,7 +182,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     private static PdfCreateOptions JustificationPolicyOptions() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
     };

@@ -28,7 +28,7 @@ internal static class EmailAddressBookReaderAdapter {
             Path = path,
             SourceId = entries.SelectMany(entry => entry.Chunks).FirstOrDefault()?.SourceId,
             SourceHash = sourceHash,
-            LengthBytes = TryGetLength(path),
+            Length = TryGetLength(path),
             LastWriteUtc = TryGetLastWrite(path)
         };
         return CreateDocumentResult(entries, source);
@@ -45,7 +45,7 @@ internal static class EmailAddressBookReaderAdapter {
             Path = logicalName,
             SourceId = entries.SelectMany(entry => entry.Chunks).FirstOrDefault()?.SourceId,
             SourceHash = sourceHash,
-            LengthBytes = TryGetLength(stream)
+            Length = TryGetLength(stream)
         };
         return CreateDocumentResult(entries, source);
     }

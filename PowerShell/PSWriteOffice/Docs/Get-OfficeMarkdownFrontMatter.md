@@ -16,17 +16,17 @@ Get-OfficeMarkdownFrontMatter [-Document <MarkdownDocument>] [-Key <string>] [-C
 
 ### Path
 ```powershell
-Get-OfficeMarkdownFrontMatter [-Path] <string> [-LoadOptions <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownFrontMatter [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownFrontMatter -LiteralPath <string> [-LoadOptions <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownFrontMatter -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownFrontMatter -Text <string> [-LoadOptions <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownFrontMatter -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,7 +36,7 @@ Gets YAML front matter entries from a Markdown document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $metadata = Get-OfficeMarkdownFrontMatter -Path .\Report.md -Key 'title'
+$metadata = Get-OfficeMarkdownFrontMatter -Path .\Report.md -Key 'title'
 $metadata |
     Select-Object -Property Key, Value |
     Format-Table -AutoSize
@@ -46,7 +46,7 @@ Parses a Markdown file and returns matching front matter entries for metadata pr
 
 ### EXAMPLE 2
 ```powershell
-PS> $markdown = "---`ntitle: Report`nstatus: Ready`n---`n# Report"
+$markdown = "---`ntitle: Report`nstatus: Ready`n---`n# Report"
 Get-OfficeMarkdownFrontMatter -Text $markdown |
     Select-Object -Property Key, Value
 ```
@@ -120,10 +120,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native reader options and optional native-property hashtable overrides.
+Load options, or a hashtable of their properties.
 
 ```yaml
-Type: Object[]
+Type: MarkdownLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

@@ -12,12 +12,12 @@ namespace OfficeIMO.Tests {
             document.PackageTheme = new VisioPackageTheme { Name = "Premium Blue" };
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Topology", OfficeLength.Inches(8), OfficeLength.Inches(5));
-            VisioShape gateway = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Gateway");
+            VisioShape gateway = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Gateway");
             gateway.NameU = "Rectangle";
             gateway.SetShapeData("Owner", "Platform", "Owner", VisioShapeDataType.String);
             gateway.SetUserCell(VisioSemanticUserCells.Kind, "Gateway", "STR", prompt: "semantic kind");
             gateway.Data["Tier"] = "Edge";
-            VisioShape service = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Service");
+            VisioShape service = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Service");
             VisioConnector connector = page.AddConnector(gateway, service, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .RouteOrthogonal()
                 .PlaceLabel(0.5);
@@ -35,21 +35,21 @@ namespace OfficeIMO.Tests {
             VisioInspectionConnectorSnapshot connectorSnapshot = Assert.Single(pageSnapshot.Connectors, item => item.Label == "HTTPS");
             Assert.True(connectorSnapshot.HasLabelPlacement);
             Assert.Equal(0.5, connectorSnapshot.LabelPosition);
-            Assert.Equal(0, connectorSnapshot.LabelOffsetX);
-            Assert.Equal(0, connectorSnapshot.LabelOffsetY);
-            Assert.Equal(1.25, connectorSnapshot.LabelWidth);
-            Assert.Equal(0.3, connectorSnapshot.LabelHeight);
-            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinX);
-            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinY);
-            Assert.Equal(0.625, connectorSnapshot.LabelLocPinX);
-            Assert.Equal(0.15, connectorSnapshot.LabelLocPinY);
+            Assert.Equal(0, connectorSnapshot.LabelOffsetX?.ToInches());
+            Assert.Equal(0, connectorSnapshot.LabelOffsetY?.ToInches());
+            Assert.Equal(1.25, connectorSnapshot.LabelWidth?.ToInches());
+            Assert.Equal(0.3, connectorSnapshot.LabelHeight?.ToInches());
+            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinX?.ToInches());
+            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinY?.ToInches());
+            Assert.Equal(0.625, connectorSnapshot.LabelLocPinX?.ToInches());
+            Assert.Equal(0.15, connectorSnapshot.LabelLocPinY?.ToInches());
             VisioInspectionShapeSnapshot gatewaySnapshot = Assert.Single(pageSnapshot.Shapes, shape => shape.Id == gateway.Id);
             Assert.Equal("Gateway", gatewaySnapshot.UserCells.Single(cell => cell.Name == VisioSemanticUserCells.Kind).Value);
             Assert.Equal("Platform", gatewaySnapshot.ShapeData.Single(row => row.Name == "Owner").Value);
             Assert.Equal("Edge", gatewaySnapshot.Data["Tier"]);
             Assert.Single(gatewaySnapshot.ConnectionPoints);
-            Assert.Equal(1.4, gatewaySnapshot.ConnectionPoints[0].X, 6);
-            Assert.Equal(0.35, gatewaySnapshot.ConnectionPoints[0].Y, 6);
+            Assert.Equal(1.4, gatewaySnapshot.ConnectionPoints[0].X.ToInches(), 6);
+            Assert.Equal(0.35, gatewaySnapshot.ConnectionPoints[0].Y.ToInches(), 6);
             Assert.Contains("document.title=Inspection sample", text, StringComparison.Ordinal);
             Assert.Contains("document.theme=Premium Blue", text, StringComparison.Ordinal);
             Assert.Contains("page[" + page.Id + ":Topology].shape[" + gateway.Id + "].connectionPointCount=1", text, StringComparison.Ordinal);
@@ -67,12 +67,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Diff", OfficeLength.Inches(6), OfficeLength.Inches(4));
-            VisioShape start = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Start");
+            VisioShape start = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Start");
 
             VisioInspectionSnapshot before = document.Inspect();
 
             start.Text = "Renamed";
-            page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Added");
+            page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Added");
             VisioInspectionSnapshot after = document.Inspect();
 
             VisioInspectionDiff diff = before.Diff(after);
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("RoundTrip", OfficeLength.Inches(6), OfficeLength.Inches(4));
-            VisioShape node = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Node");
+            VisioShape node = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Node");
             node.SetShapeData("Criticality", "Tier 0", "Criticality", VisioShapeDataType.String);
             document.Save();
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Escapes", OfficeLength.Inches(6), OfficeLength.Inches(4));
-            VisioShape node = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Line 1\nLine 2");
+            VisioShape node = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Line 1\nLine 2");
             node.Data["owner=team\nprimary"] = "value=one\nvalue two";
 
             VisioInspectionSnapshot before = document.Inspect();
@@ -138,8 +138,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage first = document.AddPage("Same", OfficeLength.Inches(6), OfficeLength.Inches(4));
             VisioPage second = document.AddPage("Same", OfficeLength.Inches(6), OfficeLength.Inches(4));
-            VisioShape firstShape = first.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, first.DefaultUnit)), "First");
-            VisioShape secondShape = second.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, second.DefaultUnit)), "Second");
+            VisioShape firstShape = first.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, first.DefaultUnit)), "First");
+            VisioShape secondShape = second.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, second.DefaultUnit)), "Second");
 
             string text = document.Inspect().ToText();
 
@@ -152,15 +152,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Labels", OfficeLength.Inches(6), OfficeLength.Inches(4));
-            VisioShape start = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Start");
-            VisioShape end = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "End");
+            VisioShape start = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Start");
+            VisioShape end = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "End");
             VisioConnector connector = page.AddConnector(start, end, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left)
                 .PlaceLabel(0.5);
             connector.Label = "Moved";
 
             VisioInspectionSnapshot before = document.Inspect();
 
-            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, offsetY: 0.25);
+            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, offsetY: OfficeLength.Inches(0.25));
             VisioInspectionDiff diff = before.Diff(document.Inspect());
 
             Assert.Contains(diff.Differences, difference =>
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests {
         public void InspectionSnapshotResolvesGroupedConnectorEndpointLabelsInPageCoordinates() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Grouped labels", OfficeLength.Inches(8), OfficeLength.Inches(5));
-            VisioShape source = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
+            VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
             VisioShape group = new("group") {
                 Type = "Group",
                 PinX = OfficeLength.Inches(5),
@@ -185,16 +185,16 @@ namespace OfficeIMO.Tests {
                 LocPinY = OfficeLength.Inches(0.5
             )};
             VisioShape child = new("child", OfficeLength.Inches(0.5), OfficeLength.Inches(-6), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            group.Children.Add(child);
-            page.Shapes.Add(group);
+            group.ChildList.Add(child);
+            page.ShapeList.Add(group);
             VisioConnector connector = page.AddConnector(source, child, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .PlaceLabel(0.5);
 
             VisioInspectionConnectorSnapshot snapshot = Assert.Single(document.Inspect().Pages[0].Connectors);
 
             Assert.Equal(connector.Id, snapshot.Id);
-            Assert.Equal(2.95, snapshot.LabelResolvedPinX);
-            Assert.Equal(3.5, snapshot.LabelResolvedPinY);
+            Assert.Equal(2.95, snapshot.LabelResolvedPinX?.ToInches());
+            Assert.Equal(3.5, snapshot.LabelResolvedPinY?.ToInches());
         }
     }
 }

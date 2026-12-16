@@ -11,7 +11,7 @@ Exports CFX semantic visual-artifact input as a native editable VSDX diagram.
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-Export-OfficeVisioVisual [-InputObject] <Object> [-Path] <string> [-Show] [-NoClobber] [-PassThru] [-PageName <string>] [-UseNaturalPageSize] [-PixelsPerInch <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeVisioVisual [-InputObject] <Object> [-Path] <string> [-Show] [-NoClobber] [-PassThru] [-PageName <string>] [-UseNaturalPageSize] [-Dpi <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,12 +21,38 @@ Exports CFX semantic visual-artifact input as a native editable VSDX diagram.
 
 ### EXAMPLE 1
 ```powershell
-PS> $topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .\Topology.vsdx
+$topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .\Topology.vsdx
 ```
 
 Creates native Visio shapes, containers, connectors, Shape Data, and hyperlinks from the portable CFX semantics.
 
+### EXAMPLE 2
+```powershell
+Get-ChildItem -Path .\Artifacts -Filter *.cfx.json | ForEach-Object {
+                $target = Join-Path .\Diagrams ($_.Name -replace '\.cfx\.json$', '.vsdx')
+                Get-Content -LiteralPath $_.FullName -Raw | Export-OfficeVisioVisual -Path $target -NoShapeData -NoClobber -PassThru
+            }
+```
+
+Writes one editable diagram per artifact without shape data, keeping files that already exist.
+
 ## PARAMETERS
+
+### -Dpi
+Pixels per inch used with -UseNaturalPageSize.
+
+```yaml
+Type: Double
+Parameter Sets: InputObject
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -InputObject
 Typed CFX artifact, semantic envelope/JSON, ImagePlayground portable artifact, or prior conversion result.
@@ -162,27 +188,11 @@ Destination .vsdx path.
 ```yaml
 Type: String
 Parameter Sets: InputObject
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True
 Position: 1
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PixelsPerInch
-Pixel density used with -UseNaturalPageSize.
-
-```yaml
-Type: Double
-Parameter Sets: InputObject
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

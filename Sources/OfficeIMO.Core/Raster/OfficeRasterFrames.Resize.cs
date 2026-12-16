@@ -1,28 +1,31 @@
 namespace OfficeIMO.Drawing {
     public sealed partial class OfficeRasterFrames {
-        /// <summary>Resizes every frame through shared fit planning, retaining timing and playback count.</summary>
-        /// <remarks>All source, result and largest operation-temporary storage is validated before mapping starts.
-        /// A planning failure or cancellation leaves this sequence's pixels unchanged.</remarks>
-#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
-        public OfficeRasterFrames Resize(OfficeRasterResizeOptions options, long additionalRetainedBytes = 0,
-#pragma warning restore RS0026
-            CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(options);
-            var captured = new OfficeRasterResizeOptions {
-                Width = options.Width, Height = options.Height, Fit = options.Fit,
-                ResamplingMode = options.ResamplingMode, ColorSpace = options.ColorSpace
-            };
-            return ResizeFrames(source => OfficeRasterResampler.PlanResize(source.Width, source.Height, captured, cancellationToken),
+        /// <summary>Returns every frame resized as <see cref="OfficeRasterImage.Resize"/> does, keeping timing and playback count.</summary>
+        /// <remarks>Source, result and the largest temporary storage are checked before any frame is resized.
+        /// A planning failure or cancellation leaves this sequence unchanged.</remarks>
+        /// <param name="width">Target width in pixels, or zero to follow the height.</param>
+        /// <param name="height">Target height in pixels, or zero to follow the width.</param>
+        /// <param name="options">Fit, sampling filter and filtering color space.</param>
+        /// <param name="cancellationToken">Cancels planning and filtering.</param>
+        public OfficeRasterFrames Resize(int width, int height, OfficeRasterResizeOptions? options = null, CancellationToken cancellationToken = default) =>
+            Resize(width, height, options, additionalRetainedBytes: 0L, cancellationToken);
+
+        internal OfficeRasterFrames Resize(int width, int height, OfficeRasterResizeOptions? options, long additionalRetainedBytes,
+            CancellationToken cancellationToken) {
+            return ResizeFrames(source => OfficeRasterResampler.PlanResize(source.Width, source.Height,
+                    OfficeRasterResizeOptions.ForSize(source.Width, source.Height, width, height, options), cancellationToken),
                 cancellationToken, additionalRetainedBytes);
         }
 
-        /// <summary>Resizes each frame by a positive percentage using Bicubic sampling, preserving timing and playback count.</summary>
-        /// <remarks>Each dimension is multiplied by the percentage, rounded down and bounded to at least one pixel.
-        /// Frames may have different source dimensions. All dimensions and combined retained and temporary storage are validated before mapping.</remarks>
-#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
-        public OfficeRasterFrames Resize(int percentage, long additionalRetainedBytes = 0,
-#pragma warning restore RS0026
-            CancellationToken cancellationToken = default) {
+        /// <summary>Returns every frame scaled by a percentage with bicubic sampling, keeping timing and playback count.</summary>
+        /// <remarks>Each dimension is multiplied by the percentage, rounded down and kept at least one pixel, so frames of different
+        /// sizes keep their proportions. Storage is checked before any frame is scaled.</remarks>
+        /// <param name="percentage">Positive scale, where 100 keeps the size.</param>
+        /// <param name="cancellationToken">Cancels planning and filtering.</param>
+        public OfficeRasterFrames Scale(int percentage, CancellationToken cancellationToken = default) =>
+            Scale(percentage, additionalRetainedBytes: 0L, cancellationToken);
+
+        internal OfficeRasterFrames Scale(int percentage, long additionalRetainedBytes, CancellationToken cancellationToken) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(percentage);
             return ResizeFrames(source => {
                 long width = Math.Max(1L, (long)source.Width * percentage / 100L);

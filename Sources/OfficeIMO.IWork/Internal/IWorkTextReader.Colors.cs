@@ -36,6 +36,6 @@ internal static partial class IWorkTextReader {
             data.Color = null;
         }
         else if ((!message.HasField(6) || clearColor.HasValue)
-            && TryColor(message, 7, out IWorkColor? color, evidence, ref complete)) data.Color = color;
+            && TryColor(message, 7, out OfficeColor? color, evidence, ref complete)) data.Color = color;
     }
 }

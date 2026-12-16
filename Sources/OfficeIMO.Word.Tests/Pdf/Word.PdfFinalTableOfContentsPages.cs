@@ -14,13 +14,13 @@ public sealed class WordPdfFinalTableOfContentsPagesTests {
     [InlineData(true, true)]
     public void NumberedHeading_InContentsHasAnEmittedDestination(bool columns, bool paragraphPath) {
         using WordDocument document = WordDocument.Create();
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1, 1, 1);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1, 1, 1);
         document.AddPageBreak();
         if (columns) document.Sections[0].ColumnCount = 2;
         var list = document.AddList(WordListStyle.Numbered);
         WordParagraph heading = list.AddItem("Numbered findings");
-        heading.Style = WordParagraphStyles.Heading1;
-        if (paragraphPath) heading.Spacing = OfficeLength.Emus((long)(20) * 635);
+        heading.Style = WordParagraphStyle.Heading1;
+        if (paragraphPath) heading.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         document.AddParagraph("Numbered body marker");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         var loaded = PdfDocument.Load(bytes);
@@ -34,14 +34,14 @@ public sealed class WordPdfFinalTableOfContentsPagesTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Cover");
         document.AddPageBreak();
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1, 1, 1);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1, 1, 1);
         document.AddPageBreak();
-        document.AddParagraph("Executive summary").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Executive summary").Style = WordParagraphStyle.Heading1;
         for (int index = 0; index < 80; index++) {
             WordParagraph paragraph = document.AddParagraph("Evidence row " + index + ": " + new string('x', 120));
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(9);
         }
-        document.AddParagraph("Final findings").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Final findings").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("Final body marker");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         var pages = PdfDocument.Load(bytes).Reader.TextByPage();

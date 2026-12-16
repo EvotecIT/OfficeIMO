@@ -21,7 +21,7 @@ public sealed class PowerPointThemeWorkflowTests {
         string beforeLayout = selected.SlideLayoutParts.First().SlideLayout!.OuterXml;
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         var result = Invoke(runspace, "$deck | Set-OfficePowerPointTheme -Theme Boardroom -Colors @{ Accent1 = 'magenta'; Accent2 = 'Accent3' } " +
-            "-HeadingFont Cambria -BodyFont Calibri -Name 'Service Brief' -PassThru -Confirm:$false " +
+            "-HeadingFont Cambria -BodyFont Calibri -Name 'Service Brief' -PassThru " +
             (allMasters ? "-AllMasters" : "-Master 2"));
         Assert.Same(document, Assert.Single(result).BaseObject);
         using var after = PowerPointSavedPackage.Open(document);
@@ -30,32 +30,28 @@ public sealed class PowerPointThemeWorkflowTests {
         Assert.NotEqual(beforeLayout, restyled.SlideLayoutParts.First().SlideLayout!.OuterXml);
         if (!allMasters) Assert.Equal(first, after.PresentationPart.SlideMasterParts.First().SlideMaster!.OuterXml);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal("FF00FF", saved.GetThemeColor(PowerPointThemeColor.Accent1, 1));
-        Assert.Equal(OfficeTheme.Boardroom.Palette.Accent3.ToRgbHex(), saved.GetThemeColor(PowerPointThemeColor.Accent2, 1), ignoreCase: true);
+        Assert.Equal("FF00FF", saved.GetThemeColor(OfficeColorRole.Accent1, 1)?.ToRgbHex());
+        Assert.Equal(OfficeTheme.Boardroom.Palette.Accent3.ToRgbHex(), saved.GetThemeColor(OfficeColorRole.Accent2, 1)?.ToRgbHex(), ignoreCase: true);
         Assert.Equal("Cambria", saved.GetThemeFonts(1).MajorLatin);
         Assert.Equal("Calibri", saved.GetThemeFonts(1).MinorLatin);
         Assert.Equal("Service Brief", PowerPointTemplate.Inspect(saved).Masters[1].ThemeName);
-        if (allMasters) Assert.Equal("FF00FF", saved.GetThemeColor(PowerPointThemeColor.Accent1));
+        if (allMasters) Assert.Equal("FF00FF", saved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         else {
-            Assert.NotEqual("FF00FF", saved.GetThemeColor(PowerPointThemeColor.Accent1));
+            Assert.NotEqual("FF00FF", saved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         }
         Assert.Empty(saved.ValidateDocument());
     }
 
     [Fact]
-    public void ColorAndFontOverridesKeepExistingLayoutGeometryAndWhatIfKeepsEveryPart() {
+    public void ColorAndFontOverridesKeepExistingLayoutGeometry() {
         using var document = CreateTwoMasters();
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         string before = ReadMasterMarkup(document, theme: false);
-        string theme = ReadMasterMarkup(document, theme: true);
-        Assert.Empty(Invoke(runspace, "Set-OfficePowerPointTheme -Document $deck -Theme Dark -Name 'Ignored' -WhatIf"));
+        Assert.Empty(Invoke(runspace, "Set-OfficePowerPointTheme -Document $deck -Colors @{ Accent1 = '#FF00FF' } -BodyFont Calibri -BodyFontEastAsian 'MS Gothic'"));
         Assert.Equal(before, ReadMasterMarkup(document, theme: false));
-        Assert.Equal(theme, ReadMasterMarkup(document, theme: true));
-        Assert.Empty(Invoke(runspace, "Set-OfficePowerPointTheme -Document $deck -Colors @{ Accent1 = '#FF00FF' } -BodyFont Calibri -BodyFontEastAsian 'MS Gothic' -Confirm:$false"));
-        Assert.Equal(before, ReadMasterMarkup(document, theme: false));
-        Assert.Equal("FF00FF", document.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal("FF00FF", document.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.Equal("MS Gothic", document.GetThemeFonts().MinorEastAsian);
-        Invoke(runspace, "Set-OfficePowerPointTheme -Document $deck -BodyFont Arial -ClearMissing -Confirm:$false");
+        Invoke(runspace, "Set-OfficePowerPointTheme -Document $deck -BodyFont Arial -ClearMissing");
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal("Arial", saved.GetThemeFonts().MinorLatin);
         Assert.True(string.IsNullOrEmpty(saved.GetThemeFonts().MinorEastAsian));
@@ -71,7 +67,7 @@ public sealed class PowerPointThemeWorkflowTests {
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         string before = ReadMasterMarkup(document, theme: true);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript("Set-OfficePowerPointTheme -Document $deck " + parameters + " -Confirm:$false");
+        shell.AddScript("Set-OfficePowerPointTheme -Document $deck " + parameters);
         Exception? failure = Record.Exception(() => shell.Invoke());
         Assert.True(failure != null || shell.HadErrors);
         Assert.Equal(before, ReadMasterMarkup(document, theme: true));

@@ -98,7 +98,7 @@ public sealed class PdfFormFieldCreateOptions {
 }
 
 /// <summary>Result and proof for a transactional AcroForm edit.</summary>
-public sealed class PdfAcroFormEditResult {
+public sealed class PdfAcroFormEditResult : IPdfEditOutput {
     private readonly byte[] _pdf;
     private readonly PdfLoadOptions _readOptions;
     internal PdfAcroFormEditResult(byte[] pdf, PdfMutationPlan plan, PdfRewritePreservationReport preservation, IReadOnlyList<PdfFormField> fields, IReadOnlyList<string> calculationOrder, IReadOnlyList<string> operations, PdfLoadOptions readOptions) { _pdf = (byte[])pdf.Clone(); _readOptions = readOptions; MutationPlan = plan; PreservationReport = preservation; Fields = Array.AsReadOnly(fields.ToArray()); CalculationOrder = Array.AsReadOnly(calculationOrder.ToArray()); Operations = Array.AsReadOnly(operations.ToArray()); }
@@ -114,6 +114,8 @@ public sealed class PdfAcroFormEditResult {
     public IReadOnlyList<string> Operations { get; }
     /// <summary>Returns edited PDF bytes.</summary>
     public byte[] ToBytes() => (byte[])_pdf.Clone();
-    /// <summary>Opens the edited artifact.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf, _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 }

@@ -32,50 +32,47 @@ namespace OfficeIMO.PowerPoint {
             """;
 
         /// <summary>
-        ///     Adds a native SmartArt diagram to the slide.
+        ///     Adds a native SmartArt diagram with editable node text.
         /// </summary>
-        public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type = PowerPointSmartArtType.BasicProcess,
-            OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
-            return AddSmartArt(type, new[] { "[Text]" }, left, top, width, height);
-        }
-
-        /// <summary>
-        ///     Adds a native SmartArt diagram populated with editable semantic node text.
-        /// </summary>
-        public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type, IEnumerable<string> nodeTexts,
-            OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
-            long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
-            long nativeTop = (top ?? OfficeLength.Emus(0L)).ToEmus();
-            long nativeWidth = (width ?? OfficeLength.Emus(5486400L)).ToEmus();
-            long nativeHeight = (height ?? OfficeLength.Emus(3200400L)).ToEmus();
-            ValidateCoordinate(nativeLeft, nameof(left), "SmartArt left offset");
-            ValidateCoordinate(nativeTop, nameof(top), "SmartArt top offset");
+        /// <param name="kind">
+        ///     The diagram layout. Process, hierarchy, cycle, list, matrix, pyramid and relationship layouts are supported.
+        /// </param>
+        /// <param name="nodeTexts">The node texts in order, or null for one placeholder node.</param>
+        /// <param name="bounds">Where the diagram goes; 6 by 3.5 inches at the slide's top-left corner when omitted.</param>
+        public PowerPointSmartArt AddSmartArt(OfficeDiagramKind kind = OfficeDiagramKind.Process, IEnumerable<string>? nodeTexts = null,
+            OfficeRect? bounds = null) {
+            PowerPointSmartArtType type = ToSmartArtType(kind);
+            OfficeRect box = bounds ?? new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Emus(5486400L), OfficeLength.Emus(3200400L));
+            long nativeLeft = box.Left.ToEmus();
+            long nativeTop = box.Top.ToEmus();
+            long nativeWidth = box.Width.ToEmus();
+            long nativeHeight = box.Height.ToEmus();
+            ValidateCoordinate(nativeLeft, nameof(bounds), "SmartArt left offset");
+            ValidateCoordinate(nativeTop, nameof(bounds), "SmartArt top offset");
             if (nativeWidth <= 0 || nativeWidth > MaximumDrawingCoordinate) {
-                throw new ArgumentOutOfRangeException(nameof(width),
+                throw new ArgumentOutOfRangeException(nameof(bounds),
                     "Width must be representable by DrawingML.");
             }
             if (nativeHeight <= 0 || nativeHeight > MaximumDrawingCoordinate) {
-                throw new ArgumentOutOfRangeException(nameof(height),
+                throw new ArgumentOutOfRangeException(nameof(bounds),
                     "Height must be representable by DrawingML.");
             }
 
-            List<string> nodes = NormalizeSmartArtNodes(nodeTexts);
+            List<string> nodes = NormalizeSmartArtNodes(nodeTexts ?? new[] { "[Text]" });
             return TryAddPackageSmartArt(type, nodes, nativeLeft, nativeTop, nativeWidth, nativeHeight)
                 ?? throw new InvalidOperationException("The SmartArt diagram could not be added to the slide.");
         }
 
-        /// <summary>
-        ///     Adds a native SmartArt diagram to the slide using a layout box.
-        /// </summary>
-        public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type, PowerPointLayoutBox layout) {
-            return AddSmartArt(type, layout.Left, layout.Top, layout.Width, layout.Height);
-        }
-
-        /// <summary>Adds populated native SmartArt using a layout box.</summary>
-        public PowerPointSmartArt AddSmartArt(PowerPointSmartArtType type, IEnumerable<string> nodeTexts,
-            PowerPointLayoutBox layout) {
-            return AddSmartArt(type, nodeTexts, layout.Left, layout.Top, layout.Width, layout.Height);
-        }
+        internal static PowerPointSmartArtType ToSmartArtType(OfficeDiagramKind kind) => kind switch {
+            OfficeDiagramKind.Process => PowerPointSmartArtType.BasicProcess,
+            OfficeDiagramKind.Hierarchy => PowerPointSmartArtType.BasicHierarchy,
+            OfficeDiagramKind.Cycle => PowerPointSmartArtType.BasicCycle,
+            OfficeDiagramKind.List => PowerPointSmartArtType.BasicList,
+            OfficeDiagramKind.Matrix => PowerPointSmartArtType.BasicMatrix,
+            OfficeDiagramKind.Pyramid => PowerPointSmartArtType.BasicPyramid,
+            OfficeDiagramKind.Relationship => PowerPointSmartArtType.BasicRelationship,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "PowerPoint SmartArt can't be created with this diagram layout.")
+        };
 
         internal static byte[] CreateSmartArtDataBytes(PowerPointSmartArtType type, IReadOnlyList<string> nodeTexts) {
             string docId = "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}";

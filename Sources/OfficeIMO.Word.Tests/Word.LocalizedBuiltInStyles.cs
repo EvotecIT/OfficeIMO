@@ -43,19 +43,19 @@ namespace OfficeIMO.Tests {
         [MemberData(nameof(Cultures))]
         public void LocalizedBuiltInStyles_ReadAsBuiltInAndAreReusedWhenApplied(string heading1, string heading2, string title, string quote, string toc1) {
             using WordDocument document = LoadLocalizedTemplate(heading1, heading2, title, quote, toc1);
-            WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+            WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
             document.AddParagraph("Report").StyleId(title);
             document.AddParagraph("Overview").StyleId(heading1);
-            document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Details").Style = WordParagraphStyle.Heading2;
             document.AddParagraph("Quoted").StyleId("Quote");
 
-            Assert.Equal(WordParagraphStyles.Title, document.Paragraphs.Single(paragraph => paragraph.Text == "Report").Style);
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
+            Assert.Equal(WordParagraphStyle.Title, document.Paragraphs.Single(paragraph => paragraph.Text == "Report").Style);
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal(heading2, document.Paragraphs.Single(paragraph => paragraph.Text == "Details").StyleId);
             Assert.Equal(quote, document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").StyleId);
-            Assert.Equal(heading1, document.Styles.GetOrAdd(WordParagraphStyles.Heading1).StyleId);
+            Assert.Equal(heading1, document.Styles.GetOrAdd(WordParagraphStyle.Heading1).StyleId);
 
-            WordTableOfContentRefreshReport report = toc.RefreshEntries();
+            WordTableOfContentsRefreshReport report = toc.Refresh();
 
             Assert.Equal(new[] { "Overview", "Details" }, report.Entries.Select(entry => entry.Text).ToArray());
             Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.Level).ToArray());
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             var logical = PdfDocumentReadResult.Load(bytes);
             Assert.Equal(1, Assert.Single(logical.Headings, heading => heading.Text.Contains("Overview")).Level);
             Assert.Equal(2, Assert.Single(logical.Headings, heading => heading.Text.Contains("Details")).Level);
-            Assert.Contains(PdfInspector.Inspect(bytes).Outlines, outline => outline.Title == "Overview");
+            Assert.Contains(PdfInspector.Inspect(bytes).Bookmarks, outline => outline.Title == "Overview");
         }
 
         [Fact]
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             document.Styles.AddTableStyle("HeadingTable", "heading 1");
 
             WordParagraph heading = document.AddParagraph("Overview");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
 
             Assert.Equal("Heading1", heading.StyleId);
             Assert.Equal(WordStyleType.Paragraph, document.Styles["Heading1"].Type);
@@ -134,12 +134,12 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddParagraphStyle("Citation", "Quote");
             document.Styles.AddParagraphStyle("Quote", "Pull quote");
-            WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-            document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
-            toc.RefreshEntries();
+            WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
+            document.AddParagraph("Overview").Style = WordParagraphStyle.Heading1;
+            toc.Refresh();
             toc.Edit(block => block.Descendants<ParagraphStyleId>().First().Val = "Quote");
 
-            toc.RefreshEntries();
+            toc.Refresh();
 
             Assert.Contains(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "Quote");
             Assert.DoesNotContain(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "Citation");
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
         public void BlockquoteKeepingANonQuoteStyleStaysAQuoteThroughMarkdown(int noteIndentTwips, int expectedIndentTwips) {
             using WordDocument document = WordDocument.Create();
             WordStyle note = document.Styles.AddParagraphStyle("Note", "Note");
-            if (noteIndentTwips > 0) note.IndentationBefore = OfficeLength.Points(noteIndentTwips / 20D);
+            if (noteIndentTwips > 0) note.IndentStart = OfficeLength.Points(noteIndentTwips / 20D);
 
             document.AddHtml("<blockquote class=\"Note\"><p>Class quote</p></blockquote><blockquote><p class=\"Note\">Own quote</p></blockquote>",
                 new HtmlWordExportOptions { PreferDocumentStyles = true });
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             foreach (string text in new[] { "Class quote", "Own quote" }) {
                 WordParagraph quoted = document.Paragraphs.Single(paragraph => paragraph.Text == text);
                 Assert.Equal("Note", quoted.StyleId);
-                Assert.Equal(expectedIndentTwips, checked((int?)quoted.IndentationBefore?.ToTwips()));
+                Assert.Equal(expectedIndentTwips, checked((int?)quoted.IndentStart?.ToTwips()));
             }
             string markdown = document.ToMarkdown().ToMarkdown();
             Assert.Contains("> Class quote", markdown, StringComparison.Ordinal);
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void HtmlQuoteIndentStartsFromTheDefaultParagraphStyle(bool preferDocumentStyles) {
             using WordDocument document = WordDocument.Create();
-            document.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte").IndentationBefore = OfficeLength.Points(18);
+            document.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte").IndentStart = OfficeLength.Points(18);
 
             document.AddHtml("<p>Body</p><blockquote><p>Quoted</p></blockquote>",
                 new HtmlWordExportOptions { PreferDocumentStyles = preferDocumentStyles, DefaultParagraphStyleId = "CorpsTexte" });
@@ -180,10 +180,10 @@ namespace OfficeIMO.Tests {
             WordParagraph body = document.Paragraphs.Single(paragraph => paragraph.Text == "Body");
             WordParagraph quoted = document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted");
             Assert.Equal("CorpsTexte", body.StyleId);
-            Assert.Null(body.IndentationBefore);
+            Assert.Null(body.IndentStart);
             Assert.Equal("CorpsTexte", quoted.StyleId);
             // The body style's 360 twips stay under the quotation's 720.
-            Assert.Equal(1080, checked((int?)quoted.IndentationBefore?.ToTwips()));
+            Assert.Equal(1080, checked((int?)quoted.IndentStart?.ToTwips()));
             string markdown = document.ToMarkdown().ToMarkdown();
             Assert.Contains("> Quoted", markdown, StringComparison.Ordinal);
             Assert.DoesNotContain("> Body", markdown, StringComparison.Ordinal);
@@ -194,14 +194,14 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte");
             document.Styles.AddParagraphStyle("Citation", "Quote");
-            document.Styles.AddParagraphStyle("Note", "Note").IndentationBefore = OfficeLength.Points(18);
+            document.Styles.AddParagraphStyle("Note", "Note").IndentStart = OfficeLength.Points(18);
 
             document.AddHtml("<blockquote><p class=\"Note\">Noted</p><p>Plain</p></blockquote>",
                 new HtmlWordExportOptions { PreferDocumentStyles = true, DefaultParagraphStyleId = "CorpsTexte" });
 
             WordParagraph noted = document.Paragraphs.Single(paragraph => paragraph.Text == "Noted");
             Assert.Equal("Note", noted.StyleId);
-            Assert.Equal(1080, checked((int?)noted.IndentationBefore?.ToTwips()));
+            Assert.Equal(1080, checked((int?)noted.IndentStart?.ToTwips()));
             Assert.Equal("Citation", document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").StyleId);
             Assert.Contains("> Noted", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         }
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
 
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal("Quote", document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").BuiltInStyleId);
             Assert.Equal(heading2, document.FindBuiltInStyleId("Heading2"));
             Assert.Null(document.FindBuiltInStyleId("Hyperlink"));
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
             if (loadStyles) _ = WordPartXml.Styles(document);
 
             Assert.Equal("Titre1", document.FindBuiltInStyleId("Heading1"));
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal("BodyNote", document.Styles.FindParagraphStyleId("Body note"));
             // Titre2 resolves to the earlier table style, so no paragraph style stands for heading 2.
             Assert.Null(document.FindBuiltInStyleId("Heading2"));
@@ -265,9 +265,9 @@ namespace OfficeIMO.Tests {
         public void TableOfContentsKeepsEntriesInTocPrefixedStylesWithoutBuiltInNames() {
             using var stream = new MemoryStream();
             using (WordDocument document = WordDocument.Create(stream)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-                document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
-                toc.RefreshEntries();
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
+                document.AddParagraph("Overview").Style = WordParagraphStyle.Heading1;
+                toc.Refresh();
                 document.Styles.AddParagraphStyle("TOC1_0", "toc 1_0");
                 toc.Edit(block => {
                     foreach (ParagraphStyleId entryStyle in block.Descendants<ParagraphStyleId>().Where(style => style.Val == "TOC1")) {
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using WordDocument reloaded = WordDocument.Load(stream);
 
-            Assert.Contains(reloaded.TableOfContent!.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
+            Assert.Contains(reloaded.TableOfContents!.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
         }
 
         [Fact]
@@ -287,11 +287,11 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Overview";
-            table.Rows[0].Cells[0].Paragraphs[0].Style = WordParagraphStyles.Heading1;
+            table.Rows[0].Cells[0].Paragraphs[0].Style = WordParagraphStyle.Heading1;
             WordParagraph heading = document.AddParagraph("Overview");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             heading.AddBookmark("BodyOverview");
-            document.AddParagraph("See ").AddHyperlink("overview", "BodyOverview");
+            document.AddParagraph("See ").AddBookmarkLink("overview", "BodyOverview");
 
             string markdown = document.ToMarkdown().ToMarkdown();
 

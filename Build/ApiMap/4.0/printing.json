@@ -209,9 +209,9 @@
       "new": [
         "PrintRequest.FromFile",
         "PrintRequest.FromStream",
-        "PrintRequest.FromDocument"
+        "PdfDocument.ToPrintRequest"
       ],
-      "replacement": "A request is created from a file, a stream or an open document, and the printer name is optional. `PrintAsync(path)` prints a file in one call. The request holds the PDF password and permission policy. Call `WithConversion()` from `OfficeIMO.Workflows` for formats other than PDF, XPS, PNG and JPEG.",
+      "replacement": "A request is created from a file, a stream or an open document, and the printer name is optional. The request holds the PDF password and permission policy. Call `WithConversion()` from `OfficeIMO.Workflows` for formats other than PDF, XPS, PNG and JPEG.",
       "example": {
         "language": "csharp",
         "before": "await new PdfPrinterService().PrintAsync(new OfficePrintRequest {\n    Layout = new PdfPrintPlanRequest { InputPath = \"proposal.docx\", PagesPerSheet = 2 },\n    UsePrinterPaper = true,\n    Delivery = new PdfPrintDeliveryOptions { PrinterName = \"Office printer\" }\n});",
@@ -332,6 +332,48 @@
         {
           "old": "await printers.PrintAsync(path, printerName)",
           "new": "await printers.PrintAsync(PrintRequest.FromFile(path, printerName))"
+        }
+      ]
+    },
+    {
+      "id": "print-conversion-request",
+      "title": "Printing other formats goes through `WithConversion`",
+      "action": "change",
+      "old": [
+        "PrintConversionExtensions.PrintAsync(IPrintService, string, OfficeConversionOptions, string?, CancellationToken)",
+        "PrintConversionExtensions.WithConversion(PrintRequest, OfficeDocumentFormat, OfficeConversionOptions?)"
+      ],
+      "new": [
+        "PrintConversionExtensions.WithConversion(PrintRequest, OfficeConversionOptions?, OfficeDocumentFormat?)"
+      ],
+      "replacement": "`WithConversion` is the one way to print a format that needs converting to PDF. It takes the conversion options first and an optional source format for streams whose contents don't identify it. The `PrintAsync(path, conversion)` shortcut is gone: build the request with `PrintRequest.FromFile(path).WithConversion(conversion)` and pass it to `PrintAsync`.",
+      "example": {
+        "language": "csharp",
+        "before": "await printers.PrintAsync(\"proposal.docx\", new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });\nPrintRequest notes = PrintRequest.FromStream(stream).WithConversion(OfficeDocumentFormat.Markdown, options);",
+        "after": "await printers.PrintAsync(PrintRequest.FromFile(\"proposal.docx\")\n    .WithConversion(new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));\nPrintRequest notes = PrintRequest.FromStream(stream).WithConversion(options, OfficeDocumentFormat.Markdown);"
+      },
+      "renames": [
+        {
+          "old": "WithConversion(OfficeDocumentFormat.",
+          "new": "WithConversion(sourceFormat: OfficeDocumentFormat."
+        }
+      ]
+    },
+    {
+      "id": "print-delivery-max-raster-dpi",
+      "title": "`PrintDeliveryOptions.MaxRasterDpi`",
+      "action": "rename",
+      "old": [
+        "PrintDeliveryOptions.MaximumRasterDpi"
+      ],
+      "new": [
+        "PrintDeliveryOptions.MaxRasterDpi"
+      ],
+      "replacement": "The raster resolution cap follows the `Max…` limit naming.",
+      "renames": [
+        {
+          "old": "MaximumRasterDpi",
+          "new": "MaxRasterDpi"
         }
       ]
     }

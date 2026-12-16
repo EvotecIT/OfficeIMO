@@ -36,7 +36,7 @@ public sealed class WordImageVmlOwnershipTests {
         using var sourceDocument = WordDocument.Create();
         using var destination = WordDocument.Create();
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
-        var source = sourceDocument.AddParagraph().AddImage(new MemoryStream(expected), "shared.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var source = sourceDocument.AddParagraph().AddImage(new MemoryStream(expected), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "shared.gif" })!;
         var targetDocument = otherDocument ? destination : sourceDocument;
         var target = targetDocument.Sections[0].PageSetup.Header.AddParagraph();
         var clone = source.Clone(target);
@@ -80,7 +80,7 @@ public sealed class WordImageVmlOwnershipTests {
     public void ImageRemoval_PreservesClonedDrawingMlOccurrence() {
         using var document = WordDocument.Create();
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
-        var source = document.AddParagraph().AddImage(new MemoryStream(expected), "shared.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var source = document.AddParagraph().AddImage(new MemoryStream(expected), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "shared.gif" })!;
         var clone = source.Clone(document.AddParagraph());
         source.Remove();
         Assert.Equal(expected, clone.ToBytes());
@@ -92,7 +92,7 @@ public sealed class WordImageVmlOwnershipTests {
     public void ImageRemoval_PreservesPartReferencedByVmlFill() {
         using var document = WordDocument.Create();
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
-        var image = document.AddParagraph().AddImage(new MemoryStream(expected), "shared.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var image = document.AddParagraph().AddImage(new MemoryStream(expected), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "shared.gif" })!;
         string id = image.RelationshipId!;
         var fill = new V.Fill();
         fill.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("r", "id",

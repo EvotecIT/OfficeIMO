@@ -269,15 +269,15 @@ public static partial class ExcelHtmlConverterExtensions {
                         body.Append("</span>");
                     }
                 } else {
-                    bool scriptedCell = cellStyle.VerticalTextAlignment is ExcelVerticalTextAlignment.Superscript
-                        or ExcelVerticalTextAlignment.Subscript;
+                    bool scriptedCell = cellStyle.Baseline is OfficeTextBaseline.Superscript
+                        or OfficeTextBaseline.Subscript;
                     if (scriptedCell) {
-                        body.Append(cellStyle.VerticalTextAlignment == ExcelVerticalTextAlignment.Superscript ? "<sup>" : "<sub>");
+                        body.Append(cellStyle.Baseline == OfficeTextBaseline.Superscript ? "<sup>" : "<sub>");
                     }
                     if (splitCellDecorations) AppendIndependentExcelStrike(body, cellText);
                     else body.Append(OfficeHtmlText.Escape(cellText));
                     if (scriptedCell) {
-                        body.Append(cellStyle.VerticalTextAlignment == ExcelVerticalTextAlignment.Superscript ? "</sup>" : "</sub>");
+                        body.Append(cellStyle.Baseline == OfficeTextBaseline.Superscript ? "</sup>" : "</sub>");
                     }
                 }
                 body.Append("</").Append(tag).Append('>');
@@ -359,7 +359,7 @@ public static partial class ExcelHtmlConverterExtensions {
         ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         if (options.IncludeFormulaInventory) AppendFormulaInventory(body, FilterFormulas(sheet.GetFormulaCells(), rowWindow));
         AppendCommentInventory(body, FilterComments(sheet.GetComments(), rowWindow));
-        AppendChartInventory(body, FilterCharts(sheet.Charts, rowWindow), options, diagnostics);
+        AppendChartInventory(body, FilterCharts(sheet.ClassicCharts, rowWindow), options, diagnostics);
         AppendImageInventory(body, FilterImages(sheet.Images, rowWindow), options.IncludeObjectMetadata, diagnostics);
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
     }
@@ -656,8 +656,8 @@ public static partial class ExcelHtmlConverterExtensions {
 
         body.Append("<section class=\"officeimo-feature officeimo-images\"><h3>Images</h3><ul class=\"officeimo-feature-list\">");
         foreach (ExcelImage image in imageList) {
-            string label = !string.IsNullOrWhiteSpace(image.Title)
-                ? image.Title
+            string label = !string.IsNullOrWhiteSpace(image.AltTextTitle)
+                ? image.AltTextTitle
                 : !string.IsNullOrWhiteSpace(image.Name) ? image.Name : "Image";
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-layer-kind=\"image\" data-officeimo-layer-index=\"")
                 .Append(image.DrawingOrder.ToString(CultureInfo.InvariantCulture))
@@ -679,13 +679,13 @@ public static partial class ExcelHtmlConverterExtensions {
             body.Append(" data-officeimo-offset-x-emu=\"").Append(image.OffsetX.ToEmus().ToString(CultureInfo.InvariantCulture)).Append('"');
             AppendDataAttribute(body, "data-officeimo-offset-y", image.OffsetY.ToPixels());
             body.Append(" data-officeimo-offset-y-emu=\"").Append(image.OffsetY.ToEmus().ToString(CultureInfo.InvariantCulture)).Append('"');
-            AppendDataAttribute(body, "data-officeimo-rotation", image.RotationDegrees);
-            AppendDataAttribute(body, "data-officeimo-flip-horizontal", image.FlipHorizontal);
-            AppendDataAttribute(body, "data-officeimo-flip-vertical", image.FlipVertical);
-            AppendDataAttribute(body, "data-officeimo-crop-left", image.CropLeftRatio);
-            AppendDataAttribute(body, "data-officeimo-crop-top", image.CropTopRatio);
-            AppendDataAttribute(body, "data-officeimo-crop-right", image.CropRightRatio);
-            AppendDataAttribute(body, "data-officeimo-crop-bottom", image.CropBottomRatio);
+            AppendDataAttribute(body, "data-officeimo-rotation", image.Rotation);
+            AppendDataAttribute(body, "data-officeimo-flip-horizontal", image.HorizontalFlip);
+            AppendDataAttribute(body, "data-officeimo-flip-vertical", image.VerticalFlip);
+            AppendDataAttribute(body, "data-officeimo-crop-left", image.Crop.Left);
+            AppendDataAttribute(body, "data-officeimo-crop-top", image.Crop.Top);
+            AppendDataAttribute(body, "data-officeimo-crop-right", image.Crop.Right);
+            AppendDataAttribute(body, "data-officeimo-crop-bottom", image.Crop.Bottom);
             if (image.HasAbsoluteAnchor && image.TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out _, out _)) {
                 AppendDataAttribute(body, "data-officeimo-x", x.ToPixels());
                 body.Append(" data-officeimo-x-emu=\"").Append(x.ToEmus().ToString(CultureInfo.InvariantCulture)).Append('"');
@@ -720,9 +720,9 @@ public static partial class ExcelHtmlConverterExtensions {
                 .Append("; Type: ")
                 .Append(OfficeHtmlText.Escape(image.ContentType))
                 .Append("</div>");
-            if (!string.IsNullOrWhiteSpace(image.Description)) {
+            if (!string.IsNullOrWhiteSpace(image.AltText)) {
                 body.Append("<p>")
-                    .Append(OfficeHtmlText.Escape(image.Description))
+                    .Append(OfficeHtmlText.Escape(image.AltText))
                     .Append("</p>");
             }
 

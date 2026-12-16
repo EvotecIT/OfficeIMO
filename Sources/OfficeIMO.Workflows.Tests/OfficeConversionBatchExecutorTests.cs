@@ -191,7 +191,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         using var scope = new BatchDirectory();
         File.WriteAllText(Path.Combine(scope.Input, "one.txt"), "original");
         await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request);
-        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request with { ConversionOptions = new() { PlainText = new() { TabSize = 4 } } })).Failed);
+        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request with { ConversionOptions = new() { PlainTextPdf = new() { TabSize = 4 } } })).Failed);
         using var lease = new FileStream(Path.Combine(scope.Request.CheckpointDirectory!, "batch.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         await Assert.ThrowsAsync<IOException>(() => OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request));
     }
@@ -203,7 +203,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         OfficeBatchOptions Protected(string password) {
             var text = new PdfTextImportOptions();
             text.PdfOptions.Encryption(password);
-            return scope.Request with { ConversionOptions = new() { PlainText = text } };
+            return scope.Request with { ConversionOptions = new() { PlainTextPdf = text } };
         }
         string output = Path.Combine(scope.Output, "one.pdf");
         string plan = scope.Request.ResumeFrom!;
@@ -305,7 +305,7 @@ public sealed class OfficeConversionBatchExecutorTests {
             InputDirectory = null, InputPaths = [input],
             OutputDirectory = nestedCheckpoint ? scope.Output : Path.Combine(resourceRoot, "output"),
             ResumeFrom = Path.Combine(nestedCheckpoint ? Path.Combine(resourceRoot, "state") : scope.State, "plan.json"),
-            ConversionOptions = new() { Markdown = extension == ".md" ? new() {
+            ConversionOptions = new() { MarkdownPdf = extension == ".md" ? new() {
                 BaseDirectory = explicitBase ? resourceRoot : null,
                 PdfOptions = { ResourcePolicy = new OfficeIMO.Pdf.PdfResourcePolicy { AllowLocalFileAccess = true } }
             } : null }
@@ -323,7 +323,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         string input = Path.Combine(scope.Input, "page" + extension);
         File.WriteAllText(input, extension == ".html" ? "<p>Selected HTML</p>" : "# Selected Markdown");
         var request = scope.Request with { InputDirectory = null, InputPaths = [input],
-            ConversionOptions = new() { Markdown = extension == ".md" ? new() {
+            ConversionOptions = new() { MarkdownPdf = extension == ".md" ? new() {
                 PdfOptions = { ResourcePolicy = new OfficeIMO.Pdf.PdfResourcePolicy { AllowLocalFileAccess = true } }
             } : null }
         };

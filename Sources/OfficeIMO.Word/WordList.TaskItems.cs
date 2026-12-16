@@ -13,11 +13,11 @@ public partial class WordList {
 
     /// <summary>Adds an item whose text links to the supplied destination.</summary>
     [PowerForge.Fluent.FluentScope]
-    public WordParagraph AddLinkItem(string text, Uri destination, bool addStyle = false, int level = 0) {
+    public WordParagraph AddLinkItem(string text, Uri destination, int level = 0, WordHyperlinkOptions? options = null) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(destination);
         var paragraph = AddItem(string.Empty, level);
-        paragraph.AddHyperlink(text, destination, addStyle);
+        paragraph.AddHyperlink(text, destination, options);
         return paragraph;
     }
 }

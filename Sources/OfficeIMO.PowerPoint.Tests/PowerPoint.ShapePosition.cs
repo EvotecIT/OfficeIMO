@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTextBox textBox = slide.AddTextBox("Hello",global::OfficeIMO.OfficeLength.Emus(left),global::OfficeIMO.OfficeLength.Emus(top),global::OfficeIMO.OfficeLength.Emus(width),global::OfficeIMO.OfficeLength.Emus(height));
                 PowerPointImage picture = slide.AddImage(imagePath,global::OfficeIMO.OfficeLength.Emus(left),global::OfficeIMO.OfficeLength.Emus(top),global::OfficeIMO.OfficeLength.Emus(width),global::OfficeIMO.OfficeLength.Emus(height));
-                PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Emus(left),global::OfficeIMO.OfficeLength.Emus(top),global::OfficeIMO.OfficeLength.Emus(width),global::OfficeIMO.OfficeLength.Emus(height));
-                picture.Bounds = new PowerPointLayoutBox(OfficeLength.Emus(left), OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
+                PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(left), Top = global::OfficeIMO.OfficeLength.Emus(top), Width = global::OfficeIMO.OfficeLength.Emus(width), Height = global::OfficeIMO.OfficeLength.Emus(height) });
+                picture.Bounds = new OfficeRect(OfficeLength.Emus(left), OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
 
                 Assert.Equal(left, textBox.Left.ToEmus());
                 Assert.Equal(top, textBox.Top.ToEmus());
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = slide.AddTextBox("Hello");
 
                 textBox.Position(OfficeIMO.OfficeLength.Centimeters(2.5),OfficeIMO.OfficeLength.Centimeters(3.5));
-                textBox.Size(OfficeIMO.OfficeLength.Centimeters(10),OfficeIMO.OfficeLength.Centimeters(4));
+                textBox.Resize(OfficeIMO.OfficeLength.Centimeters(10),OfficeIMO.OfficeLength.Centimeters(4));
 
                 Assert.Equal(global::OfficeIMO.OfficeLength.Centimeters(2.5).ToEmus(), textBox.Left.ToEmus());
                 Assert.Equal(global::OfficeIMO.OfficeLength.Centimeters(3.5).ToEmus(), textBox.Top.ToEmus());

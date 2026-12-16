@@ -35,6 +35,12 @@ public sealed class ReaderExcelOptions {
     /// Literal currency symbols and locale tags inside a number format are kept as written.
     /// </summary>
     public CultureInfo CellTextCulture { get; set; } = CultureInfo.InvariantCulture;
+
+    /// <summary>
+    /// Import options for the legacy spreadsheet handler (Lotus 1-2-3, Quattro Pro, Multiplan, Works, SYLK and DIF).
+    /// Used only by <see cref="OfficeDocumentReaderBuilderExcelExtensions.AddLegacySpreadsheetHandler"/>.
+    /// </summary>
+    public global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? LegacyImport { get; set; }
 }
 
 /// <summary>Selects how Excel cell values become extracted text.</summary>

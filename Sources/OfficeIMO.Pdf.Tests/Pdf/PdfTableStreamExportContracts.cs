@@ -323,7 +323,7 @@ public class PdfTableStreamExportContracts {
     public void ExcelCurrencyFormatsPreserveAffixPlacementAndSpacing() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(420D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(420D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 },
                 // Supply a ruled source table; this test measures spreadsheet value/format semantics.
@@ -455,7 +455,7 @@ public class PdfTableStreamExportContracts {
     public void ExcelKeepsCurrencyAffixedPercentValuesAsText() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(240D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(240D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 },
                 // Supply a ruled source table; this test measures spreadsheet value/format semantics.
@@ -624,7 +624,7 @@ public class PdfTableStreamExportContracts {
     public void TableScopeAnalysisReportsIncompleteClassificationWhenBudgetIsExhausted() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -635,8 +635,8 @@ public class PdfTableStreamExportContracts {
                 PdfKeyValueRow.Text("Due", "2026-06-30")
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source, new PdfTextLayoutOptions {
@@ -687,6 +687,7 @@ public class PdfTableStreamExportContracts {
     public void TableConversions_ReportDocumentLevelFormsWithoutPageWidgets(bool useXfa, bool unplacedWidget) {
         byte[] source = BuildDocumentLevelFormPdf(useXfa, unplacedWidget);
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(source).Inspect();
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
 
         Assert.Empty(logical.FormWidgets);
@@ -695,8 +696,8 @@ public class PdfTableStreamExportContracts {
         Assert.Equal(1, scope.FormContentCount);
         Assert.Equal(useXfa ? 0 : 1, scope.UnplacedFormFieldCount);
         if (unplacedWidget) {
-            Assert.Single(logical.FormFields[0].Widgets);
-            Assert.Null(logical.FormFields[0].Widgets[0].PageNumber);
+            Assert.Single(logicalInfo.FormFields[0].Widgets);
+            Assert.Null(logicalInfo.FormFields[0].Widgets[0].PageNumber);
         }
         Assert.True(scope.HasOmittedPageContent);
 
@@ -765,7 +766,7 @@ public class PdfTableStreamExportContracts {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Empty(selected.FormFields);
+        Assert.Empty(selected.Catalog.FormFields);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.FormFieldCount);
         Assert.Equal(1, scope.UnplacedFormFieldCount);
@@ -808,7 +809,7 @@ public class PdfTableStreamExportContracts {
             PageSelector = OfficePageSelector.From(1)
         });
 
-        Assert.Empty(selected.FormFields);
+        Assert.Empty(selected.Catalog.FormFields);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(0, scope.FormFieldCount);
         Assert.Equal(0, scope.UnplacedFormFieldCount);
@@ -846,7 +847,7 @@ public class PdfTableStreamExportContracts {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Null(selected.OpenAction);
+        Assert.Null(selected.Catalog.OpenAction);
         Assert.Equal(0, PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected).DocumentActionCount);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
@@ -894,7 +895,8 @@ public class PdfTableStreamExportContracts {
             "trailer", "<< /Root 1 0 R >>", "%%EOF"
         }) + "\n");
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
-        Assert.NotNull(logical.TaggedContent);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(source).Inspect();
+        Assert.NotNull(logicalInfo.TaggedContent);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
         Assert.True(scope.HasTaggedContent);
         Assert.Equal(0, scope.NonTableTextBlockCount);
@@ -937,7 +939,7 @@ public class PdfTableStreamExportContracts {
             PageSelector = OfficePageSelector.From(1)
         });
 
-        PdfFormField field = Assert.Single(selected.FormFields);
+        PdfFormField field = Assert.Single(selected.Catalog.FormFields);
         Assert.False(field.HasUnplacedContent);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.FormFieldCount);
@@ -992,8 +994,7 @@ public class PdfTableStreamExportContracts {
 
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Invoice"))
-            .ToBytes()))
-            .UpdateProperties(title: "Invoice");
+            .ToBytes())).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Invoice" }));
         PdfWordExportOptions visualOptions = PdfWordExportOptions.CreateVisualPages();
         visualOptions.IncludeMetadata = false;
         PdfWordConversionResult visualResult = opened.ConvertToWordWithEvidence(visualOptions);
@@ -1026,7 +1027,8 @@ public class PdfTableStreamExportContracts {
             .Paragraph(paragraph => paragraph.AddText("XMP source"))
             .ToBytes();
         PdfDocumentReadResult xmp = PdfDocumentReadResult.Load(xmpSource);
-        Assert.NotNull(xmp.XmpMetadata);
+        PdfDocumentInfo xmpInfo = PdfDocument.Load(xmpSource).Inspect();
+        Assert.NotNull(xmpInfo.XmpMetadata);
         PdfWordConversionResult xmpWord = xmp.ConvertToWordWithEvidence(new PdfWordExportOptions());
         PdfHtmlConversionResult xmpHtml = xmp.ToHtmlResult(new PdfHtmlExportOptions());
         using (xmpWord.Value) {
@@ -1043,8 +1045,7 @@ public class PdfTableStreamExportContracts {
     public void TableAndPowerPointConversionsReportOmittedDocumentMetadata() {
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
                 .Paragraph(paragraph => paragraph.AddText("Invoice metadata source"))
-                .ToBytes()))
-            .UpdateProperties(title: "Invoice", author: "Accounts payable");
+                .ToBytes())).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Invoice", Author = "Accounts payable" }));
         PdfDocumentReadResult logical = opened.Read();
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
         Assert.True(scope.HasDocumentMetadata);

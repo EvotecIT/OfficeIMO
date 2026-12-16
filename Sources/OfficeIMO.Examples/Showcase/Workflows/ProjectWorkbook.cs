@@ -17,7 +17,7 @@ internal static class ProjectWorkbook {
         ExcelSheet delivery = document.AddSheet("Delivery");
         delivery.View.ShowGridlines = false;
         delivery.Cell("A1").Value("Customer portal, weekly delivery").FontSize(OfficeLength.Points(20)).Bold();
-        delivery.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        delivery.RowHeight(1, OfficeLength.Points(34));
         delivery.Cell("A2").Value("Days planned and used by workstream. The Summary sheet reads this table.");
 
         ExcelTable table = delivery.AddTable(workstreams, [

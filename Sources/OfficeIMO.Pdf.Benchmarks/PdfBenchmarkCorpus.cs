@@ -73,7 +73,7 @@ internal static class PdfBenchmarkCorpus {
                 : PdfFileVersion.Pdf14,
             ObjectSerializationMode = objectSerializationMode
         };
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => {
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= PageCount; page++) {
                 string[] boundaryItems = CreateBoundaryItems(page, page % 2 == 0 ? 6 : 5);
                 content
@@ -100,12 +100,14 @@ internal static class PdfBenchmarkCorpus {
                         strokeColor: global::OfficeIMO.OfficeColor.FromRgb(0, 64, 128),
                         strokeWidth: global::OfficeIMO.OfficeLength.Points(1.5),
                         fillColor: global::OfficeIMO.OfficeColor.FromRgb(220, 240, 252))
-                    .Image(image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), altText: "Deterministic benchmark image");
+                    .Image(image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), new PdfImageStyle { AltText = "Deterministic benchmark image" });
                 if (page < PageCount) {
                     content.PageBreak();
                 }
             }
-        }), options).Meta(title: "OfficeIMO.Pdf mixed performance corpus");
+        }), options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf mixed performance corpus" });
+        PdfDocument document = pdfWithInfo;
 
         return document;
     }
@@ -133,7 +135,7 @@ internal static class PdfBenchmarkCorpus {
         const string shapedText =
             "Office affinity efficient official workflow: AVATAR, ffi, fi, fl. " +
             "Repeated shaping must reuse one parsed font face across measurement and drawing.";
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => {
+        PdfDocument pdfWithInfo3 = PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= PageCount; page++) {
                 content.H1("Shaped report " + page);
                 for (int paragraph = 0; paragraph < 12; paragraph++) {
@@ -143,7 +145,9 @@ internal static class PdfBenchmarkCorpus {
                     content.PageBreak();
                 }
             }
-        }), options).Meta(title: "OfficeIMO.Pdf HarfBuzz performance corpus");
+        }), options);
+        pdfWithInfo3.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf HarfBuzz performance corpus" });
+        PdfDocument document = pdfWithInfo3;
 
         return document;
     }

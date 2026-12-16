@@ -13,23 +13,21 @@ namespace PSWriteOffice.Cmdlets.Csv;
 /// <para>Uses the CSV header to map fields to property names.</para>
 /// <example>
 ///   <summary>Read rows as PSCustomObjects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Import-OfficeCsv -Path .\data.csv | Format-Table</code>
 ///   <para>Imports each row as a PSCustomObject.</para>
 /// </example>
 /// <example>
 ///   <summary>Read rows as dictionaries.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Import-OfficeCsv -Path .\data.csv -As Hashtable | ForEach-Object { $_['Name'] }</code>
 ///   <para>Uses hashtables for dynamic schemas or key-based access.</para>
 /// </example>
 /// <example>
 ///   <summary>Read rows as a DataTable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Import-OfficeCsv -Path .\data.csv -As DataTable</code>
 ///   <para>Emits one DataTable per input file for database and table-oriented workflows.</para>
 /// </example>
 [Cmdlet(VerbsData.Import, "OfficeCsv", DefaultParameterSetName = ParameterSetPathDelimiter)]
+[OutputType(typeof(PSObject), typeof(Dictionary<string, object>), typeof(System.Data.DataTable), typeof(System.Data.IDataReader), typeof(OfficeIMO.Csv.CsvDocument))]
 public sealed partial class ImportOfficeCsvCommand : PSCmdlet
 {
     private const string ParameterSetPathDelimiter = "Path";

@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Finds formulas that refer to other workbooks across the finance folder before the folder is moved.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelFormula", DefaultParameterSetName = "Document")]
-[OutputType(typeof(ExcelFormulaInfo))]
+[OutputType(typeof(ExcelFormulaCellInfo))]
 public sealed class GetOfficeExcelFormulaCommand : ExcelQueryCmdlet {
     /// <summary>Return only formulas containing volatile functions.</summary>
     [Parameter()]
@@ -35,9 +35,12 @@ public sealed class GetOfficeExcelFormulaCommand : ExcelQueryCmdlet {
     /// <inheritdoc />
     protected override IEnumerable<PSObject> Query(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, string? path) {
         var names = new HashSet<string>(sheets.Select(sheet => sheet.Name), StringComparer.OrdinalIgnoreCase);
-        foreach (ExcelFormulaInfo formula in document.AnalyzeFormulas().Formulas) {
-            if (names.Contains(formula.SheetName) && (!Volatile || formula.IsVolatile)
-                && (!External || formula.HasExternalReference)) yield return CreateRecord(formula, path);
+        foreach (ExcelFormulaCellInfo formula in document.InspectFormulas().Formulas) {
+            if (!names.Contains(formula.SheetName) || (Volatile && !formula.IsVolatile)
+                || (External && !formula.HasExternalReference)) continue;
+            PSObject record = CreateRecord(formula, path);
+            record.Properties.Add(new PSNoteProperty("Address", formula.CellReference));
+            yield return record;
         }
     }
 }

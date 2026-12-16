@@ -427,7 +427,7 @@ internal static class MarkupCommand {
                 dto.Layout = slide.Layout;
                 dto.Section = slide.Section;
                 dto.Transition = slide.Transition;
-                dto.TransitionDetails = ToTransitionDto(slide.Transition);
+                dto.TransitionDetails = ToTransitionDto(slide.ResolvedTransition);
                 dto.Background = slide.Background;
                 dto.Notes = slide.Notes;
                 dto.Placement = slide.Placement;
@@ -468,7 +468,7 @@ internal static class MarkupCommand {
                 dto.HasHeader = namedTable.HasHeader;
                 break;
             case OfficeMarkupChartBlock chart:
-                dto.ChartType = chart.ChartType;
+                dto.ChartType = chart.ChartTypeText;
                 dto.Title = chart.Title;
                 dto.Source = chart.Source;
                 dto.Sheet = chart.Sheet;
@@ -512,12 +512,11 @@ internal static class MarkupCommand {
         return dto;
     }
 
-    private static OfficeMarkupTransitionDto? ToTransitionDto(string? transition) {
-        if (string.IsNullOrWhiteSpace(transition)) {
+    private static OfficeMarkupTransitionDto? ToTransitionDto(OfficeMarkupResolvedTransition? resolved) {
+        if (resolved == null) {
             return null;
         }
 
-        var resolved = OfficeMarkupTransitionResolver.Parse(transition);
         return new OfficeMarkupTransitionDto {
             RawText = resolved.RawText,
             Effect = resolved.Effect,

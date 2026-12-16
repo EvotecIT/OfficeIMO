@@ -38,12 +38,12 @@ public partial class VisioDocument {
         width = width > 0 ? width : 1;
         height = height > 0 ? height : 1;
         VisioTextStyle effective = textStyle?.Clone() ?? new VisioTextStyle();
-        effective.TextPinX ??= width / 2;
-        effective.TextPinY ??= height / 2;
-        effective.TextWidth ??= width * 0.875;
-        effective.TextHeight ??= height * 0.75;
-        effective.TextLocPinX ??= effective.TextWidth / 2;
-        effective.TextLocPinY ??= effective.TextHeight / 2;
+        effective.TextPinXInches ??= width / 2;
+        effective.TextPinYInches ??= height / 2;
+        effective.TextWidthInches ??= width * 0.875;
+        effective.TextHeightInches ??= height * 0.75;
+        effective.TextLocPinXInches ??= effective.TextWidthInches / 2;
+        effective.TextLocPinYInches ??= effective.TextHeightInches / 2;
         effective.TextAngle ??= 0;
         return effective;
     }
@@ -137,7 +137,7 @@ public partial class VisioDocument {
         WriteMasterUserSection(writer, ns);
         WriteMasterCharacterSection(writer, ns, shape.TextStyle);
         WriteParaSection(writer, ns, shape.TextStyle);
-        WriteHyperlinkSection(writer, ns, shape.Hyperlinks);
+        WriteHyperlinkSection(writer, ns, shape.HyperlinkList);
         WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, shapeDataRows: shape.ShapeData, sectionName: shape.ShapeDataSectionName);
         WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue);
         writer.WriteEndElement();

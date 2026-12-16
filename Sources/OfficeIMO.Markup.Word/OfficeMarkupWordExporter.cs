@@ -95,7 +95,7 @@ internal sealed class OfficeMarkupWordExporter {
 
     private static void AddList(WordExportContext context, OfficeMarkupListBlock list, int depth) {
         WordList? wordList = context.CurrentSection == null
-            ? list.Ordered ? context.Document.AddListNumbered() : context.Document.AddListBulleted()
+            ? list.Ordered ? context.Document.AddList(WordListStyle.Numbered) : context.Document.AddList(WordListStyle.Bulleted)
             : null;
         if (wordList != null && list.Ordered && list.Start != 1) wordList.StartNumberingValue(list.Start, depth);
         for (int index = 0; index < list.Items.Count; index++) {
@@ -118,55 +118,29 @@ internal sealed class OfficeMarkupWordExporter {
         if (style.FontSize != null) paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSize.Value);
         if (style.Bold != null) paragraph.Bold = style.Bold.Value;
         if (style.Italic != null) paragraph.Italic = style.Italic.Value;
-        if (style.UnderlineStyle != null) paragraph.Underline = ToWordUnderline(style.UnderlineStyle.Value);
+        if (style.UnderlineStyle != null) paragraph.UnderlineStyle = style.UnderlineStyle.Value;
         if (style.StrikethroughStyle != null) {
             paragraph.Strikethrough = style.StrikethroughStyle is not OfficeTextDecorationStyle.None and not OfficeTextDecorationStyle.Double;
             paragraph.DoubleStrikethrough = style.StrikethroughStyle == OfficeTextDecorationStyle.Double;
         }
-        if (style.Baseline != null) paragraph.VerticalTextAlignment = style.Baseline.Value switch {
-            OfficeTextBaseline.Normal => WordVerticalTextPosition.Baseline,
-            OfficeTextBaseline.Superscript => WordVerticalTextPosition.Superscript,
-            OfficeTextBaseline.Subscript => WordVerticalTextPosition.Subscript,
-            _ => throw new ArgumentOutOfRangeException(nameof(style))
-        };
+        if (style.Baseline != null) paragraph.Baseline = style.Baseline.Value;
         if (style.TextCase is { } textCase && textCase != OfficeTextCase.None) paragraph.TransformTextCase(textCase, CultureInfo.InvariantCulture);
-        if (style.SmallCaps != null) paragraph.CapsStyle = style.SmallCaps.Value ? WordCapsStyle.SmallCaps : WordCapsStyle.None;
+        if (style.SmallCaps != null) paragraph.Capitalization = style.SmallCaps.Value ? OfficeCapitalization.SmallCaps : OfficeCapitalization.None;
         if (OfficeIMO.OfficeColor.TryParse(style.TextColor, out OfficeIMO.OfficeColor textColor)) paragraph.Color = textColor;
         if (OfficeIMO.OfficeColor.TryParse(style.HighlightColor, out OfficeIMO.OfficeColor highlightColor)) paragraph.BackgroundColor = highlightColor;
-        if (OfficeIMO.OfficeColor.TryParse(style.FillColor, out OfficeIMO.OfficeColor fillColor)) paragraph.ShadingFillColor = fillColor;
-        if (TryParseAlignment(style.TextAlign, out WordParagraphAlignment alignment)) paragraph.Alignment = alignment;
+        if (OfficeIMO.OfficeColor.TryParse(style.FillColor, out OfficeIMO.OfficeColor fillColor)) paragraph.ParagraphFillColor = fillColor;
+        if (TryParseAlignment(style.TextAlign, out OfficeAlignment alignment)) paragraph.Alignment = alignment;
     }
 
-    private static WordUnderlineStyle ToWordUnderline(OfficeTextDecorationStyle style) => style switch {
-        OfficeTextDecorationStyle.None => WordUnderlineStyle.None,
-        OfficeTextDecorationStyle.Single => WordUnderlineStyle.Single,
-        OfficeTextDecorationStyle.Double => WordUnderlineStyle.Double,
-        OfficeTextDecorationStyle.Dotted => WordUnderlineStyle.Dotted,
-        OfficeTextDecorationStyle.Dashed => WordUnderlineStyle.Dash,
-        OfficeTextDecorationStyle.Wavy => WordUnderlineStyle.Wave,
-        OfficeTextDecorationStyle.Words => WordUnderlineStyle.Words,
-        OfficeTextDecorationStyle.Thick => WordUnderlineStyle.Thick,
-        OfficeTextDecorationStyle.DottedHeavy => WordUnderlineStyle.DottedHeavy,
-        OfficeTextDecorationStyle.DashedHeavy => WordUnderlineStyle.DashedHeavy,
-        OfficeTextDecorationStyle.DashedLong => WordUnderlineStyle.DashLong,
-        OfficeTextDecorationStyle.DashedLongHeavy => WordUnderlineStyle.DashLongHeavy,
-        OfficeTextDecorationStyle.DotDash => WordUnderlineStyle.DotDash,
-        OfficeTextDecorationStyle.DotDashHeavy => WordUnderlineStyle.DashDotHeavy,
-        OfficeTextDecorationStyle.DotDotDash => WordUnderlineStyle.DotDotDash,
-        OfficeTextDecorationStyle.DotDotDashHeavy => WordUnderlineStyle.DashDotDotHeavy,
-        OfficeTextDecorationStyle.WavyHeavy => WordUnderlineStyle.WavyHeavy,
-        OfficeTextDecorationStyle.WavyDouble => WordUnderlineStyle.WavyDouble,
-        _ => throw new ArgumentOutOfRangeException(nameof(style))
-    };
 
-    private static bool TryParseAlignment(string? value, out WordParagraphAlignment alignment) {
+    private static bool TryParseAlignment(string? value, out OfficeAlignment alignment) {
         switch (Normalize(value)) {
-            case "left": alignment = WordParagraphAlignment.Left; return true;
-            case "center": alignment = WordParagraphAlignment.Center; return true;
-            case "right": alignment = WordParagraphAlignment.Right; return true;
+            case "left": alignment = OfficeAlignment.Left; return true;
+            case "center": alignment = OfficeAlignment.Center; return true;
+            case "right": alignment = OfficeAlignment.Right; return true;
             case "justify":
-            case "both": alignment = WordParagraphAlignment.Both; return true;
-            default: alignment = WordParagraphAlignment.Left; return false;
+            case "both": alignment = OfficeAlignment.Justify; return true;
+            default: alignment = OfficeAlignment.Left; return false;
         }
     }
 
@@ -183,14 +157,14 @@ internal sealed class OfficeMarkupWordExporter {
             double? width = image.Width, height = image.Height;
             if (!width.HasValue && !height.HasValue) {
                 var section = context.CurrentSection ?? context.Document.Sections.FirstOrDefault();
-                double pageWidth = (double?)section?.PageSetup.Size.Width?.ToTwips() ?? checked((uint)(WordPageSizes.Letter.Width.ToTwips()));
+                double pageWidth = (double?)section?.PageSetup.Size.Width?.ToTwips() ?? checked((uint)(WordPageSize.Letter.Width.ToTwips()));
                 double leftMargin = (double?)section?.PageSetup.Margins.Left?.ToTwips() ?? 1440;
                 double rightMargin = (double?)section?.PageSetup.Margins.Right?.ToTwips() ?? 1440;
                 double scale = Math.Min(1, Math.Max(1, (pageWidth - leftMargin - rightMargin) / 15) / info.Width);
                 width = info.Width * scale;
                 height = info.Height * scale;
             }
-            context.AddParagraph().AddImage(stream, "diagram" + OfficeImageInfo.GetDefaultExtension(info.Format), (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), options: new OfficeIMO.Word.WordImageOptions { AltText = image.Alt ?? image.Title ?? string.Empty });
+            context.AddParagraph().AddImage(stream, (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), new OfficeIMO.Word.WordImageOptions { FileName = "diagram" + OfficeImageInfo.GetDefaultExtension(info.Format), AltText = image.Alt ?? image.Title ?? string.Empty });
         } else if (TryResolveImagePath(context.Options, image.Source, out var path) && File.Exists(path)) {
             context.AddParagraph().AddImage(path, (image.Width is { } imageLength3 ? OfficeIMO.OfficeLength.Pixels(imageLength3) : (OfficeIMO.OfficeLength? )null), (image.Height is { } imageLength4 ? OfficeIMO.OfficeLength.Pixels(imageLength4) : (OfficeIMO.OfficeLength? )null), options: new OfficeIMO.Word.WordImageOptions { AltText = image.Alt ?? image.Title ?? string.Empty });
         } else {
@@ -219,7 +193,7 @@ internal sealed class OfficeMarkupWordExporter {
                 wordTable.Rows[rowIndex].Cells[column].Paragraphs[0].Text = table.Headers[column];
             }
 
-            wordTable.RepeatHeaderRowAtTheTopOfEachPage = true;
+            wordTable.RepeatHeaderRow = true;
             rowIndex++;
         }
 
@@ -241,7 +215,7 @@ internal sealed class OfficeMarkupWordExporter {
         var wordSection = context.Document.AddSection(ParseSectionMark(section.Attributes));
         context.CurrentSection = wordSection;
         if (!string.IsNullOrWhiteSpace(section.Name)) {
-            wordSection.AddParagraph(section.Name!).Style = WordParagraphStyles.Heading1;
+            wordSection.AddParagraph(section.Name!).Style = WordParagraphStyle.Heading1;
         }
 
         foreach (var block in section.Blocks) {
@@ -267,7 +241,7 @@ internal sealed class OfficeMarkupWordExporter {
     }
 
     private static void AddTableOfContents(WordExportContext context, OfficeMarkupTableOfContentsBlock toc) {
-        var tableOfContent = context.Document.AddTableOfContent(
+        var tableOfContent = context.Document.AddTableOfContents(
             WordTableOfContentsStyle.Template1,
             Math.Max(1, toc.MinLevel ?? 1),
             Math.Max(toc.MinLevel ?? 1, toc.MaxLevel ?? 3));
@@ -282,13 +256,13 @@ internal sealed class OfficeMarkupWordExporter {
         var data = chart.Data.Count > 1 ? ParseChartData(chart) : null;
         if (data == null || data.Series.Count == 0) {
             if (context.Options.IncludeUnsupportedBlocksAsText) {
-                context.AddParagraph($"Chart: {chart.Title ?? chart.ChartType}");
+                context.AddParagraph($"Chart: {chart.Title ?? chart.ChartTypeText}");
             }
 
             return;
         }
 
-        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartType, data.Categories);
+        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartTypeText, data.Categories);
         // Pie and doughnut slices take their colors from the theme, and only the first column is drawn.
         bool slices = type is OfficeChartType.Pie or OfficeChartType.Doughnut;
         var series = data.Series.Take(slices ? 1 : data.Series.Count).Select((item, index) =>
@@ -300,17 +274,17 @@ internal sealed class OfficeMarkupWordExporter {
         });
     }
 
-    private static WordParagraphStyles HeadingStyle(int level) =>
+    private static WordParagraphStyle HeadingStyle(int level) =>
         level switch {
-            <= 1 => WordParagraphStyles.Heading1,
-            2 => WordParagraphStyles.Heading2,
-            3 => WordParagraphStyles.Heading3,
-            4 => WordParagraphStyles.Heading4,
-            5 => WordParagraphStyles.Heading5,
-            6 => WordParagraphStyles.Heading6,
-            7 => WordParagraphStyles.Heading7,
-            8 => WordParagraphStyles.Heading8,
-            _ => WordParagraphStyles.Heading9
+            <= 1 => WordParagraphStyle.Heading1,
+            2 => WordParagraphStyle.Heading2,
+            3 => WordParagraphStyle.Heading3,
+            4 => WordParagraphStyle.Heading4,
+            5 => WordParagraphStyle.Heading5,
+            6 => WordParagraphStyle.Heading6,
+            7 => WordParagraphStyle.Heading7,
+            8 => WordParagraphStyle.Heading8,
+            _ => WordParagraphStyle.Heading9
         };
 
     private static WordSectionBreakType ParseSectionMark(IDictionary<string, string> attributes) {

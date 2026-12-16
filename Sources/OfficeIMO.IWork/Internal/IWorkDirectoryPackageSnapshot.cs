@@ -40,9 +40,9 @@ internal sealed class IWorkDirectoryPackageSnapshot {
                     ZipArchiveEntry destination = archive.CreateEntry(entry.Path, CompressionLevel.NoCompression);
                     destination.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
                     using Stream target = destination.Open();
-                    for (int offset = 0; offset < entry.Length;) {
+                    for (int offset = 0; offset < entry.Bytes.Length;) {
                         token.ThrowIfCancellationRequested();
-                        int count = Math.Min(64 * 1024, entry.Length - offset);
+                        int count = Math.Min(64 * 1024, entry.Bytes.Length - offset);
                         target.Write(entry.Bytes, offset, count);
                         offset += count;
                     }

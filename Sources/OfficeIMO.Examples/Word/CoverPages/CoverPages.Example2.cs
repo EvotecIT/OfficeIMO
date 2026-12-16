@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddCoverPage(WordCoverPageTemplate.Austin);
 
-                var tableOfContent = document.AddTableOfContent();
+                var tableOfContent = document.AddTableOfContents();
 
                 document.AddPageBreak();
 
@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.Word {
 
                 wordListToc.AddItem("More on the next page");
 
-                tableOfContent.Update();
+                tableOfContent.Refresh();
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

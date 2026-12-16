@@ -8,6 +8,18 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Change task progress and its working duration.</summary>
 ///   <code>$project | Get-OfficeProjectTask -Uid 7 | Set-OfficeProjectTask -DurationDays 4 -PercentComplete 25</code>
 /// </example>
+/// <example>
+///   <summary>Update progress from a status sheet.</summary>
+///   <code>$status = Import-OfficeCsv -Path .\Data\Task-Status.csv
+/// $project = Open-OfficeProject -Path .\Plans\Website.mpp
+/// foreach ($row in $status) {
+///     Get-OfficeProjectTask -Document $project -Uid ([int]$row.Uid) |
+///         Set-OfficeProjectTask -PercentComplete ([int]$row.PercentComplete)
+/// }
+/// Save-OfficeProject -Document $project
+/// Close-OfficeProject -Document $project</code>
+///   <para>Applies the percentages reported by the team and saves the plan.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeProjectTask", DefaultParameterSetName = "Task")]
 [OutputType(typeof(ProjectTask))]
 public sealed class SetOfficeProjectTaskCommand : PSCmdlet {

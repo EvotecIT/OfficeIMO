@@ -18,7 +18,7 @@ public sealed class PdfVisualPageImportTests {
         using OfficeWordDocument word = OfficeWordDocument.Create();
         word.Sections[0].PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(240D); word.Sections[0].PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(320D);
         using var stream = new MemoryStream(png);
-        var image = word.AddParagraph().AddImage(stream, "foreground.png", OfficeIMO.OfficeLength.Pixels(320), OfficeIMO.OfficeLength.Pixels(426.6666666667), options: new OfficeIMO.Word.WordImageOptions { Wrapping = OfficeIMO.Word.WordImageTextWrapping.InFrontOfText });
+        var image = word.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(320), OfficeIMO.OfficeLength.Pixels(426.6666666667), new OfficeIMO.Word.WordImageOptions { FileName = "foreground.png", Wrapping = OfficeIMO.Word.WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = OfficeIMO.Word.WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = OfficeIMO.Word.WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(0); image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
@@ -26,7 +26,7 @@ public sealed class PdfVisualPageImportTests {
         else if (contentKind == 2) {
             byte[] colored = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20,20,OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
             using var coloredStream = new MemoryStream(colored);
-            word.AddParagraph().AddImage(coloredStream, "later.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+            word.AddParagraph().AddImage(coloredStream, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "later.png" });
             word.AddParagraph("Covered content");
         }
         else word.AddParagraph("Covered content");
@@ -76,8 +76,8 @@ public sealed class PdfVisualPageImportTests {
             .ToBytes();
         PdfCore.PdfDocument source = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
         PdfCore.PdfDocumentInfo sourceInfo = source.Inspect();
-        Assert.Single(sourceInfo.Outlines);
-        Assert.Equal(2, sourceInfo.Outlines[0].PageNumber);
+        Assert.Single(sourceInfo.Bookmarks);
+        Assert.Equal(2, sourceInfo.Bookmarks[0].PageNumber);
         var options = PdfWordExportOptions.CreateVisualPages();
         options.PageImages.Scale = 0.75;
         options.ReadOptions = new PdfCore.PdfLoadOptions {
@@ -114,7 +114,7 @@ public sealed class PdfVisualPageImportTests {
         using OfficeWordDocument reopened = OfficeWordDocument.Load(serialized);
         PdfCore.PdfDocument result = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(reopened.ToPdf().ToBytes()));
         Assert.Equal(2, result.Inspect().PageCount);
-        var placements = result.Images.Placements().OrderBy(image => image.PageNumber).ToArray();
+        var placements = result.Images.GetPlacements().OrderBy(image => image.PageNumber).ToArray();
         Assert.Equal(2, placements.Length);
         for (int index = 0; index < placements.Length; index++) {
             var sourceDrawing = source.Render.Drawing(index + 1);
@@ -139,7 +139,7 @@ public sealed class PdfVisualPageImportTests {
         word.Sections[0].PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(240D);
         word.Sections[0].PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(320D);
         using var source = new MemoryStream(png);
-        var image = word.AddParagraph().AddImage(source, "page.png", OfficeIMO.OfficeLength.Pixels(60), OfficeIMO.OfficeLength.Pixels(80), options: new OfficeIMO.Word.WordImageOptions { Wrapping = OfficeIMO.Word.WordImageTextWrapping.InFrontOfText });
+        var image = word.AddParagraph().AddImage(source, OfficeIMO.OfficeLength.Pixels(60), OfficeIMO.OfficeLength.Pixels(80), new OfficeIMO.Word.WordImageOptions { FileName = "page.png", Wrapping = OfficeIMO.Word.WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = OfficeIMO.Word.WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = OfficeIMO.Word.WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
@@ -147,7 +147,7 @@ public sealed class PdfVisualPageImportTests {
         word.AddParagraph("Flow text stays present");
         var result = word.ConvertToPdfWithEvidence();
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        var placement = Assert.Single(pdf.Images.Placements());
+        var placement = Assert.Single(pdf.Images.GetPlacements());
         Assert.Equal(30, placement.X, 3);
         Assert.Equal(220, placement.Y, 3);
         Assert.Equal(45, placement.Width, 3);
@@ -159,7 +159,7 @@ public sealed class PdfVisualPageImportTests {
         var fallback = word.ConvertToPdfWithEvidence();
         Assert.NotEmpty(fallback.ToBytes());
         Assert.Contains(fallback.Warnings, warning => warning.Code == "native-anchored-image-clipped");
-        var clipped = Assert.Single(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(fallback.ToBytes())).Images.Placements());
+        var clipped = Assert.Single(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(fallback.ToBytes())).Images.GetPlacements());
         Assert.Equal(-20D, clipped.X, 3);
     }
 

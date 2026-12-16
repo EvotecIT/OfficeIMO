@@ -31,7 +31,7 @@ public sealed class PdfAesProviderPropagationTests {
             .Paragraph(paragraph => paragraph.AddText("Second cached page")).ToBytes();
         var options = new PdfLoadOptions { Password = "open", AesCryptographyProvider = provider };
         PdfDocument document = PdfDocument.Load(bytes, options);
-        Assert.Equal(2, document.InspectGeometryForViewing().PageCount);
+        Assert.Equal(2, document.InspectForViewing().PageCount);
         int parsedDecryptions = provider.DecryptOperations;
         Assert.True(parsedDecryptions > 0);
         var display = new PdfImageExportOptions { MaxOutputWidth = 80, MaxOutputHeight = 80 };

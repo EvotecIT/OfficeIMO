@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTableBorderReader {
     private static readonly int[] DeprecatedFields = { 4, 5, 23, 24, 7, 8, 25, 26, 10, 11, 27, 28, 12, 29, 30, 31 };
 
-    internal static IWorkTableBorderResolver Read(IWorkSourceDocument source, IWorkArchiveRecord model,
+    internal static IWorkTableBorderResolver Read(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         int rows, int columns, int headerRows, int headerColumns, int footerRows, bool ordinaryLayout) {
         var defaults = new IWorkTableBorderStyles(rows, columns, headerRows, headerColumns, footerRows);
@@ -75,7 +75,7 @@ internal static partial class IWorkTableBorderReader {
     }
 
     private static IReadOnlyList<(IWorkArchiveRecord Record, IWorkWireMessage Message)> ReadChain(
-        IWorkSourceDocument source, IWorkArchiveRecord owner, IWorkWireMessage message, int field, uint type,
+        IWorkDocument source, IWorkArchiveRecord owner, IWorkWireMessage message, int field, uint type,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references, ref bool complete) {
         var style = references.ReadOne(owner, message, field, allowedType: candidate => candidate == type);
         complete = message.FieldCount(field) == 1 && !message.HasUnexpectedWireKind(field, IWorkWireKind.Bytes)

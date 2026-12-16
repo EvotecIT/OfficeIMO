@@ -16,10 +16,10 @@ public sealed class OdgImageConversionTests {
     [InlineData(OfficeImageExportFormat.Webp)]
     public async Task DirectImagesUsePointDimensionsAndOrderedPageSelection(OfficeImageExportFormat format) {
         using var document = OdgDocument.Create();
-        document.AddPage("Landscape", OdfLength.Points(72), OdfLength.Points(36));
-        document.AddPage("Portrait", OdfLength.Points(36), OdfLength.Points(72));
+        document.AddPage("Landscape", OfficeLength.Points(72), OfficeLength.Points(36));
+        document.AddPage("Portrait", OfficeLength.Points(36), OfficeLength.Points(72));
         var options = new OfficeImageExportOptions { Format = format, Scale = 1.5D, PageSelector = OfficePageSelector.Parse("2,1,2") };
-        var images = await document.ToImagesAsync(options);
+        var images = (await document.ToImagesAsync(options)).Value;
         Assert.Equal(new[] { (72, 144), (144, 72), (72, 144) }, images.Select(image => (image.Width, image.Height)));
         Assert.All(images, image => Assert.Equal(format, image.Format));
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-odg-images-" + Guid.NewGuid().ToString("N"));

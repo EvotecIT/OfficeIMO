@@ -1,6 +1,7 @@
 using OfficeIMO.Word;
 using Color = OfficeIMO.OfficeColor;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -9,8 +10,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CreateDocumentWithEllipsePolygon.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Paragraph with shapes");
-                var ellipse = WordShape.AddEllipse(paragraph, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20), Color.Lime);
-                WordShape.AddPolygon(paragraph, "0,0 20,0 20,20 0,20", Color.Yellow, Color.Blue);
+                var ellipse = paragraph.AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20), new WordShapeOptions { FillColor = Color.Lime, Vml = true });
+                paragraph.AddPolygon("0,0 20,0 20,20 0,20", Color.Yellow, Color.Blue);
 
                 Assert.NotNull(ellipse);
                 Assert.Equal(40d, ellipse.Width.ToPoints(), 1);
@@ -32,7 +33,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CreateDocumentWithLineFactory.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Line via factory");
-                WordShape.AddLine(paragraph, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(0), Color.Red, OfficeIMO.OfficeLength.Points(1));
+                paragraph.AddLine(OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(0), Color.Red, OfficeIMO.OfficeLength.Points(1));
                 document.Save();
             }
 

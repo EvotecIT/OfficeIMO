@@ -1,6 +1,7 @@
 using System.Reflection;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.GoogleSheets;
+using OfficeIMO.GoogleWorkspace;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -101,5 +102,21 @@ public partial class Excel {
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
+    }
+
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail, "SHEETS.PRINT_LAYOUT.UNSUPPORTED", OfficeDiagnosticSeverity.Error)]
+    [InlineData(OfficeLossPolicy.Report, "SHEETS.PRINT_LAYOUT.SKIPPED", OfficeDiagnosticSeverity.Warning)]
+    public void GoogleSheetsLossPolicyRefusesOrAppliesTheFeatureFallback(OfficeLossPolicy policy, string code, OfficeDiagnosticSeverity severity) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        sheet.Cell(1, 1).Value("Total");
+        sheet.PageSetup.Header.Center.Text = "Quarterly report";
+
+        var options = new GoogleSheetsSaveOptions { LossPolicy = policy, UnsupportedFeatures = { PrintLayout = UnsupportedFeatureMode.Skip } };
+        TranslationNotice notice = Assert.Single(document.BuildGoogleSheetsPlan(options).Report.Notices, item => item.Feature == "PrintLayout");
+
+        Assert.Equal(code, notice.Code);
+        Assert.Equal(severity, notice.Severity);
     }
 }

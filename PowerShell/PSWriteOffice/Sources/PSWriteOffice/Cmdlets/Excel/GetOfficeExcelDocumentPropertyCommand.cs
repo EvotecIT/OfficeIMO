@@ -24,10 +24,10 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads the custom Owner and Classification properties of every workbook on the share.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelDocumentProperty", DefaultParameterSetName = "Document")]
+[OutputType(typeof(PSWriteOffice.Models.Excel.ExcelDocumentPropertyInfo))]
 public sealed class GetOfficeExcelDocumentPropertyCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Property name filter (wildcards supported).</summary>

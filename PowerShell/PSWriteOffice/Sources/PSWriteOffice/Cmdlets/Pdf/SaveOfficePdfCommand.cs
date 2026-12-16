@@ -31,6 +31,10 @@ public sealed class SaveOfficePdfCommand : OfficeSaveCmdlet {
     [Parameter]
     public SwitchParameter Show { get; set; }
 
+    /// <summary>Save options, or a hashtable of their properties. Parameters given explicitly override them.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(PdfSaveOptions)), ValidateNotNull]
+    public PdfSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Explicitly accept fidelity loss from native PDF serialization.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
@@ -55,11 +59,11 @@ public sealed class SaveOfficePdfCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        var options = new PdfSaveOptions {
-            LossPolicy = AllowLoss.IsPresent ? OfficeIMO.OfficeLossPolicy.Report : OfficeIMO.OfficeLossPolicy.Fail,
-            Encryption = PdfCommandUtilities.CreateEncryption(Password, OwnerPassword, Permission,
-                MyInvocation.BoundParameters.ContainsKey(nameof(Permission)))
-        };
+        var options = SaveOptions?.Clone() ?? new PdfSaveOptions();
+        ApplySavePolicies(options, SaveOptions);
+        bool permissionBound = MyInvocation.BoundParameters.ContainsKey(nameof(Permission));
+        if (Password != null || OwnerPassword != null || permissionBound)
+            options.Encryption = PdfCommandUtilities.CreateEncryption(Password, OwnerPassword, Permission, permissionBound);
         SaveDocument(destination, "Save PDF document", () => Document.Save(destination, options),
             () => { if (Show) OfficeShow.Open(destination); });
     }

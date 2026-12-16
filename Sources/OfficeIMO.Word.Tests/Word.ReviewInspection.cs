@@ -16,9 +16,9 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Commented target text").AddComment("Alice Reviewer", "AR", "Please review this.");
+                document.AddParagraph("Commented target text").AddComment("Please review this.", "Alice Reviewer", "AR");
                 WordComment parent = Assert.Single(document.Comments);
-                parent.AddReply("Bob Reviewer", "BR", "Resolved in draft two.");
+                parent.AddReply("Resolved in draft two.", "Bob Reviewer", "BR");
                 document.Save();
             }
 
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Extensible comment target").AddComment("Alice Reviewer", "AR", "Classic comment remains readable.");
+                document.AddParagraph("Extensible comment target").AddComment("Classic comment remains readable.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -561,10 +561,10 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Parent target").AddComment("Alice Reviewer", "AR", "Parent comment.");
+                document.AddParagraph("Parent target").AddComment("Parent comment.", "Alice Reviewer", "AR");
                 WordComment parent = Assert.Single(document.Comments);
-                parent.AddReply("Bob Reviewer", "BR", "Reply comment.");
-                document.AddParagraph("Other target").AddComment("Carol Reviewer", "CR", "Other comment.");
+                parent.AddReply("Reply comment.", "Bob Reviewer", "BR");
+                document.AddParagraph("Other target").AddComment("Other comment.", "Carol Reviewer", "CR");
                 parent.MarkResolved();
                 document.Save();
             }
@@ -610,7 +610,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Resolution target").AddComment("Alice Reviewer", "AR", "Resolve this thread.");
+                document.AddParagraph("Resolution target").AddComment("Resolve this thread.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -654,7 +654,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Legacy target").AddComment("Alice Reviewer", "AR", "Legacy comment.");
+                document.AddParagraph("Legacy target").AddComment("Legacy comment.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -735,7 +735,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.PageSetup.Header.AddParagraph("Header target").AddComment("Alice Reviewer", "AR", "Header note.");
+                document.PageSetup.Header.AddParagraph("Header target").AddComment("Header note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -773,10 +773,10 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Thread target").AddComment("Alice Reviewer", "AR", "Parent comment.");
+                document.AddParagraph("Thread target").AddComment("Parent comment.", "Alice Reviewer", "AR");
                 WordComment parent = Assert.Single(document.Comments);
-                parent.AddReply("Bob Reviewer", "BR", "Reply comment.");
-                document.AddParagraph("Unrelated target").AddComment("Carol Reviewer", "CR", "Keep this.");
+                parent.AddReply("Reply comment.", "Bob Reviewer", "BR");
+                document.AddParagraph("Unrelated target").AddComment("Keep this.", "Carol Reviewer", "CR");
                 document.Save();
             }
 
@@ -813,8 +813,8 @@ namespace OfficeIMO.Tests {
             DateTime revisionDate = new DateTime(2026, 6, 28, 15, 0, 0, DateTimeKind.Utc);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Comment target").AddComment("Alice Reviewer", "AR", "Check | quote \"now\".");
-                WordComment.GetAllComments(document).Single().AddReply("Bob Reviewer", "BR", "Reply with more detail.");
+                document.AddParagraph("Comment target").AddComment("Check | quote \"now\".", "Alice Reviewer", "AR");
+                WordComment.GetAllComments(document).Single().AddReply("Reply with more detail.", "Bob Reviewer", "BR");
 
                 WordParagraph paragraph = document.AddParagraph("Baseline ");
                 paragraph.AddInsertedText("Accepted text", "Alice Reviewer", revisionDate);
@@ -878,12 +878,12 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(path)) {
                 WordParagraph contentControlParagraph = document.AddParagraph("Content-control target");
-                contentControlParagraph.AddComment(author, "RV", label + " content-control comment.");
+                contentControlParagraph.AddComment(label + " content-control comment.", author, "RV");
                 contentControlParagraph.AddInsertedText(label + " content-control insertion", author, revisionDate);
 
                 WordTextBox textBox = document.AddTextBox("Text-box target");
                 WordParagraph textBoxParagraph = textBox.Paragraphs[0];
-                textBoxParagraph.AddComment(author, "RV", label + " text-box comment.");
+                textBoxParagraph.AddComment(label + " text-box comment.", author, "RV");
                 textBoxParagraph.AddInsertedText(label + " text-box insertion", author, revisionDate);
 
                 document.Save();
@@ -954,21 +954,21 @@ namespace OfficeIMO.Tests {
             document.AddParagraph(label + " body anchor");
 
             WordParagraph headerParagraph = document.PageSetup.Header.AddParagraph(label + " header target");
-            headerParagraph.AddComment(author, "RV", label + " header comment.");
+            headerParagraph.AddComment(label + " header comment.", author, "RV");
             headerParagraph.AddInsertedText(label + " header insertion", author, revisionDate);
 
             WordParagraph footerParagraph = document.PageSetup.Footer.AddParagraph(label + " footer target");
-            footerParagraph.AddComment(author, "RV", label + " footer comment.");
+            footerParagraph.AddComment(label + " footer comment.", author, "RV");
             footerParagraph.AddInsertedText(label + " footer insertion", author, revisionDate);
 
-            document.AddParagraph(label + " footnote anchor").AddFootNote(label + " footnote target");
-            WordParagraph footnoteParagraph = document.FootNotes.Last().Paragraphs!.Last();
-            footnoteParagraph.AddComment(author, "RV", label + " footnote comment.");
+            document.AddParagraph(label + " footnote anchor").AddFootnote(label + " footnote target");
+            WordParagraph footnoteParagraph = document.Footnotes.Last().Paragraphs!.Last();
+            footnoteParagraph.AddComment(label + " footnote comment.", author, "RV");
             footnoteParagraph.AddInsertedText(label + " footnote insertion", author, revisionDate);
 
-            document.AddParagraph(label + " endnote anchor").AddEndNote(label + " endnote target");
-            WordParagraph endnoteParagraph = document.EndNotes.Last().Paragraphs!.Last();
-            endnoteParagraph.AddComment(author, "RV", label + " endnote comment.");
+            document.AddParagraph(label + " endnote anchor").AddEndnote(label + " endnote target");
+            WordParagraph endnoteParagraph = document.Endnotes.Last().Paragraphs!.Last();
+            endnoteParagraph.AddComment(label + " endnote comment.", author, "RV");
             endnoteParagraph.AddInsertedText(label + " endnote insertion", author, revisionDate);
 
             document.Save();

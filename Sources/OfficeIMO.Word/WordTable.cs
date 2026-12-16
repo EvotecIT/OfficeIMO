@@ -31,13 +31,13 @@ namespace OfficeIMO.Word {
         /// This sets each row to allow page break
         /// You can set each row separately as well
         /// Getting value returns true if any row allows page break
-        /// For complete control use WordTableRow.AllowRowToBreakAcrossPages
+        /// For complete control use WordTableRow.AllowRowBreakAcrossPages
         /// </summary>
-        public bool AllowRowToBreakAcrossPages {
+        public bool AllowRowBreakAcrossPages {
             get {
                 bool allowRowToBreakAcrossPages = false;
                 foreach (var row in this.Rows) {
-                    if (row.AllowRowToBreakAcrossPages) {
+                    if (row.AllowRowBreakAcrossPages) {
                         allowRowToBreakAcrossPages = true;
                         break;
                     }
@@ -46,19 +46,11 @@ namespace OfficeIMO.Word {
             }
             set {
                 foreach (var row in this.Rows) {
-                    row.AllowRowToBreakAcrossPages = value;
+                    row.AllowRowBreakAcrossPages = value;
                 }
             }
         }
 
-        /// <summary>
-        /// Allow Header to repeat on each page
-        /// This applies to only header of the table (first row)
-        /// </summary>
-        public bool RepeatAsHeaderRowAtTheTopOfEachPage {
-            get => RepeatHeaderRowAtTheTopOfEachPage;
-            set => RepeatHeaderRowAtTheTopOfEachPage = value;
-        }
 
         /// <summary>
         /// Gets or sets the built-in table style applied to this table.
@@ -118,55 +110,86 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Specifies that the first row conditional formatting shall be applied to the table.
         /// </summary>
-        public bool? ConditionalFormattingFirstRow {
+        internal bool? ConditionalFormattingFirstRow {
             get => GetTableLookFlag(TableLookFirstRow);
             set => SetTableLookFlag(TableLookFirstRow, value);
         }
         /// <summary>
         /// Specifies that the last row conditional formatting shall be applied to the table.
         /// </summary>
-        public bool? ConditionalFormattingLastRow {
+        internal bool? ConditionalFormattingLastRow {
             get => GetTableLookFlag(TableLookLastRow);
             set => SetTableLookFlag(TableLookLastRow, value);
         }
         /// <summary>
         /// Specifies that the first column conditional formatting shall be applied to the table.
         /// </summary>
-        public bool? ConditionalFormattingFirstColumn {
+        internal bool? ConditionalFormattingFirstColumn {
             get => GetTableLookFlag(TableLookFirstColumn);
             set => SetTableLookFlag(TableLookFirstColumn, value);
         }
         /// <summary>
         /// Specifies that the last column conditional formatting shall be applied to the table.
         /// </summary>
-        public bool? ConditionalFormattingLastColumn {
+        internal bool? ConditionalFormattingLastColumn {
             get => GetTableLookFlag(TableLookLastColumn);
             set => SetTableLookFlag(TableLookLastColumn, value);
         }
         /// <summary>
         /// Specifies that the horizontal banding conditional formatting shall not be applied to the table.
         /// </summary>
-        public bool? ConditionalFormattingNoHorizontalBand {
+        internal bool? ConditionalFormattingNoHorizontalBand {
             get => GetTableLookFlag(TableLookNoHorizontalBand);
             set => SetTableLookFlag(TableLookNoHorizontalBand, value);
         }
         /// <summary>
         /// Specifies that the vertical banding conditional formatting shall not be applied to the table.
         /// </summary>
-        public bool? ConditionalFormattingNoVerticalBand {
+        internal bool? ConditionalFormattingNoVerticalBand {
             get => GetTableLookFlag(TableLookNoVerticalBand);
             set => SetTableLookFlag(TableLookNoVerticalBand, value);
+        }
+
+        /// <summary>Gets or sets whether the table style formats the first row.</summary>
+        public bool FirstRow {
+            get => ConditionalFormattingFirstRow == true;
+            set => ConditionalFormattingFirstRow = value;
+        }
+        /// <summary>Gets or sets whether the table style formats the last row.</summary>
+        public bool LastRow {
+            get => ConditionalFormattingLastRow == true;
+            set => ConditionalFormattingLastRow = value;
+        }
+        /// <summary>Gets or sets whether the table style formats the first column.</summary>
+        public bool FirstColumn {
+            get => ConditionalFormattingFirstColumn == true;
+            set => ConditionalFormattingFirstColumn = value;
+        }
+        /// <summary>Gets or sets whether the table style formats the last column.</summary>
+        public bool LastColumn {
+            get => ConditionalFormattingLastColumn == true;
+            set => ConditionalFormattingLastColumn = value;
+        }
+        /// <summary>Gets or sets whether the table style bands alternate rows.</summary>
+        public bool BandedRows {
+            get => ConditionalFormattingNoHorizontalBand != true;
+            set => ConditionalFormattingNoHorizontalBand = !value;
+        }
+        /// <summary>Gets or sets whether the table style bands alternate columns.</summary>
+        public bool BandedColumns {
+            get => ConditionalFormattingNoVerticalBand != true;
+            set => ConditionalFormattingNoVerticalBand = !value;
         }
 
         /// <summary>
         /// Specifies that the first row shall be repeated at the top of each page on which the table is displayed.
         /// </summary>
-        public bool RepeatHeaderRowAtTheTopOfEachPage {
-            get => Rows.FirstOrDefault()?.RepeatHeaderRowAtTheTopOfEachPage ?? false;
+        public bool RepeatHeaderRow {
+            get => Rows.FirstOrDefault()?.RepeatHeaderRow ?? false;
             set {
                 WordTableRow? firstRow = Rows.FirstOrDefault();
                 if (firstRow != null) {
-                    firstRow.RepeatHeaderRowAtTheTopOfEachPage = value;
+                    firstRow.RepeatHeaderRow = value;
                 }
             }
         }
@@ -207,22 +230,6 @@ namespace OfficeIMO.Word {
             internal IReadOnlyList<WordTableRow> Rows { get; }
         }
 
-        /// <summary>
-        /// Gets the first row of the table.
-        /// </summary>
-        public WordTableRow FirstRow {
-            get {
-                return GetOrCreateRow(WordTableXml.Rows(TableNode).First());
-            }
-        }
-        /// <summary>
-        /// Gets the last row of the table.
-        /// </summary>
-        public WordTableRow LastRow {
-            get {
-                return GetOrCreateRow(WordTableXml.Rows(TableNode).Last());
-            }
-        }
 
         private readonly OfficeXmlNode _tableNode;
         internal OfficeXmlNode TableNode => _document.ReadRetainedNode(_tableNode);
@@ -372,7 +379,7 @@ namespace OfficeIMO.Word {
         /// <param name="columns">Number of columns.</param>
         /// <param name="tableStyle">Style to apply to the table.</param>
         /// <returns>The newly created <see cref="WordTable"/>.</returns>
-        public static WordTable Create(WordDocument document, int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
+        internal static WordTable Create(WordDocument document, int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
             return new WordTable(document, rows, columns, tableStyle, insert: false);
         }
 
@@ -417,16 +424,33 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Add row to an existing table with the specified number of columns
+        /// Adds an empty row that spans the table's columns, at the end or at a zero-based row index.
         /// </summary>
-        /// <param name="cellsCount"></param>
+        /// <param name="index">Zero-based position of the new row, or <c>null</c> to append it.</param>
+        /// <returns>The added row.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordTableRow AddRow(int cellsCount = 0) {
+        public WordTableRow AddRow(int? index = null) {
+            if (index is int position) return InsertRow(position);
+            return AddRowWithCells(0);
+        }
+
+        /// <summary>Appends a row with the given number of cells; zero matches the previous row or the grid.</summary>
+        internal WordTableRow AddRowWithCells(int cellsCount) {
             WordTableRow row = new WordTableRow(_document, this);
             TableNode.InsertBefore(row.RowNode, WordTableXml.TerminalExtension(TableNode));
             // AddCells refreshes the grid once the cells exist.
             AddCells(row, cellsCount);
             return row;
+        }
+
+        /// <summary>
+        /// Adds an empty column at the end or at a zero-based grid column and returns its cells in row order.
+        /// </summary>
+        /// <param name="index">Zero-based grid column of the new column, or <c>null</c> to append it.</param>
+        /// <returns>The cells of the new column.</returns>
+        public IReadOnlyList<WordTableCell> AddColumn(int? index = null) {
+            int position = index ?? Rows.Select(row => WordTableXml.GridColumnCount(row.Node())).DefaultIfEmpty(0).Max();
+            return InsertColumn(position);
         }
 
         /// <summary>
@@ -460,7 +484,7 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordTableRow> AddRows(int rowCount, int cellCount) {
             List<WordTableRow> rows = new List<WordTableRow>();
             for (int i = 0; i < rowCount; i++) {
-                rows.Add(AddRow(cellCount));
+                rows.Add(AddRowWithCells(cellCount));
             }
             return rows;
         }

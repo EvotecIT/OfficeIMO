@@ -14,7 +14,7 @@ cmdlets:
   - New-OfficeEpub
   - Add-OfficeEpubChapter
   - Add-OfficeEpubResource
-  - Set-OfficeEpubMetadata
+  - Set-OfficeEpubDocumentProperty
   - Open-OfficeEpub
   - Save-OfficeEpub
 limits: Preflight runs targeted native checks only; full EPUB schema conformance and accessibility review still need an independent validator and reading-system testing.
@@ -32,7 +32,7 @@ verified: 2026-11-14
 ```csharp
 using OfficeIMO.Epub;
 
-EpubPublication publication = EpubPublication.Create("Operations handbook", "en");
+EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Operations handbook", Language = "en" });
 publication.Creator = "Platform team";
 
 publication.AddStylesheet("style", "EPUB/style.css",
@@ -79,7 +79,7 @@ using OfficeIMO.Epub;
 
 byte[] cover = File.ReadAllBytes("cover.png");
 
-EpubPublication publication = EpubPublication.Create("Guide", "en");
+EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Guide", Language = "en" });
 publication.AddResource("cover", "EPUB/images/cover.png", "image/png", cover);
 publication.CoverImage("cover");
 publication.AddChapter("intro", "EPUB/intro.xhtml", "Introduction",
@@ -100,7 +100,7 @@ Save-OfficeEpub -Document $book
 
 ## Turn an HTML manuscript into an EPUB
 
-`EpubManuscript.ImportHtml` splits chapters at level-1 headings, keeps nested headings in the navigation and rewrites links between chapters. Scripts and event attributes are removed and reported.
+`ToEpub` on an `HtmlConversionDocument` splits chapters at level-1 headings, keeps nested headings in the navigation and rewrites links between chapters. Scripts and event attributes are removed and reported.
 
 ### C#
 
@@ -113,15 +113,15 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse(
     "<h1 id='opening'>Opening</h1><p>First chapter.</p>" +
     "<h1 id='closing'>Closing</h1><p><a href='#opening'>Back to the start</a></p>");
 
-EpubManuscriptResult imported = EpubManuscript.ImportHtml(source,
+var (book, report) = await source.ToEpubAsync(
     new EpubManuscriptOptions { Language = "en", Creator = "A writer" });
 
-foreach (var diagnostic in imported.Report.Diagnostics) {
+foreach (var diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
-imported.ThrowIfLoss();
-imported.Publication.Save("short-book.epub");
+report.ThrowIfLoss();
+book.Save("short-book.epub");
 ```
 
 Set `ChapterHeadingLevel` to `0` for a single chapter, or 1–6 to split at another heading level.
@@ -152,7 +152,7 @@ publication.Save("handbook-2nd.epub").ThrowIfLoss();
 
 ```powershell
 Open-OfficeEpub -Path .\Guide.epub {
-    Set-OfficeEpubMetadata -Title 'Operations handbook, 2nd edition'
+    Set-OfficeEpubDocumentProperty -Title 'Operations handbook, 2nd edition'
     Add-OfficeEpubChapter -Title 'Review' -Text 'Reviewed and approved.'
 }
 ```

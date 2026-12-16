@@ -445,8 +445,8 @@ public sealed class ReaderArchivesModularTests {
         Assert.True(firstWarning.TokenEstimate.HasValue && firstWarning.TokenEstimate.Value >= 1);
         Assert.True(secondWarning.TokenEstimate.HasValue && secondWarning.TokenEstimate.Value >= 1);
         Assert.NotEqual(firstWarning.ChunkHash, secondWarning.ChunkHash);
-        Assert.Equal(2048, firstWarning.SourceLengthBytes);
-        Assert.Equal(2048, secondWarning.SourceLengthBytes);
+        Assert.Equal(2048, firstWarning.SourceLength);
+        Assert.Equal(2048, secondWarning.SourceLength);
     }
 
     [Fact]
@@ -525,12 +525,19 @@ public sealed class ReaderArchivesModularTests {
         Assert.Equal("notes.tar::zeta.md", Assert.Single(chunks).Location.Path);
     }
 
+    private static ReaderArchiveOptions? WithTraversal(ReaderArchiveOptions? options, ArchiveTraversalOptions? traversal) {
+        if (traversal == null) return options;
+        options ??= new ReaderArchiveOptions();
+        options.Traversal = traversal;
+        return options;
+    }
+
     private static OfficeDocumentReader CreateMarkdownZipReader(
         ArchiveTraversalOptions? zipOptions = null,
         ReaderArchiveOptions? readerArchiveOptions = null) =>
         new OfficeDocumentReaderBuilder()
             .AddMarkdownHandler()
-            .AddArchiveHandler(zipOptions, readerArchiveOptions)
+            .AddArchiveHandler(WithTraversal(readerArchiveOptions, zipOptions))
             .Build();
 
     [Fact]
@@ -556,7 +563,7 @@ public sealed class ReaderArchivesModularTests {
             Assert.False(string.IsNullOrWhiteSpace(warningChunk.SourceHash));
             Assert.NotNull(warningChunk.ChunkHash);
             Assert.True(warningChunk.TokenEstimate.HasValue && warningChunk.TokenEstimate.Value >= 1);
-            Assert.True(warningChunk.SourceLengthBytes > 0);
+            Assert.True(warningChunk.SourceLength > 0);
             Assert.NotNull(warningChunk.SourceLastWriteUtc);
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
@@ -586,7 +593,7 @@ public sealed class ReaderArchivesModularTests {
             Assert.False(string.IsNullOrWhiteSpace(warningChunk.SourceHash));
             Assert.NotNull(warningChunk.ChunkHash);
             Assert.True(warningChunk.TokenEstimate.HasValue && warningChunk.TokenEstimate.Value >= 1);
-            Assert.True(warningChunk.SourceLengthBytes > 0);
+            Assert.True(warningChunk.SourceLength > 0);
             Assert.NotNull(warningChunk.SourceLastWriteUtc);
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);

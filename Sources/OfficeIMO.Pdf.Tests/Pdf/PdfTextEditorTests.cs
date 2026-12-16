@@ -12,10 +12,10 @@ public partial class PdfTextEditorTests {
     [InlineData(270)]
     public void SearchVisualBoundsAccountForCropRotationAndUserUnit(int rotation) {
         const string content = "BT /F1 12 Tf 50 700 Td (Needle needle) Tj ET\n";
-        var baseline = PdfDocument.Load(BuildRawTextPdf(content)).Text.Find("needle");
+        var baseline = PdfDocument.Load(BuildRawTextPdf(content)).TextEditor.Find("needle");
         var document = PdfDocument.Load(BuildRawTextPdf(content,
             pageEntries: $"/CropBox [20 30 580 780] /Rotate {rotation} /UserUnit 2"));
-        var matches = document.Text.Find("needle");
+        var matches = document.TextEditor.Find("needle");
         PdfLogicalPage page = Assert.Single(document.Read().Pages);
         Assert.Equal(2, matches.Count);
         for (int i = 0; i < matches.Count; i++) {
@@ -49,9 +49,9 @@ public partial class PdfTextEditorTests {
         IReadOnlyList<PdfTextSpan> spans = PdfReadDocument.Open(pdf).Pages[0].GetTextSpans();
         PdfPageRegion region = RegionAround(spans);
 
-        PdfRegionText inspected = PdfDocument.Load(pdf).Text.Inspect(region);
-        IReadOnlyList<PdfTextMatch> contains = PdfDocument.Load(pdf).Text.Find("alpha");
-        IReadOnlyList<PdfTextMatch> words = PdfDocument.Load(pdf).Text.Find("alpha", new PdfTextSearchOptions { WholeWords = true });
+        PdfRegionText inspected = PdfDocument.Load(pdf).TextEditor.Inspect(region);
+        IReadOnlyList<PdfTextMatch> contains = PdfDocument.Load(pdf).TextEditor.Find("alpha");
+        IReadOnlyList<PdfTextMatch> words = PdfDocument.Load(pdf).TextEditor.Find("alpha", new PdfTextSearchOptions { WholeWords = true });
 
         Assert.Contains("Alpha beta alphabet", inspected.Text, StringComparison.Ordinal);
         Assert.NotEmpty(inspected.Spans);
@@ -69,7 +69,7 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (sans source) Tj ET\n",
             firstBaseFont: "GenericSansSerif");
 
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             "sans source",
             new PdfTextSearchOptions { MatchCase = true }));
 
@@ -82,9 +82,9 @@ public partial class PdfTextEditorTests {
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxTextSearchMatches = 2 } };
 
         OfficeLimitExceededException findException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).Text.Find("a", new PdfTextSearchOptions { MatchCase = true }, options));
+            PdfDocument.Load(source).TextEditor.Find("a", new PdfTextSearchOptions { MatchCase = true }, options));
         OfficeLimitExceededException replaceException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).Text.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }, readOptions: options));
+            PdfDocument.Load(source).TextEditor.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }, readOptions: options));
 
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), findException.LimitName);
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), replaceException.LimitName);
@@ -100,11 +100,11 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "q " + renderingIntentOperation + " BT /F1 12 Tf 50 700 Td (managed color) Tj ET Q\n",
             additionalResources);
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("managed color", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("managed color", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        PdfTextEditResult moved = PdfDocument.Load(source).Text.Move(region, 10D, 0D);
-        PdfTextEditResult replaced = PdfDocument.Load(source).Text.Replace(region, "replacement");
+        PdfTextEditResult moved = PdfDocument.Load(source).TextEditor.Move(region, 10D, 0D);
+        PdfTextEditResult replaced = PdfDocument.Load(source).TextEditor.Replace(region, "replacement");
 
         Assert.Contains("managed color", moved.Document.Reader.Text(), StringComparison.Ordinal);
         Assert.Contains("replacement", replaced.Document.Reader.Text(), StringComparison.Ordinal);
@@ -116,12 +116,12 @@ public partial class PdfTextEditorTests {
     public void PortableTextRestampsRejectMalformedRenderingIntentOperands(string renderingIntentOperation) {
         byte[] source = BuildRawTextPdf(
             renderingIntentOperation + " BT /F1 12 Tf 50 700 Td (unsafe intent) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             "unsafe intent",
             new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Move(region, 10D, 0D));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Move(region, 10D, 0D));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public partial class PdfTextEditorTests {
             .Paragraph(paragraph => paragraph.AddText("Replace this sentence"))
             .Paragraph(paragraph => paragraph.AddText("Keep line below"))
             .ToBytes();
-        PdfTextMatch sourceMatch = Assert.Single(PdfDocument.Load(source).Text.Find("Replace this sentence", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch sourceMatch = Assert.Single(PdfDocument.Load(source).TextEditor.Find("Replace this sentence", new PdfTextSearchOptions { MatchCase = true }));
         PdfPageRegion region = new PdfPageRegion(1, sourceMatch.X, sourceMatch.Y, sourceMatch.Width, sourceMatch.Height);
         PdfAnnotationEditResult annotated = PdfDocument.Load(source).Annotations.Add(new PdfAnnotationCreateOptions {
             PageNumber = 1,
@@ -140,7 +140,7 @@ public partial class PdfTextEditorTests {
             QuadPoints = new[] { region.X, region.Top, region.Right, region.Top, region.X, region.Y, region.Right, region.Y }
         });
 
-        PdfTextEditResult result = PdfDocument.Load(annotated.Bytes).Text.Replace(region, "Replacement text");
+        PdfTextEditResult result = PdfDocument.Load(annotated.Bytes).TextEditor.Replace(region, "Replacement text");
         string text = result.Document.Reader.Text();
 
         Assert.True(result.AffectedCount > 0);
@@ -154,19 +154,19 @@ public partial class PdfTextEditorTests {
     [Fact]
     public void RegionReplacementCanRejectOrShrinkHorizontalOverflowBeforeMutation() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (short) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("short", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("short", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             region,
             "a substantially wider replacement",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
 
-        PdfTextEditResult fitted = PdfDocument.Load(source).Text.Replace(
+        PdfTextEditResult fitted = PdfDocument.Load(source).TextEditor.Replace(
             region,
             "wider",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 3D });
-        PdfTextMatch replacement = Assert.Single(fitted.Document.Text.Find("wider", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch replacement = Assert.Single(fitted.Document.TextEditor.Find("wider", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.True(replacement.FontSize < match.FontSize);
         Assert.True(replacement.Width <= region.Width + 0.1D);
@@ -176,10 +176,10 @@ public partial class PdfTextEditorTests {
     [Fact]
     public void RegionShrinkRejectsUnreadableFitBelowConfiguredMinimum() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (short) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("short", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("short", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             region,
             "a substantially wider replacement",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 8D }));
@@ -192,11 +192,11 @@ public partial class PdfTextEditorTests {
             .Paragraph(paragraph => paragraph.AddText("Move me"))
             .Paragraph(paragraph => paragraph.AddText("Stationary line below"))
             .ToBytes();
-        PdfTextMatch originalMatch = Assert.Single(PdfDocument.Load(source).Text.Find("Move me", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch originalMatch = Assert.Single(PdfDocument.Load(source).TextEditor.Find("Move me", new PdfTextSearchOptions { MatchCase = true }));
         PdfPageRegion sourceRegion = new PdfPageRegion(1, originalMatch.X, originalMatch.Y, originalMatch.Width, originalMatch.Height);
 
-        PdfTextEditResult moved = PdfDocument.Load(source).Text.Move(sourceRegion, 80D, -40D);
-        IReadOnlyList<PdfTextMatch> movedMatches = moved.Document.Text.Find("Move me", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextEditResult moved = PdfDocument.Load(source).TextEditor.Move(sourceRegion, 80D, -40D);
+        IReadOnlyList<PdfTextMatch> movedMatches = moved.Document.TextEditor.Find("Move me", new PdfTextSearchOptions { MatchCase = true });
         PdfTextMatch movedMatch = Assert.Single(movedMatches);
         Assert.InRange(movedMatch.X, originalMatch.X + 79D, originalMatch.X + 81D);
         Assert.InRange(movedMatch.Y, sourceRegion.Y - 41D, sourceRegion.Top - 39D);
@@ -204,12 +204,12 @@ public partial class PdfTextEditorTests {
         Assert.Contains("Stationary line below", moved.Document.Reader.Text(), StringComparison.Ordinal);
 
         var addRegion = new PdfPageRegion(1, 72D, 120D, 200D, 40D);
-        PdfTextEditResult added = moved.Document.Text.Add(addRegion, "Added caption", new PdfTextEditOptions {
+        PdfTextEditResult added = moved.Document.TextEditor.Add(addRegion, "Added caption", new PdfTextEditOptions {
             Font = PdfStandardFont.CourierBold,
             FontSize = 14D,
             Color = global::OfficeIMO.OfficeColor.FromRgb(10, 80, 160)
         });
-        PdfTextMatch addedMatch = Assert.Single(added.Document.Text.Find("Added caption", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch addedMatch = Assert.Single(added.Document.TextEditor.Find("Added caption", new PdfTextSearchOptions { MatchCase = true }));
         Assert.InRange(addedMatch.X, 71.9D, 72.1D);
         Assert.Equal(PdfStandardFont.CourierBold, addedMatch.SuggestedFont);
     }
@@ -222,7 +222,7 @@ public partial class PdfTextEditorTests {
             .Paragraph(paragraph => paragraph.AddText("Keep footer"))
             .ToBytes();
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "cat",
             "fox",
             new PdfTextSearchOptions { MatchCase = true, WholeWords = true });
@@ -239,21 +239,21 @@ public partial class PdfTextEditorTests {
     public void LocatedOccurrenceReplaceAndMovePreserveUnmatchedTextInTheSameSourceSpan() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (Alpha target Omega) Tj ET\n");
         PdfDocument original = PdfDocument.Load(source);
-        PdfTextMatch target = Assert.Single(original.Text.Find("target", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch target = Assert.Single(original.TextEditor.Find("target", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult replaced = original.Text.Replace(target, "replacement");
+        PdfTextEditResult replaced = original.TextEditor.Replace(target, "replacement");
         string replacedText = replaced.Document.Reader.Text();
         Assert.Contains("Alpha replacement Omega", replacedText, StringComparison.Ordinal);
 
         PdfDocument moveSource = PdfDocument.Load(source);
-        PdfTextMatch alphaBefore = Assert.Single(moveSource.Text.Find("Alpha", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch targetBefore = Assert.Single(moveSource.Text.Find("target", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch omegaBefore = Assert.Single(moveSource.Text.Find("Omega", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult moved = moveSource.Text.Move(targetBefore, 12D, -4D);
+        PdfTextMatch alphaBefore = Assert.Single(moveSource.TextEditor.Find("Alpha", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch targetBefore = Assert.Single(moveSource.TextEditor.Find("target", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch omegaBefore = Assert.Single(moveSource.TextEditor.Find("Omega", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult moved = moveSource.TextEditor.Move(targetBefore, 12D, -4D);
         string movedText = moved.Document.Reader.Text();
-        PdfTextMatch alphaAfter = Assert.Single(moved.Document.Text.Find("Alpha", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch targetAfter = Assert.Single(moved.Document.Text.Find("target", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch omegaAfter = Assert.Single(moved.Document.Text.Find("Omega", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch alphaAfter = Assert.Single(moved.Document.TextEditor.Find("Alpha", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch targetAfter = Assert.Single(moved.Document.TextEditor.Find("target", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch omegaAfter = Assert.Single(moved.Document.TextEditor.Find("Omega", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.Equal(alphaBefore.X, alphaAfter.X, 2);
         Assert.Equal(alphaBefore.Y, alphaAfter.Y, 2);
@@ -273,12 +273,12 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (target) Tj ET\n" +
             "BT /F2 20 Tf 350 700 Td (neighbor) Tj ET\n");
         PdfDocument original = PdfDocument.Load(source);
-        PdfTextMatch target = Assert.Single(original.Text.Find("target", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch neighborBefore = Assert.Single(original.Text.Find("neighbor", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch target = Assert.Single(original.TextEditor.Find("target", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch neighborBefore = Assert.Single(original.TextEditor.Find("neighbor", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult moved = original.Text.Move(target, 12D, -4D);
-        PdfTextMatch targetAfter = Assert.Single(moved.Document.Text.Find("target", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch neighborAfter = Assert.Single(moved.Document.Text.Find("neighbor", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult moved = original.TextEditor.Move(target, 12D, -4D);
+        PdfTextMatch targetAfter = Assert.Single(moved.Document.TextEditor.Find("target", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch neighborAfter = Assert.Single(moved.Document.TextEditor.Find("neighbor", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.Equal(target.X + 12D, targetAfter.X, 2);
         Assert.Equal(target.Y - 4D, targetAfter.Y, 2);
@@ -294,9 +294,9 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (left cat) Tj ET\n" +
             "BT /F2 20 Tf 350 700 Td (right cat) Tj ET\n");
 
-        IReadOnlyList<PdfTextMatch> matches = PdfDocument.Load(source).Text.Find("cat", new PdfTextSearchOptions { MatchCase = true });
+        IReadOnlyList<PdfTextMatch> matches = PdfDocument.Load(source).TextEditor.Find("cat", new PdfTextSearchOptions { MatchCase = true });
         PdfTextMatch right = Assert.Single(matches, static match => match.X > 300D);
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll("left cat", "left fox", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("left cat", "left fox", new PdfTextSearchOptions { MatchCase = true });
         string text = result.Document.Reader.Text();
 
         Assert.Equal(PdfStandardFont.Courier, right.SuggestedFont);
@@ -311,14 +311,14 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (cat) Tj ET\n" +
             "BT /F1 12 Tf 350 700 Td (cat) Tj ET\n");
         PdfTextMatch originalRight = Assert.Single(
-            PdfDocument.Load(source).Text.Find("cat", new PdfTextSearchOptions { MatchCase = true }),
+            PdfDocument.Load(source).TextEditor.Find("cat", new PdfTextSearchOptions { MatchCase = true }),
             static match => match.X > 300D);
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "cat",
             "a much longer replacement",
             new PdfTextSearchOptions { MatchCase = true });
-        IReadOnlyList<PdfTextMatch> replacements = result.Document.Text.Find(
+        IReadOnlyList<PdfTextMatch> replacements = result.Document.TextEditor.Find(
             "a much longer replacement",
             new PdfTextSearchOptions { MatchCase = true });
 
@@ -334,7 +334,7 @@ public partial class PdfTextEditorTests {
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = source.Length } };
         string decodedSource = Assert.Single(PdfReadDocument.Open(source).Pages[0].GetTextSpans()).Text;
 
-        PdfTextEditResult result = PdfDocument.Load(source, readOptions).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source, readOptions).TextEditor.ReplaceAll(
             "cat",
             "longer-fox",
             new PdfTextSearchOptions { MatchCase = true, WholeWords = true });
@@ -354,16 +354,16 @@ public partial class PdfTextEditorTests {
         byte[] clipped = BuildRawTextPdf(
             "q 0 0 10 10 re W n BT /F1 12 Tf 50 700 Td (clipped secret) Tj ET Q\n");
 
-        Assert.Empty(PdfDocument.Load(invisible).Text.Find("secret", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Empty(PdfDocument.Load(clipped).Text.Find("secret", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch visible = Assert.Single(PdfDocument.Load(invisible).Text.Find("visible", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Empty(PdfDocument.Load(invisible).TextEditor.Find("secret", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Empty(PdfDocument.Load(clipped).TextEditor.Find("secret", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch visible = Assert.Single(PdfDocument.Load(invisible).TextEditor.Find("visible", new PdfTextSearchOptions { MatchCase = true }));
         var visibleRegion = new PdfPageRegion(1, visible.X, visible.Y, visible.Width, visible.Height);
 
-        PdfTextEditResult result = PdfDocument.Load(invisible).Text.Replace(visibleRegion, "updated");
+        PdfTextEditResult result = PdfDocument.Load(invisible).TextEditor.Replace(visibleRegion, "updated");
 
-        Assert.Single(result.Document.Text.Find("updated", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Empty(result.Document.Text.Find("secret", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch hidden = Assert.Single(result.Document.Text.Find(
+        Assert.Single(result.Document.TextEditor.Find("updated", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Empty(result.Document.TextEditor.Find("secret", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch hidden = Assert.Single(result.Document.TextEditor.Find(
             "secret",
             new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true }));
         Assert.True(hidden.IsTextRenderingMode3);
@@ -375,19 +375,19 @@ public partial class PdfTextEditorTests {
         byte[] pageClip = BuildRawTextPdf("q 0 0 600 800 re W n BT /F1 12 Tf 50 700 Td (page clip needle) Tj ET Q\n");
         byte[] cutClip = BuildRawTextPdf("q 0 0 600 800 re W n q 50 690 30 30 re W n BT /F1 12 Tf 50 700 Td (cut needle) Tj ET Q Q\n");
 
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(pageClip).Text.Find("needle"));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(pageClip).TextEditor.Find("needle"));
         Assert.Equal(1, match.PageNumber);
-        Assert.Empty(PdfDocument.Load(cutClip).Text.Find("needle"));
+        Assert.Empty(PdfDocument.Load(cutClip).TextEditor.Find("needle"));
         // Editing keeps refusing text under a clip, whose state it cannot recreate.
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(pageClip).Text.Replace(match, "pin"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(pageClip).TextEditor.Replace(match, "pin"));
 
         // Text turned to read across a rotated page, as an OCR layer writes it, follows the same rule.
         byte[] turnedPageClip = BuildRawTextPdf("q 0 0 600 800 re W n BT /F1 12 Tf 0 1 -1 0 300 200 Tm (turned needle) Tj ET Q\n",
             pageEntries: "/Rotate 90");
         byte[] turnedCutClip = BuildRawTextPdf("q 0 0 600 800 re W n q 290 190 20 20 re W n BT /F1 12 Tf 0 1 -1 0 300 200 Tm (turned needle) Tj ET Q Q\n",
             pageEntries: "/Rotate 90");
-        Assert.Single(PdfDocument.Load(turnedPageClip).Text.Find("needle"));
-        Assert.Empty(PdfDocument.Load(turnedCutClip).Text.Find("needle"));
+        Assert.Single(PdfDocument.Load(turnedPageClip).TextEditor.Find("needle"));
+        Assert.Empty(PdfDocument.Load(turnedCutClip).TextEditor.Find("needle"));
     }
 
     [Fact]
@@ -395,19 +395,19 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 3 Tr 50 700 Td (searchable scan text) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
 
-        Assert.Empty(PdfDocument.Load(source).Text.Find("scan", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("scan", searchOptions));
+        Assert.Empty(PdfDocument.Load(source).TextEditor.Find("scan", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("scan", searchOptions));
         Assert.True(match.IsTextRenderingMode3);
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(match, "OCR"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(match, "OCR"));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Replace(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Replace(
             region,
             "OCR",
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
-        Assert.Empty(result.Document.Text.Find("OCR", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Single(result.Document.Text.Find("OCR", searchOptions));
+        Assert.Empty(result.Document.TextEditor.Find("OCR", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("OCR", searchOptions));
         Assert.DoesNotContain("scan", result.Document.Reader.Text(), StringComparison.Ordinal);
         PdfTextSpan replacement = Assert.Single(
             PdfReadDocument.Open(result.Document.ToBytes()).Pages[0].GetTextSpans(),
@@ -424,17 +424,17 @@ public partial class PdfTextEditorTests {
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
 
         Assert.Throws<NotSupportedException>(() =>
-            PdfDocument.Load(source).Text.ReplaceAll("token", "value", searchOptions));
+            PdfDocument.Load(source).TextEditor.ReplaceAll("token", "value", searchOptions));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "token",
             "value",
             searchOptions,
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
         Assert.Equal(2, result.AffectedCount);
-        Assert.Empty(result.Document.Text.Find("value", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Equal(2, result.Document.Text.Find("value", searchOptions).Count);
+        Assert.Empty(result.Document.TextEditor.Find("value", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Equal(2, result.Document.TextEditor.Find("value", searchOptions).Count);
         Assert.All(
             PdfReadDocument.Open(result.Document.ToBytes()).Pages[0].GetTextSpans(),
             static span => Assert.Equal(3, span.TextRenderingMode));
@@ -447,13 +447,13 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (token) Tj 3 Tr 0 -30 Td (token) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "token",
             "value",
             searchOptions,
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
-        PdfTextMatch[] replacements = result.Document.Text.Find("value", searchOptions).ToArray();
+        PdfTextMatch[] replacements = result.Document.TextEditor.Find("value", searchOptions).ToArray();
         Assert.Equal(2, result.AffectedCount);
         Assert.Equal(2, replacements.Length);
         Assert.Single(replacements, static match => !match.IsTextRenderingMode3);
@@ -467,13 +467,13 @@ public partial class PdfTextEditorTests {
             "BT /F2 12 Tf 3 Tr 50 700 Td (token) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "token",
             "value",
             searchOptions,
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
-        PdfTextMatch[] replacements = result.Document.Text.Find("value", searchOptions).ToArray();
+        PdfTextMatch[] replacements = result.Document.TextEditor.Find("value", searchOptions).ToArray();
         Assert.Equal(2, result.AffectedCount);
         Assert.Equal(2, replacements.Length);
         PdfTextMatch visible = Assert.Single(replacements, static match => !match.IsTextRenderingMode3);
@@ -489,26 +489,26 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 3 Tr 50 700 Td (beta) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
 
-        IReadOnlyList<PdfTextMatch> matches = PdfDocument.Load(source).Text.Find("alphabeta", searchOptions);
+        IReadOnlyList<PdfTextMatch> matches = PdfDocument.Load(source).TextEditor.Find("alphabeta", searchOptions);
 
         Assert.Empty(matches);
-        Assert.Single(PdfDocument.Load(source).Text.Find("alpha", searchOptions), static match => !match.IsTextRenderingMode3);
-        Assert.Single(PdfDocument.Load(source).Text.Find("beta", searchOptions), static match => match.IsTextRenderingMode3);
+        Assert.Single(PdfDocument.Load(source).TextEditor.Find("alpha", searchOptions), static match => !match.IsTextRenderingMode3);
+        Assert.Single(PdfDocument.Load(source).TextEditor.Find("beta", searchOptions), static match => match.IsTextRenderingMode3);
     }
 
     [Fact]
     public void RenderingMode3MovePreservesInvisibleRenderingState() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 3 Tr 50 700 Td (move OCR text) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("OCR", searchOptions));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("OCR", searchOptions));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Move(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Move(
             match,
             40D,
             -20D,
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
-        PdfTextMatch moved = Assert.Single(result.Document.Text.Find("OCR", searchOptions));
+        PdfTextMatch moved = Assert.Single(result.Document.TextEditor.Find("OCR", searchOptions));
         Assert.InRange(moved.X, match.X + 39.9D, match.X + 40.1D);
         Assert.InRange(moved.Y, match.Y - 20.1D, match.Y - 19.9D);
         Assert.Equal(PdfPageImageRenderer.RenderPageAsPng(source), PdfPageImageRenderer.RenderPageAsPng(result.Document.ToBytes()));
@@ -521,7 +521,7 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf " + renderingMode + " 50 700 Td (unsupported hidden text) Tj ET\n");
         var region = new PdfPageRegion(1, 40D, 680D, 180D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             region,
             "replacement",
             new PdfTextEditOptions { AllowTextRenderingMode3 = true }));
@@ -532,17 +532,17 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td 3 Tr (OCR token) Tj 0 Tr ( visible tail) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
-        PdfTextMatch beforeVisible = Assert.Single(PdfDocument.Load(source).Text.Find("visible tail"));
+        PdfTextMatch beforeVisible = Assert.Single(PdfDocument.Load(source).TextEditor.Find("visible tail"));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "token",
             "replacement",
             searchOptions,
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
 
-        Assert.Single(result.Document.Text.Find("replacement", searchOptions), static match => match.IsTextRenderingMode3);
+        Assert.Single(result.Document.TextEditor.Find("replacement", searchOptions), static match => match.IsTextRenderingMode3);
         Assert.Contains("visible tail", result.Document.Reader.Text(), StringComparison.Ordinal);
-        PdfTextMatch afterVisible = Assert.Single(result.Document.Text.Find("visible tail"));
+        PdfTextMatch afterVisible = Assert.Single(result.Document.TextEditor.Find("visible tail"));
         Assert.InRange(afterVisible.X, beforeVisible.X - 0.01D, beforeVisible.X + 0.01D);
         Assert.InRange(afterVisible.Y, beforeVisible.Y - 0.01D, beforeVisible.Y + 0.01D);
         VisualRasterComparison rendering = VisualBaselineTestSupport.CompareRasterImages(
@@ -559,27 +559,27 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (token) Tj ET\n" +
             "BT /F1 12 Tf 3 Tr 50 700 Td (token) Tj ET\n");
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
-        PdfTextMatch[] matches = PdfDocument.Load(source).Text.Find("token", searchOptions).ToArray();
+        PdfTextMatch[] matches = PdfDocument.Load(source).TextEditor.Find("token", searchOptions).ToArray();
         PdfTextMatch ocrMatch = Assert.Single(matches, static match => match.IsTextRenderingMode3);
 
-        PdfTextEditResult replaced = PdfDocument.Load(source).Text.Replace(
+        PdfTextEditResult replaced = PdfDocument.Load(source).TextEditor.Replace(
             ocrMatch,
             "value",
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
-        PdfTextMatch replacement = Assert.Single(replaced.Document.Text.Find("value", searchOptions));
+        PdfTextMatch replacement = Assert.Single(replaced.Document.TextEditor.Find("value", searchOptions));
         Assert.True(replacement.IsTextRenderingMode3);
-        Assert.Single(replaced.Document.Text.Find("token", searchOptions), static match => !match.IsTextRenderingMode3);
+        Assert.Single(replaced.Document.TextEditor.Find("token", searchOptions), static match => !match.IsTextRenderingMode3);
         Assert.Contains("(token) Tj ET", PdfEncoding.Latin1GetString(replaced.Document.ToBytes()), StringComparison.Ordinal);
 
-        PdfTextEditResult moved = PdfDocument.Load(source).Text.Move(
+        PdfTextEditResult moved = PdfDocument.Load(source).TextEditor.Move(
             ocrMatch,
             30D,
             -20D,
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
-        PdfTextMatch movedOcr = Assert.Single(moved.Document.Text.Find("token", searchOptions), static match => match.IsTextRenderingMode3);
+        PdfTextMatch movedOcr = Assert.Single(moved.Document.TextEditor.Find("token", searchOptions), static match => match.IsTextRenderingMode3);
         Assert.InRange(movedOcr.X, ocrMatch.X + 29.9D, ocrMatch.X + 30.1D);
         Assert.InRange(movedOcr.Y, ocrMatch.Y - 20.1D, ocrMatch.Y - 19.9D);
-        Assert.Single(moved.Document.Text.Find("token", searchOptions), static match => !match.IsTextRenderingMode3);
+        Assert.Single(moved.Document.TextEditor.Find("token", searchOptions), static match => !match.IsTextRenderingMode3);
     }
 
     [Fact]
@@ -591,32 +591,32 @@ public partial class PdfTextEditorTests {
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             "<< /Type /Font /Subtype /Type0 /BaseFont /Vertical /Encoding /Identity-V /DescendantFonts [7 0 R] >>"));
         var searchOptions = new PdfTextSearchOptions { MatchCase = true, IncludeTextRenderingMode3 = true };
-        PdfTextMatch ocr = Assert.Single(PdfDocument.Load(source).Text.Find("token", searchOptions));
+        PdfTextMatch ocr = Assert.Single(PdfDocument.Load(source).TextEditor.Find("token", searchOptions));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Replace(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Replace(
             ocr,
             "value",
             new PdfTextEditOptions { AllowTextRenderingMode3 = true });
         string raw = PdfEncoding.Latin1GetString(result.Document.ToBytes());
 
         Assert.Contains("<00410042> Tj", raw, StringComparison.Ordinal);
-        Assert.Single(result.Document.Text.Find("value", searchOptions), static match => match.IsTextRenderingMode3);
+        Assert.Single(result.Document.TextEditor.Find("value", searchOptions), static match => match.IsTextRenderingMode3);
     }
 
     [Fact]
     public void LocatedEditPreservesNumericOnlyTJPositioningOperator() {
         byte[] source = BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (keep) Tj [-5000] TJ (token) Tj ET\n");
-        PdfTextMatch target = Assert.Single(PdfDocument.Load(source).Text.Find("token", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch keepBefore = Assert.Single(PdfDocument.Load(source).Text.Find("keep", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch target = Assert.Single(PdfDocument.Load(source).TextEditor.Find("token", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch keepBefore = Assert.Single(PdfDocument.Load(source).TextEditor.Find("keep", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Replace(target, "value");
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Replace(target, "value");
         string raw = PdfEncoding.Latin1GetString(result.Document.ToBytes());
-        PdfTextMatch keepAfter = Assert.Single(result.Document.Text.Find("keep", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch keepAfter = Assert.Single(result.Document.TextEditor.Find("keep", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.Contains("(keep) Tj [-5000] TJ", raw, StringComparison.Ordinal);
         Assert.InRange(keepAfter.X, keepBefore.X - 0.01D, keepBefore.X + 0.01D);
-        Assert.Single(result.Document.Text.Find("value", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("value", new PdfTextSearchOptions { MatchCase = true }));
     }
 
     [Fact]
@@ -627,8 +627,8 @@ public partial class PdfTextEditorTests {
         var region = new PdfPageRegion(1, span.X, span.Y - span.FontSize, Math.Max(1D, span.Advance), span.FontSize * 2D);
 
         Assert.True(span.IsType3Font);
-        Assert.Empty(PdfDocument.Load(source).Text.Find("A", searchOptions));
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Empty(PdfDocument.Load(source).TextEditor.Find("A", searchOptions));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             region,
             "B",
             new PdfTextEditOptions { AllowTextRenderingMode3 = true }));
@@ -638,9 +638,9 @@ public partial class PdfTextEditorTests {
     public void RotatedMatchUsesMatchedSliceGeometryAndPreservesRotationDuringReplacement() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 0 1 -1 0 200 300 Tm (rotate cat) Tj ET\n");
 
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("cat", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll("cat", "fox", new PdfTextSearchOptions { MatchCase = true });
-        PdfTextMatch replacement = Assert.Single(result.Document.Text.Find("fox", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("cat", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("cat", "fox", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find("fox", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.InRange(match.RotationDegrees, 89.9D, 90.1D);
         Assert.True(match.Height > match.Width);
@@ -652,8 +652,8 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (alpha) Tj 38 0 Td (beta tail) Tj ET\n");
 
-        PdfTextMatch phrase = Assert.Single(PdfDocument.Load(source).Text.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll("alpha beta", "gamma", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextMatch phrase = Assert.Single(PdfDocument.Load(source).TextEditor.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("alpha beta", "gamma", new PdfTextSearchOptions { MatchCase = true });
         string text = result.Document.Reader.Text();
 
         Assert.True(phrase.Width > 38D);
@@ -667,8 +667,8 @@ public partial class PdfTextEditorTests {
     public void FindUsesDecodedGlyphAdvancesForSubstringGeometry() {
         byte[] source = BuildRawTextPdf("BT /F1 20 Tf 50 700 Td (iiiiWWWW) Tj ET\n");
 
-        PdfTextMatch narrow = Assert.Single(PdfDocument.Load(source).Text.Find("iiii", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch wide = Assert.Single(PdfDocument.Load(source).Text.Find("WWWW", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch narrow = Assert.Single(PdfDocument.Load(source).TextEditor.Find("iiii", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch wide = Assert.Single(PdfDocument.Load(source).TextEditor.Find("WWWW", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.True(wide.Width > narrow.Width * 2D);
     }
@@ -679,7 +679,7 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 0 1 -1 0 200 300 Tm (alpha) Tj ET\n" +
             "BT /F1 12 Tf 0 1 -1 0 200 340 Tm (beta) Tj ET\n");
 
-        PdfTextMatch phrase = Assert.Single(PdfDocument.Load(source).Text.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch phrase = Assert.Single(PdfDocument.Load(source).TextEditor.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.InRange(phrase.RotationDegrees, 89.9D, 90.1D);
     }
@@ -690,7 +690,7 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 0 1 -1 0 200 300 Tm (alpha) Tj ET\n" +
             "BT /F1 12 Tf 0 1 -1 0 200 340 Tm (beta) Tj ET\n");
 
-        PdfRegionText inspected = PdfDocument.Load(source).Text.Inspect(
+        PdfRegionText inspected = PdfDocument.Load(source).TextEditor.Inspect(
             new PdfPageRegion(1, 180D, 280D, 50D, 100D));
 
         Assert.Equal("alpha beta", inspected.Text);
@@ -703,7 +703,7 @@ public partial class PdfTextEditorTests {
             "0 0 1 rg BT /F2 18 Tf 90 700 Td (blue) Tj ET\n");
         var region = new PdfPageRegion(1, 45D, 680D, 140D, 45D);
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Move(region, 40D, -30D);
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Move(region, 40D, -30D);
         PdfReadPage page = PdfReadDocument.Open(result.Document.ToBytes()).Pages[0];
         PdfTextSpan red = Assert.Single(page.GetTextSpans(), static span => span.Text == "red");
         PdfTextSpan blue = Assert.Single(page.GetTextSpans(), static span => span.Text == "blue");
@@ -722,7 +722,7 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 0 0 1 rg 50 700 Td (x) Tj ET\n" +
             "BT /F1 12 Tf 1 0 0 rg 65 700 Td (dominant-red) Tj ET\n");
 
-        PdfRegionText inspected = PdfDocument.Load(source).Text.Inspect(new PdfPageRegion(1, 45D, 680D, 180D, 45D));
+        PdfRegionText inspected = PdfDocument.Load(source).TextEditor.Inspect(new PdfPageRegion(1, 45D, 680D, 180D, 45D));
 
         Assert.True(inspected.Color.ToNormalizedRgb().R > inspected.Color.ToNormalizedRgb().B);
     }
@@ -732,9 +732,9 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (alpha) Tj 38 0 Td (beta tail) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll("alpha beta", "a much wider replacement", new PdfTextSearchOptions { MatchCase = true });
-        PdfTextMatch replacement = Assert.Single(result.Document.Text.Find("a much wider replacement", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch tail = Assert.Single(result.Document.Text.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("alpha beta", "a much wider replacement", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find("a much wider replacement", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
         string syntax = System.Text.Encoding.GetEncoding(28591).GetString(result.Document.ToBytes());
 
         Assert.True(tail.X >= replacement.X + replacement.Width - 1D);
@@ -750,7 +750,7 @@ public partial class PdfTextEditorTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).Text.ReplaceAll(
+            PdfDocument.Load(source).TextEditor.ReplaceAll(
                 "cat",
                 new string('x', 300),
                 new PdfTextSearchOptions { MatchCase = true },
@@ -768,13 +768,13 @@ public partial class PdfTextEditorTests {
         content.Append("ET\n");
         byte[] source = BuildRawTextPdf(content.ToString());
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "a",
             "b",
             new PdfTextSearchOptions { MatchCase = true });
 
         Assert.Equal(spanCount, result.AffectedCount);
-        Assert.Equal(spanCount, result.Document.Text.Find("b", new PdfTextSearchOptions { MatchCase = true }).Count);
+        Assert.Equal(spanCount, result.Document.TextEditor.Find("b", new PdfTextSearchOptions { MatchCase = true }).Count);
     }
 
     [Fact]
@@ -783,14 +783,14 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (cat) Tj ET\n" +
             "BT /F1 12 Tf 75 700 Td (tail) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "cat",
             "a much wider replacement",
             new PdfTextSearchOptions { MatchCase = true });
-        PdfTextMatch replacement = Assert.Single(result.Document.Text.Find(
+        PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find(
             "a much wider replacement",
             new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch tail = Assert.Single(result.Document.Text.Find(
+        PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find(
             "tail",
             new PdfTextSearchOptions { MatchCase = true }));
 
@@ -807,7 +807,7 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf " + renderingMode + " 50 700 Td (clip source) Tj ET\n");
         var region = new PdfPageRegion(1, 45D, 680D, 120D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "replacement"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "replacement"));
     }
 
     [Theory]
@@ -818,17 +818,17 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf " + matrix + " (transformed) Tj ET\n");
         var region = new PdfPageRegion(1, 0D, 650D, 300D, 100D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "replacement"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "replacement"));
     }
 
     [Fact]
     public void ConformalTextScaleIsPreservedAndMutationRecordsContentOperationAndReadOptions() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 2 0 0 2 50 350 Tm (scaled) Tj ET\n");
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 321 } };
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("scaled", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("scaled", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll("scaled", "updated", readOptions: readOptions);
-        PdfTextMatch updated = Assert.Single(result.Document.Text.Find("updated", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("scaled", "updated", readOptions: readOptions);
+        PdfTextMatch updated = Assert.Single(result.Document.TextEditor.Find("updated", new PdfTextSearchOptions { MatchCase = true }));
         PdfPipelineStep mutation = Assert.Single(result.Document.Pipeline.Steps, static step => step.Kind == PdfPipelineStepKind.Mutation);
 
         Assert.Equal(24D, match.FontSize, 2);
@@ -844,7 +844,7 @@ public partial class PdfTextEditorTests {
             "1 1 1 rg 45 685 100 30 re f\n");
         var region = new PdfPageRegion(1, 45D, 680D, 110D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "changed"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "changed"));
     }
 
     [Fact]
@@ -854,7 +854,7 @@ public partial class PdfTextEditorTests {
             "1 1 1 rg 295 685 110 30 re f\n");
         var region = new PdfPageRegion(1, 45D, 680D, 120D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Move(region, 250D, 0D));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Move(region, 250D, 0D));
     }
 
     [Fact]
@@ -863,10 +863,10 @@ public partial class PdfTextEditorTests {
             "BT /F1 20 Tf 50 700 Td (move me) Tj ET\n" +
             "1 1 1 rg 295 685 110 30 re f\n",
             pageEntries: "/Rotate 90");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("move me", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("move me", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X - 5D, match.Y - 5D, match.Width + 10D, match.Height + 10D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Move(region, 250D, 0D));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Move(region, 250D, 0D));
     }
 
     [Fact]
@@ -876,7 +876,7 @@ public partial class PdfTextEditorTests {
             "1 1 1 rg 45 362 120 4 re f\n");
         var region = new PdfPageRegion(1, 45D, 325D, 150D, 60D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Theory]
@@ -887,19 +887,19 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td " + showText + " ET\n");
         var region = new PdfPageRegion(1, 45D, 680D, 180D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
     public void FindReturnsVisibleTextThatMutationCannotSafelyRestamp() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td 2 Tc (spaced) Tj ET\n");
 
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             "spaced",
             new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -907,11 +907,11 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "BT /F2 20 Tf 50 700 Td (remove me) Tj ET\n" +
             "BT 50 650 Td (keep me) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             "remove me",
             new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height),
             "updated"));
     }
@@ -923,10 +923,10 @@ public partial class PdfTextEditorTests {
             "/Span << /ActualText <FEFF00720065030100730075006D00650301> >> BDC " +
             "BT /F1 12 Tf 50 700 Td (resume) Tj ET EMC\n");
 
-        Assert.Empty(PdfDocument.Load(source).Text.Find(
+        Assert.Empty(PdfDocument.Load(source).TextEditor.Find(
             "re",
             new PdfTextSearchOptions { MatchCase = true, WholeWords = true }));
-        Assert.Single(PdfDocument.Load(source).Text.Find(
+        Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             decomposed,
             new PdfTextSearchOptions { MatchCase = true, WholeWords = true }));
     }
@@ -938,10 +938,10 @@ public partial class PdfTextEditorTests {
             "/Span << /ActualText <FEFF006300610074D801DC00> >> BDC " +
             "BT /F1 12 Tf 50 700 Td (catX) Tj ET EMC\n");
 
-        Assert.Empty(PdfDocument.Load(source).Text.Find(
+        Assert.Empty(PdfDocument.Load(source).TextEditor.Find(
             "cat",
             new PdfTextSearchOptions { MatchCase = true, WholeWords = true }));
-        Assert.Single(PdfDocument.Load(source).Text.Find(
+        Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             text,
             new PdfTextSearchOptions { MatchCase = true, WholeWords = true }));
     }
@@ -951,9 +951,9 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (alpha) Tj 38 0 Td (beta) Tj ET\n");
 
-        Assert.Empty(PdfDocument.Load(source).Text.Find(" ", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Empty(PdfDocument.Load(source).Text.Find(" beta", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Single(PdfDocument.Load(source).Text.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Empty(PdfDocument.Load(source).TextEditor.Find(" ", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Empty(PdfDocument.Load(source).TextEditor.Find(" beta", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(PdfDocument.Load(source).TextEditor.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
     }
 
     [Fact]
@@ -961,13 +961,13 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "1 0 0 rg BT /F1 12 Tf 50 700 Td (cat tail) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "cat",
             "a much wider replacement",
             new PdfTextSearchOptions { MatchCase = true },
             new PdfTextEditOptions { Color = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255) });
-        PdfTextMatch replacement = Assert.Single(result.Document.Text.Find("a much wider replacement", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch tail = Assert.Single(result.Document.Text.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find("a much wider replacement", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.True(replacement.Color.ToNormalizedRgb().B > replacement.Color.ToNormalizedRgb().R);
         Assert.True(tail.Color.ToNormalizedRgb().R > tail.Color.ToNormalizedRgb().B);
@@ -980,12 +980,12 @@ public partial class PdfTextEditorTests {
             "BT /F2 72 Tf 50 700 Td (alpha) Tj ET\n" +
             "BT /F2 72 Tf 310 700 Td (beta) Tj ET\n");
 
-        Assert.Single(PdfDocument.Load(source).Text.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        Assert.Single(PdfDocument.Load(source).TextEditor.Find("alpha beta", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "alpha",
             "a",
             new PdfTextSearchOptions { MatchCase = true });
-        PdfTextMatch beta = Assert.Single(result.Document.Text.Find("beta", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch beta = Assert.Single(result.Document.TextEditor.Find("beta", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.True(beta.X < 310D);
     }
@@ -993,13 +993,13 @@ public partial class PdfTextEditorTests {
     [Fact]
     public void ReplaceSelectsATextSpanThatOnlyIntersectsTheRegionEdge() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (long source text) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find(
             "long source text",
             new PdfTextSearchOptions { MatchCase = true }));
         var edge = new PdfPageRegion(1, match.X + 0.25D, match.Y, 1D, match.Height);
 
-        PdfRegionText inspected = PdfDocument.Load(source).Text.Inspect(edge);
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Replace(edge, "updated");
+        PdfRegionText inspected = PdfDocument.Load(source).TextEditor.Inspect(edge);
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Replace(edge, "updated");
 
         Assert.Contains("long source text", inspected.Text, StringComparison.Ordinal);
         Assert.Equal(1, result.AffectedCount);
@@ -1018,8 +1018,8 @@ public partial class PdfTextEditorTests {
             "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 600 800] /Group << /S /Transparency /CS /DeviceRGB >> /Length 0 >>\nstream\nendstream\nendobj\n");
         var region = new PdfPageRegion(1, 45D, 680D, 160D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(blend).Text.Replace(region, "updated"));
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(masked).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(blend).TextEditor.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(masked).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1032,8 +1032,8 @@ public partial class PdfTextEditorTests {
             "/ExtGState << /GSMask << /SMask << /S /Alpha >> >> >>");
         var region = new PdfPageRegion(1, 45D, 680D, 160D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(blend).Text.Replace(region, "updated"));
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(masked).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(blend).TextEditor.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(masked).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1045,7 +1045,7 @@ public partial class PdfTextEditorTests {
             "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> >> /Length " + System.Text.Encoding.ASCII.GetByteCount(formText) + " >>\nstream\n" + formText + "endstream\nendobj\n");
         var region = new PdfPageRegion(1, 45D, 680D, 160D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1057,7 +1057,7 @@ public partial class PdfTextEditorTests {
             "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> /ExtGState << /GSOpacity << /ca 0.5 >> >> >> /Length " + System.Text.Encoding.ASCII.GetByteCount(formText) + " >>\nstream\n" + formText + "endstream\nendobj\n");
         var region = new PdfPageRegion(1, 45D, 680D, 160D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1066,12 +1066,12 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 50 700 Td (edit) Tj ET\n" +
             "BT /F1 12 Tf 50 650 Td (survivor) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "edit",
             "updated",
             new PdfTextSearchOptions { MatchCase = true });
 
-        Assert.Single(result.Document.Text.Find("survivor", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("survivor", new PdfTextSearchOptions { MatchCase = true }));
         Assert.Single(PdfReadDocument.Open(result.Document.ToBytes()).Pages[0].GetTextSpans(), static span => span.Text == "survivor");
     }
 
@@ -1083,7 +1083,7 @@ public partial class PdfTextEditorTests {
             "7 0 obj\n<< /ShadingType 4 /ColorSpace /DeviceRGB >>\nendobj\n");
         var region = new PdfPageRegion(1, 45D, 680D, 120D, 45D);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1092,20 +1092,20 @@ public partial class PdfTextEditorTests {
             "/PCS cs /P1 scn BT /F1 12 Tf 50 700 Td (pattern text) Tj ET\n",
             "/ColorSpace << /PCS /Pattern >> /Pattern << /P1 7 0 R >>",
             "7 0 obj\n<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 8 8] /XStep 8 /YStep 8 /Resources << >> /Length 0 >>\nstream\nendstream\nendobj\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("pattern text", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("pattern text", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
     public void MutationRejectsTextAfterAnUnresolvedFillColorSpaceSelection() {
         byte[] source = BuildRawTextPdf(
             "1 0 0 rg /Missing cs 0 1 0 scn BT /F1 12 Tf 50 700 Td (unknown color) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("unknown color", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("unknown color", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Theory]
@@ -1114,10 +1114,10 @@ public partial class PdfTextEditorTests {
     public void MutationRejectsTextBoundToTaggedOrOptionalContent(string beginMarkedContent, string endMarkedContent) {
         byte[] source = BuildRawTextPdf(
             beginMarkedContent + " BT /F1 12 Tf 50 700 Td (structured text) Tj ET " + endMarkedContent + "\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("structured text", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("structured text", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1125,10 +1125,10 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "BT /F1 12 Tf 1 0 0 rg 50 700 Td (stateful text) Tj ET\n" +
             "0 0 40 40 re f\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("stateful text", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("stateful text", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated"));
     }
 
     [Fact]
@@ -1138,8 +1138,8 @@ public partial class PdfTextEditorTests {
             "/Span << /ActualText <FEFF05E205D505DC05DD> >> BDC BT /F1 12 Tf 205 700 Td (x) Tj ET EMC\n");
         Assert.Equal(new[] { "שלום", "עולם" }, PdfReadDocument.Open(source).Pages[0].GetTextSpans().Select(static span => span.Text).ToArray());
 
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("שלום עולם", new PdfTextSearchOptions { MatchCase = true }));
-        PdfRegionText inspected = PdfDocument.Load(source).Text.Inspect(new PdfPageRegion(1, 190, 680, 60, 40));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("שלום עולם", new PdfTextSearchOptions { MatchCase = true }));
+        PdfRegionText inspected = PdfDocument.Load(source).TextEditor.Inspect(new PdfPageRegion(1, 190, 680, 60, 40));
 
         Assert.Equal("שלום עולם", match.Text);
         Assert.Equal("שלום עולם", inspected.Text);
@@ -1149,11 +1149,11 @@ public partial class PdfTextEditorTests {
     public void ReplaceAllContinuesSuffixFromTheFinalReplacementLine() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (cat tail) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll("cat", "foo\nbar", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("cat", "foo\nbar", new PdfTextSearchOptions { MatchCase = true });
 
-        Assert.Single(result.Document.Text.Find("bar tail", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch bar = Assert.Single(result.Document.Text.Find("bar", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch tail = Assert.Single(result.Document.Text.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("bar tail", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch bar = Assert.Single(result.Document.TextEditor.Find("bar", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
         Assert.InRange(tail.Y, bar.Y - 0.5D, bar.Y + 0.5D);
         Assert.True(tail.X > bar.X);
     }
@@ -1164,12 +1164,12 @@ public partial class PdfTextEditorTests {
     public void ReplaceAllContinuesSuffixAfterTrailingEmptyReplacementLine(string replacement) {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (cat tail) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "cat",
             replacement,
             new PdfTextSearchOptions { MatchCase = true });
 
-        PdfTextMatch tail = Assert.Single(result.Document.Text.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
         Assert.True(tail.Y < 699D);
         Assert.InRange(tail.X, 49D, 53D);
     }
@@ -1178,13 +1178,13 @@ public partial class PdfTextEditorTests {
     public void ReplaceAllProjectsRotatedReplacementAdvanceOntoSourceFlow() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (cat tail) Tj ET\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.ReplaceAll(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll(
             "cat",
             "fox",
             new PdfTextSearchOptions { MatchCase = true },
             new PdfTextEditOptions { RotationDegrees = 90D });
-        PdfTextMatch replacement = Assert.Single(result.Document.Text.Find("fox", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch tail = Assert.Single(result.Document.Text.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find("fox", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.InRange(replacement.RotationDegrees, 89.9D, 90.1D);
         Assert.InRange(tail.X, 49D, 53D);
@@ -1194,20 +1194,20 @@ public partial class PdfTextEditorTests {
     [Fact]
     public void SearchIncludesVisibleArtifactTextButMutationFailsClosed() {
         byte[] source = BuildRawTextPdf("/Artifact BMC BT /F1 12 Tf 50 700 Td (visible footer) Tj ET EMC\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("visible footer", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("visible footer", new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(region, "updated footer"));
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(region, "updated footer"));
     }
 
     [Fact]
     public void TextBatchStampIsolatesInheritedTransformAndClipState() {
         byte[] source = BuildRawTextPdf("2 0 0 2 0 0 cm 0 0 10 10 re W n\n");
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Add(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Add(
             new PdfPageRegion(1, 100D, 100D, 160D, 30D),
             "isolated stamp");
-        PdfTextMatch match = Assert.Single(result.Document.Text.Find("isolated stamp", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(result.Document.TextEditor.Find("isolated stamp", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.InRange(match.X, 99.9D, 100.1D);
         Assert.InRange(match.Y, 113D, 117D);
@@ -1220,7 +1220,7 @@ public partial class PdfTextEditorTests {
             "/Fm Do\n",
             "/XObject << /Fm 7 0 R >>",
             "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 600 800] /Group << /S /Transparency >> /Resources << /Font << /F1 5 0 R >> >> /Length " + System.Text.Encoding.ASCII.GetByteCount(formText) + " >>\nstream\n" + formText + "endstream\nendobj\n");
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             new PdfPageRegion(1, 45, 680, 100, 40),
             "updated"));
     }
@@ -1231,13 +1231,13 @@ public partial class PdfTextEditorTests {
             "BT /F1 12 Tf 150 650 Td (existing) Tj ET\n",
             pageEntries: "/CropBox [100 100 500 700]");
 
-        PdfTextMatch existing = Assert.Single(PdfDocument.Load(source).Text.Find("existing", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult replaced = PdfDocument.Load(source).Text.Replace(
+        PdfTextMatch existing = Assert.Single(PdfDocument.Load(source).TextEditor.Find("existing", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult replaced = PdfDocument.Load(source).TextEditor.Replace(
             new PdfPageRegion(1, existing.X, existing.Y, existing.Width, existing.Height),
             "changed");
-        PdfTextEditResult added = PdfDocument.Load(source).Text.Add(new PdfPageRegion(1, 0, 0, 120, 40), "origin text");
-        PdfTextMatch addedMatch = Assert.Single(added.Document.Text.Find("origin text", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextMatch changed = Assert.Single(replaced.Document.Text.Find("changed", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult added = PdfDocument.Load(source).TextEditor.Add(new PdfPageRegion(1, 0, 0, 120, 40), "origin text");
+        PdfTextMatch addedMatch = Assert.Single(added.Document.TextEditor.Find("origin text", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch changed = Assert.Single(replaced.Document.TextEditor.Find("changed", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.InRange(existing.X, 49.9D, 50.1D);
         Assert.InRange(existing.Y, 546D, 548D);
@@ -1253,7 +1253,7 @@ public partial class PdfTextEditorTests {
     public void AddRejectsLineBreakOnlyText(string text) {
         byte[] source = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Page")).ToBytes();
 
-        Assert.Throws<ArgumentException>(() => PdfDocument.Load(source).Text.Add(new PdfPageRegion(1, 20, 20, 100, 30), text));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Load(source).TextEditor.Add(new PdfPageRegion(1, 20, 20, 100, 30), text));
     }
 
     [Fact]
@@ -1262,7 +1262,7 @@ public partial class PdfTextEditorTests {
             "/GSOverprint gs BT /F1 12 Tf 50 700 Td (overprint) Tj ET\n",
             "/ExtGState << /GSOverprint << /op true /OPM 1 >> >>");
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Replace(
             new PdfPageRegion(1, 45D, 680D, 160D, 45D),
             "updated"));
     }
@@ -1272,9 +1272,9 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf(
             "/Span << /ActualText <FEFF006600660069> >> BDC " +
             "BT /F1 12 Tf 50 700 Td (x) Tj ET EMC\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("ffi", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("ffi", new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Move(
+        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).TextEditor.Move(
             new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height),
             20D,
             0D));
@@ -1283,9 +1283,9 @@ public partial class PdfTextEditorTests {
     [Fact]
     public void MovePreservesAuthoredEdgeWhitespace() {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td ( tail ) Tj ET\n");
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).Text.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult result = PdfDocument.Load(source).Text.Move(
+        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.Move(
             new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height),
             20D,
             0D);
@@ -1308,22 +1308,22 @@ public partial class PdfTextEditorTests {
             Value = "kept"
         })).ToBytes();
 
-        PdfTextEditResult added = PdfDocument.Load(form).Text.Add(new PdfPageRegion(1, 72D, 520D, 180D, 30D), "added text");
-        PdfTextMatch sourceMatch = Assert.Single(added.Document.Text.Find("Form and text edit", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult moved = added.Document.Text.Move(
+        PdfTextEditResult added = PdfDocument.Load(form).TextEditor.Add(new PdfPageRegion(1, 72D, 520D, 180D, 30D), "added text");
+        PdfTextMatch sourceMatch = Assert.Single(added.Document.TextEditor.Find("Form and text edit", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult moved = added.Document.TextEditor.Move(
             new PdfPageRegion(1, sourceMatch.X, sourceMatch.Y, sourceMatch.Width, sourceMatch.Height),
             20D,
             -20D);
-        PdfTextMatch movedMatch = Assert.Single(moved.Document.Text.Find("Form and text edit", new PdfTextSearchOptions { MatchCase = true }));
-        PdfTextEditResult result = moved.Document.Text.Replace(
+        PdfTextMatch movedMatch = Assert.Single(moved.Document.TextEditor.Find("Form and text edit", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextEditResult result = moved.Document.TextEditor.Replace(
             new PdfPageRegion(1, movedMatch.X, movedMatch.Y, movedMatch.Width, movedMatch.Height),
             "updated text");
 
         PdfFormField field = Assert.Single(result.Document.Inspect().FormFields);
         Assert.Equal("customer.notes", field.Name);
         Assert.Equal("kept", field.Value);
-        Assert.Single(result.Document.Text.Find("added text", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Single(result.Document.Text.Find("updated text", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("added text", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("updated text", new PdfTextSearchOptions { MatchCase = true }));
     }
 
     [Fact]
@@ -1334,13 +1334,13 @@ public partial class PdfTextEditorTests {
             Limits = new PdfReadLimits { MaxContentNestingDepth = 130 }
         };
         PdfDocument document = PdfDocument.Load(source, readOptions);
-        PdfTextMatch match = Assert.Single(document.Text.Find("replace me", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("replace me", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult result = document.Text.Replace(
+        PdfTextEditResult result = document.TextEditor.Replace(
             new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height),
             "replaced");
 
-        Assert.Single(result.Document.Text.Find("replaced", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("replaced", new PdfTextSearchOptions { MatchCase = true }));
     }
 
     [Fact]
@@ -1349,14 +1349,14 @@ public partial class PdfTextEditorTests {
             "BI /W 1 /H 1 /BPC 8 /CS /RGB ID BT EI " +
             "BT /F1 12 Tf 50 700 Td /ET MP (replace me) Tj ET\n");
         PdfDocument document = PdfDocument.Load(source);
-        PdfTextMatch match = Assert.Single(document.Text.Find("replace me", new PdfTextSearchOptions { MatchCase = true }));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("replace me", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult result = document.Text.Replace(
+        PdfTextEditResult result = document.TextEditor.Replace(
             new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height),
             "replaced");
 
-        Assert.Empty(result.Document.Text.Find("replace me", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Single(result.Document.Text.Find("replaced", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Empty(result.Document.TextEditor.Find("replace me", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(result.Document.TextEditor.Find("replaced", new PdfTextSearchOptions { MatchCase = true }));
     }
 
     [Fact]
@@ -1369,7 +1369,7 @@ public partial class PdfTextEditorTests {
             "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 7 0 R >>");
 
         PdfMutationBlockedException exception = Assert.Throws<PdfMutationBlockedException>(() =>
-            PdfDocument.Load(PdfEncoding.Latin1GetBytes(taggedText)).Text.Add(
+            PdfDocument.Load(PdfEncoding.Latin1GetBytes(taggedText)).TextEditor.Add(
                 new PdfPageRegion(1, 100D, 100D, 160D, 30D),
                 "new text"));
 
@@ -1403,7 +1403,7 @@ public partial class PdfTextEditorTests {
             QuadPoints = new[] { region.X, region.Top, region.Right, region.Top, region.X, region.Y, region.Right, region.Y }
         }).Bytes;
 
-        PdfDocument redacted = PdfDocument.Load(annotated).Redactions.Apply(new[] { region.ToRedactionAreaForTest() });
+        PdfDocument redacted = PdfDocument.Load(annotated).Edited(copy => copy.Redactions.Apply(new[] { region.ToRedactionAreaForTest() }));
 
         Assert.DoesNotContain("Secret marker", redacted.Reader.Text(), StringComparison.Ordinal);
         Assert.Empty(redacted.Reader.AnnotationsBySubtype("Highlight"));

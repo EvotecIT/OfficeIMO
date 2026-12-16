@@ -204,11 +204,11 @@ public static partial class WordOdtConverterExtensions {
     private static bool HasOdtParagraphNoteReferenceFormatting(OdtParagraph paragraph) =>
         paragraph.Bold.HasValue || paragraph.Italic.HasValue || paragraph.Underline.HasValue ||
         paragraph.Strikethrough.HasValue || paragraph.SmallCaps.HasValue ||
-        paragraph.FontSize.HasValue || paragraph.TextPosition.HasValue ||
-        paragraph.TextTransform.HasValue || paragraph.Color.HasValue ||
+        paragraph.FontSizeValue.HasValue || paragraph.Baseline.HasValue ||
+        paragraph.TextCase.HasValue || paragraph.Color.HasValue ||
         paragraph.TextBackgroundColor.HasValue || paragraph.FontFamily != null ||
-        paragraph.UnderlineStyle.HasValue || paragraph.UnderlineType.HasValue ||
-        paragraph.LineThroughStyle.HasValue || paragraph.LineThroughType.HasValue;
+        paragraph.NativeUnderlineStyle.HasValue || paragraph.NativeUnderlineType.HasValue ||
+        paragraph.NativeLineThroughStyle.HasValue || paragraph.NativeLineThroughType.HasValue;
 
     private static void CopyWordNote(IReadOnlyList<WordParagraphInfo> paragraphs, long? referenceId, OdtNoteKind kind,
         OdtParagraph target, NoteMappingStats notes) {
@@ -301,13 +301,13 @@ public static partial class WordOdtConverterExtensions {
             run.Bold || run.Italic || run.Underline || run.Strikethrough || run.DoubleStrikethrough ||
             run.IsHyperlink ||
             run.FontSize.HasValue || run.FontFamily != null || run.Color?.ToRgbHex() != null ||
-            run.HighlightColor != null || run.BackgroundColor?.ToRgbHex() != null ||
-            run.RunShadingPattern.HasValue || run.VerticalTextAlignment != null || run.CapsStyle != null)) ||
+            run.Highlight != null || run.BackgroundColor?.ToRgbHex() != null ||
+            run.RunShadingPattern.HasValue || run.Baseline != null || run.Capitalization != OfficeCapitalization.None)) ||
         paragraph.Alignment != null || paragraph.IndentStart.HasValue ||
-        paragraph.IndentEnd.HasValue || paragraph.IndentFirstLine.HasValue ||
+        paragraph.IndentEnd.HasValue || paragraph.FirstLineIndent.HasValue || paragraph.HangingIndent.HasValue ||
         paragraph.SpaceAbove.HasValue || paragraph.SpaceBelow.HasValue ||
         paragraph.LineSpacingValue.HasValue || paragraph.LineSpacingRule != null ||
-        paragraph.ShadingFillColor?.ToRgbHex() != null || paragraph.ShadingPattern.HasValue ||
+        paragraph.ParagraphFillColor?.ToRgbHex() != null || paragraph.ShadingPattern.HasValue ||
         paragraph.LeftBorder != null || paragraph.RightBorder != null ||
         paragraph.TopBorder != null || paragraph.BottomBorder != null ||
         paragraph.TabStops.Count > 0 || paragraph.IsListItem || paragraph.IsRightToLeft ||
@@ -499,13 +499,13 @@ public static partial class WordOdtConverterExtensions {
             notes.UnsupportedBodyContent++;
         string text = OdfTextCodec.ReadJoined(paragraphs.Select(paragraph => paragraph.Element));
         if (source.Kind == OdtNoteKind.Footnote) {
-            target.AddFootNote(text);
+            target.AddFootnote(text);
             notes.ConvertedFootnotes++;
             if (source.HasCustomCitationLabel ||
                 source.Citation != notes.ConvertedFootnotes.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 notes.ApproximatedCitations++;
         } else {
-            target.AddEndNote(text);
+            target.AddEndnote(text);
             notes.ConvertedEndnotes++;
             if (source.HasCustomCitationLabel ||
                 source.Citation != notes.ConvertedEndnotes.ToString(System.Globalization.CultureInfo.InvariantCulture))

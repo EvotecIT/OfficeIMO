@@ -36,9 +36,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Sets the chart title text.
+        ///     Gets or sets the visible chart title. Null when the chart shows none; setting null removes it. The accessible
+        ///     title is <see cref="PowerPointShape.AltTextTitle" />.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
+        public string? Title {
+            get => ReadTitle(ChartNode);
+            set {
+                if (value != null) {
+                    SetTitle(value);
+                    return;
+                }
+                ClearTitle();
+            }
+        }
+
         internal PowerPointChart SetTitle(string title) {
             ArgumentNullException.ThrowIfNull(title);
 
@@ -105,10 +116,8 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
-        /// <summary>
-        ///     Removes the chart title.
-        /// </summary>
-        public PowerPointChart ClearTitle() {
+        // Removes the title and stops the application adding an automatic one.
+        internal PowerPointChart ClearTitle() {
             OfficeXmlNode chart = ChartNode;
             OfficeXmlNode title = chart.Child(CNs, "title");
             if (title.Exists) title.Remove();

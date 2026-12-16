@@ -159,7 +159,7 @@ public class PdfTextQualityTests {
     [Fact]
     public void WordsWrapAtLineBreakOpportunitiesWithinTheRemainingWidth() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(130), global::OfficeIMO.OfficeLength.Points(792)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(130), global::OfficeIMO.OfficeLength.Points(792)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
         } })
             .Paragraph(p => p.AddText("Use a state-of-the-art approach today"))
@@ -172,7 +172,7 @@ public class PdfTextQualityTests {
     [Fact]
     public void AutomaticHyphenationSplitsWordsAtLineEnds() {
         PdfCreateOptions options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(792)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(792)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
         } }.AutomaticHyphenation("en-US");
         byte[] pdf = PdfDocument.Create(options)

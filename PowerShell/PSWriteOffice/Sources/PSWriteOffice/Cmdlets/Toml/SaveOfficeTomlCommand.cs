@@ -21,6 +21,9 @@ public sealed class SaveOfficeTomlCommand : OfficeSaveCmdlet {
     /// <summary>Optional destination, which becomes the document's FilePath; omission saves to its FilePath.</summary>
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
     public string? Path { get; set; }
+    /// <summary>Save options, or a hashtable of their properties.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(TomlSaveOptions)), ValidateNotNull]
+    public TomlSaveOptions? SaveOptions { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string? destination = Path ?? Document.FilePath;
@@ -29,7 +32,7 @@ public sealed class SaveOfficeTomlCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        SaveDocument(destination, "Save TOML document", () => Document.Save(destination));
+        SaveDocument(destination, "Save TOML document", () => Document.Save(destination, SaveOptions?.Clone()));
     }
 
     /// <inheritdoc />

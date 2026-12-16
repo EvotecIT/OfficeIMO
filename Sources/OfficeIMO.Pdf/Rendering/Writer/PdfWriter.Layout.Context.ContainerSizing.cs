@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
         private bool TryResolveContainerFrame(ContainerBlock? container, PdfPanelStyle style, double parentLeft, double parentWidth,
             out (double X, double Width, double ContentWidth) frame) {
             frame = default;
-            if (container?.FrameTable == null && ResolveContainerOuterWidth(style, parentWidth) - 2D * style.PaddingX.ToPoints() <= .001D)
+            if (container?.FrameTable == null && ResolveContainerOuterWidth(style, parentWidth) - style.HorizontalPadding <= .001D)
                 return false;
             frame = ResolveContainerFrame(container, style, parentLeft, parentWidth);
             return frame.ContentWidth > .001D;
@@ -35,7 +35,7 @@ internal static partial class PdfWriter {
                 if (wholeContainer) {
                     return MeasureWholeBlockAtFrameStart(container, currentOpts.MarginLeft.ToPoints(), candidateWidth, currentOpts.DefaultFontSize.ToPoints());
                 }
-                var firstVisual = MeasureContainerFirstVisual(container, style, frame.X + style.PaddingX.ToPoints(),
+                var firstVisual = MeasureContainerFirstVisual(container, style, frame.X + style.LeftPadding,
                     frame.ContentWidth, GetClosingContainerSpace());
                 return style.TopPadding + style.FragmentPaddingReservation + style.FragmentBottomInset.ToPoints() + firstVisual.Height;
             });
@@ -56,7 +56,7 @@ internal static partial class PdfWriter {
             double left = style.LeftInset.ToPoints();
             double right = style.RightInset.ToPoints();
             if (!style.FitInsetsToFrame) return (left, right);
-            double minimum = Math.Min(Math.Max(0D, parentWidth), 2D * style.PaddingX.ToPoints() + MinimumFittedPanelTextWidth);
+            double minimum = Math.Min(Math.Max(0D, parentWidth), style.HorizontalPadding + MinimumFittedPanelTextWidth);
             double excess = left + right - (parentWidth - minimum);
             double positive = Math.Max(0D, left) + Math.Max(0D, right);
             if (excess <= 0D || positive <= 0D) return (left, right);

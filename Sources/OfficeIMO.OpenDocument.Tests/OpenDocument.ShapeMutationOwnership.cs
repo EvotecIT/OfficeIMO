@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Xml.Linq;
 using Xunit;
 
@@ -14,23 +15,23 @@ public sealed class OpenDocumentShapeMutationOwnershipTests {
         XElement artwork = Rectangle("Master", 10); artwork.SetAttributeValue(OdfNamespaces.Draw + "style-name", "Paint");
         page.Master!.Add(artwork);
         var local = page.Shapes.AddRectangle(Rect(30), "Local"); local.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", "Paint");
-        var clone = source.ClonePage(0, "Independent"); clone.MasterPageName = source.CloneMasterPage(page.MasterPageName);
+        var clone = source.DuplicatePage(0, "Independent"); clone.MasterPageName = source.DuplicateMasterPage(page.MasterPageName);
         source.MarkPartDirty("content.xml"); source.MarkPartDirty("styles.xml");
         var document = OdgDocument.Load(new MemoryStream(source.ToBytes()));
         byte[] beforeContent = document.GetPackageEntryBytes("content.xml");
         var edited = document.Pages[0].MasterShapes[0];
 
-        edited.Name = "Edited master"; edited.Bounds = Rect(100); edited.Transform = "translate(5pt 6pt)";
-        edited.FillColor = OdfColor.Parse("#0000ff");
+        edited.Name = "Edited master"; edited.Bounds = Rect(100); edited.Transform = OfficeTransform.Translate(5, 6);
+        edited.FillColor = OfficeColor.Parse("#0000ff");
         Assert.Equal(beforeContent, document.GetPackageEntryBytes("content.xml"));
 
         var reopened = Reopen(document, flat); var actual = reopened.Pages[0].MasterShapes[0];
-        Assert.Equal("Edited master", actual.Name); Assert.Equal(100, actual.Bounds.X.ToPoints(), 6);
-        Assert.Equal("translate(5pt 6pt)", actual.Transform); Assert.Equal(OdfColor.Parse("#0000FF"), actual.FillColor);
-        Assert.Equal(OdfColor.Parse("#112233"), actual.StrokeColor); Assert.Equal(2, actual.StrokeWidth!.Value.ToPoints(), 6);
-        Assert.Equal(OdfColor.Parse("#FF0000"), reopened.Pages[1].MasterShapes[0].FillColor);
-        Assert.Equal(OdfColor.Parse("#00FF00"), reopened.Pages[0].Shapes[0].FillColor);
-        Assert.Equal(OdfColor.Parse("#445566"), reopened.Pages[0].Shapes[0].StrokeColor);
+        Assert.Equal("Edited master", actual.Name); Assert.Equal(100, actual.Bounds.Left.ToPoints(), 6);
+        Assert.Equal(OfficeTransform.Translate(5, 6), actual.Transform); Assert.Equal(OfficeColor.Parse("#0000FF"), actual.FillColor);
+        Assert.Equal(OfficeColor.Parse("#112233"), actual.StrokeColor); Assert.Equal(2, actual.StrokeWidth!.Value.ToPoints(), 6);
+        Assert.Equal(OfficeColor.Parse("#FF0000"), reopened.Pages[1].MasterShapes[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("#00FF00"), reopened.Pages[0].Shapes[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("#445566"), reopened.Pages[0].Shapes[0].StrokeColor);
     }
 
     [Theory]
@@ -90,16 +91,16 @@ public sealed class OpenDocumentShapeMutationOwnershipTests {
 
     [Fact]
     public void AnimationTargetFollowsRenameAndRejectsIdentifierRemovalAfterReopening() {
-        var presentation = OdpPresentation.Create(); var slide = presentation.AddSlide("Animated");
+        var presentation = OdpDocument.Create(); var slide = presentation.AddSlide("Animated");
         var shape = slide.AddRectangle(Rect(10));
         var animation = slide.AddFadeInAnimation(shape, TimeSpan.FromSeconds(1));
         shape.XmlId = "renamed";
         Assert.Equal("renamed", animation.TargetElement);
         Assert.Throws<InvalidOperationException>(() => shape.XmlId = null);
         foreach (bool flat in new[] { false, true }) {
-            OdpPresentation reopened;
-            if (flat) { using var stream = new MemoryStream(); presentation.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; reopened = OdpPresentation.Load(stream); }
-            else reopened = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+            OdpDocument reopened;
+            if (flat) { using var stream = new MemoryStream(); presentation.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; reopened = OdpDocument.Load(stream); }
+            else reopened = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
             var actual = reopened.Slides[0]; var target = actual.Shapes[0];
             Assert.Equal("renamed", target.XmlId); Assert.Equal(target.XmlId, Assert.Single(actual.Animations).TargetElement);
             Assert.Throws<InvalidOperationException>(() => target.XmlId = null);
@@ -108,7 +109,7 @@ public sealed class OpenDocumentShapeMutationOwnershipTests {
         }
     }
 
-    private static OdfRect Rect(double x) => new OdfRect(OdfLength.Points(x), OdfLength.Points(10), OdfLength.Points(20), OdfLength.Points(20));
+    private static OfficeRect Rect(double x) => new OfficeRect(OfficeLength.Points(x), OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(20));
     private static XElement Rectangle(string name, double x) {
         var element = new XElement(OdfNamespaces.Draw + "rect", new XAttribute(OdfNamespaces.Draw + "name", name));
         OdfShape.ApplyBounds(element, Rect(x)); return element;

@@ -64,7 +64,7 @@ internal static partial class PdfReaderAdapter {
             Array.Empty<ReaderTable>(), Array.Empty<OfficeDocumentOcrCandidate>(), pdfOptions, textAndMetadata: true).ToList();
         AddMetadata(metadata, "pdf-projection-images", "pdf.projection", "Images", "not-requested", "coverage");
         AddMetadata(metadata, "pdf-projection-widgets", "pdf.projection", "LogicalFormWidgets", "not-requested; bounded source field facts and values retained", "coverage");
-        AddCountMetadata(metadata, "pdf-source-form-widget-count", "pdf.form", "SourceWidgetCount", document.FormFields.Sum(field => field.Widgets.Count));
+        AddCountMetadata(metadata, "pdf-source-form-widget-count", "pdf.form", "SourceWidgetCount", document.Catalog.FormFields.Sum(field => field.Widgets.Count));
         bool assessOcr = pdfOptions.IncludeMixedPageOcrCandidates &&
             (source.HasLeanOcrReviewEvidence || pages.Any(static page => page.IncludesImages));
         if (pdfOptions.IncludeMixedPageOcrCandidates) {
@@ -80,7 +80,7 @@ internal static partial class PdfReaderAdapter {
             Kind = ReaderInputKind.Pdf,
             Source = new OfficeDocumentSource {
                 Path = source.Path, SourceId = source.SourceId, SourceHash = source.SourceHash,
-                LastWriteUtc = source.LastWriteUtc, LengthBytes = source.LengthBytes,
+                LastWriteUtc = source.LastWriteUtc, Length = source.Length,
                 Title = document.Metadata.Title, Author = document.Metadata.Author,
                 Subject = document.Metadata.Subject, Keywords = document.Metadata.Keywords
             },

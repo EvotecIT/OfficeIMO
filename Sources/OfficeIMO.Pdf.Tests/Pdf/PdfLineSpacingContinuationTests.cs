@@ -35,7 +35,7 @@ public sealed class PdfLineSpacingContinuationTests {
     [InlineData(true, true, 32D)]
     public void BalancedColumnsRetainStyledBlankLines(bool multiple, bool atBoundary, double expected) {
         var options = Options();
-        if (atBoundary) options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(60D + 5D * (multiple ? 8D : 20D)));
+        if (atBoundary) options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(60D + 5D * (multiple ? 8D : 20D)));
         var document = PdfDocument.Create(options);
         document.Content.Columns(columns => columns.Paragraph(p => {
             p.AddText(atBoundary ? "A\nB\nC\nD\n" : "A\n").FontSize(global::OfficeIMO.OfficeLength.Points(8));
@@ -63,7 +63,7 @@ public sealed class PdfLineSpacingContinuationTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30), Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
     };

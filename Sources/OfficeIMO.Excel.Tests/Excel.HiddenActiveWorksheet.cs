@@ -43,7 +43,7 @@ public partial class Excel {
             }
 
             if (scenario == "twoViews") {
-                document.ActiveWorksheet(0);
+                document.ActiveSheetIndex(0);
                 ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
                     package.WorkbookPart!.Workbook.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U }));
                 document.Dispose();
@@ -54,7 +54,7 @@ public partial class Excel {
 
                 if (scenario == "veryHidden") document.Sheets[0].VeryHidden(true);
                 else document.Sheets[0].Hidden(true);
-                Assert.Equal(1, document.ActiveWorksheetIndex);
+                Assert.Equal(1, document.ActiveSheetIndex);
                 document.Save(path);
             }
 
@@ -78,7 +78,7 @@ public partial class Excel {
             Assert.True(loaded.Sheets[0].Hidden);
             Assert.Equal(scenario == "veryHidden", loaded.Sheets[0].VeryHidden);
             Assert.False(loaded.Sheets[1].Hidden);
-            Assert.Equal(1, loaded.ActiveWorksheetIndex);
+            Assert.Equal(1, loaded.ActiveSheetIndex);
             if (scenario != "loadedXlsb" && extension != ".xlsb") {
                 // The XLSB reader does not carry tab selection; the other formats keep it on the new active sheet.
                 using var snapshot = SdkPackageSnapshot.Open(loaded);
@@ -111,18 +111,18 @@ public partial class Excel {
                 document.AddSheet("First").Cell(1, 1).Value(1);
                 document.AddSheet("Second").Cell(1, 1).Value(2);
                 document.Sheets[1].Hidden(true);
-                Assert.Equal(0, document.ActiveWorksheetIndex);
+                Assert.Equal(0, document.ActiveSheetIndex);
 
                 document.Sheets[0].Hidden(true);
 
                 Assert.True(document.Sheets.All(sheet => sheet.Hidden));
-                Assert.Equal(0, document.ActiveWorksheetIndex);
+                Assert.Equal(0, document.ActiveSheetIndex);
                 document.Save(path);
             }
 
             using var loaded = ExcelDocument.Load(path);
             Assert.True(loaded.Sheets.All(sheet => sheet.Hidden));
-            Assert.Equal(0, loaded.ActiveWorksheetIndex);
+            Assert.Equal(0, loaded.ActiveSheetIndex);
         } finally {
             File.Delete(path);
         }
@@ -134,19 +134,19 @@ public partial class Excel {
         document.AddSheet("First").Cell(1, 1).Value(1);
         document.AddSheet("Second").Cell(1, 1).Value(2);
         document.AddSheet("Third").Cell(1, 1).Value(3);
-        document.ActiveWorksheet(0);
+        document.ActiveSheetIndex(0);
         // First is hidden last, when no other sheet is visible, so it stays active.
         document.Sheets[1].Hidden(true);
         document.Sheets[2].Hidden(true);
         document.Sheets[0].Hidden(true);
-        Assert.Equal(0, document.ActiveWorksheetIndex);
+        Assert.Equal(0, document.ActiveSheetIndex);
         document.Sheets[1].Hidden(false);
         document.Sheets[2].Hidden(false);
 
         // The active sheet was already hidden; hiding another sheet leaves the activation where it is.
         document.Sheets[2].Hidden(true);
 
-        Assert.Equal(0, document.ActiveWorksheetIndex);
+        Assert.Equal(0, document.ActiveSheetIndex);
         Assert.True(document.Sheets[2].Hidden);
     }
 
@@ -156,7 +156,7 @@ public partial class Excel {
         original.AddSheet("First").Cell(1, 1).Value(1);
         original.AddSheet("Second").Cell(1, 1).Value(2);
         original.AddSheet("Third").Cell(1, 1).Value(3);
-        original.ActiveWorksheet(2);
+        original.ActiveSheetIndex(2);
         using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
             package.WorkbookPart!.Workbook.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U });
             GetWorksheetPartByName(package, "First").Worksheet.GetFirstChild<SheetViews>()!
@@ -231,14 +231,14 @@ public partial class Excel {
 
             string path = Path.Combine(directory, "result" + extension);
             using (var loaded = ExcelDocument.Load(source)) {
-                Assert.Equal(1, loaded.ActiveWorksheetIndex);
+                Assert.Equal(1, loaded.ActiveSheetIndex);
                 loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 
             using var reloaded = ExcelDocument.Load(path);
             Assert.True(reloaded.Sheets[0].Hidden);
-            Assert.Equal(1, reloaded.ActiveWorksheetIndex);
+            Assert.Equal(1, reloaded.ActiveSheetIndex);
             Assert.True(reloaded.Sheets[1].TryGetCellText(2, 1, out string text));
             Assert.Equal("edited", text);
         } finally {
@@ -288,7 +288,7 @@ public partial class Excel {
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
                 foreach (string name in new[] { "A", "B", "C" }) created.AddSheet(name).Cell(1, 1).Value(name);
-                created.ActiveWorksheet(2);
+                created.ActiveSheetIndex(2);
                 created.Sheets[0].Hidden(true);
                 created.Save();
             }
@@ -296,14 +296,14 @@ public partial class Excel {
 
             string path = Path.Combine(directory, "result" + extension);
             using (var loaded = ExcelDocument.Load(source)) {
-                Assert.Equal(2, loaded.ActiveWorksheetIndex);
+                Assert.Equal(2, loaded.ActiveSheetIndex);
                 loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 
             if (extension == ".xlsb") Assert.Equal(new[] { 2U }, ReadXlsbActiveTabs(path));
             using var reloaded = ExcelDocument.Load(path);
-            Assert.Equal(2, reloaded.ActiveWorksheetIndex);
+            Assert.Equal(2, reloaded.ActiveSheetIndex);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -342,7 +342,7 @@ public partial class Excel {
             Assert.Equal(new[] { 1U }, ReadXlsbActiveTabs(path));
             using var reloaded = ExcelDocument.Load(path);
             Assert.True(reloaded.Sheets[0].Hidden);
-            Assert.Equal(1, reloaded.ActiveWorksheetIndex);
+            Assert.Equal(1, reloaded.ActiveSheetIndex);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -357,14 +357,14 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 foreach (string name in new[] { "A", "B", "C" }) document.AddSheet(name).Cell(1, 1).Value(name);
-                document.ActiveWorksheet(1);
+                document.ActiveSheetIndex(1);
                 document.RemoveSheet("A");
-                Assert.Equal("B", document.ActiveWorksheet!.Name);
+                Assert.Equal("B", document.ActiveSheet!.Name);
                 document.Save();
             }
 
             using var reloaded = ExcelDocument.Load(path);
-            Assert.Equal("B", reloaded.ActiveWorksheet!.Name);
+            Assert.Equal("B", reloaded.ActiveSheet!.Name);
         } finally {
             File.Delete(path);
         }
@@ -409,21 +409,21 @@ public partial class Excel {
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
                 foreach (string name in new[] { "A", "B", "C" }) created.AddSheet(name).Cell(1, 1).Value(name);
-                created.ActiveWorksheet(2);
+                created.ActiveSheetIndex(2);
                 created.Save();
             }
 
             string path = Path.Combine(directory, "result" + extension);
             using (var loaded = ExcelDocument.Load(source)) {
-                loaded.ReorderWorksheet("C", 0);
-                Assert.Equal("C", loaded.ActiveWorksheet!.Name);
+                loaded.MoveSheet(loaded.GetSheet("C"), 0);
+                Assert.Equal("C", loaded.ActiveSheet!.Name);
                 loaded.Save(path);
             }
 
             if (extension == ".xlsb") Assert.Equal(new[] { 0U }, ReadXlsbActiveTabs(path));
             using var reloaded = ExcelDocument.Load(path);
             Assert.Equal(new[] { "C", "A", "B" }, reloaded.Sheets.Select(sheet => sheet.Name).ToArray());
-            Assert.Equal("C", reloaded.ActiveWorksheet!.Name);
+            Assert.Equal("C", reloaded.ActiveSheet!.Name);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -443,7 +443,7 @@ public partial class Excel {
             using (var created = ExcelDocument.Create(source)) {
                 created.AddSheet("Lookup").Cell(1, 1).Value("hidden");
                 created.AddSheet("Report").Cell(1, 1).Value("shown");
-                created.ActiveWorksheet(0);
+                created.ActiveSheetIndex(0);
                 created.Sheets[0].ApplyImportedVisibility(hidden: true, veryHidden: false);
                 created.Save();
             }
@@ -451,14 +451,14 @@ public partial class Excel {
             string path = Path.Combine(directory, "result" + extension);
             using (var loaded = ExcelDocument.Load(source)) {
                 Assert.True(loaded.Sheets[0].Hidden);
-                Assert.Equal(1, loaded.ActiveWorksheetIndex);
+                Assert.Equal(1, loaded.ActiveSheetIndex);
                 loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 
             using var reloaded = ExcelDocument.Load(path);
             Assert.True(reloaded.Sheets[0].Hidden);
-            Assert.Equal(1, reloaded.ActiveWorksheetIndex);
+            Assert.Equal(1, reloaded.ActiveSheetIndex);
             Assert.True(reloaded.Sheets[1].TryGetCellText(2, 1, out string text));
             Assert.Equal("edited", text);
         } finally {
@@ -475,7 +475,7 @@ public partial class Excel {
             using (var created = ExcelDocument.Create(source)) {
                 created.AddSheet("A").Cell(1, 1).Value("a");
                 created.AddSheet("B").Cell(1, 1).Value("b");
-                created.ActiveWorksheet(0);
+                created.ActiveSheetIndex(0);
                 created.Save();
             }
             Assert.Equal(new[] { true, false }, ReadXlsbTabSelection(source));
@@ -514,13 +514,13 @@ public partial class Excel {
             using (var created = ExcelDocument.Create(source)) {
                 created.AddSheet("A").Cell(1, 1).Value("a");
                 created.AddSheet("B").Cell(1, 1).Value("b");
-                created.ActiveWorksheet(0);
+                created.ActiveSheetIndex(0);
                 created.Save();
             }
 
             string path = Path.Combine(directory, "result.xlsb");
             using (var loaded = ExcelDocument.Load(source)) {
-                if (change == "activate") loaded.ActiveWorksheet(1);
+                if (change == "activate") loaded.ActiveSheetIndex(1);
                 else loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }

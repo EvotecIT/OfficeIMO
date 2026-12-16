@@ -8,8 +8,7 @@ namespace OfficeIMO.Email.Store;
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> the complete file. Of the shared settings on <see cref="MessageOptions"/>, only
 /// its <see cref="OfficeOutputOptions.MaxOutputBytes"/> counts here: it limits the message inside the file.
 /// </remarks>
-[PowerForge.Fluent.Fluent]
-public sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
+internal sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
     /// <summary>Creates EMLX writer options with the defaults.</summary>
     public EmailStoreEmlxWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
@@ -53,6 +52,23 @@ public sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMetadataProperties, nameof(MaxMetadataProperties));
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
+    }
+
+    /// <summary>The EMLX writer settings for a message save.</summary>
+    internal static EmailStoreEmlxWriterOptions From(EmailSaveOptions save) {
+        EmailSaveOptions message = save.Clone();
+        message.Format = null;
+        message.OnReport = null;
+        message.Progress = null;
+        return new EmailStoreEmlxWriterOptions {
+            LossPolicy = save.LossPolicy,
+            FileConflict = save.FileConflict,
+            MaxOutputBytes = save.MaxOutputBytes,
+            MessageOptions = message,
+            IncludeMetadata = save.IncludeEmlxMetadata,
+            MaxMetadataDepth = save.MaxEmlxMetadataDepth,
+            MaxMetadataProperties = save.MaxEmlxMetadataProperties
+        };
     }
 
     /// <summary>The validated copy one writer works with.</summary>

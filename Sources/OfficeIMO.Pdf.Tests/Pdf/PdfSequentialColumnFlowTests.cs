@@ -41,7 +41,7 @@ public class PdfSequentialColumnFlowTests {
     [Fact]
     public void Columns_UnequalContinuationPreservesParagraphTabs() {
         var style = Paragraph();
-        style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(50)));
+        style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(50)));
         string text = string.Join("\n", Enumerable.Range(1, 16).Select(index => "Prelude" + index)) + "\nLeft\tRight";
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Paragraph(p => p.AddText(text), style: style), Unequal()).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -60,8 +60,8 @@ public class PdfSequentialColumnFlowTests {
         };
         var cell = new PdfTableCell(new[] { PdfTextRun.Create(text + "\nSecondA\nSecondB") }, paragraphs);
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(new[] { new[] { cell } },
-            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),
-                LineHeight = 20D / 12D, BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }), Unequal()).ToBytes();
+            new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),
+                LineHeight = 20D / 12D, BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) } }), Unequal()).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Equal(1, read.NumberOfPages);
         int firstContinued = Enumerable.Range(1, 80).First(index => X(read, 1, "m" + index.ToString("D3")) > 150);
@@ -98,10 +98,10 @@ public class PdfSequentialColumnFlowTests {
             if (kind == "list") content.NumberedList(new[] { new PdfListItem(text) }, style: new PdfListStyle {
                 LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             });
-            if (kind == "table") content.Table(new[] { new[] { new PdfTableCell(text) } }, style: new PdfTableStyle {
-                HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D,
+            if (kind == "table") content.Table(new[] { new[] { new PdfTableCell(text) } }, new PdfTableOptions { Style = new PdfTableStyle {
+                HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
-            });
+            } });
         }, new PdfMultiColumnOptions {
             BalanceLastPage = false,
             ColumnDefinitions = new[] {
@@ -166,11 +166,11 @@ public class PdfSequentialColumnFlowTests {
         byte[] bytes = PdfDocument.Create(Options()).Columns(content =>
             content.Table(Enumerable.Range(1, 8).Select(row => new[] {
                 new PdfTableCell(string.Join("\n", Enumerable.Range(1, 3).Select(line => "Row" + row + "Line" + line)))
-            }), style: new PdfTableStyle {
-                HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            }), new PdfTableOptions { Style = new PdfTableStyle {
+                HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0)
-            }), new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = false }).ToBytes();
+            } }), new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = false }).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Equal(1, read.NumberOfPages);
         Assert.InRange(X(read, 1, "Row1Line1"), 39.9, 40.1);
@@ -179,7 +179,7 @@ public class PdfSequentialColumnFlowTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(400)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(400)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
     };

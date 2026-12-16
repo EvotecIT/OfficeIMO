@@ -38,25 +38,16 @@ public sealed class ExcelExportStreamingWorkflowTests {
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LatePropertyOrUpstreamFailureLeavesTheDestinationUnchanged(bool upstreamFailure) {
+    [Fact]
+    public void UpstreamFailureLeavesTheDestinationUnchanged() {
         InDirectory(path => {
             byte[] original = [1, 2, 3, 4];
             File.WriteAllBytes(path, original);
             using var runspace = CreateRunspace(path);
-            string producer = upstreamFailure
-                ? "[pscustomobject]@{ Name = 'first' }; throw 'upstream failure'"
-                : """
-                  [pscustomobject]@{ Name = 'first' }
-                  $row = [pscustomobject]@{ Name = 'second' }
-                  $row | Add-Member -MemberType ScriptProperty -Name Later -Value { throw 'late property failure' }
-                  $row
-                  """;
+            const string producer = "[pscustomobject]@{ Name = 'first' }; throw 'upstream failure'";
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
-            shell.AddScript("$ErrorActionPreference = 'Stop'; & { " + producer + " } | Export-OfficeExcel -Path $destination -FlattenOptions @{ PropertyConversionErrorAction = 'Stop' }");
+            shell.AddScript("$ErrorActionPreference = 'Stop'; & { " + producer + " } | Export-OfficeExcel -Path $destination");
             try { shell.Invoke(); } catch (RuntimeException) { }
             Assert.True(shell.HadErrors);
             Assert.Equal(original, File.ReadAllBytes(path));

@@ -17,7 +17,7 @@
     <ProjectReference Include="../../Sources/OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.OneNote.Pdf/OfficeIMO.OneNote.Pdf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj" />
-    <ProjectReference Include="../../Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Epub.Image/OfficeIMO.Epub.Image.csproj" />
     <PackageReference Include="PdfPig" Version="0.1.14" />
     <Compile Include="../../Sources/OfficeIMO.TestAssets/PortableVisualFontAssets.cs" Link="Shared/PortableVisualFontAssets.cs" />

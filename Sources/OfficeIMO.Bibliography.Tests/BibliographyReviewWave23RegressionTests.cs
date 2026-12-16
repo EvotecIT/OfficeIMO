@@ -78,7 +78,7 @@ public sealed class BibliographyReviewWave23RegressionTests {
 
     [Fact]
     public void Empty_classic_BibTeX_dates_are_reported_before_they_disappear() {
-        var document = new BibliographyDocument(BibliographyFormat.BibTex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued });
         document.Items.Add(item);

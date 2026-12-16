@@ -25,7 +25,7 @@ public class PdfDocumentVisualBaselineTests {
         };
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO.Pdf Visual Baseline", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Visual Baseline", author: "OfficeIMO")
             .H1("OfficeIMO.Pdf Visual Baseline", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120))
             .Paragraph(p => {
                 p.AddText("This report combines ");
@@ -37,9 +37,7 @@ public class PdfDocumentVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(245, 248, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(150, 170, 190),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(7))})
             .Bullets(new[] {
                 "Readable line spacing",
                 "Stable text geometry",
@@ -82,7 +80,7 @@ public class PdfDocumentVisualBaselineTests {
         byte[] alphaBadge = CreateTransparentBadgePng();
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO.Pdf Professional Report", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Professional Report", author: "OfficeIMO")
             .H1("Executive Security Summary", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("A polished first-party PDF report built with ");
@@ -101,9 +99,7 @@ public class PdfDocumentVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .Table(new[] {
                 new[] { "Signal", "Evidence", "Action" },
                 new[] { "DMARC", "Policy is enforced for the primary domain and aligned subdomains.", "Monitor" },
@@ -340,8 +336,7 @@ public class PdfDocumentVisualBaselineTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(230, 247, 238),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(42, 132, 82),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(1.2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(5)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(245)
         };
     }
@@ -362,11 +357,11 @@ public class PdfDocumentVisualBaselineTests {
             HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120),
             HeaderTextColor = global::OfficeIMO.OfficeColor.White,
             TextColor = global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55),
-            RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+            BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210, 218, 226),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
             AutoFitColumns = true
         };
     }

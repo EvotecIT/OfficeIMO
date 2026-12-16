@@ -65,7 +65,7 @@ public sealed class VisioTextSectionOwnershipTests {
         var document = Load(connector, character, paragraph);
         var original = SavedShape(document);
         VisioTextStyle style = Style(document, connector);
-        style.LeftMargin = 0.2;
+        style.LeftMargin = OfficeLength.Inches(0.2);
         style.FontSize = OfficeLength.Points(24);
         style.HorizontalAlignment = OfficeAlignment.Center;
         foreach (var candidate in new[] { document, Reopen(document, false), Reopen(document, true) }) {
@@ -86,7 +86,7 @@ public sealed class VisioTextSectionOwnershipTests {
     public void ShapeSheetTextRowsSynchronizeTypedEditsReplacementAndRemoval(bool connector, bool package) {
         var document = Reopen(Load(connector), package);
         VisioTextStyle style = Style(document, connector);
-        style.LeftMargin = 0.2;
+        style.LeftMargin = OfficeLength.Inches(0.2);
         VisioShapeSheetSection character = Sections(document, connector).Single(s => s.Name == "Character");
         character.Rows.Single().SetCell("Size", "0.25", unit: "PT");
         Set(document, connector, character);
@@ -128,7 +128,7 @@ public sealed class VisioTextSectionOwnershipTests {
         document = Reopen(document, package);
         Assert.Empty(SavedShape(document).Elements(Legacy + "Char"));
         Assert.Empty(SavedShape(document).Elements(Legacy + "Para"));
-        Assert.Equal(0.2, Style(document, connector).LeftMargin);
+        Assert.Equal(0.2, (Style(document, connector).LeftMargin)?.ToInches());
     }
 
     [Theory]
@@ -180,14 +180,14 @@ public sealed class VisioTextSectionOwnershipTests {
         if (connector) {
             page.AddConnector("1", new OfficeIMO.Drawing.OfficePoint(1, 1), new OfficeIMO.Drawing.OfficePoint(3, 1)).Label = "Label";
         } else {
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Label"));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Label"));
         }
         VisioTextStyle style = Style(document, connector);
         style.FontFamily = "Arial";
         style.FontSize = OfficeLength.Points(18);
         style.Bold = true;
         style.HorizontalAlignment = OfficeAlignment.Right;
-        style.LeftMargin = 0.2;
+        style.LeftMargin = OfficeLength.Inches(0.2);
         byte[] before = document.ToVdx().Value;
         Assert.Empty(Sections(document, connector));
 
@@ -198,7 +198,7 @@ public sealed class VisioTextSectionOwnershipTests {
             Assert.Equal(18, style.FontSize?.ToPoints());
             Assert.True(style.Bold);
             Assert.Equal(OfficeAlignment.Right, style.HorizontalAlignment);
-            Assert.Equal(0.2, style.LeftMargin);
+            Assert.Equal(0.2, style.LeftMargin?.ToInches());
             Assert.Equal(before, document.ToVdx().Value);
         }
     }

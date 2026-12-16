@@ -90,7 +90,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             return file.Summary;
         }
         file.Summary = EmailStoreItemSummary.FromItem(ReadItem(reference,
-            new EmailStoreItemReadOptions(EmailStoreItemReadParts.Metadata), cancellationToken));
+            new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Metadata }, cancellationToken));
         return file.Summary;
     }
 

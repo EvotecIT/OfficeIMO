@@ -77,7 +77,7 @@ public sealed class PdfDrawingBrushWriterTests {
 
     private static byte[] Write(OfficeDrawing drawing) => PdfDocument.Create(new PdfCreateOptions {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         }, CompressContentStreams = false
     }).Drawing(drawing).ToBytes();

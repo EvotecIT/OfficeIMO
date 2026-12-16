@@ -7,7 +7,7 @@ public sealed class PdfAcroFormEditSession {
     private readonly List<EditCommand> _commands = new List<EditCommand>();
     private readonly Dictionary<string, JavaScriptContribution> _createdJavaScripts = new Dictionary<string, JavaScriptContribution>(StringComparer.Ordinal);
     private readonly PdfReadLimits _limits;
-    /// <summary>Creates a standalone edit session. Documents normally create sessions through <see cref="PdfDocumentForms.Edit(Action{PdfAcroFormEditSession})"/>.</summary>
+    /// <summary>Creates a standalone edit session. Documents normally create sessions through <see cref="PdfDocumentForms.Edit(Action{PdfAcroFormEditSession}, PdfFormFillerOptions?, System.Threading.CancellationToken)"/>.</summary>
     public PdfAcroFormEditSession() : this(new PdfReadLimits()) { }
     internal PdfAcroFormEditSession(PdfReadLimits limits) {
         _limits = limits;

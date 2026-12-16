@@ -14,7 +14,7 @@ public sealed class PdfDrawingParagraphTests {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(caption, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial") }, alignment)
         }, 40, 20, 40, 40, wrapText: false);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } })
             .Compose(canvas => canvas.Page(page => page.Content(content => content.Drawing(drawing)))).ToBytes();
@@ -36,7 +36,7 @@ public sealed class PdfDrawingParagraphTests {
                 lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(30)), margins: new OfficeTextPadding(10, 5, 15, 0))
         }, 20, 10, 160, 100);
         var bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } })
             .Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();

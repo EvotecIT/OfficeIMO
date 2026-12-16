@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace OfficeIMO.Jupyter.Import;
 
-public static partial class JupyterPowerShellScript {
+internal static partial class JupyterPowerShellScript {
     private static bool CanExport(JupyterCell cell, string? defaultLanguage, int index, List<OfficeDiagnostic> diagnostics) {
         if (cell.Kind == JupyterCellKind.Markdown) return true;
         if (cell.Kind == JupyterCellKind.Code) {

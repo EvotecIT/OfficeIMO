@@ -20,7 +20,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             string input = Path.Combine(root, "source" + extension), output = Path.Combine(root, "result.pdf");
             if (extension == ".odg") {
                 var source = OdgDocument.Create();
-                source.AddPage("Page").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Caption");
+                source.AddPage("Page").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(5), OfficeLength.Centimeters(2)), "Caption");
                 source.Save(input);
             } else if (extension == ".vdx") {
                 var source = VisioDocument.Create();
@@ -39,7 +39,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
                 var pdf = new PdfCreateOptions();
                 if (encrypted) pdf.Encryption(new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner" });
                 return new() {
-                    CompressPdfOutput = compressed,                    PlainText = extension == ".txt" ? new PdfTextImportOptions { PdfOptions = pdf } : null,                    Word = extension == ".docx" ? new WordPdfExportOptions { PdfOptions = Portable(pdf) } : null
+                    CompressPdfOutput = compressed,                    PlainTextPdf = extension == ".txt" ? new PdfTextImportOptions { PdfOptions = pdf } : null,                    WordPdf = extension == ".docx" ? new WordPdfExportOptions { PdfOptions = Portable(pdf) } : null
 ,RouteOptions = new OfficeIMO.Workflows.OfficeWorkflowRouteOptions { Draw = extension == ".odg" ? new OdgPdfExportOptions { PdfOptions = pdf } : null, Visio = extension == ".vdx" ? new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, PdfOptions = pdf } : null }                };
             }
             async Task<OfficeWorkflowResult> Run(bool compressed, bool encrypted, long limit) => await runner.RunAsync(new() {

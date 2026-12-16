@@ -7,7 +7,7 @@ using OfficeIMO.Reader.Image;
 using OfficeIMO.Reader.Pdf;
 
 internal static class DocumentInputs {
-    public static async Task<byte[]> ReadFileAsync(string path, int maxBytes, CancellationToken cancellationToken) {
+    public static async Task<byte[]> ReadFileAsync(string path, long maxBytes, CancellationToken cancellationToken) {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length < 1 || stream.Length > maxBytes) throw new InvalidDataException("File exceeds the input budget or is empty.");
         byte[] bytes = new byte[checked((int)stream.Length)];
@@ -29,7 +29,7 @@ internal static class DocumentInputs {
         bool pdf = result.Kind == ReaderInputKind.Pdf;
         if (includeImages && pdf) {
             using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes), new PdfLoadOptions {
-                Limits = new PdfReadLimits { MaxInputBytes = limits.MaxInputBytes }, PermissionPolicy = PdfPermissionPolicy.Enforce
+                MaxInputBytes = limits.MaxInputBytes, PermissionPolicy = PdfPermissionPolicy.Enforce
             });
             OfficePageSelector? selection = pages.Count == 0 ? null : OfficePageSelector.Parse(string.Join(",", pages));
             OfficeIMO.OfficeConversionReport renderReport = null!;

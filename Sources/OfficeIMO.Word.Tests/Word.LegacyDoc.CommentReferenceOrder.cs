@@ -14,7 +14,7 @@ public partial class Word {
     public void LegacyDoc_CommentReferenceFollowsPrecedingRevisedNote(bool endnote, bool inserted) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("MixedMarkerPrefix");
-        if (endnote) paragraph.AddEndNote("Endnote body"); else paragraph.AddFootNote("Footnote body");
+        if (endnote) paragraph.AddEndnote("Endnote body"); else paragraph.AddFootnote("Footnote body");
         paragraph.Edit(p => {
             Run note = p.Descendants<Run>().Single(run => endnote
                 ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
@@ -25,7 +25,7 @@ public partial class Word {
             note.Remove();
             revision.Append(note);
         });
-        paragraph.AddComment("Comment author", "CA", "Following comment");
+        paragraph.AddComment("Following comment", "Comment author", "CA");
         paragraph.Edit(p => {
             Run comment = p.Descendants<Run>().Single(run => run.Elements<CommentReference>().Any());
             comment.Remove();

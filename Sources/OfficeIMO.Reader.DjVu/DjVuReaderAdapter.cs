@@ -6,12 +6,12 @@ namespace OfficeIMO.Reader.DjVu;
 internal static class DjVuReaderAdapter {
     internal static OfficeDocumentReadResult Read(string path, ReaderOptions reader, ReaderDjVuOptions options, CancellationToken token) {
         var limits = Limits(reader, options);
-        var input = DocumentReaderEngine.ReadAdapterInput(path, reader, token, limits.MaxSourceBytes);
+        var input = DocumentReaderEngine.ReadAdapterInput(path, reader, token, limits.MaxInputBytes);
         return ReadSnapshot(input, reader, options, limits, token);
     }
     internal static OfficeDocumentReadResult Read(Stream stream, string? name, ReaderOptions reader, ReaderDjVuOptions options, CancellationToken token) {
         var limits = Limits(reader, options);
-        var input = DocumentReaderEngine.ReadAdapterInput(stream, name ?? "document.djvu", reader, token, limits.MaxSourceBytes);
+        var input = DocumentReaderEngine.ReadAdapterInput(stream, name ?? "document.djvu", reader, token, limits.MaxInputBytes);
         return ReadSnapshot(input, reader, options, limits, token);
     }
     private static OfficeDocumentReadResult ReadSnapshot(ReaderAdapterInputSnapshot input, ReaderOptions reader, ReaderDjVuOptions options, DjVuLoadOptions limits, CancellationToken token) {
@@ -69,12 +69,12 @@ internal static class DjVuReaderAdapter {
     /// <summary>Encodes one page image as PNG within the remaining allowance.</summary>
     private static byte[] EncodePage(OfficeRasterImage image, long maximumBytes, PageImageTime? time, CancellationToken token) {
         var options = new OfficeRasterEncodingOptions { MaxEncodedBytes = maximumBytes };
-        if (time == null) return OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, token);
+        if (time == null) return image.ToBytes(OfficeImageExportFormat.Png, options, token);
         TimeSpan remaining = time.Remaining(token);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(remaining);
         try {
-            return time.Charge(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, deadline.Token));
+            return time.Charge(() => image.ToBytes(OfficeImageExportFormat.Png, options, deadline.Token));
         } catch (OperationCanceledException exception) when (!token.IsCancellationRequested && deadline.IsCancellationRequested) {
             throw time.Exceeded(exception);
         }
@@ -82,7 +82,7 @@ internal static class DjVuReaderAdapter {
 
     private static DjVuLoadOptions Limits(ReaderOptions reader, ReaderDjVuOptions options) {
         var limits = options.ReadOptions.Clone();
-        if (reader.MaxInputBytes.HasValue) limits.MaxSourceBytes = Math.Min(limits.MaxSourceBytes, reader.MaxInputBytes.Value);
+        if (reader.MaxInputBytes.HasValue) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, reader.MaxInputBytes.Value);
         return limits;
     }
 
@@ -116,7 +116,7 @@ internal static class DjVuReaderAdapter {
                 var chunkLocation = new ReaderLocation { Path = source.Path, Page = page.Number, LogicalOrder = pageOrder, BlockIndex = chunks.Count, BlockAnchor = "djvu-page-" + page.Number + "-part-" + part };
                 chunks.Add(new ReaderChunk { Id = chunkLocation.BlockAnchor!, Kind = ReaderInputKind.DjVu, Location = chunkLocation,
                     Text = value, Markdown = value, ContinuesPreviousChunk = part++ > 0,
-                    SourceId = source.SourceId, SourceHash = source.SourceHash, SourceLengthBytes = source.LengthBytes,
+                    SourceId = source.SourceId, SourceHash = source.SourceHash, SourceLength = source.Length,
                     SourceLastWriteUtc = source.LastWriteUtc, TokenEstimate = Math.Max(1, (value.Length + 3) / 4) });
             }
             foreach (var zone in WordZones(text.Zones)) {
@@ -169,7 +169,7 @@ internal static class DjVuReaderAdapter {
                 assetBytes += payload.LongLength;
                 asset = new OfficeDocumentAsset { Id = "djvu-page-" + page.Number + "-image", Kind = "image", MediaType = "image/png", Extension = ".png",
                     FileName = "page-" + page.Number.ToString(CultureInfo.InvariantCulture) + ".png", SourceObjectId = page.Id,
-                    Width = rendered.Image.Width, Height = rendered.Image.Height, PayloadBytes = payload, LengthBytes = payload.LongLength,
+                    Width = rendered.Image.Width, Height = rendered.Image.Height, PayloadBytes = payload, Length = payload.LongLength,
                     PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(payload), Location = location,
                     Region = new OfficeDocumentRegion { Width = page.DisplayWidth * 72.0 / page.Dpi, Height = page.DisplayHeight * 72.0 / page.Dpi } };
                 assets.Add(asset);

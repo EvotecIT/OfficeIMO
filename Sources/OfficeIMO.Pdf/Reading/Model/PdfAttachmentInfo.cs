@@ -23,13 +23,13 @@ public sealed class PdfAttachmentInfo {
         FileName = fileName;
         UnicodeFileName = unicodeFileName;
         Description = description;
-        MimeType = mimeType;
+        ContentType = mimeType;
         Relationship = relationship;
         Filter = filter;
         FileSpecObjectNumber = fileSpecObjectNumber;
         EmbeddedFileObjectNumber = embeddedFileObjectNumber;
-        EncodedSizeBytes = encodedSizeBytes;
-        DeclaredSizeBytes = declaredSizeBytes;
+        Length = encodedSizeBytes;
+        DeclaredLength = declaredSizeBytes;
         Source = source;
         CreationDate = creationDate;
         ModificationDate = modificationDate;
@@ -48,7 +48,7 @@ public sealed class PdfAttachmentInfo {
     public string? Description { get; }
 
     /// <summary>MIME type decoded from the embedded file stream /Subtype name, when present.</summary>
-    public string? MimeType { get; }
+    public string? ContentType { get; }
 
     /// <summary>Associated-file relationship from /AFRelationship, or Unspecified when absent.</summary>
     public PdfAssociatedFileRelationship Relationship { get; }
@@ -63,19 +63,19 @@ public sealed class PdfAttachmentInfo {
     public int EmbeddedFileObjectNumber { get; }
 
     /// <summary>Exact encoded attachment stream size stored in the PDF.</summary>
-    public int EncodedSizeBytes { get; }
+    public long Length { get; }
 
     /// <summary>
     /// Untrusted decoded-size claim from the embedded-file /Params /Size entry, when present.
     /// Callers must not use this value as a resource limit.
     /// </summary>
-    public int? DeclaredSizeBytes { get; }
+    public long? DeclaredLength { get; }
 
     /// <summary>
     /// Decoded attachment size is unknown during metadata-only inspection. Extract the attachment under
     /// <see cref="PdfReadLimits.MaxTotalAttachmentBytes"/> and inspect its payload length when the exact value is required.
     /// </summary>
-    public int? DecodedSizeBytes { get; }
+    public long? DecodedLength { get; }
 
     /// <summary>Catalog source that referenced this attachment, for example Names/EmbeddedFiles or AF.</summary>
     public string Source { get; }

@@ -11,6 +11,11 @@ Creates native Markdown-to-Word settings, including an engine-owned template pat
 ## SYNTAX
 ### Default (Default)
 ```powershell
+New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-ContentControlTag <string>] [-ContentControlAlias <string>] [-KeepPlaceholder] [-NoFrontMatter] [-Font <string>] [-BaseUri <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-Theme <OfficeThemeInput>] [-AllowRemoteImages] [-LoadOptions <MarkdownLoadOptions>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-PreferNarrativeSingleLineDefinitions] [-ImageFit <WordMarkdownImageFitMode>] [-MaxImageWidth <OfficeLength>] [-MaxImageHeight <OfficeLength>] [-MaxImageWidthPercentOfContent <Double>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [<CommonParameters>]
+```
+
+### Profile
+```powershell
 New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-ContentControlTag <string>] [-ContentControlAlias <string>] [-KeepPlaceholder] [-NoFrontMatter] [-Font <string>] [-BaseUri <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-Theme <OfficeThemeInput>] [-AllowRemoteImages] [-LoadOptions <MarkdownLoadOptions>] [-Profile <MarkdownDialectProfile>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-PreferNarrativeSingleLineDefinitions] [-ImageFit <WordMarkdownImageFitMode>] [-MaxImageWidth <OfficeLength>] [-MaxImageHeight <OfficeLength>] [-MaxImageWidthPercentOfContent <Double>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [<CommonParameters>]
 ```
 
@@ -26,6 +31,14 @@ Convert-OfficeDocument -Path .\Runbook.md -To Word -OutputPath .\Runbook.docx -O
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficeMarkdownWordOptions -Template .\Templates\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\docs\images -ImageFit PageContentWidth
+Convert-OfficeDocument -Path .\docs\sql-failover.md -To Word -OutputPath .\Runbooks\SQL-Failover.docx -Options $options
+```
+
+Places the converted runbook at the Body bookmark of the company template and only reads images from the docs folder.
+
 ## PARAMETERS
 
 ### -AllowedImageDirectory
@@ -33,7 +46,7 @@ AllowedImageDirectory override; omission preserves the native default.
 
 ```yaml
 Type: String[]
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -49,7 +62,7 @@ AllowLocalImages override; omission preserves the native default.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -65,7 +78,7 @@ Allow the native bounded HTTP image loader. Omission keeps remote images disable
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -81,7 +94,7 @@ BaseUri override; omission preserves the native default.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -97,7 +110,7 @@ BookmarkName override; omission preserves the native default.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -113,7 +126,7 @@ ContentControlAlias override; omission preserves the native default.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -129,7 +142,7 @@ ContentControlTag override; omission preserves the native default.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -145,7 +158,7 @@ Paragraph style, by identifier or name, for Markdown paragraphs outside lists. T
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -161,7 +174,7 @@ Font override; omission preserves the native default.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -177,7 +190,7 @@ Width images are fitted to: the text width less list and quote indents (the defa
 
 ```yaml
 Type: WordMarkdownImageFitMode
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values: None, PageContentWidth, ContextContentWidth
 
@@ -193,7 +206,7 @@ KeepPlaceholder override; omission preserves the native default.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -209,7 +222,7 @@ LoadOptions override; omission preserves the native default.
 
 ```yaml
 Type: MarkdownLoadOptions
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -225,7 +238,7 @@ MaxDataUriImageBytes override; omission preserves the native default.
 
 ```yaml
 Type: Int64
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -241,7 +254,7 @@ MaxImageHeight override; omission preserves the native default.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -257,7 +270,7 @@ MaxImageWidth override; omission preserves the native default.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -273,7 +286,7 @@ MaxImageWidthPercentOfContent override; omission preserves the native default.
 
 ```yaml
 Type: Double
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -289,7 +302,7 @@ NoDataUriImages override; omission preserves the native default.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -305,7 +318,7 @@ NoFrontMatter override; omission preserves the native default.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -321,7 +334,7 @@ NormalizeInput override; omission preserves the native default.
 
 ```yaml
 Type: MarkdownInputNormalizationPreset
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values: None, IntelligenceXTranscript, IntelligenceXTranscriptStrict, DocsLoose
 
@@ -337,7 +350,7 @@ Format block quotes with the template's quote style instead of a direct indent; 
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -353,7 +366,7 @@ PreferNarrativeSingleLineDefinitions override; omission preserves the native def
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -369,7 +382,7 @@ Profile override; omission preserves the native default.
 
 ```yaml
 Type: MarkdownDialectProfile
-Parameter Sets: Default
+Parameter Sets: Profile
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable
 
@@ -385,7 +398,7 @@ Template override; omission preserves the native default.
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 
@@ -401,7 +414,7 @@ Built-in theme, shared theme object or theme template.
 
 ```yaml
 Type: OfficeThemeInput
-Parameter Sets: Default
+Parameter Sets: Default, Profile
 Aliases: None
 Possible values:
 

@@ -5,7 +5,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTableReader {
     private const uint HeaderStorageBucketArchive = 6006;
 
-    private static void ReadHeaderDimensions(IWorkSourceDocument source, IWorkWireMessage store,
+    private static void ReadHeaderDimensions(IWorkDocument source, IWorkWireMessage store,
         IWorkArchiveRecord model, int rows, int columns, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references,
         Dictionary<int, double> rowHeights, Dictionary<int, double> columnWidths,
@@ -65,7 +65,7 @@ internal static partial class IWorkTableReader {
         }
     }
 
-    private static void ReadDimensionBucket(IWorkSourceDocument source, IWorkArchiveRecord bucket,
+    private static void ReadDimensionBucket(IWorkDocument source, IWorkArchiveRecord bucket,
         int dimensionCount, IWorkProjectionBudget budget, HashSet<int> seen,
         Dictionary<int, double> sizes, IWorkSourceReferenceIssueCollector references,
         HashSet<int>? selectedIndices, ref bool indicesComplete, ref bool complete) {

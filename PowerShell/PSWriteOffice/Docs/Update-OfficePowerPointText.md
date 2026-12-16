@@ -11,29 +11,45 @@ Replaces text in the selected slide or document, including tables by default.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Update-OfficePowerPointText [-OldValue] <string> [-NewValue] <string> [-Document <PowerPointDocument>] [-Slide <PowerPointSlideSelector>] [-NoTables] [-IncludeNotes] [-PassThru] [<CommonParameters>]
+Update-OfficePowerPointText [-Pattern] <string> [-Replacement] <string> [-Document <PowerPointDocument>] [-Slide <PowerPointSlideSelector>] [-SimpleMatch] [-CaseSensitive] [-NoTables] [-IncludeNotes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Uses the current slide inside PowerPointSlide and the current document inside an open document block. Matching is case-sensitive. Notes are included only with IncludeNotes.
+Uses the current slide inside PowerPointSlide and the current document inside an open document block. Pattern is a regular expression unless SimpleMatch is set, and matching ignores case unless CaseSensitive is set. Notes are included only with IncludeNotes.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 Open-OfficePowerPoint -Path .\Account-Review.pptx {
-    Update-OfficePowerPointText '{{Customer}}' 'Northwind Traders' -IncludeNotes
+    Update-OfficePowerPointText '{{Customer}}' 'Northwind Traders' -SimpleMatch -IncludeNotes
 }
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$count = Update-OfficePowerPointText -Document $deck -Slide 2 -OldValue 'FY24' -NewValue 'FY25' -NoTables -PassThru
+$count = Update-OfficePowerPointText -Document $deck -Slide 2 -Pattern 'FY(\d\d)' -Replacement 'Fiscal $1' -NoTables
 ```
 
 
 ## PARAMETERS
+
+### -CaseSensitive
+Use case-sensitive matching. Omission ignores case.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 Document to update or to resolve a one-based slide position against; omission uses the current block.
@@ -67,22 +83,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NewValue
-Replacement text; null clears each match.
-
-```yaml
-Type: String
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: True
-Position: 1
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -NoTables
 Leave table cell text unchanged.
 
@@ -99,8 +99,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -OldValue
-Text to find.
+### -Pattern
+Regular expression to find, or literal text with -SimpleMatch.
 
 ```yaml
 Type: String
@@ -115,8 +115,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -PassThru
-Emit the object created or changed by the command.
+### -Replacement
+Replacement text; a regular-expression replacement may refer to captured groups such as $1. Null clears each match.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SimpleMatch
+Match Pattern as literal text instead of a regular expression.
 
 ```yaml
 Type: SwitchParameter

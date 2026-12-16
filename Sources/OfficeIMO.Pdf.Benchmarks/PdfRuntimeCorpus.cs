@@ -37,7 +37,7 @@ internal static class PdfRuntimeCorpus {
             ObjectSerializationMode = mode
         };
         if (!textOnly) options.RegisterFontFamily(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily("Carlito", CarlitoRegular.Value));
-        return PdfDocument.Create(compose => {
+        PdfDocument pdfWithInfo = PdfDocument.Create(compose => {
             for (int page = 1; page <= pages; page++) {
                 int number = page;
                 compose.Page(layout => layout.Size(global::OfficeIMO.OfficeLength.Points(PageWidth), global::OfficeIMO.OfficeLength.Points(PageHeight)).Content(content => {
@@ -51,10 +51,12 @@ internal static class PdfRuntimeCorpus {
                     });
                     content.Paragraph(text => text.AddText("Validated page " + Number(number)));
                     if (!textOnly) content.Rectangle(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(24), fillColor: global::OfficeIMO.OfficeColor.FromRgb(220, 240, 252))
-                        .Image(Image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), altText: "Deterministic runtime measurement image");
+                        .Image(Image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), new PdfImageStyle { AltText = "Deterministic runtime measurement image" });
                 }));
             }
-        }, options).Meta(title: "OfficeIMO PDF runtime corpus");
+        }, options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO PDF runtime corpus" });
+        return pdfWithInfo;
     }
 
     private static byte[] CreateImage() {

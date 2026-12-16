@@ -29,12 +29,12 @@ namespace OfficeIMO.Tests {
                     footerParagraph.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "84", "FooterSimpleFieldBookmark", " NUMPAGES "));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "85", "FootnoteSimpleFieldBookmark", " PAGE "));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "86", "EndnoteSimpleFieldBookmark", " NUMPAGES "));
 
                     document.Save(docPath);
@@ -65,8 +65,8 @@ namespace OfficeIMO.Tests {
                     bodyParagraph.Edit(paragraphXml => AppendInteriorBookmarkedSimpleField(paragraphXml, "87", "InteriorSimpleFieldBookmark", " DATE ", "Al", "pha"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => AppendInteriorBookmarkedSimpleField(paragraphXml, "88", "InteriorFootnoteSimpleFieldBookmark", " DATE ", "Be", "ta"));
 
                     document.Save(docPath);
@@ -108,12 +108,12 @@ namespace OfficeIMO.Tests {
                     footerParagraph.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "94", "FooterComplexFieldBookmark", " NUMPAGES "));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "95", "FootnoteComplexFieldBookmark", " PAGE "));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "96", "EndnoteComplexFieldBookmark", " NUMPAGES "));
 
                     document.Save(docPath);
@@ -157,12 +157,12 @@ namespace OfficeIMO.Tests {
                     footerParagraph.Edit(paragraphXml => AppendComplexField(paragraphXml, dateInstruction, "2026-07-04"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => AppendSimpleField(paragraphXml, dateInstruction, "2026-07-05"));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(paragraphXml => AppendComplexField(paragraphXml, dateInstruction, "2026-07-06"));
 
                     document.Save(docPath);
@@ -246,16 +246,16 @@ namespace OfficeIMO.Tests {
                         BreakValues.Column));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => AppendSimpleFieldWithResultRun(
                         paragraphXml,
                         " SAVEDATE \\@ \"yyyy-MM-dd\" ",
                         "Footnote",
                         BreakValues.TextWrapping));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(paragraphXml => AppendComplexFieldWithResultRun(
                         paragraphXml,
                         " PRINTDATE \\@ \"yyyy-MM-dd\" ",
@@ -298,12 +298,12 @@ namespace OfficeIMO.Tests {
                     section.PageSetup.Footer.AddParagraph("Subject ").Edit(paragraphXml => AppendComplexField(paragraphXml, " SUBJECT ", "Legacy DOC subject"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => AppendSimpleField(paragraphXml, " KEYWORDS ", "doc fields"));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(paragraphXml => AppendComplexField(paragraphXml, " LASTSAVEDBY ", "OfficeIMO"));
 
                     document.Save(docPath);
@@ -378,14 +378,14 @@ namespace OfficeIMO.Tests {
                         CreateSimpleField(" SAVEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-02"))));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC footnote inline field",
                         CreateSimpleField(" PRINTDATE \\@ \"yyyy-MM-dd\" ", "2026-06-03"))));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC endnote inline field",
                         CreateSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "2026-07-02"))));
@@ -431,10 +431,10 @@ namespace OfficeIMO.Tests {
                     document.Sections[0].PageSetup.Header.AddParagraph("Header ").AddEquation(fractionOmml);
                     document.Sections[0].PageSetup.Footer.AddParagraph("Footer ").AddEquation(oneSidedOmml.Replace("<m:t>x</m:t>", "<m:t>f</m:t>"));
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].AddEquation(oneSidedOmml.Replace("<m:t>x</m:t>", "<m:t>n</m:t>"));
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].AddEquation(oneSidedOmml.Replace("<m:t>x</m:t>", "<m:t>e</m:t>"));
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].AddEquation(oneSidedOmml.Replace("<m:t>x</m:t>", "<m:t>n</m:t>"));
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].AddEquation(oneSidedOmml.Replace("<m:t>x</m:t>", "<m:t>e</m:t>"));
                     document.Save(docPath);
                 }
 
@@ -500,8 +500,8 @@ namespace OfficeIMO.Tests {
                         Anchor = "header-equation-target"
                     }));
 
-                    WordParagraph noteReference = document.AddParagraph("note ").AddFootNote("placeholder").Paragraph;
-                    WordParagraph noteBody = noteReference.FootNote!.Paragraphs![1];
+                    WordParagraph noteReference = document.AddParagraph("note ").AddFootnote("placeholder").Paragraph;
+                    WordParagraph noteBody = noteReference.Footnote!.Paragraphs![1];
                     noteBody.Text = string.Empty;
                     noteBody.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                         new M.OfficeMath(new M.Run(new M.Text("note-linked")))) {

@@ -39,29 +39,32 @@ SVG export outlines embedded TrueType glyphs at their native positions and does 
 ## Create a document
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.OpenXps });
 string font = document.AddFont(File.ReadAllBytes("licensed-font.ttf"));
-XpsPage page = document.AddPage(816, 1056);
-page.AddPath("M48,48 H768 V1008 H48 Z", "#FFF2F5FA");
-page.AddText("Quarterly report", font, 28, 72, 112);
-string image = document.AddResource("Resources/chart.png", File.ReadAllBytes("chart.png"), "image/png");
-page.AddImage(image, 72, 160, 400, 240);
+XpsPage page = document.AddPage(OfficePageSizes.Letter);
+page.AddPath("M48,48 H768 V1008 H48 Z", OfficeColor.Parse("#F2F5FA"));
+page.AddText("Quarterly report", font, OfficeLength.Points(21),
+    OfficeLength.Pixels(72), OfficeLength.Pixels(112));
+page.AddImage("chart.png", OfficeLength.Pixels(72), OfficeLength.Pixels(160),
+    OfficeLength.Pixels(400), OfficeLength.Pixels(240));
 document.Save("report.oxps");
 ```
 
-Use `XpsFormat.Xps` for Microsoft's original dialect; the file extension does not change the dialect. Fonts are obfuscated by default, and you need permission to embed them. Typed creation covers pages, vector paths, embedded fonts, Unicode glyph runs and image placement; it is a bounded fixed-page profile rather than a complete schema object model.
+Use `XpsFormat.Xps` for Microsoft's original dialect; the file extension does not change the dialect. Fonts are obfuscated by default, and you need permission to embed them. Positions and sizes are `OfficeLength` values and paints are `OfficeColor`; `AddImage` takes a file path, stream or byte array and embeds the image itself. Typed creation covers pages, vector paths, embedded fonts, Unicode glyph runs and image placement; it is a bounded fixed-page profile rather than a complete schema object model.
 
 ## Edit pages and documents
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Load("report.oxps");
 XpsFixedDocument appendix = document.AddDocument();
 document.Documents[0].MovePageTo(0, appendix, 0);
-appendix.AddPage(816, 1056);
+appendix.AddPage(OfficePageSizes.Letter);
 document.MoveDocument(document.Documents.Count - 1, 0);
 document.Save("reordered.oxps");
 ```

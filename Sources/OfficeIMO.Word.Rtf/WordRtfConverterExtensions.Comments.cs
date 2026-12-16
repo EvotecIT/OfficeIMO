@@ -37,7 +37,7 @@ public static partial class WordRtfConverterExtensions {
         var note = new RtfNote(RtfNoteKind.Annotation) {
             Id = comment.Id,
             Author = comment.Author,
-            Created = comment.DateTime
+            Created = comment.Created
         };
 
         foreach (WordParagraph wordParagraph in comment.Paragraphs.GroupBy(paragraph => paragraph.Node()).Select(group => group.First())) {
@@ -60,7 +60,7 @@ public static partial class WordRtfConverterExtensions {
         }
 
         WordComment comment = WordConverterNodes.CreateComment(wordRun._document, GetAnnotationAuthor(note), GetAnnotationInitials(note), paragraphs);
-        comment.DateTime = note.Created ?? DateTime.Now;
+        comment.Created = note.Created ?? DateTime.Now;
         AttachCommentReference(wordRun, comment.Id!);
     }
 

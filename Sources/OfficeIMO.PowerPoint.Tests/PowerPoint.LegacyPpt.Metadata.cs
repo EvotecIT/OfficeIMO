@@ -124,8 +124,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Four Colors", picture.Name);
             Assert.Equal("Blue field with a yellow circle", picture.AltText);
 
-            PowerPointConnectionShape connector = Assert.Single(
-                slide.Shapes.OfType<PowerPointConnectionShape>());
+            PowerPointConnector connector = Assert.Single(
+                slide.Shapes.OfType<PowerPointConnector>());
             Assert.Equal("Trend Link", connector.Name);
             Assert.Equal("Connector from summary to picture", connector.AltText);
             Assert.Empty(presentation.ValidateWithSchema());
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
                     shape => shape.Text == "Summary"),
                 "picture" => Assert.Single(presentation.Slides[0].Images),
                 "connector" => Assert.Single(presentation.Slides[0].Shapes
-                    .OfType<PowerPointConnectionShape>()),
+                    .OfType<PowerPointConnector>()),
                 _ => throw new ArgumentOutOfRangeException(nameof(shapeKind))
             };
             string editedName = $"Edited {shapeKind} name";
@@ -254,14 +254,14 @@ namespace OfficeIMO.Tests {
                 text.Name = "Summary object";
                 text.AltText = "Summary alternative text";
                 PowerPointImage picture = slide.AddImage(
-                    new MemoryStream(image), OfficeIMO.OfficeImageFormat.Png,
+                    new MemoryStream(image),
                     global::OfficeIMO.OfficeLength.Points(20),
                     global::OfficeIMO.OfficeLength.Points(70),
                     global::OfficeIMO.OfficeLength.Points(90),
                     global::OfficeIMO.OfficeLength.Points(60));
                 picture.Name = "Chart preview";
                 picture.AltText = "Blue chart preview";
-                PowerPointConnectionShape connector = slide
+                PowerPointConnector connector = slide
                     .AddConnectionShape(OfficePresetShapeType.StraightConnector1,
                         global::OfficeIMO.OfficeLength.Points(25).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(145).ToEmus(),
@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank)
                 .AddShape(OfficePresetShapeType.Rectangle,
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            shape.Title = "Concise modern title";
+            shape.AltTextTitle = "Concise modern title";
 
             PptWritePreflightReport titlePreflight =
                 source.AnalyzeLegacyPptWrite();
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests {
                 && finding.Description.Contains("titles",
                     StringComparison.OrdinalIgnoreCase));
 
-            shape.Title = null;
+            shape.AltTextTitle = null;
             shape.Decorative = true;
             PptWritePreflightReport decorativePreflight =
                 source.AnalyzeLegacyPptWrite();

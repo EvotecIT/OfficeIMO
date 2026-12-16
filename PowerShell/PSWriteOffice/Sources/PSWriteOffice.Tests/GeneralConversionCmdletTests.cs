@@ -82,7 +82,7 @@ public sealed class GeneralConversionCmdletTests {
             else
                 shell.AddCommand("Convert-OfficeDocument").AddParameter("LiteralPath", input)
                     .AddParameter("OutputDirectory", output).AddParameter("To", "pdf");
-            shell.AddParameter("SummaryVariable", "summary");
+            shell.AddParameter("ReportVariable", "summary");
             shell.Invoke();
             var summary = Assert.IsType<OfficeBatchSummary>(runspace.SessionStateProxy.GetVariable("summary"));
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
@@ -119,7 +119,7 @@ public sealed class GeneralConversionCmdletTests {
                 Convert-OfficeDocument -LiteralPath $sourcePath -OutputPath $outputPath -WhatIf
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf wrote a PDF' }
                 $single = Convert-OfficeDocument -LiteralPath $sourcePath -OutputPath $outputPath -NoClobber -OutputProfile Faithful
-                Get-Item -LiteralPath $sourcePath | Convert-OfficeDocument -OutputDirectory $batchPath -To Pdf -OutputProfile Faithful -SummaryVariable batchSummary
+                Get-Item -LiteralPath $sourcePath | Convert-OfficeDocument -OutputDirectory $batchPath -To Pdf -OutputProfile Faithful -ReportVariable batchSummary
                 """);
             var items = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));

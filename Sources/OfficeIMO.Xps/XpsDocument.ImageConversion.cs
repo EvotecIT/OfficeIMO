@@ -12,11 +12,6 @@ public static class XpsDocumentImageConversionExtensions {
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "XPS", () => CreateOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
-    public static void ToImages(this XpsDocument document, OfficeImageExportConsumer consumer,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "XPS", consumer, each => CreateOperation(document, options).ExportEach(each, cancellationToken));
-
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this XpsDocument document,
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>

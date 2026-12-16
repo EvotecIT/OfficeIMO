@@ -41,6 +41,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportLegend", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportLegend")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportLegendCommand : PSCmdlet {
     /// <summary>Chart title.</summary>
     [Parameter(ParameterSetName = "Default", Position = 0)]

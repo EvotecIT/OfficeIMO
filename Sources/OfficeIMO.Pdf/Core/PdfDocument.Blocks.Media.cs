@@ -96,25 +96,15 @@ public sealed partial class PdfDocument {
         return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
-    /// <summary>Appends a meaningful image from supported image bytes with alternative text.</summary>
-    public PdfImage AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText) =>
-        AddImageCore(imageBytes, width.ToPoints(), height.ToPoints(), null, null, null, null, null, null, null, null, altText);
-
     /// <summary>Appends a raster image supported by OfficeIMO.Drawing at the current flow position.</summary>
-    /// <param name="imageBytes">Supported image bytes.</param>
+    /// <param name="bytes">Supported image bytes.</param>
     /// <param name="width">Image frame width.</param>
     /// <param name="height">Image frame height.</param>
-    /// <param name="alignment">Image alignment inside the content width.</param>
-    /// <param name="clipPath">Optional local clipping path applied before drawing the image.</param>
-    /// <param name="fit">Image fitting mode inside the frame.</param>
-    /// <param name="spacingBefore">Top spacing, inherited from the current default image style when omitted.</param>
-    /// <param name="spacingAfter">Bottom spacing, inherited from the current default image style when omitted.</param>
-    /// <param name="style">Optional reusable image placement style.</param>
+    /// <param name="style">Optional image style: alignment, fit, clipping, crop, spacing, rotation and alternative text. Omitted spacing comes from the current default image style.</param>
     /// <param name="linkUri">Optional absolute URI or catalog-base-relative URI for an image link annotation.</param>
     /// <param name="linkContents">Optional link annotation contents metadata.</param>
-    /// <param name="altText">Optional alternative text for a meaningful image.</param>
-    public PdfImage AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? alignment = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null) =>
-        AddImageCore(imageBytes, width.ToPoints(), height.ToPoints(), alignment, clipPath, fit, spacingBefore?.ToPoints(), spacingAfter?.ToPoints(), style, linkUri, linkContents, altText);
+    public PdfImage AddImage(byte[] bytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) =>
+        AddImageCore(bytes, width.ToPoints(), height.ToPoints(), null, null, null, null, null, style, linkUri, linkContents, null);
 
     // Chaining forms used by adapters and tests that compose a document in one expression.
     internal PdfDocument Image(byte[] jpegBytes, double width, double height, OfficeAlignment? alignment = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, double? spacingBefore = null, double? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) {

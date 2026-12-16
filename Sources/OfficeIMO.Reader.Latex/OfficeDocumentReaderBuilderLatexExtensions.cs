@@ -8,10 +8,10 @@ public static class OfficeDocumentReaderBuilderLatexExtensions {
     /// <summary>Adds conservative extension-based `.tex` handling.</summary>
     public static OfficeDocumentReaderBuilder AddLatexHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderLatexOptions? latexOptions = null,
-        bool replaceExisting = true) {
+        ReaderLatexOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderLatexOptions registered = ReaderLatexOptionsCloner.Clone(latexOptions);
+        ReaderLatexOptions registered = ReaderLatexOptionsCloner.Clone(options);
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

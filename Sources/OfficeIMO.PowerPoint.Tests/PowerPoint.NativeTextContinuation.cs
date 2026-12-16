@@ -21,7 +21,7 @@ public sealed class PowerPointNativeTextContinuationTests {
             var plan = new PowerPointContentPlanSlide("Live authoring", new PowerPointLayoutBlock[] {
                 new PowerPointLayoutText(body.Box.Text) { NativeBody = body }
             }, PowerPointLayout.Auto);
-            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#008C95", "continued-content"));
+            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "continued-content"));
             options.ApplyTheme = false;
             materialization.Complete(plan, options);
         }
@@ -61,7 +61,7 @@ public sealed class PowerPointNativeTextContinuationTests {
                 new PowerPointLayoutText(text) { NativeBody = body }
             }, PowerPointLayout.Auto);
             materialization.Complete(plan, PowerPointCompositionOptions.FromDesign(
-                PowerPointDeckDesign.FromBrand("#008C95", "native-continuation")));
+                PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "native-continuation")));
         }
 
         string[] pieces = document.Slides

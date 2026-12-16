@@ -24,7 +24,7 @@ $rows = @(
 New-OfficeExcel -Path $workbookPath {
     Add-OfficeExcelSheet -Name 'Services' -Content {
         Set-OfficeExcelRow -Row 1 -Values 'Service', 'Status', 'Owner'
-        Add-OfficeExcelTable -InputObject $rows -Name 'Services' -TableStyle 'TableStyleMedium4'
+        Add-OfficeExcelTable -InputObject $rows -Name 'Services' -Style 'TableStyleMedium4'
         foreach ($column in 1..3) {
             Set-OfficeExcelColumn -Column $column -AutoFit
         }
@@ -34,7 +34,7 @@ New-OfficeExcel -Path $workbookPath {
 $deck = New-OfficePowerPoint -Path $deckPath
 $slide = Add-OfficePowerPointSlide -Document $deck -TemplateLayout 1 -PassThru
 Set-OfficePowerPointSlide -Slide $slide -Title 'Service Review'
-Add-OfficePowerPointTextBox -Slide $slide -Text 'Review the service status before the weekly meeting.' -X 80 -Y 140 -Width 560 -Height 80
+Add-OfficePowerPointTextBox -Slide $slide -Text 'Review the service status before the weekly meeting.' -Left 80 -Top 140 -Width 560 -Height 80
 $deck | Save-OfficePowerPoint
 $deck | Close-OfficePowerPoint
 

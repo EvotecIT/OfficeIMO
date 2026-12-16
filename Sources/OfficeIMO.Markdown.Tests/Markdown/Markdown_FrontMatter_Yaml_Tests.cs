@@ -83,17 +83,17 @@ public class Markdown_FrontMatter_Yaml_Tests {
 
     [Fact]
     public void Front_Matter_Built_From_Values_Reads_Back_With_The_Same_Types() {
-        var document = MarkdownDocument.Create()
-            .FrontMatter(new Dictionary<string, object?> {
-                ["enabled"] = "yes",
-                ["version"] = "1.0",
-                ["title"] = "Release: notes # 1",
-                ["draft"] = false,
-                ["count"] = 3,
-                ["tags"] = new[] { "on", "docs" },
-                ["author"] = new Dictionary<string, object?> { ["name"] = "Ada", ["since"] = "2024-01-02" }
-            })
-            .H1("Body");
+        var document = MarkdownDocument.Create();
+        document.FrontMatter(new Dictionary<string, object?> {
+            ["enabled"] = "yes",
+            ["version"] = "1.0",
+            ["title"] = "Release: notes # 1",
+            ["draft"] = false,
+            ["count"] = 3,
+            ["tags"] = new[] { "on", "docs" },
+            ["author"] = new Dictionary<string, object?> { ["name"] = "Ada", ["since"] = "2024-01-02" }
+        });
+        document.AddHeading("Body", 1);
 
         FrontMatterBlock parsed = MarkdownDocument.Parse(document.ToMarkdown()).DocumentHeader!;
 

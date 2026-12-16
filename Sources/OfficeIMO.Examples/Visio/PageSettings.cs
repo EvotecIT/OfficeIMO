@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Visio {
             page.AutoResizeDrawing = false;
             page.AllowShapeSplitting = false;
             page.UiVisibility = VisioPageUiVisibility.Normal;
-            page.AddRectangle(OfficeLength.Inches(5.5), OfficeLength.Inches(4.25), OfficeLength.Inches(2.4), OfficeLength.Inches(1), "Print-ready page");
+            page.AddRectangle(OfficeLength.Inches(4.3), OfficeLength.Inches(3.75), OfficeLength.Inches(2.4), OfficeLength.Inches(1), "Print-ready page");
 
             document.Save();
 

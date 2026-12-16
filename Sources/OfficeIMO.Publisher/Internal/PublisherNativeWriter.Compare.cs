@@ -125,15 +125,15 @@ internal sealed partial class PublisherNativeWriter {
         if (ReferenceEquals(a, b)) return;
         if (a.Id != b.Id || a.PageId != b.PageId || a.ImageId != b.ImageId && !_pictureNames.ContainsKey(a.Id)
             || a.HasPlacement != b.HasPlacement || a.CanEdit != b.CanEdit || a.EditLimitation != b.EditLimitation || a.IsAuthored != b.IsAuthored
-            || !a.CanEdit || !ShapeEqual(PublisherShapeGeometry.Resize(a.CreatePaint(), b.Width, b.Height), b.CreatePaint())) {
+            || !a.CanEdit || !ShapeEqual(PublisherShapeGeometry.Resize(a.CreatePaint(), b.WidthPoints, b.HeightPoints), b.CreatePaint())) {
             Reject("Contents/object/" + a.Id, "Picture asset binding, paint or unsupported placement changed."); return;
         }
         PictureCrop(a, b);
-        if (SameBounds(a.X, a.Y, a.Width, a.Height, b.X, b.Y, b.Width, b.Height) && a.PageTransform == b.PageTransform) return;
-        if (b.PageTransform != OfficeTransform.Translate(b.X, b.Y)) {
+        if (SameBounds(a.XPoints, a.YPoints, a.WidthPoints, a.HeightPoints, b.XPoints, b.YPoints, b.WidthPoints, b.HeightPoints) && a.PageTransform == b.PageTransform) return;
+        if (b.PageTransform != OfficeTransform.Translate(b.XPoints, b.YPoints)) {
             Reject("Contents/object/" + a.Id, "The picture has no qualified untransformed native bounds edit."); return;
         }
-        Bounds(a.Id, a.PageId, b.X, b.Y, b.Width, b.Height);
+        Bounds(a.Id, a.PageId, b.XPoints, b.YPoints, b.WidthPoints, b.HeightPoints);
     }
 
     private void CompareShape(PublisherShape a, PublisherShape b) {
@@ -146,15 +146,15 @@ internal sealed partial class PublisherNativeWriter {
         // A text-capable shape's canonical geometry belongs to its frame.
         PublisherShape before = _baseline.CurrentShape(a.Id), after = _current.CurrentShape(b.Id);
         OfficeShape prior = before.CreateShape(), current = after.CreateShape();
-        if (!GeometryEqual(PublisherShapeGeometry.Resize(prior, after.Width, after.Height), current)) {
+        if (!GeometryEqual(PublisherShapeGeometry.Resize(prior, after.WidthPoints, after.HeightPoints), current)) {
             Reject("Contents/object/" + a.Id, "Vector geometry or effects changed beyond the fixed solid-paint slice."); return;
         }
-        if (!SameBounds(before.X, before.Y, before.Width, before.Height, after.X, after.Y, after.Width, after.Height)
+        if (!SameBounds(before.XPoints, before.YPoints, before.WidthPoints, before.HeightPoints, after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints)
             || before.PageTransform != after.PageTransform) {
-            if (after.PageTransform != OfficeTransform.Translate(after.X, after.Y)) {
+            if (after.PageTransform != OfficeTransform.Translate(after.XPoints, after.YPoints)) {
                 Reject("Contents/object/" + a.Id, "The vector artwork has no qualified untransformed native bounds edit."); return;
             }
-            Bounds(a.Id, a.PageId, after.X, after.Y, after.Width, after.Height);
+            Bounds(a.Id, a.PageId, after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints);
         }
         if (!PaintEqual(prior, current)) Paint(a.Id, prior, current);
     }

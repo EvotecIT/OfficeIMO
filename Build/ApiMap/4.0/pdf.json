@@ -4,7 +4,11 @@
   "id": "pdf",
   "title": "OfficeIMO.Pdf",
   "packages": [
-    "OfficeIMO.Pdf"
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Xps",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Invoicing"
   ],
   "entries": [
     {
@@ -126,7 +130,7 @@
         },
         {
           "old": "PdfTextRun.Strike",
-          "new": "PdfTextRun.StrikeStyle != OfficeTextDecorationStyle.None",
+          "new": "PdfTextRun.StrikethroughStyle != OfficeTextDecorationStyle.None",
           "note": "The `Strike` property is removed."
         }
       ],
@@ -154,13 +158,12 @@
         "UsePageRanges",
         "UseTargetPages",
         "PdfCanvasStampOptions.UseRenderingOptions",
-        "UseProfile",
-        "PdfRewritePreservationMatrixScenario.WithSourceFeatures"
+        "UseProfile"
       ],
       "new": [
         "OfficeFontFamily",
         "RenderingProfile",
-        "FacturXDocument",
+        "FacturX",
         "FacturXFile"
       ],
       "replacement": "Methods that configure the receiver drop their `Use` or `With` prefix. Methods that pick a provider or strategy keep their names, such as `UseManagedTextShaping()`, `UseTextHyphenationDictionary(...)` and `UseEmbeddedFontFallbacksFromSystem(...)`.",
@@ -199,7 +202,7 @@
         },
         {
           "old": "PdfCreateOptions.UseFacturXDocument(...)",
-          "new": "PdfCreateOptions.FacturXDocument(...)"
+          "new": "PdfCreateOptions.FacturX(...)"
         },
         {
           "old": "PdfCreateOptions.UseFacturXFile(...)",
@@ -245,10 +248,6 @@
           "old": "UseRenderingProfile(...)",
           "new": "RenderingProfile(...)",
           "note": "On the Word, Excel, PowerPoint and Markdown PDF export options."
-        },
-        {
-          "old": "PdfRewritePreservationMatrixScenario.WithSourceFeatures(...)",
-          "new": "PdfRewritePreservationMatrixScenario.SourceFeatures(...)"
         }
       ]
     },
@@ -316,9 +315,65 @@
     },
     {
       "id": "pdf-page-margins",
-      "title": "PDF page margins",
+      "title": "PDF page margins use the shared `OfficeInsets`",
       "action": "change",
-      "replacement": "`options.PageSetup.Margins.Set(margins)` is `options.PageSetup.Margins(margins)`. The per-side methods `options.PageSetup.Margins.Top(...)` and the others are unchanged."
+      "old": [
+        "PdfPageMargins",
+        "PdfPageMargins.Normal",
+        "PdfPageMargins.Narrow",
+        "PdfPageMargins.Moderate",
+        "PdfPageMargins.Wide",
+        "PdfPageMargins.Mirrored",
+        "PdfPageMargins.Office2003Default",
+        "PdfPageSetupMargins.ToPdfPageMargins"
+      ],
+      "new": [
+        "OfficeInsets"
+      ],
+      "replacement": "`options.PageSetup.Margins.Set(margins)` is `options.PageSetup.Margins(margins)`. The per-side methods `options.PageSetup.Margins.Top(...)` and the others are unchanged. `PdfPageMargins` is replaced by `OfficeInsets` from the `OfficeIMO` namespace wherever a whole set of margins is passed: `PdfPageBuilder.Margin(...)`, the `PdfPageSetup` fluent `Margins(...)`, `PdfPrintProductionPageBoxes` and the Word and Excel PDF export options. The named presets are removed, so construct the value, for example `OfficeInsets.Uniform(OfficeLength.Inches(1))` for the old `Normal`. Negative margins are rejected where the value is applied. `PdfPageSetup.Margins` keeps its per-side properties, where unset sides still follow the theme; `ToPdfPageMargins()` is removed, so read `Left`, `Top`, `Right` and `Bottom` instead.",
+      "renames": [
+        {
+          "old": "PdfPageMargins.Uniform(length)",
+          "new": "OfficeInsets.Uniform(length)"
+        },
+        {
+          "old": "new PdfPageMargins(left, top, right, bottom)",
+          "new": "new OfficeInsets(left, top, right, bottom)"
+        },
+        {
+          "old": "PdfPageMargins.Normal",
+          "new": "OfficeInsets.Uniform(OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Narrow",
+          "new": "OfficeInsets.Uniform(OfficeLength.Inches(0.5))"
+        },
+        {
+          "old": "PdfPageMargins.Moderate",
+          "new": "new OfficeInsets(OfficeLength.Points(54), OfficeLength.Inches(1), OfficeLength.Points(54), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Wide",
+          "new": "new OfficeInsets(OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Mirrored",
+          "new": "new OfficeInsets(OfficeLength.Points(90), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Office2003Default",
+          "new": "new OfficeInsets(OfficeLength.Points(90), OfficeLength.Inches(1), OfficeLength.Points(90), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "options.PageSetup.Margins.ToPdfPageMargins()",
+          "new": "new OfficeInsets(margins.Left, margins.Top, margins.Right, margins.Bottom)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.Margin(PdfPageMargins.Narrow);\nexport.Margins = PdfPageMargins.Uniform(OfficeLength.Points(24));",
+        "after": "page.Margin(OfficeInsets.Uniform(OfficeLength.Inches(0.5)));\nexport.Margins = OfficeInsets.Uniform(OfficeLength.Points(24));"
+      }
     },
     {
       "id": "pdf-seekable-loading",
@@ -365,16 +420,16 @@
       "old": [
         "PdfDocument.Merge"
       ],
-      "replacement": "Merging starts from the first document and appends the rest; each call returns a new document and leaves its inputs unchanged. Appending a sequence now returns the `PdfMergeResult`, so call `.ToDocument()` when you only need the document; appending one `PdfDocument`, `byte[]`, path or `Stream` still returns a `PdfDocument`.",
+      "replacement": "Merging starts from the first document and appends the rest to it in place: `Append` returns nothing and changes the document it is called on, so `Save()` writes the merged pages. The merge report goes to `PdfMergeOptions.OnReport`; `PdfMergeResult` is no longer public. To keep the first document unchanged, append to a copy loaded from its bytes.",
       "renames": [
         {
           "old": "PdfDocument.Merge(documents, options, token)",
-          "new": "documents.First().Append(documents.Skip(1), options, token).ToDocument()"
+          "new": "first.Append(documents.Skip(1), options, token)",
+          "note": "`first` now holds the merged document."
         },
         {
           "old": "PdfDocument.Merge(documents, options, out PdfMergeReport report, token)",
-          "new": "PdfMergeResult result = documents.First().Append(documents.Skip(1), options, token)",
-          "note": "Read `result.Value` and `result.Report`."
+          "new": "first.Append(documents.Skip(1), new PdfMergeOptions { OnReport = r => report = r }, token)"
         },
         {
           "old": "pdf.AppendResult(documents, options, token)",
@@ -383,7 +438,7 @@
         {
           "old": "pdf.MergeWith(other)",
           "new": "pdf.Append(other)",
-          "note": "For a `PdfDocument`, `byte[]`, path or `Stream`."
+          "note": "For a `PdfDocument`, `ReadOnlyMemory<byte>` (a `byte[]` converts), path or `Stream`."
         },
         {
           "old": "pdf.MergeWith(other, options[, token])",
@@ -392,15 +447,15 @@
       ],
       "example": {
         "language": "csharp",
-        "before": "PdfDocument merged = PdfDocument.Merge(new[] { first, second, third });",
-        "after": "PdfDocument merged = first.Append(new[] { second, third }).ToDocument();"
+        "before": "PdfDocument merged = PdfDocument.Merge(new[] { first, second, third });\nmerged.Save(\"merged.pdf\");",
+        "after": "first.Append(new[] { second, third });\nfirst.Save(\"merged.pdf\");"
       }
     },
     {
       "id": "pdf-redaction",
       "title": "PDF redaction",
       "action": "change",
-      "replacement": "`document.Redactions.ApplyWithEvidence(plan, ...)` is `document.Redactions.Apply(plan, ...)`, with the same parameters. Applying a plan now always returns the `PdfRedactionApplyResult` with its verification evidence; code that expected a document from `Apply(plan)` calls `.ToDocument()` on the result. `verificationOptions` now comes third, before `layoutOptions`, so a positional call such as `Apply(plan, applyOptions, layoutOptions, readOptions, token)` passes `null` for it (`Apply(plan, applyOptions, null, layoutOptions, readOptions, token)`) or names the trailing arguments. Call `.ThrowIfUnverified()` before `.ToDocument()` to refuse output whose removal could not be proven. `Apply(areas, options)` still returns a `PdfDocument`."
+      "replacement": "`document.Redactions.ApplyWithEvidence(plan, ...)` is `document.Redactions.Apply(plan, ...)`, with the same parameters. Applying a plan changes the document in place and returns the `PdfRedactionApplyResult` with its verification evidence; `Save()` writes the redacted file. `verificationOptions` now comes third, before `layoutOptions`, so a positional call such as `Apply(plan, applyOptions, layoutOptions, readOptions, token)` passes `null` for it (`Apply(plan, applyOptions, null, layoutOptions, readOptions, token)`) or names the trailing arguments. `Apply(areas, options)` and `AddAnnotation(...)` also change the document and return nothing."
     },
     {
       "id": "pdf-watermarks",
@@ -535,7 +590,7 @@
       "old": [
         "PdfDocumentPages.ReorderWithMapping"
       ],
-      "replacement": "`pdf.Pages.ReorderWithMapping(...)` is `pdf.Pages.Reorder(...)`. Every `Reorder` overload now returns the `PdfPageRewriteResult` with `ObjectNumberMap`; call `.ToDocument()` when you only need the document, for example `pdf.Pages.Reorder(2, 3, 1).ToDocument().Save(\"reordered.pdf\")`."
+      "replacement": "`pdf.Pages.ReorderWithMapping(...)` is `pdf.Pages.Reorder(selector)`. It reorders the document in place and returns the `PdfPageRewriteResult` with `ObjectNumberMap`, for example `pdf.Pages.Reorder(OfficePageSelector.From(2, 3, 1)); pdf.Save(\"reordered.pdf\");`."
     },
     {
       "id": "pdf-column-aware-text",
@@ -865,9 +920,9 @@
         "PdfAttachmentInfo.SizeBytes"
       ],
       "new": [
-        "PdfAttachmentInfo.EncodedSizeBytes"
+        "PdfAttachmentInfo.Length"
       ],
-      "replacement": "Read `EncodedSizeBytes`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredSizeBytes` is the untrusted decoded size the file claims."
+      "replacement": "Read `Length`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredLength` is the untrusted decoded size the file claims."
     },
     {
       "id": "pdf-image-placement-opacity-blend",
@@ -942,7 +997,7 @@
         "PdfBookmarkPageRange.FirstPage",
         "PdfBookmarkPageRange.LastPage"
       ],
-      "replacement": "`OfficePageSelector` is the one page selector for PDF page operations. Overloads that took `PdfPageSelection`, `PdfPageRange` or a page-range string take an `OfficePageSelector` instead, and every operation keeps its `params int[]` form for explicit pages. Parse text with `OfficePageSelector.Parse(\"1-3,5\")`, which also accepts `last`, `odd`, `even` and exclusions, and build ranges with `OfficePageSelector.FromRange(first, last)` or pages with `OfficePageSelector.From(1, 3)`. `PageSelection` options are now `PageSelector`, `PdfEpubOptions.OcrPages` is an `OfficePageSelector`, and a bookmark range exposes `FirstPage` and `LastPage`.",
+      "replacement": "`OfficePageSelector` is the one page selector for PDF page operations. Overloads that took `PdfPageSelection`, `PdfPageRange`, a page-range string or `params int[]` page numbers take an `OfficePageSelector` instead. Parse text with `OfficePageSelector.Parse(\"1-3,5\")`, which also accepts `last`, `odd`, `even` and exclusions, and build ranges with `OfficePageSelector.FromRange(first, last)` or pages with `OfficePageSelector.From(1, 3)`. `PageSelection` options are now `PageSelector`, `PdfEpubOptions.OcrPages` is an `OfficePageSelector`, and a bookmark range exposes `FirstPage` and `LastPage`.",
       "renames": [
         {
           "old": "PdfPageSelection.Parse(\"1-3\")",
@@ -1004,11 +1059,11 @@
         "PdfDocumentProof.CompareVisual",
         "PdfVisualComparer.Compare"
       ],
-      "replacement": "Methods that had one overload without a token and one with it now have a single overload with `CancellationToken cancellationToken = default` as the last parameter. Calls without a token compile unchanged; calls that passed the token first now pass it last or by name, for example `pdf.UpdateProperties(title: \"Report\", cancellationToken: token)`. `CompareVisual` and `PdfVisualComparer.Compare` take an optional `OfficePageSelector` and the token last.",
+      "replacement": "Methods that had one overload without a token and one with it now have a single overload with `CancellationToken cancellationToken = default` as the last parameter. Calls without a token compile unchanged; calls that passed the token first now pass it last or by name. `CompareVisual` and `PdfVisualComparer.Compare` take an optional `OfficePageSelector` and the token last. The metadata methods are now one `UpdateProperties` call; see the PDF metadata updates entry.",
       "example": {
         "language": "csharp",
-        "before": "pdf.UpdateProperties(token, title: \"Report\");",
-        "after": "pdf.UpdateProperties(title: \"Report\", cancellationToken: token);"
+        "before": "pdf.Pages.Extract(token, 1, 2);",
+        "after": "pdf.Pages.Extract(OfficePageSelector.From(1, 2), token);"
       }
     },
     {
@@ -1105,28 +1160,6 @@
       ]
     },
     {
-      "id": "pdf-cii-invoice-save",
-      "title": "CII invoice saves take `PdfCiiInvoiceSaveOptions` and return a report",
-      "action": "change",
-      "old": [
-        "PdfCiiInvoiceDocument.Save(string)",
-        "PdfCiiInvoiceDocument.Save(Stream)",
-        "PdfCiiInvoiceDocument.ToBytes()"
-      ],
-      "new": [
-        "PdfCiiInvoiceDocument.Save",
-        "PdfCiiInvoiceDocument.SaveAsync",
-        "PdfCiiInvoiceDocument.ToBytes",
-        "PdfCiiInvoiceSaveOptions"
-      ],
-      "replacement": "`Save`, `SaveAsync` and `ToBytes` take optional `PdfCiiInvoiceSaveOptions` and a cancellation token and return an `OfficeConversionReport`, like every document save. `FileConflict` and `MaxOutputBytes` apply. A seekable stream is now truncated before the XML is written and rewound afterwards, so it holds exactly the invoice.",
-      "example": {
-        "language": "csharp",
-        "before": "invoice.Save(path);",
-        "after": "invoice.Save(path, new PdfCiiInvoiceSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
-      }
-    },
-    {
       "id": "pdf-remaining-cancellation-overloads",
       "title": "Remaining PDF methods with one optional token",
       "action": "merge",
@@ -1144,6 +1177,1755 @@
         "PdfLogicalTableAnalysis.Analyze(table, cancellationToken)"
       ],
       "replacement": "These methods are one overload each with `CancellationToken cancellationToken = default` last. Calls compile unchanged."
+    },
+    {
+      "id": "pdf-edits-change-the-document",
+      "title": "PDF edits change the document",
+      "action": "change",
+      "old": [
+        "PdfDocumentPages.Delete",
+        "PdfDocumentPages.Rotate",
+        "PdfDocumentPages.Move",
+        "PdfDocumentPages.Duplicate",
+        "PdfDocument.FlattenVisualAnnotations",
+        "PdfDocument.ReplaceProperties",
+        "PdfDocumentStamper",
+        "PdfDocumentForms",
+        "PdfDocumentRedactions",
+        "PdfDocumentSecurity",
+        "PdfAttachmentEditResult.ToDocument",
+        "PdfAnnotationEditResult.ToDocument",
+        "PdfBookmarkEditResult.ToDocument",
+        "PdfJavaScriptEditResult.ToDocument",
+        "PdfOptimizationActionResult.ToDocument",
+        "PdfSecurityMutationResult.ToDocument",
+        "PdfAcroFormEditResult.ToDocument",
+        "PdfRedactionApplyResult.ToDocument",
+        "PdfInteractiveContentFlattenResult.ToDocument",
+        "PdfDestructiveCropResult.ToDocument",
+        "PdfExternalSignatureCompletion.ToDocument",
+        "PdfPageRewriteResult.ToDocument",
+        "PdfPageRewriteResult.Bytes",
+        "PdfTextEditResult.Document",
+        "PdfImageEditResult.Document",
+        "PdfExternalSignaturePreparation.Complete"
+      ],
+      "replacement": "Page, metadata, stamp, form, annotation, attachment, bookmark, JavaScript, image, text, optimization, redaction and security edits now change the `PdfDocument` they are called on, as Word, Excel and PowerPoint edits do, so `pdf.Pages.Remove(...); pdf.Save();` writes the edited file to the path it was loaded from. Before, each edit returned a new document and left the loaded one unchanged, so `Save()` wrote the original bytes. Methods that returned a `PdfDocument` now return nothing; editors that return a result (`PdfAnnotationEditResult`, `PdfAttachmentEditResult`, `PdfRedactionApplyResult` and the others) describe an edit that is already applied, and their `ToDocument()` and `Document` members are gone. A failed edit leaves the document unchanged. `Pages.Extract`, `Split...`, `Impose...`, `ToPdfA` and `CreateUnsignedDerivative` still return new documents. To keep the original, load a second copy before editing. `PdfExternalSignaturePreparation.Complete` is gone: `Security.PrepareExternalSignature` adds the placeholder to the document and `Security.CompleteExternalSignature(contents)` completes it there. The stamp, watermark and form methods no longer take a `PdfLoadOptions readOptions` argument: the document keeps the options it was loaded with.",
+      "renames": [
+        {
+          "old": "PdfDocument edited = pdf.Pages.Rotate(90, 1);",
+          "new": "pdf.Pages.Rotate(90, OfficePageSelector.From(1));"
+        },
+        {
+          "old": "PdfDocument stamped = pdf.Stamp.Text(text, options);",
+          "new": "pdf.Stamp.Text(text, options);"
+        },
+        {
+          "old": "pdf.Attachments.Add(file).ToDocument()",
+          "new": "pdf.Attachments.Add(file)",
+          "note": "`pdf` now holds the attachment."
+        },
+        {
+          "old": "pdf.Text.Replace(match, text).Document",
+          "new": "pdf.TextEditor.Replace(match, text)",
+          "note": "`pdf` now holds the edit."
+        },
+        {
+          "old": "PdfDocument signed = preparation.Complete(cms);",
+          "new": "pdf.Security.CompleteExternalSignature(cms);"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using PdfDocument pdf = PdfDocument.Load(\"report.pdf\");\nPdfDocument edited = pdf.Pages.Delete(2);\nedited.Save(\"report.pdf\");",
+        "after": "using PdfDocument pdf = PdfDocument.Load(\"report.pdf\");\npdf.Pages.Remove(OfficePageSelector.From(2));\npdf.Save();"
+      }
+    },
+    {
+      "id": "pdf-metadata-updates",
+      "title": "PDF metadata updates",
+      "action": "merge",
+      "old": [
+        "PdfDocument.Meta",
+        "PdfDocument.AppendMetadataRevision",
+        "PdfDocument.SynchronizeMetadata",
+        "PdfDocument.UpdateProperties(string, string, string, string)"
+      ],
+      "new": [
+        "PdfDocument.UpdateProperties(PdfDocumentProperties, PdfMetadataUpdateOptions)",
+        "PdfMetadataUpdateOptions"
+      ],
+      "replacement": "One `UpdateProperties(changes, options = null, cancellationToken = default)` sets the title, author, subject and keywords of a created or loaded document in place. Properties left `null` keep their value and an empty string clears one. `PdfMetadataUpdateOptions.AppendRevision` writes the change as an incremental revision after the existing bytes (the old `AppendMetadataRevision`) and `SynchronizeXmp` updates the XMP packet too (the old `SynchronizeMetadata`). For a new document, `PdfCreateOptions.Metadata` sets the same values before any content.",
+      "renames": [
+        {
+          "old": "PdfDocument.Create().Meta(title: \"Report\", author: \"Ops\")",
+          "new": "pdf.UpdateProperties(new PdfDocumentProperties { Title = \"Report\", Author = \"Ops\" })"
+        },
+        {
+          "old": "pdf.AppendMetadataRevision(title: \"Report\")",
+          "new": "pdf.UpdateProperties(new PdfDocumentProperties { Title = \"Report\" }, new PdfMetadataUpdateOptions { AppendRevision = true })"
+        },
+        {
+          "old": "pdf.SynchronizeMetadata(title: \"Report\")",
+          "new": "pdf.UpdateProperties(new PdfDocumentProperties { Title = \"Report\" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true })"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "PdfDocument.Create().Paragraph(\"Body\").Meta(title: \"Report\").Save(\"report.pdf\");",
+        "after": "PdfDocument pdf = PdfDocument.Create();\npdf.AddParagraph(\"Body\");\npdf.UpdateProperties(new PdfDocumentProperties { Title = \"Report\" });\npdf.Save(\"report.pdf\");"
+      }
+    },
+    {
+      "id": "pdf-page-edits-take-selectors",
+      "title": "PDF page edits take a selector",
+      "action": "merge",
+      "old": [
+        "PdfDocumentPages.Delete",
+        "PdfDocumentPages.Reorder(int[])",
+        "PdfDocumentPages.Duplicate(int[])",
+        "PdfDocumentPages.Move(int, int[])",
+        "PdfDocumentPages.Rotate(int, int[])",
+        "PdfDocumentPages.RotateBy(int, int[])",
+        "PdfDocumentPages.Resize(PdfPageSize, int[])",
+        "PdfDocumentPages.SetPageBox(..., int[])",
+        "PdfDocumentPages.SetMediaBox(..., int[])",
+        "PdfDocumentPages.SetCropBox(..., int[])",
+        "PdfDocumentPages.SetBleedBox(..., int[])",
+        "PdfDocumentPages.SetTrimBox(..., int[])",
+        "PdfDocumentPages.SetArtBox(..., int[])",
+        "PdfDocumentPages.CropAndTranslate(..., int[])",
+        "PdfDocumentPages.Extract(int[])",
+        "PdfDocumentPages.ApplyAttributes(params PdfPageAttributeEdit[])",
+        "PdfDocumentPages.Append(PdfDocument)",
+        "PdfDocumentPages.Append(byte[])",
+        "PdfDocumentPages.Append(Stream)",
+        "PdfDocumentPages.Append(string)"
+      ],
+      "new": [
+        "PdfDocumentPages.Remove",
+        "OfficePageSelector"
+      ],
+      "replacement": "Page edits take an `OfficePageSelector` instead of `params int[]` page numbers; where the selector is optional, `null` selects every page. Numbers in a selector are one-based, while the `Pages[index]` read list is zero-based. `Delete` is `Remove`. `ApplyAttributes` takes a list. `Pages.Append` always takes a source selector; to append a whole document use `PdfDocument.Append`.",
+      "renames": [
+        {
+          "old": "pdf.Pages.Delete(2, 3)",
+          "new": "pdf.Pages.Remove(OfficePageSelector.From(2, 3))"
+        },
+        {
+          "old": "pdf.Pages.Rotate(90, 1)",
+          "new": "pdf.Pages.Rotate(90, OfficePageSelector.From(1))"
+        },
+        {
+          "old": "pdf.Pages.Rotate(90)",
+          "new": "pdf.Pages.Rotate(90)",
+          "note": "Unchanged: no selector rotates every page."
+        },
+        {
+          "old": "pdf.Pages.Extract(1, 2)",
+          "new": "pdf.Pages.Extract(OfficePageSelector.From(1, 2))"
+        },
+        {
+          "old": "pdf.Pages.Append(other)",
+          "new": "pdf.Append(other)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-form-fill-and-flatten",
+      "title": "PDF form filling",
+      "action": "merge",
+      "old": [
+        "PdfDocumentForms.FillAndFlatten",
+        "PdfDocumentForms.FillIncremental",
+        "PdfDocumentForms.FlattenAll",
+        "PdfDocumentForms.Edit(Action<PdfAcroFormEditSession>, PdfLoadOptions)"
+      ],
+      "new": [
+        "PdfDocumentForms.Fill",
+        "PdfFormFillerOptions.Flatten",
+        "PdfDocumentForms.AppendRevision",
+        "PdfDocumentForms.Flatten"
+      ],
+      "replacement": "`Forms.Fill(values, options = null, cancellationToken = default)` fills text or typed values in place; set `PdfFormFillerOptions.Flatten` to paint them into the page and remove the fields, which replaces `FillAndFlatten`. `Forms.AppendRevision(values, ...)` fills as an incremental revision, `Forms.Flatten(...)` flattens every field or the named ones, and `Forms.Edit(edit, appearanceOptions, cancellationToken)` applies field edits and returns their plan and validation.",
+      "renames": [
+        {
+          "old": "pdf.Forms.FillAndFlatten(values)",
+          "new": "pdf.Forms.Fill(values, new PdfFormFillerOptions { Flatten = true })"
+        }
+      ]
+    },
+    {
+      "id": "pdf-clear-encryption",
+      "title": "`PdfCreateOptions.ClearEncryption`",
+      "action": "remove",
+      "old": [
+        "PdfCreateOptions.ClearEncryption"
+      ],
+      "new": [
+        "PdfCreateOptions.Encryption"
+      ],
+      "replacement": "`ClearEncryption()` duplicated setting the property: use `options.Encryption = null`."
+    },
+    {
+      "id": "pdf-load-options-settable",
+      "title": "PDF read options are settable",
+      "action": "change",
+      "old": [
+        "PdfLoadOptions",
+        "PdfReadLimits",
+        "PdfAssetExtractionOptions",
+        "PdfLogicalParagraphContinuationOptions",
+        "PdfLogicalTableContinuationOptions"
+      ],
+      "replacement": "The properties of these options types use `set` instead of `init`, like every other options type, so they can be changed after construction. Object initializers compile unchanged."
+    },
+    {
+      "id": "pdf-bookmark-names",
+      "title": "PDF bookmarks",
+      "action": "rename",
+      "old": [
+        "PdfOutlineItem",
+        "PdfDocumentInfo.Outlines",
+        "PdfDocumentInfo.HasOutlines",
+        "PdfDocumentReadResult.Outlines",
+        "PdfDocumentReadResult.HasOutlines",
+        "PdfDocumentProbe.HasOutlines",
+        "PdfDiagnosticReport.HasOutlines",
+        "PdfBookmarkEditResult.Outlines",
+        "PdfBookmarkPageRange.Outline",
+        "PdfDocument.Outlines"
+      ],
+      "new": [
+        "PdfBookmarkItem",
+        "PdfDocumentInfo.Bookmarks",
+        "PdfDocumentInfo.HasBookmarks"
+      ],
+      "replacement": "A PDF outline entry is a bookmark everywhere, matching `PdfDocument.Bookmarks` and `Add-OfficePdfBookmark`. `PdfDocument.Outlines` is gone; read `pdf.Inspect().Bookmarks`. `PdfDocumentReadResult` no longer carries bookmarks (see `pdf-read-result-catalog-facts`); read them from `Inspect()`.",
+      "renames": [
+        {
+          "old": "PdfOutlineItem",
+          "new": "PdfBookmarkItem"
+        },
+        {
+          "old": "info.Outlines",
+          "new": "info.Bookmarks"
+        },
+        {
+          "old": "info.HasOutlines",
+          "new": "info.HasBookmarks"
+        },
+        {
+          "old": "range.Outline",
+          "new": "range.Bookmark"
+        },
+        {
+          "old": "pdf.Outlines",
+          "new": "pdf.Inspect().Bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "pdf-text-editor",
+      "title": "PDF text editor",
+      "action": "rename",
+      "old": [
+        "PdfDocument.Text"
+      ],
+      "new": [
+        "PdfDocument.TextEditor"
+      ],
+      "replacement": "`PdfDocument.Text` returned the text search and edit operations, while `Text` on other types is a string. It is now `TextEditor`; `ExtractText()` still returns the text.",
+      "renames": [
+        {
+          "old": "pdf.Text.ReplaceAll(\"Draft\", \"Final\")",
+          "new": "pdf.TextEditor.ReplaceAll(\"Draft\", \"Final\")"
+        }
+      ]
+    },
+    {
+      "id": "pdf-extract-shortcuts",
+      "title": "PDF extraction shortcuts",
+      "action": "remove",
+      "old": [
+        "PdfDocument.ExtractImages",
+        "PdfDocument.ExtractAttachments"
+      ],
+      "new": [
+        "PdfDocumentImageEditor.Extract",
+        "PdfDocumentAttachments.Extract"
+      ],
+      "replacement": "The document-level shortcuts duplicated the editors: use `pdf.Images.Extract()` and `pdf.Attachments.Extract()`."
+    },
+    {
+      "id": "pdfa-save-async-report",
+      "title": "`SaveAsPdfAAsync` report type",
+      "action": "change",
+      "old": [
+        "PdfDocument.SaveAsPdfAAsync"
+      ],
+      "replacement": "`SaveAsPdfAAsync` returns `Task<PdfAConversionReport>`, the same report `SaveAsPdfA` returns, instead of the base `OfficeConversionReport`. Code that stored it as `OfficeConversionReport` compiles unchanged."
+    },
+    {
+      "id": "pdf-conversion-proof-loss-policy",
+      "title": "Conversion proof loss setting",
+      "action": "rename",
+      "old": [
+        "PdfConversionProofOptions.RequireLosslessConversion"
+      ],
+      "new": [
+        "PdfConversionProofOptions.LossPolicy"
+      ],
+      "replacement": "The proof uses the shared loss setting: `LossPolicy = OfficeLossPolicy.Fail` fails the proof when any conversion stage reports a loss, as `RequireLosslessConversion = true` did.",
+      "renames": [
+        {
+          "old": "RequireLosslessConversion = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ]
+    },
+    {
+      "id": "html-pdf-render-request-bytes",
+      "title": "HTML render request bytes",
+      "action": "remove",
+      "old": [
+        "HtmlPdfRenderRequestResult.ToBytes"
+      ],
+      "replacement": "`HtmlPdfRenderRequestResult` is an `OfficeConversionResult<PdfDocument>`: read the bytes from the document, `result.Value.ToBytes()`."
+    },
+    {
+      "id": "html-render-capability-gallery",
+      "title": "HTML render capability gallery",
+      "action": "internalize",
+      "old": [
+        "HtmlRenderCapabilityGalleryExtensions.SaveRenderCapabilityGallery",
+        "HtmlRenderCapabilityGalleryOptions"
+      ],
+      "replacement": "The render capability gallery is test tooling and is no longer public."
+    },
+    {
+      "id": "pdf-short-image-overloads",
+      "title": "Short PDF image overloads",
+      "action": "remove",
+      "old": [
+        "PdfDocument.AddImage(byte[], OfficeLength, OfficeLength, string)",
+        "PdfContentBuilder.Image(byte[], OfficeLength, OfficeLength, string)"
+      ],
+      "new": [
+        "PdfDocument.AddImage",
+        "PdfContentBuilder.Image"
+      ],
+      "replacement": "The four-argument overloads duplicated the full `AddImage` and `Image` methods. Pass the alternative text by name.",
+      "renames": [
+        {
+          "old": "pdf.AddImage(bytes, width, height, \"Logo\")",
+          "new": "pdf.AddImage(bytes, width, height, altText: \"Logo\")"
+        }
+      ]
+    },
+    {
+      "id": "pdf-payload-bytes",
+      "title": "PDF payload bytes",
+      "action": "rename",
+      "old": [
+        "PdfEmbeddedFile.Data",
+        "PdfEmbeddedFont.Data",
+        "PdfHeaderFooterImage.Data",
+        "PdfTableCellImage.Data"
+      ],
+      "new": [
+        "PdfEmbeddedFile.Bytes",
+        "PdfEmbeddedFont.Bytes",
+        "PdfHeaderFooterImage.Bytes",
+        "PdfTableCellImage.Bytes"
+      ],
+      "replacement": "Payload bytes are `Bytes` across OfficeIMO. Each property still returns a copy.",
+      "renames": [
+        {
+          "old": "file.Data",
+          "new": "file.Bytes"
+        }
+      ]
+    },
+    {
+      "id": "pdf-embedded-file-loose-overload",
+      "title": "Loose `AddEmbeddedFile` overload",
+      "action": "remove",
+      "old": [
+        "PdfCreateOptions.AddEmbeddedFile(string, byte[], string, PdfAssociatedFileRelationship, string)"
+      ],
+      "new": [
+        "PdfCreateOptions.AddEmbeddedFile(PdfEmbeddedFile)"
+      ],
+      "replacement": "Describe the file with `PdfEmbeddedFile`, whose constructor takes the same arguments.",
+      "renames": [
+        {
+          "old": "options.AddEmbeddedFile(\"data.xml\", bytes, \"application/xml\")",
+          "new": "options.AddEmbeddedFile(new PdfEmbeddedFile(\"data.xml\", bytes, \"application/xml\"))"
+        }
+      ]
+    },
+    {
+      "id": "pdf-canvas-rotation",
+      "title": "PDF canvas rotation parameter",
+      "action": "rename",
+      "old": [
+        "PdfPageCanvas.TextBox(..., double rotationAngle)",
+        "PdfPageCanvas.Shape(..., double rotationAngle)",
+        "PdfPageCanvas.Drawing(..., double rotationAngle)",
+        "PdfPageCanvas.Image(..., double rotationAngle)",
+        "PdfPageCanvas.Table(..., double rotationAngle)"
+      ],
+      "replacement": "The rotation parameter of the canvas methods is named `rotation`, in degrees, like other rotation settings. Positional calls compile unchanged.",
+      "renames": [
+        {
+          "old": "rotationAngle: 15",
+          "new": "rotation: 15"
+        }
+      ]
+    },
+    {
+      "id": "xps-document-model-options",
+      "title": "XPS document model options",
+      "action": "change",
+      "old": [
+        "XpsDocument.ToOfficeDocumentModel(string, bool, CancellationToken)"
+      ],
+      "new": [
+        "XpsDocument.ToOfficeDocumentModel(XpsDocumentModelOptions, CancellationToken)",
+        "XpsDocumentModelOptions"
+      ],
+      "replacement": "The source name and preview setting moved into `XpsDocumentModelOptions`.",
+      "renames": [
+        {
+          "old": "xps.ToOfficeDocumentModel(\"input.xps\", includeSvgPreviewAssets: true)",
+          "new": "xps.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = \"input.xps\", IncludeSvgPreviewAssets = true })"
+        }
+      ]
+    },
+    {
+      "id": "xps-svg-loss-policy",
+      "title": "XPS SVG partial output",
+      "action": "change",
+      "old": [
+        "XpsPage.ToSvg(bool, CancellationToken)"
+      ],
+      "new": [
+        "XpsPage.ToSvg(OfficeImageExportOptions, CancellationToken)"
+      ],
+      "replacement": "`ToSvg()` still fails on any unsupported feature. For a partial SVG that lists what was left out, pass options with `LossPolicy = OfficeLossPolicy.Report` instead of `allowPartial: true`.",
+      "renames": [
+        {
+          "old": "page.ToSvg(allowPartial: true)",
+          "new": "page.ToSvg(new OfficeImageExportOptions { LossPolicy = OfficeLossPolicy.Report })"
+        }
+      ]
+    },
+    {
+      "id": "fixed-layout-memory-load",
+      "title": "Loading PDF, XPS and DjVu from memory",
+      "action": "change",
+      "old": [
+        "PdfDocument.Load(byte[], PdfLoadOptions, CancellationToken)",
+        "XpsDocument.Load(byte[], XpsLoadOptions, CancellationToken)",
+        "DjVuDocument.Load(byte[], DjVuLoadOptions, CancellationToken)"
+      ],
+      "new": [
+        "PdfDocument.Load(ReadOnlyMemory<byte>, PdfLoadOptions, CancellationToken)",
+        "XpsDocument.Load(ReadOnlyMemory<byte>, XpsLoadOptions, CancellationToken)",
+        "DjVuDocument.Load(ReadOnlyMemory<byte>, DjVuLoadOptions, CancellationToken)"
+      ],
+      "replacement": "Each format has one in-memory `Load` that takes `ReadOnlyMemory<byte>`. A `byte[]` converts implicitly, so C# calls compile unchanged; a `null` array now loads as empty input and fails as an invalid file instead of throwing `ArgumentNullException`."
+    },
+    {
+      "id": "pdf-cii-invoice-document-removed",
+      "title": "`PdfCiiInvoiceDocument` and `FacturXDocument`",
+      "action": "remove",
+      "old": [
+        "PdfCiiInvoiceDocument",
+        "PdfCiiInvoiceDocument.Load",
+        "PdfCiiInvoiceDocument.WithDocumentId",
+        "PdfCiiInvoiceDocument.WithIssueDate",
+        "PdfCiiInvoiceDocument.Save",
+        "PdfCiiInvoiceDocument.ToBytes",
+        "PdfCiiInvoiceDocument.MaxXmlBytes",
+        "PdfCiiInvoiceSaveOptions",
+        "PdfOptionsInvoiceExtensions.FacturXDocument"
+      ],
+      "new": [
+        "InvoiceSourceDocument",
+        "InvoiceSourceDocument.With",
+        "PdfCreateOptions.FacturX"
+      ],
+      "replacement": "`OfficeIMO.Pdf` no longer edits invoice XML; it only carries it. Edit existing CII or UBL XML with `InvoiceSourceDocument` from `OfficeIMO.Invoicing`, then attach its bytes with `options.FacturX(document.ToBytes())`. `DocumentId` is `Number` there and `CurrencyCode` is `Currency`. The 16 MiB carrier limit is unchanged.",
+      "renames": [
+        {
+          "old": "PdfCiiInvoiceDocument.Load(...)",
+          "new": "InvoiceSourceDocument.Load(...)"
+        },
+        {
+          "old": "invoice.WithDocumentId(id)",
+          "new": "invoice.With(new InvoiceSourceEdits(number: id))"
+        },
+        {
+          "old": "invoice.WithIssueDate(date)",
+          "new": "invoice.With(new InvoiceSourceEdits(issueDate: date))"
+        },
+        {
+          "old": "invoice.DocumentId",
+          "new": "invoice.Number"
+        },
+        {
+          "old": "invoice.CurrencyCode",
+          "new": "invoice.Currency"
+        },
+        {
+          "old": "PdfCiiInvoiceSaveOptions",
+          "new": "InvoiceSourceSaveOptions"
+        },
+        {
+          "old": "options.FacturXDocument(invoice, level)",
+          "new": "options.FacturX(invoice.ToBytes(), level)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var invoice = PdfCiiInvoiceDocument.Load(\"invoice.xml\").WithDocumentId(\"INV-2\");\nvar options = new PdfCreateOptions().FacturXDocument(invoice);",
+        "after": "var invoice = InvoiceSourceDocument.Load(\"invoice.xml\").With(new InvoiceSourceEdits(number: \"INV-2\"));\nvar options = new PdfCreateOptions().FacturX(invoice.ToBytes());"
+      }
+    },
+    {
+      "id": "invoice-source-editor-merged",
+      "title": "`InvoiceSourceEditor` and `InvoiceSourceEditResult`",
+      "action": "merge",
+      "old": [
+        "InvoiceSourceEditor",
+        "InvoiceSourceEditor.Apply",
+        "InvoiceSourceEditResult"
+      ],
+      "new": [
+        "InvoiceSourceDocument.With",
+        "InvoiceSourceEditException"
+      ],
+      "replacement": "Header edits are a method on the document: `source.With(edits)` returns the edited document, or the same document when `edits` is empty. A blocked edit throws `InvoiceSourceEditException`, whose `Location` names the field (`Number`, `IssueDate`, `DueDate`, `BuyerReference`, `PaymentReference` or `Source.Signature`), instead of returning a failed result. The source document never changes. Validate the edited XML against the intended standards release, as before.",
+      "example": {
+        "language": "csharp",
+        "before": "var result = InvoiceSourceEditor.Apply(source, edits);\nif (result.Succeeded) File.WriteAllBytes(path, result.Document!.ToBytes());",
+        "after": "try {\n    source.With(edits).Save(path);\n} catch (InvoiceSourceEditException blocked) {\n    Console.WriteLine(blocked.Location + \": \" + blocked.Message);\n}"
+      }
+    },
+    {
+      "id": "invoice-source-document-lifecycle",
+      "title": "`InvoiceSourceDocument` loading and saving",
+      "action": "change",
+      "old": [
+        "InvoiceSourceDocument.Load(byte[])",
+        "InvoiceSourceDocument.Load(Stream)",
+        "InvoiceSourceDocument.Load(string)",
+        "InvoiceSourceDocument.ToBytes()",
+        "InvoiceSourceDocument.MaxXmlBytes",
+        "InvoiceSourceDocument.MaxXmlNodes",
+        "InvoiceSourceDocument.MaxXmlAttributes"
+      ],
+      "new": [
+        "InvoiceSourceDocument.Load(ReadOnlyMemory<byte>, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceSourceDocument.FilePath",
+        "InvoiceSourceDocument.Save",
+        "InvoiceSourceDocument.SaveAsync",
+        "InvoiceSourceDocument.ToBytes(InvoiceSourceSaveOptions, CancellationToken)",
+        "InvoiceLoadOptions.MaxInputBytes",
+        "InvoiceSourceSaveOptions"
+      ],
+      "replacement": "`InvoiceSourceDocument` follows the shared document lifecycle. `Load` takes `ReadOnlyMemory<byte>`, a stream or a path, with optional `InvoiceLoadOptions` and a cancellation token; loading a path sets `FilePath`. `Save()` writes back to `FilePath`, `Save(path)` and `Save(stream)` write elsewhere, and every save returns an `OfficeConversionReport`; `SaveAsync` has the same three shapes. The public limit constants are gone: `InvoiceLoadOptions.MaxInputBytes` lowers the 16 MiB input limit, and the node and attribute limits stay internal.",
+      "example": {
+        "language": "csharp",
+        "before": "var source = InvoiceSourceDocument.Load(\"invoice.xml\");\nFile.WriteAllBytes(\"invoice.xml\", source.ToBytes());",
+        "after": "var source = InvoiceSourceDocument.Load(\"invoice.xml\");\nsource.Save();"
+      }
+    },
+    {
+      "id": "invoice-parser-read",
+      "title": "`InvoiceParser.Read` and FA(3) reading",
+      "action": "merge",
+      "old": [
+        "InvoiceParser.Read(byte[])",
+        "Fa3InvoiceReader",
+        "Fa3InvoiceReader.Read",
+        "Fa3InvoiceReader.NamespaceUri",
+        "Fa3InvoiceReadResult",
+        "Fa3InvoiceReadResult.WriteCommonInvoice"
+      ],
+      "new": [
+        "InvoiceParser.Read(ReadOnlyMemory<byte>, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceParser.Read(Stream, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceParser.Read(string, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceReadResult.Fa3",
+        "Fa3InvoiceDetails"
+      ],
+      "replacement": "`InvoiceParser.Read` is the one reader. It takes bytes, a stream or a path, detects CII, UBL or Polish FA(3) from the XML, and returns `InvoiceReadResult`. For FA(3), `Declaration.Syntax` is `InvoiceSyntax.Fa3` and the national data (`Kind`, `CreatedAt`, `DeclaredTotal`, `TaxSummaries`, `Lines`, `CommonMappingDiagnostics`) moves from `Fa3InvoiceReadResult` to `read.Fa3`. `HasCompleteMapping` now also requires that `Fa3.CommonMappingDiagnostics` has no error, so convert with `InvoiceConverter.Convert` instead of `WriteCommonInvoice`.",
+      "renames": [
+        {
+          "old": "Fa3InvoiceReader.Read(bytes)",
+          "new": "InvoiceParser.Read(bytes)"
+        },
+        {
+          "old": "fa3.Kind",
+          "new": "read.Fa3!.Kind"
+        },
+        {
+          "old": "fa3.CommonMappingDiagnostics",
+          "new": "read.Fa3!.CommonMappingDiagnostics"
+        },
+        {
+          "old": "fa3.WriteCommonInvoice(options)",
+          "new": "InvoiceConverter.Convert(bytes, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var fa3 = Fa3InvoiceReader.Read(File.ReadAllBytes(\"fa3.xml\"));\nConsole.WriteLine(fa3.Kind + \" \" + fa3.Invoice.Number);",
+        "after": "var read = InvoiceParser.Read(\"fa3.xml\");\nConsole.WriteLine(read.Fa3!.Kind + \" \" + read.Invoice.Number);"
+      }
+    },
+    {
+      "id": "invoice-serializer-write",
+      "title": "`InvoiceSerializer.Write` and FA(3) writing",
+      "action": "merge",
+      "old": [
+        "InvoiceSerializer.Write(Invoice, InvoiceXmlOptions)",
+        "Fa3InvoiceWriter",
+        "Fa3InvoiceWriter.Write",
+        "Fa3InvoiceWriter.Inspect",
+        "Fa3InvoiceWriteOptions"
+      ],
+      "new": [
+        "InvoiceSerializer.Write(Invoice, string, InvoiceXmlOptions, CancellationToken)",
+        "InvoiceSerializer.Write(Invoice, Stream, InvoiceXmlOptions, CancellationToken)",
+        "InvoiceSerializer.ToBytes(Invoice, InvoiceXmlOptions, CancellationToken)",
+        "InvoiceSerializer.InspectTarget",
+        "InvoiceSyntax.Fa3",
+        "InvoiceXmlOptions.Fa3",
+        "Fa3InvoiceDeclarations"
+      ],
+      "replacement": "`InvoiceSerializer` is the one writer. `ToBytes` returns the XML, and `Write` writes to a path or a stream and returns an `OfficeConversionReport` that lists each field a lower profile omitted. FA(3) is a syntax: set `Syntax = InvoiceSyntax.Fa3` and put the national declarations, which were `Fa3InvoiceWriteOptions`, in `InvoiceXmlOptions.Fa3` (`Fa3InvoiceDeclarations`, same properties). `Fa3InvoiceWriter.Inspect` is `InvoiceSerializer.InspectTarget`.",
+      "renames": [
+        {
+          "old": "InvoiceSerializer.Write(invoice, options)",
+          "new": "InvoiceSerializer.ToBytes(invoice, options)"
+        },
+        {
+          "old": "Fa3InvoiceWriter.Write(invoice, national)",
+          "new": "InvoiceSerializer.ToBytes(invoice, new InvoiceXmlOptions { Syntax = InvoiceSyntax.Fa3, Fa3 = national })"
+        },
+        {
+          "old": "Fa3InvoiceWriter.Inspect(invoice, national)",
+          "new": "InvoiceSerializer.InspectTarget(invoice, options)"
+        },
+        {
+          "old": "Fa3InvoiceWriteOptions",
+          "new": "Fa3InvoiceDeclarations"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "byte[] xml = Fa3InvoiceWriter.Write(invoice, new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt });",
+        "after": "byte[] xml = InvoiceSerializer.ToBytes(invoice, new InvoiceXmlOptions {\n    Syntax = InvoiceSyntax.Fa3,\n    Fa3 = { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt }\n});"
+      }
+    },
+    {
+      "id": "invoice-xml-options-settable",
+      "title": "`InvoiceXmlOptions` and `InvoiceProjectionPolicy`",
+      "action": "change",
+      "old": [
+        "InvoiceXmlOptions(InvoiceSpecificationRelease, InvoiceSyntax, InvoiceProfile, InvoiceProjectionPolicy)",
+        "InvoiceXmlOptions.ProjectionPolicy",
+        "InvoiceXmlOptions.GetSupportedTargets(InvoiceProjectionPolicy)",
+        "InvoiceProjectionPolicy"
+      ],
+      "new": [
+        "InvoiceXmlOptions()",
+        "InvoiceXmlOptions.Release",
+        "InvoiceXmlOptions.Syntax",
+        "InvoiceXmlOptions.Profile",
+        "OfficeOutputOptions.LossPolicy",
+        "InvoiceXmlOptions.GetSupportedTargets()"
+      ],
+      "replacement": "`InvoiceXmlOptions` derives from `OfficeOutputOptions` and has a parameterless constructor with settable `Release`, `Syntax` and `Profile` (EN 16931 1.3.16, CII, EN 16931 by default). An invalid combination throws from `Validate()` or when the options are used, not from the constructor. `InvoiceProjectionPolicy` is removed: `LossPolicy = OfficeLossPolicy.Fail` (the default) rejects profile data loss, and `OfficeLossPolicy.Report` allows the profile-defined reduction and reports it. `GetSupportedTargets()` takes no argument; set `LossPolicy` on the returned options.",
+      "renames": [
+        {
+          "old": "InvoiceProjectionPolicy.RejectDataLoss",
+          "new": "OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "InvoiceProjectionPolicy.AllowProfileDefinedDataLoss",
+          "new": "OfficeLossPolicy.Report"
+        },
+        {
+          "old": "options.ProjectionPolicy",
+          "new": "options.LossPolicy"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.Basic, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);",
+        "after": "var options = new InvoiceXmlOptions {\n    Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,\n    Syntax = InvoiceSyntax.Cii,\n    Profile = InvoiceProfile.Basic,\n    LossPolicy = OfficeLossPolicy.Report\n};"
+      }
+    },
+    {
+      "id": "invoice-read-result-write-removed",
+      "title": "`InvoiceReadResult.Write`",
+      "action": "remove",
+      "old": [
+        "InvoiceReadResult.Write(InvoiceXmlOptions, bool)"
+      ],
+      "new": [
+        "InvoiceReadResult.HasCompleteMapping",
+        "InvoiceSerializer.Write",
+        "InvoiceConverter.Convert"
+      ],
+      "replacement": "Writing an edited model goes through `InvoiceSerializer`. Check `HasCompleteMapping` first; when it is false, writing the model drops the reported `UnmappedData`, which is what `allowUnmappedDataLoss: true` did. To change syntax or profile without editing, use `InvoiceConverter.Convert`, which still refuses lossy conversions.",
+      "example": {
+        "language": "csharp",
+        "before": "byte[] xml = read.Write(options);",
+        "after": "if (read.HasCompleteMapping) InvoiceSerializer.Write(read.Invoice, \"edited.xml\", options);"
+      }
+    },
+    {
+      "id": "invoice-memory-input",
+      "title": "Invoice XML input as `ReadOnlyMemory<byte>`",
+      "action": "change",
+      "old": [
+        "InvoiceConverter.Convert(byte[], InvoiceXmlOptions)",
+        "InvoiceProfileDeclaration.Read(byte[])",
+        "InvoiceProfileDeclaration.MaxXmlBytes"
+      ],
+      "new": [
+        "InvoiceConverter.Convert(ReadOnlyMemory<byte>, InvoiceXmlOptions, InvoiceLoadOptions, CancellationToken)",
+        "InvoiceProfileDeclaration.Read(ReadOnlyMemory<byte>, InvoiceLoadOptions)",
+        "InvoiceLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "Invoice XML input is `ReadOnlyMemory<byte>`, so existing `byte[]` arguments still compile. `InvoiceConverter.Convert` also accepts `InvoiceLoadOptions` and a cancellation token. `InvoiceProfileDeclaration.MaxXmlBytes` is removed; the 16 MiB default is `new InvoiceLoadOptions().MaxInputBytes`, and a smaller value lowers the limit."
+    },
+    {
+      "id": "invoice-payload-names",
+      "title": "Invoice payload and alternative text names",
+      "action": "rename",
+      "old": [
+        "InvoiceSupportingDocument.Data",
+        "InvoiceSupportingDocument.MimeType",
+        "InvoicePdfLayoutOptions.LogoAlternativeText",
+        "KsefReceipt.GetBytes"
+      ],
+      "new": [
+        "InvoiceSupportingDocument.Bytes",
+        "InvoiceSupportingDocument.ContentType",
+        "InvoicePdfLayoutOptions.LogoAltText",
+        "KsefReceipt.ToBytes"
+      ],
+      "replacement": "Payload, media type and alternative text use the same names as the rest of OfficeIMO. Validation locations follow the property names, so `SupportingDocuments.MimeType` is reported as `SupportingDocuments.ContentType` and `SupportingDocuments.Data` as `SupportingDocuments.Bytes`.",
+      "renames": [
+        {
+          "old": "InvoiceSupportingDocument.Data",
+          "new": "InvoiceSupportingDocument.Bytes"
+        },
+        {
+          "old": "InvoiceSupportingDocument.MimeType",
+          "new": "InvoiceSupportingDocument.ContentType"
+        },
+        {
+          "old": "InvoicePdfLayoutOptions.LogoAlternativeText",
+          "new": "InvoicePdfLayoutOptions.LogoAltText"
+        },
+        {
+          "old": "KsefReceipt.GetBytes()",
+          "new": "KsefReceipt.ToBytes()"
+        }
+      ]
+    },
+    {
+      "id": "xps-page-typed-paths-and-text",
+      "title": "XPS paths and text take lengths and colors",
+      "action": "change",
+      "old": [
+        "XpsPage.AddPath",
+        "XpsPage.AddText"
+      ],
+      "new": [
+        "XpsPage.AddPath",
+        "XpsPage.AddText"
+      ],
+      "replacement": "`AddPath` takes `OfficeColor?` fill and stroke and an `OfficeLength?` stroke thickness; with neither fill nor stroke the path is filled black. `AddText` takes `OfficeLength` font size and origin and an `OfficeColor?` fill (black when null). Path geometry stays in XPS units (1/96 inch). For native paints such as `ContextColor`, edit the returned visual's markup.",
+      "renames": [
+        {
+          "old": "XpsPage.AddPath(data, \"#FFF2F5FA\")",
+          "new": "XpsPage.AddPath(data, OfficeColor.Parse(\"#F2F5FA\"))",
+          "note": "XPS paint strings are #AARRGGBB; OfficeColor.Parse reads eight hex digits as #RRGGBBAA."
+        },
+        {
+          "old": "XpsPage.AddPath(data, null, stroke, thickness)",
+          "new": "XpsPage.AddPath(data, stroke: color, strokeThickness: OfficeLength.Pixels(thickness))"
+        },
+        {
+          "old": "XpsPage.AddText(text, font, size, x, y, fill)",
+          "new": "XpsPage.AddText(text, font, OfficeLength.Pixels(size), OfficeLength.Pixels(x), OfficeLength.Pixels(y), color)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.AddPath(\"M48,48 H768 V1008 H48 Z\", \"#FFF2F5FA\");\npage.AddText(\"Quarterly report\", font, 28, 72, 112);",
+        "after": "page.AddPath(\"M48,48 H768 V1008 H48 Z\", OfficeColor.Parse(\"#F2F5FA\"));\npage.AddText(\"Quarterly report\", font, OfficeLength.Pixels(28), OfficeLength.Pixels(72), OfficeLength.Pixels(112));"
+      }
+    },
+    {
+      "id": "xps-page-add-image",
+      "title": "XPS `AddImage` embeds the image",
+      "action": "change",
+      "old": [
+        "XpsPage.AddImage"
+      ],
+      "new": [
+        "XpsPage.AddImage"
+      ],
+      "replacement": "`AddImage` takes a file path, stream or byte array and `OfficeLength` position and size. It detects PNG, JPEG, TIFF or JPEG XR from the content, adds the image part itself and reuses an existing part with identical bytes, so don't call `AddResource` first. The string overload is now a file path, not a package URI; to place an existing resource, edit the page markup.",
+      "renames": [
+        {
+          "old": "XpsPage.AddImage(document.AddResource(name, bytes, type), x, y, width, height)",
+          "new": "XpsPage.AddImage(bytes, OfficeLength.Pixels(x), OfficeLength.Pixels(y), OfficeLength.Pixels(width), OfficeLength.Pixels(height))"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string image = document.AddResource(\"Resources/chart.png\", File.ReadAllBytes(\"chart.png\"), \"image/png\");\npage.AddImage(image, 72, 160, 400, 240);",
+        "after": "page.AddImage(\"chart.png\", OfficeLength.Pixels(72), OfficeLength.Pixels(160), OfficeLength.Pixels(400), OfficeLength.Pixels(240));"
+      }
+    },
+    {
+      "id": "xps-load-max-input-bytes",
+      "title": "XPS input limit on the load options",
+      "action": "move",
+      "old": [
+        "XpsReadLimits.MaxInputBytes"
+      ],
+      "new": [
+        "XpsLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit is a `long` directly on `XpsLoadOptions`, as on the other load options. The other package limits stay on `XpsLoadOptions.Limits`.",
+      "renames": [
+        {
+          "old": "new XpsLoadOptions { Limits = { MaxInputBytes = value } }",
+          "new": "new XpsLoadOptions { MaxInputBytes = value }"
+        }
+      ]
+    },
+    {
+      "id": "djvu-load-max-input-bytes",
+      "title": "DjVu input limit name",
+      "action": "rename",
+      "old": [
+        "DjVuLoadOptions.MaxSourceBytes"
+      ],
+      "new": [
+        "DjVuLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit uses the name every load options type uses. `OfficeLimitExceededException.LimitName` reports `MaxInputBytes`.",
+      "renames": [
+        {
+          "old": "DjVuLoadOptions.MaxSourceBytes",
+          "new": "DjVuLoadOptions.MaxInputBytes"
+        }
+      ]
+    },
+    {
+      "id": "xps-djvu-image-consumer-overloads",
+      "title": "XPS and DjVu callback image export",
+      "action": "remove",
+      "old": [
+        "XpsDocumentImageConversionExtensions.ToImages(XpsDocument, OfficeImageExportConsumer, ...)",
+        "DjVuDocumentImageConversionExtensions.ToImages(DjVuDocument, OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "SaveAsImages",
+        "SaveAsImagesAsync"
+      ],
+      "replacement": "Use `SaveAsImages(folder, options)` or `SaveAsImagesAsync(...)` to write pages one at a time without keeping earlier images in memory, or `ToImages(options)` to get every image."
+    },
+    {
+      "id": "pdf-document-catalog-pass-throughs",
+      "title": "PDF document catalog properties",
+      "action": "remove",
+      "old": [
+        "PdfDocument.AcroFormDefaultAppearance",
+        "PdfDocument.AcroFormNeedAppearances",
+        "PdfDocument.AcroFormQuadding",
+        "PdfDocument.AcroFormSignatureFlags",
+        "PdfDocument.AcroFormXfa",
+        "PdfDocument.CatalogActions",
+        "PdfDocument.CatalogLanguage",
+        "PdfDocument.CatalogVersion",
+        "PdfDocument.FormFields",
+        "PdfDocument.HasTaggedContent",
+        "PdfDocument.JavaScripts",
+        "PdfDocument.NamedDestinations",
+        "PdfDocument.OptionalContent",
+        "PdfDocument.OutputIntents",
+        "PdfDocument.OutputIntentsAreComplete",
+        "PdfDocument.Portfolio",
+        "PdfDocument.TaggedContent",
+        "PdfDocument.XmpMetadata"
+      ],
+      "new": [
+        "PdfDocument.Inspect",
+        "PdfDocumentInfo.Portfolio",
+        "PdfDocumentJavaScript.List"
+      ],
+      "replacement": "Catalog facts are read once with `Inspect()`, which returns them all on `PdfDocumentInfo`; `PdfDocument` keeps `Properties` and its editors. Document-level JavaScript is listed by the JavaScript editor, and the portfolio is now on `PdfDocumentInfo`.",
+      "renames": [
+        {
+          "old": "pdf.FormFields",
+          "new": "pdf.Inspect().FormFields"
+        },
+        {
+          "old": "pdf.CatalogLanguage",
+          "new": "pdf.Inspect().CatalogLanguage"
+        },
+        {
+          "old": "pdf.HasTaggedContent",
+          "new": "pdf.Inspect().HasTaggedContent"
+        },
+        {
+          "old": "pdf.Portfolio",
+          "new": "pdf.Inspect().Portfolio"
+        },
+        {
+          "old": "pdf.JavaScripts",
+          "new": "pdf.JavaScript.List()"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string? language = pdf.CatalogLanguage;\nint fields = pdf.FormFields.Count;",
+        "after": "PdfDocumentInfo info = pdf.Inspect();\nstring? language = info.CatalogLanguage;\nint fields = info.FormFields.Count;"
+      }
+    },
+    {
+      "id": "pdf-read-result-catalog-facts",
+      "title": "PDF read result catalog facts",
+      "action": "remove",
+      "old": [
+        "PdfDocumentReadResult.Bookmarks",
+        "PdfDocumentReadResult.HasBookmarks",
+        "PdfDocumentReadResult.PageLabels",
+        "PdfDocumentReadResult.HasReadablePageLabels",
+        "PdfDocumentReadResult.NamedDestinations",
+        "PdfDocumentReadResult.HasNamedDestinations",
+        "PdfDocumentReadResult.OpenAction",
+        "PdfDocumentReadResult.HasReadableOpenAction",
+        "PdfDocumentReadResult.ViewerPreferences",
+        "PdfDocumentReadResult.HasReadableViewerPreferences",
+        "PdfDocumentReadResult.FormFields",
+        "PdfDocumentReadResult.FormFieldsByName",
+        "PdfDocumentReadResult.FormFieldNames",
+        "PdfDocumentReadResult.FormFieldsByKind",
+        "PdfDocumentReadResult.FormFieldsByPageNumber",
+        "PdfDocumentReadResult.HasFormFields",
+        "PdfDocumentReadResult.TryGetFormField",
+        "PdfDocumentReadResult.GetFormFields",
+        "PdfDocumentReadResult.AcroFormDefaultAppearance",
+        "PdfDocumentReadResult.AcroFormQuadding",
+        "PdfDocumentReadResult.AcroFormTextAlignment",
+        "PdfDocumentReadResult.AcroFormXfa",
+        "PdfDocumentReadResult.AcroFormNeedAppearances",
+        "PdfDocumentReadResult.RequiresAcroFormAppearanceRegeneration",
+        "PdfDocumentReadResult.AcroFormSignatureFlags",
+        "PdfDocumentReadResult.AcroFormSignaturesExist",
+        "PdfDocumentReadResult.AcroFormAppendOnly",
+        "PdfDocumentReadResult.CatalogPageMode",
+        "PdfDocumentReadResult.CatalogPageLayout",
+        "PdfDocumentReadResult.CatalogVersion",
+        "PdfDocumentReadResult.CatalogLanguage",
+        "PdfDocumentReadResult.CatalogActions",
+        "PdfDocumentReadResult.Attachments",
+        "PdfDocumentReadResult.OutputIntents",
+        "PdfDocumentReadResult.OptionalContent",
+        "PdfDocumentReadResult.OptionalContentGroups",
+        "PdfDocumentReadResult.TaggedContent",
+        "PdfDocumentReadResult.XmpMetadata",
+        "PdfDocumentReadResult.Security",
+        "PdfDocumentReadResult.HasSecurityState",
+        "PdfDocumentReadResult.PageActions"
+      ],
+      "new": [
+        "PdfDocument.Inspect",
+        "PdfInspectionReadResult.SourceInfo"
+      ],
+      "replacement": "`Read()` returns the logical content: pages, elements, text, paragraphs, headings, lists, tables, images, links, form widgets placed on pages, sections and diagnostics. Catalog facts such as bookmarks, form fields, AcroForm settings, actions, attachments, output intents, optional content, tagged content, XMP, viewer settings and security are on `PdfDocumentInfo` from `Inspect()`, with the same member names and their `Has*`, `*Count`, `*Names`, `*By*` and `Get*` helpers. `ReadForInspection()` returns both: `SourceInfo` for catalog facts and `Document` for content.",
+      "renames": [
+        {
+          "old": "pdf.Read().Bookmarks",
+          "new": "pdf.Inspect().Bookmarks"
+        },
+        {
+          "old": "pdf.Read().FormFields",
+          "new": "pdf.Inspect().FormFields"
+        },
+        {
+          "old": "pdf.Read().HasFormFields",
+          "new": "pdf.Inspect().HasReadableFormFields"
+        },
+        {
+          "old": "pdf.Read().Security",
+          "new": "pdf.Inspect().Security"
+        },
+        {
+          "old": "inspection.Document.Attachments",
+          "new": "inspection.SourceInfo.Attachments"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "PdfDocumentReadResult read = pdf.Read();\nint bookmarks = read.Bookmarks.Count;\nstring text = read.Text;",
+        "after": "int bookmarks = pdf.Inspect().Bookmarks.Count;\nstring text = pdf.Read().Text;"
+      }
+    },
+    {
+      "id": "pdf-inspect-for-viewing",
+      "title": "PDF viewing inspection",
+      "action": "merge",
+      "old": [
+        "PdfDocument.InspectGeometryForViewing",
+        "PdfDocumentViewInfo.LogicalContent"
+      ],
+      "new": [
+        "PdfDocument.InspectForViewing"
+      ],
+      "replacement": "`InspectForViewing(options, cancellationToken)` returns page geometry, security and the extraction permissions without decoding page content, which is what `InspectGeometryForViewing` did. `PdfDocumentViewInfo.LogicalContent` is gone; when `CanExtractContent` is true, call `Inspect()` or `Read()` for catalog facts and content.",
+      "renames": [
+        {
+          "old": "pdf.InspectGeometryForViewing()",
+          "new": "pdf.InspectForViewing()"
+        },
+        {
+          "old": "view.LogicalContent",
+          "new": "view.CanExtractContent ? pdf.Inspect() : null"
+        }
+      ]
+    },
+    {
+      "id": "pdf-text-baseline-core",
+      "title": "PDF text baseline",
+      "action": "remove",
+      "old": [
+        "PdfTextBaseline"
+      ],
+      "new": [
+        "OfficeTextBaseline"
+      ],
+      "replacement": "`PdfTextRun.Baseline`, `PdfTextRunDefaults.Baseline` and the drawing text APIs use the shared `OfficeTextBaseline` from the `OfficeIMO` namespace. The values keep their names: `Normal`, `Superscript` and `Subscript`.",
+      "renames": [
+        {
+          "old": "PdfTextBaseline.Superscript",
+          "new": "OfficeTextBaseline.Superscript"
+        },
+        {
+          "old": "PdfTextBaseline.Subscript",
+          "new": "OfficeTextBaseline.Subscript"
+        },
+        {
+          "old": "PdfTextBaseline.Normal",
+          "new": "OfficeTextBaseline.Normal"
+        }
+      ]
+    },
+    {
+      "id": "pdf-strikethrough-naming",
+      "title": "PDF strikethrough naming",
+      "action": "rename",
+      "old": [
+        "PdfTextRun.StrikeStyle",
+        "PdfTextRunDefaults.StrikeStyle"
+      ],
+      "new": [
+        "PdfTextRun.StrikethroughStyle",
+        "PdfTextRun.Strikethrough",
+        "PdfTextRunDefaults.StrikethroughStyle"
+      ],
+      "replacement": "Strikethrough members use the full word, matching `UnderlineStyle`. `PdfTextRun.Strikethrough` is a read-only flag that is true when `StrikethroughStyle` is not `None`. The `strike` parameter of the `PdfTextRun` constructor and `PdfTextRun.Link(...)` is now `strikethrough`, and `strikeStyle` is now `strikethroughStyle`.",
+      "renames": [
+        {
+          "old": "PdfTextRun.StrikeStyle",
+          "new": "PdfTextRun.StrikethroughStyle"
+        },
+        {
+          "old": "PdfTextRunDefaults.StrikeStyle",
+          "new": "PdfTextRunDefaults.StrikethroughStyle"
+        },
+        {
+          "old": "new PdfTextRun(..., strike: true)",
+          "new": "new PdfTextRun(..., strikethrough: true)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-style-indents",
+      "title": "PDF paragraph, list and table indents",
+      "action": "rename",
+      "old": [
+        "PdfParagraphStyle.LeftIndent",
+        "PdfParagraphStyle.RightIndent",
+        "PdfListStyle.LeftIndent",
+        "PdfTableStyle.LeftIndent"
+      ],
+      "new": [
+        "IndentStart",
+        "IndentEnd"
+      ],
+      "replacement": "Indents are named after the edge they start from. They still measure from the left and right edges of the page frame.",
+      "renames": [
+        {
+          "old": "PdfParagraphStyle.LeftIndent",
+          "new": "PdfParagraphStyle.IndentStart"
+        },
+        {
+          "old": "PdfParagraphStyle.RightIndent",
+          "new": "PdfParagraphStyle.IndentEnd"
+        },
+        {
+          "old": "PdfListStyle.LeftIndent",
+          "new": "PdfListStyle.IndentStart"
+        },
+        {
+          "old": "PdfTableStyle.LeftIndent",
+          "new": "PdfTableStyle.IndentStart"
+        }
+      ]
+    },
+    {
+      "id": "pdf-style-line-height",
+      "title": "PDF paragraph, heading and list line height",
+      "action": "remove",
+      "old": [
+        "PdfParagraphStyle.LineHeight",
+        "PdfHeadingStyle.LineHeight",
+        "PdfListStyle.LineHeight"
+      ],
+      "new": [
+        "LineSpacing"
+      ],
+      "replacement": "Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = PdfLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.",
+      "example": {
+        "language": "csharp",
+        "before": "var style = new PdfParagraphStyle { LineHeight = 1.4 };",
+        "after": "var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.4) };"
+      }
+    },
+    {
+      "id": "pdf-style-spacing-before-nullable",
+      "title": "PDF spacing before",
+      "action": "change",
+      "old": [
+        "PdfParagraphStyle.SpacingBefore",
+        "PdfHeadingStyle.SpacingBefore",
+        "PdfListStyle.SpacingBefore"
+      ],
+      "replacement": "`SpacingBefore` is an `OfficeLength?`, like `SpacingAfter`. Null means no space; read `SpacingBefore.GetValueOrDefault()` where you need a value."
+    },
+    {
+      "id": "pdf-tab-stops-readonly",
+      "title": "PDF tab stops",
+      "action": "readonly",
+      "old": [
+        "PdfParagraphStyle.TabStops",
+        "PdfHeadingStyle.TabStops"
+      ],
+      "new": [
+        "AddTabStop",
+        "RemoveTabStop",
+        "ClearTabStops"
+      ],
+      "replacement": "`TabStops` is read-only. Use `AddTabStop(position, alignment, leader)`, `RemoveTabStop(tabStop)` and `ClearTabStops()`."
+    },
+    {
+      "id": "pdf-table-summary-rows-readonly",
+      "title": "PDF table page summaries",
+      "action": "readonly",
+      "old": [
+        "PdfTablePageSummary.Aggregates",
+        "PdfTablePageSummary.PageFooterRows",
+        "PdfTablePageSummary.ContinuationHeaderRows"
+      ],
+      "new": [
+        "PdfTablePageSummary.Remove",
+        "PdfTablePageSummary.RemovePageFooterRow",
+        "PdfTablePageSummary.RemoveContinuationHeaderRow"
+      ],
+      "replacement": "The collections are read-only. Add entries with the existing `Add...` methods and remove them with `Remove(aggregate)`, `RemovePageFooterRow(index)` and `RemoveContinuationHeaderRow(index)`."
+    },
+    {
+      "id": "pdf-table-banded-row-fill",
+      "title": "PDF table banded rows",
+      "action": "rename",
+      "old": [
+        "PdfTableStyle.RowStripeFill"
+      ],
+      "new": [
+        "PdfTableStyle.BandedRowFill"
+      ],
+      "replacement": "The alternating row fill is named after banded rows, the term used by the other table engines.",
+      "renames": [
+        {
+          "old": "PdfTableStyle.RowStripeFill",
+          "new": "PdfTableStyle.BandedRowFill"
+        }
+      ]
+    },
+    {
+      "id": "pdf-padding-four-sides",
+      "title": "PDF table and text box padding",
+      "action": "remove",
+      "old": [
+        "PdfTableStyle.CellPaddingX",
+        "PdfTableStyle.CellPaddingY",
+        "PdfCanvasTextBoxStyle.PaddingX",
+        "PdfCanvasTextBoxStyle.PaddingY"
+      ],
+      "new": [
+        "CellPaddingLeft",
+        "CellPaddingRight",
+        "CellPaddingTop",
+        "CellPaddingBottom",
+        "PaddingLeft",
+        "PaddingRight",
+        "PaddingTop",
+        "PaddingBottom"
+      ],
+      "replacement": "Padding is set per side. A null side uses the default: 4 pt left and right and 2 pt top and bottom for table cells, 6 pt and 4 pt for canvas text boxes.",
+      "renames": [
+        {
+          "old": "PdfTableStyle.CellPaddingX",
+          "new": "PdfTableStyle.CellPaddingLeft and CellPaddingRight"
+        },
+        {
+          "old": "PdfTableStyle.CellPaddingY",
+          "new": "PdfTableStyle.CellPaddingTop and CellPaddingBottom"
+        },
+        {
+          "old": "PdfCanvasTextBoxStyle.PaddingX",
+          "new": "PdfCanvasTextBoxStyle.PaddingLeft and PaddingRight"
+        },
+        {
+          "old": "PdfCanvasTextBoxStyle.PaddingY",
+          "new": "PdfCanvasTextBoxStyle.PaddingTop and PaddingBottom"
+        }
+      ]
+    },
+    {
+      "id": "pdf-add-table-options",
+      "title": "PDF tables",
+      "action": "merge",
+      "old": [
+        "PdfDocument.AddTable",
+        "PdfContentBuilder.Table"
+      ],
+      "new": [
+        "PdfDocument.AddTable(rows, PdfTableOptions?)",
+        "PdfContentBuilder.Table(rows, PdfTableOptions?)"
+      ],
+      "replacement": "`AddTable` and `Table` take the rows and an optional `PdfTableOptions`. Alignment, style and caption move to the options.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.AddTable(rows, OfficeAlignment.Center, style);",
+        "after": "pdf.AddTable(rows, new PdfTableOptions { Alignment = OfficeAlignment.Center, Style = style });"
+      }
+    },
+    {
+      "id": "pdf-default-alignment-start",
+      "title": "PDF default alignment",
+      "action": "behavior",
+      "old": [
+        "OfficeAlignment alignment = OfficeAlignment.Left"
+      ],
+      "replacement": "Block-level methods (`AddHeading`, `AddList`, `AddTable`, header and footer shapes and the matching `PdfContentBuilder` methods) default to `OfficeAlignment.Start` instead of `Left`. PDF output is left to right, so the layout is unchanged."
+    },
+    {
+      "id": "pdf-add-image-style",
+      "title": "PDF images",
+      "action": "merge",
+      "old": [
+        "PdfDocument.AddImage",
+        "PdfContentBuilder.Image"
+      ],
+      "new": [
+        "PdfDocument.AddImage(bytes, width, height, PdfImageStyle?, linkUri, linkContents)",
+        "PdfContentBuilder.Image(bytes, width, height, PdfImageStyle?, linkUri, linkContents)"
+      ],
+      "replacement": "There is one `AddImage` and one `Image`. Alignment, fit, clip path, spacing, crop, rotation and alt text move to `PdfImageStyle`, and the `imageBytes` parameter is now `bytes`.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.AddImage(bytes, width, height, OfficeAlignment.Center);",
+        "after": "pdf.AddImage(bytes, width, height, new PdfImageStyle { Alignment = OfficeAlignment.Center });"
+      }
+    },
+    {
+      "id": "pdf-header-footer-image-style",
+      "title": "PDF header and footer images",
+      "action": "merge",
+      "old": [
+        "PdfHeaderFooterImage",
+        "PdfHeaderBuilder.Image",
+        "PdfFooterBuilder.Image",
+        "FirstPageImage",
+        "EvenPagesImage"
+      ],
+      "new": [
+        "PdfHeaderFooterImage(bytes, width, height, PdfImageStyle?)"
+      ],
+      "replacement": "`PdfHeaderFooterImage` has one constructor that takes a `PdfImageStyle`, and the header and footer builders have one byte-array `Image`, `FirstPageImage` and `EvenPagesImage` overload with the same shape. `PdfHeaderFooterImage.AlternativeText` is now `AltText`.",
+      "renames": [
+        {
+          "old": "PdfHeaderFooterImage.AlternativeText",
+          "new": "PdfHeaderFooterImage.AltText"
+        }
+      ]
+    },
+    {
+      "id": "pdf-image-style-crop-rotation",
+      "title": "PDF image crop and rotation",
+      "action": "rename",
+      "old": [
+        "PdfImageStyle.SourceCrop",
+        "PdfImageStyle.RotationAngle",
+        "PdfImageSourceCrop"
+      ],
+      "new": [
+        "PdfImageStyle.Crop",
+        "PdfImageStyle.Rotation",
+        "OfficeImageSourceCrop"
+      ],
+      "replacement": "`PdfImageStyle.Crop` uses the shared `OfficeImageSourceCrop` struct; `OfficeImageSourceCrop.None` means no crop. `PdfImageSourceCrop` is removed.",
+      "renames": [
+        {
+          "old": "PdfImageStyle.SourceCrop = new PdfImageSourceCrop(l, t, r, b)",
+          "new": "PdfImageStyle.Crop = new OfficeImageSourceCrop(l, t, r, b)"
+        },
+        {
+          "old": "PdfImageStyle.RotationAngle",
+          "new": "PdfImageStyle.Rotation"
+        }
+      ]
+    },
+    {
+      "id": "pdf-image-editor-queries",
+      "title": "PDF image editor queries",
+      "action": "merge",
+      "old": [
+        "PdfDocumentImageEditor.Extract",
+        "PdfDocumentImageEditor.Placements",
+        "PdfDocumentImageEditor.Find"
+      ],
+      "new": [
+        "PdfDocumentImageEditor.Extract",
+        "PdfDocumentImageEditor.GetPlacements",
+        "PdfDocumentImageEditor.Find"
+      ],
+      "replacement": "`Extract` and `GetPlacements` take an optional page selector, optional load options and a cancellation token. `Find` takes the region, optional load options and a cancellation token. The `readOptions` parameter is now `options`.",
+      "renames": [
+        {
+          "old": "pdf.Images.Placements()",
+          "new": "pdf.Images.GetPlacements()"
+        },
+        {
+          "old": "pdf.Images.Placements(selector)",
+          "new": "pdf.Images.GetPlacements(selector)"
+        },
+        {
+          "old": "pdf.Images.Extract(readOptions: options)",
+          "new": "pdf.Images.Extract(options: options)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-alt-text-names",
+      "title": "PDF alternate text",
+      "action": "rename",
+      "old": [
+        "PdfDrawingStyle.AlternativeText",
+        "PdfCanvasStructureOptions.AlternativeText",
+        "PdfTableStyle.AlternativeText",
+        "PdfUnderstandingImageRegion.AlternativeText"
+      ],
+      "new": [
+        "AltText"
+      ],
+      "replacement": "Alternate text properties are named `AltText`, and the `alternativeText` parameters of `PdfContentBuilder.Semantic`, `PdfElementBuilder.Semantic`, `PdfPageCanvas.Figure` and `PdfPageCanvas.Image` are now `altText`.",
+      "renames": [
+        {
+          "old": "PdfDrawingStyle.AlternativeText",
+          "new": "PdfDrawingStyle.AltText"
+        },
+        {
+          "old": "PdfCanvasStructureOptions.AlternativeText",
+          "new": "PdfCanvasStructureOptions.AltText"
+        },
+        {
+          "old": "PdfTableStyle.AlternativeText",
+          "new": "PdfTableStyle.AltText"
+        },
+        {
+          "old": "PdfUnderstandingImageRegion.AlternativeText",
+          "new": "PdfUnderstandingImageRegion.AltText"
+        }
+      ]
+    },
+    {
+      "id": "pdf-content-type-names",
+      "title": "PDF attachment and image content types",
+      "action": "rename",
+      "old": [
+        "PdfAttachmentInfo.MimeType",
+        "PdfEmbeddedFile.MimeType",
+        "PdfExtractedAttachment.MimeType",
+        "PdfExtractedImage.MimeType",
+        "PdfLogicalImage.MimeType"
+      ],
+      "new": [
+        "ContentType"
+      ],
+      "replacement": "Media types are exposed as `ContentType`. The `PdfEmbeddedFile` constructor parameters `data` and `mimeType` are now `bytes` and `contentType`.",
+      "renames": [
+        {
+          "old": "PdfAttachmentInfo.MimeType",
+          "new": "PdfAttachmentInfo.ContentType"
+        },
+        {
+          "old": "PdfEmbeddedFile.MimeType",
+          "new": "PdfEmbeddedFile.ContentType"
+        },
+        {
+          "old": "PdfExtractedAttachment.MimeType",
+          "new": "PdfExtractedAttachment.ContentType"
+        },
+        {
+          "old": "PdfExtractedImage.MimeType",
+          "new": "PdfExtractedImage.ContentType"
+        },
+        {
+          "old": "PdfLogicalImage.MimeType",
+          "new": "PdfLogicalImage.ContentType"
+        }
+      ]
+    },
+    {
+      "id": "pdf-payload-lengths",
+      "title": "PDF payload lengths",
+      "action": "rename",
+      "old": [
+        "PdfAttachmentInfo.EncodedSizeBytes",
+        "PdfAttachmentInfo.DeclaredSizeBytes",
+        "PdfAttachmentInfo.DecodedSizeBytes",
+        "PdfArtifactInfo.ByteCount",
+        "PdfBytesResult.ByteCount"
+      ],
+      "new": [
+        "Length",
+        "DeclaredLength",
+        "DecodedLength"
+      ],
+      "replacement": "Payload sizes are `long` values named `Length`.",
+      "renames": [
+        {
+          "old": "PdfAttachmentInfo.EncodedSizeBytes",
+          "new": "PdfAttachmentInfo.Length"
+        },
+        {
+          "old": "PdfAttachmentInfo.DeclaredSizeBytes",
+          "new": "PdfAttachmentInfo.DeclaredLength"
+        },
+        {
+          "old": "PdfAttachmentInfo.DecodedSizeBytes",
+          "new": "PdfAttachmentInfo.DecodedLength"
+        },
+        {
+          "old": "PdfArtifactInfo.ByteCount",
+          "new": "PdfArtifactInfo.Length"
+        },
+        {
+          "old": "PdfBytesResult.ByteCount",
+          "new": "PdfBytesResult.Length"
+        }
+      ]
+    },
+    {
+      "id": "pdf-image-source-bytes",
+      "title": "PDF image document sources",
+      "action": "rename",
+      "old": [
+        "PdfImageDocumentSource.GetBytes"
+      ],
+      "new": [
+        "PdfImageDocumentSource.ToBytes",
+        "PdfImageDocumentSource.OpenRead"
+      ],
+      "replacement": "`ToBytes()` returns a copy of the encoded image and `OpenRead()` opens a read-only stream over it.",
+      "renames": [
+        {
+          "old": "PdfImageDocumentSource.GetBytes()",
+          "new": "PdfImageDocumentSource.ToBytes()"
+        }
+      ]
+    },
+    {
+      "id": "pdf-page-size-core",
+      "title": "PDF page sizes use the shared `OfficePageSize`",
+      "action": "move",
+      "old": [
+        "PdfPageSize",
+        "PdfPageSizes",
+        "PdfPageSizes.LedgerOrTabloid",
+        "PrinterMedia.Size",
+        "PrinterCustomMediaRange",
+        "PrintLayoutOptions.PaperSize",
+        "PrintSheet.PaperSize"
+      ],
+      "new": [
+        "OfficePageSize",
+        "OfficePageSizes"
+      ],
+      "replacement": "Every PDF and printing API that took or returned `PdfPageSize` (page setup, page builder, resize, N-up and booklet options, image export options, `PdfPageInfo.Size`, and the `OfficeIMO.Printing` paper sizes) now uses `OfficePageSize` from the `OfficeIMO` namespace, and the presets, `Names`, `TryGet` and `Get` come from `OfficePageSizes`. ISO and JIS presets now use their exact millimetre sizes (A4 is 595.28 by 841.89 points instead of 595 by 842), and the `LedgerOrTabloid` alias is gone; use `Ledger`.",
+      "renames": [
+        {
+          "old": "PdfPageSize",
+          "new": "OfficePageSize"
+        },
+        {
+          "old": "PdfPageSizes.A4",
+          "new": "OfficePageSizes.A4"
+        },
+        {
+          "old": "PdfPageSizes.TryGet(name, out size)",
+          "new": "OfficePageSizes.TryGet(name, out size)"
+        },
+        {
+          "old": "PdfPageSizes.LedgerOrTabloid",
+          "new": "OfficePageSizes.Ledger"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "options.PageSetup.Size = PdfPageSizes.A4.Landscape();",
+        "after": "options.PageSetup.Size = OfficePageSizes.A4.Landscape();"
+      }
+    },
+    {
+      "id": "pdf-read-result-conversions",
+      "title": "Converting a PDF read result to ODF and RTF",
+      "action": "internalize",
+      "old": [
+        "PdfDocumentReadResult.ToOdt",
+        "PdfDocumentReadResult.ToOdtAsync",
+        "PdfDocumentReadResult.SaveAsOdt",
+        "PdfDocumentReadResult.SaveAsOdtAsync",
+        "PdfDocumentReadResult.ToOds",
+        "PdfDocumentReadResult.ToOdsAsync",
+        "PdfDocumentReadResult.SaveAsOds",
+        "PdfDocumentReadResult.SaveAsOdsAsync",
+        "PdfDocumentReadResult.ToOdp",
+        "PdfDocumentReadResult.ToOdpAsync",
+        "PdfDocumentReadResult.SaveAsOdp",
+        "PdfDocumentReadResult.SaveAsOdpAsync",
+        "PdfDocumentReadResult.ToRtf",
+        "PdfDocumentReadResult.ToRtfAsync",
+        "PdfDocumentReadResult.SaveAsRtf",
+        "PdfDocumentReadResult.SaveAsRtfAsync"
+      ],
+      "new": [
+        "PdfDocument.ToOdt",
+        "PdfDocument.ToOds",
+        "PdfDocument.ToOdp",
+        "PdfDocument.ToRtf"
+      ],
+      "replacement": "The ODT, ODS, ODP and RTF converters start from the `PdfDocument`, as the Word converter already does. Call the same method on the loaded document instead of on its `Read()` result.",
+      "renames": [
+        {
+          "old": "pdf.Read().ToOdt()",
+          "new": "pdf.ToOdt()"
+        },
+        {
+          "old": "pdf.Read().SaveAsRtf(path)",
+          "new": "pdf.SaveAsRtf(path)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-finding-outcome",
+      "title": "PDF accessibility and production finding outcomes",
+      "action": "rename",
+      "old": [
+        "PdfAccessibilityFindingSeverity",
+        "PdfProductionFindingSeverity",
+        "PdfAccessibilityFinding.Severity",
+        "PdfProductionFinding.Severity"
+      ],
+      "new": [
+        "PdfAccessibilityFindingOutcome",
+        "PdfProductionFindingOutcome",
+        "PdfAccessibilityFinding.Outcome",
+        "PdfProductionFinding.Outcome"
+      ],
+      "replacement": "These findings can also be `Review` or `Indeterminate`, so they are outcomes rather than the shared `OfficeDiagnosticSeverity`. The values are unchanged.",
+      "renames": [
+        {
+          "old": "finding.Severity == PdfProductionFindingSeverity.Error",
+          "new": "finding.Outcome == PdfProductionFindingOutcome.Error"
+        },
+        {
+          "old": "finding.Severity == PdfAccessibilityFindingSeverity.Review",
+          "new": "finding.Outcome == PdfAccessibilityFindingOutcome.Review"
+        }
+      ]
+    },
+    {
+      "id": "pdf-load-max-input-bytes",
+      "title": "PDF input size limit",
+      "action": "move",
+      "old": [
+        "PdfReadLimits.MaxInputBytes"
+      ],
+      "new": [
+        "PdfLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit sits directly on `PdfLoadOptions`, like the other formats' load options. The other limits stay on `PdfReadLimits`. A value set on `MaxInputBytes` also applies to limits you assign to `Limits` later.",
+      "renames": [
+        {
+          "old": "new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = size } }",
+          "new": "new PdfLoadOptions { MaxInputBytes = size }"
+        },
+        {
+          "old": "options.Limits.MaxInputBytes",
+          "new": "options.MaxInputBytes"
+        }
+      ]
+    },
+    {
+      "id": "pdf-panel-padding",
+      "title": "PDF panel and element padding",
+      "action": "merge",
+      "old": [
+        "PdfPanelStyle.PaddingX",
+        "PdfPanelStyle.PaddingY",
+        "PdfElementBuilder.Padding(OfficeLength)",
+        "PdfElementBuilder.Padding(OfficeLength, OfficeLength)"
+      ],
+      "new": [
+        "PdfPanelStyle.Padding",
+        "PdfElementBuilder.Padding(OfficeInsets)"
+      ],
+      "replacement": "Panel and element padding is one `OfficeInsets` value with a separate length for each side, like page margins. Use `OfficeInsets.Uniform` for equal padding.",
+      "renames": [
+        {
+          "old": "new PdfPanelStyle { PaddingX = OfficeLength.Points(10), PaddingY = OfficeLength.Points(8) }",
+          "new": "new PdfPanelStyle { Padding = new OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(8), OfficeLength.Points(10), OfficeLength.Points(8)) }"
+        },
+        {
+          "old": "element.Padding(OfficeLength.Points(6))",
+          "new": "element.Padding(OfficeInsets.Uniform(OfficeLength.Points(6)))"
+        },
+        {
+          "old": "element.Padding(vertical, horizontal)",
+          "new": "element.Padding(new OfficeInsets(horizontal, vertical, horizontal, vertical))"
+        }
+      ]
+    },
+    {
+      "id": "xps-page-size",
+      "title": "XPS page size",
+      "action": "change",
+      "old": [
+        "XpsDocument.AddPage(double, double, string)",
+        "XpsFixedDocument.AddPage(double, double, string)",
+        "XpsFixedDocument.InsertPage(int, double, double, string)",
+        "XpsPage.Width",
+        "XpsPage.Height"
+      ],
+      "new": [
+        "XpsDocument.AddPage(OfficePageSize?, string)",
+        "XpsFixedDocument.AddPage(OfficePageSize?, string)",
+        "XpsFixedDocument.InsertPage(int, OfficePageSize?, string)",
+        "XpsPage.Width",
+        "XpsPage.Height"
+      ],
+      "replacement": "New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1/96-inch numbers, and `XpsPage.Width` and `Height` return `OfficeLength`.",
+      "renames": [
+        {
+          "old": "document.AddPage(816, 1056)",
+          "new": "document.AddPage(OfficePageSizes.Letter)"
+        },
+        {
+          "old": "document.AddPage(width, height)",
+          "new": "document.AddPage(new OfficePageSize(OfficeLength.Pixels(width), OfficeLength.Pixels(height)))"
+        },
+        {
+          "old": "page.Width",
+          "new": "page.Width.ToPixels()"
+        }
+      ]
+    },
+    {
+      "id": "canvas-overloads",
+      "title": "Canvas drawing overloads",
+      "action": "merge",
+      "old": [
+        "PdfPageCanvas.WithBlendMode",
+        "PdfPageCanvas.Table",
+        "PdfPageCanvas.TextBox",
+        "PdfPageCanvas.Outline",
+        "PdfPageCanvas.Image"
+      ],
+      "new": [
+        "PdfPageCanvas.BlendMode",
+        "PdfPageCanvas.Table",
+        "PdfPageCanvas.TextBox",
+        "PdfPageCanvas.Outline",
+        "PdfPageCanvas.Image"
+      ],
+      "replacement": "Use `BlendMode(mode, draw)` for a nested drawing. Pass a table or text box diagnostic callback as `diagnosticHandler: handler` when omitting rotation. Outline state and image flips are optional. Recompile method groups against the full signatures or use a lambda."
+    },
+    {
+      "id": "paragraph-direction",
+      "title": "Set paragraph direction on the existing paragraph",
+      "action": "rename",
+      "old": [
+        "PdfParagraph.WithBaseDirection"
+      ],
+      "new": [
+        "PdfParagraph.BaseDirection"
+      ],
+      "replacement": "Set the BaseDirection property or call the fluent extension. Both validate the direction and update the paragraph in place.",
+      "renames": [
+        {
+          "old": "paragraph.WithBaseDirection(direction)",
+          "new": "paragraph.BaseDirection(direction)"
+        }
+      ]
+    },
+    {
+      "id": "rewrite-matrix",
+      "title": "Use the rewrite preservation report for one source and result",
+      "action": "remove",
+      "old": [
+        "PdfDocumentProof.AssessRewritePreservationMatrix",
+        "PdfDocumentProof.AssertRewritePreservationMatrix",
+        "PdfRewritePreservationMatrixScenario",
+        "PdfRewritePreservationMatrixReport",
+        "PdfRewritePreservationMatrixEntry",
+        "PdfRewritePreservationMatrixClassification",
+        "PdfRewritePreservationMatrixRowSummary",
+        "PdfRewritePreservationMatrixSummary"
+      ],
+      "new": [
+        "PdfDocumentProof.AssessRewritePreservation",
+        "PdfDocumentProof.AssertRewritePreserved"
+      ],
+      "replacement": "The scenario matrix is internal test infrastructure. Run the rewrite, then compare the source and result with the document proof API. For a batch, collect one report per document."
     }
   ]
 }

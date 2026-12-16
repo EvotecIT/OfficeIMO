@@ -10,6 +10,13 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Returns project assignments.</summary>
 ///   <code>$project | Get-OfficeProjectAssignment</code>
 /// </example>
+/// <example>
+///   <summary>Show who works on what.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
+/// Get-OfficeProjectAssignment -Document $project |
+///     Select-Object @{ Name = 'Task'; Expression = { $_.Task.Name } }, @{ Name = 'Resource'; Expression = { $_.Resource.Name } }, Units</code>
+///   <para>Lists each assignment with its task and resource names.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeProjectAssignment", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectAssignment))]
 public sealed class GetOfficeProjectAssignmentCommand : PSCmdlet {

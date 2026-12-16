@@ -19,7 +19,7 @@ public sealed partial class IWorkBoundaryTests {
         string cache = expected.GetProperty("cachedValue").GetString()!;
         Assert.Equal(expected.GetProperty("computedCurrentRangeValue").GetString(), cache);
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "numbers-parser", "cross-table-formulas.numbers");
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         IWorkTableCell cell = result.Projection.Sheets.Single(s => s.Name == sourceSheet).Tables.Single(t => t.Name == sourceTable).GetCell(16, 1)!;
         Assert.True(cell.FormulaIsComplete);
         Assert.Equal("=TEXTJOIN(\",\",FALSE,'" + targetSheet.Replace("'", "''") + "'::'"
@@ -70,7 +70,7 @@ public sealed partial class IWorkBoundaryTests {
             BytesField(1, Message(VarintField(1, 16), VarintField(2, 328), VarintField(3, 3)))));
         using var package = CreateNumbersPackage(new[] { new TableSpec("Functions", 1, 1, 42d,
             hasFormula: true, formulaPayload: formula) }, includePreview: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.True(result.IsVisualFallback);
         Assert.Empty(result.WorksheetMappings);

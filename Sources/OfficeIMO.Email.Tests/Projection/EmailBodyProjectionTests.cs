@@ -92,7 +92,7 @@ public sealed class EmailBodyProjectionTests {
         document.Body.Html = "<html><body onload='alert(1)'><script>alert(2)</script>" +
             "<img src='https://tracking.example/pixel'><img src='cid:logo@example.test'>" +
             "<a href='javascript:alert(3)'>unsafe</a></body></html>";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "<logo@example.test>",
@@ -129,7 +129,7 @@ public sealed class EmailBodyProjectionTests {
         document.Body.Html = "<img src='images/logo.png'>" +
             "<img src='https://assets.example/banner.png'>" +
             "<img src='https://tracking.example/pixel'>";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "logo@example.test",
@@ -138,7 +138,7 @@ public sealed class EmailBodyProjectionTests {
             Content = new byte[] { 1, 2, 3 },
             Length = 3
         });
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "banner.png",
             ContentType = "image/png",
             ContentId = "banner@example.test",
@@ -164,7 +164,7 @@ public sealed class EmailBodyProjectionTests {
         var document = new EmailDocument();
         document.Body.HtmlContentLocation = "https://mail.example/messages/1/";
         document.Body.Html = "<img src='images/logo.png'>";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentLocation = "images/logo.png",
@@ -186,7 +186,7 @@ public sealed class EmailBodyProjectionTests {
         var document = new EmailDocument();
         document.Body.HtmlContentLocation = "https://mail.example/messages/1/";
         document.Body.Html = "<img src='logo.png'>";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             IsInline = true,
@@ -256,7 +256,7 @@ public sealed class EmailBodyProjectionTests {
     [Fact]
     public void Enforces_bounded_operation_scoped_attachment_reads() {
         var document = new EmailDocument { Body = { Html = "<img src='cid:large'>" } };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             ContentId = "large",
             IsInline = true,
             Content = new byte[] { 1, 2, 3, 4 },
@@ -495,7 +495,7 @@ public sealed class EmailBodyProjectionTests {
         var document = new EmailDocument { Body = { Html = "<p>inline resources</p>" } };
         for (int index = 0; index < resources.Length; index++) {
             byte[] content = resources[index];
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = $"resource-{index}.bin",
                 ContentId = $"resource-{index}",
                 ContentType = "application/octet-stream",

@@ -7,7 +7,7 @@ public sealed partial class MarkdownPdfStyle {
         PdfCore.PdfTableStyle style = MarkdownTable(PdfCore.PdfTableStyles.Light(), 9.75, 9.75, 1.2, 6, 5, 6, 10);
         style.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42);
         style.HeaderTextColor = global::OfficeIMO.OfficeColor.White;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225);
         style.RowSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(226, 232, 240);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.45);
@@ -20,7 +20,7 @@ public sealed partial class MarkdownPdfStyle {
         style.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(246, 248, 250);
         style.HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(36, 41, 47);
         style.TextColor = global::OfficeIMO.OfficeColor.FromRgb(36, 41, 47);
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(208, 215, 222);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5);
         return style;
@@ -36,7 +36,7 @@ public sealed partial class MarkdownPdfStyle {
         PdfCore.PdfTableStyle style = MarkdownTable(PdfCore.PdfTableStyles.Light(), 9.25, 9.25, 1.18, 5, 4, 6, 10);
         style.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175);
         style.HeaderTextColor = global::OfficeIMO.OfficeColor.White;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 219, 254);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.45);
         return style;
@@ -46,7 +46,7 @@ public sealed partial class MarkdownPdfStyle {
         PdfCore.PdfTableStyle style = MarkdownTable(PdfCore.PdfTableStyles.Minimal(), 10, 10, 1.18, 6, 5, 0, 10);
         style.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(241, 245, 249);
         style.HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42);
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(226, 232, 240);
         return style;
     }
@@ -55,8 +55,10 @@ public sealed partial class MarkdownPdfStyle {
         style.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(headerFontSize);
         style.LineHeight = lineHeight;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(paddingX);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(paddingX);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(paddingX);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(paddingY);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore);
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
         style.AutoFitColumns = true;
@@ -66,8 +68,10 @@ public sealed partial class MarkdownPdfStyle {
     private static PdfCore.PdfTableStyle DefinitionTable(int borderR, int borderG, int borderB, double borderWidth, double paddingX, double paddingY) {
         PdfCore.PdfTableStyle style = PdfCore.PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(paddingX);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(paddingX);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(paddingX);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(paddingY);
         style.BorderColor = Color(borderR, borderG, borderB);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(3);
@@ -81,13 +85,15 @@ public sealed partial class MarkdownPdfStyle {
         style.RepeatHeaderRowCount = 0;
         style.BorderColor = null;
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0);
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.RowSeparatorColor = Color(borderR, borderG, borderB);
         style.RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0.35);
         style.TextColor = Color(textR, textG, textB);
         style.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(3);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(paddingY);
         style.ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20D), null };
         style.Alignments = new System.Collections.Generic.List<global::OfficeIMO.OfficeAlignment> { global::OfficeIMO.OfficeAlignment.Center, global::OfficeIMO.OfficeAlignment.Left };
         style.VerticalAlignments = new System.Collections.Generic.List<global::OfficeIMO.OfficeTextVerticalAlignment> { global::OfficeIMO.OfficeTextVerticalAlignment.Top, global::OfficeIMO.OfficeTextVerticalAlignment.Top };
@@ -101,8 +107,7 @@ public sealed partial class MarkdownPdfStyle {
         Background = Color(backgroundR, backgroundG, backgroundB),
         BorderColor = Color(borderR, borderG, borderB),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(paddingX),
-        PaddingY = global::OfficeIMO.OfficeLength.Points(paddingY),
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(paddingY), global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(paddingY)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter),
         KeepTogether = false

@@ -36,12 +36,12 @@ public sealed class WordNativeCompressionAdmissionTests {
             table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = twips });
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(int.Parse(twips, CultureInfo.InvariantCulture)) * 635)));
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-            cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             target = cell.Paragraphs[0];
         } else {
             target = document.AddParagraph();
-            if (owner == "heading") target.Style(WordParagraphStyles.Heading1);
+            if (owner == "heading") target.Style(WordParagraphStyle.Heading1);
         }
         target.Edit(p => {
             p.RemoveAllChildren<W.Run>();
@@ -58,8 +58,8 @@ public sealed class WordNativeCompressionAdmissionTests {
         string authored = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(owner == "table" ? 300D : width + 60D),OfficeIMO.OfficeLength.Points(300D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(owner == "table" ? 300D : width + 60D),OfficeIMO.OfficeLength.Points(300D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal(authored, WordPartXml.Document(document).OuterXml);

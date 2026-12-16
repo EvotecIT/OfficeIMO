@@ -134,7 +134,7 @@ public class HtmlRichGenericImports {
         Assert.True(Assert.Single(runs, run => run.Text.Contains("linked", StringComparison.Ordinal)).Italic);
         Assert.Contains(sheet.GetHyperlinks().Values,
             hyperlink => hyperlink.Target == "https://example.com/item");
-        Assert.Equal("Evidence", image.Description);
+        Assert.Equal("Evidence", image.AltText);
         Assert.Equal(24, image.Width.ToPixels());
         Assert.Equal(30, image.Height.ToPixels());
         Assert.Equal(1, result.Images);
@@ -155,7 +155,7 @@ public class HtmlRichGenericImports {
         ExcelImage[] images = Assert.Single(workbook.Sheets).Images.ToArray();
 
         Assert.Equal(2, result.Images);
-        Assert.Equal(new[] { "First", "Second" }, images.Select(image => image.Description));
+        Assert.Equal(new[] { "First", "Second" }, images.Select(image => image.AltText));
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public class HtmlRichGenericImports {
         Assert.Equal("ABCDEF", header.FillColor?.ToRgbHex());
         Assert.All(header.Runs, run => Assert.True(run.Bold));
         Assert.Equal(OfficeColor.Parse("123456"), header.Runs[0].Color);
-        Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextAlignment.Center, header.HorizontalAlignment);
+        Assert.Equal(OfficeIMO.OfficeAlignment.Center, header.HorizontalAlignment);
         Assert.True(Assert.Single(body.Runs, run => run.Text.Contains("Bold", StringComparison.Ordinal)).Bold);
         PowerPointTextRun linked = Assert.Single(body.Runs,
             run => run.Text.Contains("linked", StringComparison.Ordinal));
@@ -323,7 +323,7 @@ public class HtmlRichGenericImports {
 
         HtmlToExcelResult excelResult = source.ConvertToExcelWithEvidence(new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic });
         using ExcelDocument workbook = excelResult.Value;
-        Assert.Equal("Inline evidence", Assert.Single(Assert.Single(workbook.Sheets).Images).Description);
+        Assert.Equal("Inline evidence", Assert.Single(Assert.Single(workbook.Sheets).Images).AltText);
 
         HtmlToPowerPointResult powerPointResult = source.ConvertToPowerPointWithEvidence(
             new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic });

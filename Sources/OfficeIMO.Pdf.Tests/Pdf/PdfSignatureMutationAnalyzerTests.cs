@@ -53,7 +53,7 @@ public class PdfSignatureMutationAnalyzerTests {
         PdfDocument signedDocument = PdfDocument.Load(signed);
         Assert.Null(Assert.Single(signedDocument.Security.ValidateSignatures().Signatures).RevisionChanges);
         byte[] updated = rotatePage
-            ? signedDocument.Pages.Rotate(90, 2).ToBytes()
+            ? signedDocument.Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(2))).ToBytes()
             : AppendMetadataWithoutPolicy(signed, "Later unsigned revision");
 
         PdfSignatureValidationResult result = Assert.Single(PdfDocument.Load(updated).Security.ValidateSignatures().Signatures);

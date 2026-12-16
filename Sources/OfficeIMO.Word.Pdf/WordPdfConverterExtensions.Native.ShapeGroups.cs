@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                     flow => flow.Drawing(scene, align, spacingAfter: 0D)), ref imageCount, runningStory, anchorSection,
                 picture => RenderNativeImage(pdf, picture, align, options, "inline shape group fallback picture", paragraphSpacing: paragraphSpacing));
 
-        private static bool HasNativeParagraphShapeGroupAnchor(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
+        private static bool HasNativeParagraphShapeGroupAnchor(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options) {
             var style = new PdfCore.PdfParagraphStyle();
             int imageCount = 0;
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Pdf {
 
         // Both the renderer and the pre-report classification prepare the same
         // supported canvas. Only the renderer supplies a flow-object callback.
-        private static bool ProjectNativeParagraphShapeGroups(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
+        private static bool ProjectNativeParagraphShapeGroups(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style,
             Action<OfficeDrawing>? renderFlowObject, ref int imageCount, bool runningStory = false, WordSection? anchorSection = null,
             Func<WordImage, bool>? renderFallbackPicture = null) {
@@ -197,7 +197,7 @@ namespace OfficeIMO.Word.Pdf {
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(combined.Items);
         }
 
-        private static void RenderNativeLegacyBodyGroup(PdfCore.PdfPageSize pageSize, WordParagraph paragraph, OfficeXmlNode group,
+        private static void RenderNativeLegacyBodyGroup(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, OfficeXmlNode group,
             WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount) {
             Dictionary<string, string> vmlStyle = ParseNativeVmlStyle(group.Attr("style"));
             if (IsNativeVmlHidden(group)) return;
@@ -247,14 +247,14 @@ namespace OfficeIMO.Word.Pdf {
             if (options != null) AddNativeExportWarning(options, code, "body paragraph shape group", message);
         }
 
-        private static bool TryGetNativeGroupPosition(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
+        private static bool TryGetNativeGroupPosition(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             WordDrawingLayoutInfo layout, WordPdfExportOptions? options, out double x, out double y,
             out bool paragraphRelative, out double? horizontalMarginOrigin, bool allowInFrontOfText = false, WordSection? anchorSection = null) {
             x = y = 0D;
             horizontalMarginOrigin = null;
             paragraphRelative = layout.VerticalRelativeFrom == "paragraph";
-            if (layout.Wrap != WordDrawingWrapKind.None || !layout.BehindDocument && !allowInFrontOfText) return false;
-            PdfCore.PdfPageMargins margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0D));
+            if (layout.WrapKind != WordDrawingWrapKind.None || !layout.BehindDocument && !allowInFrontOfText) return false;
+            global::OfficeIMO.OfficeInsets margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D));
             WordSection? bodySection = paragraph.Parent as WordSection;
             WordSection? section = bodySection ?? anchorSection;
             // In a single-column section the column is the space between the margins. A flowing multi-column

@@ -31,7 +31,7 @@ search_terms:
 
 | Package | Adds |
 |---|---|
-| `OfficeIMO.OpenDocument` | `OdtDocument`, `OdsDocument`, `OdpPresentation`, `OdgDocument`, flat XML variants, encryption |
+| `OfficeIMO.OpenDocument` | `OdtDocument`, `OdsDocument`, `OdpDocument`, `OdgDocument`, flat XML variants, encryption |
 | `OfficeIMO.Word.OpenDocument` | ODT to and from DOCX, ODT page images |
 | `OfficeIMO.Excel.OpenDocument` | ODS to and from XLSX, ODS page images |
 | `OfficeIMO.PowerPoint.OpenDocument` | ODP to and from PPTX, ODP slide images |

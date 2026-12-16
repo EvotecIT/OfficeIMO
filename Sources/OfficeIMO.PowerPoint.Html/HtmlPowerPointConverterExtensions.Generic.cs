@@ -313,7 +313,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                     detail: "slide=" + (finding.SlideIndex + 1) + "; shape=" + (finding.ShapeIndex.GetValueOrDefault() + 1));
                 continue;
             }
-            PptCore.PowerPointLayoutBox? bounds = finding.Bounds;
+            OfficeIMO.OfficeRect? bounds = finding.Bounds;
             bool whollyOutside = bounds.HasValue && (bounds.Value.Right.ToEmus() <= 0L || bounds.Value.Bottom.ToEmus() <= 0L
                 || bounds.Value.Left.ToEmus() >= presentation.SlideSize.Width.ToEmus()
                 || bounds.Value.Top.ToEmus() >= presentation.SlideSize.Height.ToEmus());
@@ -488,9 +488,9 @@ public static partial class HtmlPowerPointConverterExtensions {
                 reservedShape.Commit();
                 nativeRegionShapes.Add(textBox);
                 textBox.Name = "HTML " + region.RegionKind + " " + region.SourceKey;
-                if (backgroundFillReservation != null) textBox.FillTransparency = 100;
+                if (backgroundFillReservation != null) textBox.FillOpacity = 0D;
                 else if (region.BackgroundColor.HasValue) textBox.FillColor = region.BackgroundColor.Value;
-                else textBox.FillTransparency = 100;
+                else textBox.FillOpacity = 0D;
 
                 if (options.IncludeImages) {
                     AddEditableLayoutPictures(slide, region, backgroundImages: false,
@@ -498,7 +498,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                 }
 
                 if (region.BoxShadowLayerCount > 0) {
-                    textBox.Shadow(OfficeColor.Black, blur: OfficeLength.Points(4D), distance: OfficeLength.Points(2D), angleDegrees: 45D, transparencyPercent: 45);
+                    textBox.Shadow(OfficeColor.Black, blur: OfficeLength.Points(4D), distance: OfficeLength.Points(2D), angleDegrees: 45D, opacity: 0.55);
                     AddImportDiagnostic(result, HtmlEditableLayoutDiagnosticCodes.EffectUnsupported,
                         region.BoxShadowLayerCount > 1
                             ? "PowerPoint approximated the first editable CSS shadow and omitted additional shadow layers."
@@ -536,7 +536,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                 occupied.Add(bounds);
             }
             for (int shapeIndex = negativeRegionShapes.Count - 1; shapeIndex >= 0; shapeIndex--) {
-                slide.SendToBack(negativeRegionShapes[shapeIndex]);
+                negativeRegionShapes[shapeIndex].SendToBack();
             }
         }
     }
@@ -608,15 +608,15 @@ public static partial class HtmlPowerPointConverterExtensions {
             double pictureHeight = NormalizeGeometry(image.Height * 0.75D, 1D, 1D,
                 budget, result, "editable layout picture height");
             using var stream = new MemoryStream(image.Bytes);
-            PptCore.PowerPointImage picture = slide.AddImage(stream, imageType,
+            PptCore.PowerPointImage picture = slide.AddImage(stream,
                 OfficeIMO.OfficeLength.Points(pictureLeft), OfficeIMO.OfficeLength.Points(pictureTop), OfficeIMO.OfficeLength.Points(pictureWidth), OfficeIMO.OfficeLength.Points(pictureHeight));
             // The HTML layout already resolved object-fit and the visible image frame.
-            picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(pictureLeft), OfficeLength.Points(pictureTop), OfficeLength.Points(pictureWidth), OfficeLength.Points(pictureHeight));
+            picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(pictureLeft), OfficeLength.Points(pictureTop), OfficeLength.Points(pictureWidth), OfficeLength.Points(pictureHeight));
             nativeRegionShapes.Add(picture);
             if (!string.IsNullOrWhiteSpace(image.AlternativeText)) picture.AltText = image.AlternativeText;
-            if (image.Opacity < 0.999D) picture.FillTransparency = (int)Math.Round((1D - image.Opacity) * 100D);
+            if (image.Opacity < 0.999D) picture.FillOpacity = Math.Max(0D, image.Opacity);
             if (image.SourceCrop.HasCrop) {
-                picture.Crop(
+                picture.CropPercent(
                     image.SourceCrop.Left * 100D,
                     image.SourceCrop.Top * 100D,
                     image.SourceCrop.Right * 100D,
@@ -702,8 +702,8 @@ public static partial class HtmlPowerPointConverterExtensions {
         GetGenericResourcePictureSize(resource, presentation, budget,
             out double width, out double height, out bool fitted);
         using var stream = new MemoryStream(bytes);
-        PptCore.PowerPointImage picture = slide.AddImage(stream, imagePartType, OfficeIMO.OfficeLength.Points(64D), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-        picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(64D), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
+        PptCore.PowerPointImage picture = slide.AddImage(stream, OfficeIMO.OfficeLength.Points(64D), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
+        picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(64D), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
         if (!string.IsNullOrWhiteSpace(resource.AlternateText)) picture.AltText = resource.AlternateText;
         ApplyPictureHyperlink(picture, resource.Hyperlink, result, options.NormalizedHyperlinkUrlPolicy ?? options.HyperlinkUrlPolicy);
         result.Pictures++;

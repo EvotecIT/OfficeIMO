@@ -19,9 +19,9 @@ public sealed class PdfMirroredMarginFlowTests {
                     content.Paragraph(paragraph => paragraph.AddText(string.Join("\n", markers)));
                     break;
                 case "table":
-                    content.Table(markers.Select(marker => new[] { marker }), style: new PdfTableStyle {
-                        HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
-                    });
+                    content.Table(markers.Select(marker => new[] { marker }), new PdfTableOptions { Style = new PdfTableStyle {
+                        HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
+                    } });
                     break;
                 case "list":
                     content.List(new[] { string.Join("\n", markers) });
@@ -32,7 +32,7 @@ public sealed class PdfMirroredMarginFlowTests {
                         .PercentColumn(50, column => column.Paragraph("RightColumn")));
                     break;
                 case "container":
-                    content.Element(outer => outer.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(7)).Content(nested => nested.Element(inner => inner.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5)).Content(body => {
+                    content.Element(outer => outer.Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(2))).Content(nested => nested.Element(inner => inner.Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2))).Content(body => {
                         foreach (string marker in markers) body.Paragraph(marker);
                     }))));
                     content.Paragraph("AfterContainer");
@@ -118,7 +118,7 @@ public sealed class PdfMirroredMarginFlowTests {
         var document = PdfDocument.Create(builder => builder.Content(content => {
             content.Paragraph("Seed").Spacer(global::OfficeIMO.OfficeLength.Points(130));
             if (table) content.Table(new[] { new[] { "Moved" }, new[] { "Together" } },
-                style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
+                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true } });
             else content.Paragraph("Moved\nTogether", style: new PdfParagraphStyle { KeepTogether = true });
         }), MirroredOptions());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -148,7 +148,7 @@ public sealed class PdfMirroredMarginFlowTests {
 
     private static PdfCreateOptions MirroredOptions() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(70), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             MirrorMargins = true
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10), CompressContentStreams = false

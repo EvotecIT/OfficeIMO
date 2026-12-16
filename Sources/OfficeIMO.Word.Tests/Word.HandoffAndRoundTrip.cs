@@ -25,13 +25,13 @@ public partial class Word {
         WordTable table = TextBoxTable(document);
         // Derive the grid from the current table and cell preferences before changing one cell.
         table.Width = WordTableWidth.Length(OfficeLength.Points(120));
-        Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(60) }, table.GridColumnWidth);
+        Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(60) }, table.GridColumnWidths);
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(90));
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordTable saved = TextBoxTable(reopened);
         Assert.Equal(WordTableWidth.Length(OfficeLength.Points(90)), saved.Rows[0].Cells[0].Width);
-        Assert.Equal(new[] { OfficeLength.Points(72), OfficeLength.Points(48) }, saved.GridColumnWidth);
+        Assert.Equal(new[] { OfficeLength.Points(72), OfficeLength.Points(48) }, saved.GridColumnWidths);
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public partial class Word {
         const int itemsPerList = 100;
         using var document = WordDocument.Create();
         for (int listIndex = 0; listIndex < listCount; listIndex++) {
-            WordList list = document.AddListNumbered();
+            WordList list = document.AddList(WordListStyle.Numbered);
             for (int itemIndex = 0; itemIndex < itemsPerList; itemIndex++) {
                 list.AddItem("Numbered item");
             }

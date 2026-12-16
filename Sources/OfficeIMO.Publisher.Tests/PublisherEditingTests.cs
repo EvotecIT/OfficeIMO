@@ -24,8 +24,8 @@ public sealed class PublisherEditingTests {
         Assert.Equal(oldStory.Id, story.Id); Assert.Equal(oldFrame.Id, frame.Id); Assert.Equal(oldFrame.StoryId, frame.StoryId);
         Assert.Equal("Edited publication\n", story.Text);
         Assert.Equal("Publisher text\n", oldStory.Text);
-        Assert.Equal(72, oldFrame.X);
-        Assert.Equal(90, frame.X, 6); Assert.Equal(108, frame.Y, 6); Assert.Equal(300, frame.Width, 6); Assert.Equal(96, frame.Height, 6);
+        Assert.Equal(72, oldFrame.XPoints);
+        Assert.Equal(90, frame.XPoints, 6); Assert.Equal(108, frame.YPoints, 6); Assert.Equal(300, frame.WidthPoints, 6); Assert.Equal(96, frame.HeightPoints, 6);
         OfficeDrawingRichText paint = Assert.Single(PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingRichText>());
         OfficeRichTextRun run = Assert.Single(Assert.Single(paint.Paragraphs).Runs);
         Assert.True(run.Bold); Assert.Equal(18, run.FontSize.ToPoints()); Assert.Equal(OfficeColor.FromRgb(180, 20, 30), run.Color);
@@ -48,7 +48,7 @@ public sealed class PublisherEditingTests {
         PublisherTextFrame[] before = Frames(document, storyId);
         Assert.True(before.Length >= 2);
         foreach (PublisherTextFrame frame in before)
-            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X), OfficeLength.Points(frame.Y), OfficeLength.Points(90), OfficeLength.Points(32));
+            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints), OfficeLength.Points(frame.YPoints), OfficeLength.Points(90), OfficeLength.Points(32));
         document.ReplaceStoryParagraphs(storyId, Paragraphs(string.Concat(Enumerable.Repeat("Continuation remains complete. ", 80))));
         PublisherTextFrame[] longer = Frames(document, storyId);
         Assert.Equal(before.Select(frame => (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId)),
@@ -176,7 +176,7 @@ public sealed class PublisherEditingTests {
         // Unplaced labels still belong to the publication's retained content;
         // projection accounting cannot replace this source admission check.
         foreach (PublisherTextFrame frame in document.Pages.SelectMany(page => page.TextFrames).ToArray())
-            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X), OfficeLength.Points(frame.Y), OfficeLength.Points(1), OfficeLength.Points(1));
+            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints), OfficeLength.Points(frame.YPoints), OfficeLength.Points(1), OfficeLength.Points(1));
         var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 4000), OfficeLength.Points(12), OfficeColor.Black), 0);
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(12), OfficeColor.Black) }, label);
         var replacement = new[] { paragraph, paragraph };

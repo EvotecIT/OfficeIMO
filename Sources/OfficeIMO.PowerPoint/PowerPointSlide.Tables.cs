@@ -11,15 +11,27 @@ namespace OfficeIMO.PowerPoint {
         private const int MaximumObjectTableColumns = 1_024;
         private const long MaximumObjectTableCells = 100_000L;
         /// <summary>
-        ///     Adds a table with the specified rows, columns and physical bounds.
-        ///     Omitted geometry uses the canonical content frame below the title.
+        ///     Adds an empty table with the specified rows and columns. Omitted geometry uses the content frame below the
+        ///     title.
         /// </summary>
+        /// <param name="rows">Number of rows.</param>
+        /// <param name="columns">Number of columns.</param>
+        /// <param name="options">Placement, style and name of the table.</param>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointTable AddTable(int rows, int columns, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
+        public PowerPointTable AddTable(int rows, int columns, PowerPointTableOptions? options = null) {
+#pragma warning restore RS0026, RS0027
+            ValidateTableOptions(options);
+            PowerPointTable table = AddTableAt(rows, columns, options?.Left, options?.Top, options?.Width, options?.Height);
+            ApplyTableOptions(table, options);
+            return table;
+        }
+
+        internal PowerPointTable AddTableAt(int rows, int columns, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
             OfficeLength? height = null) {
             bool automatic = !left.HasValue && !top.HasValue && !width.HasValue && !height.HasValue;
-            PowerPointLayoutBox defaults = left.HasValue && top.HasValue && width.HasValue && height.HasValue
-                ? new PowerPointLayoutBox(left.Value, top.Value, width.Value, height.Value) : GetAuthoringContentBounds(automatic);
+            OfficeRect defaults = left.HasValue && top.HasValue && width.HasValue && height.HasValue
+                ? new OfficeRect(left.Value, top.Value, width.Value, height.Value) : GetAuthoringContentBounds(automatic);
             long nativeLeft = (left ?? defaults.Left).ToEmus();
             long nativeTop = (top ?? defaults.Top).ToEmus();
             long nativeWidth = (width ?? defaults.Width).ToEmus();
@@ -107,44 +119,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Adds a table with a style preset applied.
-        /// </summary>
-        [PowerForge.Fluent.FluentScope]
-        public PowerPointTable AddTable(int rows, int columns, PowerPointTableStylePreset preset, OfficeLength? left = null,
-            OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
-            PowerPointTable table = AddTable(rows, columns, left, top, width, height);
-            table.ApplyStyle(preset);
-            return table;
-        }
-
-        /// <summary>
-        ///     Adds a table with a table style name applied.
-        /// </summary>
-        [PowerForge.Fluent.FluentScope]
-        public PowerPointTable AddTable(int rows, int columns, string styleName, OfficeLength? left = null, OfficeLength? top = null,
-            OfficeLength? width = null, OfficeLength? height = null, bool ignoreCase = true, bool? firstRow = null,
-            bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null,
-            bool? bandedColumns = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(styleName);
-
-            PowerPointTable table = AddTable(rows, columns, left, top, width, height);
-            table.ApplyStyleByName(styleName, ignoreCase, firstRow, lastRow, firstColumn, lastColumn, bandedRows,
-                bandedColumns);
-            return table;
-        }
-
-        /// <summary>
-        ///     Adds a table using a layout box.
-        /// </summary>
-        [PowerForge.Fluent.FluentScope]
-        public PowerPointTable AddTable(int rows, int columns, PowerPointLayoutBox layout) {
-            return AddTable(rows, columns, layout.Left, layout.Top, layout.Width, layout.Height);
-        }
-
-        /// <summary>
         ///     Adds a table built from a sequence of objects.
         /// </summary>
-        public PowerPointTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(IEnumerable<T> data, Action<ObjectFlattenerOptions>? configure,
+        internal PowerPointTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(IEnumerable<T> data, Action<ObjectFlattenerOptions>? configure,
             bool includeHeaders = true, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(data);
 
@@ -238,7 +215,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("No data rows were generated.");
             }
 
-            PowerPointTable table = AddTable(totalRows, headers.Count, left, top, width, height);
+            PowerPointTable table = AddTableAt(totalRows, headers.Count, left, top, width, height);
             table.HeaderRow = includeHeaders;
             table.BandedRows = true;
 
@@ -281,10 +258,26 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Adds a table using explicit column bindings.
+        ///     Adds a table using explicit column bindings. The projection members of the options (include, exclude,
+        ///     order, renames and formatters) don't apply; the columns define the table.
         /// </summary>
+        /// <param name="data">Rows to write.</param>
+        /// <param name="columns">Column headers, values and widths.</param>
+        /// <param name="options">Header row, placement, style and name of the table.</param>
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
         public PowerPointTable AddTable<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            bool includeHeaders = true, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
+#pragma warning restore RS0026, RS0027
+            PowerPointTableOptions? options = null) {
+            ValidateTableOptions(options);
+            PowerPointTable table = AddTableFromColumns(data, columns, options?.IncludeHeaders ?? true,
+                options?.Left, options?.Top, options?.Width, options?.Height);
+            ApplyTableOptions(table, options);
+            ApplyTableAlignments(table, options);
+            return table;
+        }
+
+        private PowerPointTable AddTableFromColumns<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
+            bool includeHeaders, OfficeLength? left, OfficeLength? top, OfficeLength? width, OfficeLength? height) {
             ArgumentNullException.ThrowIfNull(data);
             ArgumentNullException.ThrowIfNull(columns);
 
@@ -315,7 +308,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("No data rows were generated.");
             }
 
-            PowerPointTable table = AddTable(totalRows, columnList.Count, left, top, width, height);
+            PowerPointTable table = AddTableAt(totalRows, columnList.Count, left, top, width, height);
             table.HeaderRow = includeHeaders;
             table.BandedRows = true;
 
@@ -367,40 +360,6 @@ namespace OfficeIMO.PowerPoint {
                 items.Add(item);
             }
             return items;
-        }
-
-        /// <summary>
-        ///     Adds a table using explicit column bindings with a style preset applied.
-        /// </summary>
-        public PowerPointTable AddTable<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            PowerPointTableStylePreset preset, bool includeHeaders = true, OfficeLength? left = null, OfficeLength? top = null,
-            OfficeLength? width = null, OfficeLength? height = null) {
-            PowerPointTable table = AddTable(data, columns, includeHeaders, left, top, width, height);
-            table.ApplyStyle(preset);
-            return table;
-        }
-
-        /// <summary>
-        ///     Adds a table using explicit column bindings with a table style name applied.
-        /// </summary>
-        public PowerPointTable AddTable<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            string styleName, bool includeHeaders = true, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
-            OfficeLength? height = null, bool ignoreCase = true, bool? firstRow = null, bool? lastRow = null,
-            bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null, bool? bandedColumns = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(styleName);
-
-            PowerPointTable table = AddTable(data, columns, includeHeaders, left, top, width, height);
-            table.ApplyStyleByName(styleName, ignoreCase, firstRow, lastRow, firstColumn, lastColumn, bandedRows,
-                bandedColumns);
-            return table;
-        }
-
-        /// <summary>
-        ///     Adds a table using explicit column bindings and a layout box.
-        /// </summary>
-        public PowerPointTable AddTable<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            PowerPointLayoutBox layout, bool includeHeaders = true) {
-            return AddTable(data, columns, includeHeaders, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
         private static void ApplyColumnWidths<T>(PowerPointTable table, long tableWidthEmus,

@@ -10,7 +10,7 @@ internal static class OdfAdmission {
     internal static byte[] ReadSnapshot(Stream stream, long maximum, CancellationToken cancellationToken = default) {
         try { return OfficeStreamReader.ReadAllBytes(stream, cancellationToken, maximum); }
         catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw Limit(nameof(OdfLoadOptions.MaxPackageBytes), maximum, exception);
+            throw Limit(nameof(OdfLoadOptions.MaxInputBytes), maximum, exception);
         }
     }
 }

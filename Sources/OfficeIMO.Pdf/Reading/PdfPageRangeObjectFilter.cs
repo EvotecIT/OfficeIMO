@@ -66,24 +66,24 @@ internal static class PdfPageRangeObjectFilter {
         return selectedLabels.Count == 0 ? Array.Empty<PdfPageLabel>() : selectedLabels.AsReadOnly();
     }
 
-    internal static IReadOnlyList<PdfOutlineItem> FilterOutlinesByPageNumbers(IReadOnlyList<PdfOutlineItem> outlines, int[] pageNumbers) {
+    internal static IReadOnlyList<PdfBookmarkItem> FilterOutlinesByPageNumbers(IReadOnlyList<PdfBookmarkItem> outlines, int[] pageNumbers) {
         if (outlines.Count == 0) {
             return outlines;
         }
 
         var selectedPageNumbers = new HashSet<int>(pageNumbers);
-        var selectedOutlines = new List<PdfOutlineItem>();
+        var selectedOutlines = new List<PdfBookmarkItem>();
         for (int i = 0; i < outlines.Count; i++) {
-            PdfOutlineItem? selected = FilterOutlineByPageNumbers(outlines[i], selectedPageNumbers);
+            PdfBookmarkItem? selected = FilterOutlineByPageNumbers(outlines[i], selectedPageNumbers);
             if (selected is not null) {
                 selectedOutlines.Add(selected);
             }
         }
 
-        return selectedOutlines.Count == 0 ? Array.Empty<PdfOutlineItem>() : selectedOutlines.AsReadOnly();
+        return selectedOutlines.Count == 0 ? Array.Empty<PdfBookmarkItem>() : selectedOutlines.AsReadOnly();
     }
 
-    internal static int CountOutlinesByPageNumbers(IReadOnlyList<PdfOutlineItem> outlines, int[] pageNumbers) {
+    internal static int CountOutlinesByPageNumbers(IReadOnlyList<PdfBookmarkItem> outlines, int[] pageNumbers) {
         if (outlines.Count == 0) {
             return 0;
         }
@@ -244,10 +244,10 @@ internal static class PdfPageRangeObjectFilter {
         return startNumber + sourcePageIndex - sourceLabel.StartPageIndex;
     }
 
-    private static PdfOutlineItem? FilterOutlineByPageNumbers(PdfOutlineItem outline, HashSet<int> selectedPageNumbers) {
-        var selectedChildren = new List<PdfOutlineItem>();
+    private static PdfBookmarkItem? FilterOutlineByPageNumbers(PdfBookmarkItem outline, HashSet<int> selectedPageNumbers) {
+        var selectedChildren = new List<PdfBookmarkItem>();
         for (int i = 0; i < outline.Children.Count; i++) {
-            PdfOutlineItem? selectedChild = FilterOutlineByPageNumbers(outline.Children[i], selectedPageNumbers);
+            PdfBookmarkItem? selectedChild = FilterOutlineByPageNumbers(outline.Children[i], selectedPageNumbers);
             if (selectedChild is not null) {
                 selectedChildren.Add(selectedChild);
             }
@@ -258,13 +258,13 @@ internal static class PdfPageRangeObjectFilter {
             return null;
         }
 
-        return new PdfOutlineItem(
+        return new PdfBookmarkItem(
             outline.Title,
             outline.Level,
             keepOwnDestination ? outline.PageNumber : null,
             keepOwnDestination ? outline.DestinationTop : null,
             outline.IsExpanded,
-            selectedChildren.Count == 0 ? Array.Empty<PdfOutlineItem>() : selectedChildren.AsReadOnly(),
+            selectedChildren.Count == 0 ? Array.Empty<PdfBookmarkItem>() : selectedChildren.AsReadOnly(),
             keepOwnDestination ? outline.DestinationMode : null,
             keepOwnDestination ? outline.DestinationLeft : null,
             keepOwnDestination ? outline.DestinationBottom : null,
@@ -272,7 +272,7 @@ internal static class PdfPageRangeObjectFilter {
             keepOwnDestination ? outline.DestinationZoom : null);
     }
 
-    private static int CountOutlineByPageNumbers(PdfOutlineItem outline, HashSet<int> selectedPageNumbers) {
+    private static int CountOutlineByPageNumbers(PdfBookmarkItem outline, HashSet<int> selectedPageNumbers) {
         int childCount = 0;
         for (int i = 0; i < outline.Children.Count; i++) {
             childCount += CountOutlineByPageNumbers(outline.Children[i], selectedPageNumbers);

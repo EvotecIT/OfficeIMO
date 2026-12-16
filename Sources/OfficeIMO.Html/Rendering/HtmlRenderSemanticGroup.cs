@@ -104,14 +104,14 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
         double? layoutY = null,
         string? structureElementKey = null,
         double? layoutHeight = null,
-        string? alternativeText = null,
+        string? altText = null,
         HtmlMathMlSource? mathMlSource = null,
         int? logicalOrder = null, string? listStyleType = null,
         HtmlRenderTableRowGroup? tableRowGroup = null)
         : base(HtmlRenderVisualKind.SemanticGroup, x, y, width, height, paintOrder, null, source, layoutY, layoutHeight, allowZeroWidth: true) {
         Role = role;
         TableRowGroup = tableRowGroup;
-        AlternativeText = alternativeText;
+        AltText = altText;
         MathMlSource = mathMlSource;
         StructureElementKey = structureElementKey;
         LogicalOrder = logicalOrder;
@@ -137,13 +137,13 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
         double layoutY,
         string? structureElementKey,
         double layoutHeight,
-        string? alternativeText,
+        string? altText,
         HtmlMathMlSource? mathMlSource,
         int? logicalOrder, string? listStyleType, HtmlRenderTableRowGroup? tableRowGroup, ReadOnlyCollection<HtmlRenderVisual>? ownVisuals = null)
         : base(HtmlRenderVisualKind.SemanticGroup, x, y, width, height, paintOrder, null, source, layoutY, layoutHeight, allowZeroWidth: true) {
         Role = role;
         TableRowGroup = tableRowGroup;
-        AlternativeText = alternativeText;
+        AltText = altText;
         MathMlSource = mathMlSource;
         StructureElementKey = structureElementKey;
         LogicalOrder = logicalOrder;
@@ -159,7 +159,7 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     public HtmlRenderSemanticGroupRole Role { get; }
 
     /// <summary>Accessible description retained across paint transforms and page fragments.</summary>
-    public string? AlternativeText { get; }
+    public string? AltText { get; }
 
     /// <summary>Computed CSS marker style for a List semantic group.</summary>
     public string? ListStyleType { get; }
@@ -216,7 +216,7 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     /// and numbered by position when read. The caller passes a list it no longer changes.
     /// </summary>
     internal HtmlRenderSemanticGroup WithPendingChildren(IReadOnlyList<HtmlRenderVisual> sourceChildren, HtmlRenderOffset[] offsets) =>
-        new(Role, X, Y, Width, Height, new PendingVisuals(sourceChildren, offsets), PaintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey, LayoutHeight, AlternativeText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
+        new(Role, X, Y, Width, Height, new PendingVisuals(sourceChildren, offsets), PaintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey, LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         TranslateThroughCore(new[] { new HtmlRenderOffset(offsetX, offsetY, paintOnly: false) }, paintOrder);
@@ -238,7 +238,7 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
         PendingVisuals pending = Volatile.Read(ref _pending) is { } own
             ? new PendingVisuals(own.Source, HtmlRenderOffset.Append(own.Offsets, offsets))
             : new PendingVisuals(Volatile.Read(ref _visuals)!, offsets);
-        return new HtmlRenderSemanticGroup(Role, x, y, Width, Height, pending, paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, layoutY, StructureElementKey, LayoutHeight, AlternativeText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
+        return new HtmlRenderSemanticGroup(Role, x, y, Width, Height, pending, paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, layoutY, StructureElementKey, LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
     }
 
     private ReadOnlyCollection<HtmlRenderVisual> MaterializeVisuals() {
@@ -282,11 +282,11 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
             if (ordered) {
                 return new HtmlRenderSemanticGroup(Role, X + offsetX, Y + offsetY, Width, Height, null,
                     paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey,
-                    LayoutHeight, AlternativeText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup, ownVisuals: ownVisuals);
+                    LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup, ownVisuals: ownVisuals);
             }
         }
         return new HtmlRenderSemanticGroup(Role, X + offsetX, Y + offsetY, Width, Height, visuals,
-            paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey, LayoutHeight, AlternativeText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
+            paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey, LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
     }
 
     private static ReadOnlyCollection<HtmlRenderVisual> OrderVisuals(IEnumerable<HtmlRenderVisual> visuals) {

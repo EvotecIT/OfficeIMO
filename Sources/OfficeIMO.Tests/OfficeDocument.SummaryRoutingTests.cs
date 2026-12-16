@@ -21,7 +21,7 @@ public sealed class OfficeDocumentSummaryRoutingTests {
             DetectionMaxContainerEntries = 2
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers()
-            .WithDefaultOptions(defaults).Build();
+            .DefaultOptions(defaults).Build();
         var options = new OfficeInspectOptions { IncludeSummary = true, IncludeContent = false,
             Reader = reader.DefaultOptions, DocumentReader = reader };
         OfficeDocumentInfo info = OfficeDocument.Inspect(input, "source.txt", options);

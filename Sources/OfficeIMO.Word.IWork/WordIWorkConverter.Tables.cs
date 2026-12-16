@@ -25,7 +25,7 @@ public static partial class WordIWorkConverter {
                     row == merge.Range.LastRow ? merge.Borders.Bottom : hiddenEdge);
             }
         }
-        table.Description = source.AccessibilityDescription;
+        table.Description = source.AltText;
         if (source.DefaultColumnWidthPoints is > 0 || source.ColumnWidthPoints.Count > 0) {
             var widths = new List<WordTableWidth?>(table.ColumnWidth);
             for (int column = 1; column <= source.ColumnCount; column++) {
@@ -59,10 +59,10 @@ public static partial class WordIWorkConverter {
                 WordTableCell target = targetCells[column - 1];
                 ApplyTableBorders(target, borders, hasBorderDeclarations);
                 if (padding != null) {
-                    target.MarginLeft = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.LeftPoints))) / 20D);
-                    target.MarginTop = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.TopPoints))) / 20D);
-                    target.MarginRight = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.RightPoints))) / 20D);
-                    target.MarginBottom = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.BottomPoints))) / 20D);
+                    target.PaddingLeft = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.LeftPoints))) / 20D);
+                    target.PaddingTop = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.TopPoints))) / 20D);
+                    target.PaddingRight = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.RightPoints))) / 20D);
+                    target.PaddingBottom = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.BottomPoints))) / 20D);
                 }
                 if (vertical.HasValue) target.VerticalAlignment = vertical.Value switch {
                     OfficeTextVerticalAlignment.Top => OfficeTextVerticalAlignment.Top,
@@ -72,7 +72,7 @@ public static partial class WordIWorkConverter {
 
 
                 if (fill != null) {
-                    if (fill.Color is { } color) target.ShadingFillValue = color.RgbHex;
+                    if (fill.Color is { } color) target.ShadingFillValue = color.ToRgbHex();
                     else target.ShadingPattern = WordShadingPattern.Nil;
                 }
                 if (style != null) {
@@ -123,7 +123,7 @@ public static partial class WordIWorkConverter {
                 merge.LastRow - merge.FirstRow + 1, merge.LastColumn - merge.FirstColumn + 1);
         }
         for (int row = 0; row < Math.Min(source.HeaderRowCount, rows.Count); row++) {
-            rows[row].RepeatHeaderRowAtTheTopOfEachPage = true;
+            rows[row].RepeatHeaderRow = true;
         }
         if (tableHost != null) tableHost.InsertTableAfterSelf(table);
         else if (pageHost != null) document.InsertTableAfter(pageHost, table);

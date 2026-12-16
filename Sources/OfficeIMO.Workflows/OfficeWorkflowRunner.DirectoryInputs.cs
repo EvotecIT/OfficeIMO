@@ -12,7 +12,7 @@ public sealed partial class OfficeWorkflowRunner {
         private async Task<(string Path, long Bytes, int Entries)> CaptureDirectoryAsync(
             OfficeWorkflowDirectoryInput directory, bool recursive, int maximumEntries, long maximumBytes, CancellationToken token) {
             if (maximumEntries < 1) throw new InvalidDataException("The provider folders exceed the workflow entry limit.");
-            var options = new OfficeWorkflowDirectoryReadOptions(recursive, maximumEntries);
+            var options = new OfficeWorkflowDirectoryReadContext(recursive, maximumEntries);
             IReadOnlyList<OfficeWorkflowDirectoryEntry> entries = await ReadDirectoryEntriesAsync(directory, options, token).ConfigureAwait(false);
             string root = OfficeTemporaryDirectory.Create("officeimo-folder-");
             _directoryRoots.Add(root);
@@ -50,7 +50,7 @@ public sealed partial class OfficeWorkflowRunner {
     }
 
     private sealed record DirectoryMembership(OfficeWorkflowDirectoryInput Source,
-        OfficeWorkflowDirectoryReadOptions Options, string[] Manifest,
+        OfficeWorkflowDirectoryReadContext Options, string[] Manifest,
         IReadOnlyDictionary<string, (string Fingerprint, WorkflowSourceAccess Access)> Files, long MaxBytes);
 
     private sealed class DirectoryMembershipPublicationGuard(IOfficePublicationGuard? host,
@@ -85,7 +85,7 @@ public sealed partial class OfficeWorkflowRunner {
         .OrderBy(value => value, StringComparer.Ordinal).ToArray();
 
     private static async Task<IReadOnlyList<OfficeWorkflowDirectoryEntry>> ReadDirectoryEntriesAsync(
-        OfficeWorkflowDirectoryInput directory, OfficeWorkflowDirectoryReadOptions options, CancellationToken token) {
+        OfficeWorkflowDirectoryInput directory, OfficeWorkflowDirectoryReadContext options, CancellationToken token) {
         var entries = new List<OfficeWorkflowDirectoryEntry>();
         var paths = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var directories = new HashSet<string>(StringComparer.Ordinal);

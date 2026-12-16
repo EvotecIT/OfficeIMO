@@ -40,7 +40,7 @@ public abstract class OfficeVisioTextCmdlet : OfficeMutationCmdlet {
             shape.Strikethrough(Strikethrough.IsPresent ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
         if (Underline.HasValue) shape.Underline(Underline.Value);
         if (Font != null) shape.FontFamily(Font);
-        if (Size.HasValue) shape.FontSize(Size.Value.ToPoints());
+        if (Size.HasValue) shape.FontSize(Size.Value);
         if (Color.HasValue) shape.TextColor(Color.Value.Resolve(OfficeTheme.Default));
         if (Alignment.HasValue) shape.TextAlignment(Alignment.Value);
     }

@@ -56,7 +56,7 @@ public sealed class HtmlEditableLayoutReviewWave29Tests {
     public void ContinuousWordProjectionUsesConfiguredPageWidth(OfficePageOrientation orientation) {
         const string html = "<div style='position:absolute;right:0;top:0;width:96px;height:40px'>A5 anchor</div>";
         var options = new HtmlWordExportOptions {
-            DefaultPageSize = WordPageSize.A5,
+            DefaultPageSize = WordPaperSize.A5,
             DefaultOrientation = orientation
         };
 
@@ -64,8 +64,8 @@ public sealed class HtmlEditableLayoutReviewWave29Tests {
         using WordDocument word = result.Value;
 
         double widthTwips = orientation == OfficePageOrientation.Landscape
-            ? checked((uint)(WordPageSizes.A5.Height.ToTwips()))
-            : checked((uint)(WordPageSizes.A5.Width.ToTwips()));
+            ? checked((uint)(WordPageSize.A5.Height.ToTwips()))
+            : checked((uint)(WordPageSize.A5.Width.ToTwips()));
         double pageWidth = widthTwips / 1440D * HtmlRenderOptions.CssPixelsPerInch;
         int expectedOffset = (int)Math.Round((pageWidth - 48D - 96D) * 9525D);
         Assert.Equal(expectedOffset, Assert.Single(word.TextBoxes).HorizontalPositionOffset?.ToEmus());

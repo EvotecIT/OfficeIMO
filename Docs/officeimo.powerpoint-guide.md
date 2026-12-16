@@ -5,22 +5,22 @@ This guide covers the `OfficeIMO.PowerPoint` API beyond the common tasks in the 
 ## Create a deck
 
 
-Positions and sizes are `OfficeLength` values. `SlideSize.GetContentBox` gives the area inside a margin, and a `PowerPointLayoutBox` splits it into rows, columns or a title band, so slides line up without hand-computed coordinates:
+Positions and sizes are `OfficeLength` values. `SlideSize.GetContentBox` gives the area inside a margin, and the `OfficeRect` helpers split it into rows, columns or a title band, so slides line up without hand-computed coordinates:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 using var deck = PowerPointDocument.Create("Review.pptx");
-PowerPointLayoutBox page = deck.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
-PowerPointLayoutBox titleBand = page.TakeTop(OfficeLength.Centimeters(2.5));
-PowerPointLayoutBox body = page.Inset(OfficeLength.Zero, OfficeLength.Centimeters(3.5), OfficeLength.Zero, OfficeLength.Zero);
+OfficeRect page = deck.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
+OfficeRect titleBand = page.TakeTop(OfficeLength.Centimeters(2.5));
+OfficeRect body = page.Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3.5), OfficeLength.Zero, OfficeLength.Zero));
 
 deck.AddSlide().AddTitle("Quarterly business review", titleBand);
 
 PowerPointSlide agenda = deck.AddSlide();
 agenda.AddTitle("Agenda", titleBand);
-agenda.AddTextBox(body).AddBullets(["Results", "Risks", "Decisions", "Next steps"]);
+agenda.AddTextBox(body).AddList(["Results", "Risks", "Decisions", "Next steps"]);
 agenda.Notes.Text = "Keep the agenda under two minutes.";
 
 deck.Save();
@@ -41,16 +41,16 @@ using OfficeIMO.PowerPoint;
 Region[] regions = [new("North", 5.7m, 0.36), new("South", 4.1m, 0.31), new("West", 2.9m, 0.27)];
 
 using var deck = PowerPointDocument.Create("Regions.pptx");
-PowerPointLayoutBox page = deck.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
-PowerPointLayoutBox titleBand = page.TakeTop(OfficeLength.Centimeters(2.5));
-PowerPointLayoutBox[] halves = page.Inset(OfficeLength.Zero, OfficeLength.Centimeters(3.5), OfficeLength.Zero, OfficeLength.Zero)
+OfficeRect page = deck.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
+OfficeRect titleBand = page.TakeTop(OfficeLength.Centimeters(2.5));
+OfficeRect[] halves = page.Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3.5), OfficeLength.Zero, OfficeLength.Zero))
     .SplitColumns(2, OfficeLength.Centimeters(1));
 
 PowerPointSlide slide = deck.AddSlide();
 slide.AddTitle("Revenue by region", titleBand);
 
 PowerPointTable table = slide.AddTable(regions);
-halves[0].ApplyTo(table);
+table.Bounds = halves[0];
 
 slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
     Title = "Revenue (USD m)",
@@ -93,11 +93,11 @@ using OfficeIMO.PowerPoint;
 
 using var deck = PowerPointDocument.Create("Flow.pptx");
 PowerPointSlideMaster master = deck.SlideMasters[0];
-master.AddImage("logo.png", OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
-    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2));
+master.AddImage("logo.png", new OfficeRect(OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
+    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2)));
 
 PowerPointSlideLayout layout = master.AddLayout("Process");
-layout.AddPlaceholder(PowerPointPlaceholderType.Title, new PowerPointLayoutBox(
+layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
     OfficeLength.Centimeters(1.5), OfficeLength.Centimeters(1), OfficeLength.Centimeters(31), OfficeLength.Centimeters(2)));
 
 PowerPointSlide slide = deck.AddSlide(layout);
@@ -106,7 +106,7 @@ PowerPointAutoShape draft = slide.AddRectangle(OfficeLength.Centimeters(2), Offi
     OfficeLength.Centimeters(5), OfficeLength.Centimeters(2));
 PowerPointAutoShape done = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Centimeters(14),
     OfficeLength.Centimeters(10), OfficeLength.Centimeters(5), OfficeLength.Centimeters(2.5));
-slide.AddConnector(draft, done, PowerPointConnectorKind.Elbow).LineEnds(null, OfficeLineMarkerKind.Triangle);
+slide.AddConnector(draft, done, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Elbow, EndArrow = OfficeLineMarkerKind.Triangle });
 deck.Save();
 ```
 
@@ -301,6 +301,7 @@ presentation.SaveCopy("updated.pptx");
 Set `OnReport` on the load options when an import gate needs parser diagnostics and a conversion-loss result:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint.Legacy;
 
 OfficeIMO.OfficeConversionReport report = null!;
@@ -325,6 +326,7 @@ package type and VBA, including encrypted path saves. Associated no-format strea
 macro-enabled package type and VBA as well.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint.Legacy;
 
 using var presentation = PowerPointDocument.Create("simple-deck.ppt");
@@ -453,7 +455,7 @@ slide.AddTextBox("Agenda",
 var agenda = slide.AddTextBox("Topics",
     OfficeIMO.OfficeLength.Centimeters(1.5), OfficeIMO.OfficeLength.Centimeters(3.0),
     OfficeIMO.OfficeLength.Centimeters(10.0), OfficeIMO.OfficeLength.Centimeters(3.0));
-agenda.AddBullets(new[] { "Intro", "KPIs", "Next steps" });
+agenda.AddList(new[] { "Intro", "KPIs", "Next steps" });
 ```
 
 ### Text geometry
@@ -467,7 +469,7 @@ text.TextMargins(OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength
     OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4));
 text.ApplyParagraphStyle(new PowerPointParagraphStyle(
     hanging: OfficeIMO.OfficeLength.Points(18),
-    spaceAfter: OfficeIMO.OfficeLength.Points(6), lineSpacingMultiplier: 1.15));
+    spaceAfter: OfficeIMO.OfficeLength.Points(6), lineSpacing: OfficeLineSpacing.Multiple(1.15)));
 text.Paragraphs[0].Runs[0].CharacterSpacing = OfficeIMO.OfficeLength.Points(0.25);
 ```
 
@@ -487,6 +489,7 @@ paragraph.TabStops(new[] {
 ### Images and SVGs
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 
@@ -495,7 +498,7 @@ slide.AddImage("logo.png",
     OfficeIMO.OfficeLength.Centimeters(5), OfficeIMO.OfficeLength.Centimeters(2));
 
 using var logo = File.OpenRead("logo.png");
-slide.AddImage(logo, OfficeImageFormat.Png,
+slide.AddImage(logo,
     OfficeIMO.OfficeLength.Centimeters(2), OfficeIMO.OfficeLength.Centimeters(2),
     OfficeIMO.OfficeLength.Centimeters(5), OfficeIMO.OfficeLength.Centimeters(2));
 
@@ -514,13 +517,13 @@ that method's default position or size; an explicit zero remains zero.
 slide.AddRectangle(
         OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1),
         OfficeIMO.OfficeLength.Centimeters(3), OfficeIMO.OfficeLength.Centimeters(1))
-    .Fill("#E7F7FF")
-    .Stroke("#007ACC");
+    .Fill(OfficeColor.Parse("#E7F7FF"))
+    .Stroke(OfficeColor.Parse("#007ACC"));
 
 slide.AddLine(
         OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(3),
         OfficeIMO.OfficeLength.Centimeters(8), OfficeIMO.OfficeLength.Centimeters(3))
-    .Stroke("#404040");
+    .Stroke(OfficeColor.Parse("#404040"));
 ```
 
 ### Slide masters and layouts
@@ -533,13 +536,13 @@ placeholder moves it on every slide.
 
 ```csharp
 PowerPointSlideMaster master = deck.SlideMasters[0];
-master.AddImage("logo.png", OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
-    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2));
+master.AddImage("logo.png", new OfficeRect(OfficeLength.Centimeters(29), OfficeLength.Centimeters(17.5),
+    OfficeLength.Centimeters(4), OfficeLength.Centimeters(1.2)));
 
 PowerPointSlideLayout layout = master.AddLayout("Picture and content");
-layout.AddPlaceholder(PowerPointPlaceholderType.Title, new PowerPointLayoutBox(
+layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
     OfficeLength.Centimeters(1.5), OfficeLength.Centimeters(1), OfficeLength.Centimeters(31), OfficeLength.Centimeters(2)));
-layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new PowerPointLayoutBox(
+layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new OfficeRect(
     OfficeLength.Centimeters(1.5), OfficeLength.Centimeters(3.5), OfficeLength.Centimeters(12), OfficeLength.Centimeters(13)));
 
 PowerPointSlide slide = deck.AddSlide(layout);
@@ -572,10 +575,11 @@ PowerPointAutoShape draft = slide.AddRectangle(OfficeLength.Centimeters(2), Offi
 PowerPointAutoShape done = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Centimeters(14),
     OfficeLength.Centimeters(10), OfficeLength.Centimeters(5), OfficeLength.Centimeters(2.5));
 
-PowerPointConnectionShape arrow = slide.AddConnector(draft, 3, done, 0, PowerPointConnectorKind.Elbow);
-arrow.Stroke(OfficeColor.Parse("1F4E79"), OfficeLength.Points(2));
-arrow.LineEnds(null, OfficeLineMarkerKind.Triangle);
-arrow.OutlineDash = PowerPointLineDashStyle.Dash;
+PowerPointConnector arrow = slide.AddConnector(draft, done, new PowerPointConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSite = 3, EndSite = 0,
+    StrokeColor = OfficeColor.Parse("1F4E79"), StrokeWidth = OfficeLength.Points(2),
+    StrokeDashStyle = OfficeStrokeDashStyle.Dash, EndArrow = OfficeLineMarkerKind.Triangle
+});
 
 done.MoveBy(OfficeLength.Centimeters(1), OfficeLength.Zero); // the connector follows
 ```
@@ -586,6 +590,7 @@ connectors; it does not avoid obstacles.
 ### Tables from data
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 var rows = new[] {
@@ -599,16 +604,18 @@ var columns = new[] {
     PowerPointTableColumn<SalesRow>.Create("Q2", row => row.Q2)
 };
 
-slide.AddTable(rows, columns,
-    left: OfficeIMO.OfficeLength.Centimeters(1.5),
-    top: OfficeIMO.OfficeLength.Centimeters(4),
-    width: OfficeIMO.OfficeLength.Centimeters(20),
-    height: OfficeIMO.OfficeLength.Centimeters(6));
+slide.AddTable(rows, columns, new PowerPointTableOptions {
+    Left = OfficeIMO.OfficeLength.Centimeters(1.5),
+    Top = OfficeIMO.OfficeLength.Centimeters(4),
+    Width = OfficeIMO.OfficeLength.Centimeters(20),
+    Height = OfficeIMO.OfficeLength.Centimeters(6),
+    Style = "Medium Style 2 - Accent 1"
+});
 
 record SalesRow(string Product, int Q1, int Q2);
 ```
 
-Table rows and columns use `OfficeLength`: `table.ColumnWidths(...)` and `table.RowHeights(...)` set a batch, while `table.ColumnItems[index].Width` and `table.RowItems[index].Height` edit attached handles. `GetColumnWidth` and `GetRowHeight` return lengths; convert them with `ToPoints()` or `ToCentimeters()` when a numeric value is needed.
+Table rows and columns use `OfficeLength`: `table.Columns[index].Width` and `table.Rows[index].Height` read and change each size; convert them with `ToPoints()` or `ToCentimeters()` when a numeric value is needed. `cell.RowSpan` and `cell.ColumnSpan` report merged cells, and `table.MergeCells(...)` merges a range.
 
 Use `slide.BackgroundColor` for a solid slide background or `slide.BackgroundNoFill()` for an explicit no-fill override that suppresses inherited layout or master fills. No-fill survives save/reopen and is returned as `PowerPointSlideBackgroundKind.None` by `GetBackground()`.
 
@@ -713,11 +720,14 @@ var sharedData = new OfficeChartData(
         }
     });
 
-PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, sharedData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(1.5), Top = OfficeIMO.OfficeLength.Centimeters(3), Width = OfficeIMO.OfficeLength.Centimeters(22), Height = OfficeIMO.OfficeLength.Centimeters(9), Accessibility = new PowerPointChartAccessibilityOptions {
-        AlternativeText = "Revenue columns with margin line on a secondary axis"
-    } });
+PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, sharedData, new OfficeIMO.PowerPoint.PowerPointChartOptions {
+    Left = OfficeIMO.OfficeLength.Centimeters(1.5), Top = OfficeIMO.OfficeLength.Centimeters(3),
+    Width = OfficeIMO.OfficeLength.Centimeters(22), Height = OfficeIMO.OfficeLength.Centimeters(9),
+    AltText = "Revenue columns with margin line on a secondary axis",
+    IncludeDataSummary = true
+});
 
-chart.SaveDataSummary("quarterly-chart.txt");
+File.WriteAllText("quarterly-chart.txt", chart.CreateDataSummary());
 ```
 
 Use `chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 40,
@@ -816,8 +826,10 @@ dashboard.AddTable(segments, new[] {
         PowerPointTableColumn<SegmentRow>.Create("Q3", row => row.Q3),
         PowerPointTableColumn<SegmentRow>.Create("Q4", row => row.Q4)
     },
-    left: OfficeLength.Centimeters(1.4), top: OfficeLength.Centimeters(3.0),
-    width: OfficeLength.Centimeters(10.0), height: OfficeLength.Centimeters(5.0));
+    new PowerPointTableOptions {
+        Left = OfficeLength.Centimeters(1.4), Top = OfficeLength.Centimeters(3.0),
+        Width = OfficeLength.Centimeters(10.0), Height = OfficeLength.Centimeters(5.0)
+    });
 
 var segmentChart = new OfficeChartData(
     segments.Select(row => row.Segment),
@@ -881,7 +893,7 @@ Console.WriteLine($"{inspection.ReviewComments!.Comments.Count} comments, " +
 
 `InspectAccessibility()` returns the same `OfficeAccessibilityReport` as the Word checker. Each `OfficeAccessibilityFinding` has a `Location` such as `Slide 3`, the zero-based slide in `LocationIndex`, and the shape's `ObjectId` and `ObjectName`. `InspectReadingOrder()` lists each slide's detected title and its shapes in reading order with their accessibility metadata.
 
-Shapes expose `Title`, `Description`, `Decorative`, `ReadingOrder`, `MoveToReadingOrder(...)`, and language helpers. Designer slides apply accessible defaults. The default report treats missing alternative text, table headers, slide titles, and resolvable contrast failures as errors; the strict profile also requires explicit document and shape metadata.
+Shapes expose `AltTextTitle`, `AltText`, `Decorative`, `ReadingOrder`, `MoveToReadingOrder(...)`, and language helpers. Designer slides apply accessible defaults. The default report treats missing alternative text, table headers, slide titles, and resolvable contrast failures as errors; the strict profile also requires explicit document and shape metadata.
 
 Saving a signed package is blocked by default because mutation invalidates existing signatures. Set `PowerPointSaveOptions.SignatureMutationPolicy` to `RemoveInvalidatedSignatures` or `PreserveSignatureMarkup` explicitly only after inspecting `InspectSignatures()`.
 
@@ -891,8 +903,7 @@ Classic comments round-trip through supported PPTX and binary PPT workflows. Mod
 
 ```csharp
 var reviewer = new PowerPointCommentAuthor("A. Reviewer", "AR", "reviewer@example.test");
-PowerPointModernComment comment = presentation.AddModernComment(
-    slide, reviewer, "Verify the release numbers.");
+PowerPointModernComment comment = slide.AddComment("Verify the release numbers.", reviewer);
 comment.AddReply(reviewer, "Verified against the source report.");
 
 presentation.AddCustomShow("Executive review", new[] { titleSlide, summarySlide });
@@ -928,14 +939,14 @@ Use the bounded semantic SmartArt workflows when native editable diagram data is
 
 ```csharp
 PowerPointSmartArt process = slide.AddSmartArt(
-    PowerPointSmartArtType.BasicRelationship,
+    OfficeDiagramKind.Relationship,
     new[] { "Discover", "Design", "Deliver" });
 
 PowerPointVisualProofReport proof = presentation.InspectVisuals();
 proof.RecordArtifact("deck.pptx",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     File.ReadAllBytes("deck.pptx"));
-proof.SaveJson("deck.visual-proof.json");
+File.WriteAllText("deck.visual-proof.json", proof.ToJson());
 ```
 
 The bounded semantic layouts cover process, hierarchy, cycle, list, matrix, pyramid, and relationship diagrams. `AddCustomGeometry(...)` accepts shared `OfficeShape` path or polygon geometry and writes editable DrawingML `custGeom` content.
@@ -959,7 +970,7 @@ create. Each shape remains attached and editable through the object model.
 using var presentation = PowerPointDocument.Create("proposal.pptx");
 
 var brief = PowerPointDesignBrief
-    .FromBrand("#008C95", "client-demo", "technical rollout proposal")
+    .FromBrand(OfficeColor.Parse("#008C95"), "client-demo", "technical rollout proposal")
     .Identity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
 
 var plan = new PowerPointDeckPlan()
@@ -1046,7 +1057,7 @@ var chartStory = new PowerPointChartStoryContent(
         new[] { new OfficeSeries("Adoption", new[] { 28d, 43d, 61d, 72d }) }),
     new[] { "Adoption improved every quarter." }) {
     Provenance = "Customer success dataset",
-    AlternativeText = "Quarterly adoption columns",
+    AltText = "Quarterly adoption columns",
     DataSummary = "Adoption rose from 28 to 72 percent."
 };
 
@@ -1110,6 +1121,7 @@ The concrete `PowerPointDocument`, `PowerPointSlide`, and `PowerPointShape` type
 Forward PDF conversion lives in `OfficeIMO.PowerPoint.Pdf`:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 
@@ -1151,7 +1163,7 @@ OfficeConversionReport report = presentation.SaveAsImages("slide-previews",
 
 `OfficeIMO.Drawing` owns sizing and the common raster encoders. `PowerPointImageExportOptions.Content` (`PowerPointSlideImageContent` flags) selects backgrounds, pictures, auto shapes, SmartArt, text boxes, tables, charts, hidden shapes and hidden slides. `PageSelector` selects slides by one-based number. `CreateVisualSnapshot().TextSpans` exposes text geometry.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Set `OnReport` on the options for fidelity diagnostics; `ToImageAsync(options)` uses it too. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Set `OnReport` on the options for fidelity diagnostics. `ToImageAsync(options)` returns an `OfficeConversionResult` with the image in `Value` and the diagnostics in `Report`. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
 
 ## Content provenance
 

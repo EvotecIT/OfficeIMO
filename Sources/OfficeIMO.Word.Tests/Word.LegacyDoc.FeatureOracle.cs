@@ -20,17 +20,17 @@ public sealed class WordLegacyFeatureOracleTests {
     }
 
     private static void AssertWorkshop(WordDocument document) {
-        Assert.Contains(document.GetHeaderForSection(0)!.Paragraphs, paragraph => paragraph.Text == "Workshop handbook");
-        Assert.Contains(document.GetFooterForSection(0)!.Fields, field => field.FieldType == WordFieldType.Page);
-        Assert.Contains("First-hand tally", Assert.Single(document.FootNotes).TextParagraphs!.Select(text => text.Trim()));
-        Assert.Contains("Reviewed at the close", Assert.Single(document.EndNotes).TextParagraphs!.Select(text => text.Trim()));
+        Assert.Contains(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs, paragraph => paragraph.Text == "Workshop handbook");
+        Assert.Contains(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!.Fields, field => field.FieldType == WordFieldType.Page);
+        Assert.Contains("First-hand tally", Assert.Single(document.Footnotes).TextParagraphs!.Select(text => text.Trim()));
+        Assert.Contains("Reviewed at the close", Assert.Single(document.Endnotes).TextParagraphs!.Select(text => text.Trim()));
         var review = document.InspectReview();
         Assert.Equal("Confirm the workshop sequence.", Assert.Single(review.Comments).Text);
         Assert.Contains(review.Revisions, revision => revision.AffectedText == "Added during review.");
         Assert.Equal(2, document.Sections.Count);
         Assert.Equal(OfficePageOrientation.Landscape, document.Sections[1].PageSetup.Orientation);
         Assert.Equal(new[] { "Count stock", "Check bins" }, document.Lists.SelectMany(list => list.ListItems).Select(item => item.Text));
-        var toc = document.TableOfContent;
+        var toc = document.TableOfContents;
         Assert.NotNull(toc);
         var content = toc.SdtNode;
         const int W = OfficeXmlNamespaces.WordprocessingML;

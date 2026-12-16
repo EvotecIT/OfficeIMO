@@ -30,6 +30,21 @@ $project = New-OfficeProject -Name Delivery -StartDate '2026-10-20 08:00'
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficeProject -Path .\Plans\Office-Move.mpp -Name 'Office move' -StartDate '2026-11-02' {
+    ProjectTask 'Plan the move' -DurationDays 5
+    ProjectTask 'Pack and label' -DurationDays 3
+    ProjectTask 'Move day' -DurationDays 1
+    ProjectTask 'Office open' -DurationDays 0
+    ProjectDependency 'Plan the move' 'Pack and label'
+    ProjectDependency 'Pack and label' 'Move day'
+    ProjectDependency 'Move day' 'Office open'
+}
+```
+
+Adds tasks and finish-to-start links and saves the plan when the block ends.
+
 ## PARAMETERS
 
 ### -AllowLoss

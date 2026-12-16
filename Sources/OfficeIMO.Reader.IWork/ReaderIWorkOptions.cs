@@ -14,7 +14,7 @@ public sealed class ReaderIWorkOptions {
     public int MaxProjectedTableCells { get; set; } = 1_000_000;
 
     /// <summary>Gets or sets whether embedded image bytes are copied into the rich result. Default: false.</summary>
-    public bool IncludeImagePayloads { get; set; }
+    public bool IncludeAssetPayloads { get; set; }
 
     internal ReaderIWorkOptions Clone() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxTableColumns, 1);
@@ -24,7 +24,7 @@ public sealed class ReaderIWorkOptions {
             ReadOptions = ReadOptions?.Snapshot(),
             MaxTableColumns = MaxTableColumns,
             MaxProjectedTableCells = MaxProjectedTableCells,
-            IncludeImagePayloads = IncludeImagePayloads
+            IncludeAssetPayloads = IncludeAssetPayloads
         };
     }
 }

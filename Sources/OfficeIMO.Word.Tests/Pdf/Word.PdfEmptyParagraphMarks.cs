@@ -70,7 +70,7 @@ public partial class Word {
                         new W.Vanish { Val = kind == "hidden-mark" });
                 });
             }
-            if (spacingAfter > 0D) blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
+            if (spacingAfter > 0D) blank.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
         }
         if (cell == null) source.AddParagraph("B"); else cell.AddParagraph("B");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));

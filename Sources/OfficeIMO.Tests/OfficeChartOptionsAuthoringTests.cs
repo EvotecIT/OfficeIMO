@@ -59,7 +59,7 @@ public sealed class OfficeChartOptionsAuthoringTests {
             "Excel" => new ExcelChartOptions { Row = 4, Column = 7 },
             _ => new PowerPointChartOptions {
                 Left = OfficeLength.Emus(-12_345), Top = OfficeLength.Emus(23_457),
-                Accessibility = new PowerPointChartAccessibilityOptions { Name = "Revenue chart", AlternativeText = "Two weekly observations" }
+                AltText = "Two weekly observations", IncludeDataSummary = true
             }
         };
         options.Title = "Placed chart";
@@ -78,7 +78,7 @@ public sealed class OfficeChartOptionsAuthoringTests {
                 Assert.Contains(documents.SelectMany(xml => xml.Descendants(Drawing + "off")),
                     node => (string?)node.Attribute("x") == "-12345" && (string?)node.Attribute("y") == "23457");
                 Assert.Contains(documents.SelectMany(xml => xml.Descendants()),
-                    node => (string?)node.Attribute("name") == "Revenue chart" && ((string?)node.Attribute("descr"))?.StartsWith("Two weekly observations", StringComparison.Ordinal) == true
+                    node => ((string?)node.Attribute("descr"))?.StartsWith("Two weekly observations", StringComparison.Ordinal) == true
                         && ((string?)node.Attribute("descr"))?.Contains("Data summary:", StringComparison.Ordinal) == true);
                 break;
         }

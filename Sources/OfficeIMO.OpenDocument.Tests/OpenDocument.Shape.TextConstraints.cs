@@ -11,8 +11,8 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     [InlineData(true, 180, 72, true)]
     public void InstanceMinimaReplaceSavedDimensionsForTextAndPaintAfterRoundTrip(bool flat, double width, double height, bool empty) {
         var document = Create(empty ? "" : "Body"); var box = document.Pages[0].Shapes[0];
-        box.TextBoxMinimumWidth = OdfLength.Points(width); box.TextBoxMaximumWidth = OdfLength.Points(width + 20);
-        box.TextBoxMinimumHeight = OdfLength.Points(height); box.TextBoxMaximumHeight = OdfLength.Points(height + 20);
+        box.TextBoxMinimumWidth = OfficeLength.Points(width); box.TextBoxMaximumWidth = OfficeLength.Points(width + 20);
+        box.TextBoxMinimumHeight = OfficeLength.Points(height); box.TextBoxMaximumHeight = OfficeLength.Points(height + 20);
         using var stream = new MemoryStream();
         if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream);
         stream.Position = 0; var loaded = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
@@ -35,21 +35,21 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     [Fact]
     public void HeightMinimumReplacesSavedFloorAndMaximumCapsMeasuredGrowthWithReportedClipping() {
         var document = Create("Body"); var page = document.Pages[0]; var box = page.Shapes[0];
-        box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OdfLength.Points(24);
+        box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OfficeLength.Points(24);
         Assert.Equal(24, Paint(page.ProjectDrawing().RequireSupported()).Shape.Height);
-        box.TextBoxMinimumHeight = OdfLength.Points(0);
+        box.TextBoxMinimumHeight = OfficeLength.Points(0);
         double shortHeight = Paint(page.ProjectDrawing().RequireSupported()).Shape.Height;
         Assert.InRange(shortHeight, 1, 23.999);
         box.Text = string.Join(" ", Enumerable.Repeat("Alpha beta gamma delta", 12));
-        box.Paragraphs[0].FontSize = OdfLength.Points(12);
-        box.TextBoxMinimumHeight = OdfLength.Points(24); box.TextBoxMaximumHeight = OdfLength.Points(96);
+        box.Paragraphs[0].FontSize = OfficeLength.Points(12);
+        box.TextBoxMinimumHeight = OfficeLength.Points(24); box.TextBoxMaximumHeight = OfficeLength.Points(96);
         string[] before = XmlState(document); var capped = page.ProjectDrawing();
         Assert.Equal(96, Paint(capped).Shape.Height);
         Assert.Equal(96, Assert.Single(capped.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
         AssertLoss(capped.Report, "text-clipped");
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
-        box.TextBoxMaximumHeight = OdfLength.Points(1000);
+        box.TextBoxMaximumHeight = OfficeLength.Points(1000);
         double grown = Paint(page.ProjectDrawing().RequireSupported()).Shape.Height;
         Assert.InRange(grown, 96.001, 999.999);
         box.TextBoxMaximumHeight = null;
@@ -64,13 +64,13 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     [InlineData("pixels")]
     public void UnsupportedPairsArePreservedAndDoNotPartiallyResizeOtherAxis(string profile) {
         var document = Create(""); var page = document.Pages[0]; var box = page.Shapes[0];
-        box.TextBoxMinimumWidth = OdfLength.Points(60);
+        box.TextBoxMinimumWidth = OfficeLength.Points(60);
         switch (profile) {
-            case "orphan": box.TextBoxMaximumHeight = OdfLength.Points(96); break;
-            case "units": box.TextBoxMinimumHeight = OdfLength.Points(24); box.TextBoxMaximumHeight = OdfLength.Parse("2in"); break;
-            case "inverted": box.TextBoxMinimumHeight = OdfLength.Points(96); box.TextBoxMaximumHeight = OdfLength.Points(24); break;
-            case "relative": box.TextBoxMinimumHeight = OdfLength.Parse("50%"); break;
-            case "pixels": box.TextBoxMinimumHeight = OdfLength.Parse("24px"); break;
+            case "orphan": box.TextBoxMaximumHeight = OfficeLength.Points(96); break;
+            case "units": box.SetTextBoxSize("min-height", OdfLength.Parse("24pt")); box.SetTextBoxSize("max-height", OdfLength.Parse("2in")); break;
+            case "inverted": box.TextBoxMinimumHeight = OfficeLength.Points(96); box.TextBoxMaximumHeight = OfficeLength.Points(24); break;
+            case "relative": box.SetTextBoxSize("min-height", OdfLength.Parse("50%")); break;
+            case "pixels": box.SetTextBoxSize("min-height", OdfLength.Parse("24px")); break;
         }
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Equal(120, Paint(result).Shape.Width); Assert.Equal(48, Paint(result).Shape.Height);
@@ -84,7 +84,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     [InlineData(true, 120, 0)]
     public void ZeroFrameOmitsPaintAndNonemptyBodyReportsClipping(bool empty, double width, double height) {
         var document = Create(empty ? "" : "Body"); var page = document.Pages[0]; var box = page.Shapes[0];
-        box.TextBoxMinimumWidth = OdfLength.Points(width); box.TextBoxMinimumHeight = OdfLength.Points(height);
+        box.TextBoxMinimumWidth = OfficeLength.Points(width); box.TextBoxMinimumHeight = OfficeLength.Points(height);
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
@@ -99,7 +99,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     [Fact]
     public void ZeroMaximumStopsHeightGrowthAndReportsOmittedBody() {
         var document = Create("Body"); var page = document.Pages[0]; var box = page.Shapes[0];
-        box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OdfLength.Points(0); box.TextBoxMaximumHeight = OdfLength.Points(0);
+        box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OfficeLength.Points(0); box.TextBoxMaximumHeight = OfficeLength.Points(0);
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
@@ -109,13 +109,13 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     }
 
     private static OdgDocument Create(string body) {
-        var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(new OdfRect(
-            OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(120), OdfLength.Points(48)), body, "Constraints");
+        var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(new OfficeRect(
+            OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(120), OfficeLength.Points(48)), body, "Constraints");
         box.AutoGrowWidth = false; box.AutoGrowHeight = false; box.WrapText = true;
         box.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
-        box.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
-        box.FillColor = OdfColor.Parse("#e0f0ff"); box.StrokeColor = OdfColor.Parse("#204060");
-        if (!string.IsNullOrEmpty(body)) box.Paragraphs[0].FontSize = OdfLength.Points(12);
+        box.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
+        box.FillColor = OfficeColor.Parse("#e0f0ff"); box.StrokeColor = OfficeColor.Parse("#204060");
+        if (!string.IsNullOrEmpty(body)) box.Paragraphs[0].FontSize = OfficeLength.Points(12);
         return document;
     }
     private static OfficeDrawingShape Paint(OdfConversionResult<OfficeDrawing> result) => Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());

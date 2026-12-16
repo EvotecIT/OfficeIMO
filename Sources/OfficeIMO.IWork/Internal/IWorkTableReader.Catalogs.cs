@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableReader {
-    private static IReadOnlyDictionary<uint, string> ReadStrings(IWorkSourceDocument source,
+    private static IReadOnlyDictionary<uint, string> ReadStrings(IWorkDocument source,
         IWorkWireMessage store, IWorkArchiveRecord model,
         IWorkSourceReferenceIssueCollector references, IWorkProjectionBudget projectionBudget,
         out bool fullyReconstructed) {
@@ -29,7 +29,7 @@ internal static partial class IWorkTableReader {
         return strings;
     }
 
-    private static IReadOnlyDictionary<uint, IWorkWireMessage> ReadFormulas(IWorkSourceDocument source,
+    private static IReadOnlyDictionary<uint, IWorkWireMessage> ReadFormulas(IWorkDocument source,
         IWorkWireMessage store, IWorkArchiveRecord model,
         IWorkSourceReferenceIssueCollector references, IWorkProjectionBudget projectionBudget,
         out bool fullyReconstructed, out bool catalogEnvelopeComplete) {

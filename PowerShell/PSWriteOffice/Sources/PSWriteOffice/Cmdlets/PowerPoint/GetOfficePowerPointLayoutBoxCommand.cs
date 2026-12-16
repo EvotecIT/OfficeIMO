@@ -11,10 +11,10 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <example><summary>Place text in equal columns.</summary>
 /// <code>$columns = Get-OfficePowerPointLayoutBox -Document $deck -Columns 2 -Margin 1.5cm -Gutter 1cm
 /// PowerPointSlide -Document $deck -Title 'Status' {
-///     PowerPointTextBox 'Healthy' -X $columns[0].Left -Y $columns[0].Top -Width $columns[0].Width -Height 40
+///     PowerPointTextBox 'Healthy' -Left $columns[0].Left -Top $columns[0].Top -Width $columns[0].Width -Height 40
 /// }</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePowerPointLayoutBox", DefaultParameterSetName = "Content")]
-[OutputType(typeof(PowerPointLayoutBox))]
+[OutputType(typeof(OfficeRect))]
 public sealed class GetOfficePowerPointLayoutBoxCommand : OfficeDocumentCmdlet<PowerPointDocument> {
     /// <summary>Gets or sets the number of columns.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Columns"), ValidateRange(1, int.MaxValue)]

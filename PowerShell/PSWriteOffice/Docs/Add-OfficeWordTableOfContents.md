@@ -21,7 +21,7 @@ Adds a table of contents to a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\ExecutiveReport.docx {
+New-OfficeWord -Path .\ExecutiveReport.docx {
     Add-OfficeWordTableOfContents -Style Template1
     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
     Add-OfficeWordParagraph -Text 'Summary text'
@@ -32,6 +32,23 @@ PS> New-OfficeWord -Path .\ExecutiveReport.docx {
 ```
 
 Creates a navigable report outline and marks the TOC for refresh when the document opens.
+
+### EXAMPLE 2
+```powershell
+$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
+
+New-OfficeWord -Path .\Guides\IT-Handbook.docx {
+    WordCoverPage -Template Element -Abstract 'Everything a new starter needs from IT.'
+    WordTableOfContents
+    foreach ($chapter in $chapters) {
+        WordHeading $chapter
+        WordParagraph "Guidance for $($chapter.ToLower())."
+    }
+    Update-OfficeWordField
+}
+```
+
+Builds a cover page, a contents page and the chapters, then refreshes field results before saving.
 
 ## PARAMETERS
 
@@ -92,7 +109,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.WordTableOfContent`
+- `OfficeIMO.Word.WordTableOfContents`
 
 ## RELATED LINKS
 

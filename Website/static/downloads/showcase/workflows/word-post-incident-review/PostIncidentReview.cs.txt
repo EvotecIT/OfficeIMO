@@ -15,21 +15,21 @@ internal static class PostIncidentReview {
 
         using WordDocument document = WordDocument.Create(
             Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Post-incident review";
         AddFooter("Post-incident review");
 
-        document.AddParagraph("Post-incident review").Style = WordParagraphStyles.Title;
-        document.AddParagraph("Incident INC-042, request acknowledgements, 8 September 2026").Style = WordParagraphStyles.Subtitle;
+        document.AddParagraph("Post-incident review").Style = WordParagraphStyle.Title;
+        document.AddParagraph("Incident INC-042, request acknowledgements, 8 September 2026").Style = WordParagraphStyle.Subtitle;
         document.AddParagraph("A queue configuration change delayed request acknowledgements for 38 minutes. No request records were lost.");
 
-        document.AddParagraph("What happened").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("What happened").Style = WordParagraphStyle.Heading1;
         AddTable(timeline);
 
-        document.AddParagraph("Contributing conditions").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Contributing conditions").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("The change passed a basic send check, but the test did not include a backlog. The monitor detected the delay; the runbook lacked the configuration rollback step.");
 
-        document.AddParagraph("Corrective actions").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Corrective actions").Style = WordParagraphStyle.Heading1;
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Engineering: add a backlog case to the change check by 18 September.");
         list.AddItem("Operations: rehearse the documented rollback by 25 September.");
@@ -40,8 +40,8 @@ internal static class PostIncidentReview {
             WordTable table = document.AddTable(rows, new WordTableOptions { Style = WordTableStyle.ListTable6ColorfulAccent1 });
             table.WidthPercentage(100);
             foreach (WordParagraph paragraph in table.Paragraphs) {
-                paragraph.LineSpacingBefore = OfficeLength.Points(4);
-                paragraph.LineSpacingAfter = OfficeLength.Points(4);
+                paragraph.SpacingBefore = OfficeLength.Points(4);
+                paragraph.SpacingAfter = OfficeLength.Points(4);
             }
         }
 

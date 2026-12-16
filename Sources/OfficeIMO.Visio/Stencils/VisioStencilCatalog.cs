@@ -57,7 +57,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         public static VisioStencilCatalog Load(string path, VisioStencilCatalogLoadOptions? options = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            return VisioStencilCatalogManifest.Load(path, options);
+            return OfficeReportDelivery.LoadValue("Visio", options?.OnReport, () => VisioStencilCatalogManifest.Load(path, options));
         }
 
         /// <summary>
@@ -65,7 +65,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogLoadOptions? options = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            return VisioStencilCatalogManifest.Load(stream, options);
+            return OfficeReportDelivery.LoadValue("Visio", options?.OnReport, () => VisioStencilCatalogManifest.Load(stream, options));
         }
 
         /// <summary>Loads an OfficeIMO-native stencil catalog manifest asynchronously.</summary>
@@ -73,14 +73,14 @@ namespace OfficeIMO.Visio.Stencils {
             string path,
             VisioStencilCatalogLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
-            VisioStencilCatalogManifest.LoadAsync(path, options, cancellationToken);
+            OfficeReportDelivery.LoadValueAsync("Visio", options?.OnReport, () => VisioStencilCatalogManifest.LoadAsync(path, options, cancellationToken));
 
         /// <summary>Loads an OfficeIMO-native stencil catalog manifest from a caller-owned stream asynchronously.</summary>
         public static Task<VisioStencilCatalog> LoadAsync(
             Stream stream,
             VisioStencilCatalogLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
-            VisioStencilCatalogManifest.LoadAsync(stream, options, cancellationToken);
+            OfficeReportDelivery.LoadValueAsync("Visio", options?.OnReport, () => VisioStencilCatalogManifest.LoadAsync(stream, options, cancellationToken));
 
         /// <summary>
         /// Gets the catalog name.

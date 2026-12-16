@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionArea mark = Assert.Single(source.Redactions.Search(PreciseOptions().AddLiteral("invoice")).Areas);
             var rectangle = new PdfRedactionArea(1, mark.X, mark.Y, mark.Width, mark.Height, "manual", PdfRedactionContentScope.TextOnly);
 
-            string text = source.Redactions.Apply(new[] { rectangle }).Read().Text;
+            string text = source.Edited(copy => copy.Redactions.Apply(new[] { rectangle })).Read().Text;
 
             Assert.DoesNotContain("invoice", text, StringComparison.Ordinal);
             Assert.DoesNotContain("line above", text.Replace("\n", " "), StringComparison.Ordinal);
@@ -195,6 +195,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Single(Regex.Matches(one.ToDocument().Read().Text, "secret"));
             Assert.Equal(2, Regex.Matches(one.ToDocument().Read().Text, "Form").Count);
 
+            source = PdfDocument.Load(bytes);
             PdfRedactionApplyResult both = source.Redactions.Apply(search);
             Assert.True(both.Evidence.IsVerified, both.Evidence.Summary);
             AssertRemovedExactly(bytes, both.Pdf, "secret", expectedOccurrences: 2);
@@ -283,7 +284,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = BuildTextContentRedactionSource(SingleSpaced);
             PdfDocument source = PdfDocument.Load(bytes);
             PdfRedactionArea mark = Assert.Single(source.Redactions.Search(PreciseOptions().AddLiteral("invoice")).Areas);
-            AssertRemovedExactly(bytes, source.Redactions.Apply(new[] { mark }).ToBytes(), "invoice");
+            AssertRemovedExactly(bytes, source.Edited(copy => copy.Redactions.Apply(new[] { mark })).ToBytes(), "invoice");
         }
 
         [Fact]
@@ -395,7 +396,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = BuildTextContentRedactionSource(SingleSpaced);
             PdfDocument source = PdfDocument.Load(bytes);
             PdfRedactionArea mark = Assert.Single(source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("invoice")).Areas);
-            string text = string.Concat(ReadAllGlyphs(source.Redactions.Apply(new[] { mark.WithLabel("Reviewed") }).ToBytes()).Select(static glyph => glyph.Text));
+            string text = string.Concat(ReadAllGlyphs(source.Edited(copy => copy.Redactions.Apply(new[] { mark.WithLabel("Reviewed") })).ToBytes()).Select(static glyph => glyph.Text));
             Assert.Contains("Gypsy typography below", text, StringComparison.Ordinal);
             Assert.DoesNotContain("grew", text, StringComparison.Ordinal);
         }
@@ -649,6 +650,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(both.Evidence.IsVerified, both.Evidence.Summary);
             Assert.Equal(0, CountUntouchedImagePixels(both.Pdf));
 
+            source = PdfDocument.Load(bytes);
             PdfRedactionApplyResult one = source.Redactions.Apply(source.Redactions.Plan(new[] { new PdfRedactionArea(1, 120, 620, 40, 40) }));
             Assert.True(one.Evidence.IsVerified, one.Evidence.Summary);
             Assert.Equal(1, CountUntouchedImagePixels(one.Pdf));
@@ -1092,7 +1094,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ManualRectangleLeavesFieldValuesAlone() {
             byte[] bytes = BuildForm("10 0 R 11 0 R", extra: TextWidget(10, "/FT /Tx /T (Name) /V (my secret code)"));
             PdfDocument source = PdfDocument.Load(bytes);
-            string raw = PdfEncoding.Latin1GetString(source.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 710, 100, 20) }).ToBytes());
+            string raw = PdfEncoding.Latin1GetString(source.Edited(copy => copy.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 710, 100, 20) })).ToBytes());
             Assert.Contains("my secret code", raw, StringComparison.Ordinal);
         }
 

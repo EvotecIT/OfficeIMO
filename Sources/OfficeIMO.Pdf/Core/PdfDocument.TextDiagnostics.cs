@@ -522,14 +522,14 @@ public sealed partial class PdfDocument {
             underline: run.Underline,
             color: run.Color,
             italic: run.Italic,
-            strike: run.Strike,
+            strikethrough: run.Strikethrough,
             fontSize: run.FontSize,
             standardFont: run.StandardFont,
             baseline: run.Baseline,
             backgroundColor: run.BackgroundColor,
             fontFamily: string.IsNullOrEmpty(effectiveFontFamily) ? null : effectiveFontFamily,
             underlineStyle: run.UnderlineStyle,
-            strikeStyle: run.StrikeStyle,
+            strikethroughStyle: run.StrikethroughStyle,
             decorationColor: run.DecorationColor)
             .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
             .WithTextDirection(run.TextDirection);

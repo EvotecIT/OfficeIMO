@@ -38,18 +38,22 @@ officeimo convert comic.cbr comic.epub
 officeimo convert comic.cbt comic.cbz
 ```
 
-In .NET, call `ComicWriter.ExportCbz(source, destination, new ComicCbzExportOptions { SourceName = "comic.cbt" })`. The report
-identifies omitted files, including files whose names start with `.` and files
+In .NET, load the comic and call `SaveAsCbz`:
+
+```csharp
+using var comic = ComicDocument.Load("comic.cbt");
+OfficeConversionReport report = comic.SaveAsCbz("comic.cbz");
+```
+
+The report identifies omitted files, including files whose names start with `.` and files
 under `__MACOSX/`. Set `LossPolicy = OfficeLossPolicy.Fail` on the options to reject reported omissions before writing.
 
-CBT, CB7 and RAR-backed CBR export stage on disk and validate one image at a time. For larger
-comics, set `MaxInputBytes` and `MaxOutputBytes` on `ComicCbzExportOptions`,
-or set `MaxInputBytes` and `MaxOutputBytes` on `OfficeConversionOptions`.
-The CLI uses the same conversion route.
+For larger comics, raise `MaxInputBytes` on `ComicLoadOptions` and `MaxOutputBytes` on `ComicCbzExportOptions`.
+The conversion route (`MaxInputBytes` and `MaxOutputBytes` on `OfficeConversionOptions`) stages CBT, CB7 and RAR-backed CBR
+on disk and validates one image at a time; the CLI uses it.
 
 For split RAR5 comics, pass the caller-owned streams in volume order to
-`ComicDocument.LoadRar5Volumes` for EPUB or
-`ComicWriter.ExportRar5VolumesAsCbz` for CBZ.
+`ComicDocument.LoadRar5Volumes`, then convert it to EPUB or save it as CBZ.
 
 ```sh
 officeimo convert collection.cbt collection.cbz --max-input-bytes 220200960 --max-output-bytes 220200960 --require-no-loss

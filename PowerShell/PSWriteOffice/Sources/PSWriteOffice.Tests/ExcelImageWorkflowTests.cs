@@ -20,8 +20,8 @@ public sealed class ExcelImageWorkflowTests {
         string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + "[1].svg");
         File.WriteAllText(source, svg);
         try {
-            var visual = new OfficeVisualSource(svg) { Title = "Original", AlternativeText = "Original description" }.ToOfficeVisual();
-            byte[] payload = visual.GetPlacementBytes();
+            var visual = new OfficeVisualSource(svg) { Title = "Original", AltText = "Original description" }.ToOfficeVisual();
+            byte[] payload = visual.PlacementBytes;
             using var book = ExcelDocument.Create();
             var sheet = book.AddSheet("Images");
             using var runspace = Open();
@@ -58,8 +58,8 @@ public sealed class ExcelImageWorkflowTests {
                 Assert.Equal(3, images.Length);
                 Assert.Equal(OfficeLength.Points(72), images[1].Width);
                 Assert.Equal(OfficeLength.Centimeters(2), images[1].Height);
-                Assert.Equal("Placed", images[1].Title);
-                Assert.Equal("Availability", images[1].Description);
+                Assert.Equal("Placed", images[1].AltTextTitle);
+                Assert.Equal("Availability", images[1].AltText);
             }
             saved.Position = 0;
             using var package = SpreadsheetDocument.Open(saved, false);
@@ -70,8 +70,8 @@ public sealed class ExcelImageWorkflowTests {
             Assert.Equal("28575", range.ToMarker!.ColumnOffset!.Text);
             Assert.Equal("47625", range.ToMarker.RowOffset!.Text);
             Assert.Equal("Original", visual.Title);
-            Assert.Equal("Original description", visual.AlternativeText);
-            Assert.Equal(payload, visual.GetPlacementBytes());
+            Assert.Equal("Original description", visual.AltText);
+            Assert.Equal(payload, visual.PlacementBytes);
         } finally {
             File.Delete(source);
         }

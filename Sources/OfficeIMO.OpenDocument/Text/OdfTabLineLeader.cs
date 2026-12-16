@@ -10,7 +10,7 @@ public sealed class OdfTabLineLeader {
     /// <param name="width">auto, normal, thin, medium, bold, thick, a positive integer, percentage or absolute ODF length.</param>
     /// <param name="color">Explicit RGB color; null writes font-color.</param>
     /// <remarks>Shared projection uses an explicit approximation profile for named, integer and percentage widths. Absolute lengths round to shared EMUs; positive widths below one EMU use one EMU. A textual leader takes precedence.</remarks>
-    public OdfTabLineLeader(string style = "solid", string type = "single", string width = "auto", OdfColor? color = null) {
+    public OdfTabLineLeader(string style = "solid", string type = "single", string width = "auto", OfficeColor? color = null) {
         Style = style; Type = type; Width = width; Color = color;
         _ = ToDrawingLeader();
     }
@@ -21,7 +21,7 @@ public sealed class OdfTabLineLeader {
     /// <summary>Native width token retained without normalization.</summary>
     public string Width { get; }
     /// <summary>Explicit RGB color, or null for font-color.</summary>
-    public OdfColor? Color { get; }
+    public OfficeColor? Color { get; }
 
     internal OfficeTextTabLineLeader ToDrawingLeader() {
         OfficeTextTabLineLeaderStyle style = Style switch {
@@ -49,6 +49,6 @@ public sealed class OdfTabLineLeader {
         // The shared constructor enforces positive finite widths before any geometry allocation.
         return new OfficeTextTabLineLeader(Type == "none" ? OfficeTextTabLineLeaderStyle.None : style,
             Type == "double", physicalWidth,
-            fraction, Color.HasValue ? OfficeColor.Parse(Color.Value.ToString()) : null);
+            fraction, Color);
     }
 }

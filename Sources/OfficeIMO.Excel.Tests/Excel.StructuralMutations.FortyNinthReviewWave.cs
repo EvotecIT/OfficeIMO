@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
         public async Task Test_ModernChartProperties_WaitForWorkbookWriter() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }))
                 .Title("Pipeline");
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.Sheets.Single();
             sheet.Cell(4, 1).Value("Total");
             sheet.Cell(4, 2).Formula("SUBTOTAL(109,Sales[Amount])");
-            sheet.SetComment("A4", "Legacy total", "Tester");
+            sheet.AddComment("A4", "Legacy total", "Tester");
             sheet.AddThreadedComment("B4", "Threaded total", "Tester");
             sheet.SetHyperlinkReference(4, 1, "https://example.test/total", style: false);
 

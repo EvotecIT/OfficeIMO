@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(34D, drawing.Drawing.Width, 6);
         Assert.Equal(14D, Assert.Single(drawing.Drawing.Elements.OfType<OfficeDrawingText>(), t => t.Text == "=").X, 6);
         Assert.DoesNotContain(result.RenderResult.Document.Diagnostics, d => d.Code == HtmlRenderDiagnosticCodes.MathMlContentUnsupported);
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         Assert.Equal(1, text.Split(new[] { "x=2" }, StringSplitOptions.None).Length - 1);
         var tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(PdfCore.PdfInspector.Inspect(pdf).TaggedContent);

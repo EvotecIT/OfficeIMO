@@ -21,7 +21,8 @@ internal sealed partial class AccessEditJsonContext : JsonSerializerContext;
 internal static class AccessRowBatch {
     private const int MaxBytes = 1_048_576;
     internal static string ReadFile(string path, CancellationToken token) {
-        using var input = AccessDocument.OpenRegularInput(path, token);
+        token.ThrowIfCancellationRequested();
+        using var input = OfficeImoToolPathSafety.OpenRegularFileForRead(path, followLinks: true);
         if (input.Length > MaxBytes) throw new InvalidDataException("Access edits exceed 1 MiB.");
         byte[] bytes = new byte[checked((int)input.Length)];
         token.ThrowIfCancellationRequested();

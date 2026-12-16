@@ -11,7 +11,7 @@ Adds a native preset shape at physical coordinates or on the theme grid.
 ## SYNTAX
 ### Shape (Default)
 ```powershell
-Add-OfficePowerPointShape [-Slide <PowerPointSlideSelector>] [-Type <OfficePresetShapeType>] [-Name <string>] [-FillColor <OfficeColor>] [-OutlineColor <OfficeColor>] [-OutlineWidth <OfficeLength>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointShape [-Slide <PowerPointSlideSelector>] [-Type <OfficePresetShapeType>] [-Name <string>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-StrokeDashStyle <OfficeStrokeDashStyle>] [-Rotation <Double>] [-AltText <string>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,15 +22,47 @@ Adds a native preset shape at physical coordinates or on the theme grid.
 ### EXAMPLE 1
 ```powershell
 PowerPointSlide -Title 'Service health' {
-    PowerPointShape -Type Ellipse -Name 'Healthy' -FillColor Success -X 2cm -Y 4cm -Width 2cm -Height 2cm
+    PowerPointShape -Type Ellipse -Name 'Healthy' -FillColor Success -Left 2cm -Top 4cm -Width 2cm -Height 2cm
 }
 ```
 
 
+### EXAMPLE 2
+```powershell
+$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+New-OfficePowerPoint -Path .\Reports\Status-Board.pptx {
+    PowerPointSlide -Title 'Service status board' {
+        $lights = foreach ($service in $services) {
+            $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }
+            PowerPointShape -Type Ellipse -Name "Status-$($service.Name)" -FillColor $color -Left 2cm -Top 8cm -Width 2cm -Height 2cm -PassThru
+        }
+        $lights | Set-OfficePowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm
+    }
+}
+```
+
+Adds one named circle per service in its status color and spaces them evenly across the slide.
+
 ## PARAMETERS
 
+### -AltText
+Gets or sets the accessible description.
+
+```yaml
+Type: String
+Parameter Sets: Shape
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Column
-Gets or sets the one-based theme grid column; explicit X overrides its position.
+Gets or sets the one-based theme grid column; explicit Left overrides its position.
 
 ```yaml
 Type: Int32
@@ -77,6 +109,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Left
+Gets or sets the left coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Shape
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Name
 Gets or sets the native shape name.
 
@@ -93,43 +141,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -OutlineColor
-Gets or sets the outline color or theme role; explicit null clears the local override.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Shape
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutlineWidth
-Gets or sets the outline thickness; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Shape
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -PassThru
 Gets or sets whether the live native shape is returned.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Shape
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Rotation
+Gets or sets the clockwise rotation in degrees.
+
+```yaml
+Type: Double
 Parameter Sets: Shape
 Aliases: None
 Possible values:
@@ -173,6 +205,70 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -StrokeColor
+Gets or sets the stroke color or theme role; explicit null clears the local override.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Shape
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeDashStyle
+Gets or sets the stroke dash pattern.
+
+```yaml
+Type: OfficeStrokeDashStyle
+Parameter Sets: Shape
+Aliases: None
+Possible values: Solid, Dash, Dot, DashDot, DashDotDot, LongDash, LongDashDot, LongDashDotDot, SystemDash, SystemDot, SystemDashDot, SystemDashDotDot
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeWidth
+Gets or sets the stroke thickness; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Shape
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Top
+Gets or sets the top coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Shape
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Type
 Gets or sets the native preset geometry.
 
@@ -191,38 +287,6 @@ Accept wildcard characters: False
 
 ### -Width
 Gets or sets the width; omission uses the native default.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Shape
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Gets or sets the left coordinate; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Shape
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Gets or sets the top coordinate; numbers mean points.
 
 ```yaml
 Type: OfficeLength

@@ -96,8 +96,8 @@ $familyDefinitions = @(
     [ordered]@{
         id = 'notebooks'; title = 'Notebooks'; description = 'Open, edit and export Jupyter notebooks and saved results.'
         docs = 'automation-patterns'; examples = $examplesRoot
-        samples = @('Open-OfficeNotebook', 'Get-OfficeNotebookCell', 'Export-OfficeNotebook')
-        nouns = @('OfficeNotebook')
+        samples = @('Open-OfficeJupyter', 'Get-OfficeJupyterCell', 'Export-OfficeJupyter')
+        nouns = @('OfficeJupyter')
     }
     [ordered]@{
         id = 'visio'; title = 'Visio'; description = 'Create and update VSDX diagrams with shapes, connectors, containers and pages, use built-in or imported stencils, and turn visual definitions into editable diagrams.'

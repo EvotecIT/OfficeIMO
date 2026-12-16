@@ -12,7 +12,7 @@ public sealed class PdfBookmarkTableOfContentsTests {
             .Select(index => new PdfTableOfContentsEntry("Item " + (char)('A' + index), "details")).ToArray();
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(200)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(200)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }
         }).Columns(column => {
@@ -41,7 +41,7 @@ public sealed class PdfBookmarkTableOfContentsTests {
         var entries = Enumerable.Range(0, 16)
             .Select(index => new PdfTableOfContentsEntry("Column entry " + index, "details")).ToArray();
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(400)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(400)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
         } })
             .Columns(column => column.TableOfContents(new PdfTableOfContentsOptions {

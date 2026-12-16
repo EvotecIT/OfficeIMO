@@ -39,7 +39,7 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
             string path = Path.Combine(folder, "hidden.docx"); File.WriteAllBytes(path, HiddenWord());
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
-                if (route == "detailed") await reader.ReadDocumentsDetailedAsync(new[] { path }, Bounded());
+                if (route == "detailed") await reader.ReadOutcomesAsync(new[] { path }, Bounded());
                 else if (route == "ordered") await reader.ReadDocumentsAsync(new[] { path }, Bounded());
                 else if (route == "completed") await reader.ReadDocumentsAsCompletedAsync(new[] { path }, _ => { }, Bounded());
                 else reader.ReadFolderDetailed(folder, options: Bounded());
@@ -54,7 +54,7 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
         try {
             string path = Path.Combine(folder, "malformed.docx"); File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, Bounded()));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }, Bounded()));
             Assert.NotNull(outcome.Error); Assert.IsNotType<OfficeLimitExceededException>(outcome.Error);
         } finally { Directory.Delete(folder, true); }
     }
@@ -96,8 +96,8 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
             PowerPointSlide slide = document.AddSlide(); for (int index = 1; index <= 4; index++) slide.AddTextBox("Hidden source " + index).Hidden = true;
             bytes = document.ToBytes();
         } else if (extension == "odp") {
-            OdpPresentation document = OdpPresentation.Create(); OdpSlide slide = document.AddSlide();
-            for (int index = 1; index <= 4; index++) slide.AddTextBox(OdfRect.FromCentimeters(1, index, 2, 1), "Hidden source " + index).Hidden = true;
+            OdpDocument document = OdpDocument.Create(); OdpSlide slide = document.AddSlide();
+            for (int index = 1; index <= 4; index++) slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(index), OfficeLength.Centimeters(2), OfficeLength.Centimeters(1)), "Hidden source " + index).Hidden = true;
             bytes = document.ToBytes();
         } else bytes = Encoding.ASCII.GetBytes(@"{\rtf1\ansi {\v First}\par {\v Second}\par {\v Third}\par {\v Fourth}}");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler().AddPowerPointHandler().AddOpenDocumentHandler().AddRtfHandler().Build();

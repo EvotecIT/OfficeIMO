@@ -27,7 +27,7 @@ public static partial class CrystalReport {
         byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         using var container = new MemoryStream(bytes, writable: false);
         try {
-            if (!OfficeCompoundFileReader.TryInspectDirectory(container, settings.MaxInputBytes,
+            if (!OfficeCompoundFileReader.TryInspectDirectory(container, settings.InputByteBudget(),
                     settings.MaxCompoundStreams, cancellationToken, out var entries, out var error,
                     preserveResourceLimits: true)) {
                 throw new ReportException("CRYSTAL_CONTAINER_INVALID", "Container", error ?? "The input is not a readable compound report container.");
@@ -114,7 +114,7 @@ public static partial class CrystalReport {
         if (manager is null) return (null, decodedBytes, null);
 
         byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
-            schema: 0x0701, remainingBytes: settings.MaxResourceBytes - decodedBytes,
+            schema: 0x0701, remainingBytes: settings.ResourceByteBudget() - decodedBytes,
             location: prefix + "DataSourceManager");
         decodedBytes += metadata.Length;
         try {
@@ -190,7 +190,7 @@ public static partial class CrystalReport {
         bool hasChildren = rootInvocations is { Count: > 0 };
         // Reserve the root saved rows before reading optional placement and child data.
         int savedReservation = hasChildren && useSavedData
-            ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.MaxResourceBytes, cancellationToken) : 0;
+            ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.ResourceByteBudget(), cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
         var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels);
         var savedChildren = new Dictionary<int, DataTable>();
@@ -286,7 +286,7 @@ public static partial class CrystalReport {
                         prefix: ChildStreamPrefix(child.Subdocument), bytesAlreadyDecoded: beforeChild);
                     if (childUsesSavedData && childCatalog is not null) {
                         childSavedBytes = CrystalSavedIndex.ReserveDecodedBytes(childCatalog, childDecodedBytes,
-                            settings.MaxResourceBytes, cancellationToken);
+                            settings.ResourceByteBudget(), cancellationToken);
                     }
                 }
                 (int Width, int Height)? childPaper = child.Site.Band == ReportBandKind.PageHeader
@@ -307,7 +307,7 @@ public static partial class CrystalReport {
                 return (result.Definition, result.LinkedSumField);
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw OfficeInspectionLimit.Exceeded("crystal-subreport-definition",
-                    nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
+                    nameof(settings.MaxResourceBytes), settings.ResourceByteBudget(), exception);
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
                 string code = exception.Code is "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" ? exception.Code : "CRYSTAL_PRINT_UNSUPPORTED";
                 throw new ReportException(code, child.Site.ObjectName, exception.Message, exception);
@@ -337,7 +337,7 @@ public static partial class CrystalReport {
             }
             using Stream source = compound.OpenStream(capture!);
             byte[] values = CrystalDefinitionPayload.Read(source, settings, formatKey, token, ref inspectedRecords,
-                remainingBytes: settings.MaxResourceBytes - decodedBytes, location: capture!);
+                remainingBytes: settings.ResourceByteBudget() - decodedBytes, location: capture!);
             var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
                 singleCommandProfile, emptyChildScopes, fixedSelection: compiled.Dataset.Execution?.Selection as ReportRecordSelection.NumberAtLeastParameter,
@@ -399,7 +399,7 @@ public static partial class CrystalReport {
         } catch (OfficeCompoundStreamLimitExceededException exception) {
             throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
         } catch (OfficeDecompressionSizeLimitException exception) {
-            throw OfficeInspectionLimit.Exceeded(resource, nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
+            throw OfficeInspectionLimit.Exceeded(resource, nameof(settings.MaxResourceBytes), settings.ResourceByteBudget(), exception);
         }
     }
 
@@ -446,7 +446,7 @@ public static partial class CrystalReport {
 
     private static OfficeCompoundReadOptions CompoundOptions(LegacyImportLimits settings) => new(
         maxDirectoryEntries: settings.MaxCompoundStreams, maxStreamCount: settings.MaxCompoundStreams,
-        maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
+        maxStreamBytes: settings.InputByteBudget(), maxTotalStreamBytes: settings.InputByteBudget(), preserveResourceLimits: true);
 
     internal static string GetSha256(byte[] bytes) {
         using var sha256 = SHA256.Create();

@@ -216,7 +216,7 @@ namespace OfficeIMO.Tests {
 
                 PowerPointTemplateMasterInfo master = Assert.Single(inventory.Masters);
                 Assert.Equal("Corporate Test Theme", master.ThemeName);
-                Assert.Equal("0B7FAB", master.ThemeColors[PowerPointThemeColor.Accent1]);
+                Assert.Equal("0B7FAB", master.ThemeColors[OfficeColorRole.Accent1].ToRgbHex());
                 Assert.Equal("Aptos Display", master.ThemeFonts.MajorLatin);
                 Assert.NotEmpty(master.Layouts);
                 Assert.Equal(3, inventory.SourceSlideCount);
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("CONFIDENTIAL", inventory.FooterContents);
 
                 PowerPointDesignBrief brief = inventory.CreateDesignBrief("template-brand", "executive review");
-                Assert.Equal("0B7FAB", brief.AccentColor);
+                Assert.Equal(OfficeColor.Parse("0B7FAB"), brief.AccentColor);
                 Assert.Equal("Aptos Display", brief.HeadingFontFamily);
                 Assert.Equal("Aptos", brief.BodyFontFamily);
                 Assert.Equal("CONFIDENTIAL", brief.FooterLeft);
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument target = PowerPointDocument.Create(targetPath);
                 inventory.ApplyBrandTo(target);
                 Assert.Equal("Corporate Test Theme", target.ThemeName);
-                Assert.Equal("0B7FAB", target.GetThemeColor(PowerPointThemeColor.Accent1));
+                Assert.Equal("0B7FAB", target.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
             } finally {
                 Delete(templatePath, targetPath);
             }
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
                     candidate => candidate.Name == "Grouped Logo" &&
                                  candidate.Kind == PowerPointTemplateAssetKind.Logo);
                 Assert.Equal("image/png", asset.ContentType);
-                PowerPointLayoutBox bounds = Assert.IsType<PowerPointLayoutBox>(asset.Bounds);
+                OfficeRect bounds = Assert.IsType<OfficeRect>(asset.Bounds);
                 Assert.Equal(2200000L, bounds.Left.ToEmus());
                 Assert.Equal(1100000L, bounds.Top.ToEmus());
                 Assert.Equal(400000L, bounds.Width.ToEmus());
@@ -729,17 +729,17 @@ namespace OfficeIMO.Tests {
             string path = TempPath(".pptx");
             using PowerPointDocument presentation = PowerPointDocument.Create(path);
             presentation.ThemeName = "Corporate Test Theme";
-            presentation.ThemeColor(PowerPointThemeColor.Accent1, "0B7FAB");
-            presentation.ThemeColor(PowerPointThemeColor.Accent2, "7C3AED");
-            presentation.ThemeColor(PowerPointThemeColor.Light2, "F5F7FA");
+            presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("0B7FAB"));
+            presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("7C3AED"));
+            presentation.ThemeColor(OfficeColorRole.Background2, OfficeColor.Parse("F5F7FA"));
             presentation.ThemeLatinFonts("Aptos Display", "Aptos");
 
             PowerPointTextBox primary = presentation.EnsureLayoutPlaceholderTextBox(0, 0,
-                PowerPointPlaceholderType.Body, 20, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(1.5),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(18),OfficeIMO.OfficeLength.Centimeters(7)),
+                PowerPointPlaceholderType.Body, 20, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1.5),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(18),OfficeIMO.OfficeLength.Centimeters(7)),
                 "Executive Summary Body");
             primary.Name = "Executive Summary Body";
             PowerPointTextBox secondary = presentation.EnsureLayoutPlaceholderTextBox(0, 0,
-                PowerPointPlaceholderType.Body, 21, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(20),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(5),OfficeIMO.OfficeLength.Centimeters(7)),
+                PowerPointPlaceholderType.Body, 21, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(20),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(5),OfficeIMO.OfficeLength.Centimeters(7)),
                 "Supporting Body");
             secondary.Name = "Supporting Body";
             presentation.EnsureLayoutFooterPlaceholderTextBox(0, 0, "CONFIDENTIAL");

@@ -134,8 +134,8 @@ internal static class HierarchicalReportVerifier {
         string all = string.Concat(pageTexts), compact = Compact(all);
         Require(Regex.Matches(all, @"WEB-\d{6}").Select(match => match.Value).SequenceEqual(rows.Select(row => row[service].GetString()!)), "PDF selected IDs were lost, duplicated or reordered.");
         Require(!all.Contains("UNSELECTED-", StringComparison.Ordinal) && !all.Contains("INTERNAL-ONLY", StringComparison.Ordinal), "Excluded grid data leaked into PDF.");
-        Require(document.Outlines.Count == 1, "The composed report has no unique root destination.");
-        PdfOutlineItem[] outlines = [document.Outlines[0], .. document.Outlines[0].Children];
+        Require(document.Inspect().Bookmarks.Count == 1, "The composed report has no unique root destination.");
+        PdfBookmarkItem[] outlines = [document.Inspect().Bookmarks[0], .. document.Inspect().Bookmarks[0].Children];
         Require(outlines.Select(item => item.Title).SequenceEqual(new[] { Text(text, "title"), Text(text, "detail"), Text(text, "next") }), "Summary, inventory and recommendation destinations differ.");
         Require(outlines.All(item => item.PageNumber is int target && target >= 1 && target <= document.Pages.Count && item.DestinationTop.HasValue), "A report destination is unresolved.");
         int inventory = outlines[1].PageNumber!.Value - 1, next = outlines[2].PageNumber!.Value - 1;

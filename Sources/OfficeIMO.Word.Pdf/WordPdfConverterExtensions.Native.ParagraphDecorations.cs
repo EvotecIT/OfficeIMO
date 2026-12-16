@@ -15,9 +15,9 @@ namespace OfficeIMO.Word.Pdf {
             if (GetHeadingLevel(paragraph) > 0) {
                 return false;
             }
-            double left = paragraphStyle.LeftIndent.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D);
+            double left = paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D);
             return ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue ||
-                Math.Abs(left) > 0.01D || Math.Abs(paragraphStyle.RightIndent.ToPoints()) > 0.01D;
+                Math.Abs(left) > 0.01D || Math.Abs(paragraphStyle.IndentEnd.ToPoints()) > 0.01D;
         }
 
         private static PdfCore.PdfPanelStyle? CreateNativeParagraphPanelStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
@@ -41,10 +41,9 @@ namespace OfficeIMO.Word.Pdf {
                 Background = background,
                 BorderColor = border?.Color,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(border?.Width ?? 0D),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
-                LeftInset = OfficeLength.Points(paragraphStyle.LeftIndent.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D)),
-                RightInset = OfficeLength.Points(paragraphStyle.RightIndent.ToPoints()),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),
+                LeftInset = OfficeLength.Points(paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D)),
+                RightInset = OfficeLength.Points(paragraphStyle.IndentEnd.ToPoints()),
                 FitInsetsToFrame = true,
                 PaddingTopOverride = backgroundOnly ? 0D : ResolveNativeParagraphPanelPadding(borders.Top),
                 PaddingBottomOverride = backgroundOnly ? 0D : ResolveNativeParagraphPanelPadding(borders.Bottom),
@@ -52,7 +51,7 @@ namespace OfficeIMO.Word.Pdf {
                 AllowTrailingPaddingOverflow = hasParagraphBorder,
                 FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(hasParagraphBorder && !UsesModernNativeWordLayout(paragraph._document)
                     ? ResolveNativeParagraphPanelPadding(borders.Bottom) : 0D),
-                SpacingBefore = paragraphStyle.SpacingBefore,
+                SpacingBefore = paragraphStyle.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
                 ClipSpacingAfterAtFrameEnd = true,
                 KeepWithNext = paragraphStyle.KeepWithNext,
@@ -160,7 +159,7 @@ namespace OfficeIMO.Word.Pdf {
             return new PdfCore.PdfHorizontalRuleStyle {
                 Thickness = global::OfficeIMO.OfficeLength.Points((borders.Top.Size ?? 4U) / 8D),
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Top.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
-                SpacingBefore = paragraphStyle.SpacingBefore,
+                SpacingBefore = paragraphStyle.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(borders.Top.Space ?? 0D),
                 KeepWithNext = true
             };

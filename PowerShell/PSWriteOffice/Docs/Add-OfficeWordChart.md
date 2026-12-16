@@ -11,17 +11,17 @@ Adds a chart to a Word document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficeWordChart -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [-SeriesColor <OfficeColor[]>] [-Legend] [-LegendPosition <OfficeChartLegendPosition>] [-XAxisTitle <string>] [-YAxisTitle <string>] [-FitToPageWidth] [-WidthFraction <double>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordChart -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [-SeriesColor <OfficeColor[]>] [-Legend] [-LegendPosition <OfficeChartLegendPosition>] [-CategoryAxisTitle <string>] [-ValueAxisTitle <string>] [-ShowValue] [-ShowCategoryName] [-ShowSeriesName] [-ShowPercent] [-DataLabelPosition <OfficeChartDataLabelPosition>] [-DataLabelNumberFormat <string>] [-DataLabelSeparator <string>] [-FitToPageWidth] [-WidthFraction <double>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficeWordChart -Document <WordDocument> -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [-SeriesColor <OfficeColor[]>] [-Legend] [-LegendPosition <OfficeChartLegendPosition>] [-XAxisTitle <string>] [-YAxisTitle <string>] [-FitToPageWidth] [-WidthFraction <double>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordChart -Document <WordDocument> -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [-SeriesColor <OfficeColor[]>] [-Legend] [-LegendPosition <OfficeChartLegendPosition>] [-CategoryAxisTitle <string>] [-ValueAxisTitle <string>] [-ShowValue] [-ShowCategoryName] [-ShowSeriesName] [-ShowPercent] [-DataLabelPosition <OfficeChartDataLabelPosition>] [-DataLabelNumberFormat <string>] [-DataLabelSeparator <string>] [-FitToPageWidth] [-WidthFraction <double>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Paragraph
 ```powershell
-Add-OfficeWordChart -Paragraph <WordParagraph> -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [-SeriesColor <OfficeColor[]>] [-Legend] [-LegendPosition <OfficeChartLegendPosition>] [-XAxisTitle <string>] [-YAxisTitle <string>] [-FitToPageWidth] [-WidthFraction <double>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordChart -Paragraph <WordParagraph> -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [-SeriesColor <OfficeColor[]>] [-Legend] [-LegendPosition <OfficeChartLegendPosition>] [-CategoryAxisTitle <string>] [-ValueAxisTitle <string>] [-ShowValue] [-ShowCategoryName] [-ShowSeriesName] [-ShowPercent] [-DataLabelPosition <OfficeChartDataLabelPosition>] [-DataLabelNumberFormat <string>] [-DataLabelSeparator <string>] [-FitToPageWidth] [-WidthFraction <double>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ Creates a Word chart from object data using one category property and one or mor
 
 ### EXAMPLE 1
 ```powershell
-PS> $rows = @(
+$rows = @(
     [pscustomobject]@{ Region = 'North America'; Revenue = 125000; Profit = 42000 }
     [pscustomobject]@{ Region = 'EMEA'; Revenue = 98000; Profit = 31000 }
     [pscustomobject]@{ Region = 'APAC'; Revenue = 143000; Profit = 52000 }
@@ -39,7 +39,7 @@ PS> $rows = @(
 New-OfficeWord -Path .\RegionalReport.docx {
     Add-OfficeWordParagraph -Text 'Regional revenue'
     Add-OfficeWordChart -Type Pie -InputObject $rows -Category Region -Value Revenue -Title 'Revenue mix' -FitToPageWidth -WidthFraction 0.75
-    Add-OfficeWordChart -Type Bar -InputObject $rows -Category Region -Value Revenue, Profit -Legend -XAxisTitle 'Region' -YAxisTitle 'Amount'
+    Add-OfficeWordChart -Type Bar -InputObject $rows -Category Region -Value Revenue, Profit -Legend -CategoryAxisTitle 'Region' -ValueAxisTitle 'Amount' -ShowValue
 }
 ```
 
@@ -47,7 +47,7 @@ Creates a report with a pie chart and a multi-series bar chart from PowerShell o
 
 ### EXAMPLE 2
 ```powershell
-PS> $trend = @(
+$trend = @(
     [pscustomobject]@{ Month = 'Jan'; Sales = 10; Profit = 4 }
     [pscustomobject]@{ Month = 'Feb'; Sales = 12; Profit = 5 }
     [pscustomobject]@{ Month = 'Mar'; Sales = 15; Profit = 7 }
@@ -71,6 +71,70 @@ Aliases: None
 Possible values:
 
 Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CategoryAxisTitle
+Optional category axis title for charts with axes.
+
+```yaml
+Type: String
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DataLabelNumberFormat
+Number format for data label values, for example 0.0%.
+
+```yaml
+Type: String
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DataLabelPosition
+Data label position relative to its point.
+
+```yaml
+Type: OfficeChartDataLabelPosition
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values: BestFit, Bottom, Center, InsideBase, InsideEnd, Left, OutsideEnd, Right, Top
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DataLabelSeparator
+Separator placed between data label parts.
+
+```yaml
+Type: String
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -221,6 +285,70 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ShowCategoryName
+Show each point's category name as a data label.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ShowPercent
+Show each point's share of the total as a data label (pie and doughnut charts).
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ShowSeriesName
+Show the series name as a data label.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ShowValue
+Show each point's value as a data label.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Title
 Optional chart title.
 
@@ -238,7 +366,7 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-Chart type to create.
+Chart type to create; clustered columns by default.
 
 ```yaml
 Type: OfficeChartType
@@ -269,6 +397,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ValueAxisTitle
+Optional value axis title for charts with axes.
+
+```yaml
+Type: String
+Parameter Sets: Context, Document, Paragraph
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Width
 Chart width; numbers mean points.
 
@@ -290,38 +434,6 @@ Fraction of the page content width to use when -FitToPageWidth is specified.
 
 ```yaml
 Type: Double
-Parameter Sets: Context, Document, Paragraph
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -XAxisTitle
-Optional X axis title for non-pie charts.
-
-```yaml
-Type: String
-Parameter Sets: Context, Document, Paragraph
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -YAxisTitle
-Optional Y axis title for non-pie charts.
-
-```yaml
-Type: String
 Parameter Sets: Context, Document, Paragraph
 Aliases: None
 Possible values:

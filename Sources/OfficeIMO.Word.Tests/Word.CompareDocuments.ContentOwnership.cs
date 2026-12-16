@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
                     case "deletedBoxLogo":
                         if (!edited) {
                             using (var seed = WordDocument.Create(prefix + "_box.docx")) {
-                                seed.AddParagraph().AddTextBox("Logo", WordImageTextWrapping.Square);
+                                seed.AddParagraph().AddTextBox("Logo", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                                 seed.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                                 seed.Save();
                             }
@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests {
                     case "drawingFallback":
                     case "cellDrawing":
                         using (var seed = WordDocument.Create(prefix + "_seed.docx")) {
-                            seed.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                            seed.AddParagraph().AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                             seed.Save();
                         }
                         using (var seed = WordprocessingDocument.Open(prefix + "_seed.docx", false)) {

@@ -38,7 +38,7 @@ public class PdfPageImportSourceScalingBenchmarks {
     public byte[] AppendAllSourcePages() {
         using var input = new MemoryStream(_target, writable: false);
         using PdfDocument source = PdfDocument.Load(input);
-        using PdfDocument output = source.Pages.Append(_source);
-        return output.ToBytes();
+        source.Append(_source);
+        return source.ToBytes();
     }
 }

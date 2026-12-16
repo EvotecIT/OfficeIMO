@@ -150,110 +150,39 @@ namespace OfficeIMO.PowerPoint {
             NormalizeLabelOrder(label);
         }
 
-        private void ApplyDataLabelTemplate(OfficeXmlNode series, PowerPointChartDataLabelTemplate template) {
-            if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
-                throw new ArgumentException("Number format cannot be empty.", nameof(template.NumberFormat));
-            }
-            if (template.Separator != null && string.IsNullOrWhiteSpace(template.Separator)) {
-                throw new ArgumentException("Separator cannot be empty.", nameof(template.Separator));
-            }
-
-            ApplyDataLabelsTemplate(EnsureDataLabels(series), template);
+        private void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
+            ApplyDataLabelsTemplate(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template);
         }
 
-        private void ApplyDataLabelsTemplate(OfficeXmlNode labels, PowerPointChartDataLabelTemplate template) {
-            bool applyTextStyle = template.FontSize != null
-                || template.Bold != null
-                || template.Italic != null
-                || template.TextColor != null
-                || template.FontFamily != null;
-            bool applyShapeStyle = template.NoFill
-                || template.NoLine
-                || template.FillColor != null
-                || template.LineColor != null
-                || template.LineWidth != null;
-            bool applyLeaderLines = template.ShowLeaderLines != null
-                || template.LeaderLineColor != null
-                || template.LeaderLineWidth != null;
-
-            if (applyTextStyle) {
-                ValidateTextStyle(template.FontSize, template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ValidateAreaStyle(template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
-            }
-            if (applyLeaderLines) {
-                ValidateDataLabelLeaderLines(template.LeaderLineColor, template.LeaderLineWidth);
-            }
-
-            ApplyDataLabelOverrides(labels, template.ShowLegendKey, template.ShowValue, template.ShowCategoryName,
-                template.ShowSeriesName, template.ShowPercent, template.Position, template.NumberFormat,
-                template.SourceLinked);
-
-            if (template.Separator != null) {
-                ApplyDataLabelSeparator(labels, template.Separator);
-            }
-            if (applyTextStyle) {
-                ApplyDataLabelTextStyle(labels, template.FontSize, template.Bold, template.Italic,
-                    template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ApplyDataLabelShapeStyle(labels, template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
-            }
-            if (applyLeaderLines) {
-                bool showLeaderLines = template.ShowLeaderLines ?? true;
-                ApplyDataLabelLeaderLines(labels, showLeaderLines, template.LeaderLineColor,
-                    template.LeaderLineWidth);
-            }
+        private void ApplyDataLabelsTemplate(OfficeXmlNode labels, OfficeChartDataLabelTemplate template) {
+            ValidateTemplateSeparator(template);
+            OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
+            OfficeOpenXmlChartDataLabels.Apply(labels, template, ColorTheme);
         }
 
-        private void ApplyPointDataLabelTemplate(OfficeXmlNode label, PowerPointChartDataLabelTemplate template) {
-            bool applyTextStyle = template.FontSize != null
-                || template.Bold != null
-                || template.Italic != null
-                || template.TextColor != null
-                || template.FontFamily != null;
-            bool applyShapeStyle = template.NoFill
-                || template.NoLine
-                || template.FillColor != null
-                || template.LineColor != null
-                || template.LineWidth != null;
+        // Leader lines belong to the series; ApplySeriesLeaderLineTemplate writes them there, and the point gets the rest.
+        private void ApplyPointDataLabelTemplate(OfficeXmlNode label, OfficeChartDataLabelTemplate template) {
+            ValidateTemplateSeparator(template);
+            var point = new OfficeChartDataLabelTemplate {
+                ShowValue = template.ShowValue, ShowCategoryName = template.ShowCategoryName, ShowSeriesName = template.ShowSeriesName,
+                ShowLegendKey = template.ShowLegendKey, ShowPercent = template.ShowPercent, ShowBubbleSize = template.ShowBubbleSize,
+                Position = template.Position, NumberFormat = template.NumberFormat, Separator = template.Separator,
+                SourceLinked = template.SourceLinked, FontSize = template.FontSize, Bold = template.Bold, Italic = template.Italic,
+                FontFamily = template.FontFamily, TextColor = template.TextColor, FillColor = template.FillColor,
+                LineColor = template.LineColor, LineWidth = template.LineWidth, NoFill = template.NoFill, NoLine = template.NoLine
+            };
+            OfficeOpenXmlChartDataLabels.Validate(point, singlePoint: true);
+            OfficeOpenXmlChartDataLabels.Apply(label, point, ColorTheme);
+        }
 
-            if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
-                throw new ArgumentException("Number format cannot be empty.", nameof(template.NumberFormat));
-            }
+        private static void ValidateTemplateSeparator(OfficeChartDataLabelTemplate template) {
             if (template.Separator != null && string.IsNullOrWhiteSpace(template.Separator)) {
-                throw new ArgumentException("Separator cannot be empty.", nameof(template.Separator));
-            }
-            if (applyTextStyle) {
-                ValidateTextStyle(template.FontSize, template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ValidateAreaStyle(template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
-            }
-
-            ApplyDataLabelOverrides(label, template.ShowLegendKey, template.ShowValue, template.ShowCategoryName,
-                template.ShowSeriesName, template.ShowPercent, template.Position, template.NumberFormat,
-                template.SourceLinked);
-
-            if (template.Separator != null) {
-                ApplyDataLabelSeparator(label, template.Separator);
-            }
-            if (applyTextStyle) {
-                ApplyDataLabelTextStyle(label, template.FontSize, template.Bold, template.Italic,
-                    template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ApplyDataLabelShapeStyle(label, template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
+                throw new ArgumentException("Separator cannot be empty.", nameof(template));
             }
         }
 
         private void ApplySeriesLeaderLineTemplate(OfficeXmlNode series,
-            PowerPointChartDataLabelTemplate template) {
+            OfficeChartDataLabelTemplate template) {
             bool applyLeaderLines = template.ShowLeaderLines == true
                 || template.LeaderLineColor != null
                 || template.LeaderLineWidth != null;

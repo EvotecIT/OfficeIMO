@@ -11,7 +11,7 @@ Creates native HTML-to-Markdown import and writer settings without converting or
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
+New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <MarkdownOutputProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,6 +25,14 @@ $options = New-OfficeHtmlMarkdownOptions -Portable -LineEnding LF
 Convert-OfficeDocument -Path ./Report.html -To Markdown -OutputPath ./Report.md -Options $options
 ```
 
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficeHtmlMarkdownOptions -BaseUri 'https://wiki.example.com/' -ImageExportMode Files -ImageDirectory .\Wiki\images -UnknownInlineHandling Bypass
+Get-ChildItem .\Export -Filter *.html | Convert-OfficeDocument -To Markdown -OutputDirectory .\Wiki -Options $options
+```
+
+Resolves relative links against the old wiki address, saves embedded images as files and drops inline HTML that Markdown cannot express.
 
 ## PARAMETERS
 
@@ -288,10 +296,10 @@ Accept wildcard characters: False
 Start with a named Markdown writer profile.
 
 ```yaml
-Type: OfficeMarkdownWriteProfile
+Type: MarkdownOutputProfile
 Parameter Sets: Default
 Aliases: None
-Possible values: OfficeIMO, Portable, HtmlImage
+Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable
 
 Required: False
 Position: named

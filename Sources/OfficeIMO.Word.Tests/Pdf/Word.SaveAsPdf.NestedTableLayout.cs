@@ -83,8 +83,8 @@ public partial class Word {
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(240D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(240D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -195,7 +195,7 @@ public partial class Word {
         WordParagraph anchorParagraph = document.AddParagraph();
         ConfigureNestedLayoutParagraph(anchorParagraph, "PICTUREANCHOR");
         using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 2));
-        WordImage image = anchorParagraph.AddText(string.Empty).AddImage(pixels, "nested-wrap.png", OfficeIMO.OfficeLength.Pixels(80D), OfficeIMO.OfficeLength.Pixels(200D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+        WordImage image = anchorParagraph.AddText(string.Empty).AddImage(pixels, OfficeIMO.OfficeLength.Pixels(80D), OfficeIMO.OfficeLength.Pixels(200D), new OfficeIMO.Word.WordImageOptions { FileName = "nested-wrap.png", Wrapping = WordTextWrapping.Square });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(120L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
@@ -226,8 +226,8 @@ public partial class Word {
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         PdfConversionWarning warning = Assert.Single(result.Warnings,
@@ -268,8 +268,8 @@ public partial class Word {
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(200D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(200D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -288,8 +288,8 @@ public partial class Word {
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(outer, 6000, 6000);
         WordTableCell parent = outer.Rows[0].Cells[0];
-        parent.MarginLeft = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
-        parent.MarginRight = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
+        parent.PaddingLeft = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
+        parent.PaddingRight = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
         ConfigureNestedLayoutParagraph(parent.Paragraphs[0], "AHEAD");
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 6000, 3000, 3000);
@@ -302,8 +302,8 @@ public partial class Word {
         string original = WordPartXml.Document(document).OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -320,12 +320,12 @@ public partial class Word {
     private static void ConfigureNestedLayoutTable(WordTable table, int widthTwips, params int[] columns) {
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(widthTwips) * 635)));
-        table.GridColumnWidth = columns.ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = columns.ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         foreach (WordTableRow row in table.Rows) {
             for (int index = 0; index < row.Cells.Count; index++) {
                 WordTableCell cell = row.Cells[index];
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(columns[index]) * 635)));
-                cell.MarginTop = cell.MarginBottom = cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingTop = cell.PaddingBottom = cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             }
         }
     }
@@ -334,8 +334,8 @@ public partial class Word {
         paragraph.Text = text;
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         paragraph.KeepLinesTogetherOverride = paragraph.KeepWithNextOverride = false;
         paragraph.AvoidWidowAndOrphanOverride = false;
     }

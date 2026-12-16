@@ -770,7 +770,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             return new LegacyXlsWorksheetLayout(
                 NormalizeDefaultColumnWidth(sheet.DefaultColumnWidth?.ToCharacters(sheet)),
-                sheet.DefaultRowHeight?.ToLength(sheet).ToPoints(),
+                sheet.DefaultRowHeight?.ToPoints(),
                 sheet.DefaultRowsHidden,
                 columns,
                 rows,
@@ -1480,8 +1480,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 pageSetup.Margins?.Right.ToInches(),
                 pageSetup.Margins?.Top.ToInches(),
                 pageSetup.Margins?.Bottom.ToInches(),
-                pageSetup.Margins?.Header.ToInches(),
-                pageSetup.Margins?.Footer.ToInches(),
+                pageSetup.Margins?.HeaderDistance.ToInches(),
+                pageSetup.Margins?.FooterDistance.ToInches(),
                 // Rendering uses effective dimensions; serialization also retains
                 // cached dimensions while manual scaling is active.
                 storedPageSetup.UInt32Attribute("fitToWidth") ?? pageSetup.FitToWidth,
@@ -1504,7 +1504,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 BuildHeaderFooterText(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight),
                 BuildHeaderFooterText(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight),
                 headerFooter.DifferentFirstPage,
-                headerFooter.DifferentOddEven,
+                headerFooter.DifferentOddAndEvenPages,
                 headerFooterElement.BooleanAttribute("scaleWithDoc") ?? true,
                 headerFooterElement.BooleanAttribute("alignWithMargins") ?? true,
                 pageBreaks ? sheet.GetManualRowPageBreaks() : Array.Empty<int>(),

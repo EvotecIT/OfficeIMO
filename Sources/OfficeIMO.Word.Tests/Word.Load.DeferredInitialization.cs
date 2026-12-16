@@ -155,7 +155,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         Assert.False(paragraph.KeepWithNext);
         Assert.False(paragraph.KeepLinesTogether);
         Assert.False(paragraph.AvoidWidowAndOrphan);
-        Assert.False(paragraph.BiDi);
+        Assert.False(paragraph.RightToLeft);
 
         WordParagraphInfo snapshot = Assert.IsType<WordParagraphInfo>(
             Assert.Single(Assert.Single(document.Inspect().Sections).Elements));
@@ -190,7 +190,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
 
         Assert.Null(WordPartXml.Settings(document));
 
-        document.Background.Image(imageStream, "background.png", OfficeLength.Pixels(1), OfficeLength.Pixels(1));
+        document.Background.Image(imageStream, OfficeLength.Pixels(1), OfficeLength.Pixels(1));
 
         Assert.NotNull(WordPartXml.Settings(document)?.DisplayBackgroundShape);
         Assert.NotNull(WordPartXml.Document(document).DocumentBackground);

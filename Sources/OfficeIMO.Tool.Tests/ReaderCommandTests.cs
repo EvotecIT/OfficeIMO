@@ -73,11 +73,11 @@ public sealed class ReaderCommandTests {
         using var error = new StringWriter();
 
         int exitCode = await ReaderCommand.RunAsync(
-            new[] { "read", "-", "--name", "input.txt", "--format", "json" },
+            new[] { "read", "-", "--name", "input.txt", "--target", "json" },
             input,
             output,
             error);
-        OfficeDocumentReadResult document = OfficeDocumentReadResultJson.Deserialize(output.ToString());
+        OfficeDocumentReadResult document = OfficeDocumentReadResult.Parse(output.ToString());
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, document.SchemaVersion);
@@ -100,7 +100,7 @@ public sealed class ReaderCommandTests {
             new[] {
                 "folder", inputRoot,
                 "--output-directory", outputRoot,
-                "--format", "json",
+                "--target", "json",
                 "--concurrency", "2"
             },
             Stream.Null,

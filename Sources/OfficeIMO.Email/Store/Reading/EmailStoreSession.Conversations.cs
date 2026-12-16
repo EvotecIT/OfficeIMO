@@ -10,6 +10,6 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
         return new EmailConversationGraphBuilder(this,
-            options ?? new EmailConversationGraphOptions(), cancellationToken).Build();
+            (options ?? new EmailConversationGraphOptions()).Validated(), cancellationToken).Build();
     }
 }

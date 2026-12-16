@@ -8,11 +8,11 @@ namespace OfficeIMO.Publisher.Tests;
 public sealed class PublisherAuthoringTests {
     [Fact]
     public void Source_free_newsletter_keeps_complete_styled_stories_master_ownership_tables_and_exported_pages() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(792), OfficeLength.Points(612));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(792), Height = OfficeLength.Points(612) });
         PublisherPage originalPage = Assert.Single(document.Pages);
         PublisherReadReport source = document.SourceReadReport;
         Assert.False(document.HasNativeSource); Assert.False(originalPage.HasNativeOrigin);
-        Assert.Empty(document.MasterPages); Assert.Empty(document.TextStories); Assert.Empty(document.Images);
+        Assert.Empty(document.MasterPages); Assert.Empty(document.TextStories); Assert.Empty(document.ImageAssets);
         Assert.Equal(0, document.ReadReport.CurrentObjectCount); Assert.Empty(source.Diagnostics);
         PublisherPage master = document.AddMasterPage("Newsletter header");
         PublisherTextFrame heading = document.AddTextFrame(master.Id, OfficeLength.Points(36), OfficeLength.Points(18), OfficeLength.Points(600), OfficeLength.Points(28), Paragraphs("Weekly publication", bold: true));
@@ -47,11 +47,11 @@ public sealed class PublisherAuthoringTests {
         Assert.True(body.Paragraphs[0].Runs[0].Bold); Assert.True(body.Paragraphs[1].Runs[0].Italic);
         Assert.Single(document.MasterPages[0].TextFrames); Assert.Single(document.MasterPages[0].Shapes);
         Assert.Equal(logo.Id, Assert.Single(document.MasterPages[0].Pictures).Id);
-        Assert.Equal(expectedPicture, document.Images.Single(image => image.Id == illustration.ImageId).GetBytes());
-        Assert.Equal("image/jpeg", document.Images.Single(image => image.Id == logo.ImageId).ContentType);
+        Assert.Equal(expectedPicture, document.ImageAssets.Single(image => image.Id == illustration.ImageId).ToBytes());
+        Assert.Equal("image/jpeg", document.ImageAssets.Single(image => image.Id == logo.ImageId).ContentType);
         Assert.All(document.Pages, page => {
             Assert.Equal(master.Id, page.MasterPageId); Assert.False(page.HasNativeOrigin);
-            Assert.Equal(792, page.Width); Assert.Equal(612, page.Height);
+            Assert.Equal(792, page.WidthPoints); Assert.Equal(612, page.HeightPoints);
             Assert.DoesNotContain(page.TextFrames, frame => frame.Id == heading.Id);
             Assert.DoesNotContain(page.Shapes, shape => shape.Id == rule.Id);
             Assert.DoesNotContain(page.Pictures, picture => picture.Id == logo.Id);
@@ -85,7 +85,7 @@ public sealed class PublisherAuthoringTests {
 
     [Fact]
     public void Independent_frames_use_explicit_bounds_zero_insets_and_keep_authored_text_convention_after_edits() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         uint pageId = document.Pages[0].Id;
         var tabs = new OfficeTextTabStops(new[] { new OfficeTextTabStop(40) });
         var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("1.", OfficeLength.Points(11), OfficeColor.Black, fontFamily: "Arial"), 0);
@@ -106,7 +106,7 @@ public sealed class PublisherAuthoringTests {
         Assert.Empty(Assert.Single(document.TextStories).Text);
         document.ReplaceStoryParagraphs(frame.StoryId, Paragraphs("Repopulated"));
         Assert.Equal("Repopulated", Assert.Single(document.TextStories).Text);
-        Assert.Equal(-4, Assert.Single(document.Pages[0].TextFrames).X); Assert.Equal(20, frame.X);
+        Assert.Equal(-4, Assert.Single(document.Pages[0].TextFrames).XPoints); Assert.Equal(20, frame.XPoints);
         Assert.Equal("First\nSecond\nThird\tvalue", story.Text);
         PublisherTextFrame empty = document.AddTextFrame(pageId, OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(40), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>());
         Assert.Equal(0, empty.TextLength); Assert.False(empty.HasOverflow); Assert.NotEqual(frame.StoryId, empty.StoryId);
@@ -116,14 +116,14 @@ public sealed class PublisherAuthoringTests {
 
     [Fact]
     public void Invalid_authoring_and_cancellation_preserve_snapshots_and_both_frame_story_identifiers() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         uint id = document.Pages[0].Id;
         var pages = document.Pages; var stories = document.TextStories; var report = document.ReadReport;
         string before = document.ToSvg();
-        Assert.Throws<ArgumentOutOfRangeException>(() => PublisherDocument.Create(OfficeLength.Points(0), OfficeLength.Points(400)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(0), Height = OfficeLength.Points(400) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficeLength.Points(double.PositiveInfinity));
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficeLength.Points(double.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { MaxPages = 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400), MaxPages = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.AddTextFrame(900, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(20), Paragraphs("Invalid owner")));
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficeLength.Points(double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.AddTextFrame(id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(20), Paragraphs("Invalid size")));
@@ -139,10 +139,9 @@ public sealed class PublisherAuthoringTests {
         Assert.Throws<OperationCanceledException>(() => document.AddPage(null, cancelled));
         Assert.Throws<OperationCanceledException>(() => document.AddMasterPage("Cancelled", cancelled));
         Assert.Throws<OperationCanceledException>(() => document.SetPageMaster(id, null, cancelled));
-        Assert.Throws<OperationCanceledException>(() => PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), cancellationToken: cancelled));
         Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(report, document.ReadReport); Assert.Equal(before, document.ToSvg());
         PublisherTextFrame created = document.AddTextFrame(id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(30), Paragraphs("Valid"));
-        PublisherDocument control = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument control = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         PublisherTextFrame expected = control.AddTextFrame(control.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(30), Paragraphs("Valid"));
         Assert.Equal(expected.Id, created.Id); Assert.Equal(expected.StoryId, created.StoryId);
     }
@@ -150,7 +149,8 @@ public sealed class PublisherAuthoringTests {
     [Fact]
     public void Page_and_object_admission_limits_are_copied_and_do_not_count_pages_as_shape_objects() {
         var options = new PublisherCreateOptions { MaxPages = 2, Limits = new LegacyImportLimits { MaxItems = 2 } };
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
+        options.Width = OfficeLength.Points(300); options.Height = OfficeLength.Points(400);
+        PublisherDocument document = PublisherDocument.Create(options);
         options.MaxPages = 100; options.Limits.MaxItems = 100;
         PublisherPage master = document.AddMasterPage("Header");
         var pages = document.Pages; var masters = document.MasterPages;
@@ -168,7 +168,8 @@ public sealed class PublisherAuthoringTests {
     [Fact]
     public void Repeated_master_projection_failure_does_not_publish_a_page_or_consume_its_identifier() {
         var options = new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 20 } };
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
+        options.Width = OfficeLength.Points(300); options.Height = OfficeLength.Points(400);
+        PublisherDocument document = PublisherDocument.Create(options);
         PublisherPage master = document.AddMasterPage("Header");
         PublisherTextFrame header = document.AddTextFrame(master.Id, OfficeLength.Points(12), OfficeLength.Points(12), OfficeLength.Points(200), OfficeLength.Points(30), Paragraphs("Master"));
         document.SetPageMaster(document.Pages[0].Id, master.Id);
@@ -184,7 +185,8 @@ public sealed class PublisherAuthoringTests {
     [Fact]
     public void Story_labels_count_toward_global_admission_and_failed_creation_can_be_retried() {
         var options = new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 12 } };
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
+        options.Width = OfficeLength.Points(300); options.Height = OfficeLength.Points(400);
+        PublisherDocument document = PublisherDocument.Create(options);
         uint page = document.Pages[0].Id;
         // These frames deliberately retain overflow without painting characters,
         // so the assertion reaches semantic admission rather than scene limits.

@@ -31,7 +31,7 @@ search_terms:
   - opendocument presentation
 ---
 
-`OfficeIMO.OpenDocument` reads and writes OpenDocument packages directly, with no LibreOffice or Office process. Use `OdtDocument` for text documents, `OdsDocument` for spreadsheets and `OdpPresentation` for presentations. Each also reads and writes the flat XML variants (`.fodt`, `.fods`, `.fodp`).
+`OfficeIMO.OpenDocument` reads and writes OpenDocument packages directly, with no LibreOffice or Office process. Use `OdtDocument` for text documents, `OdsDocument` for spreadsheets and `OdpDocument` for presentations. Each also reads and writes the flat XML variants (`.fodt`, `.fods`, `.fodp`).
 
 ## Create an ODT text document
 
@@ -41,14 +41,15 @@ search_terms:
 
 <!-- docs-picture: opendocument-text report.odt -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 
 using OdtDocument document = OdtDocument.Create();
-document.PageLayout.Width = OdfLength.Centimeters(21);
-document.PageLayout.Height = OdfLength.Centimeters(14.8);
+document.PageLayout.Width = OfficeLength.Centimeters(21);
+document.PageLayout.Height = OfficeLength.Centimeters(14.8);
 
 OdtParagraph title = document.AddHeading("Service report, October 2026", 1);
-title.Color = OdfColor.Parse("#3E63DD");
+title.Color = OfficeColor.Parse("#3E63DD");
 document.AddParagraph("All services met their availability target. Two incidents were resolved within the agreed time.")
     .AddFootnote("Measured every minute from three locations.");
 
@@ -130,18 +131,19 @@ New-OfficeOpenDocument -Path ./budget.ods {
 
 ## Create an ODP presentation
 
-Positions and sizes use `OdfRect`, here in centimeters.
+Positions and sizes use `OfficeRect`, here in centimeters.
 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 
-using OdpPresentation presentation = OdpPresentation.Create();
+using OdpDocument presentation = OdpDocument.Create();
 OdpSlide slide = presentation.AddSlide("Summary");
-slide.AddTextBox(OdfRect.FromCentimeters(2, 1, 24, 3), "Quarterly summary");
-slide.AddTextBox(OdfRect.FromCentimeters(2, 5, 24, 8), "Revenue grew 12% over the previous quarter.");
-slide.AddRectangle(OdfRect.FromCentimeters(2, 14, 8, 2)).FillColor = OdfColor.Parse("#D1E9FF");
+slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(1), OfficeLength.Centimeters(24), OfficeLength.Centimeters(3)), "Quarterly summary");
+slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(5), OfficeLength.Centimeters(24), OfficeLength.Centimeters(8)), "Revenue grew 12% over the previous quarter.");
+slide.AddRectangle(new OfficeRect(OfficeLength.Centimeters(2), OfficeLength.Centimeters(14), OfficeLength.Centimeters(8), OfficeLength.Centimeters(2))).FillColor = OfficeColor.Parse("#D1E9FF");
 slide.GetOrCreateSpeakerNotes().AddParagraph("Mention the new region.");
 
 presentation.Save("summary.odp");
@@ -152,7 +154,7 @@ presentation.Save("summary.odp");
 ```powershell
 New-OfficeOpenDocument -Path ./summary.odp {
     Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
-        Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -X 2cm -Y 1cm -Width 24cm -Height 3cm
+        Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2cm -Top 1cm -Width 24cm -Height 3cm
     }
 }
 ```
@@ -182,7 +184,7 @@ using (OdsDocument workbook = OdsDocument.Load("budget.ods")) {
     }
 }
 
-using (OdpPresentation presentation = OdpPresentation.Load("summary.odp")) {
+using (OdpDocument presentation = OdpDocument.Load("summary.odp")) {
     foreach (OdpSlide slide in presentation.Slides) {
         foreach (OdpTextBox box in slide.Shapes.OfType<OdpTextBox>()) {
             Console.WriteLine($"{slide.Name}: {string.Join(" ", box.Paragraphs.Select(p => p.Text))}");
@@ -191,13 +193,13 @@ using (OdpPresentation presentation = OdpPresentation.Load("summary.odp")) {
 }
 ```
 
-When you do not know the kind in advance, `OdfDocument.Load(path)` returns the matching `OdtDocument`, `OdsDocument`, `OdpPresentation` or `OdgDocument`. Loading is bounded: `OdfLoadOptions` limits package size, entry count, expansion ratio and XML depth, and the library never runs scripts, macros or external links.
+When you do not know the kind in advance, `OdfDocument.Load(path)` returns the matching `OdtDocument`, `OdsDocument`, `OdpDocument` or `OdgDocument`. Loading is bounded: `OdfLoadOptions` limits package size, entry count, expansion ratio and XML depth, and the library never runs scripts, macros or external links.
 
 ### CLI
 
 ```sh
 officeimo read report.odt
-officeimo read budget.ods --format json --output budget.json
+officeimo read budget.ods --target json --output budget.json
 ```
 
 ## Edit a file and keep the rest of the package

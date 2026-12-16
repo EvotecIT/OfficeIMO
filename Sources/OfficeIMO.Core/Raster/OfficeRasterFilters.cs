@@ -45,7 +45,7 @@ public sealed class OfficeRasterColorMatrix {
 /// <summary>Bounded, dependency-free operations that return a separately owned raster without modifying the source.</summary>
 /// <remarks>Color operations preserve straight alpha unless explicitly changing opacity or applying a color matrix.
 /// Neighborhood operations use premultiplied alpha so invisible RGB values do not bleed into visible pixels.</remarks>
-public static partial class OfficeRasterFilters {
+internal static partial class OfficeRasterFilters {
     private const long MaxOperations = 1_000_000_000L;
 
     private static void ValidateSource(OfficeRasterImage source, long additionalBytes = 0L, long operationsPerPixel = 1L) {

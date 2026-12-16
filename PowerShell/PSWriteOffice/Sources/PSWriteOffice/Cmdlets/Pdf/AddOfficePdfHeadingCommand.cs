@@ -9,13 +9,28 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a heading to a PDF document.</summary>
 /// <example>
 ///   <summary>Create heading levels in a PDF report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfHeadings.pdf {
 ///     Add-OfficePdfHeading -Text 'Service Review' -Level 1 -Color '#1D4ED8'
 ///     Add-OfficePdfHeading -Text 'Open risks' -Level 2
 ///     Add-OfficePdfParagraph -Text 'Heading levels create the report structure.'
 ///   }</code>
 ///   <para>Adds report headings before body content.</para>
+/// </example>
+/// <example>
+///   <summary>Structure a runbook with linked sections.</summary>
+///   <code>New-OfficePdf -Path .\Runbooks\SQL-Failover.pdf -CreateOutlineFromHeadings {
+///     PdfHeading 'SQL failover runbook'
+///     PdfParagraph {
+///         PdfText 'If the secondary does not come online in 10 minutes, follow '
+///         PdfText 'Escalation' -LinkBookmark 'escalation'
+///         PdfText '.'
+///     }
+///     PdfHeading 'Preparation' -Level 2
+///     PdfParagraph 'Confirm the availability group is synchronized.'
+///     PdfHeading 'Escalation' -Level 2 -Bookmark 'escalation'
+///     PdfParagraph 'Page the on-call DBA through the incident bridge.'
+/// }</code>
+///   <para>Uses heading levels for the outline and a bookmark so text earlier in the document can link to the escalation section.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfHeading", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(PdfDocument))]

@@ -17,6 +17,4 @@ public sealed class ExcelTableOptions : OfficeTableOptions {
     public bool IncludeAutoFilter { get; set; } = true;
     /// <summary>Gets or sets the execution policy for DataTable cell writes. Null uses the worksheet policy.</summary>
     public ExcelExecutionMode? ExecutionMode { get; set; }
-    /// <summary>Gets or sets cancellation for DataTable insertion.</summary>
-    public System.Threading.CancellationToken CancellationToken { get; set; }
 }

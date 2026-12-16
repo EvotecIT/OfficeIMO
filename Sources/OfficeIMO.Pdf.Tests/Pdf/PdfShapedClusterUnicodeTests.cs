@@ -57,7 +57,7 @@ public class PdfShapedClusterUnicodeTests {
         PdfDocument document = PdfDocument.Create(options)
             .Header(header => header.FontFamily(Family).Text(Text))
             .Paragraph(paragraph => paragraph.AddText("Body").FontFamily(Family));
-        document.Meta(title: "Shaped header");
+        document.WithInfo(title: "Shaped header");
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
 
@@ -87,7 +87,7 @@ public class PdfShapedClusterUnicodeTests {
             document.Footer(running => running.FontFamily(Family).Text(text => text.Text("Page ").Run(PdfTextRun.Create(Text, fontFamily: styledFamily))));
         }
         document.Paragraph(paragraph => paragraph.AddText("Body").FontFamily(Family));
-        document.Meta(title: "Shaped running run");
+        document.WithInfo(title: "Shaped running run");
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
 
@@ -101,7 +101,7 @@ public class PdfShapedClusterUnicodeTests {
             .PdfUa(PdfComplianceProfile.PdfUa1, "en-US");
         PdfDocument document = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(Text).FontFamily(Family));
-        document.Meta(title: "Shaped clusters");
+        document.WithInfo(title: "Shaped clusters");
         return document;
     }
 

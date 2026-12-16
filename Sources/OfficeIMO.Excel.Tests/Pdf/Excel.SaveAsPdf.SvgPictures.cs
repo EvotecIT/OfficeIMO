@@ -35,14 +35,14 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).Value(row);
-        ExcelImage image = sheet.AddImage(2, 2, svg, new ExcelImageOptions { ContentType = "image/svg+xml", Description = "Order code",
+        ExcelImage image = sheet.AddImage(2, 2, svg, new ExcelImageOptions { ContentType = "image/svg+xml", AltText = "Order code",
             Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40) });
-        image.CropRatio(.5D, 0D, 0D, 0D);
+        image.Crop = new OfficeImageSourceCrop(.5D, 0D, 0D, 0D);
         image.HyperlinkUri = new Uri("https://example.com/order/42");
 
         byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = layout, IncludeSheetHeadings = false,
-            PageSize = new PdfCore.PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
-            Margins = PdfCore.PdfPageMargins.Uniform(global::OfficeIMO.OfficeLength.Points(20)) }).ToBytes();
+            PageSize = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(20)) }).ToBytes();
 
         Assert.Empty(PdfCore.PdfDocument.Load(pdf).Reader.Images());
         PdfCore.PdfLogicalLinkAnnotation link = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri("https://example.com/order/42"));

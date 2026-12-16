@@ -1103,16 +1103,6 @@
     "CompressPunctuation": "compressPunctuation",
     "CompressPunctuationAndJapaneseKana": "compressPunctuationAndJapaneseKana"
   },
-  "WordChartBarDirection": {
-    "Bar": "bar",
-    "Column": "col"
-  },
-  "WordChartBarGrouping": {
-    "PercentStacked": "percentStacked",
-    "Clustered": "clustered",
-    "Standard": "standard",
-    "Stacked": "stacked"
-  },
   "WordEndnotePosition": {
     "SectionEnd": "sectEnd",
     "DocumentEnd": "docEnd"

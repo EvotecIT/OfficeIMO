@@ -1,171 +1,80 @@
-using PSWriteOffice.Foundation;
-using System.Collections;
-using System.Globalization;
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Rtf;
-using PSWriteOffice.Services.Pdf;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Rtf;
 
-/// <summary>Applies lossless text and metadata edits to an RTF document.</summary>
+/// <summary>Replaces visible text in RTF documents and returns how many matches were replaced.</summary>
+/// <para>The pattern is a regular expression unless -SimpleMatch is used; the replacement may refer to captured groups such as $1.
+/// Matching ignores case unless -CaseSensitive is used, and a match does not span paragraphs.
+/// A file given by -Path is edited in place and keeps the RTF it does not change, including content the document model does not represent.</para>
 /// <example>
-///   <summary>Replace text in an RTF file.</summary>
-///   <prefix>PS&gt; </prefix>
-///   <code>New-OfficeRtf -Path .\Input.rtf -Text 'Status: Draft'
-/// Update-OfficeRtfText -Path .\Input.rtf -OutputPath .\Output.rtf -OldText Draft -NewText Final -PassThru</code>
-///   <para>Uses OfficeIMO.Rtf's lossless editor to update visible text while preserving untouched RTF syntax.</para>
+///   <summary>Replace a word in an RTF file.</summary>
+///   <code>Update-OfficeRtfText -Path .\Status.rtf -Pattern Draft -Replacement Final -SimpleMatch</code>
 /// </example>
-[Cmdlet(VerbsData.Update, "OfficeRtfText", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
-[OutputType(typeof(FileInfo))]
-public sealed class UpdateOfficeRtfTextCommand : PSCmdlet
-{
-    /// <summary>Source RTF file path.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
-    [Alias("FilePath")]
-    public string Path { get; set; } = string.Empty;
+/// <example>
+///   <summary>Reformat ticket numbers in a document that is being edited.</summary>
+///   <code>Open-OfficeRtf -Path .\Notes.rtf {
+///     Update-OfficeRtfText -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive
+/// }</code>
+/// </example>
+[Cmdlet(VerbsData.Update, "OfficeRtfText", SupportsShouldProcess = true, DefaultParameterSetName = "Context")]
+[OutputType(typeof(int))]
+public sealed class UpdateOfficeRtfTextCommand : OfficeCmdlet {
+    /// <summary>RTF document to change. Omission uses the document of the enclosing New-OfficeRtf or Open-OfficeRtf block.</summary>
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
+    public RtfDocument? Document { get; set; }
 
-    /// <summary>Literal source RTF file.</summary>
+    /// <summary>RTF files to edit in place, with FileSystem wildcard expansion.</summary>
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [SupportsWildcards, ValidateNotNullOrEmpty]
+    public string[] Path { get; set; } = Array.Empty<string>();
+
+    /// <summary>Literal RTF files to edit in place; accepts FileInfo.FullName and provider PSPath from the pipeline.</summary>
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
-    [Alias("FullName", "PSPath")]
-    public string LiteralPath { get; set; } = string.Empty;
+    [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
+    public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
-    /// <summary>Destination RTF file path.</summary>
-    [Parameter(Mandatory = true)]
-    public string OutputPath { get; set; } = string.Empty;
+    /// <summary>Regular expression to find, or literal text with -SimpleMatch.</summary>
+    [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
+    public string Pattern { get; set; } = string.Empty;
 
-    /// <summary>Visible text to replace.</summary>
+    /// <summary>Replacement text. Without -SimpleMatch it may refer to captured groups, such as $1.</summary>
+    [Parameter(Mandatory = true, Position = 1), AllowEmptyString]
+    public string Replacement { get; set; } = string.Empty;
+
+    /// <summary>Match the pattern as literal text instead of a regular expression.</summary>
     [Parameter]
-    public string? OldText { get; set; }
+    public SwitchParameter SimpleMatch { get; set; }
 
-    /// <summary>Replacement visible text.</summary>
+    /// <summary>Match case. Without it, matching ignores case.</summary>
     [Parameter]
-    public string? NewText { get; set; }
-
-    /// <summary>Use ordinal case-insensitive text replacement.</summary>
-    [Parameter]
-    public SwitchParameter CaseInsensitive { get; set; }
-
-    /// <summary>Plain paragraphs to append to the end of the RTF document.</summary>
-    [Parameter]
-    public string[]? AppendParagraph { get; set; }
-
-    /// <summary>Document info fields to set, such as Title, Author, Company, or Comments.</summary>
-    [Parameter]
-    public IDictionary? DocumentProperty { get; set; }
-
-    /// <summary>Custom user properties to set.</summary>
-    [Parameter]
-    public IDictionary? UserProperty { get; set; }
-
-    /// <summary>Document variables to set.</summary>
-    [Parameter]
-    public IDictionary? DocumentVariable { get; set; }
-
-    /// <summary>Emit a FileInfo for chaining.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
+    public SwitchParameter CaseSensitive { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord()
-    {
-        if (string.IsNullOrEmpty(OldText) != string.IsNullOrEmpty(NewText))
-        {
-            throw new PSArgumentException("Specify both -OldText and -NewText for replacement.");
-        }
-
-        var sources = OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath");
-        if (sources.Count != 1) throw new PSArgumentException("RTF update requires one input file.");
-        var sourcePath = sources[0];
-        var outputPath = PdfCommandUtilities.ResolvePath(this, OutputPath);
-        if (!PdfCommandUtilities.ShouldWrite(this, outputPath, "Write updated RTF document"))
-        {
+    protected override void ProcessRecord() {
+        var options = new OfficeTextSearchOptions {
+            MatchCase = CaseSensitive.IsPresent,
+            MatchMode = SimpleMatch.IsPresent ? OfficeTextMatchMode.Literal : OfficeTextMatchMode.RegularExpression
+        };
+        if (ParameterSetName is "Path" or "LiteralPath") {
+            bool literal = ParameterSetName == "LiteralPath";
+            foreach (string input in OfficePath.ResolveInputs(this, literal ? LiteralPath : Path, literal)) {
+                if (!ShouldProcess(input, "Replace text in RTF file")) continue;
+                try {
+                    RtfLosslessEditor editor = RtfDocument.Load(input).EditLossless();
+                    int count = editor.ReplaceAll(Pattern, Replacement, options);
+                    if (count > 0) editor.Save(input);
+                    WriteObject(count);
+                } catch (Exception error) when (error is not (PipelineStoppedException or ActionPreferenceStopException)) {
+                    ItemError(error, "rtf-update-failed", input);
+                }
+            }
             return;
         }
-
-        var editor = RtfDocument.Load(sourcePath).EditLossless();
-        if (!string.IsNullOrEmpty(OldText))
-        {
-            editor.ReplaceText(
-                OldText!,
-                NewText!,
-                CaseInsensitive.IsPresent ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-        }
-
-        if (AppendParagraph != null)
-        {
-            foreach (var paragraph in AppendParagraph)
-            {
-                editor.AppendParagraph(paragraph);
-            }
-        }
-
-        ApplyDocumentProperties(editor);
-        ApplyUserProperties(editor);
-        ApplyDocumentVariables(editor);
-
-        PdfCommandUtilities.EnsureDirectory(outputPath);
-        editor.SaveLossless(outputPath);
-        if (PassThru.IsPresent)
-        {
-            WriteObject(new FileInfo(outputPath));
-        }
-    }
-
-    private void ApplyDocumentProperties(RtfLosslessEditor editor)
-    {
-        if (DocumentProperty == null)
-        {
-            return;
-        }
-
-        foreach (DictionaryEntry entry in DocumentProperty)
-        {
-            var fieldName = Convert.ToString(entry.Key, CultureInfo.InvariantCulture);
-            if (string.IsNullOrWhiteSpace(fieldName))
-            {
-                throw new PSArgumentException("RTF document property names cannot be empty.", nameof(DocumentProperty));
-            }
-
-            var field = (RtfDocumentInfoField)Enum.Parse(typeof(RtfDocumentInfoField), fieldName!, ignoreCase: true);
-            editor.Info(field, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture));
-        }
-    }
-
-    private void ApplyUserProperties(RtfLosslessEditor editor)
-    {
-        if (UserProperty == null)
-        {
-            return;
-        }
-
-        foreach (DictionaryEntry entry in UserProperty)
-        {
-            var name = Convert.ToString(entry.Key, CultureInfo.InvariantCulture);
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                throw new PSArgumentException("RTF user property names cannot be empty.", nameof(UserProperty));
-            }
-
-            editor.UserProperty(name!, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture) ?? string.Empty);
-        }
-    }
-
-    private void ApplyDocumentVariables(RtfLosslessEditor editor)
-    {
-        if (DocumentVariable == null)
-        {
-            return;
-        }
-
-        foreach (DictionaryEntry entry in DocumentVariable)
-        {
-            var name = Convert.ToString(entry.Key, CultureInfo.InvariantCulture);
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                throw new PSArgumentException("RTF document variable names cannot be empty.", nameof(DocumentVariable));
-            }
-
-            editor.SetDocumentVariable(name!, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture));
-        }
+        RtfDocument document = ResolveDocument(Document);
+        if (!ShouldProcess(document.FilePath ?? "RTF document", "Replace text")) return;
+        WriteObject(document.ReplaceAll(Pattern, Replacement, options));
     }
 }

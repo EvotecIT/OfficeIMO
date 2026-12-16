@@ -34,7 +34,7 @@ public sealed class ReaderContentTraversalTests {
                 Columns = new[] { "value" }, Rows = new[] { new[] { path } }, Location = Location(path, 2)
             }).ToArray()
         };
-        var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         Assert.Equal(new[] { "z.txt1", "z.txt2", "z.txt3", "a.txt1", "a.txt2", "a.txt3" },
             document.EnumerateBlocks().Select(block => block.Text));
         Assert.Equal(new[] { "z.txt1", "z.txt2", "z.txt", "z.txt3", "a.txt1", "a.txt2", "a.txt", "a.txt3" },
@@ -93,7 +93,7 @@ public sealed class ReaderContentTraversalTests {
                 Columns = new[] { "Count" }, Rows = new[] { new[] { container.ToString() } }, Location = Location(container, "table-1")
             }).ToArray()
         };
-        var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         Assert.Equal(new[] { "before1", "placeholder1", "table", "after1", "before2", "placeholder2", "table", "after2" },
             document.EnumerateContent().Select(item => item.Block?.Text ?? "table"));
         Assert.All(source.Tables, table => Assert.Null(table.Location!.SourceBlockIndex));
@@ -113,7 +113,7 @@ public sealed class ReaderContentTraversalTests {
             new OfficeDocumentPage { Location = new() { Page = 2 }, Blocks = new[] {
                 new OfficeDocumentBlock { Text = "page-two", Location = new() { BlockAnchor = "paragraph-1" } } } }
         } };
-        var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var blocks = document.EnumerateBlocks().ToArray();
         Assert.Equal(ambiguousAggregate ? new[] { "page-one", "page-two", "aggregate" } : new[] { "page-one", "aggregate" },
             blocks.Select(block => block.Text));
@@ -147,7 +147,7 @@ public sealed class ReaderContentTraversalTests {
                 new OfficeDocumentBlock { Text = "page copy", Location = new() { BlockAnchor = "paragraph-1", SourceBlockIndex = 12 } }
             } }
         } };
-        var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var result = ReaderHierarchicalChunker.Chunk(document, new ReaderHierarchicalChunkingOptions {
             MaxInputChunks = 1, MaxTokens = 100, OverlapTokens = 0, IncludeContextInText = false
         });
@@ -177,7 +177,7 @@ public sealed class ReaderContentTraversalTests {
             Blocks = new[] { Block("before"), Block("placeholder", "table-anchor"), Block("after") },
             Tables = new[] { Table("table-anchor") }
         };
-        var document = roundTrip ? OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) : source;
+        var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
         var content = document.EnumerateContent().ToArray();
         Assert.Equal(new[] { "before", "placeholder", "table", "after" }, content.Select(item => item.Block?.Text ?? "table"));
         Assert.Null(content[2].Location!.SourceBlockIndex);

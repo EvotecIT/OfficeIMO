@@ -112,7 +112,7 @@ public partial class PdfPageFootnoteTests {
     [InlineData(true)]
     public void FirstAdmittedTableNoteOwnsFinalReservationWithoutChargingItAgain(bool firstAdmittedReserves) {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260D));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260D));
         var document = PdfDocument.Create(options);
         // The right-cell note is admitted first, although the spanned left-cell
         // reference precedes it in authored source order and is admitted later.
@@ -135,7 +135,7 @@ public partial class PdfPageFootnoteTests {
                 new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(firstAdmitted), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
-        }, style: style);
+        }, new PdfTableOptions { Style = style });
 
         var baselineDocument = PdfDocument.Create(options);
         var baselineNote = baselineDocument.Content.DefineFootnote(body => body.Paragraph("BaselineNote", style: Style()));

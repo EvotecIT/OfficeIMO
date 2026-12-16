@@ -11,7 +11,7 @@ public sealed class SynthesizedTaskPayloadTests {
             EmailDocument leaf;
             string code;
             if (kind == "Protected") {
-                leaf = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(Encoding.ASCII.GetBytes(
+                leaf = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true }).ReadDocument(Encoding.ASCII.GetBytes(
                     "Subject: Protected\r\nContent-Type: application/pkcs7-mime; smime-type=enveloped-data\r\n" +
                     "Content-Transfer-Encoding: base64\r\n\r\nAQID\r\n")).Document;
                 Assert.True(leaf.Protection.IsProtected);
@@ -27,7 +27,7 @@ public sealed class SynthesizedTaskPayloadTests {
                 code = "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE";
             }
             EmailDocument root = Request();
-            root.TaskCommunication!.EmbeddedTask!.Attachments.Add(new EmailAttachment { EmbeddedDocument = leaf, FileName = "leaf.eml" });
+            root.TaskCommunication!.EmbeddedTask!.AddAttachment(new EmailAttachment { EmbeddedDocument = leaf, FileName = "leaf.eml" });
             var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy });
             bool blocked = policy == OfficeLossPolicy.Fail;
             foreach (EmailFileFormat format in new[] { EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
@@ -49,7 +49,7 @@ public sealed class SynthesizedTaskPayloadTests {
     [InlineData(EmailFileFormat.Tnef)]
     public void SynthesizedTaskTransportSignaturesBlockBeforeWriting(EmailFileFormat format) {
         EmailDocument root = Request();
-        root.TaskCommunication!.EmbeddedTask!.Headers.Add(new EmailHeader("DKIM-Signature", "v=1; a=rsa-sha256; bh=hash; b=signature"));
+        root.TaskCommunication!.EmbeddedTask!.AddHeader(new EmailHeader("DKIM-Signature", "v=1; a=rsa-sha256; bh=hash; b=signature"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.False(writer.AnalyzeConversion(root, format).CanWrite);
         using var output = new MemoryStream();
@@ -66,7 +66,7 @@ public sealed class SynthesizedTaskPayloadTests {
     public async Task SynthesizedTaskAttachmentUsesAsyncStagingAndHonorsOutputBounds(EmailFileFormat format) {
         EmailDocument root = Request();
         var source = new AsyncSource(new byte[] { 7, 8, 9 });
-        root.TaskCommunication!.EmbeddedTask!.Attachments.Add(new EmailAttachment { FileName = "payload.bin", ContentSource = source, Length = 3 });
+        root.TaskCommunication!.EmbeddedTask!.AddAttachment(new EmailAttachment { FileName = "payload.bin", ContentSource = source, Length = 3 });
         using var output = new MemoryStream();
         EmailSaveReport result = await new EmailDocumentWriter().WriteAsync(root, output, format);
         Assert.False(result.HasErrors);
@@ -94,7 +94,7 @@ public sealed class SynthesizedTaskPayloadTests {
         var writer = new EmailDocumentWriter();
         Assert.True(writer.AnalyzeConversion(root, EmailFileFormat.OutlookMsg).CanWrite);
         Assert.Null(task.Task.GlobalId);
-        task.Attachments.Add(new EmailAttachment { EmbeddedDocument = new EmailDocument { Subject = "Depth two" } });
+        task.AddAttachment(new EmailAttachment { EmbeddedDocument = new EmailDocument { Subject = "Depth two" } });
         var bounded = new EmailDocumentWriter(new EmailSaveOptions { MaxNestedMessageDepth = 1 });
         foreach (EmailFileFormat format in new[] { EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.AnalyzeConversion(root, format));
@@ -107,13 +107,13 @@ public sealed class SynthesizedTaskPayloadTests {
     [InlineData(EmailFileFormat.Tnef)]
     public async Task ReplacingAReadTaskPayloadDoesNotVisitDiscardedContent(EmailFileFormat format) {
         EmailDocument original = Request();
-        original.TaskCommunication!.EmbeddedTask!.Attachments.Add(new EmailAttachment { FileName = "old.bin", Content = new byte[4096], Length = 4096 });
+        original.TaskCommunication!.EmbeddedTask!.AddAttachment(new EmailAttachment { FileName = "old.bin", Content = new byte[4096], Length = 4096 });
         byte[] artifact = new EmailDocumentWriter().ToBytes(original, format, out EmailSaveReport initial);
         initial.ThrowIfLoss();
         EmailDocument root = new EmailDocumentReader().ReadDocument(artifact).Document;
         OutlookTaskCommunication communication = root.TaskCommunication!;
         EmailDocument discarded = communication.EmbeddedTask!;
-        discarded.Headers.Add(new EmailHeader("DKIM-Signature", "v=1; bh=old; b=old"));
+        discarded.AddHeader(new EmailHeader("DKIM-Signature", "v=1; bh=old; b=old"));
         discarded.Properties["Emlx:Metadata:remote-id"] = "discarded";
         var unused = new AsyncSource(new byte[4096]);
         discarded.Attachments[0].Content = null;

@@ -14,21 +14,21 @@ public sealed class WordTocFieldResultBoundaryTests {
     [InlineData("index", 1)]
     public void CustomEmptyMessageSurvivesRepeatedRefreshAndReopen(string kind, int headings) {
         using var output = new MemoryStream();
-        WordTableOfContent retained;
+        WordTableOfContents retained;
         using (WordDocument document = WordDocument.Create()) {
-            var contents = document.AddTableOfContent();
-            retained = document.TableOfContent!;
+            var contents = document.AddTableOfContents();
+            retained = document.TableOfContents!;
             for (int index = 0; index < headings; index++) {
-                document.AddParagraph("Chapter").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter").Style(WordParagraphStyle.Heading1);
                 if (kind == "figures") document.AddParagraph("Figure ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " }, new Run(new Text(" Chapter"))));
                 if (kind == "index") document.AddParagraph("Chapter ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text(string.Empty))) { Instruction = " XE \"Chapter\" " }));
             }
             Action refresh = () => {
-                if (kind == "figures") contents.RefreshListOfFigures();
+                if (kind == "figures") contents.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
                 else if (kind == "index") contents.RefreshIndex();
-                else contents.RefreshEntries();
+                else contents.Refresh();
             };
             refresh();
             contents.TextNoContent = "Nothing to list yet";
@@ -42,14 +42,14 @@ public sealed class WordTocFieldResultBoundaryTests {
         Assert.Equal("No chapters available", retained.TextNoContent);
         output.Position = 0;
         using var reopened = WordDocument.Load(output);
-        Assert.Equal("No chapters available", reopened.TableOfContent!.TextNoContent);
-        if (kind == "figures") reopened.TableOfContent.RefreshListOfFigures();
-        else if (kind == "index") reopened.TableOfContent.RefreshIndex();
-        else reopened.TableOfContent.RefreshEntries();
+        Assert.Equal("No chapters available", reopened.TableOfContents!.TextNoContent);
+        if (kind == "figures") reopened.TableOfContents.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
+        else if (kind == "index") reopened.TableOfContents.RefreshIndex();
+        else reopened.TableOfContents.Refresh();
         var field = Assert.Single(reopened.InspectFields(), item => item.FieldType == (kind == "index" ? WordFieldType.Index : WordFieldType.TOC));
         Assert.Contains(headings == 0 ? "No chapters available" : "Chapter", field.ResultText);
         Assert.True(reopened.IsWordSchemaValid(), string.Join("; ", reopened.ValidateDocument()));
-        WordTableOfContent detached = reopened.TableOfContent!;
+        WordTableOfContents detached = reopened.TableOfContents!;
         reopened.Dispose();
         Assert.Equal("No chapters available", detached.TextNoContent);
     }
@@ -59,14 +59,14 @@ public sealed class WordTocFieldResultBoundaryTests {
     [InlineData(2)]
     public void RepeatedRefreshAndLevelChangesPreserveNestedPageReferences(int headings) {
         using var document = WordDocument.Create();
-        var contents = document.AddTableOfContent();
+        var contents = document.AddTableOfContents();
         for (int index = 0; index < headings; index++) {
-            document.AddParagraph("Chapter " + index).Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Chapter " + index).Style(WordParagraphStyle.Heading1);
         }
-        contents.RefreshEntries();
+        contents.Refresh();
         string instruction = Assert.Single(document.InspectFields(), field => field.FieldType == WordFieldType.TOC).InstructionText;
         for (int pass = 0; pass < 3; pass++) {
-            contents.RefreshEntries();
+            contents.Refresh();
             Assert.Equal(instruction, Assert.Single(document.InspectFields(), field => field.FieldType == WordFieldType.TOC).InstructionText);
         }
         string[] pageReferences = document.InspectFields().Where(field => field.FieldType == WordFieldType.PageRef)
@@ -86,17 +86,17 @@ public sealed class WordTocFieldResultBoundaryTests {
     public void SavedGeneratedEntriesBelongToTheFieldResult(string kind, string first, string second) {
         using var output = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
-            WordTableOfContent contents = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
+            WordTableOfContents contents = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
             contents.Text = "Contents";
-            document.AddParagraph("Summary").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Summary").Style(WordParagraphStyle.Heading1);
             document.AddPageBreak();
-            document.AddParagraph("Evidence").Style(WordParagraphStyles.Heading1);
-            if (kind == "headings") { contents.RefreshEntries(); }
+            document.AddParagraph("Evidence").Style(WordParagraphStyle.Heading1);
+            if (kind == "headings") { contents.Refresh(); }
             if (kind == "figures") {
                 document.AddParagraph("Figure ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " },
                     new Run(new Text(" Boundary caption"))));
-                contents.RefreshListOfFigures();
+                contents.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
             }
             if (kind == "index") {
                 document.AddParagraph("Topic ").Edit(markup => markup.Append(
@@ -107,7 +107,7 @@ public sealed class WordTocFieldResultBoundaryTests {
         }
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        Assert.NotEmpty(reopened.TableOfContent!.TextNoContent);
+        Assert.NotEmpty(reopened.TableOfContents!.TextNoContent);
         WordFieldInfo field = Assert.Single(reopened.InspectFields(), item =>
             item.InstructionText.TrimStart().StartsWith(kind == "index" ? "INDEX" : "TOC", StringComparison.Ordinal));
         foreach (string entry in new[] { first, second }.Where(value => value.Length > 0)) {

@@ -21,13 +21,13 @@ internal sealed partial class IWorkNumbersArchiveBuilder : IWorkNativeCreationGr
         Add(TrackerId, 4004, P().Message(1, P().UInt(1, tracker.Upper >> 32).UInt(2, (uint)tracker.Upper)
             .UInt(3, tracker.Lower >> 32).UInt(4, (uint)tracker.Lower)));
         Add(CustomFormatsId, 222, P()); Add(FunctionsId, 601, P().UInt(4, 0));
-        AddTextStyles(CharacterId, ParagraphId, FrameId, "Arial", 12, new IWorkColor(0, 0, 0, 255));
+        AddTextStyles(CharacterId, ParagraphId, FrameId, "Arial", 12, OfficeColor.FromRgba(0, 0, 0, 255));
         var list = P().Message(1, Style(ListId, "None")).UInt(10, 3);
         for (int index = 0; index < 9; index++) list.UInt(11, 0).Float(12, 0).Float(13, 0);
         Add(ListId, 2023, list);
         Add(PresetId, 2050, P().String(1, "officeimo-text").Reference(2, ParagraphId).Reference(3, ListId));
         Add(SheetStyleId, 12050, P().Message(1, Style(SheetStyleId, "OfficeIMO Sheet")).UInt(2, 1)
-            .Message(3, P().Message(1, P().Message(1, Color(new IWorkColor(255, 255, 255, 255))))));
+            .Message(3, P().Message(1, P().Message(1, Color(OfficeColor.FromRgba(255, 255, 255, 255))))));
         Add(ImageStyleId, 3016, P().Message(1, Style(ImageStyleId, "OfficeIMO Image")).UInt(10, 2)
             .Message(11, P().Float(2, 1).Message(1, P().Message(6, P().UInt(1, 2)))));
         var sidebar = P();

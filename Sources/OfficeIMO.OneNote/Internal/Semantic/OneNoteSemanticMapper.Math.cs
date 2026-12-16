@@ -61,8 +61,8 @@ internal static partial class OneNoteSemanticMapper {
     private static void CopyTextStyle(OneNoteTextStyle source, OneNoteTextStyle destination) {
         destination.FontFamily = source.FontFamily;
         destination.FontSize = source.FontSize;
-        destination.ColorArgb = source.ColorArgb;
-        destination.HighlightColorArgb = source.HighlightColorArgb;
+        destination.Color = source.Color;
+        destination.HighlightColor = source.HighlightColor;
         destination.Bold = source.Bold;
         destination.Italic = source.Italic;
         destination.Underline = source.Underline;

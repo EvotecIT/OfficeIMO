@@ -426,7 +426,7 @@
         {
           "title": "Build a themed service review",
           "description": "Composes a branded A4 report with metadata, a running header and footer, a callout, a status table and a chart, then opens it.",
-          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\n$params = @{\n    Path                      = '.\\Reports\\Service-Review-2026-10.pdf'\n    Theme                     = 'Boardroom'\n    CreateOutlineFromHeadings = $true\n    Force                     = $true\n    Show                      = $true\n}\nNew-OfficePdf @params {\n    Set-OfficePdfMetadata -Title 'Service review - October 2026' -Author 'IT Operations' -Subject 'Monthly service review'\n    Set-OfficePdfPageSetup -PageSize A4 -Margin 2cm\n    Set-OfficePdfHeader 'Service review - October 2026' -Alignment Right\n    Set-OfficePdfFooter {\n        PdfText 'Internal - page '\n        PdfPageNumber -IncludeTotal\n    }\n    PdfHeading 'Service review'\n    PdfParagraph {\n        PdfText 'Overall status: '\n        PdfText 'On track' -Bold -Color Success\n    }\n    PdfPanel 'VPN availability fell below target after the 14 October ISP outage.'\n    PdfHeading 'Availability' -Level 2\n    PdfTable -InputObject $services\n    PdfChart -InputObject $services -Category Service -Value Incidents -Type Column -Title 'Incidents by service'\n}"
+          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\n$params = @{\n    Path                      = '.\\Reports\\Service-Review-2026-10.pdf'\n    Theme                     = 'Boardroom'\n    CreateOutlineFromHeadings = $true\n    Force                     = $true\n    Show                      = $true\n}\nNew-OfficePdf @params {\n    Set-OfficePdfDocumentProperty -Title 'Service review - October 2026' -Author 'IT Operations' -Subject 'Monthly service review'\n    Set-OfficePdfPageSetup -PageSize A4 -Margin 2cm\n    Set-OfficePdfHeader 'Service review - October 2026' -Alignment Right\n    Set-OfficePdfFooter {\n        PdfText 'Internal - page '\n        PdfPageNumber -IncludeTotal\n    }\n    PdfHeading 'Service review'\n    PdfParagraph {\n        PdfText 'Overall status: '\n        PdfText 'On track' -Bold -Color Success\n    }\n    PdfPanel 'VPN availability fell below target after the 14 October ISP outage.'\n    PdfHeading 'Availability' -Level 2\n    PdfTable -InputObject $services\n    PdfChart -InputObject $services -Category Service -Value Incidents -Type Column -Title 'Incidents by service'\n}"
         },
         {
           "title": "Keep the document open and save it later",
@@ -451,7 +451,7 @@
               "type": "string[]",
               "mandatory": true,
               "position": 0,
-              "pipeline": "none",
+              "pipeline": "byValue",
               "wildcards": true
             },
             {
@@ -473,52 +473,12 @@
               "type": "PdfLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Content",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "System.String[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
             },
             {
               "name": "Content",
               "type": "ScriptBlock",
-              "mandatory": true,
+              "mandatory": false,
               "position": 1,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutputPath",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Save target for the content block; defaults to -Path."
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "After successful authentication only; never bypasses a missing password."
-            },
-            {
-              "name": "LoadOptions",
-              "type": "PdfLoadOptions",
-              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -528,7 +488,19 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -569,50 +541,12 @@
               "type": "PdfLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "LiteralPathContent",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "System.String[]",
-              "mandatory": true,
-              "pipeline": "propertyName"
             },
             {
               "name": "Content",
               "type": "ScriptBlock",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutputPath",
-              "type": "string",
               "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "After successful authentication only; never bypasses a missing password."
-            },
-            {
-              "name": "LoadOptions",
-              "type": "PdfLoadOptions",
-              "mandatory": false,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -622,7 +556,19 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -631,7 +577,7 @@
         }
       ],
       "shouldProcess": true,
-      "notes": "Replaces Get-OfficePdf. Without a block -Path takes one or more files and returns one live PdfDocument per file (G3). With a content block -Path is a single file: inside the block every command that takes -Document (Add-OfficePdfStamp, Set-OfficePdfPage, Remove-OfficePdfPage, Set-OfficePdfMetadata, Set-OfficePdfFormField, Get-OfficePdfFormField, ...) binds to the open document when -Document is left out, and the result is saved to -OutputPath (or back to -Path) when the block ends; -PassThru returns the file. Opening never restyles the document.",
+      "notes": "Replaces Get-OfficePdf. Without a block -Path takes one or more files and returns one live PdfDocument per file (G3). With a content block -Path is a single file: inside the block every command that takes -Document (Add-OfficePdfStamp, Set-OfficePdfPage, Remove-OfficePdfPage, Set-OfficePdfDocumentProperty, Set-OfficePdfFormField, Get-OfficePdfFormField, ...) binds to the open document when -Document is left out, and the result is saved to -OutputPath (or back to -Path) when the block ends; -PassThru returns the file. Opening never restyles the document.",
       "examples": [
         {
           "title": "Open a PDF for editing",
@@ -640,13 +586,13 @@
         },
         {
           "title": "Finalize a board pack in one block",
-          "description": "Removes a draft page, updates metadata and stamps every page, writing the result to a new file when the block ends.",
-          "code": "Open-OfficePdf -Path .\\Reports\\Q3-Board-Pack.pdf -OutputPath .\\Reports\\Q3-Board-Pack-Final.pdf {\n    Remove-OfficePdfPage -Page 2\n    Set-OfficePdfMetadata -Title 'Q3 board pack' -Author 'Finance' -Subject 'Quarterly results'\n    Add-OfficePdfStamp -Text 'BOARD CONFIDENTIAL' -Size 36 -Rotation 30 -Opacity 0.15 -Behind\n}"
+          "description": "Copies the pack, then removes a draft page, updates the properties and stamps every page of the copy, saving it when the block ends.",
+          "code": "Copy-Item -Path .\\Reports\\Q3-Board-Pack.pdf -Destination .\\Reports\\Q3-Board-Pack-Final.pdf\nOpen-OfficePdf -Path .\\Reports\\Q3-Board-Pack-Final.pdf {\n    Remove-OfficePdfPage -Page 2\n    Set-OfficePdfDocumentProperty -Title 'Q3 board pack' -Author 'Finance' -Subject 'Quarterly results'\n    Add-OfficePdfStamp -Text 'BOARD CONFIDENTIAL' -Size 36 -Rotation 30 -Opacity 0.15 -Behind\n}"
         },
         {
           "title": "Open a password-protected PDF",
-          "description": "Prompts for the password instead of writing it in the script, fills the form and saves a copy.",
-          "code": "$password = Read-Host -Prompt 'PDF password' -AsSecureString\nOpen-OfficePdf -Path .\\HR\\Offer-Letter.pdf -Password $password -OutputPath .\\HR\\Offer-Letter-Completed.pdf {\n    Set-OfficePdfFormField -Value @{ CandidateName = 'Grace Hopper'; StartDate = '2026-11-02' }\n}"
+          "description": "Prompts for the password instead of writing it in the script, then fills the form in a copy of the letter.",
+          "code": "$password = Read-Host -Prompt 'PDF password' -AsSecureString\nCopy-Item -Path .\\HR\\Offer-Letter.pdf -Destination .\\HR\\Offer-Letter-Completed.pdf\nOpen-OfficePdf -Path .\\HR\\Offer-Letter-Completed.pdf -Password $password {\n    Set-OfficePdfFormField -Value @{ CandidateName = 'Grace Hopper'; StartDate = '2026-11-02' }\n}"
         }
       ]
     },
@@ -715,6 +661,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Pdf.PdfSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -739,7 +697,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases a live PDF document without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Document",
@@ -1097,7 +1055,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1213,7 +1171,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1462,7 +1420,7 @@
       "alias": "PdfListItem",
       "status": "new",
       "synopsis": "Adds one list item, from -Text or from PdfText runs.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Text",
@@ -2681,7 +2639,7 @@
               "pipeline": "none"
             },
             {
-              "name": "AlternativeText",
+              "name": "AltText",
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
@@ -2747,17 +2705,17 @@
               "pipeline": "none"
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none",
               "notes": "Document set only; inside a block the document is returned by New-OfficePdf."
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2772,7 +2730,7 @@
         {
           "title": "Compare quarters under the numbers",
           "description": "Follows the table with a multi-series line chart of the same data, sized and described for screen readers.",
-          "code": "$sales = @(\n    [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }\n    [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }\n    [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }\n    [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }\n)\nNew-OfficePdf -Path .\\Reports\\Q3-Sales.pdf -Theme Boardroom {\n    PdfHeading 'Revenue by region'\n    PdfTable -InputObject $sales\n    PdfChart -InputObject $sales -Category Region -Value Q1, Q2, Q3 -Type Line -Title 'Quarterly trend (USD m)' -Height 7cm -AlternativeText 'Revenue rises in every region except East in Q2.'\n}"
+          "code": "$sales = @(\n    [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }\n    [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }\n    [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }\n    [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }\n)\nNew-OfficePdf -Path .\\Reports\\Q3-Sales.pdf -Theme Boardroom {\n    PdfHeading 'Revenue by region'\n    PdfTable -InputObject $sales\n    PdfChart -InputObject $sales -Category Region -Value Q1, Q2, Q3 -Type Line -Title 'Quarterly trend (USD m)' -Height 7cm -AltText 'Revenue rises in every region except East in Q2.'\n}"
         }
       ]
     },
@@ -2813,12 +2771,6 @@
               "pipeline": "none"
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Link",
               "type": "string",
               "mandatory": false,
@@ -2827,6 +2779,12 @@
             },
             {
               "name": "LinkContents",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
@@ -2858,12 +2816,6 @@
             {
               "name": "Alignment",
               "type": "OfficeAlignment",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AlternativeText",
-              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2930,6 +2882,12 @@
             },
             {
               "name": "Title",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
@@ -2972,12 +2930,6 @@
               "pipeline": "none"
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Link",
               "type": "string",
               "mandatory": false,
@@ -2993,6 +2945,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3029,12 +2987,6 @@
             {
               "name": "Alignment",
               "type": "OfficeAlignment",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AlternativeText",
-              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3110,6 +3062,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -3124,12 +3082,12 @@
         {
           "title": "Brand a report with a logo and screenshot",
           "description": "Places a fixed-size logo in the header and a centered screenshot with alternative text in the body.",
-          "code": "New-OfficePdf -Path .\\Reports\\Portal-Launch.pdf {\n    Set-OfficePdfHeader {\n        PdfImage .\\Branding\\Logo.png -Height 1cm\n    }\n    PdfHeading 'Customer portal launch'\n    PdfImage .\\Images\\Portal-Home.png -Width 14cm -Alignment Center -AlternativeText 'Portal home page with the new navigation bar'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Portal-Launch.pdf {\n    Set-OfficePdfHeader {\n        PdfImage .\\Branding\\Logo.png -Height 1cm\n    }\n    PdfHeading 'Customer portal launch'\n    PdfImage .\\Images\\Portal-Home.png -Width 14cm -Alignment Center -AltText 'Portal home page with the new navigation bar'\n}"
         },
         {
           "title": "Embed a prebuilt visual",
           "description": "Converts SVG text into a visual and adds it to the flow, for diagrams produced by other tools.",
-          "code": "$svg = Get-Content -Path .\\Images\\Org-Chart.svg -Raw\n$visual = ConvertTo-OfficeVisual -InputObject $svg -AlternativeText 'Organization chart'\nNew-OfficePdf -Path .\\Reports\\Org-Chart.pdf {\n    PdfHeading 'Organization'\n    PdfImage -InputObject $visual -Width 16cm -Alignment Center\n}"
+          "code": "$svg = Get-Content -Path .\\Images\\Org-Chart.svg -Raw\n$visual = ConvertTo-OfficeVisual -InputObject $svg -AltText 'Organization chart'\nNew-OfficePdf -Path .\\Reports\\Org-Chart.pdf {\n    PdfHeading 'Organization'\n    PdfImage -InputObject $visual -Width 16cm -Alignment Center\n}"
         }
       ]
     },
@@ -3374,7 +3332,7 @@
       "alias": "PdfColumn",
       "status": "new",
       "synopsis": "Defines one column of a PdfRow and its content.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Weight",
@@ -3446,18 +3404,6 @@
           "default": true,
           "parameters": [
             {
-              "name": "Thickness",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Color",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "SpacingBefore",
               "type": "OfficeLength",
               "mandatory": false,
@@ -3466,6 +3412,18 @@
             {
               "name": "SpacingAfter",
               "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3480,18 +3438,6 @@
               "type": "PdfDocument",
               "mandatory": true,
               "pipeline": "value"
-            },
-            {
-              "name": "Thickness",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Color",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
             },
             {
               "name": "SpacingBefore",
@@ -3511,6 +3457,18 @@
               "mandatory": false,
               "pipeline": "none",
               "notes": "Document set only; inside a block the document is returned by New-OfficePdf."
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -3524,7 +3482,7 @@
         {
           "title": "Separate a signature block",
           "description": "Adds a thicker rule with extra space above it to set off the approval area at the end of a report.",
-          "code": "New-OfficePdf -Path .\\Reports\\Change-Approval.pdf {\n    PdfHeading 'Change approval'\n    PdfParagraph 'The change board approved CHG0042 for the 8 November window.'\n    PdfHorizontalRule -Thickness 1.5pt -Color Accent1 -SpacingBefore 24pt -SpacingAfter 6pt\n    PdfParagraph 'Approved by: Change advisory board'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Change-Approval.pdf {\n    PdfHeading 'Change approval'\n    PdfParagraph 'The change board approved CHG0042 for the 8 November window.'\n    PdfHorizontalRule -StrokeWidth 1.5pt -StrokeColor Accent1 -SpacingBefore 24pt -SpacingAfter 6pt\n    PdfParagraph 'Approved by: Change advisory board'\n}"
         }
       ]
     },
@@ -3997,7 +3955,7 @@
       "alias": "PdfPageNumber",
       "status": "new",
       "synopsis": "Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Context",
@@ -4068,7 +4026,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4094,7 +4052,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets page size, orientation and margins of the generated PDF.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Context",
@@ -4178,7 +4136,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets the running header from text or PdfText/PdfPageNumber/PdfImage children.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Text",
@@ -4205,14 +4163,8 @@
               "pipeline": "none"
             },
             {
-              "name": "FirstPage",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EvenPage",
-              "type": "switch",
+              "name": "Type",
+              "type": "OfficeIMO.OfficeHeaderFooterKind",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4242,14 +4194,8 @@
               "pipeline": "none"
             },
             {
-              "name": "FirstPage",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EvenPage",
-              "type": "switch",
+              "name": "Type",
+              "type": "OfficeIMO.OfficeHeaderFooterKind",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4284,7 +4230,7 @@
         {
           "title": "Use a different first-page header",
           "description": "Keeps the cover page clean with its own header text while later pages show the document title and page number.",
-          "code": "New-OfficePdf -Path .\\Reports\\Annual-IT-Report.pdf {\n    Set-OfficePdfHeader 'Annual IT report 2026 - page {page} of {pages}' -Alignment Right\n    Set-OfficePdfHeader 'Northwind Traders' -FirstPage\n    PdfHeading 'Annual IT report 2026'\n    PdfPageBreak\n    PdfHeading 'Highlights'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Annual-IT-Report.pdf {\n    Set-OfficePdfHeader 'Annual IT report 2026 - page {page} of {pages}' -Alignment Right\n    Set-OfficePdfHeader 'Northwind Traders' -Type First\n    PdfHeading 'Annual IT report 2026'\n    PdfPageBreak\n    PdfHeading 'Highlights'\n}"
         }
       ]
     },
@@ -4293,7 +4239,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets the running footer from text or PdfText/PdfPageNumber/PdfImage children.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Text",
@@ -4320,14 +4266,8 @@
               "pipeline": "none"
             },
             {
-              "name": "FirstPage",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EvenPage",
-              "type": "switch",
+              "name": "Type",
+              "type": "OfficeIMO.OfficeHeaderFooterKind",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4357,14 +4297,8 @@
               "pipeline": "none"
             },
             {
-              "name": "FirstPage",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EvenPage",
-              "type": "switch",
+              "name": "Type",
+              "type": "OfficeIMO.OfficeHeaderFooterKind",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4394,7 +4328,7 @@
         {
           "title": "Mirror footers for double-sided printing",
           "description": "Puts the page number on the outside edge: right on odd pages, left on even pages.",
-          "code": "New-OfficePdf -Path .\\Handbooks\\Employee-Handbook.pdf {\n    Set-OfficePdfFooter -Alignment Right {\n        PdfText 'Employee handbook - '\n        PdfPageNumber\n    }\n    Set-OfficePdfFooter -Alignment Left -EvenPage {\n        PdfPageNumber\n        PdfText ' - Employee handbook'\n    }\n    PdfHeading 'Welcome'\n}"
+          "code": "New-OfficePdf -Path .\\Handbooks\\Employee-Handbook.pdf {\n    Set-OfficePdfFooter -Alignment Right {\n        PdfText 'Employee handbook - '\n        PdfPageNumber\n    }\n    Set-OfficePdfFooter -Alignment Left -Type Even {\n        PdfPageNumber\n        PdfText ' - Employee handbook'\n    }\n    PdfHeading 'Welcome'\n}"
         }
       ]
     },
@@ -4403,7 +4337,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets or clears the page background color, background image or background shapes.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Color",
@@ -4487,7 +4421,7 @@
       "alias": "PdfBackgroundShape",
       "status": "existing",
       "synopsis": "Adds a decorative background shape or band to generated pages.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Context",
@@ -4498,18 +4432,6 @@
               "type": "OfficePdfBackgroundShapeType",
               "mandatory": true,
               "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -4583,6 +4505,18 @@
               "type": "double",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Bottom",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -4597,7 +4531,7 @@
         {
           "title": "Compose a branded cover design",
           "description": "Layers a translucent band and a soft circle to give generated pages a designed look without images.",
-          "code": "New-OfficePdf -Path .\\Reports\\Customer-Survey.pdf {\n    PdfBackgroundShape TopBand -Height 3cm -FillColor '#DBEAFE' -FillOpacity 0.75\n    PdfBackgroundShape Ellipse -X 15cm -Y 23cm -Width 3.5cm -Height 2.5cm -FillColor '#99F6E4' -FillOpacity 0.35\n    PdfHeading 'Customer survey 2026'\n    PdfParagraph '1,248 responses from 14 countries.'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Customer-Survey.pdf {\n    PdfBackgroundShape TopBand -Height 3cm -FillColor '#DBEAFE' -FillOpacity 0.75\n    PdfBackgroundShape Ellipse -Left 15cm -Bottom 23cm -Width 3.5cm -Height 2.5cm -FillColor '#99F6E4' -FillOpacity 0.35\n    PdfHeading 'Customer survey 2026'\n    PdfParagraph '1,248 responses from 14 countries.'\n}"
         }
       ]
     },
@@ -4606,24 +4540,12 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets or clears the generated page border.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Border",
           "default": true,
           "parameters": [
-            {
-              "name": "Color",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Width",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
             {
               "name": "Inset",
               "type": "OfficeLength",
@@ -4637,8 +4559,20 @@
               "pipeline": "none"
             },
             {
-              "name": "DashStyle",
-              "type": "OfficeStrokeDashStyle",
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4667,7 +4601,7 @@
         {
           "title": "Design a certificate",
           "description": "Uses a dashed accent-colored border around a centered certificate.",
-          "code": "New-OfficePdf -Path .\\Certificates\\Ada-Lovelace.pdf {\n    Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape\n    Set-OfficePdfPageBorder -Color Accent1 -Width 2pt -Inset 1.2cm -DashStyle Dash\n    PdfSpacer 4cm\n    PdfHeading 'Certificate of completion' -Alignment Center\n    PdfParagraph 'Ada Lovelace completed Secure Operations Training on 24 October 2026.' -Alignment Center\n}"
+          "code": "New-OfficePdf -Path .\\Certificates\\Ada-Lovelace.pdf {\n    Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape\n    Set-OfficePdfPageBorder -StrokeColor Accent1 -StrokeWidth 2pt -Inset 1.2cm -StrokeDashStyle Dash\n    PdfSpacer 4cm\n    PdfHeading 'Certificate of completion' -Alignment Center\n    PdfParagraph 'Ada Lovelace completed Secure Operations Training on 24 October 2026.' -Alignment Center\n}"
         }
       ]
     },
@@ -4676,7 +4610,7 @@
       "alias": "PdfWatermark",
       "status": "existing",
       "synopsis": "Adds a text watermark to every generated page.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Context",
@@ -4732,7 +4666,7 @@
       ]
     },
     {
-      "name": "Set-OfficePdfMetadata",
+      "name": "Set-OfficePdfDocumentProperty",
       "alias": null,
       "status": "existing",
       "synopsis": "Sets title, author, subject and keywords on a generated document, a live document or an existing file.",
@@ -5127,17 +5061,17 @@
         {
           "title": "Set document properties while composing",
           "description": "Sets the title and author of a generated PDF.",
-          "code": "New-OfficePdf -Path .\\Report.pdf {\n    Set-OfficePdfMetadata -Title 'Service review' -Author 'IT Operations'\n    PdfHeading 'Service review'\n}"
+          "code": "New-OfficePdf -Path .\\Report.pdf {\n    Set-OfficePdfDocumentProperty -Title 'Service review' -Author 'IT Operations'\n    PdfHeading 'Service review'\n}"
         },
         {
           "title": "Update properties of an existing file",
           "description": "Writes a copy of a scanned contract with searchable title, subject and keywords.",
-          "code": "Set-OfficePdfMetadata -Path .\\Contracts\\MSA-Contoso.pdf -OutputPath .\\Contracts\\MSA-Contoso-Tagged.pdf -Title 'Master services agreement - Contoso' -Subject 'Contract' -Keywords 'MSA; Contoso; 2026'"
+          "code": "Set-OfficePdfDocumentProperty -Path .\\Contracts\\MSA-Contoso.pdf -OutputPath .\\Contracts\\MSA-Contoso-Tagged.pdf -Title 'Master services agreement - Contoso' -Subject 'Contract' -Keywords 'MSA; Contoso; 2026'"
         },
         {
           "title": "Tag a folder of reports",
           "description": "Pipes files into the command and writes a tagged copy of each next to the original.",
-          "code": "Get-ChildItem -Path .\\Reports -Filter '*.pdf' | ForEach-Object {\n    $output = Join-Path -Path $_.DirectoryName -ChildPath \"$($_.BaseName)-tagged.pdf\"\n    Set-OfficePdfMetadata -LiteralPath $_.FullName -OutputPath $output -Author 'Finance' -Keywords 'FY2026'\n}"
+          "code": "Get-ChildItem -Path .\\Reports -Filter '*.pdf' | ForEach-Object {\n    $output = Join-Path -Path $_.DirectoryName -ChildPath \"$($_.BaseName)-tagged.pdf\"\n    Set-OfficePdfDocumentProperty -LiteralPath $_.FullName -OutputPath $output -Author 'Finance' -Keywords 'FY2026'\n}"
         }
       ]
     },
@@ -5146,7 +5080,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Requests a PDF/A or PDF/UA profile for the generated document, optionally applying groundwork.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Context",
@@ -5185,7 +5119,7 @@
         {
           "title": "Create an accessible report and check it",
           "description": "Applies PDF/UA groundwork with a document language, then checks readiness of the saved file.",
-          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\nNew-OfficePdf -Path .\\Reports\\Accessible-Review.pdf {\n    Set-OfficePdfCompliance PdfUa1 -Groundwork -Language 'en-US'\n    Set-OfficePdfMetadata -Title 'Service review'\n    PdfHeading 'Service review'\n    PdfTable -InputObject $services\n}\nTest-OfficeDocument -Path .\\Reports\\Accessible-Review.pdf -Check Accessibility, Compliance -Options @{ Profile = 'PdfUa1' }"
+          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\nNew-OfficePdf -Path .\\Reports\\Accessible-Review.pdf {\n    Set-OfficePdfCompliance PdfUa1 -Groundwork -Language 'en-US'\n    Set-OfficePdfDocumentProperty -Title 'Service review'\n    PdfHeading 'Service review'\n    PdfTable -InputObject $services\n}\nTest-OfficeDocument -Path .\\Reports\\Accessible-Review.pdf -Check Accessibility, Compliance -Options @{ Profile = 'PdfUa1' }"
         }
       ]
     },
@@ -5194,7 +5128,7 @@
       "alias": "PdfCanvasText",
       "status": "existing",
       "synopsis": "Places text at fixed coordinates inside an Add-OfficePdfStamp -Content canvas.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Text",
@@ -5205,18 +5139,6 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": true,
               "pipeline": "none"
             },
             {
@@ -5295,8 +5217,20 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -5310,18 +5244,6 @@
               "type": "ScriptBlock",
               "mandatory": true,
               "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": true,
               "pipeline": "none"
             },
             {
@@ -5359,6 +5281,18 @@
               "type": "OfficeLength",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": true,
+              "pipeline": "none"
             }
           ]
         }
@@ -5368,12 +5302,12 @@
         {
           "title": "Write text at a fixed position",
           "description": "Prints a review label near the bottom-left corner of every page of an existing PDF.",
-          "code": "Add-OfficePdfStamp -Path .\\Report.pdf -OutputPath .\\Report-Review.pdf -Content {\n    PdfCanvasText 'Review copy' -X 1.25cm -Y 1cm -Size 9pt -Color TextMuted\n}"
+          "code": "Add-OfficePdfStamp -Path .\\Report.pdf -OutputPath .\\Report-Review.pdf -Content {\n    PdfCanvasText 'Review copy' -Left 1.25cm -Top 1cm -Size 9pt -Color TextMuted\n}"
         },
         {
           "title": "Stamp a styled page label",
           "description": "Uses the page context from the canvas callback to print an owner label and the page position on the first and last pages.",
-          "code": "Add-OfficePdfStamp -Path .\\Reports\\Q3-Sales.pdf -OutputPath .\\Reports\\Q3-Sales-Labeled.pdf -Page '1,last' -Content {\n    param($canvas, $page)\n    PdfCanvasText -X 1.25cm -Y 1cm -Width 12cm {\n        PdfText 'Owner: ' -Bold\n        PdfText 'Sales operations' -Color Accent1\n        PdfText \" - page $($page.PageNumber) of $($page.PageCount)\"\n    }\n}"
+          "code": "Add-OfficePdfStamp -Path .\\Reports\\Q3-Sales.pdf -OutputPath .\\Reports\\Q3-Sales-Labeled.pdf -Page '1,last' -Content {\n    param($canvas, $page)\n    PdfCanvasText -Left 1.25cm -Top 1cm -Width 12cm {\n        PdfText 'Owner: ' -Bold\n        PdfText 'Sales operations' -Color Accent1\n        PdfText \" - page $($page.PageNumber) of $($page.PageCount)\"\n    }\n}"
         }
       ]
     },
@@ -7524,7 +7458,7 @@
         {
           "title": "Draw on a canvas for each page",
           "description": "Runs a canvas callback per page to write a footer label with the page number into a document that has none.",
-          "code": "Add-OfficePdfStamp -Path .\\Scans\\Delivery-Notes.pdf -OutputPath .\\Scans\\Delivery-Notes-Numbered.pdf -Content {\n    param($canvas, $page)\n    PdfCanvasText \"Delivery notes - $($page.PageNumber)/$($page.PageCount)\" -X 1.25cm -Y 1cm -Size 9pt\n}"
+          "code": "Add-OfficePdfStamp -Path .\\Scans\\Delivery-Notes.pdf -OutputPath .\\Scans\\Delivery-Notes-Numbered.pdf -Content {\n    param($canvas, $page)\n    PdfCanvasText \"Delivery notes - $($page.PageNumber)/$($page.PageCount)\" -Left 1.25cm -Top 1cm -Size 9pt\n}"
         }
       ]
     },
@@ -7821,13 +7755,6 @@
               "pipeline": "none"
             },
             {
-              "name": "BeforePage",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none",
-              "notes": "1-based."
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
@@ -7851,6 +7778,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Position",
+              "type": "int",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -7880,13 +7813,6 @@
               "pipeline": "none"
             },
             {
-              "name": "BeforePage",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none",
-              "notes": "1-based."
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
@@ -7910,6 +7836,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Position",
+              "type": "int",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -7942,13 +7874,6 @@
               "pipeline": "none"
             },
             {
-              "name": "BeforePage",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none",
-              "notes": "1-based."
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
@@ -7972,6 +7897,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Position",
+              "type": "int",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -8004,13 +7935,6 @@
               "pipeline": "none"
             },
             {
-              "name": "BeforePage",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none",
-              "notes": "1-based."
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
@@ -8035,6 +7959,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Position",
+              "type": "int",
+              "mandatory": true,
+              "pipeline": "none"
             }
           ]
         },
@@ -8055,16 +7985,15 @@
               "pipeline": "none"
             },
             {
-              "name": "BeforePage",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none",
-              "notes": "1-based."
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Position",
+              "type": "int",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -8074,13 +8003,13 @@
       "examples": [
         {
           "title": "Move a page",
-          "description": "Moves page 5 so it comes before page 2.",
-          "code": "Move-OfficePdfPage -Path .\\Report.pdf -OutputPath .\\Report-Reordered.pdf -Page 5 -BeforePage 2"
+          "description": "Moves page 5 so it becomes page 2.",
+          "code": "Move-OfficePdfPage -Path .\\Report.pdf -OutputPath .\\Report-Reordered.pdf -Page 5 -Position 2"
         },
         {
           "title": "Put the appendix after the summary",
-          "description": "Moves a block of appendix pages up front in a live document, then saves it under a new name.",
-          "code": "$pdf = Open-OfficePdf -Path .\\Audit\\Security-Audit.pdf\n$pdf = Move-OfficePdfPage -Document $pdf -Page '9-11' -BeforePage 3\nSave-OfficePdf -Document $pdf -Path .\\Audit\\Security-Audit-Reordered.pdf"
+          "description": "Moves a block of appendix pages so they start at page 3 in a live document, then saves it under a new name.",
+          "code": "$pdf = Open-OfficePdf -Path .\\Audit\\Security-Audit.pdf\n$pdf = Move-OfficePdfPage -Document $pdf -Page '9-11' -Position 3\nSave-OfficePdf -Document $pdf -Path .\\Audit\\Security-Audit-Reordered.pdf"
         }
       ],
       "notes": "-OutputPath writes one file and takes a single input; -OutputDirectory writes one file per input, named after it (G15)."
@@ -11562,7 +11491,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Exports form field values as XFDF text or file.",
-      "outputType": "string, System.IO.FileInfo",
+      "outputType": "System.String, System.IO.FileInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -11823,7 +11752,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists embedded files, or extracts them with -OutputDirectory.",
-      "outputType": "PdfExtractedAttachment, System.IO.FileInfo",
+      "outputType": "OfficeIMO.Pdf.PdfExtractedAttachment",
       "parameterSets": [
         {
           "name": "Path",
@@ -11840,18 +11769,6 @@
             {
               "name": "Name",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoClobber",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -11899,18 +11816,6 @@
               "pipeline": "none"
             },
             {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoClobber",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
@@ -11947,23 +11852,11 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoClobber",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "notes": "ShouldProcess applies when -OutputDirectory is given. Inspection requires a file source or explicit live Document; a PDF creation block has no completed inspection document.",
       "examples": [
         {
@@ -11973,8 +11866,148 @@
         },
         {
           "title": "Extract the source data",
-          "description": "Saves one named attachment to a folder and loads it back as objects.",
-          "code": "Get-OfficePdfAttachment -Path .\\Reports\\Q3-Sales.pdf -Name 'q3-sales.json' -OutputDirectory .\\Extracted -NoClobber\nGet-Content -Path .\\Extracted\\q3-sales.json -Raw | ConvertFrom-Json"
+          "description": "Lists the files embedded in the report, saves the named data file to a folder and loads it back as objects.",
+          "code": "$pdf = Open-OfficePdf -Path .\\Reports\\Q3-Sales.pdf\ntry {\n    Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length\n    Export-OfficePdfAttachment -Document $pdf -Name 'q3-sales.json' -OutputDirectory .\\Extracted -NoClobber\n} finally {\n    Close-OfficePdf -Document $pdf\n}\nGet-Content -Path .\\Extracted\\q3-sales.json -Raw | ConvertFrom-Json"
+        }
+      ]
+    },
+    {
+      "name": "Export-OfficePdfAttachment",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Writes the files embedded in a PDF to a folder and returns the files.",
+      "outputType": "System.IO.FileInfo",
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Pdf.PdfLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Pdf.PdfLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Document",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Pdf.PdfDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Extract every attachment.",
+          "description": "",
+          "code": "Export-OfficePdfAttachment -Path ./invoice.pdf -OutputDirectory ./attachments"
+        },
+        {
+          "title": "Extract one attachment without replacing an existing file.",
+          "description": "",
+          "code": "Export-OfficePdfAttachment -Path ./invoice.pdf -OutputDirectory ./attachments -Name data.xml -NoClobber"
         }
       ]
     },
@@ -11983,7 +12016,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists image resources, or extracts them with -OutputDirectory.",
-      "outputType": "PdfExtractedImage, System.IO.FileInfo",
+      "outputType": "OfficeIMO.Pdf.PdfExtractedImage",
       "parameterSets": [
         {
           "name": "Path",
@@ -12000,24 +12033,6 @@
             {
               "name": "Page",
               "type": "OfficePageRange",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "BaseName",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoClobber",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -12065,24 +12080,6 @@
               "pipeline": "none"
             },
             {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "BaseName",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoClobber",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
@@ -12119,29 +12116,11 @@
               "type": "OfficePageRange",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "BaseName",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoClobber",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "notes": "Resource extraction, not page rendering (that is Export-OfficeDocumentImage). ShouldProcess applies when -OutputDirectory is given. Inspection requires a file source or explicit live Document; a PDF creation block has no completed inspection document.",
       "examples": [
         {
@@ -12151,8 +12130,8 @@
         },
         {
           "title": "Extract product photos",
-          "description": "Saves the images from the catalog pages to a folder with a common file name prefix.",
-          "code": "Get-OfficePdfImage -Path .\\Marketing\\Catalog-2026.pdf -Page '3-18' -OutputDirectory .\\Marketing\\Photos -BaseName 'catalog-2026'"
+          "description": "Counts the images on the catalog pages, then saves them to a folder with a common file name prefix.",
+          "code": "Get-OfficePdfImage -Path .\\Marketing\\Catalog-2026.pdf -Page '3-18' | Measure-Object\nExport-OfficePdfImage -Path .\\Marketing\\Catalog-2026.pdf -Page '3-18' -OutputDirectory .\\Marketing\\Photos -BaseName 'catalog-2026'"
         }
       ]
     },
@@ -12302,7 +12281,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Writes a smaller or sanitized copy of a PDF.",
-      "outputType": "PdfOptimizationActionResult, OfficeHiddenDataResult",
+      "outputType": "System.Object",
       "parameterSets": [
         {
           "name": "Path",
@@ -12497,9 +12476,6 @@
               "type": "OfficeHiddenDataOptions",
               "mandatory": false,
               "pipeline": "none",
-              "aliases": [
-                "SanitizationOptions"
-              ],
               "notes": "Hidden-data categories that -Sanitize removes, from New-OfficeHiddenDataOptions. Defaults to attachments and active content: scripts, unsafe actions and links, and rich media."
             },
             {
@@ -12565,9 +12541,6 @@
               "type": "OfficeHiddenDataOptions",
               "mandatory": false,
               "pipeline": "none",
-              "aliases": [
-                "SanitizationOptions"
-              ],
               "notes": "Hidden-data categories that -Sanitize removes, from New-OfficeHiddenDataOptions. Defaults to attachments and active content: scripts, unsafe actions and links, and rich media."
             },
             {
@@ -12806,9 +12779,6 @@
               "type": "OfficeHiddenDataOptions",
               "mandatory": false,
               "pipeline": "none",
-              "aliases": [
-                "SanitizationOptions"
-              ],
               "notes": "Hidden-data categories that -Sanitize removes, from New-OfficeHiddenDataOptions. Defaults to attachments and active content: scripts, unsafe actions and links, and rich media."
             },
             {
@@ -12877,9 +12847,6 @@
               "type": "OfficeHiddenDataOptions",
               "mandatory": false,
               "pipeline": "none",
-              "aliases": [
-                "SanitizationOptions"
-              ],
               "notes": "Hidden-data categories that -Sanitize removes, from New-OfficeHiddenDataOptions. Defaults to attachments and active content: scripts, unsafe actions and links, and rich media."
             },
             {
@@ -12942,7 +12909,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Permanently removes (redacts) text, pattern matches or areas from a PDF and writes a new PDF.",
-      "outputType": "System.IO.FileInfo",
+      "outputType": "System.Object",
       "parameterSets": [
         {
           "name": "Text",
@@ -15132,7 +15099,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Flattens forms or annotations, or adds a searchable OCR text layer, writing a new PDF.",
-      "outputType": "System.IO.FileInfo, PdfSearchableOcrResult",
+      "outputType": "System.Object",
       "parameterSets": [
         {
           "name": "Flatten",
@@ -17138,7 +17105,7 @@
       ]
     },
     {
-      "name": "New-OfficePdfImageOptions",
+      "name": "New-OfficePdfImageExportOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates PDF page-rendering options for Export-OfficeDocumentImage.",
@@ -17216,8 +17183,8 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -17228,12 +17195,12 @@
         {
           "title": "Render thumbnails",
           "description": "Creates options that limit rendered pages to 320 pixels on the longest side.",
-          "code": "$options = New-OfficePdfImageOptions -MaxOutputWidth 320 -MaxOutputHeight 320"
+          "code": "$options = New-OfficePdfImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 320"
         },
         {
           "title": "Render print-quality page images",
           "description": "Renders pages at 300 DPI on a white background with a timeout, for a document management preview.",
-          "code": "$options = New-OfficePdfImageOptions -RenderTimeoutSeconds 60\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.pdf -OutputDirectory .\\Previews\\Q3-Sales -Format Png -Dpi 300 -BackgroundColor White -Options $options"
+          "code": "$options = New-OfficePdfImageExportOptions -RenderTimeoutSeconds 60\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.pdf -OutputDirectory .\\Previews\\Q3-Sales -Format Png -Dpi 300 -BackgroundColor White -Options $options"
         }
       ],
       "notes": "Pages, DPI, scale and background color are parameters of Export-OfficeDocumentImage (-Page, -Dpi, -Scale, -BackgroundColor), so this factory carries only PDF rendering limits and the thumbnail size."
@@ -17782,6 +17749,12 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Theme",
+              "type": "PSWriteOffice.Foundation.OfficeThemeInput",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -18138,6 +18111,161 @@
       ]
     },
     {
+      "name": "Export-OfficePdfImage",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Writes the image resources of a PDF to files in a folder and returns the files.",
+      "outputType": "System.IO.FileInfo",
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Pdf.PdfLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Page",
+              "type": "PSWriteOffice.Foundation.OfficePageRange",
+              "mandatory": false
+            },
+            {
+              "name": "BaseName",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Pdf.PdfLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Page",
+              "type": "PSWriteOffice.Foundation.OfficePageRange",
+              "mandatory": false
+            },
+            {
+              "name": "BaseName",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Document",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Pdf.PdfDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Page",
+              "type": "PSWriteOffice.Foundation.OfficePageRange",
+              "mandatory": false
+            },
+            {
+              "name": "BaseName",
+              "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Extract the images of a report.",
+          "description": "",
+          "code": "Export-OfficePdfImage -Path ./report.pdf -OutputDirectory ./images"
+        },
+        {
+          "title": "Extract the images of page 3 without replacing files.",
+          "description": "",
+          "code": "Export-OfficePdfImage -Path ./report.pdf -OutputDirectory ./images -Page 3 -BaseName page3 -NoClobber"
+        }
+      ]
+    },
+    {
       "name": "New-OfficePdfRewriteOptions",
       "alias": null,
       "status": "new",
@@ -18390,7 +18518,7 @@
       "alias": "PdfBarcode",
       "status": "new",
       "synopsis": "Adds a QR code or any CodeGlyphX barcode to PDF content as a vector drawing.",
-      "outputType": "PdfDocument (with -Document -PassThru)",
+      "outputType": "OfficeIMO.Pdf.PdfDocument",
       "parameterSets": [
         {
           "name": "Content",
@@ -18460,15 +18588,14 @@
               "notes": "Linear barcodes print their text under the bars unless this is set."
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Defaults to the symbology and the encoded text."
-            },
-            {
               "name": "Alignment",
               "type": "OfficeAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -18542,13 +18669,6 @@
               "notes": "Linear barcodes print their text under the bars unless this is set."
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Defaults to the symbology and the encoded text."
-            },
-            {
               "name": "Alignment",
               "type": "OfficeAlignment",
               "mandatory": false,
@@ -18565,6 +18685,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -18575,6 +18701,11 @@
           "title": "Add a payment QR code",
           "description": "Adds a right-aligned QR code under an invoice note.",
           "code": "New-OfficePdf -Path .\\Invoice.pdf {\n    PdfParagraph 'Pay online:'\n    PdfBarcode 'https://pay.example.com/inv/2026-0042' -Alignment Right\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficePdf -Path ./Label.pdf { PdfBarcode 'A-153' }"
         }
       ]
     }
@@ -18656,14 +18787,12 @@
       "parameters": {
         "Run": null,
         "Runs": null,
-        "Left": "X",
-        "Top": "Y",
         "Strike": "Strikethrough",
         "FontSize": "Size",
         "Align": "Alignment"
       },
-      "hint": "PdfCanvasText -X 36 -Y 24 { PdfText 'Owner: ' -Bold; PdfText 'Platform' }",
-      "reason": "-Run hashtables replaced by PdfText child runs; X/Y become OfficeLength."
+      "hint": "PdfCanvasText -Left 36 -Top 24 { PdfText 'Owner: ' -Bold; PdfText 'Platform' }",
+      "reason": "-Run hashtables replaced by PdfText child runs; -Left and -Top become OfficeLength."
     },
     {
       "old": "PdfCanvasText",
@@ -19623,16 +19752,17 @@
     {
       "old": "New-OfficePdfImageOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficePdfImageOptions",
-      "reason": "Now consumed by Export-OfficeDocumentImage -Options.",
+      "action": "rename",
+      "new": "New-OfficePdfImageExportOptions",
+      "reason": "The options configure image export, like the engine type they create.",
       "parameters": {
         "MaxRasterPixels": "MaxRasterPixelCount",
         "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "Scale": "Export-OfficeDocumentImage -Scale",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
-      }
+      },
+      "hint": "Use New-OfficePdfImageExportOptions."
     },
     {
       "old": "New-OfficePdfSignature",
@@ -20004,20 +20134,21 @@
     {
       "old": "Set-OfficePdfMetadata",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Set-OfficePdfMetadata",
+      "action": "rename",
+      "new": "Set-OfficePdfDocumentProperty",
       "parameters": {
         "FilePath": "Path"
       },
-      "reason": "File set becomes Path/LiteralPath sets."
+      "reason": "Document properties use one name across formats.",
+      "hint": "Use Set-OfficePdfDocumentProperty."
     },
     {
       "old": "PdfMetadata",
       "kind": "alias",
       "action": "rename",
-      "new": "Set-OfficePdfMetadata",
+      "new": "Set-OfficePdfDocumentProperty",
       "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
-      "hint": "Set-OfficePdfMetadata -Title 'Service review' -Author 'IT Operations'"
+      "hint": "Set-OfficePdfDocumentProperty -Title 'Service review' -Author 'IT Operations'"
     },
     {
       "old": "Set-OfficePdfPage",
@@ -20134,6 +20265,14 @@
       "parameterSet": "Path",
       "reason": "Test-OfficeDocument -Check Structure with Options @{ DifferencePath = ... } compares the rewrite; New-OfficePdfRewriteOptions supplies the rewrite settings.",
       "hint": "Test-OfficeDocument -Path .\\Source.pdf -Check Structure -Options @{ DifferencePath = '.\\Rewritten.pdf' }"
+    },
+    {
+      "old": "New-OfficePdfReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficePdfLoadOptions",
+      "hint": "$options = New-OfficePdfLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
     }
   ]
 }

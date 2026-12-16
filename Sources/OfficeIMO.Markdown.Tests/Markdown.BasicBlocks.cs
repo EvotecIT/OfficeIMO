@@ -32,9 +32,9 @@ code
 ";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { FontFamily = "Calibri" });
 
-            Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs[0].Style);
+            Assert.Equal(WordParagraphStyle.Heading1, doc.Paragraphs[0].Style);
             var quoteParagraph = doc.Paragraphs.First(p => p.Text.Contains("Quote line"));
-            Assert.True(checked((int?)(quoteParagraph.IndentationBefore?.ToTwips())) > 0);
+            Assert.True(checked((int?)(quoteParagraph.IndentStart?.ToTwips())) > 0);
 
             var codeParagraph = doc.Paragraphs.First(p => p.Text.Contains("code"));
             // Code blocks use a real paragraph style that records the fence language.
@@ -122,10 +122,10 @@ code
 
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(2, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
-            Assert.Equal("Contents", document.TableOfContent.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(2, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
+            Assert.Equal("Contents", document.TableOfContents.Text);
             Assert.True(document.Settings.UpdateFieldsOnOpen);
         }
 
@@ -141,10 +141,10 @@ code
 
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(2, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
-            Assert.Equal(string.Empty, document.TableOfContent.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(2, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
+            Assert.Equal(string.Empty, document.TableOfContents.Text);
         }
 
         [Fact]
@@ -172,9 +172,9 @@ code
 
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(7, document.TableOfContent!.MinLevel);
-            Assert.Equal(9, document.TableOfContent.MaxLevel);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(7, document.TableOfContents!.MinLevel);
+            Assert.Equal(9, document.TableOfContents.MaxLevel);
         }
 
         [Fact]
@@ -192,21 +192,21 @@ code
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
             Assert.Contains("title=\"A \\\"quoted\\\" \\\\ title\"", markdown, StringComparison.Ordinal);
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(title, document.TableOfContent!.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(title, document.TableOfContents!.Text);
         }
 
         [Fact]
         public void TocMarkerBlock_ToHtmlFragment_Generates_Toc_From_Typed_Ast() {
             var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
             markdown.Add(new OfficeIMO.Markdown.TocMarkerBlock { MinLevel = 2, MaxLevel = 3, IncludeTitle = true, Title = "Contents" });
-            markdown.H1("Report");
-            markdown.H2("Region");
-            markdown.H3("Pipeline");
+            markdown.AddHeading("Report", 1);
+            markdown.AddHeading("Region", 2);
+            markdown.AddHeading("Pipeline", 3);
 
             string html = markdown.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions
             {
-                Style = OfficeIMO.Markdown.MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -219,16 +219,10 @@ code
 
         [Fact]
         public void MarkdownToWord_Renders_TocBuilder_Title_Only_As_Native_Toc_Title() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .H1("Report")
-                .Toc(options => {
-                    options.IncludeTitle = true;
-                    options.Title = "Contents";
-                    options.TitleLevel = 2;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 4;
-                }, placeAtTop: true)
-                .H2("Region");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading("Report", 1);
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions { IncludeTitle = true, Title = "Contents", MinLevel = 2, MaxLevel = 4, PlaceAtTop = true });
+            markdown.AddHeading("Region", 2);
 
             using var document = markdown.ToWord();
 
@@ -237,63 +231,58 @@ code
                 .Elements<Paragraph>()
                 .Count(paragraph => string.Equals(paragraph.InnerText.Trim(), "Contents", StringComparison.Ordinal));
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal("Contents", document.TableOfContent!.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal("Contents", document.TableOfContents!.Text);
             Assert.Equal(0, topLevelTitleParagraphs);
         }
 
         [Fact]
         public void MarkdownToWord_Renders_DocumentToc_RequireTopLevel_As_Native_Toc_From_LevelOne() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .Toc(options => {
-                    options.IncludeTitle = false;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 4;
-                }, placeAtTop: true)
-                .H1("Report")
-                .H2("Region");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions { IncludeTitle = false, MinLevel = 2, MaxLevel = 4, PlaceAtTop = true });
+            markdown.AddHeading("Report", 1);
+            markdown.AddHeading("Region", 2);
 
             using var document = markdown.ToWord();
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(1, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(1, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
         }
 
         [Fact]
         public void MarkdownToWord_Renders_Typed_TocMarkerBlock_As_Native_Word_TableOfContents() {
             var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
             markdown.Add(new OfficeIMO.Markdown.TocMarkerBlock { MinLevel = 2, MaxLevel = 4, IncludeTitle = true, Title = "Contents" });
-            markdown.H1("Report");
-            markdown.H2("Region");
+            markdown.AddHeading("Report", 1);
+            markdown.AddHeading("Region", 2);
 
             using var document = markdown.ToWord();
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(2, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
-            Assert.Equal("Contents", document.TableOfContent.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(2, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
+            Assert.Equal("Contents", document.TableOfContents.Text);
         }
 
         [Fact]
         public void MarkdownToWord_Renders_Scoped_Toc_From_Realized_Entries() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .H1("Section")
-                .TocHere(options => {
-                    options.IncludeTitle = true;
-                    options.Title = "Contents";
-                    options.Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 3;
-                })
-                .H2("Inside")
-                .H1("Other")
-                .H2("Outside");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading("Section", 1);
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions {
+                IncludeTitle = true,
+                Title = "Contents",
+                Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading,
+                MinLevel = 2
+            });
+            markdown.AddHeading("Inside", 2);
+            markdown.AddHeading("Other", 1);
+            markdown.AddHeading("Outside", 2);
 
             using var document = markdown.ToWord();
             string text = string.Join("\n", document.Paragraphs.Select(paragraph => paragraph.Text));
 
-            Assert.Null(document.TableOfContent);
+            Assert.Null(document.TableOfContents);
             Assert.Contains("Contents", text, StringComparison.Ordinal);
             Assert.Contains("Inside", text, StringComparison.Ordinal);
             Assert.DoesNotContain("[Inside](#inside)", text, StringComparison.Ordinal);
@@ -303,20 +292,20 @@ code
 
         [Fact]
         public void MarkdownToWord_Renders_EmptyScopedToc_Without_NativeDocumentToc() {
-            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create()
-                .H1("Empty Section")
-                .TocHere(options => {
-                    options.Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading;
-                    options.MinLevel = 2;
-                    options.MaxLevel = 3;
-                })
-                .H1("Other")
-                .H2("Outside");
+            var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading("Empty Section", 1);
+            markdown.AddTableOfContents(new OfficeIMO.Markdown.MarkdownTocOptions {
+                IncludeTitle = false,
+                Scope = OfficeIMO.Markdown.MarkdownTocScope.PreviousHeading,
+                MinLevel = 2
+            });
+            markdown.AddHeading("Other", 1);
+            markdown.AddHeading("Outside", 2);
 
             using var document = markdown.ToWord();
             string text = string.Join("\n", document.Paragraphs.Select(paragraph => paragraph.Text));
 
-            Assert.Null(document.TableOfContent);
+            Assert.Null(document.TableOfContents);
             Assert.DoesNotContain("[Outside](#outside)", text, StringComparison.Ordinal);
         }
     }

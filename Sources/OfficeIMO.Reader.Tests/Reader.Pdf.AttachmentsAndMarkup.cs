@@ -13,8 +13,8 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
     public void ReadDocument_ReadsEmbeddedPdfAttachmentAsNestedDocumentWithItsContainerFacts() {
         byte[] inner = CreatePdf("Embedded quarterly notes");
         PdfDocument outer = PdfDocument.Create(new PdfCreateOptions()
-            .AddEmbeddedFile("notes.pdf", inner, "application/pdf", description: "Quarter notes")
-            .AddEmbeddedFile("payload.bin", new byte[] { 1, 2, 3 }, "application/octet-stream"));
+            .AddEmbeddedFile(new PdfEmbeddedFile("notes.pdf", inner, "application/pdf", description: "Quarter notes"))
+            .AddEmbeddedFile(new PdfEmbeddedFile("payload.bin", new byte[] { 1, 2, 3 }, "application/octet-stream")));
         outer.Paragraph(paragraph => paragraph.AddText("Cover page"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
 
@@ -50,7 +50,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
             .Table(new[] { new[] { "Code", "Name", "Qty" }, new[] { "A-100", "Alpha", "2" }, new[] { "B-200", "Beta", "14" } },
                 style: new PdfTableStyle { HeaderRowCount = 1 })
             .ToBytes();
-        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("table.pdf", inner, "application/pdf"));
+        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("table.pdf", inner, "application/pdf")));
         outer.Paragraph(paragraph => paragraph.AddText("Cover page without tables"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
 
@@ -63,9 +63,9 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
 
     [Fact]
     public void ReadDocument_RootsAnAttachmentsOwnAttachmentsAtTheOutermostSource() {
-        PdfDocument middle = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("leaf.pdf", CreatePdf("Leaf content"), "application/pdf"));
+        PdfDocument middle = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("leaf.pdf", CreatePdf("Leaf content"), "application/pdf")));
         middle.Paragraph(paragraph => paragraph.AddText("Middle content"));
-        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("middle.pdf", middle.ToBytes(), "application/pdf"));
+        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("middle.pdf", middle.ToBytes(), "application/pdf")));
         outer.Paragraph(paragraph => paragraph.AddText("Outer content"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
 
@@ -85,8 +85,8 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         byte[] first = CreatePdf("First attachment");
         byte[] second = CreatePdf("Second attachment");
         PdfDocument outer = PdfDocument.Create(new PdfCreateOptions()
-            .AddEmbeddedFile("first.pdf", first, "application/pdf")
-            .AddEmbeddedFile("second.pdf", second, "application/pdf"));
+            .AddEmbeddedFile(new PdfEmbeddedFile("first.pdf", first, "application/pdf"))
+            .AddEmbeddedFile(new PdfEmbeddedFile("second.pdf", second, "application/pdf")));
         outer.Paragraph(paragraph => paragraph.AddText("Cover page"));
         // Each attachment fits on its own; together they exceed the document's attachment allowance.
         var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxTotalAttachmentBytes = Math.Max(first.Length, second.Length) + 16 } };
@@ -119,7 +119,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
     [Fact]
     public void ReadDocument_AppliesTheReadContractsDecodedStreamLimitToAttachments() {
         byte[] inner = CreatePdf("Attachment larger than the stream limit");
-        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("inner.pdf", inner, "application/pdf"));
+        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("inner.pdf", inner, "application/pdf")));
         outer.Paragraph(paragraph => paragraph.AddText("Cover page"));
         var pdfOptions = new ReaderPdfOptions {
             LoadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = inner.Length - 1 } }
@@ -134,7 +134,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
     [Fact]
     public void ReadDocument_MarksEmbeddedFilesOfAPortfolioAsPortfolioItems() {
         PdfDocument portfolio = PdfDocument.Create(new PdfCreateOptions()
-            .AddEmbeddedFile("first.pdf", CreatePdf("First portfolio item"), "application/pdf")
+            .AddEmbeddedFile(new PdfEmbeddedFile("first.pdf", CreatePdf("First portfolio item"), "application/pdf"))
             .Portfolio(new PdfPortfolioOptions { InitialDocumentFileName = "first.pdf" }));
         portfolio.Paragraph(paragraph => paragraph.AddText("Portfolio cover"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
@@ -150,7 +150,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
     [Fact]
     public void ReadDocument_ChargesAttachmentPayloadToTheSharedNestedInputBudget() {
         byte[] inner = CreatePdf("Budgeted attachment");
-        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("inner.pdf", inner, "application/pdf"));
+        PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("inner.pdf", inner, "application/pdf")));
         outer.Paragraph(paragraph => paragraph.AddText("Cover page"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
         var options = new ReaderOptions {
@@ -173,16 +173,17 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         PdfLogicalTextBlock revenue = Assert.Single(layout.TextBlocks, block => block.Text.StartsWith("Quarterly", StringComparison.Ordinal));
         PdfLogicalTextBlock costs = Assert.Single(layout.TextBlocks, block => block.Text.StartsWith("Operating", StringComparison.Ordinal));
 
-        PdfDocument annotated = PdfDocument.Load(new MemoryStream(plain, writable: false)).Annotations.Add(new PdfAnnotationCreateOptions {
+        PdfDocument annotated = PdfDocument.Load(new MemoryStream(plain, writable: false));
+        annotated.Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "Highlight", Title = "Alice", Contents = "Confirm the figure",
             Rectangle = LineRectangle(revenue), QuadPoints = LineQuad(revenue)
-        }).ToDocument();
-        annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions {
+        });
+        annotated.Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "StrikeOut", Rectangle = LineRectangle(costs), QuadPoints = LineQuad(costs)
-        }).ToDocument();
-        annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions {
+        });
+        annotated.Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "Text", Contents = "General remark", Rectangle = new[] { 20D, 20D, 40D, 40D }
-        }).ToDocument();
+        });
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(annotated.ToBytes(), "review.pdf");
 

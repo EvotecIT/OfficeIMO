@@ -12,7 +12,7 @@ public partial class Word {
         WordTable table = story.AddTable(1, 1, WordTableStyle.TableGrid);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-        table.GridColumnWidth = new List<int> { 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635))); cell.TextDirection = direction;
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(((int)(height * 20)) / 20D);

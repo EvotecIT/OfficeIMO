@@ -3,7 +3,7 @@ using OfficeIMO.IWork.Internal;
 namespace OfficeIMO.IWork;
 
 internal static partial class IWorkNumbersReader {
-    private static void BindCharts(IWorkSourceDocument source, List<IWorkNumbersSheet> sheets,
+    private static void BindCharts(IWorkDocument source, List<IWorkNumbersSheet> sheets,
         List<(int Sheet, int Position, IWorkArchiveRecord Record)> candidates, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics, List<IWorkObjectIdentity> omitted,
         ref bool complete) {

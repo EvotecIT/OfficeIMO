@@ -26,6 +26,13 @@ Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName '
 ```
 
 
+### EXAMPLE 2
+```powershell
+Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'
+```
+
+Renaming can change the member's folder.
+
 ## PARAMETERS
 
 ### -CompressionLevel
@@ -117,7 +124,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

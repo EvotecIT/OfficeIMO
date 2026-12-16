@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void UngroupShape_RestoresChildren() {
+        public void Ungroup_RestoresChildren() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(200), OfficeIMO.OfficeLength.Emus(300), OfficeIMO.OfficeLength.Emus(150), OfficeIMO.OfficeLength.Emus(120));
 
                 PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
-                var children = slide.UngroupShape(group).ToList();
+                var children = group.Ungroup().ToList();
 
                 Assert.Equal(2, children.Count);
                 Assert.Equal(2, slide.Shapes.Count);
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             PowerPointShape heldChild = slide.GetGroupChildren(group)[1];
 
             _ = presentation.ToBytes();
-            var children = slide.UngroupShape(group);
+            var children = group.Ungroup();
             first.Name = "Renamed first";
             heldChild.Name = "Renamed second";
 
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
             var group = Assert.IsType<PowerPointGroupShape>(reopened.Shapes[0]);
 
-            Assert.Throws<InvalidOperationException>(() => reopened.UngroupShape(group));
+            Assert.Throws<InvalidOperationException>(() => group.Ungroup());
             Assert.Same(group, reopened.Shapes[0]);
             Assert.Equal("Following", reopened.Shapes[1].Name);
             Assert.Equal(new[] { "First", "Second" }, reopened.GetGroupChildren(group).Select(shape => shape.Name));
@@ -193,8 +193,8 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide loadedSlide = Assert.Single(loaded.Slides);
-            var children = loadedSlide.UngroupShape(Assert.IsType<PowerPointGroupShape>(Assert.Single(loadedSlide.Shapes)));
-            loadedSlide.BringForward(children[0]);
+            var children = Assert.IsType<PowerPointGroupShape>(Assert.Single(loadedSlide.Shapes)).Ungroup();
+            children[0].BringForward();
             Assert.Equal(new[] { "Second", "First" }, loadedSlide.Shapes.Select(shape => shape.Name));
 
             using var saved = new ZipArchive(new MemoryStream(loaded.ToBytes(), writable: false));
@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
                 PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
                 slide.AlignGroupChildren(group, PowerPointShapeAlignment.Left);
 
-                PowerPointLayoutBox bounds = slide.GetGroupChildBounds(group);
+                OfficeRect bounds = group.ChildBounds;
                 var children = slide.GetGroupChildren(group);
 
                 Assert.All(children, child => Assert.Equal(bounds.Left, child.Left));
@@ -240,9 +240,9 @@ namespace OfficeIMO.Tests {
                 slide.AddRectangle(OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(500));
 
                 PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
-                slide.DistributeGroupChildrenWithSpacing(group, PowerPointShapeDistribution.Horizontal, spacing: OfficeIMO.OfficeLength.Emus(500));
+                slide.DistributeGroupChildrenWithSpacing(group, PowerPointShapeDistribution.Horizontal, new PowerPointShapeSpacingOptions { Spacing = OfficeIMO.OfficeLength.Emus(500) });
 
-                PowerPointLayoutBox bounds = slide.GetGroupChildBounds(group);
+                OfficeRect bounds = group.ChildBounds;
                 var children = slide.GetGroupChildren(group).OrderBy(s => s.Left.ToEmus()).ToList();
 
                 Assert.Equal(bounds.Left.ToEmus(), children[0].Left.ToEmus());
@@ -269,7 +269,7 @@ namespace OfficeIMO.Tests {
                 PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
                 slide.ArrangeGroupChildrenInGrid(group, columns: 2, rows: 2);
 
-                PowerPointLayoutBox bounds = slide.GetGroupChildBounds(group);
+                OfficeRect bounds = group.ChildBounds;
                 long cellWidth = bounds.Width.ToEmus() / 2;
                 long cellHeight = bounds.Height.ToEmus() / 2;
                 var children = slide.GetGroupChildren(group).ToList();
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void GetGroupTextBoxes_ReturnsOnlyTextBoxes() {
+        public void TextBoxes_ReturnsOnlyGroupTextBoxes() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
                 slide.AddRectangle(OfficeIMO.OfficeLength.Emus(400), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
 
                 PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
-                var boxes = slide.GetGroupTextBoxes(group);
+                var boxes = group.TextBoxes;
 
                 Assert.Equal(2, boxes.Count);
                 Assert.All(boxes, box => Assert.False(string.IsNullOrEmpty(box.Text)));

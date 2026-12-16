@@ -17,7 +17,7 @@ public sealed class PdfPageReorderPlanTests {
         });
         var plan = PdfPageReorderPlan.Move(5, before, selected);
         Assert.Equal(expected, plan.SourcePageNumbers);
-        Assert.Equal(expected.Select(page => "Page " + page), PdfReadDocument.Open(document.Pages.Move(before, selected).ToBytes()).Pages.Select(page => page.ExtractText().Trim()));
+        Assert.Equal(expected.Select(page => "Page " + page), PdfReadDocument.Open(document.Edited(copy => copy.Pages.Move(before, OfficePageSelector.From(selected))).ToBytes()).Pages.Select(page => page.ExtractText().Trim()));
         foreach (int page in selected) Assert.Equal(Array.IndexOf(expected, page) + 1, plan.GetOutputPageNumber(page));
         Assert.Equal(!expected.SequenceEqual(new[] { 1, 2, 3, 4, 5 }), plan.HasChanges);
     }

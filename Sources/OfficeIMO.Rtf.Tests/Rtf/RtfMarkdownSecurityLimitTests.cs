@@ -9,9 +9,7 @@ public class RtfMarkdownSecurityLimitTests {
     [Fact]
     public void MarkdownTableConversionRejectsConfiguredCellBudgetBeforeAllocation() {
         var table = new TableBlock();
-        table.Headers.Add("A");
-        table.Headers.Add("B");
-        table.Rows.Add(new[] { "1", "2" });
+        table.AddColumn("A").AddColumn("B").AddRow("1", "2");
         MarkdownDocument markdown = MarkdownDocument.Create();
         markdown.Add(table);
 
@@ -24,9 +22,7 @@ public class RtfMarkdownSecurityLimitTests {
     [Fact]
     public void MarkdownTableInsideListUsesTheSameCellBudget() {
         var table = new TableBlock();
-        table.Headers.Add("A");
-        table.Headers.Add("B");
-        table.Rows.Add(new[] { "1", "2" });
+        table.AddColumn("A").AddColumn("B").AddRow("1", "2");
         ListItem item = ListItem.Text("Item");
         item.NestedBlocks.Add(table);
         MarkdownDocument markdown = MarkdownDocument.Create();

@@ -731,12 +731,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_NamedAndFluentBoundaryBoxApisUseSharedEngine() {
         byte[] pdf = PdfPageGeometrySupport.BuildPageGeometryPdf();
 
-        PdfDocument updated = PdfDocument.Load(pdf)
-            .Pages.SetMediaBox(0, 0, 260, 280)
-            .Pages.SetCropBox(5, 6, 250, 270)
-            .Pages.SetBleedBox(7, 8, 248, 268)
-            .Pages.SetTrimBox(9, 10, 246, 266)
-            .Pages.SetArtBox(11, 12, 244, 264);
+        PdfDocument updated = PdfDocument.Load(pdf).Edited(copy => { copy.Pages.SetMediaBox(0, 0, 260, 280); copy.Pages.SetCropBox(5, 6, 250, 270); copy.Pages.SetBleedBox(7, 8, 248, 268); copy.Pages.SetTrimBox(9, 10, 246, 266); copy.Pages.SetArtBox(11, 12, 244, 264); });
         PdfPageGeometry geometry = updated.Inspect().Pages[0].Geometry!;
         PdfPageGeometry typed = PdfInspector.Inspect(
             PdfPageEditor.SetPageBox(pdf, PdfPageBoundaryBox.CropBox, 13, 14, 230, 240)).Pages[0].Geometry!;
@@ -767,7 +762,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesTransformsAnnotationsAndNormalizesProductionBoxes() {
         byte[] pdf = BuildResizableAnnotatedPagePdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
 
@@ -800,7 +795,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
         PdfNamedDestination namedDestination = Assert.Single(info.NamedDestinations, destination => destination.Name == "Target");
         Assert.Equal(420, namedDestination.DestinationLeft);
         Assert.Equal(540, namedDestination.DestinationTop);
-        PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal(420, outline.DestinationLeft);
         Assert.Equal(540, outline.DestinationTop);
     }
@@ -809,7 +804,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesTransformsDestinationsFromUnresizedPages() {
         byte[] pdf = BuildResizableTwoPageLinkPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         }, PdfPageSelection.From(1));
 
@@ -826,7 +821,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesConvertsRotatedFitDestinationsToConcretePoints() {
         byte[] pdf = BuildResizableRotatedFitDestinationPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
 
@@ -842,7 +837,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesConvertsRotatedPartialXyzDestinationsToConcretePoints() {
         byte[] pdf = BuildResizableRotatedPartialXyzDestinationPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
 
@@ -858,7 +853,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesFillClipsToMarginBoxBeforeScaling() {
         byte[] pdf = BuildResizableTallPagePdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Fill,
             Margin = OfficeIMO.OfficeLength.Points(50)
         });
@@ -876,7 +871,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesFillClipsAnnotationRectanglesToMarginBox() {
         byte[] pdf = BuildResizableTallPageWithCroppedAnnotationsPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Fill,
             Margin = OfficeIMO.OfficeLength.Points(50)
         });
@@ -896,7 +891,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesTransformsSharedIndirectDestinationsOnce() {
         byte[] pdf = BuildResizableSharedDestinationPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
 
@@ -916,7 +911,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesTransformsIndirectAnnotationGeometryArrays() {
         byte[] pdf = BuildResizableIndirectAnnotationGeometryPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
         string raw = PdfEncoding.Latin1GetString(resized);
@@ -933,7 +928,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesRemapsPopupAnnotationReferencesToTransformedClones() {
         byte[] pdf = BuildResizablePopupAnnotationPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
         string raw = PdfEncoding.Latin1GetString(resized);
@@ -948,7 +943,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     public void PageEditor_ResizePagesCollectsClonedAnnotationActionDependencies() {
         byte[] pdf = BuildResizableAnnotationActionPdf();
 
-        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
+        byte[] resized = PdfPageEditor.ResizePages(pdf, new PdfPageResizeOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(600))) {
             Mode = PdfPageResizeMode.Stretch
         });
         string raw = PdfEncoding.Latin1GetString(resized);

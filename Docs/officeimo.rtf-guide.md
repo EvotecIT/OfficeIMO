@@ -20,7 +20,7 @@ RtfDocument parsed = RtfDocument.Parse(rtf);
 
 ```csharp
 RtfDocument read = RtfDocument.Load("input.rtf");
-read.SaveLossless("unchanged-copy.rtf");
+read.Save("unchanged-copy.rtf", new RtfSaveOptions { PreserveSource = true });
 ```
 
 `ToRtf()` returns the RTF text. `OnReport` on `RtfSaveOptions` receives the report for a semantic save that must account for source content that the model cannot retain. The report includes unbound destinations, unsupported stylesheet syntax, style cycles and missing references, read-policy omissions, and stale encapsulated HTML, even when optional read warnings are disabled:
@@ -53,7 +53,7 @@ Modern list bindings use the list tables, and Unicode list markers retain their 
 
 Word 6/95 legacy paragraph numbering is exposed through `RtfParagraph.LegacyNumbering` and `RtfStyle.LegacyNumbering`. Semantic writing retains the modeled `\pn` controls, marker formatting and text before or after the number. The Word bridge maps supported single-level bullets and decimal lists to editable numbering, retaining start numbers, shared counters and supported marker formatting without changing the RTF model. Higher levels, continuation controls, special cell or section-restart behavior, legacy marker spacing and mismatched cached markers use cached or resolved marker text and report `RtfWordLegacyNumberingFlattened`. The lossless path preserves the original syntax.
 
-Byte, stream, and file reads retain the exact original bytes. `HasOriginalBytes`, `ToBytesLossless()`, and `TryGetLosslessBytes(...)` make that contract observable. Character-only input can be written as lossless bytes only when every source character has an exact single-byte representation; the API reports or throws instead of silently transcoding it.
+Byte, stream, and file reads retain the exact original bytes. `HasOriginalBytes` and `CanWriteLosslessBytes` make that contract observable, and `RtfSaveOptions.PreserveSource` writes those bytes with `Save`, `ToBytes` or `ToRtf`. Character-only input can be written as lossless bytes only when every source character has an exact single-byte representation; the save throws instead of silently transcoding it.
 
 RTF field instructions are tokenized by `RtfFieldCodeSyntax`, including quoted arguments, switches, escapes, and unterminated-token state. Hyperlink projection uses this syntax rather than regular-expression extraction.
 
@@ -175,7 +175,7 @@ RtfDocument document = RtfDocument.Load("input.rtf");
 
 document.InsertParagraph(0, "Confidential");
 document.MoveBlock(0, document.Blocks.Count - 1);
-document.ReplaceText("Contoso Ltd.", "Contoso Europe");
+document.ReplaceAll("Contoso Ltd.", "Contoso Europe");
 document.ReplaceBookmarkText("CustomerName", "Contoso Europe");
 
 RtfDocument independentCopy = document.Clone();
@@ -205,13 +205,13 @@ An appended document starts with its own header/footer stories and page defaults
 ```csharp
 RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
 
-editor.ReplaceText("Old text", "New text");
+editor.ReplaceAll("Old text", "New text");
 editor.Info(RtfDocumentInfoField.Title, "Updated title");
 editor.InsertRootParagraph(editor.RootNodeCount, "Appended note");
 editor.ReplaceImage(0, replacementImage);
 editor.ReplaceDestinationContent("header", @"\pard Updated header\par");
 
-editor.SaveLossless("edited.rtf");
+editor.Save("edited.rtf");
 ```
 
 Root nodes can also be inserted, removed, or moved with `InsertRootRtf`, `RemoveRootNodes`, and `MoveRootNodes`. Those APIs are syntax-indexed; bookmark and rich-text operations belong to the semantic model.

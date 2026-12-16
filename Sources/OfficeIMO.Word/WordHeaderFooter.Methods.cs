@@ -27,35 +27,31 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds a hyperlink pointing to an external URI.
+        /// Adds a hyperlink to an external address in a new paragraph.
         /// </summary>
         /// <param name="text">Display text for the hyperlink.</param>
-        /// <param name="uri">Destination URI.</param>
-        /// <param name="addStyle">Whether to apply hyperlink style.</param>
-        /// <param name="tooltip">Tooltip text for the link.</param>
-        /// <param name="history">Whether to mark the link as visited.</param>
+        /// <param name="uri">Target address. Use <c>AddBookmarkLink</c> to link to a bookmark in the document.</param>
+        /// <param name="options">Optional style, tooltip and history settings.</param>
         /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public WordHyperlink AddHyperlink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-#pragma warning restore RS0026, RS0027
-            return this.AddParagraph().AddHyperlink(text, uri, addStyle, tooltip, history);
+        public WordHyperlink AddHyperlink(string text, Uri uri, WordHyperlinkOptions? options = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(text);
+            ArgumentNullException.ThrowIfNull(uri);
+            return this.AddParagraph().AddHyperlink(text, uri, options);
         }
 
         /// <summary>
-        /// Adds an internal hyperlink to a bookmark within the document.
+        /// Adds a link to a bookmark in the document in a new paragraph.
         /// </summary>
-        /// <param name="text">Display text for the hyperlink.</param>
-        /// <param name="anchor">Bookmark to link to.</param>
-        /// <param name="addStyle">Whether to apply hyperlink style.</param>
-        /// <param name="tooltip">Tooltip text for the link.</param>
-        /// <param name="history">Whether to mark the link as visited.</param>
+        /// <param name="text">Display text for the link.</param>
+        /// <param name="bookmarkName">Name of the target bookmark.</param>
+        /// <param name="options">Optional style, tooltip and history settings.</param>
         /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public WordHyperlink AddHyperlink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-#pragma warning restore RS0026, RS0027
-            return this.AddParagraph().AddHyperlink(text, anchor, addStyle, tooltip, history);
+        public WordHyperlink AddBookmarkLink(string text, string bookmarkName, WordHyperlinkOptions? options = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(text);
+            ArgumentException.ThrowIfNullOrWhiteSpace(bookmarkName);
+            return this.AddParagraph().AddBookmarkLink(text, bookmarkName, options);
         }
 
         /// <summary>
@@ -120,15 +116,15 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Inserts a page number field.
+        /// Adds a page number in a new paragraph, or a page-number gallery block when
+        /// <see cref="WordPageNumberOptions.Style"/> is set.
         /// </summary>
-        /// <param name="includeTotalPages">Include total pages in the display.</param>
-        /// <param name="format">Optional number format.</param>
-        /// <param name="separator">Separator used when total pages are included.</param>
-        /// <returns>The created <see cref="WordParagraph"/> instance.</returns>
+        /// <param name="options">Gallery style, number format and total-page settings.</param>
+        /// <returns>The added page number.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordParagraph AddPageNumber(bool includeTotalPages = false, WordFieldFormat? format = null, string separator = " of ") {
-            return this.AddParagraph().AddPageNumber(includeTotalPages, format, separator);
+        public WordPageNumber AddPageNumber(WordPageNumberOptions? options = null) {
+            if (options?.Style is { } style) return new WordPageNumber(_document, this, style);
+            return this.AddParagraph().AddPageNumber(options);
         }
 
         /// <summary>

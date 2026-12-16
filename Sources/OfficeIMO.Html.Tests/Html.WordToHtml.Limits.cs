@@ -13,9 +13,9 @@ namespace OfficeIMO.Tests {
             var section = document.Sections[0];
             section.PageSetup.Header.AddParagraph(hiddenText);
             section.PageSetup.Footer.AddParagraph(hiddenText);
-            document.AddParagraph("Footnote anchor").AddFootNote(hiddenText);
-            document.AddParagraph("Endnote anchor").AddEndNote(hiddenText);
-            document.AddParagraph("Comment anchor").AddComment("Reviewer", "R", hiddenText);
+            document.AddParagraph("Footnote anchor").AddFootnote(hiddenText);
+            document.AddParagraph("Endnote anchor").AddEndnote(hiddenText);
+            document.AddParagraph("Comment anchor").AddComment(hiddenText, "Reviewer", "R");
 
             var options = new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -37,12 +37,12 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddParagraph("Visible body");
             string orphanedText = new string('x', 8192);
-            WordParagraph footnoteReference = document.AddParagraph().AddFootNote(orphanedText).Paragraph;
+            WordParagraph footnoteReference = document.AddParagraph().AddFootnote(orphanedText).Paragraph;
             footnoteReference.Edit(paragraph => {
                 foreach (Run run in paragraph.Descendants<Run>().Where(run => run.GetFirstChild<FootnoteReference>() != null).ToList()) run.Remove();
             });
             WordParagraph commentParagraph = document.AddParagraph("Unreviewed text");
-            commentParagraph.AddComment("Reviewer", "R", orphanedText);
+            commentParagraph.AddComment(orphanedText, "Reviewer", "R");
             commentParagraph.Edit(paragraph => {
                 foreach (CommentReference reference in paragraph.Descendants<CommentReference>().ToList()) {
                     reference.Remove();

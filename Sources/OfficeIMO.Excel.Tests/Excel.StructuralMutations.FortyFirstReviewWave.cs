@@ -173,12 +173,11 @@ namespace OfficeIMO.Tests
 
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
             targetDocument.AddSheet("Existing");
-            ExcelSheet copied = targetDocument.CopyWorksheetFrom(
-                sourceDocument,
-                source.Name,
+            ExcelSheet copied = targetDocument.ImportSheet(
+                source,
                 "Copied",
                 ExcelSheetNameValidationMode.Sanitize,
-                new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
             Assert.Equal(2, copied.GetInCellImages().Count);
             OfficeIMO.Excel.OpenXml.ExcelPartRef relationshipPart = targetDocument.WorkbookPartRoot.Parts

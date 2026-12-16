@@ -9,6 +9,8 @@ public partial class WordDocument {
     /// <remarks><see cref="OfficeTableOptions.Name"/> becomes the table's accessible title. <see cref="OfficeTableOptions.Caption"/> adds a visible paragraph immediately before the table. Pass <see cref="WordTableOptions"/> to choose the table style and layout mode.</remarks>
     public WordTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(
         IEnumerable<T> rows, OfficeTableOptions? options = null) {
+        // Arrays of strings bind here rather than to the text-row overload; their elements are cells, not members.
+        if (rows is IEnumerable<IReadOnlyList<string>> textRows) return AddTable(textRows, options);
         bool headers = options?.IncludeHeaders ?? true;
         var data = ObjectDataHelpers.ProjectTypedTable(rows, headers, options: options);
         int rowCount = checked(data.Rows.Count + (headers ? 1 : 0));
@@ -23,8 +25,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Adds an editable table from an existing rectangular matrix.</summary>
-    [PowerForge.Fluent.FluentScope]
-    public WordTable AddTable(object?[,] values, OfficeTableOptions? options = null) {
+    internal WordTable AddTable(object?[,] values, OfficeTableOptions? options = null) {
         ArgumentNullException.ThrowIfNull(values);
         ObjectDataHelpers.ValidateTableAlignments(options);
         int rows = values.GetLength(0), columns = values.GetLength(1);
@@ -35,11 +36,6 @@ public partial class WordDocument {
         ApplyTableAlignments(table, options);
         return table;
     }
-
-    /// <summary>Adds existing array rows as table cells. The first row is the header when headers are enabled.</summary>
-    [PowerForge.Fluent.FluentScope]
-    public WordTable AddTable(IEnumerable<string[]> rows, OfficeTableOptions? options = null) =>
-        AddTable((IEnumerable<IReadOnlyList<string>>)rows, options);
 
     /// <summary>Adds existing rows of text. The first row is the header when headers are enabled.</summary>
     [PowerForge.Fluent.FluentScope]
@@ -63,7 +59,7 @@ public partial class WordDocument {
         table.Title = options?.Name;
         bool headers = options?.IncludeHeaders ?? true;
         table.ConditionalFormattingFirstRow = headers;
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = headers;
+        table.Rows[0].RepeatHeaderRow = headers;
         return table;
     }
 }

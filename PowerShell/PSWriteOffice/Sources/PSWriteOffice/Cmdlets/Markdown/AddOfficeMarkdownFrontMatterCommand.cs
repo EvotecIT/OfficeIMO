@@ -8,12 +8,26 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds YAML front matter to a Markdown document.</summary>
 /// <example>
 ///   <summary>Add front matter from a hashtable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops','summary') }</code>
 ///   <para>Sets the document header using the supplied key/value pairs.</para>
 /// </example>
+/// <example>
+///   <summary>Create a blog post for a static site.</summary>
+///   <code>$meta = [ordered]@{
+///     title = 'October patching summary'
+///     date = '2026-10-26'
+///     tags = @('patching', 'windows')
+///     draft = $false
+/// }
+/// New-OfficeMarkdown -Path .\Site\content\posts\2026-10-26-patching.md {
+///     MarkdownFrontMatter -InputObject $meta
+///     MarkdownHeading 'October patching summary'
+///     MarkdownParagraph '214 servers were patched; 3 need a manual reboot.'
+/// }</code>
+///   <para>Writes ordered front matter with tags and a draft flag that the site generator reads.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownFrontMatter", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(FrontMatterBlock))]
 [Alias("MarkdownFrontMatter") ]
 public sealed class AddOfficeMarkdownFrontMatterCommand : PSCmdlet
 {
@@ -26,10 +40,9 @@ public sealed class AddOfficeMarkdownFrontMatterCommand : PSCmdlet
 
     /// <summary>Front matter data expressed as a hashtable or object.</summary>
     [Parameter(Mandatory = true, Position = 0)]
-    [Alias("Data")]
     public object InputObject { get; set; } = null!;
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the front matter block this command set.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -41,7 +54,7 @@ public sealed class AddOfficeMarkdownFrontMatterCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            WriteObject(doc.DocumentHeader);
         }
     }
 

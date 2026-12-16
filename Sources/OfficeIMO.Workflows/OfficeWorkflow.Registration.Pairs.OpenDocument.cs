@@ -18,7 +18,7 @@ public static partial class OfficeWorkflow {
             OfficeWorkflowRouteOptions settings, CancellationToken token) {
             OdfLoadOptions load = settings.OpenDocumentLoad ?? new();
             load.Password ??= options.SourcePassword;
-            load.MaxPackageBytes = Math.Min(load.MaxPackageBytes, options.MaxInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes, options.MaxInputBytes);
             load.MaxXmlCharacters = Math.Min(load.MaxXmlCharacters, options.MaxXmlCharactersInPart);
             bool failOnLoss = options.LossPolicy == OfficeLossPolicy.Fail;
             T Strict<T>(T value) where T : OfficeOutputOptions {
@@ -64,7 +64,7 @@ public static partial class OfficeWorkflow {
                 }
                 case "odp-pptx": {
                     OdpPowerPointExportOptions powerPoint = Strict(settings.OdpPowerPoint ?? new());
-                    using OdpPresentation document = await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
+                    using OdpDocument document = await OdpDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                     return await SaveModelAsync(await document.ToPowerPointAsync(powerPoint, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, new PowerPointSaveOptions { MaxOutputBytes = powerPoint.MaxOutputBytes }, token), token).ConfigureAwait(false);
                 }
@@ -79,7 +79,7 @@ public static partial class OfficeWorkflow {
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
                 default: {
-                    using OdpPresentation document = await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
+                    using OdpDocument document = await OdpDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                     OdpPdfExportOptions pdf = settings.OdpPdf ?? new(); if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }

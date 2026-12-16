@@ -34,6 +34,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportTable", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportTable")]
+[OutputType(typeof(ExcelTable))]
 public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
     /// <summary>Objects, dictionaries or native tabular data supplied directly or through the pipeline.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -49,7 +50,7 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
 
     /// <summary>Built-in table style to apply.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+    public ExcelTableStyle Style { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
     /// <summary>Properties to include, in the requested column order.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -68,10 +69,25 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
     [AllowEmptyString]
     public string CollectionSeparator { get; set; } = ", ";
 
-    /// <summary>Nested-value projection policy; accepts a native options object or hashtable.</summary>
+    /// <summary>Text inserted between the entries of a dictionary flattened into one cell.</summary>
     [Parameter(ParameterSetName = "Default")]
-    [OfficeOptionsTransformation(typeof(OfficeObjectFlattenOptions))]
-    public OfficeObjectFlattenOptions? FlattenOptions { get; set; }
+    [AllowEmptyString]
+    public string DictionaryEntrySeparator { get; set; } = "; ";
+
+    /// <summary>Text inserted between a dictionary key and its value in a flattened cell.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [AllowEmptyString]
+    public string DictionaryKeyValueSeparator { get; set; } = ": ";
+
+    /// <summary>Largest number of collection items written into one cell.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(1, int.MaxValue)]
+    public int MaxCollectionItems { get; set; } = PowerShellObjectNormalizerOptions.DefaultMaxCollectionItems;
+
+    /// <summary>Deepest level of nested objects flattened into a cell.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(0, int.MaxValue)]
+    public int MaxNestingDepth { get; set; } = PowerShellObjectNormalizerOptions.DefaultMaxNestingDepth;
 
     /// <summary>Maximum number of data rows the writer may write after input projection. The writer default applies when omitted.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -122,7 +138,7 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
     protected override void EndProcessing() {
         var context = ExcelDslContext.Require(this);
         var rows = TableInputCollector.RequireRows(_items, nameof(InputObject));
-        var data = ExcelTabularInputService.ToDataTable(rows, copyExistingTables: false, normalizerOptions: ExcelFlattenOptionsService.Create(FlattenOptions, CollectionSeparator, null, (name, error) => WriteWarning($"Skipping property '{name}' because it could not be read: {error.Message}")));
+        var data = ExcelTabularInputService.ToDataTable(rows, copyExistingTables: false, normalizerOptions: ExcelFlattenOptionsService.Create(CollectionSeparator, DictionaryEntrySeparator, DictionaryKeyValueSeparator, MaxCollectionItems, MaxNestingDepth, null));
         var sourceColumns = data.Columns.Cast<System.Data.DataColumn>().Select(column => column.ColumnName).ToArray();
         var created = context.RequireComposer().AddTable(data, Title, configure: options => {
             options.Columns = NormalizePropertyList(Property) ?? sourceColumns;
@@ -133,7 +149,7 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
             if (MaxCells is long maxCells) {
                 options.MaxCells = maxCells;
             }
-        }, style: TableStyle, autoFilter: !NoAutoFilter, freezeHeaderRow: !NoFreeze, visuals: options => {
+        }, style: Style, autoFilter: !NoAutoFilter, freezeHeaderRow: !NoFreeze, visuals: options => {
             options.AutoFormatDynamicCollections = !NoAutoFormatDynamicCollections;
             options.ShowFirstColumn = ShowFirstColumn;
             options.ShowLastColumn = ShowLastColumn;

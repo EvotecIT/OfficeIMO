@@ -20,11 +20,20 @@ public static partial class PowerPointDocumentService {
 
     /// <summary>Loads through the native password and access policy without a separate decrypted-document registry.</summary>
     public static PowerPointDocument LoadDocument(string filePath, string? password, bool readOnly) =>
-        PowerPointDocument.Load(Path.GetFullPath(filePath), new PowerPointLoadOptions {
-            Password = password,
-            AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit
-        });
+        LoadDocument(filePath, password, readOnly, loadOptions: null, untrusted: false);
+
+    /// <summary>
+    /// Loads with a copy of the caller's options and the command's access mode. Untrusted replaces the package policy with the
+    /// engine's untrusted defaults; an omitted password keeps the one in the options.
+    /// </summary>
+    public static PowerPointDocument LoadDocument(string filePath, string? password, bool readOnly, PowerPointLoadOptions? loadOptions, bool untrusted) {
+        var options = loadOptions?.Clone() ?? new PowerPointLoadOptions();
+        if (password != null || loadOptions == null) options.Password = password;
+        options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
+        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        if (untrusted) options.PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults;
+        return PowerPointDocument.Load(Path.GetFullPath(filePath), options);
+    }
 
     /// <summary>Returns the native document's associated destination.</summary>
     public static string? GetAssociatedPath(PowerPointDocument presentation) =>

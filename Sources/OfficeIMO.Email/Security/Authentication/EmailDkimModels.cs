@@ -294,7 +294,7 @@ public sealed class EmailDkimKeyLookupResult {
 /// </summary>
 public interface IEmailDkimKeyResolver {
     /// <summary>Returns the TXT records published at <paramref name="queryName"/>.</summary>
-    Task<EmailDkimKeyLookupResult> ResolveTxtAsync(string queryName, CancellationToken cancellationToken);
+    Task<EmailDkimKeyLookupResult> ResolveTxtAsync(string queryName, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Resolver backed by a fixed, case-insensitive map of query names to TXT records.</summary>
@@ -320,7 +320,7 @@ public sealed class EmailDkimStaticKeyResolver : IEmailDkimKeyResolver {
         Add(selector + "._domainkey." + domain, record);
 
     /// <inheritdoc />
-    public Task<EmailDkimKeyLookupResult> ResolveTxtAsync(string queryName, CancellationToken cancellationToken) {
+    public Task<EmailDkimKeyLookupResult> ResolveTxtAsync(string queryName, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(queryName != null && _records.TryGetValue(queryName.TrimEnd('.'), out List<string>? list)
             ? EmailDkimKeyLookupResult.Found(list)

@@ -24,7 +24,7 @@ public class RtfSectionHeaderFooterRegressionTests {
         Assert.Equal(4, result.Sections[0].HeaderFooters.Count);
         Assert.Empty(result.Sections[1].HeaderFooters);
         Assert.True(result.Sections[1].PageSetup.DifferentFirstPageHeaderFooter);
-        Assert.True(result.Settings.FacingPages);
+        Assert.True(result.Settings.DifferentOddAndEvenPages);
         Assert.Equal(new[] { "FirstHeader", "EvenHeader", "FirstFooter", "EvenFooter" }.OrderBy(text => text),
             result.GetEffectiveHeaderFooters(result.Sections[1]).Select(item => item.ToPlainText()).OrderBy(text => text));
     }

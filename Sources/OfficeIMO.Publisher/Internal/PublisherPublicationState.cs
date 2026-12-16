@@ -39,7 +39,7 @@ internal sealed partial class PublisherPublicationState {
         + Tables.Values.Count(table => table.IsAuthored) + Pictures.Values.Count(picture => picture.IsAuthored);
     internal int NextImageId { get; }
     internal uint NextObjectId { get; }
-    internal long AdditionalImageBytes => Images.Values.Where(image => !_sourceImageIds.Contains(image.Id)).Sum(image => (long)image.ByteCount);
+    internal long AdditionalImageBytes => Images.Values.Where(image => !_sourceImageIds.Contains(image.Id)).Sum(image => (long)image.Length);
     internal int AdditionalImageCount => Images.Keys.Count(id => !_sourceImageIds.Contains(id));
 
     internal PublisherPicture EditablePicture(uint pictureId) {

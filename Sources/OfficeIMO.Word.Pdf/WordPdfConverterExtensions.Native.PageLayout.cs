@@ -6,23 +6,23 @@ namespace OfficeIMO.Word.Pdf {
             options?.EffectiveMargins == null && section._document.Settings.MirrorMargins &&
             !section._document.Settings.GutterAtTop;
 
-        private static PdfCore.PdfPageSize GetNativePageSize(WordSection section, WordPdfExportOptions? options) {
-            PdfCore.PdfPageSize size;
+        private static global::OfficeIMO.OfficePageSize GetNativePageSize(WordSection section, WordPdfExportOptions? options) {
+            global::OfficeIMO.OfficePageSize size;
             if (options?.EffectivePageSize != null) {
                 size = options.EffectivePageSize.Value;
                 if (options.Orientation == null) {
                     return size;
                 }
             } else if (section.PageSetup.Size.Width?.ToTwips() > 0 && section.PageSetup.Size.Height?.ToTwips() > 0) {
-                size = new PdfCore.PdfPageSize(
+                size = new global::OfficeIMO.OfficePageSize(
                     OfficeIMO.OfficeLength.Points(ClampNativePageDimension(section.PageSetup.Size.Width.GetValueOrDefault().ToPoints())),
                     OfficeIMO.OfficeLength.Points(ClampNativePageDimension(section.PageSetup.Size.Height.GetValueOrDefault().ToPoints())));
                 // The stored physical dimensions already describe the page, even when
                 // the optional orientation flag is absent. Only an export override
                 // should normalize these dimensions into another orientation.
                 if (options?.Orientation == null && options?.FallbackOrientation == null) return size;
-            } else if (WordPageSizes.GetDefinition(section.PageSetup.Size.PageSize.GetValueOrDefault()) is { } definition) {
-                size = new PdfCore.PdfPageSize(definition.Width, definition.Height);
+            } else if (WordPageSize.GetDefinition(section.PageSetup.Size.PaperSize.GetValueOrDefault()) is { } definition) {
+                size = new global::OfficeIMO.OfficePageSize(definition.Width, definition.Height);
             } else if (options?.FallbackPageSize.HasValue == true) {
                 size = options.FallbackPageSize.Value;
                 // Physical fallback dimensions already carry their orientation. An absent
@@ -31,7 +31,7 @@ namespace OfficeIMO.Word.Pdf {
                     section.Node().WChild("pgSz").WAttr("orient") == null) return size;
             } else {
                 // Without a stored page size Word uses its built-in section default, US Letter.
-                size = PdfCore.PdfPageSizes.Letter;
+                size = global::OfficeIMO.OfficePageSizes.Letter;
             }
 
             OfficePageOrientation orientation;
@@ -48,11 +48,11 @@ namespace OfficeIMO.Word.Pdf {
             return orientation == OfficePageOrientation.Landscape ? size.Landscape() : size.Portrait();
         }
 
-        private static PdfCore.PdfPageMargins GetNativeMargins(WordSection section, WordPdfExportOptions? options) {
+        private static global::OfficeIMO.OfficeInsets GetNativeMargins(WordSection section, WordPdfExportOptions? options) {
             return GetNativeMargins(section, options, GetNativeHeaderFooterMarginExpansion(section, options));
         }
 
-        private static PdfCore.PdfPageMargins GetNativeMargins(WordSection section, WordPdfExportOptions? options, (double Header, double Footer) headerFooterMarginExpansion) {
+        private static global::OfficeIMO.OfficeInsets GetNativeMargins(WordSection section, WordPdfExportOptions? options, (double Header, double Footer) headerFooterMarginExpansion) {
             if (options?.EffectiveMargins != null) {
                 return options.EffectiveMargins.Value;
             }
@@ -69,10 +69,10 @@ namespace OfficeIMO.Word.Pdf {
             if (section._document.Settings.GutterAtTop) top += gutter;
             else if (section.RtlGutter) right += gutter;
             else left += gutter;
-            PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
+            global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
             FitNativeMarginPair(ref left, ref right, pageSize.Width.ToPoints());
             FitNativeMarginPair(ref top, ref bottom, pageSize.Height.ToPoints());
-            return new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(left),OfficeIMO.OfficeLength.Points(top),OfficeIMO.OfficeLength.Points(right),OfficeIMO.OfficeLength.Points(bottom));
+            return new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(left),OfficeIMO.OfficeLength.Points(top),OfficeIMO.OfficeLength.Points(right),OfficeIMO.OfficeLength.Points(bottom));
         }
 
         // Word's largest page is 22 inches on either side; larger stored values are clamped to it.

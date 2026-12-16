@@ -17,7 +17,7 @@ internal static class VendorComparison {
         ExcelSheet sheet = document.AddSheet("Evaluation");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Vendor evaluation scorecard").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Scores run from 1 (limited evidence) to 5 (strong evidence).");
 
         ExcelTable table = sheet.AddTable(vendors, [

@@ -25,14 +25,14 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 // set font family sets it for FontFamily, FontFamilyEastAsia, FontFamilyHighAnsi and FontFamilyComplexScript
                 paragraph.Bold().FontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow).Highlight(WordHighlightColor.DarkGreen);
+                paragraph.AddText(" This is continuation").UnderlineStyle(OfficeTextDecorationStyle.Double).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow).Highlight(WordHighlightColor.DarkGreen);
 
-                paragraph.AddText(" this is more continuation").Italic().CapsStyle(WordCapsStyle.Caps);
+                paragraph.AddText(" this is more continuation").Italic().Capitalization(OfficeCapitalization.AllCaps);
 
                 Assert.True(document.Paragraphs[0].Color == OfficeIMO.OfficeColor.Blue, "1st paragraph color should be the same");
                 Assert.True(document.Paragraphs[0].Color == OfficeIMO.OfficeColor.Blue, "1st paragraph color should be the same");
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Paragraphs[1].Bold == false, "2nd paragraph should not be bold");
                 Assert.True(document.Paragraphs[1].FontFamily == null, "2nd paragraph should be not set. Expected: " + document.Paragraphs[1].FontFamily);
-                Assert.True(document.Paragraphs[1].Underline == WordUnderlineStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[1].Underline);
+                Assert.True(document.Paragraphs[1].UnderlineStyle == OfficeTextDecorationStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[1].UnderlineStyle);
                 Assert.True(document.Paragraphs[1].Highlight == WordHighlightColor.DarkGreen, "2nd paragraph should be dark green highligh. " + document.Paragraphs[1].Highlight);
                 Assert.True(document.Paragraphs[1].FontSize?.ToPoints() == 15, "2nd paragraph should be 15 font size. " + document.Paragraphs[1].FontSize?.ToPoints());
                 Assert.True(document.Paragraphs[1].IsPageBreak == false, "2nd paragraph should not be page break. " + document.Paragraphs[1].IsPageBreak);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Paragraphs[1].Bold == false, "2nd paragraph should not be bold");
                 Assert.True(document.Paragraphs[1].FontFamily == null, "2nd paragraph should be not set. Expected: " + document.Paragraphs[1].FontFamily);
-                Assert.True(document.Paragraphs[1].Underline == WordUnderlineStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[1].Underline);
+                Assert.True(document.Paragraphs[1].UnderlineStyle == OfficeTextDecorationStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[1].UnderlineStyle);
                 Assert.True(document.Paragraphs[1].Highlight == WordHighlightColor.DarkGreen, "2nd paragraph should be dark green highligh. " + document.Paragraphs[1].Highlight);
                 Assert.True(document.Paragraphs[1].FontSize?.ToPoints() == 15, "2nd paragraph should be 15 font size. " + document.Paragraphs[1].FontSize?.ToPoints());
                 Assert.True(document.Paragraphs[1].IsPageBreak == false, "2nd paragraph should not be page break. " + document.Paragraphs[1].IsPageBreak);
@@ -118,13 +118,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Yellow;
 
                 Assert.True(paragraph.DoNotCheckSpellingOrGrammar == false, "DoNotCheckSpellingOrGrammar should not be set.");
@@ -134,11 +134,11 @@ namespace OfficeIMO.Tests {
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 paragraph.Bold().FontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow);
+                paragraph.AddText(" This is continuation").UnderlineStyle(OfficeTextDecorationStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow);
 
                 Assert.True(document.Sections.Count() == 1, "Sections count doesn't match. Provided: " + document.Sections.Count);
                 Assert.True(document.Paragraphs.Count == 6, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Paragraphs[5].Bold == false, "2nd paragraph should not be bold");
                 Assert.True(document.Paragraphs[5].FontFamily == null, "2nd paragraph should be not set. Expected: " + document.Paragraphs[5].FontFamily);
-                Assert.True(document.Paragraphs[5].Underline == WordUnderlineStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[5].Underline);
+                Assert.True(document.Paragraphs[5].UnderlineStyle == OfficeTextDecorationStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[5].UnderlineStyle);
                 Assert.True(document.Paragraphs[5].Highlight == WordHighlightColor.DarkGreen, "2nd paragraph should be dark green highligh. " + document.Paragraphs[5].Highlight);
                 Assert.True(document.Paragraphs[5].FontSize?.ToPoints() == 15, "2nd paragraph should be 15 font size. " + document.Paragraphs[5].FontSize?.ToPoints());
                 Assert.True(document.Paragraphs[5].IsPageBreak == false, "2nd paragraph should not be page break. " + document.Paragraphs[5].IsPageBreak);
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs[5].Color == OfficeIMO.OfficeColor.Yellow, "2nd paragraph color should be (load) " + OfficeIMO.OfficeColor.Yellow.ToRgbHex() + " Was: " + document.Paragraphs[5].Color);
                 Assert.True(document.Paragraphs[5].Bold == false, "2nd paragraph should not be bold");
                 Assert.True(document.Paragraphs[5].FontFamily == null, "2nd paragraph should be not set. Expected: " + document.Paragraphs[5].FontFamily);
-                Assert.True(document.Paragraphs[5].Underline == WordUnderlineStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[5].Underline);
+                Assert.True(document.Paragraphs[5].UnderlineStyle == OfficeTextDecorationStyle.Double, "2nd paragraph should be underline double. " + document.Paragraphs[5].UnderlineStyle);
                 Assert.True(document.Paragraphs[5].Highlight == WordHighlightColor.DarkGreen, "2nd paragraph should be dark green highligh. " + document.Paragraphs[5].Highlight);
                 Assert.True(document.Paragraphs[5].FontSize?.ToPoints() == 15, "2nd paragraph should be 15 font size. " + document.Paragraphs[5].FontSize?.ToPoints());
                 Assert.True(document.Paragraphs[5].IsPageBreak == false, "2nd paragraph should not be page break. " + document.Paragraphs[5].IsPageBreak);
@@ -221,11 +221,11 @@ namespace OfficeIMO.Tests {
 
                 document.AddPageBreak();
 
-                paragraph = document.AddParagraph().Color(OfficeColor.Parse("#FFFF00")).Spacing(OfficeLength.Points(1)).DoubleStrikethrough();
+                paragraph = document.AddParagraph().Color(OfficeColor.Parse("#FFFF00")).CharacterSpacing(OfficeLength.Points(1)).DoubleStrikethrough();
 
                 document.AddPageBreak();
 
-                paragraph = document.AddParagraph().Style(WordParagraphStyles.Heading4).Text("Style with Heading4").Color(OfficeColor.Parse("#FFFF00"));
+                paragraph = document.AddParagraph().Style(WordParagraphStyle.Heading4).Text("Style with Heading4").Color(OfficeColor.Parse("#FFFF00"));
 
                 Assert.True(document.Sections.Count() == 1, "Sections count doesn't match. Provided: " + document.Sections.Count);
                 Assert.True(document.Paragraphs.Count == 5, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs[1].IsPageBreak == true, "2nd paragraph color should be the page break");
                 Assert.True(document.Paragraphs[2].Color == OfficeIMO.OfficeColor.Yellow, "3rd paragraph color should be the same");
                 Assert.True(document.Paragraphs[2].DoubleStrikethrough == true, "DoubleStrike should be set");
-                Assert.True(document.Paragraphs[2].Spacing == OfficeLength.Points(1), "Spacing should be set");
+                Assert.True(document.Paragraphs[2].CharacterSpacing == OfficeLength.Points(1), "Spacing should be set");
                 Assert.True(document.Paragraphs[3].IsPageBreak == true, "4th paragraph color should be the page break");
                 Assert.True(document.Paragraphs[4].Color == OfficeIMO.OfficeColor.Yellow, "2nd paragraph color should be " + OfficeIMO.OfficeColor.Yellow.ToRgbHex() + " Was: " + document.Paragraphs[4].Color);
                 Assert.True(document.Paragraphs[4].Bold == false, "2nd paragraph should not be bold");
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs[1].IsPageBreak == true, "2nd paragraph color should be the page break");
                 Assert.True(document.Paragraphs[2].Color == OfficeIMO.OfficeColor.Yellow, "3rd paragraph color should be the same");
                 Assert.True(document.Paragraphs[2].DoubleStrikethrough == true, "DoubleStrike should be set");
-                Assert.True(document.Paragraphs[2].Spacing == OfficeLength.Points(1), "Spacing should be set");
+                Assert.True(document.Paragraphs[2].CharacterSpacing == OfficeLength.Points(1), "Spacing should be set");
                 Assert.True(document.Paragraphs[3].IsPageBreak == true, "4th paragraph color should be the page break");
                 Assert.True(document.Paragraphs[4].Color == OfficeIMO.OfficeColor.Yellow, "2nd paragraph color should be " + OfficeIMO.OfficeColor.Yellow.ToRgbHex() + " Was: " + document.Paragraphs[4].Color);
                 Assert.True(document.Paragraphs[4].Bold == false, "2nd paragraph should not be bold");
@@ -280,19 +280,19 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Tables.Count == 0, "Tables count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
 
-                var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+                var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
                 foreach (var style in listOfStyles) {
                     var paragraph = document.AddParagraph(style.ToString());
-                    paragraph.Alignment = WordParagraphAlignment.Center;
+                    paragraph.Alignment = OfficeAlignment.Center;
                     paragraph.Style = style;
                 }
 
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Paragraphs[count].Alignment == OfficeAlignment.Center, "Alignment should match");
                     Assert.True(document.Sections[0].Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == OfficeAlignment.Center, "Alignment should match");
                     count++;
                 }
 
@@ -302,26 +302,26 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithAllParagraphStyles.docx"))) {
 
-                var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+                var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Paragraphs[count].Alignment == OfficeAlignment.Center, "Alignment should match");
                     Assert.True(document.Sections[0].Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == OfficeAlignment.Center, "Alignment should match");
                     count++;
                 }
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithAllParagraphStyles.docx"))) {
-                var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+                var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Paragraphs[count].Alignment == OfficeAlignment.Center, "Alignment should match");
                     Assert.True(document.Sections[0].Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == OfficeAlignment.Center, "Alignment should match");
                     count++;
                 }
                 document.Save();
@@ -440,8 +440,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryDocuments, "ParagraphStyle.docx");
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(2, document.Paragraphs.Count);
-                Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs[0].Style);
-                Assert.Equal(WordParagraphStyles.Custom, document.Paragraphs[1].Style);
+                Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs[0].Style);
+                Assert.Equal(WordParagraphStyle.Custom, document.Paragraphs[1].Style);
             }
         }
 
@@ -456,9 +456,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Paragraphs.Count == 3);
 
-                var wordParagraph1 = document.AddParagraph("Subscript").VerticalTextAlignment(WordVerticalTextPosition.Subscript);
-                var wordParagraph2 = document.AddParagraph("Baseline").VerticalTextAlignment(WordVerticalTextPosition.Baseline);
-                var wordParagraph3 = document.AddParagraph("Superscript").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+                var wordParagraph1 = document.AddParagraph("Subscript").Baseline(OfficeTextBaseline.Subscript);
+                var wordParagraph2 = document.AddParagraph("Baseline").Baseline(OfficeTextBaseline.Normal);
+                var wordParagraph3 = document.AddParagraph("Superscript").Baseline(OfficeTextBaseline.Superscript);
                 var wordParagraph4 = document.AddParagraph("Normal");
 
                 Assert.True(document.Paragraphs.Count == 7);
@@ -483,18 +483,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RunCharacterStyle.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Styled text");
-                paragraph.CharacterStyle(WordCharacterStyles.Heading1Char);
+                paragraph.CharacterStyle(WordCharacterStyle.Heading1Char);
                 var run = paragraph.AddText(" link");
                 run.CharacterStyleId("Hyperlink");
 
-                Assert.Equal(WordCharacterStyles.Heading1Char, paragraph.CharacterStyle);
+                Assert.Equal(WordCharacterStyle.Heading1Char, paragraph.CharacterStyle);
                 Assert.Equal("Hyperlink", run.CharacterStyleId);
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var para = document.Paragraphs[0];
-                Assert.Equal(WordCharacterStyles.Heading1Char, para.CharacterStyle);
+                Assert.Equal(WordCharacterStyle.Heading1Char, para.CharacterStyle);
                 document.Save();
             }
         }

@@ -8,7 +8,7 @@ public enum EmailReadContentStorage {
     TemporaryFiles
 }
 
-public sealed partial class EmailDocumentReader {
+internal sealed partial class EmailDocumentReader {
     /// <summary>Reads a complete document using explicit payload storage. Dispose temporary-file results after use.</summary>
     public EmailReadResult ReadDocument(Stream stream, EmailReadContentStorage contentStorage, string? sourceName = null, CancellationToken cancellationToken = default) =>
         contentStorage switch {

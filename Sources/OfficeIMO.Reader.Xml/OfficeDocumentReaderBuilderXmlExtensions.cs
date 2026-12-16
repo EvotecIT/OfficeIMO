@@ -14,15 +14,15 @@ public static class OfficeDocumentReaderBuilderXmlExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddXmlHandler(
         this OfficeDocumentReaderBuilder builder,
-        XmlReadOptions? xmlOptions = null,
-        bool replaceExisting = true) {
+        ReaderXmlOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(xmlOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options);
         return builder.AddHandler(registration, replaceExisting);
     }
 
-    private static ReaderHandlerRegistration CreateRegistration(XmlReadOptions? xmlOptions) {
-        XmlReadOptions? registered = Clone(xmlOptions);
+    private static ReaderHandlerRegistration CreateRegistration(ReaderXmlOptions? xmlOptions) {
+        ReaderXmlOptions? registered = Clone(xmlOptions);
         return new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,
@@ -44,10 +44,10 @@ public static class OfficeDocumentReaderBuilderXmlExtensions {
         };
     }
 
-    private static XmlReadOptions? Clone(XmlReadOptions? options) {
+    private static ReaderXmlOptions? Clone(ReaderXmlOptions? options) {
         if (options == null) return null;
 
-        return new XmlReadOptions {
+        return new ReaderXmlOptions {
             ChunkRows = options.ChunkRows,
             MaxDepth = options.MaxDepth,
             MaxNodes = options.MaxNodes,

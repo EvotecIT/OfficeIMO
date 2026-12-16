@@ -10,14 +10,18 @@ namespace OfficeIMO.Visio {
         public int? Columns { get; set; }
 
         /// <summary>
-        /// Horizontal spacing between grid columns in inches.
+        /// Horizontal spacing between grid columns.
         /// </summary>
-        public double HorizontalSpacing { get; set; } = 0.5D;
+        public OfficeLength HorizontalSpacing { get => OfficeLength.Inches(HorizontalSpacingInches); set => HorizontalSpacingInches = value.ToInches(); }
+
+        internal double HorizontalSpacingInches { get; set; } = 0.5D;
 
         /// <summary>
-        /// Vertical spacing between grid rows in inches.
+        /// Vertical spacing between grid rows.
         /// </summary>
-        public double VerticalSpacing { get; set; } = 0.5D;
+        public OfficeLength VerticalSpacing { get => OfficeLength.Inches(VerticalSpacingInches); set => VerticalSpacingInches = value.ToInches(); }
+
+        internal double VerticalSpacingInches { get; set; } = 0.5D;
 
         /// <summary>
         /// Whether relayout should start at the current selection's top-left bounds.

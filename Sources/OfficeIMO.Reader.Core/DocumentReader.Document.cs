@@ -115,7 +115,7 @@ internal static partial class DocumentReaderEngine {
         result.Source.SourceId ??= source.SourceId;
         result.Source.SourceHash ??= source.SourceHash;
         result.Source.LastWriteUtc ??= source.LastWriteUtc;
-        result.Source.LengthBytes ??= source.LengthBytes;
+        result.Source.Length ??= source.Length;
 
         IReadOnlyList<ReaderChunk> chunks = result.Chunks ?? Array.Empty<ReaderChunk>();
         for (int index = 0; index < chunks.Count; index++) EnrichChunk(chunks[index], source, computeHashes);
@@ -136,27 +136,6 @@ internal static partial class DocumentReaderEngine {
         ArgumentNullException.ThrowIfNull(bytes);
         using var ms = new MemoryStream(bytes, writable: false);
         return ReadDocument(ms, sourceName, options, cancellationToken);
-    }
-
-    /// <summary>
-    /// Reads a supported document file and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(string path, ReaderOptions? options = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(path, options, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Reads a supported document stream and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(Stream stream, string? sourceName = null, ReaderOptions? options = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(stream, sourceName, options, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Reads a supported document from bytes and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(byte[] bytes, string? sourceName = null, ReaderOptions? options = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(bytes, sourceName, options, cancellationToken), indented);
     }
 
     private static OfficeDocumentReadResult BuildChunkDocumentResult(
@@ -218,7 +197,7 @@ internal static partial class DocumentReaderEngine {
             SourceId = source.SourceId,
             SourceHash = source.SourceHash ?? rootChunk?.SourceHash,
             LastWriteUtc = source.LastWriteUtc,
-            LengthBytes = source.LengthBytes
+            Length = source.Length
         };
     }
 

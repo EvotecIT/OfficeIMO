@@ -59,8 +59,8 @@ internal static partial class OneNoteSemanticMapper {
             DueUtc = isTask ? ReadTime32(state, TaskTagDueDate) : null,
             CreatedUtc = ReadTime32(state, NoteTagCreated),
             CompletedUtc = ReadTime32(state, NoteTagCompleted),
-            TextColorArgb = isTask ? null : OneNoteColorRef.ToArgb(ReadUInt32(definition, NoteTagTextColor)),
-            HighlightColorArgb = isTask ? null : OneNoteColorRef.ToArgb(ReadUInt32(definition, NoteTagHighlightColor))
+            TextColor = isTask ? null : OneNoteColorRef.ToColor(ReadUInt32(definition, NoteTagTextColor)),
+            HighlightColor = isTask ? null : OneNoteColorRef.ToColor(ReadUInt32(definition, NoteTagHighlightColor))
         };
     }
 

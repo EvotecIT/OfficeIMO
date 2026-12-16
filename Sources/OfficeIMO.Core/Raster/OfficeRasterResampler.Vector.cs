@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     // Four independent channels share a tap but retain double precision and tap order.
     // Separate multiply/add intrinsics preserve the scalar rounding sequence; alpha
     // receives its original weight while RGB retains the original premultiply formula.

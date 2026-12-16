@@ -68,7 +68,7 @@ public sealed class PdfCreationOfficeThemeTests {
             DefaultFont = PdfStandardFont.Courier,
             DefaultFontSize = OfficeLength.Inches(11D / 72D), // Explicitly assigning the legacy value still wins.
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Inches(6), OfficeLength.Inches(8)),
+                Size = new OfficePageSize(OfficeLength.Inches(6), OfficeLength.Inches(8)),
                 Margins = { Left = OfficeLength.Millimeters(12.7), Right = OfficeLength.Zero, Top = OfficeLength.Centimeters(1.905), Bottom = OfficeLength.Inches(0.5) },
                 Header = { Show = true, Format = "HeaderAnchor", FontSize = OfficeLength.Inches(0.125), Offset = OfficeLength.Zero },
                 Footer = { Show = true, Format = "FooterAnchor", FontSize = OfficeLength.Millimeters(3.175), Offset = OfficeLength.Inches(0.125) }
@@ -86,8 +86,8 @@ public sealed class PdfCreationOfficeThemeTests {
             .Table(new[] { new { Item = "TableBody" } });
         options.Theme = OfficeTheme.Dark;
         options.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(40);
-        options.PageSetup.Size = new PdfPageSize(OfficeLength.Inches(9), options.PageSetup.Size.Height);
-        options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeLength.Inches(1)));
+        options.PageSetup.Size = new OfficePageSize(OfficeLength.Inches(9), options.PageSetup.Size.Height);
+        options.PageSetup.Margins(OfficeInsets.Uniform(OfficeLength.Inches(1)));
         options.PageSetup.Header.Offset = OfficeLength.Inches(0.25);
         options.PageSetup.Footer.FontSize = OfficeLength.Points(20);
         headings.Level1 = new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(60) };

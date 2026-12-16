@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Reflection;
@@ -50,7 +51,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         var stored = Assert.Single(paragraphs, p => p.Text == "First edited during collection live link");
         Assert.True(stored.Runs.Last().Italic);
         Assert.Equal("https://contoso.com/live", stored.Runs.Last().Hyperlink!.AbsoluteUri);
-        Assert.Equal("Edited after layout", saved.Slides[0].GetSpeakerNotesText());
+        Assert.Equal("Edited after layout", saved.Slides[0].Notes.Text);
         Assert.Empty(saved.ValidateDocument());
     }
 
@@ -82,7 +83,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.True(stored.Runs.Single(r => r.Text == "Status: ").Bold);
         var linked = stored.Runs.Single(r => r.Text == "Ready");
         Assert.True(linked.Italic);
-        Assert.Equal(PowerPointUnderlineStyle.Double, linked.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, linked.UnderlineStyle);
         Assert.Equal(OfficeIMO.OfficeColor.Parse("127733"), linked.Color);
         Assert.Equal("https://contoso.com/updated", linked.Hyperlink!.AbsoluteUri);
         Assert.Empty(saved.ValidateDocument());
@@ -121,7 +122,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         AssertBacked(deck, Get<PowerPointParagraph>(runspace, "lede"));
         AssertBacked(deck, Get<PowerPointParagraph>(runspace, "item"));
         using var saved = PowerPointDocument.Load(Save(deck, "columns.pptx"));
-        Assert.Equal("Changed column notes", saved.Slides[0].GetSpeakerNotesText());
+        Assert.Equal("Changed column notes", saved.Slides[0].Notes.Text);
         string text = string.Join("\n", saved.Slides[0].TextBoxes.Select(b => b.Text));
         Assert.Contains("Changed lede after layout", text);
         Assert.Contains("Changed left during collection", text);
@@ -277,7 +278,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.True(Get<bool>(runspace, "columnFailed"));
         AssertBacked(deck, Get<PowerPointParagraph>(runspace, "accepted"));
         using var saved = PowerPointDocument.Load(Save(deck, "rollback.pptx"));
-        Assert.Equal("Original notes", saved.Slides[1].GetSpeakerNotesText());
+        Assert.Equal("Original notes", saved.Slides[1].Notes.Text);
         string text = string.Join("\n", saved.Slides.SelectMany(s => s.TextBoxes).Select(b => b.Text));
         Assert.Contains("Existing content", text);
         Assert.Contains("Accepted after failure", text);
@@ -322,8 +323,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.DoesNotContain("Must not leak", outerText + innerText);
         Assert.Contains("Private edited", innerText);
         Assert.DoesNotContain("Before", innerText);
-        Assert.Equal("Outer notes", saved.Slides[0].GetSpeakerNotesText());
-        Assert.Equal("Inner notes", nested.Slides[0].GetSpeakerNotesText());
+        Assert.Equal("Outer notes", saved.Slides[0].Notes.Text);
+        Assert.Equal("Inner notes", nested.Slides[0].Notes.Text);
         Assert.Empty(saved.ValidateDocument());
         Assert.Empty(nested.ValidateDocument());
     }
@@ -349,7 +350,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
 
     private static void AssertLiveParagraph(PowerPointParagraph paragraph, Func<IEnumerable<PowerPointParagraph>> read) {
         var original = paragraph.Alignment;
-        var testAlignment = original == PowerPointTextAlignment.Right ? PowerPointTextAlignment.Left : PowerPointTextAlignment.Right;
+        var testAlignment = original == OfficeAlignment.Right ? OfficeAlignment.Left : OfficeAlignment.Right;
         var before = read().Select(candidate => candidate.Alignment).ToArray();
         try {
             paragraph.Alignment = testAlignment;

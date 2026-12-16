@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
             }
             uint layoutIndex = layoutPlaceholder.UInt32Attribute("idx") ?? 0U;
 
-            PowerPointLayoutBox? bounds = ElementBounds(layoutElement) ?? GetExportPlaceholderBounds(layout, layoutPlaceholder);
+            OfficeRect? bounds = ElementBounds(layoutElement) ?? GetExportPlaceholderBounds(layout, layoutPlaceholder);
             PowerPointShape? instance = ShapeList.FirstOrDefault(candidate => !ReferenceEquals(candidate, shape)
                 && candidate.XmlElement is var element && element.Parent.Is(BindingNamespace, "spTree")
                 && PlaceholderOf(element) is { IsNone: false } placeholder

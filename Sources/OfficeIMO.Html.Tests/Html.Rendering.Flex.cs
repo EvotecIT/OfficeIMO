@@ -982,7 +982,7 @@ public sealed partial class HtmlRenderingTests {
                 Margins = HtmlRenderMargins.All(0D)
             };
             var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream((HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes()));
-            Assert.Contains(pdf.NamedDestinations, destination => destination.Name == "html-fragment:tail-anchor");
+            Assert.Contains(pdf.Inspect().NamedDestinations, destination => destination.Name == "html-fragment:tail-anchor");
         }
         Assert.Contains(rendered.Pages[1].Visuals.OfType<HtmlRenderImage>(),
             item => item.Source == "img#second-image");

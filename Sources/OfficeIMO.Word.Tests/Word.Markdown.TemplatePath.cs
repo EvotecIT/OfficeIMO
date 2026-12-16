@@ -46,7 +46,7 @@ public sealed class WordMarkdownTemplatePathTests {
         try {
             string path = Path.Combine(root, "template.docm"), target = Path.Combine(root, "result.docx");
             using (WordDocument template = WordDocument.Create(path)) {
-                template.AddMacro(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin"));
+                template.AddVbaProject(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin"));
                 template.Save();
             }
             using MarkdownDocument markdown = MarkdownDocument.Parse("Text");
@@ -60,7 +60,7 @@ public sealed class WordMarkdownTemplatePathTests {
 
             Assert.True((await Save(OfficeLossPolicy.Report)).HasLoss);
             using WordDocument saved = WordDocument.Load(target);
-            Assert.False(saved.HasMacros);
+            Assert.False(saved.HasVbaProject);
         } finally {
             Directory.Delete(root, true);
         }

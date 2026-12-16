@@ -8,13 +8,22 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.</summary>
 /// <example>
 ///   <summary>Resize and describe all report images.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc |
 ///     Get-OfficeWordImage |
-///     Set-OfficeWordImage -Width 320 -Wrap Square -Title 'Report image' -Description 'Image used in the report'
+///     Set-OfficeWordImage -Width 320 -Wrap Square -Title 'Report image' -AltText 'Image used in the report'
 /// $doc | Save-OfficeWord -Path .\Report-Images.docx</code>
 ///   <para>Gets OfficeIMO image objects from an open document, applies thin image metadata and layout updates, and saves the document.</para>
+/// </example>
+/// <example>
+///   <summary>Fix missing alternative text.</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
+/// Get-OfficeWordImage -Document $doc |
+///     Where-Object { -not $_.AltText } |
+///     Set-OfficeWordImage -Width 14cm -AltText 'Screenshot of the setup step'
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Gives every image without a description a placeholder text and a consistent width for accessibility review.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordImage", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordImage))]
@@ -31,24 +40,24 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
     [Parameter, OfficeLengthTransformation] public OfficeLength? Height { get; set; }
 
     /// <summary>Text wrapping mode.</summary>
-    [Parameter] public WordImageTextWrapping? Wrap { get; set; }
+    [Parameter] public WordTextWrapping? Wrap { get; set; }
 
-    /// <summary>Top crop value.</summary>
-    [Parameter] public int? CropTop { get; set; }
+    /// <summary>Fraction of the source image cut from the top edge, from 0 to 1; the displayed frame keeps its size.</summary>
+    [Parameter, ValidateRange(0D, 1D)] public double? CropTop { get; set; }
 
-    /// <summary>Bottom crop value.</summary>
-    [Parameter] public int? CropBottom { get; set; }
+    /// <summary>Fraction of the source image cut from the bottom edge, from 0 to 1; the displayed frame keeps its size.</summary>
+    [Parameter, ValidateRange(0D, 1D)] public double? CropBottom { get; set; }
 
-    /// <summary>Left crop value.</summary>
-    [Parameter] public int? CropLeft { get; set; }
+    /// <summary>Fraction of the source image cut from the left edge, from 0 to 1; the displayed frame keeps its size.</summary>
+    [Parameter, ValidateRange(0D, 1D)] public double? CropLeft { get; set; }
 
-    /// <summary>Right crop value.</summary>
-    [Parameter] public int? CropRight { get; set; }
+    /// <summary>Fraction of the source image cut from the right edge, from 0 to 1; the displayed frame keeps its size.</summary>
+    [Parameter, ValidateRange(0D, 1D)] public double? CropRight { get; set; }
 
     /// <summary>Image rotation in degrees.</summary>
     [Parameter] public int? Rotation { get; set; }
 
-    /// <summary>Fixed opacity from 0 (transparent) to 1 (opaque), kept to a whole percent.</summary>
+    /// <summary>Opacity from 0 (transparent) to 1 (opaque).</summary>
     [Parameter, ValidateRange(0D, 1D)] public double? Opacity { get; set; }
 
     /// <summary>Horizontally flip the image.</summary>
@@ -61,7 +70,7 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
     [Parameter] public string? Title { get; set; }
 
     /// <summary>Image alternate text metadata.</summary>
-    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? AltText { get; set; }
 
     /// <summary>Whether the image is hidden.</summary>
     [Parameter] public SwitchParameter Hidden { get; set; }
@@ -83,16 +92,16 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Width))) Image.Width = Width;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Height))) Image.Height = Height;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Wrap))) Image.WrapText = Wrap;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(CropTop))) Image.CropTopRatio = ((double?)(CropTop)) / 100000D;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(CropBottom))) Image.CropBottomRatio = ((double?)(CropBottom)) / 100000D;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(CropLeft))) Image.CropLeftRatio = ((double?)(CropLeft)) / 100000D;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(CropRight))) Image.CropRightRatio = ((double?)(CropRight)) / 100000D;
+        if (CropTop.HasValue || CropBottom.HasValue || CropLeft.HasValue || CropRight.HasValue) {
+            OfficeImageSourceCrop crop = Image.Crop;
+            Image.Crop = OfficeImageSourceCrop.FromStrictFractions(CropLeft ?? crop.Left, CropTop ?? crop.Top, CropRight ?? crop.Right, CropBottom ?? crop.Bottom);
+        }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Rotation))) Image.Rotation = Rotation;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Opacity))) Image.FixedOpacity = Opacity.HasValue ? (int)Math.Round(Opacity.Value * 100D, MidpointRounding.AwayFromZero) : null;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Opacity))) Image.Opacity = Opacity;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(HorizontalFlip))) Image.HorizontalFlip = HorizontalFlip.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(VerticalFlip))) Image.VerticalFlip = VerticalFlip.IsPresent;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Image.Title = Title;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Description))) Image.AltText = Description;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Image.AltTextTitle = Title;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AltText))) Image.AltText = AltText;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) Image.Hidden = Hidden.IsPresent;
 
         if (PassThru.IsPresent)

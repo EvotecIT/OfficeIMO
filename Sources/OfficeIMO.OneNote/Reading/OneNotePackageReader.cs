@@ -3,13 +3,13 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OneNote;
 
 /// <summary>Reads a complete offline OneNote notebook from a Cabinet-based <c>.onepkg</c> archive.</summary>
-public static class OneNotePackageReader {
+internal static class OneNotePackageReader {
     /// <summary>Reads a <c>.onepkg</c> archive from a file path.</summary>
-    public static OneNoteNotebook Read(string packagePath, OneNoteNotebookReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
+    public static OneNoteNotebook Read(string packagePath, OneNoteLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(packagePath);
         string fullPath = Path.GetFullPath(packagePath);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("OneNote package does not exist.", fullPath);
-        var effective = options ?? new OneNoteNotebookReaderOptions();
+        var effective = options ?? new OneNoteLoadOptions();
         ValidateOptions(effective);
         using (var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
             return ReadCore(stream, Path.GetFileNameWithoutExtension(fullPath), fullPath, effective);
@@ -20,10 +20,10 @@ public static class OneNotePackageReader {
     public static OneNoteNotebook Read(
         Stream packageStream,
         string sourceName = "notebook.onepkg",
-        OneNoteNotebookReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
+        OneNoteLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(packageStream);
         if (!packageStream.CanRead || !packageStream.CanSeek) throw new ArgumentException("The OneNote package stream must be readable and seekable.", nameof(packageStream));
-        var effective = options ?? new OneNoteNotebookReaderOptions();
+        var effective = options ?? new OneNoteLoadOptions();
         ValidateOptions(effective);
         return ReadCore(packageStream, Path.GetFileNameWithoutExtension(sourceName), sourceName, effective);
     });
@@ -32,10 +32,10 @@ public static class OneNotePackageReader {
         Stream stream,
         string notebookName,
         string sourcePath,
-        OneNoteNotebookReaderOptions options) {
+        OneNoteLoadOptions options) {
         IReadOnlyList<OneNoteCabinetEntry> rawEntries = OneNoteCabinetArchiveReader.Read(
             stream,
-            options.OneNoteOptions.MaxInputBytes,
+            options.MaxInputBytes,
             options.MaxPackageExpandedBytes,
             options.MaxPackageEntryBytes,
             options.MaxPackageEntries);
@@ -76,10 +76,10 @@ public static class OneNotePackageReader {
             AddDiagnostic(notebook, "ONENOTE_TOC_CYCLE", "A packaged section-group TOC was already visited.", state.SourcePath + "::" + tocPath);
             return;
         }
-        if (depth > state.Options.MaxSectionGroupDepth) throw OneNoteInput.Limit("ONENOTE_TOC_DEPTH", nameof(OneNoteNotebookReaderOptions.MaxSectionGroupDepth), state.Options.MaxSectionGroupDepth, "The notebook section-group depth limit was exceeded.");
+        if (depth > state.Options.MaxSectionGroupDepth) throw OneNoteInput.Limit("ONENOTE_TOC_DEPTH", nameof(OneNoteLoadOptions.MaxSectionGroupDepth), state.Options.MaxSectionGroupDepth, "The notebook section-group depth limit was exceeded.");
         OneNoteCabinetEntry tocEntry = state.Entries[tocPath];
         using (var stream = new MemoryStream(tocEntry.Data, false)) {
-            OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(stream, state.Options.OneNoteOptions);
+            OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(stream, state.Options);
             if (store.Header.FileKind != OneNoteFileKind.TableOfContents) throw OneNoteInput.Invalid("ONENOTE_TOC_KIND", "A packaged notebook index is not a .onetoc2 revision store.");
             OneNoteTocData toc = OneNoteTocMapper.Map(store);
             OneNoteNotebookReader.CheckTocEntryLimit(toc, state.Options, state.EntryCount);
@@ -104,7 +104,7 @@ public static class OneNotePackageReader {
                 OneNoteSection section = LoadSection(entry, childPath, notebook, state);
                 if (!section.IsContentComplete) notebook.MarkContentIncomplete(group);
                 section.TableOfContentsOrder = tableOfContentsOrder++;
-                if (group == null) notebook.Sections.Add(section); else group.Sections.Add(section);
+                if (group == null) notebook.SectionList.Add(section); else group.SectionList.Add(section);
                 continue;
             }
 
@@ -120,7 +120,7 @@ public static class OneNotePackageReader {
                 IsRecycleBin = recycleBin,
                 TableOfContentsOrder = tableOfContentsOrder++
             };
-            if (group == null) notebook.SectionGroups.Add(childGroup); else group.SectionGroups.Add(childGroup);
+            if (group == null) notebook.SectionGroupList.Add(childGroup); else group.SectionGroupList.Add(childGroup);
             bool ambiguousToc = false;
             string? childToc = state.Options.RecurseSectionGroups
                 ? FindToc(state.Entries, childPath, out ambiguousToc)
@@ -147,8 +147,8 @@ public static class OneNotePackageReader {
                 string onefiles = path.Substring(0, path.Length - Path.GetExtension(path).Length) + "_onefiles/";
                 Func<string, OneNoteBinaryPayload?> externalFiles = OneNoteExternalFiles.Limit(name =>
                     state.Entries.TryGetValue(onefiles + name, out OneNoteCabinetEntry? file) ? OneNoteBinaryPayload.FromBytes(file.Data) : null,
-                    state.Options.OneNoteOptions);
-                using (var stream = new MemoryStream(source.Data, false)) section = OneNoteSectionReader.Read(stream, state.Options.OneNoteOptions, externalFiles);
+                    state.Options);
+                using (var stream = new MemoryStream(source.Data, false)) section = OneNoteSectionReader.Read(stream, state.Options, externalFiles);
             } catch (Exception exception) when (state.Options.ContinueOnSectionError && IsRecoverableSectionError(exception)) {
                 AddDiagnostic(
                     notebook,
@@ -164,7 +164,7 @@ public static class OneNotePackageReader {
         section ??= new OneNoteSection { IsContentComplete = false };
         section.Id = entry.Id;
         if (string.IsNullOrWhiteSpace(section.Name)) section.Name = Path.GetFileNameWithoutExtension(entry.Name);
-        section.ColorArgb = entry.ColorArgb ?? section.ColorArgb;
+        section.Color = entry.Color ?? section.Color;
         section.SourcePath = state.SourcePath + "::" + path;
         return section;
     }
@@ -212,7 +212,7 @@ public static class OneNotePackageReader {
 
     private static void AddDiagnostic(OneNoteNotebook notebook, string code, string message, string sourcePath,
         global::OfficeIMO.OfficeConversionLossKind lossKind = global::OfficeIMO.OfficeConversionLossKind.Approximation) {
-        notebook.Diagnostics.Add(new OneNoteDiagnostic {
+        notebook.DiagnosticList.Add(new OneNoteDiagnostic {
             Code = code,
             Message = message,
             Severity = OfficeDiagnosticSeverity.Warning,
@@ -221,9 +221,8 @@ public static class OneNotePackageReader {
         });
     }
 
-    private static void ValidateOptions(OneNoteNotebookReaderOptions options) {
-        if (options.OneNoteOptions == null) throw new ArgumentException("OneNoteOptions cannot be null.", nameof(options));
-        options.OneNoteOptions.Validate();
+    private static void ValidateOptions(OneNoteLoadOptions options) {
+        options.Validate();
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxSectionGroupDepth, nameof(options.MaxSectionGroupDepth));
         if (options.MaxNotebookEntries < 1) throw new ArgumentOutOfRangeException(nameof(options.MaxNotebookEntries));
         if (options.MaxPackageEntries < 1) throw new ArgumentOutOfRangeException(nameof(options.MaxPackageEntries));
@@ -232,13 +231,13 @@ public static class OneNotePackageReader {
     }
 
     private sealed class PackageReadState {
-        internal PackageReadState(Dictionary<string, OneNoteCabinetEntry> entries, OneNoteNotebookReaderOptions options, string sourcePath) {
+        internal PackageReadState(Dictionary<string, OneNoteCabinetEntry> entries, OneNoteLoadOptions options, string sourcePath) {
             Entries = entries;
             Options = options;
             SourcePath = sourcePath;
         }
         internal Dictionary<string, OneNoteCabinetEntry> Entries { get; }
-        internal OneNoteNotebookReaderOptions Options { get; }
+        internal OneNoteLoadOptions Options { get; }
         internal string SourcePath { get; }
         internal HashSet<string> VisitedTocs { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         internal int EntryCount { get; set; }

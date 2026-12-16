@@ -11,14 +11,14 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
         IWorkPagesDocument document = Example();
         byte[] bytes = document.ToBytes(); Assert.Equal(bytes, Example().ToBytes());
         Assert.Equal(File.ReadAllBytes(Fixture("pages-created-headers-v15.4.pages")), bytes);
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages();
+        IWorkPagesProjection projection = IWorkDocument.Load(new MemoryStream(bytes)).ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         IWorkPagesSection section = Assert.Single(projection.Sections);
         Assert.False(section.DifferentFirstPage); Assert.False(section.DifferentOddAndEvenPages);
         Assert.Equal("OfficeIMO — Pages header", Assert.Single(section.DefaultPageHeaderContents).PlainText);
         Assert.Equal("Zażółć café — footer", Assert.Single(section.DefaultPageFooterContents).PlainText);
         Assert.Equal(30, projection.PageLayout!.HeaderMarginPoints); Assert.Equal(36, projection.PageLayout.FooterMarginPoints);
-        using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false); Assert.Empty(new OpenXmlValidator().Validate(saved));
@@ -37,12 +37,12 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
     [Fact]
     public void Native_saved_page_text_retains_edits_and_exports_the_same_text_and_distances_as_Apple() {
         string source = Fixture("pages-created-headers-edited-v15.4.pages");
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(source).ReadPages();
+        IWorkPagesProjection projection = IWorkDocument.Load(source).ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         IWorkPagesSection section = Assert.Single(projection.Sections);
         Assert.Equal("OfficeIMO — Native header", Assert.Single(section.DefaultPageHeaderContents).PlainText);
         Assert.Equal("Zażółć café — native footer", Assert.Single(section.DefaultPageFooterContents).PlainText);
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(source, IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
@@ -70,9 +70,9 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Body");
         if (header) document.Header(text, distance: OfficeLength.Points(0));
         if (footer) document.Footer(text, distance: OfficeLength.Points(0));
-        using var result = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes()), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(new MemoryStream(document.ToBytes()), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes())).ReadPages();
+        IWorkPagesProjection projection = IWorkDocument.Load(new MemoryStream(document.ToBytes())).ReadPages();
         Assert.Equal(header ? text : "", string.Concat(projection.Sections.Single().SelectedHeaderContents.Select(content => content.PlainText)));
         Assert.Equal(footer ? text : "", string.Concat(projection.Sections.Single().SelectedFooterContents.Select(content => content.PlainText)));
     }
@@ -90,7 +90,7 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
             Assert.Throws<ArgumentException>(() => document.Header(text));
             Assert.Throws<ArgumentException>(() => document.Footer(text));
         }
-        var emptyStyledRun = new IWorkTextRunData("", "Times New Roman", OfficeLength.Points(24), "003366", bold: true);
+        var emptyStyledRun = new IWorkTextRunData("", "Times New Roman", OfficeLength.Points(24), OfficeColor.Parse("003366"), bold: true);
         Assert.Throws<ArgumentException>(() => document.Header(emptyStyledRun));
         Assert.Throws<ArgumentException>(() => document.Footer(emptyStyledRun));
         Assert.Equal(authored, document.ToBytes());
@@ -120,8 +120,8 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
 
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
-        document.Header(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", OfficeLength.Points(14), "003366", bold: true), OfficeLength.Points(30));
-        document.Footer(new IWorkTextRunData("Zażółć café — footer", "Arial", OfficeLength.Points(12), "555555", italic: true), OfficeLength.Points(36));
+        document.Header(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", OfficeLength.Points(14), OfficeColor.Parse("003366"), bold: true), OfficeLength.Points(30));
+        document.Footer(new IWorkTextRunData("Zażółć café — footer", "Arial", OfficeLength.Points(12), OfficeColor.Parse("555555"), italic: true), OfficeLength.Points(36));
         document.AddParagraph("Native header and footer creation", fontSize: OfficeLength.Points(20));
         for (int index = 1; index <= 72; index++) document.AddParagraph($"Body line {index:D2} — header/footer creation");
         return document;

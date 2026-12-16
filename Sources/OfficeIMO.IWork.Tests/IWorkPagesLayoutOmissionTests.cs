@@ -20,7 +20,7 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(6, 2001, StringField(3, "Center header")),
             ArchiveRecord(7, 2001, StringField(3, "Right header")));
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        IWorkDocument source = IWorkDocument.Load(package);
 
         Assert.Throws<InvalidDataException>(() => source.ConvertToWord(
             new() { Mode = IWorkConversionMode.EditableOnly }));
@@ -49,7 +49,7 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(5, 2001, StringField(3, "Positioned text")),
             ArchiveRecord(6, 2025, BytesField(11, properties)));
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        IWorkDocument source = IWorkDocument.Load(package);
 
         Assert.Throws<InvalidDataException>(() => source.ConvertToWord(
             new() { Mode = IWorkConversionMode.EditableOnly }));

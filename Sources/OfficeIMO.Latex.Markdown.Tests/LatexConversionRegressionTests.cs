@@ -97,7 +97,8 @@ public sealed class LatexConversionRegressionTests {
 
     [Fact]
     public void TheoremCallouts_DeclareGeneratedTheoremEnvironments() {
-        MarkdownDocument document = MarkdownDocument.Create().Callout("theorem", "Result", "Proof text.");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddCallout("theorem", "Result", "Proof text.");
 
         var result = document.ToLatex(null, out OfficeIMO.OfficeConversionReport conversionReport7);
         var resultReport = (MarkdownToLatexReport)conversionReport7;

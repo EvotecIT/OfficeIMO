@@ -28,13 +28,13 @@ namespace OfficeIMO.Examples.Word {
                 footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
 
                 WordParagraph heading = document.AddParagraph("Sample Heading");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
 
                 WordParagraph formatted = document.AddParagraph("Bold Italic Underlined Centered");
                 formatted.Bold = true;
                 formatted.Italic = true;
-                formatted.Underline = WordUnderlineStyle.Single;
-                formatted.Alignment = WordParagraphAlignment.Center;
+                formatted.UnderlineStyle = OfficeTextDecorationStyle.Single;
+                formatted.Alignment = OfficeAlignment.Center;
 
                 WordList list = document.AddList(WordListStyle.ArticleSections);
                 list.AddItem("First Item");
@@ -49,13 +49,13 @@ namespace OfficeIMO.Examples.Word {
                 nested.Rows[0].Cells[0].Paragraphs[0].Text = "N1";
 
                 document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    PageSize = OfficeIMO.Pdf.PdfPageSizes.A4,
+                    PageSize = global::OfficeIMO.OfficePageSizes.A4,
                     Orientation = OfficePageOrientation.Landscape,
-                    Margins = new OfficeIMO.Pdf.PdfPageMargins(
+                    Margins = new global::OfficeIMO.OfficeInsets(
 left: OfficeIMO.OfficeLength.Centimeters(2),top: OfficeIMO.OfficeLength.Centimeters(2),right: OfficeIMO.OfficeLength.Centimeters(2),bottom: OfficeIMO.OfficeLength.Centimeters(1))
                 });
             }
@@ -72,7 +72,7 @@ left: OfficeIMO.OfficeLength.Centimeters(2),top: OfficeIMO.OfficeLength.Centimet
 
                 using (MemoryStream pdfStream = new MemoryStream()) {
                     document.SaveAsPdf(pdfStream, new WordPdfExportOptions {
-                        PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))
+                        PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))
                     });
                     File.WriteAllBytes(pdfPath, pdfStream.ToArray());
                 }

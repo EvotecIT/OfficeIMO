@@ -3,13 +3,12 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Xps;
 
 public sealed partial class XpsDocument {
-    /// <summary>Appends a page to the last fixed document, creating one when the sequence is empty. Dimensions use 1/96-inch units.</summary>
-    public XpsPage AddPage(double width = 816, double height = 1056, string language = "en-US") {
-        XpsPage.ValidatePageDimension(width); XpsPage.ValidatePageDimension(height);
+    /// <summary>Appends a page to the last fixed document, creating one when the sequence is empty. The size defaults to US Letter.</summary>
+    public XpsPage AddPage(global::OfficeIMO.OfficePageSize? size = null, string language = "en-US") {
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
-        if (_documents.Count > 0) return _documents[_documents.Count - 1].AddPage(width, height, language);
+        if (_documents.Count > 0) return _documents[_documents.Count - 1].AddPage(size, language);
         var document = new XpsFixedDocument(this, NewPartName("Documents/", "/FixedDocument.fdoc"), new XElement(XName.Get("FixedDocument", XpsPackage.Namespace(Format))));
-        return document.InsertNewPage(0, width, height, language, attach: true);
+        return document.InsertNewPage(0, size, language, attach: true);
     }
     /// <summary>Embeds a caller-provided font and returns its absolute package URI.</summary>
     /// <remarks>
@@ -40,6 +39,23 @@ public sealed partial class XpsDocument {
         _ = PrepareOutput(default, new Dictionary<string, byte[]> { [name] = copy }, new Dictionary<string, string> { [name] = contentType }, validateResources: false);
         _parts.Add(name, copy); _types.Add(name, contentType);
         return "/" + name;
+    }
+    internal int MaxPartBytes => _limits.MaxPartBytes;
+    // Image parts are shared: identical bytes of the same type reuse the existing part.
+    internal string AddImagePart(byte[] bytes, OfficeImageFormat format) {
+        (string type, string extension) = format switch {
+            OfficeImageFormat.Png => ("image/png", ".png"),
+            OfficeImageFormat.Jpeg => ("image/jpeg", ".jpg"),
+            OfficeImageFormat.Tiff => ("image/tiff", ".tif"),
+            OfficeImageFormat.JpegXr => ("image/vnd.ms-photo", ".wdp"),
+            _ => throw new NotSupportedException("XPS images must be PNG, JPEG, TIFF or JPEG XR.")
+        };
+        foreach (var part in _parts) {
+            if (part.Value.Length == bytes.Length && _types.TryGetValue(part.Key, out string? existing) &&
+                string.Equals(existing, type, StringComparison.OrdinalIgnoreCase) && part.Value.AsSpan().SequenceEqual(bytes))
+                return "/" + part.Key;
+        }
+        return AddResource(NewPartName("Resources/Images/", extension), bytes, type);
     }
     /// <summary>Replaces an existing resource's encoded bytes, retaining its URI and content type. All references see the replacement.</summary>
     /// <remarks>Structural parts and relationships must be edited through their owning APIs. Obfuscated font data must already use the part's native encoding.</remarks>

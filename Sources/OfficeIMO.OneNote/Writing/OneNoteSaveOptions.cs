@@ -36,7 +36,7 @@ public sealed class OneNoteSaveOptions : OfficeOutputOptions {
     public static int DefaultMaxContentDepth => OneNoteLoadOptions.DefaultMaxPropertySetDepth;
 
     /// <summary>Default maximum nesting depth for notebook section groups.</summary>
-    public static int DefaultMaxSectionGroupDepth => OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth;
+    public static int DefaultMaxSectionGroupDepth => OneNoteLoadOptions.DefaultMaxSectionGroupDepth;
 
     /// <summary>
     /// Physical encoding for generated <c>.one</c> and <c>.onetoc2</c> payloads.

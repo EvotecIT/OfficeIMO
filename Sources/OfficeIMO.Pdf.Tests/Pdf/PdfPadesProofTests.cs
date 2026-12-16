@@ -87,7 +87,7 @@ public sealed class PdfPadesProofTests {
     private static byte[] Sign(X509Certificate2 certificate, X509Certificate2 root, CmsSigningOptions options) {
         using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate,
             signingOptions: options, certificateChain: new[] { root });
-        return PdfDocument.Create().Meta(title: "OfficeIMO PAdES proof")
+        return PdfDocument.Create().WithInfo(title: "OfficeIMO PAdES proof")
             .Paragraph(p => p.AddText("Independent signature and timestamp proof"))
             .Security.SignExternal(signer, new PdfExternalSignatureOptions {
                 SubFilter = PdfExternalSignatureSubFilter.CadesDetached,

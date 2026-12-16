@@ -175,7 +175,7 @@ public sealed class IppEvePrinterTests {
                 (rasterOnly, PrintColorMode.Color, false), (colorOnly, PrintColorMode.Grayscale, false), (monochrome, PrintColorMode.Grayscale, true)
             }) {
                 PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(color), new PrintDeliveryOptions {
-                    PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-raster", Duplex = PrintDuplex.LongEdge, MaximumRasterDpi = 150,
+                    PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-raster", Duplex = PrintDuplex.LongEdge, MaxRasterDpi = 150,
                     RasterizeGrayscale = rasterize
                 });
                 Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
@@ -213,7 +213,7 @@ public sealed class IppEvePrinterTests {
 
         Assert.Contains("image/urf", (await service.GetCapabilitiesAsync(urf.Uri.AbsoluteUri)).DocumentFormats);
         PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions {
-            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PrintDuplex.LongEdge, MaximumRasterDpi = 150
+            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PrintDuplex.LongEdge, MaxRasterDpi = 150
         });
         Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
         Assert.Equal("UNIRAST\0", Encoding.ASCII.GetString(File.ReadAllBytes(urf.SpooledDocument(Number(receipt), ".urf")), 0, 8));
@@ -468,7 +468,7 @@ public sealed class IppEvePrinterTests {
     public async Task PrintsAFileByUriOnThePrintersOwnPaper() {
         using var printer = EvePrinter.Start("-f", "application/pdf,image/pwg-raster", "-c", "/usr/bin/true");
         string path = Path.Combine(Path.GetTempPath(), "officeimo-print-" + Guid.NewGuid().ToString("N") + ".pdf");
-        OfficeIMO.Pdf.PdfDocument.Create(builder => builder.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4))).Save(path);
+        OfficeIMO.Pdf.PdfDocument.Create(builder => builder.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A4))).Save(path);
         try {
             var service = new PrintService();
 
@@ -485,9 +485,9 @@ public sealed class IppEvePrinterTests {
 
     private static PrintJob TwoPageJob(PrintColorMode color) =>
         PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => {
-            document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4).Background(OfficeIMO.OfficeColor.Red));
-            document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4).Background(OfficeIMO.OfficeColor.Blue));
-        }), new PrintLayoutOptions { PaperSize = OfficeIMO.Pdf.PdfPageSizes.A4, ColorMode = color });
+            document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A4).Background(OfficeIMO.OfficeColor.Red));
+            document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A4).Background(OfficeIMO.OfficeColor.Blue));
+        }), new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A4, ColorMode = color });
 
     private static Task<PrintJobStatus> WaitAsync(IPrintService service, PrintSubmission receipt) =>
         service.WaitForJobAsync(receipt.PrinterName, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100));

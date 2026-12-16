@@ -13,7 +13,8 @@ public sealed partial class MarkdownPdfStyle {
         if (theme.EffectiveSourceTheme is { } source) {
             ApplyOfficeTheme(pdfTheme, source);
             PdfCore.PdfTableStyle table = pdfTheme.TableStyleSnapshot;
-            table.CellPaddingX = theme.TableSnapshot.CellPaddingX;
+            table.CellPaddingLeft = theme.TableSnapshot.CellPaddingX;
+            table.CellPaddingRight = theme.TableSnapshot.CellPaddingX;
             pdfTheme.TableStyle = table;
         }
         return pdfTheme;
@@ -94,10 +95,12 @@ public sealed partial class MarkdownPdfStyle {
         tableStyle.HeaderFill = table.EmphasizeHeader ? ToPdfColorOrNull(palette.TableHeaderBackground) : null;
         tableStyle.HeaderTextColor = table.EmphasizeHeader ? ToPdfColorOrNull(palette.TableHeaderText) : null;
         tableStyle.TextColor = text;
-        tableStyle.RowStripeFill = table.UseRowStripes ? ToPdfColorOrNull(palette.TableStripeBackground) : null;
+        tableStyle.BandedRowFill = table.BandedRows ? ToPdfColorOrNull(palette.TableStripeBackground) : null;
         tableStyle.BorderWidth = table.BorderWidth;
-        tableStyle.CellPaddingX = table.CellPaddingX;
-        tableStyle.CellPaddingY = table.CellPaddingY;
+        tableStyle.CellPaddingLeft = table.CellPaddingX;
+        tableStyle.CellPaddingRight = table.CellPaddingX;
+        tableStyle.CellPaddingTop = table.CellPaddingY;
+        tableStyle.CellPaddingBottom = table.CellPaddingY;
         pdfTheme.TableStyle = tableStyle;
 
         PdfCore.PdfTableStyle frontMatterStyle = pdfTheme.FrontMatterTableStyleSnapshot;
@@ -172,8 +175,7 @@ public sealed partial class MarkdownPdfStyle {
         Background = ToPdfColorOrNull(background),
         BorderColor = ToPdfColorOrNull(border),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(paddingX),
-        PaddingY = global::OfficeIMO.OfficeLength.Points(paddingY),
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(paddingY), global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(paddingY)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter),
         KeepTogether = false

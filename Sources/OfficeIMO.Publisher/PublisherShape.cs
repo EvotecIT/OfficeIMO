@@ -10,7 +10,7 @@ public sealed class PublisherShape {
     internal PublisherShape(uint id, uint pageId, double x, double y, double width, double height,
         OfficeTransform pageTransform, bool hasPlacement, OfficeShape? shape, string? editLimitation,
         bool isAuthored = false) {
-        Id = id; PageId = pageId; X = x; Y = y; Width = width; Height = height;
+        Id = id; PageId = pageId; XPoints = x; YPoints = y; WidthPoints = width; HeightPoints = height;
         PageTransform = pageTransform; HasPlacement = hasPlacement; _shape = shape?.Clone();
         EditLimitation = editLimitation; IsAuthored = isAuthored;
     }
@@ -19,14 +19,18 @@ public sealed class PublisherShape {
     public uint Id { get; }
     /// <summary>Owning document or master page. Applied master artwork remains listed on its master.</summary>
     public uint PageId { get; }
-    /// <summary>Left edge of the unrotated frame in page-local points.</summary>
-    public double X { get; }
-    /// <summary>Top edge of the unrotated frame in page-local points.</summary>
-    public double Y { get; }
-    /// <summary>Logical frame width in points. A vertical line has zero width.</summary>
-    public double Width { get; }
-    /// <summary>Logical frame height in points. A horizontal line has zero height.</summary>
-    public double Height { get; }
+    internal double XPoints { get; }
+    /// <summary>Left edge of the unrotated frame in page-local coordinates.</summary>
+    public OfficeLength X => OfficeLength.Points(XPoints);
+    internal double YPoints { get; }
+    /// <summary>Top edge of the unrotated frame in page-local coordinates.</summary>
+    public OfficeLength Y => OfficeLength.Points(YPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Logical frame width. A vertical line has zero width.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Logical frame height. A horizontal line has zero height.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
     /// <summary>Maps shape-local points to page-local points, including recovered object and ancestor transforms.</summary>
     public OfficeTransform PageTransform { get; }
     /// <summary>Whether usable native or authored page placement is available. False means the coordinate values must not be treated as recovered geometry.</summary>
@@ -45,7 +49,7 @@ public sealed class PublisherShape {
         OfficeShape shape = CreateShape();
         shape.FillColor = fill; shape.StrokeColor = stroke; shape.StrokeWidth = strokeWidth;
         shape.FillOpacity = fillOpacity; shape.StrokeOpacity = strokeOpacity;
-        return new PublisherShape(Id, PageId, X, Y, Width, Height, PageTransform, HasPlacement, shape, EditLimitation, IsAuthored);
+        return new PublisherShape(Id, PageId, XPoints, YPoints, WidthPoints, HeightPoints, PageTransform, HasPlacement, shape, EditLimitation, IsAuthored);
     }
     internal PublisherShape WithPlacement(double x, double y, double width, double height, OfficeTransform transform, bool hasPlacement) =>
         new(Id, PageId, x, y, width, height, transform, hasPlacement,

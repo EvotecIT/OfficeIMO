@@ -30,7 +30,7 @@ internal static class RichWordPdfCorpusGenerator {
 
             for (int page = 1; page <= PageCount; page++) {
                 document.AddParagraph($"RICH WORD CORPUS PAGE {page:D3}")
-                    .Style(WordParagraphStyles.Heading1);
+                    .Style(WordParagraphStyle.Heading1);
                 document.AddParagraph(
                     "Deterministic operational evidence with Unicode: Zażółć gęślą jaźń.");
 
@@ -52,17 +52,17 @@ internal static class RichWordPdfCorpusGenerator {
                         new OfficeSeries("Pending", new double[] { 6, 5, 4, 3 }) { Color = OfficeColor.Orange }
                     }), new OfficeChartOptions { Title = "Quarterly delivery", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 } else if (page == 2) {
-                    WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
+                    WordSmartArt smartArt = document.AddSmartArt(global::OfficeIMO.Drawing.OfficeDiagramKind.Process);
                     smartArt.AddNode("Collect");
                     smartArt.AddNode("Validate");
                     smartArt.AddNode("Publish");
                 } else if (page == 3) {
                     document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(120), OfficeIMO.OfficeLength.Pixels(60));
                     document.AddParagraph("Project link: ")
-                        .AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+                        .AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), new WordHyperlinkOptions { ApplyStyle = true });
                 }
 
-                WordList list = document.AddListBulleted();
+                WordList list = document.AddList(WordListStyle.Bulleted);
                 list.AddItem($"Page {page:D3} validates list layout");
                 list.AddItem("The fixture is reproducible and contains no private data");
                 if (page < PageCount) {
@@ -148,7 +148,7 @@ internal static class RichWordPdfCorpusGenerator {
 
         using var openedStream = new MemoryStream(bytes, writable: false);
         using OfficeIMO.Pdf.PdfDocument opened = OfficeIMO.Pdf.PdfDocument.Load(openedStream, readOptions);
-        if (opened.Images.Placements().Count == 0) {
+        if (opened.Images.GetPlacements().Count == 0) {
             throw new InvalidDataException("Rich Word PDF did not preserve its embedded image.");
         }
 

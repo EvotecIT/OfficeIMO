@@ -14,7 +14,7 @@ public sealed class JupyterHtmlExportOptions : OfficeOutputOptions {
     private JupyterMarkdownExportOptions _projectionOptions = new JupyterMarkdownExportOptions();
     private MarkdownHtmlExportOptions _htmlOptions = new MarkdownHtmlExportOptions {
         DocumentOutput = { Shell = OfficeHtmlShell.Document },
-        Style = MarkdownHtmlStyle.Clean,
+        Style = OfficeHtmlStyle.Clean,
         AssetMode = MarkdownAssetMode.Offline,
         RawHtmlHandling = MarkdownRawHtmlHandling.Escape,
         BlockExternalHttpImages = true

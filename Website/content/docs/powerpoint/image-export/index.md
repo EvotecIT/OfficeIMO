@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.PowerPoint
 cmdlets:
   - Export-OfficeDocumentImage
-  - New-OfficePowerPointImageOptions
+  - New-OfficePowerPointImageExportOptions
 limits: Images show the static state of each slide; animations and media playback are not rendered.
 search_terms:
   - pptx to png
@@ -89,7 +89,7 @@ presentation.SaveAsImages("thumbs", new PowerPointImageExportOptions {
 ### PowerShell
 
 ```powershell
-$options = New-OfficePowerPointImageOptions -MaxOutputWidth 320 -MaxOutputHeight 180
+$options = New-OfficePowerPointImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 180
 Export-OfficeDocumentImage -Path .\quarterly-review.pptx -Format Jpeg -Options $options -OutputDirectory .\thumbs
 ```
 

@@ -16,13 +16,13 @@ public sealed class PdfPageImageLayoutTests {
         using var word = WordDocument.Create();
         word.Sections[0].PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(300D);
         word.Sections[0].PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(300D);
-        word.AddParagraph("Heading").Style(WordParagraphStyles.Heading1);
+        word.AddParagraph("Heading").Style(WordParagraphStyle.Heading1);
         var table = word.AddTable(2, 1, WordTableStyle.TableGrid);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Table first row";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Table second row";
         for (int index = 0; index < 20; index++) word.AddParagraph("Paragraph" + index + " complete sentence");
         var conversion = word.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         byte[] bytes = conversion.ToBytes();

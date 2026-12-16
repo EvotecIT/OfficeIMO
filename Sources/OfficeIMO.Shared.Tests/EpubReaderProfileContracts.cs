@@ -13,7 +13,7 @@ public sealed class EpubReaderProfileContracts {
     [InlineData(EpubVersion.Epub2)]
     [InlineData(EpubVersion.Epub3)]
     public void KoboLocationsPreserveTextFormattingAnchorsAndExistingLocations(EpubVersion version) {
-        using var book = EpubPublication.Create("Weather", options: new EpubPublicationCreateOptions { Version = version });
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather", Version = version });
         string picture = string.Empty;
         if (version == EpubVersion.Epub3) {
             book.AddResource("map", "EPUB/map.png", "image/png", OfficeRasterImageEncoder.Encode(
@@ -56,7 +56,7 @@ public sealed class EpubReaderProfileContracts {
     [InlineData(EpubReaderProfile.EInkCompact, 1080, 13)]
     [InlineData(EpubReaderProfile.EInkLarge, 1440, 18)]
     public void EInkBoundsImagePixelsAndAppliesGrayscaleAndStylesOnOutputOnly(EpubReaderProfile profile, int width, int height) {
-        using var book = EpubPublication.Create("Weather");
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather" });
         byte[] source = OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(1600, 20, OfficeColor.FromRgba(255, 0, 0, 128)), OfficeImageExportFormat.Png);
         book.AddResource("map", "EPUB/map.png", "image/png", source);
@@ -75,7 +75,7 @@ public sealed class EpubReaderProfileContracts {
 
     [Fact]
     public void EInkKeepsInBoundsGrayscaleJpegBytes() {
-        using var book = EpubPublication.Create("Weather");
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather" });
         byte[] source = OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(64, 32, OfficeColor.FromRgba(96, 96, 96, 255)), OfficeImageExportFormat.Jpeg);
         var metadata = OfficeImageMetadata.Read(source);
@@ -95,7 +95,7 @@ public sealed class EpubReaderProfileContracts {
 
     [Fact]
     public void EInkBoundsDisplayDimensionsOfAnExifRotatedJpeg() {
-        using var book = EpubPublication.Create("Weather");
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather" });
         byte[] source = OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(360, 1200, OfficeColor.Red), OfficeImageExportFormat.Jpeg);
         var metadata = OfficeImageMetadata.Read(source);
@@ -111,7 +111,7 @@ public sealed class EpubReaderProfileContracts {
 
     [Fact]
     public void Epub2VendorFixedLayoutKeepsTheCanvasAndRejectsKoboReflow() {
-        using var book = EpubPublication.Create("Weather", options: new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather", Version = EpubVersion.Epub2 });
         book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Weather chart</p>");
         using var source = new MemoryStream();
         book.Save(source);
@@ -133,7 +133,7 @@ public sealed class EpubReaderProfileContracts {
     [InlineData("en", false)]
     [InlineData("zh-Hant", true)]
     public void KindlePreflightDistinguishesDeliveryErrorsFromAdvisoryFindings(string language, bool hasErrors) {
-        using var book = EpubPublication.Create("Weather", language);
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather", Language = language });
         book.AddResource("thin", "EPUB/thin.png", "image/png", OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(1, 4), OfficeImageExportFormat.Png));
         book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p><img src='thin.png' alt='Map'/></p>");
@@ -148,7 +148,7 @@ public sealed class EpubReaderProfileContracts {
 
     [Fact]
     public void KindlePreflightRetainsIndependentEvidenceWhenAChapterContainsABrokenLink() {
-        using var book = EpubPublication.Create("Weather", "zh-Hant");
+        using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather", Language = "zh-Hant" });
         book.AddResource("bad-font", "EPUB/empty.ttf", "font/ttf", Array.Empty<byte>());
         book.AddResource("tracking", "EPUB/thin.png", "image/png", OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(1, 4), OfficeImageExportFormat.Png));

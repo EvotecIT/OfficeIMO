@@ -70,7 +70,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
     [MemberData(nameof(CroppedMirrors))]
     public void CropAndCallerMirrorsActOnTheOrientedImage(string path, int orientation, bool horizontal, bool vertical) {
         byte[] jpeg = CreateJpeg(orientation);
-        var style = new PdfImageStyle { SourceCrop = new PdfImageSourceCrop(0.25, 0.125, 0, 0.25) };
+        var style = new PdfImageStyle { Crop = new OfficeImageSourceCrop(0.25, 0.125, 0, 0.25) };
         byte[] pdf = PdfDocument.Create(builder => builder.Content(content => {
             if (path == "flow") content.Image(jpeg, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40), style: style);
             else if (path == "canvas") content.Canvas(canvas => canvas.Image(jpeg, global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40),
@@ -170,13 +170,14 @@ public sealed partial class PdfImageOrientationPlacementTests {
                     case "floating":
                         var style = PdfTableStyles.Minimal();
                         style.HeaderRowCount = 0;
-                        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+                        style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
+                        style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
                         if (path == "floating") {
                             style.Position = new PdfTablePosition();
                             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
                         }
                         content.Table(new[] { new[] { PdfTableCell.WithImages(string.Empty,
-                            new[] { new PdfTableCellImage(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)) }) } }, style: style);
+                            new[] { new PdfTableCellImage(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)) }) } }, new PdfTableOptions { Style = style });
                         break;
                     case "inline": content.Paragraph(paragraph => paragraph.AddInlineImage(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40), fit: OfficeImageFit.Stretch)); break;
                     default: content.Paragraph(paragraph => paragraph.AddText("Image target")); break;
@@ -190,7 +191,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
 
     private static PdfCreateOptions Options() => new() {
         FileVersion = PdfFileVersion.Pdf17, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(60), Right = global::OfficeIMO.OfficeLength.Points(60), Top = global::OfficeIMO.OfficeLength.Points(60), Bottom = global::OfficeIMO.OfficeLength.Points(60) }
         }
     };

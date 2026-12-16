@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Management.Automation;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
@@ -10,6 +9,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Exports native PDF word, line, region and reading-order diagnostics as PNG or SVG.</summary>
 /// <example><summary>Export literal-file diagnostics.</summary><code>Export-OfficePdfLayoutOverlay -LiteralPath './Report[1].pdf' -OutputPath ./Report-layout.svg -Page 1 -Format Svg -PassThru</code></example>
+/// <example>
+///   <summary>Debug table extraction.</summary>
+///   <code>Export-OfficePdfLayoutOverlay -Path .\Statements\Statement-2026-09.pdf -OutputPath .\Debug\Statement-Page2.png -Page 2 -Format Png -Scale 2 -PassThru</code>
+///   <para>Renders reading-order diagnostics for a statement page at double scale as PNG to see why columns are read out of order.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficePdfLayoutOverlay", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(OfficeImageExportResult))]
 public sealed partial class ExportOfficePdfLayoutOverlayCommand : OfficeCmdlet {
@@ -34,19 +38,20 @@ public sealed partial class ExportOfficePdfLayoutOverlayCommand : OfficeCmdlet {
         }
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber, Format == OfficeImageExportFormat.Svg ? ".svg" : ".png")) {
             if (OfficePath.AreEquivalent(item.Input, item.Output)) throw new PSArgumentException("PDF and overlay paths must differ.");
             if (!ShouldProcess(item.Output, "Export PDF layout overlay")) continue;
             using var document = PdfDocument.Load(item.Input, read);
             var drawing = Format == OfficeImageExportFormat.Svg ? document.Render.LayoutDebugOverlay(Page, overlay, LayoutOptions, read) : null;
-            var bytes = Format == OfficeImageExportFormat.Svg ? OfficeDrawingSvgExporter.ToSvgBytes(drawing!, Scale, OfficeSvgSizeUnit.Pixel)
+            var bytes = Format == OfficeImageExportFormat.Svg
+                ? drawing!.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = Scale }).Bytes
                 : document.Render.LayoutDebugOverlayPng(Page, Scale, overlay, LayoutOptions, read);
             var size = Format == OfficeImageExportFormat.Png ? OfficeImageReader.Identify(bytes, "overlay.png") : null;
             var result = new OfficeImageExportResult(Format, size?.Width ?? checked((int)Math.Ceiling(drawing!.Width * Scale)),
                 size?.Height ?? checked((int)Math.Ceiling(drawing!.Height * Scale)), bytes, $"Page {Page} layout", $"{item.Input}#page={Page}");
             PdfCommandUtilities.EnsureDirectory(item.Output);
-            OfficeFileOutput.Write(item.Output, !NoClobber.IsPresent, temporary => File.WriteAllBytes(temporary, bytes));
+            OfficeFile.Write(item.Output, stream => stream.Write(bytes, 0, bytes.Length), NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
             if (PassThru) WriteObject(result);
         }
     }

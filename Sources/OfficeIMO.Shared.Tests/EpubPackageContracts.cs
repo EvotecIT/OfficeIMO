@@ -128,11 +128,11 @@ public sealed class EpubPackageContractTests {
     [Fact]
     public async Task LoadAndLoadAsync_EnforcePackageSize() {
         byte[] package = BuildPackage(includeUnsafeEntry: false);
-        var options = new EpubLoadOptions { MaxPackageBytes = package.Length - 1L };
+        var options = new EpubLoadOptions { MaxInputBytes = package.Length - 1L };
 
         OfficeLimitExceededException syncException = Assert.Throws<OfficeLimitExceededException>(() =>
             EpubDocument.Load(new MemoryStream(package, writable: false), options));
-        Assert.Equal((nameof(EpubLoadOptions.MaxPackageBytes), "epub.package.size-limit"), (syncException.LimitName, syncException.Code));
+        Assert.Equal((nameof(EpubLoadOptions.MaxInputBytes), "epub.package.size-limit"), (syncException.LimitName, syncException.Code));
 
         OfficeLimitExceededException asyncException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             EpubDocument.LoadAsync(new MemoryStream(package, writable: false), options));

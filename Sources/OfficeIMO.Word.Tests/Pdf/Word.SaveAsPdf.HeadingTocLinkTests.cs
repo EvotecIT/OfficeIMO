@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph heading = document.AddParagraph();
-                heading.Style(WordParagraphStyles.Heading1);
-                heading.AddHyperlink("Native linked heading", new System.Uri(linkUri), addStyle: true, tooltip: "Native heading metadata");
+                heading.Style(WordParagraphStyle.Heading1);
+                heading.AddHyperlink("Native linked heading", new System.Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native heading metadata" });
                 document.AddParagraph("Native body after linked heading");
 
                 document.Save();
@@ -46,8 +46,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Native heading bookmark target").AddBookmark("NativeHeadingTarget");
                 WordParagraph heading = document.AddParagraph();
-                heading.Style(WordParagraphStyles.Heading1);
-                heading.AddHyperlink("Native bookmark linked heading", "NativeHeadingTarget", addStyle: true, tooltip: "Native bookmark heading metadata");
+                heading.Style(WordParagraphStyle.Heading1);
+                heading.AddBookmarkLink("Native bookmark linked heading", "NativeHeadingTarget", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native bookmark heading metadata" });
                 document.AddParagraph("Native body after bookmark linked heading");
 
                 document.Save();
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Contains(logical.Headings, heading => heading.Text == "Native bookmark linked heading");
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == "NativeHeadingTarget");
+            Assert.Contains(PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "NativeHeadingTarget");
             PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByDestinationName("NativeHeadingTarget"));
             Assert.True(link.IsNamedDestinationLink);
             Assert.Equal("Native bookmark heading metadata", link.Contents);
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeWhitespaceHeading.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph(" \t\r\n ").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph(" \t\r\n ").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Native body after whitespace heading");
 
                 document.Save();
@@ -134,9 +134,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Native paragraph bookmark target").AddBookmark("NativeParagraphTarget");
                 WordParagraph external = document.AddParagraph();
-                external.AddHyperlink("Native paragraph external link", new System.Uri(linkUri), addStyle: true, tooltip: "Native paragraph external metadata");
+                external.AddHyperlink("Native paragraph external link", new System.Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native paragraph external metadata" });
                 WordParagraph internalLink = document.AddParagraph();
-                internalLink.AddHyperlink("Native paragraph bookmark link", "NativeParagraphTarget", addStyle: true, tooltip: "Native paragraph bookmark metadata");
+                internalLink.AddBookmarkLink("Native paragraph bookmark link", "NativeParagraphTarget", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native paragraph bookmark metadata" });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             var externalLinks = logical.GetLinksByUri(linkUri).ToList();
             Assert.NotEmpty(externalLinks);
             Assert.All(externalLinks, link => Assert.Equal("Native paragraph external metadata", link.Contents));
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == "NativeParagraphTarget");
+            Assert.Contains(PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "NativeParagraphTarget");
             var bookmarkLinks = logical.GetLinksByDestinationName("NativeParagraphTarget").ToList();
             Assert.NotEmpty(bookmarkLinks);
             Assert.All(bookmarkLinks, link => {
@@ -167,11 +167,11 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableOfContents.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddTableOfContent();
-                document.AddParagraph("Native TOC first heading").Style(WordParagraphStyles.Heading1);
+                document.AddTableOfContents();
+                document.AddParagraph("Native TOC first heading").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Native TOC first body");
                 document.AddPageBreak();
-                document.AddParagraph("Native TOC second heading").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Native TOC second heading").Style(WordParagraphStyle.Heading2);
                 document.AddParagraph("Native TOC second body");
 
                 // Export before saving: saving writes the TOC entries and their _Toc
@@ -200,8 +200,9 @@ namespace OfficeIMO.Tests {
             const string firstDestination = "officeimo-heading-native-toc-first-heading";
             const string secondDestination = "officeimo-heading-native-toc-second-heading";
 
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == firstDestination);
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == secondDestination);
+            IReadOnlyList<PdfNamedDestination> destinations = PdfDocument.Load(bytes).Inspect().NamedDestinations;
+            Assert.Contains(destinations, destination => destination.Name == firstDestination);
+            Assert.Contains(destinations, destination => destination.Name == secondDestination);
             var firstTocLinks = logical.GetLinksByDestinationName(firstDestination).ToList();
             var secondTocLinks = logical.GetLinksByDestinationName(secondDestination).ToList();
             Assert.NotEmpty(firstTocLinks);
@@ -253,11 +254,11 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableOfContentsSections.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddTableOfContent();
-                document.AddParagraph("Native TOC first section heading").Style(WordParagraphStyles.Heading1);
+                document.AddTableOfContents();
+                document.AddParagraph("Native TOC first section heading").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Native TOC first section body");
                 WordSection secondSection = document.AddSection();
-                secondSection.AddParagraph("Native TOC second section heading").Style(WordParagraphStyles.Heading1);
+                secondSection.AddParagraph("Native TOC second section heading").Style(WordParagraphStyle.Heading1);
                 secondSection.AddParagraph("Native TOC second section body");
 
                 document.Save();
@@ -280,12 +281,12 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeHeadingOutlines.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph("Native outline root").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Native outline root").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Native outline body");
-                document.AddParagraph("Native outline child").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Native outline child").Style(WordParagraphStyle.Heading2);
                 document.AddParagraph("Native outline child body");
                 document.AddPageBreak();
-                document.AddParagraph("Native outline appendix").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Native outline appendix").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Native appendix body");
 
                 document.Save();
@@ -297,19 +298,19 @@ namespace OfficeIMO.Tests {
             byte[] bytes = File.ReadAllBytes(pdfPath);
             PdfDocumentInfo info = PdfInspector.Inspect(bytes);
 
-            Assert.Equal(2, info.Outlines.Count);
-            Assert.Equal("Native outline root", info.Outlines[0].Title);
-            Assert.Equal(1, info.Outlines[0].Level);
-            Assert.Equal(1, info.Outlines[0].PageNumber);
+            Assert.Equal(2, info.Bookmarks.Count);
+            Assert.Equal("Native outline root", info.Bookmarks[0].Title);
+            Assert.Equal(1, info.Bookmarks[0].Level);
+            Assert.Equal(1, info.Bookmarks[0].PageNumber);
 
-            PdfOutlineItem child = Assert.Single(info.Outlines[0].Children);
+            PdfBookmarkItem child = Assert.Single(info.Bookmarks[0].Children);
             Assert.Equal("Native outline child", child.Title);
             Assert.Equal(2, child.Level);
             Assert.Equal(1, child.PageNumber);
 
-            Assert.Equal("Native outline appendix", info.Outlines[1].Title);
-            Assert.Equal(1, info.Outlines[1].Level);
-            Assert.Equal(2, info.Outlines[1].PageNumber);
+            Assert.Equal("Native outline appendix", info.Bookmarks[1].Title);
+            Assert.Equal(1, info.Bookmarks[1].Level);
+            Assert.Equal(2, info.Bookmarks[1].PageNumber);
         }
 
         [Fact]
@@ -319,7 +320,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph headingParagraph;
             using (WordDocument document = WordDocument.Create(docPath)) {
-                headingParagraph = document.AddParagraph("Native normal heading").Style(WordParagraphStyles.Heading1);
+                headingParagraph = document.AddParagraph("Native normal heading").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Native body after normal heading");
 
                 document.Save();
@@ -344,7 +345,7 @@ namespace OfficeIMO.Tests {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeHeadingThemeFont.docx");
 
             using WordDocument document = WordDocument.Create(docPath);
-            document.AddParagraph("Native heading theme font").Style(WordParagraphStyles.Heading3);
+            document.AddParagraph("Native heading theme font").Style(WordParagraphStyle.Heading3);
             // The default theme uses one family for headings and body, so headings follow the minor font.
             WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!
                 .MinorFont!.LatinFont!.Typeface = "Times New Roman");
@@ -360,7 +361,7 @@ namespace OfficeIMO.Tests {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeMissingHeadingFontFallback.docx");
 
             using WordDocument document = WordDocument.Create(docPath);
-            document.AddParagraph("Native mapped heading font fallback").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Native mapped heading font fallback").Style(WordParagraphStyle.Heading1);
 
             WordPartXml.EditStyles(document, styles => {
                 Style headingStyle = styles
@@ -397,7 +398,7 @@ namespace OfficeIMO.Tests {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeThemeStyleBeforeFallbacks.docx");
 
             using WordDocument document = WordDocument.Create(docPath);
-            document.AddParagraph("Native theme heading slot").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Native theme heading slot").Style(WordParagraphStyle.Heading1);
 
             WordPartXml.EditStyles(document, styles => {
                 Style headingStyle = styles
@@ -438,11 +439,11 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Uses_Declared_Word_Heading_Formatting() {
             using WordDocument document = WordDocument.Create();
             WordParagraph heading = document.AddParagraph(string.Join(" ", Enumerable.Repeat("Native declared heading formatting", 12)))
-                .Style(WordParagraphStyles.Heading1);
+                .Style(WordParagraphStyle.Heading1);
             heading.FontSize = global::OfficeIMO.OfficeLength.Points(30);
-            heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-            heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
-            heading.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D));
+            heading.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            heading.SpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
+            heading.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D));
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             var letters = pdf.GetPage(1).Letters;
             Assert.All(letters, letter => Assert.Equal(30D, letter.FontSize, 3));

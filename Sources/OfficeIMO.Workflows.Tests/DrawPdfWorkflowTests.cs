@@ -14,7 +14,7 @@ public sealed class DrawPdfWorkflowTests {
             string input = Path.Combine(directory, "source.fodg"), output = Path.Combine(directory, "result.pdf");
             var drawing = OdgDocument.Create();
             const string family = "Workflow Arabic", text = "مرحبا";
-            drawing.AddPage("Unicode").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
+            drawing.AddPage("Unicode").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), string.Empty)
                 .AddParagraph(text).FontFamily = family;
             drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(text.Select(c => (int)c).Distinct().ToArray());
@@ -58,13 +58,12 @@ public sealed class DrawPdfWorkflowTests {
         try {
             string input = Path.Combine(directory, "source" + extension), output = Path.Combine(directory, "result.pdf");
             var drawing = OdgDocument.Create();
-            drawing.AddPage("First", OdfLength.Points(360), OdfLength.Points(220))
-                .Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(200), OdfLength.Points(60)), "WorkflowCaption");
+            drawing.AddPage("First", OfficeLength.Points(360), OfficeLength.Points(220))
+                .Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(60)), "WorkflowCaption");
             byte[] pixels = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Blue));
-            var caption = drawing.Pages[0].Shapes.AddImage(pixels, "caption.png",
-                new OdfRect(OdfLength.Points(240), OdfLength.Points(30), OdfLength.Points(70), OdfLength.Points(120))).AddParagraph("ImageCaption");
-            caption.FontFamily = "Arial"; caption.FontSize = OdfLength.Points(10);
-            drawing.AddPage("Empty", OdfLength.Points(180), OdfLength.Points(120));
+            var caption = drawing.Pages[0].Shapes.AddImage(pixels, new OfficeRect(OfficeLength.Points(240), OfficeLength.Points(30), OfficeLength.Points(70), OfficeLength.Points(120)), new OdfImageOptions { FileName = "caption.png" }).AddParagraph("ImageCaption");
+            caption.FontFamily = "Arial"; caption.FontSize = OfficeLength.Points(10);
+            drawing.AddPage("Empty", OfficeLength.Points(180), OfficeLength.Points(120));
             if (extension == ".fodg") drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(input);
             byte[] before = File.ReadAllBytes(input);
             var result = await OfficeWorkflow.RunAsync((new OfficeWorkflowRequest {

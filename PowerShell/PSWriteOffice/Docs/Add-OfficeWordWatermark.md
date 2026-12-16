@@ -11,12 +11,12 @@ Adds a watermark to the current section or header.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficeWordWatermark [-Text] <string> [-X <OfficeLength>] [-Y <OfficeLength>] [-Scale <double>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordWatermark [-Text] <string> [-Left <OfficeLength>] [-Top <OfficeLength>] [-Rotation <Double>] [-Scale <double>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Image
 ```powershell
-Add-OfficeWordWatermark [-ImagePath] <string> [-X <OfficeLength>] [-Y <OfficeLength>] [-Scale <double>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordWatermark [-ImagePath] <string> [-Left <OfficeLength>] [-Top <OfficeLength>] [-Rotation <Double>] [-Scale <double>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,7 +26,7 @@ Supports text or image watermarks using OfficeIMO.Word.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\ProtectedReport.docx {
+New-OfficeWord -Path .\ProtectedReport.docx {
     Add-OfficeWordParagraph -Text 'Confidential report'
     Add-OfficeWordWatermark -Text 'CONFIDENTIAL' -Scale 1.2
     Protect-OfficeDocument -Restriction ReadOnly -RestrictionPassword 'secret'
@@ -37,9 +37,9 @@ Applies a text watermark to the current section and then protects the document t
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\DraftReport.docx {
+New-OfficeWord -Path .\DraftReport.docx {
     Add-OfficeWordParagraph -Text 'Draft report'
-    Add-OfficeWordWatermark -ImagePath .\Assets\Draft.png -Scale 0.6 -X 20 -Y 40
+    Add-OfficeWordWatermark -ImagePath .\Assets\Draft.png -Scale 0.6 -Left 20 -Top 40
 }
 ```
 
@@ -63,11 +63,43 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Left
+Horizontal offset for the watermark.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Image
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Emit the created watermark.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Text, Image
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Rotation
+Clockwise rotation in degrees; omission keeps the default diagonal.
+
+```yaml
+Type: Double
 Parameter Sets: Text, Image
 Aliases: None
 Possible values:
@@ -111,23 +143,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -X
-Horizontal offset for the watermark.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Image
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
+### -Top
 Vertical offset for the watermark.
 
 ```yaml
@@ -152,7 +168,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordWatermark`
 
 ## RELATED LINKS
 

@@ -39,7 +39,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsb));
         Assert.Null(reloaded["Data"].Cell(1, 1).GetStyle().VerticalAlignment);
         Assert.True(reloaded["Data"].Cell(1, 1).GetStyle().WrapText);
-        Assert.Equal("top", reloaded["Data"].Cell(2, 1).GetStyle().VerticalAlignment);
+        Assert.Equal("top", reloaded["Data"].Cell(2, 1).GetStyle().VerticalAlignmentToken);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class ExcelXlsbModelFidelityTests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Wrapped");
             sheet.Cell(1, 1).WrapText();
-            sheet.SetComment("B1", "Note", "Alice");
+            sheet.AddComment("B1", "Note", "Alice");
         }), out _, out _);
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsb));
@@ -259,7 +259,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [InlineData(0)]
     public void Editing_a_native_comment_retains_existing_font_heights(int heightTwips) {
         const string stylesPart = "xl/styles.bin";
-        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").SetComment("A1", "Original", "Alice"));
+        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").AddComment("A1", "Original", "Alice"));
         byte[] xlsb = RewriteBinaryPart(SaveAsXlsb(xlsx, out _, out _), stylesPart, (records, output) => {
             byte[] font = records.First(record => record.Type == 43).Data; // BrtFont
             font[0] = (byte)(heightTwips & 0xff);
@@ -268,7 +268,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         });
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
-        document["Data"].SetComment("A1", "Edited", "Alice");
+        document["Data"].AddComment("A1", "Edited", "Alice");
 
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -288,7 +288,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [Fact]
     public void A_namespace_declaration_does_not_rewrite_a_native_comment() {
         const string part = "xl/comments1.bin";
-        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").SetComment("A1", "Keep me", "Alice"));
+        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").AddComment("A1", "Keep me", "Alice"));
         byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
         Guid commentId = new Guid("f21872d6-25b0-4ad8-93fa-841485abeb32");
         xlsb = RewriteBinaryPart(xlsb, part, (records, output) => {
@@ -303,7 +303,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         OfficeXmlNode text = Assert.Single(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
             .Descendants(OfficeXmlNamespaces.SpreadsheetML, "text"));
         text.DeclareNamespace("alias", text.NamespaceUri);
-        sheet.SetComment("B1", "New note", "Alice");
+        sheet.AddComment("B1", "New note", "Alice");
 
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));

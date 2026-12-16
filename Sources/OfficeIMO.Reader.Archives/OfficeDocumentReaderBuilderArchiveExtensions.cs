@@ -18,11 +18,10 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddArchiveHandler(
         this OfficeDocumentReaderBuilder builder,
-        ArchiveTraversalOptions? traversalOptions = null,
-        ReaderArchiveOptions? readerArchiveOptions = null,
+        ReaderArchiveOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(traversalOptions, readerArchiveOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options?.Traversal, options);
         return builder.AddHandler(registration, replaceExisting);
     }
 
@@ -80,7 +79,8 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
             Password = options.Password,
             ZipLegacyCodePage = options.ZipLegacyCodePage,
             MaxInputBytes = options.MaxInputBytes,
-            MaxEntryCount = options.MaxEntryCount
+            MaxEntryCount = options.MaxEntryCount,
+            Traversal = Clone(options.Traversal)
         };
     }
 

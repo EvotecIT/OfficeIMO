@@ -116,7 +116,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(tables, item => item.Source == "table#nested");
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream((HtmlConversionDocument.Parse(html)
             .ToPdf(new HtmlPdfExportOptions(CssTableOptions()))).ToBytes()));
-        Assert.Equal(expectedTables, pdf.TaggedContent!.StructureElements.Count(item => item.StructureType == "Table"));
+        Assert.Equal(expectedTables, pdf.Inspect().TaggedContent!.StructureElements.Count(item => item.StructureType == "Table"));
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -344,9 +344,10 @@ public sealed partial class HtmlRenderingTests {
             + "<div role='table' style='display:table;width:180px;border-spacing:0'>" + content + "</div>";
         var options = new HtmlPdfExportOptions(CssTableOptions()) { HonorCssPageRules = paged };
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream((HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes()));
-        Assert.Equal(anonymousRows ? 3 : 1, pdf.TaggedContent!.StructureElements.Count(element => element.StructureType == "TR"));
-        Assert.Equal(3, pdf.TaggedContent.StructureElements.Count(element => element.StructureType == "TD"));
-        Assert.Single(pdf.TaggedContent.StructureElements, element => element.StructureType == "Table");
+        var pdfInfo = pdf.Inspect();
+        Assert.Equal(anonymousRows ? 3 : 1, pdfInfo.TaggedContent!.StructureElements.Count(element => element.StructureType == "TR"));
+        Assert.Equal(3, pdfInfo.TaggedContent.StructureElements.Count(element => element.StructureType == "TD"));
+        Assert.Single(pdfInfo.TaggedContent.StructureElements, element => element.StructureType == "Table");
         if (paged) Assert.True(pdf.Pages.Count > 1);
         string text = string.Concat(pdf.Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
         Assert.True(text.IndexOf("Before", StringComparison.Ordinal) < text.IndexOf("Middle", StringComparison.Ordinal));

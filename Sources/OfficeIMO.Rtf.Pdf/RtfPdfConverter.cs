@@ -7,6 +7,7 @@ internal static partial class RtfPdfConverter {
     // while page setup and fonts are applied to a working copy.
     internal static PdfCore.PdfDocument Convert(RtfDocument document, RtfPdfExportOptions normalized) {
         ArgumentNullException.ThrowIfNull(document);
+        document.BindColors();
 
         RtfTableTraversalGuard.ValidateDocument(document);
         foreach (RtfConversionDiagnostic diagnostic in document.GetStyleConversionDiagnostics().NativeDiagnostics) {

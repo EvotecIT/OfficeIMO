@@ -56,7 +56,7 @@ public static partial class OfficeWorkflow {
             OfficeWorkflowRouteOptions settings, CancellationToken token, bool captureSyntaxTree = false) {
             // The document is converted and disposed; reader options the caller passed keep their own setting.
             MarkdownLoadOptions load = settings.MarkdownLoad ?? new() { CaptureSyntaxTree = captureSyntaxTree };
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes, options.MaxInputBytes);
             return MarkdownDocument.LoadAsync(input, load, token);
         }
 

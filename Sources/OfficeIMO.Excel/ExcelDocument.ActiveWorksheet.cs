@@ -6,7 +6,7 @@ using System.Globalization;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>
-        /// Gets the zero-based index of the worksheet that spreadsheet applications show when the workbook opens.
+        /// Gets or sets the zero-based index of the worksheet that spreadsheet applications show when the workbook opens.
         /// </summary>
         /// <remarks>
         /// The index is relative to <see cref="Sheets"/>. Reads the first workbook view's <c>activeTab</c>
@@ -14,23 +14,25 @@ namespace OfficeIMO.Excel {
         /// the last tab. Returns -1 when there is no active worksheet, including when a preserved chartsheet
         /// or another non-worksheet tab is active.
         /// </remarks>
-        public int ActiveWorksheetIndex {
+        public int ActiveSheetIndex {
             get => ExecuteReadAfterMaterializing(() => {
                 List<ExcelSheet> sheets = GetSheetsForLockedOperation();
                 return GetActiveWorksheetIndexForLockedOperation(sheets);
             });
+            set => SetActiveWorksheet(value);
         }
 
         /// <summary>
-        /// Gets the worksheet that spreadsheet applications show when the workbook opens, or null when the active tab is not a worksheet.
+        /// Gets or sets the worksheet that spreadsheet applications show when the workbook opens; null when the active tab is not a worksheet.
         /// </summary>
-        /// <remarks>Uses the same <c>activeTab</c> resolution as <see cref="ActiveWorksheetIndex"/>. Returns null when there are no worksheets.</remarks>
-        public ExcelSheet? ActiveWorksheet {
+        /// <remarks>Uses the same <c>activeTab</c> resolution as <see cref="ActiveSheetIndex"/>. Returns null when there are no worksheets.</remarks>
+        public ExcelSheet? ActiveSheet {
             get => ExecuteReadAfterMaterializing(() => {
                 List<ExcelSheet> sheets = GetSheetsForLockedOperation();
                 int index = GetActiveWorksheetIndexForLockedOperation(sheets);
                 return index < 0 ? null : sheets[index];
             });
+            set => SetActiveWorksheet(value ?? throw new ArgumentNullException(nameof(value)));
         }
 
         private const int ActiveWorksheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
@@ -73,7 +75,6 @@ namespace OfficeIMO.Excel {
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
         /// </summary>
         /// <param name="sheetName">Worksheet name.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal void SetActiveWorksheet(string sheetName) {
             SetActiveWorksheet(GetSheet(sheetName));
         }
@@ -82,7 +83,6 @@ namespace OfficeIMO.Excel {
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
         /// </summary>
         /// <param name="sheetIndex">Zero-based worksheet index.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal void SetActiveWorksheet(int sheetIndex) {
             var sheets = Sheets;
             if (sheetIndex < 0 || sheetIndex >= sheets.Count) {
@@ -96,7 +96,6 @@ namespace OfficeIMO.Excel {
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
         /// </summary>
         /// <param name="sheet">Worksheet to activate.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal void SetActiveWorksheet(ExcelSheet sheet) {
             ArgumentNullException.ThrowIfNull(sheet);
 

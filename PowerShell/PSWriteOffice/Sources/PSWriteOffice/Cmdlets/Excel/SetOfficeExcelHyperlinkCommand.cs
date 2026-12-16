@@ -24,7 +24,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Link every ticket number to the helpdesk</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
 ///     ExcelSheet 'Tickets' {
-///         Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) "https://helpdesk.example.com/tickets/$text" }
+///         Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UriScript { param($text) "https://helpdesk.example.com/tickets/$text" }
 ///     }
 /// }</code>
 /// <para>Links each value in the Ticket column of the Tickets table to its page in the helpdesk system.</para>
@@ -45,15 +45,16 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Links each server name in the Summary sheet to the sheet of the same name, and adds a link back to the summary on every server sheet.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelHyperlink", DefaultParameterSetName = "Url")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelHyperlinkCommand : PSCmdlet {
     /// <summary>A1 address of the target cell.</summary>
     [Parameter(ParameterSetName = "Url", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Internal", Mandatory = true, Position = 0)]
     public string Address { get; set; } = null!;
 
-    /// <summary>External URL to link to.</summary>
+    /// <summary>External address to link to: a web page, mail address or file.</summary>
     [Parameter(ParameterSetName = "Url", Mandatory = true, Position = 1)]
-    public string Url { get; set; } = null!;
+    public string Uri { get; set; } = null!;
 
     /// <summary>Optional display text.</summary>
     [Parameter(ParameterSetName = "Url")]
@@ -102,7 +103,7 @@ public sealed class SetOfficeExcelHyperlinkCommand : PSCmdlet {
     /// <summary>Maps the cell text to a URL.</summary>
     [Parameter(ParameterSetName = "UrlRange", Mandatory = true)]
     [Parameter(ParameterSetName = "UrlHeader", Mandatory = true)]
-    public ScriptBlock UrlScript { get; set; } = null!;
+    public ScriptBlock UriScript { get; set; } = null!;
 
     /// <summary>Optional mapping from cell text to display text.</summary>
     [Parameter(ParameterSetName = "UrlRange")]
@@ -140,34 +141,48 @@ public sealed class SetOfficeExcelHyperlinkCommand : PSCmdlet {
         if (ParameterSetName.EndsWith("Header", StringComparison.Ordinal)) {
             var options = new ExcelLinkByHeaderOptions { Display = display, Styled = styled, Table = Table, Range = Range };
             var result = ParameterSetName.StartsWith("Url", StringComparison.Ordinal)
-                ? sheet.LinkByHeader(Header!, ExcelLinkTarget.Url(text => ExcelTextTransformService.Apply(UrlScript!, text)), options)
+                ? sheet.LinkByHeader(Header!, ExcelLinkTarget.Url(text => ExcelTextTransformService.Apply(UriScript!, text)), options)
                 : sheet.LinkByHeader(Header!, ExcelLinkTarget.Sheet(destination, TargetAddress ?? "A1"), options);
             if (!result.Succeeded) throw new PSArgumentException(result.Failure);
         } else if (ParameterSetName == "InternalRange") {
-            sheet.LinkCellsToInternalSheets(Range!, destination, TargetAddress ?? "A1", display, styled);
+            sheet.LinkCells(Range!, ExcelLinkTarget.Sheet(TargetSheetScript == null ? null : destination, TargetAddress ?? "A1"), display, styled);
         } else if (ParameterSetName == "UrlRange") {
-            var (startRow, startColumn, endRow, endColumn) = ExcelA1.ParseRange(Range!);
-            for (int row = startRow; row <= endRow; row++)
-                for (int column = startColumn; column <= endColumn; column++) {
-                    if (!sheet.TryGetCellText(row, column, out var text) || string.IsNullOrWhiteSpace(text)) continue;
-                    string url = ExcelTextTransformService.Apply(UrlScript!, text);
-                    if (string.IsNullOrWhiteSpace(url)) continue;
-                    if (display == null) sheet.SetHyperlinkSmart(row, column, url, null, styled);
-                    else sheet.SetHyperlink(row, column, url, display(text), styled);
-                }
+            sheet.LinkCells(Range!, ExcelLinkTarget.Url(text => ExcelTextTransformService.Apply(UriScript!, text)), display, styled);
         } else {
-            var (row, column) = ExcelHostExtensions.ResolveCellAddress(null, null, Address);
+            var (row, column) = ExcelHostHelpers.ParseCellAddress(Address);
             if (ParameterSetName == "Internal") {
-                if (TargetSheet == null) sheet.SetInternalLink(row, column, TargetAddress!, Display, styled);
-                else sheet.SetInternalLink(row, column, TargetSheet.Resolve(sheet.Document.Sheets, s => s.Name), TargetAddress!, Display, styled);
-            } else switch (DisplayMode ?? ExcelHyperlinkDisplay.Text) {
-                case ExcelHyperlinkDisplay.Host: sheet.SetHyperlinkHost(row, column, Url!, styled); break;
-                case ExcelHyperlinkDisplay.Smart: sheet.SetHyperlinkSmart(row, column, Url!, Display, styled); break;
-                case ExcelHyperlinkDisplay.Url: sheet.SetHyperlink(row, column, Url!, Url, styled); break;
-                default: sheet.SetHyperlink(row, column, Url!, Display, styled); break;
+                var (target, cell) = ResolveInternalTarget(sheet);
+                sheet.SetInternalLink(row, column, target, cell, new ExcelHyperlinkOptions { Display = Display, Style = styled });
+            } else {
+                string? text = (DisplayMode ?? ExcelHyperlinkDisplay.Text) switch {
+                    ExcelHyperlinkDisplay.Host => HostOf(Uri) ?? Uri,
+                    ExcelHyperlinkDisplay.Smart => string.IsNullOrWhiteSpace(Display) ? SmartDisplay(Uri) : Display,
+                    ExcelHyperlinkDisplay.Url => Uri,
+                    _ => Display
+                };
+                sheet.SetHyperlink(row, column, new System.Uri(Uri, UriKind.RelativeOrAbsolute), new ExcelHyperlinkOptions { Display = text, Style = styled });
             }
         }
         if (PassThru) WriteObject(sheet);
     }
 
+    // A target address may name its sheet ('Sheet name'!B2); without one it points at the linking sheet.
+    private (ExcelSheet Sheet, string Cell) ResolveInternalTarget(ExcelSheet sheet) {
+        if (TargetSheet != null) return (TargetSheet.Resolve(sheet.Document.Sheets, s => s.Name), TargetAddress);
+        int separator = TargetAddress.LastIndexOf('!');
+        if (separator < 0) return (sheet, TargetAddress);
+        string name = TargetAddress.Substring(0, separator);
+        if (name.Length >= 2 && name[0] == '\'' && name[name.Length - 1] == '\'') name = name.Substring(1, name.Length - 2).Replace("''", "'");
+        if (!sheet.Document.TryGetSheet(name, out var target) || target == null) throw new PSArgumentException($"Sheet '{name}' was not found.", nameof(TargetAddress));
+        return (target, TargetAddress.Substring(separator + 1));
+    }
+
+    private static string? HostOf(string uri) =>
+        System.Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && !string.IsNullOrEmpty(parsed.Host) ? parsed.Host : null;
+
+    // Smart display shows an RFC label for RFC links, otherwise the host name.
+    private static string SmartDisplay(string uri) {
+        var rfc = System.Text.RegularExpressions.Regex.Match(uri, @"rfc(\d{3,5})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return rfc.Success ? "RFC " + rfc.Groups[1].Value : HostOf(uri) ?? uri;
+    }
 }

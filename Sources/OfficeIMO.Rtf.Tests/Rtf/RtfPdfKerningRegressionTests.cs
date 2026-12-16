@@ -56,7 +56,7 @@ public sealed class RtfPdfKerningRegressionTests {
         Assert.Equal(2, pairs.Count);
         AssertPair(pairs[0], kerned: true);
         AssertPair(pairs[1], kerned: false);
-        Assert.Equal(rtf, parsed.ToRtfLossless());
+        Assert.Equal(rtf, parsed.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]

@@ -30,18 +30,18 @@ namespace OfficeIMO.Examples.Word {
                 document.AddPageBreak();
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 paragraph.Bold().FontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Cyan);
+                paragraph.AddText(" This is continuation").UnderlineStyle(OfficeTextDecorationStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Cyan);
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 paragraph.Bold().FontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow);
+                paragraph.AddText(" This is continuation").UnderlineStyle(OfficeTextDecorationStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow);
 
 
                 Console.WriteLine("+ Paragraphs: " + document.Paragraphs.Count);

@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(style.Bold);
                 Assert.True(style.Italic);
                 Assert.True(style.WrapText);
-                Assert.Equal("center", style.HorizontalAlignment);
+                Assert.Equal("center", style.HorizontalAlignmentToken);
             }
         }
 

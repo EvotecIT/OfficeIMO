@@ -65,7 +65,7 @@ internal static class PdfQualityCorpusWorker {
         Run(checks, "image-inspection", () => {
             PdfDocument source = Require(document);
             metrics.ImageCount = source.Images.Extract().Count;
-            metrics.ImagePlacementCount = source.Images.Placements().Count;
+            metrics.ImagePlacementCount = source.Images.GetPlacements().Count;
         });
         Run(checks, "managed-svg-render", () => {
             int renderPages = Math.Min(metrics.PageCount, options.MaxRenderPages);

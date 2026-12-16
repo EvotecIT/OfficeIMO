@@ -8,12 +8,12 @@ public static partial class WordRtfConverterExtensions {
 
     private static bool TryCopyImageBlock(WordParagraph source, RtfDocument destination) {
         if (!string.IsNullOrEmpty(source.Text)) return false;
-        return TryCopyImageBlocks(source, image => destination.AddImage(image.Format, image.Data));
+        return TryCopyImageBlocks(source, image => destination.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format }));
     }
 
     private static bool TryCopyImageBlock(WordParagraph source, RtfSection destination) {
         if (!string.IsNullOrEmpty(source.Text)) return false;
-        return TryCopyImageBlocks(source, image => destination.AddImage(image.Format, image.Data));
+        return TryCopyImageBlocks(source, image => destination.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format }));
     }
 
     private static bool TryCopyImageBlocks(WordParagraph source, Func<RtfImage, RtfImage> addImage) {
@@ -71,7 +71,7 @@ public static partial class WordRtfConverterExtensions {
         if (!TryCreateRtfImagePayload(
                 bytes,
                 source.FileName,
-                out RtfImageFormat format,
+                out OfficeImageFormat format,
                 out byte[] payload,
                 out sourceFormat,
                 out animationDiscarded)) {
@@ -92,7 +92,7 @@ public static partial class WordRtfConverterExtensions {
             CropRightTwips = ToCropTwips((source.CropRightRatio is double cropRatio18 ? (int?)System.Math.Round(cropRatio18 * 100000D, System.MidpointRounding.AwayFromZero) : null), goalWidth),
             CropTopTwips = ToCropTwips((source.CropTopRatio is double cropRatio20 ? (int?)System.Math.Round(cropRatio20 * 100000D, System.MidpointRounding.AwayFromZero) : null), goalHeight),
             CropBottomTwips = ToCropTwips((source.CropBottomRatio is double cropRatio22 ? (int?)System.Math.Round(cropRatio22 * 100000D, System.MidpointRounding.AwayFromZero) : null), goalHeight),
-            Description = source.AltText
+            AltText = source.AltText
         };
         return image;
     }
@@ -108,7 +108,7 @@ public static partial class WordRtfConverterExtensions {
         destination.CropRightTwips = source.CropRightTwips;
         destination.CropTopTwips = source.CropTopTwips;
         destination.CropBottomTwips = source.CropBottomTwips;
-        destination.Description = source.Description;
+        destination.AltText = source.AltText;
     }
 
     private static void AppendImage(WordDocument document, RtfImage image) {
@@ -133,12 +133,10 @@ public static partial class WordRtfConverterExtensions {
         OfficeLength? height = layout.VisibleHeightTwips is { } heightTwips
             ? OfficeLength.Points(heightTwips / 20D) : null;
         if (UsesOrdinaryRunningVmlImage(paragraph, image, layout)) {
-            paragraph.AddImage(stream, fileName, width, height,
-                new WordImageOptions { Vml = true, AltText = image.Description ?? string.Empty });
+            paragraph.AddImage(stream, width, height, new WordImageOptions { FileName = fileName, Vml = true, AltText = image.AltText ?? string.Empty });
             return;
         }
-        WordImage output = paragraph.AddImage(stream, fileName, width, height,
-            new WordImageOptions { AltText = image.Description ?? string.Empty });
+        WordImage output = paragraph.AddImage(stream, width, height, new WordImageOptions { FileName = fileName, AltText = image.AltText ?? string.Empty });
         output.CropLeftRatio = ((double?)(ToWordCrop(image.CropLeftTwips, layout.WidthTwips))) / 100000D;
         output.CropRightRatio = ((double?)(ToWordCrop(image.CropRightTwips, layout.WidthTwips))) / 100000D;
         output.CropTopRatio = ((double?)(ToWordCrop(image.CropTopTwips, layout.HeightTwips))) / 100000D;
@@ -178,11 +176,11 @@ public static partial class WordRtfConverterExtensions {
     private static bool TryCreateRtfImagePayload(
         byte[] bytes,
         string? fileName,
-        out RtfImageFormat format,
+        out OfficeImageFormat format,
         out byte[] payload,
         out OfficeImageFormat sourceFormat,
         out bool animationDiscarded) {
-        format = RtfImageFormat.Unknown;
+        format = OfficeImageFormat.Unknown;
         payload = Array.Empty<byte>();
         sourceFormat = OfficeImageFormat.Unknown;
         animationDiscarded = false;
@@ -190,19 +188,19 @@ public static partial class WordRtfConverterExtensions {
             sourceFormat = info.Format;
             switch (info.Format) {
                 case OfficeImageFormat.Png:
-                    format = RtfImageFormat.Png;
+                    format = OfficeImageFormat.Png;
                     payload = bytes;
                     return true;
                 case OfficeImageFormat.Jpeg:
-                    format = RtfImageFormat.Jpeg;
+                    format = OfficeImageFormat.Jpeg;
                     payload = bytes;
                     return true;
                 case OfficeImageFormat.Wmf:
-                    format = RtfImageFormat.Wmf;
+                    format = OfficeImageFormat.Wmf;
                     payload = bytes;
                     return true;
                 case OfficeImageFormat.Emf:
-                    format = RtfImageFormat.Emf;
+                    format = OfficeImageFormat.Emf;
                     payload = bytes;
                     return true;
                 default:
@@ -211,7 +209,7 @@ public static partial class WordRtfConverterExtensions {
                             options: null,
                             out byte[] normalized,
                             out OfficeRasterDecodeInfo decodeInfo)) {
-                        format = RtfImageFormat.Png;
+                        format = OfficeImageFormat.Png;
                         payload = normalized;
                         animationDiscarded = decodeInfo.AnimationDiscarded;
                         return true;
@@ -222,7 +220,7 @@ public static partial class WordRtfConverterExtensions {
 
         if (string.Equals(Path.GetExtension(fileName), ".dib", StringComparison.OrdinalIgnoreCase) &&
             OfficeImagePngConverter.TryConvertDibToPng(bytes, out byte[] dibPng)) {
-            format = RtfImageFormat.Png;
+            format = OfficeImageFormat.Png;
             payload = dibPng;
             return true;
         }
@@ -234,17 +232,17 @@ public static partial class WordRtfConverterExtensions {
         fileName = string.Empty;
         if (image.Data.Length == 0) return false;
 
-        if (image.Format == RtfImageFormat.Dib) {
+        if (image.Format == OfficeImageFormat.Dib) {
             if (!OfficeImagePngConverter.TryConvertDibToPng(image.Data, out payload)) return false;
             fileName = "rtf-image.png";
             return true;
         }
 
         OfficeImageFormat expected = image.Format switch {
-            RtfImageFormat.Png => OfficeImageFormat.Png,
-            RtfImageFormat.Jpeg => OfficeImageFormat.Jpeg,
-            RtfImageFormat.Wmf => OfficeImageFormat.Wmf,
-            RtfImageFormat.Emf => OfficeImageFormat.Emf,
+            OfficeImageFormat.Png => OfficeImageFormat.Png,
+            OfficeImageFormat.Jpeg => OfficeImageFormat.Jpeg,
+            OfficeImageFormat.Wmf => OfficeImageFormat.Wmf,
+            OfficeImageFormat.Emf => OfficeImageFormat.Emf,
             _ => OfficeImageFormat.Unknown
         };
         if (expected == OfficeImageFormat.Unknown ||

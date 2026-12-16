@@ -11,7 +11,7 @@ public sealed class PdfPlainTextConverterTests {
     [InlineData("BEFORE")]
     public void WidePreservedWhitespaceWrapsWithoutHidingFollowingText(string prefix) {
         var options = new PdfTextImportOptions();
-        options.PdfOptions.PageSetup.Margins(new PdfPageMargins(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72)));
+        options.PdfOptions.PageSetup.Margins(new OfficeInsets(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72)));
         byte[] bytes = PdfPlainTextConverter.ToPdfDocumentResult(prefix + new string(' ', 100) + "VISIBLE", options).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var page = pdf.GetPage(1);
@@ -91,7 +91,7 @@ public sealed class PdfPlainTextConverterTests {
         var conversion = PdfPlainTextConverter.ToPdfDocumentResult(new string('x', 4000), new PdfTextImportOptions {
             MaxPages = 1,
             PdfOptions = new PdfCreateOptions { PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(12), Right = global::OfficeIMO.OfficeLength.Points(12), Top = global::OfficeIMO.OfficeLength.Points(12), Bottom = global::OfficeIMO.OfficeLength.Points(12) }
             } }
         });

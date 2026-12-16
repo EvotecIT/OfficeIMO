@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
             var intro = Assert.IsType<WordParagraphInfo>(firstSection.Elements[0]);
             Assert.Equal("Heading1", intro.StyleName);
-            Assert.False(string.IsNullOrWhiteSpace(intro.Alignment));
+            Assert.NotNull(intro.Alignment);
             Assert.Equal("Intro Bold Portal", intro.Text);
             Assert.Equal(3, intro.Runs.Count);
             Assert.True(intro.Runs[1].Bold);
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Image ", imageParagraph.Text);
             Assert.NotNull(imageParagraph.Runs[0].InlineImage);
             Assert.Equal("Logo", imageParagraph.Runs[0].InlineImage!.AltText);
-            Assert.Equal("Brand", imageParagraph.Runs[0].InlineImage!.Title);
+            Assert.Equal("Brand", imageParagraph.Runs[0].InlineImage!.AltTextTitle);
             Assert.Equal("image/jpeg", imageParagraph.Runs[0].InlineImage!.ContentType);
             Assert.True(imageParagraph.Runs[0].InlineImage!.IsInline);
 
@@ -3668,19 +3668,19 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Snapshot";
 
             var intro = document.AddParagraph("Intro ");
-            intro.Style = WordParagraphStyles.Heading1;
-            intro.Alignment = WordParagraphAlignment.Center;
+            intro.Style = WordParagraphStyle.Heading1;
+            intro.Alignment = OfficeAlignment.Center;
             intro.AddFormattedText("Bold", bold: true);
             intro.AddHyperlink(" Portal", new Uri("https://example.com"));
 
             var imageParagraph = document.AddParagraph("Image ");
             var image = imageParagraph.AddImage(imagePath, width: OfficeIMO.OfficeLength.Pixels(2), height: OfficeIMO.OfficeLength.Pixels(1), options: new OfficeIMO.Word.WordImageOptions { AltText = "Logo" });
-            image.Title = "Brand";
+            image.AltTextTitle = "Brand";
 
             var table = document.AddTable(2, 2, WordTableStyle.TableGrid);
             table.Title = "Summary";
             table.Description = "Demo table";
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Value";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Alpha";
@@ -3723,9 +3723,9 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Baseline";
 
             var paragraph = document.AddParagraph("Base ");
-            paragraph.AddText("Super").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+            paragraph.AddText("Super").Baseline(OfficeTextBaseline.Superscript);
             paragraph.AddText(" and ");
-            paragraph.AddText("Sub").VerticalTextAlignment(WordVerticalTextPosition.Subscript);
+            paragraph.AddText("Sub").Baseline(OfficeTextBaseline.Subscript);
 
             return document;
         }
@@ -3737,7 +3737,7 @@ namespace OfficeIMO.Tests {
             var paragraph = document.AddParagraph("Base ");
             paragraph.AddText("Small").SmallCaps();
             paragraph.AddText(" and ");
-            paragraph.AddText("Caps").CapsStyle(WordCapsStyle.Caps);
+            paragraph.AddText("Caps").Capitalization(OfficeCapitalization.AllCaps);
 
             return document;
         }
@@ -3758,11 +3758,11 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Paragraph Layout";
 
             var paragraph = document.AddParagraph("Indented paragraph");
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(24D);
-            paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(12D);
-            paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(18D);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(9D);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(24D);
+            paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(18D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(9D);
 
             return document;
         }
@@ -3772,7 +3772,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs RTL Paragraph";
 
             var paragraph = document.AddParagraph("RTL paragraph");
-            paragraph.BiDi = true;
+            paragraph.RightToLeft = true;
 
             return document;
         }
@@ -3782,7 +3782,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Auto Line Spacing";
 
             var paragraph = document.AddParagraph("Auto spaced paragraph");
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D);
 
             return document;
         }
@@ -3817,7 +3817,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Section Layout";
 
             var section = document.Sections[0];
-            section.PageSetup.Size.PageSize = WordPageSize.A5;
+            section.PageSetup.Size.PaperSize = WordPaperSize.A5;
             section.PageSetup.Orientation = OfficePageOrientation.Landscape;
             section.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(36D);
             section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(45D);
@@ -3854,7 +3854,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Exact Line Spacing";
 
             var paragraph = document.AddParagraph("Exact spaced paragraph");
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
 
             return document;
         }
@@ -3864,7 +3864,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs AtLeast Line Spacing";
 
             var paragraph = document.AddParagraph("AtLeast spaced paragraph");
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
 
             return document;
         }
@@ -3874,7 +3874,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Paragraph Shading";
 
             var paragraph = document.AddParagraph("Shaded paragraph");
-            paragraph.ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            paragraph.ParagraphFillColor = OfficeColor.Parse("D9EAF7");
 
             return document;
         }
@@ -3910,22 +3910,22 @@ namespace OfficeIMO.Tests {
         private WordDocument BuildGoogleDocsFootnoteDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Footnotes";
-            document.AddParagraph("Body text").AddFootNote("Footnote text");
+            document.AddParagraph("Body text").AddFootnote("Footnote text");
             return document;
         }
 
         private WordDocument BuildGoogleDocsFootnoteBookmarkDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Footnote Bookmarks";
-            var footnoteReferenceParagraph = document.AddParagraph("Body text").AddFootNote("Footnote text").Paragraph;
-            footnoteReferenceParagraph.FootNote!.Paragraphs!.Last().AddBookmark("FootnoteBookmark");
+            var footnoteReferenceParagraph = document.AddParagraph("Body text").AddFootnote("Footnote text").Paragraph;
+            footnoteReferenceParagraph.Footnote!.Paragraphs!.Last().AddBookmark("FootnoteBookmark");
             return document;
         }
 
         private WordDocument BuildGoogleDocsBookmarkDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Bookmarks";
-            document.AddParagraph("Jump to ").AddHyperlink("target", "TargetBookmark");
+            document.AddParagraph("Jump to ").AddBookmarkLink("target", "TargetBookmark");
             document.AddParagraph("Target paragraph").AddBookmark("TargetBookmark");
             return document;
         }
@@ -3983,7 +3983,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Styled Table";
 
             var table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.ColumnWidth = new List<WordTableWidth?> {
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(72)),
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(144))
@@ -3992,7 +3992,7 @@ namespace OfficeIMO.Tests {
             firstCellParagraph.Text = "Cell ";
             firstCellParagraph.AddFormattedText("Bold", bold: true);
             firstCellParagraph.AddHyperlink(" Link", new Uri("https://example.com"));
-            table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFCC00");
+            table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FFCC00");
             table.Rows[0].Cells[0].Borders.LeftStyle = WordBorderStyle.Single;
             table.Rows[0].Cells[0].Borders.LeftColor = OfficeColor.Parse("FF0000");
             table.Rows[0].Cells[0].Borders.LeftSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4017,7 +4017,7 @@ namespace OfficeIMO.Tests {
             var table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             var image = paragraph.AddImage(imagePath, width: OfficeIMO.OfficeLength.Pixels(1), height: OfficeIMO.OfficeLength.Pixels(1), options: new OfficeIMO.Word.WordImageOptions { AltText = "CellLogo" });
-            image.Title = "CellBrand";
+            image.AltTextTitle = "CellBrand";
 
             return document;
         }
@@ -4029,7 +4029,7 @@ namespace OfficeIMO.Tests {
             var table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "Cell text";
-            paragraph.AddFootNote("Table footnote");
+            paragraph.AddFootnote("Table footnote");
 
             return document;
         }
@@ -4087,7 +4087,7 @@ namespace OfficeIMO.Tests {
 
             var headerTable = document.Sections[0].PageSetup.Header.AddTable(2, 2, WordTableStyle.TableGrid);
             headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "H1";
-            headerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            headerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             headerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             headerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             headerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4112,7 +4112,7 @@ namespace OfficeIMO.Tests {
 
             var footerTable = document.Sections[0].PageSetup.Footer.AddTable(2, 2, WordTableStyle.TableGrid);
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
-            footerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            footerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             footerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             footerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             footerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4131,7 +4131,7 @@ namespace OfficeIMO.Tests {
 
             var footerTable = document.Sections[0].PageSetup.FirstPageFooter.AddTable(2, 2, WordTableStyle.TableGrid);
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
-            footerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            footerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             footerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             footerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             footerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4150,7 +4150,7 @@ namespace OfficeIMO.Tests {
 
             var footerTable = document.Sections[0].PageSetup.EvenPageFooter.AddTable(2, 2, WordTableStyle.TableGrid);
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
-            footerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            footerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             footerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             footerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             footerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4176,7 +4176,7 @@ namespace OfficeIMO.Tests {
 
             var headerTable = document.Sections[0].PageSetup.EvenPageHeader.AddTable(2, 2, WordTableStyle.TableGrid);
             headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "H1";
-            headerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            headerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             headerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             headerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             headerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);

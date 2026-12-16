@@ -466,7 +466,7 @@ public sealed class ExtractionMappingTests {
         };
         result.OcrCandidates = new[] { new OfficeDocumentOcrCandidate { Id = "candidate-1", Kind = "image", AssetId = "asset-1" } };
 
-        ExtractionDocument document = result.ToExtractionDocument("doc");
+        ExtractionDocument document = result.ToExtractionDocument("doc", new OfficeIMODocumentExtractionOptions { IncludeAssetPayloads = true });
 
         ExtractionDocumentElement[] content = document.EnumerateContent().ToArray();
         Assert.Equal(2, content.Length);
@@ -544,7 +544,7 @@ public sealed class ExtractionMappingTests {
         OfficeDocumentReadResult result = Result(ReaderInputKind.Word);
         result.Assets = new[] { new OfficeDocumentAsset { Id = "a", Kind = "image", MediaType = "image/png", PayloadBytes = new byte[] { 1 } } };
 
-        ExtractionDocument document = result.ToExtractionDocument("doc", new OfficeIMODocumentExtractionOptions { IncludeImagePayloads = false });
+        ExtractionDocument document = result.ToExtractionDocument("doc", new OfficeIMODocumentExtractionOptions { IncludeAssetPayloads = false });
 
         var image = Assert.IsType<ExtractionDocumentImageElement>(Assert.Single(document.EnumerateContent()));
         Assert.IsNotType<DataContent>(image.Content);

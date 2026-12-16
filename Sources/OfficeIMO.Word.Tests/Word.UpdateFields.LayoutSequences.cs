@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             AddSequenceParagraph(document, "F", " SEQ Figure \\n ");
             AddSequenceParagraph(document, "G", " SEQ Figure \\h ");
             AddSequenceParagraph(document, "H", " SEQ Figure ");
-            document.AddParagraph("Next chapter").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Next chapter").Style = WordParagraphStyle.Heading1;
             AddSequenceParagraph(document, "I", " SEQ Figure \\s 1 ");
             AddSequenceParagraph(document, "J", " SEQ Figure ");
 

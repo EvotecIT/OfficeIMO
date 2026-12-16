@@ -3,45 +3,14 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         /// <summary>
-        ///     Retrieves a shape by its name.
+        ///     Retrieves the first shape with the given name, or null when none has it.
         /// </summary>
-        public PowerPointShape? GetShape(string name) {
+        /// <param name="name">The shape name.</param>
+        /// <param name="comparison">How names are compared. Ordinal by default.</param>
+        public PowerPointShape? GetShape(string name, StringComparison comparison = StringComparison.Ordinal) {
             ArgumentNullException.ThrowIfNull(name);
 
-            return ShapeList.FirstOrDefault(s => s.Name == name);
-        }
-
-        /// <summary>
-        ///     Retrieves a shape by name, optionally using case-insensitive comparison.
-        /// </summary>
-        public PowerPointShape? GetShapeByName(string name, bool ignoreCase = false) {
-            ArgumentNullException.ThrowIfNull(name);
-
-            StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             return ShapeList.FirstOrDefault(shape => string.Equals(shape.Name, name, comparison));
-        }
-
-        /// <summary>
-        ///     Attempts to retrieve a shape by name.
-        /// </summary>
-        public bool TryGetShapeByName(string name, out PowerPointShape? shape, bool ignoreCase = false) {
-            shape = GetShapeByName(name, ignoreCase);
-            return shape != null;
-        }
-
-        /// <summary>
-        ///     Retrieves a typed shape by name, optionally using case-insensitive comparison.
-        /// </summary>
-        public T? GetShapeByName<T>(string name, bool ignoreCase = false) where T : PowerPointShape {
-            return GetShapeByName(name, ignoreCase) as T;
-        }
-
-        /// <summary>
-        ///     Attempts to retrieve a typed shape by name.
-        /// </summary>
-        public bool TryGetShapeByName<T>(string name, out T? shape, bool ignoreCase = false) where T : PowerPointShape {
-            shape = GetShapeByName<T>(name, ignoreCase);
-            return shape != null;
         }
 
         /// <summary>
@@ -86,26 +55,25 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces literal text in the slide's textboxes and, by default, its table cells.
+        ///     Replaces text in the slide's textboxes and, by default, its table cells; options can select regular-expression matching.
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
-        /// <param name="options">Comparison settings and scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
+        /// <param name="options">Comparison settings. Use <see cref="PowerPointTextSearchOptions"/> to change the table and notes scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>
         ///     In textboxes and table cells, a match can span adjacent runs within one paragraph, and the replacement
         ///     takes the formatting of the run where the match starts. Speaker notes are matched and replaced as plain text.
         /// </remarks>
-        public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
+        public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
-            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
             int count = 0;
 
             foreach (PowerPointTextBox textBox in TextBoxes) {
                 count += textBox.ReplaceAll(text, replacement, options);
             }
 
-            if (options?.IncludeTables ?? true) {
+            if (options is not PowerPointTextSearchOptions { IncludeTables: false }) {
                 foreach (PowerPointTable table in Tables) {
                     for (int r = 0; r < table.RowCount; r++) {
                         for (int c = 0; c < table.ColumnCount; c++) {
@@ -115,10 +83,10 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            if (options?.IncludeNotes == true && !PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
+            if (options is PowerPointTextSearchOptions { IncludeNotes: true } && !PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
                 string notesText = Notes.Text ?? string.Empty;
                 int occurrences = 0;
-                string updated = OfficeTextSearch.Replace(notesText, text, replacement, OfficeTextSearch.GetComparison(options), options.WholeWords, ref occurrences);
+                string updated = OfficeTextSearch.Replace(notesText, text, replacement, options, ref occurrences);
                 if (occurrences > 0) {
                     Notes.Text = updated;
                     count += occurrences;
@@ -138,17 +106,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Retrieves an embedded OLE object by its shape name.
+        ///     Retrieves an embedded or linked object by its shape name.
         /// </summary>
-        public PowerPointOleObject? GetOleObject(string name) {
+        public PowerPointEmbeddedObject? GetEmbeddedObject(string name) {
             ArgumentNullException.ThrowIfNull(name);
-            return OleObjects.FirstOrDefault(ole => ole.Name == name);
+            return EmbeddedObjects.FirstOrDefault(ole => ole.Name == name);
         }
 
         /// <summary>
         ///     Removes the specified shape from the slide.
         /// </summary>
-        public void RemoveShape(PowerPointShape shape) {
+        internal void RemoveShape(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);

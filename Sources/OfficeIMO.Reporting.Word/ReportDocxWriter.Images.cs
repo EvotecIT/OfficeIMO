@@ -25,8 +25,7 @@ internal sealed partial class ReportDocxWriter {
             options.Hyperlink = new Uri(target, UriKind.Absolute);
         }
         using var stream = new MemoryStream(picture.Bytes, writable: false);
-        var added = paragraph.AddImage(stream, picture.FileName, DrawingSize(image.Rectangle.Width, losses.Location),
-            DrawingSize(image.Rectangle.Height, losses.Location), options);
+        var added = paragraph.AddImage(stream, DrawingSize(image.Rectangle.Width, losses.Location), DrawingSize(image.Rectangle.Height, losses.Location), options);
         if (options.Hyperlink is not null && image.ToolTip is { } tip) added.HyperlinkTooltip = tip;
     }
 

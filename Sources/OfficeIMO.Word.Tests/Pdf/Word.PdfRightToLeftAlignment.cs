@@ -5,6 +5,7 @@ using Letter = UglyToad.PdfPig.Content.Letter;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -125,7 +126,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     [Fact]
     public void SaveAsPdf_InlineShapeGroupInJustifiedRightToLeftParagraphKeepsToTheRight() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordParagraph paragraph = document.AddParagraph();
         paragraph.Edit(paragraphXml => {
             paragraphXml.ParagraphProperties ??= new W.ParagraphProperties();
@@ -133,16 +134,16 @@ public sealed class WordPdfRightToLeftAlignmentTests {
             paragraphXml.ParagraphProperties.Justification = new W.Justification { Val = W.JustificationValues.Both };
         });
         paragraph.AddShapeGroup(new[] {
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0),
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0),
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10)) { FillColor = OfficeIMO.OfficeColor.Parse("FF0000") },
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(0),
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(0),
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10)) { FillColor = OfficeIMO.OfficeColor.Parse("0000FF") }
         });
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
@@ -155,11 +156,11 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     [Fact]
     public void SaveAsPdf_JustifiedParagraphWithATextBoxStillJustifiesItsText() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("LEFTREF").Alignment = WordParagraphAlignment.Left;
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("LEFTREF").Alignment = OfficeAlignment.Left;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordParagraph paragraph = document.AddParagraph("JBOX " + Filler + " JBOXEND");
-        paragraph.Alignment = WordParagraphAlignment.Both;
-        paragraph.AddTextBox("INNER", WordImageTextWrapping.InFrontOfText);
+        paragraph.Alignment = OfficeAlignment.Justify;
+        paragraph.AddTextBox("INNER", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
 
         var letters = ConvertDocument(document);
         double left = Word(letters, "LEFTREF").First().StartBaseLine.X;
@@ -171,8 +172,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     [Fact]
     public void SaveAsPdf_RightToLeftListItemEndsAtRightMargin() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("LEFTREF").Alignment = WordParagraphAlignment.Left;
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("LEFTREF").Alignment = OfficeAlignment.Left;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordList list = document.AddList(WordListStyle.Bulleted);
         WordParagraph rightToLeft = list.AddItem("RTLITEM");
         rightToLeft.Edit(paragraphXml => paragraphXml.ParagraphProperties!.BiDi = new W.BiDi());
@@ -185,8 +186,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     private static List<Letter> ConvertDocument(WordDocument document) {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return Assert.Single(pdf.GetPages()).Letters.ToList();
@@ -243,7 +244,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
                 header.Edit(document, headerXml => InsertAfter(headerXml.Elements<W.Paragraph>().Last(paragraph => paragraph.InnerText == "HEADER"), paragraphs));
                 break;
             case "textbox":
-                WordTextBox box = document.AddTextBox("BOX", WordImageTextWrapping.InFrontOfText);
+                WordTextBox box = document.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 box.Width = OfficeIMO.OfficeLength.Points(300);
                 box.Height = OfficeIMO.OfficeLength.Points(400);
                 // The box's own size applies only without a relative size.
@@ -255,8 +256,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         }
         return document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
     }

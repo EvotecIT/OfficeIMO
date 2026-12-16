@@ -17,13 +17,13 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
     private const double Line = 16D, ImageWidth = 120D, ImageHeight = 32D, Distance = Line / 2D;
 
     [Theory]
-    [InlineData(WordImageTextWrapping.TopAndBottom)]
-    [InlineData(WordImageTextWrapping.Square)]
-    public void WrappedKeepWithNextGroupMovesTogetherWhenOnlyTheWrappedParagraphFits(WordImageTextWrapping wrapping) {
-        double paragraphHeight = wrapping == WordImageTextWrapping.TopAndBottom ? ImageHeight + Distance + Line : 2D * Line;
+    [InlineData(WordTextWrapping.TopAndBottom)]
+    [InlineData(WordTextWrapping.Square)]
+    public void WrappedKeepWithNextGroupMovesTogetherWhenOnlyTheWrappedParagraphFits(WordTextWrapping wrapping) {
+        double paragraphHeight = wrapping == WordTextWrapping.TopAndBottom ? ImageHeight + Distance + Line : 2D * Line;
         double remaining = paragraphHeight + Line / 2D;
         Assert.True(2D * Line <= remaining && paragraphHeight <= remaining && paragraphHeight + Line > remaining);
-        using var control = KeepDocument(WordImageTextWrapping.InFrontOfText, remaining);
+        using var control = KeepDocument(WordTextWrapping.InFrontOfText, remaining);
         var controlResult = control.ConvertToPdfWithEvidence(Options());
         byte[] controlBytes = Save("keep-control-" + wrapping, control, controlResult);
         using var controlPdf = PdfPigDocument.Open(controlBytes);
@@ -44,17 +44,17 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
     }
 
     [Theory]
-    [InlineData(false, WordImageTextWrapping.TopAndBottom)]
-    [InlineData(false, WordImageTextWrapping.Square)]
-    [InlineData(true, WordImageTextWrapping.TopAndBottom)]
-    public void HeadingPictureUsesTheSameExclusionsAsParagraphText(bool header, WordImageTextWrapping wrapping) {
+    [InlineData(false, WordTextWrapping.TopAndBottom)]
+    [InlineData(false, WordTextWrapping.Square)]
+    [InlineData(true, WordTextWrapping.TopAndBottom)]
+    public void HeadingPictureUsesTheSameExclusionsAsParagraphText(bool header, WordTextWrapping wrapping) {
         using var word = BaseDocument();
         WordParagraph heading;
         if (header) {
             var story = word.Sections[0].PageSetup.Header;
             heading = story.Paragraphs.FirstOrDefault() ?? story.AddParagraph();
         } else heading = word.AddParagraph();
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         Configure(heading, "HEADING");
         heading.KeepWithNextOverride = false;
         AddImage(word, heading, wrapping);
@@ -69,7 +69,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         var page = pdf.GetPage(1);
         var image = Assert.Single(page.GetImages()).BoundingBox;
         var text = Assert.Single(page.GetWords(), item => item.Text == "HEADING").BoundingBox;
-        if (wrapping == WordImageTextWrapping.TopAndBottom)
+        if (wrapping == WordTextWrapping.TopAndBottom)
             Assert.True(text.Top <= image.Bottom - Distance + .01D, "TopAndBottom heading text must clear the source picture and its bottom distance.");
         else {
             bool alongside = text.Top > image.Bottom - Distance && text.Bottom < image.Top + Distance;
@@ -86,7 +86,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
     [Fact]
     public void WrappedKeepTogetherMovesItsPictureWithTheAdmittedParagraph() {
         double wrappedHeight = ImageHeight + Distance + Line;
-        using var word = KeepDocument(WordImageTextWrapping.TopAndBottom, wrappedHeight - Line / 2D);
+        using var word = KeepDocument(WordTextWrapping.TopAndBottom, wrappedHeight - Line / 2D);
         WordParagraph anchor = word.Paragraphs.Single(paragraph => paragraph.Text == "ANCHOR WORD TWO");
         anchor.KeepWithNextOverride = false;
         Assert.Empty(word.ValidateDocument());
@@ -105,7 +105,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
     [Fact]
     public void WrappedWidowControlMovesThreePhysicalRowsAndTheirPictureTogether() {
         double remaining = ImageHeight + Distance + 2.5D * Line;
-        using var word = KeepDocument(WordImageTextWrapping.TopAndBottom, remaining);
+        using var word = KeepDocument(WordTextWrapping.TopAndBottom, remaining);
         WordParagraph anchor = word.Paragraphs.Single(paragraph => paragraph.Text == "ANCHOR WORD TWO");
         anchor.Text = "ANCHOR\nMIDDLE\nLAST";
         anchor.KeepWithNextOverride = false;
@@ -138,7 +138,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         Configure(anchor, "ANCHOR");
         anchor.KeepLinesTogether = false;
         anchor.KeepWithNextOverride = false;
-        AddImage(word, anchor, WordImageTextWrapping.Square, distance: Line, verticalOffset: -Line);
+        AddImage(word, anchor, WordTextWrapping.Square, distance: Line, verticalOffset: -Line);
         string output = Path.Combine(AppContext.BaseDirectory, "picture-wrap-flow-artifacts");
         Directory.CreateDirectory(output);
         File.WriteAllBytes(Path.Combine(output, "crosspage-continuation.docx"), word.ToBytes());
@@ -163,13 +163,13 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
             "The continued physical row must also honor the authored picture text distances.");
     }
 
-    private static WordDocument KeepDocument(WordImageTextWrapping wrapping, double remaining) {
+    private static WordDocument KeepDocument(WordTextWrapping wrapping, double remaining) {
         var word = BaseDocument();
         double fillerHeight = 240D - remaining;
         int lines = (int)Math.Floor(fillerHeight / Line);
         WordParagraph? last = null;
         for (int index = 0; index < lines; index++) Configure(last = word.AddParagraph(), "FILL" + index);
-        if (last != null) last.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(fillerHeight - lines * Line);
+        if (last != null) last.SpacingAfter = global::OfficeIMO.OfficeLength.Points(fillerHeight - lines * Line);
         var anchor = word.AddParagraph();
         Configure(anchor, "ANCHOR WORD TWO");
         anchor.KeepWithNext = true;
@@ -194,16 +194,16 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         paragraph.Text = text;
         paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(Line));
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(Line));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphan = false;
     }
 
-    private static void AddImage(WordDocument word, WordParagraph paragraph, WordImageTextWrapping wrapping,
+    private static void AddImage(WordDocument word, WordParagraph paragraph, WordTextWrapping wrapping,
         double distance = Distance, double verticalOffset = 0D) {
         byte[] png = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(2, 2, OfficeColor.Black), OfficeImageExportFormat.Png);
         using var stream = new MemoryStream(png);
-        var image = paragraph.AddText(string.Empty).AddImage(stream, "picture.png", OfficeIMO.OfficeLength.Pixels(ImageWidth / .75D), OfficeIMO.OfficeLength.Pixels(ImageHeight / .75D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrapping });
+        var image = paragraph.AddText(string.Empty).AddImage(stream, OfficeIMO.OfficeLength.Pixels(ImageWidth / .75D), OfficeIMO.OfficeLength.Pixels(ImageHeight / .75D), new OfficeIMO.Word.WordImageOptions { FileName = "picture.png", Wrapping = wrapping });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;

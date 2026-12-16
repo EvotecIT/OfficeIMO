@@ -10,9 +10,8 @@ using Xunit;
 namespace OfficeIMO.Workflows.Tests;
 
 public class OfficeInvoiceBufferWorkflowTests {
-    private static InvoiceXmlOptions Contract(InvoiceSyntax syntax = InvoiceSyntax.Cii) => new(
-        InvoiceSpecificationRelease.En16931_1_3_16, syntax, InvoiceProfile.En16931);
-    private static byte[] Xml() => InvoiceSerializer.Write(InvoiceFixture.Create(), Contract());
+    private static InvoiceXmlOptions Contract(InvoiceSyntax syntax = InvoiceSyntax.Cii) => new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = syntax, Profile = InvoiceProfile.En16931 };
+    private static byte[] Xml() => InvoiceSerializer.ToBytes(InvoiceFixture.Create(), Contract());
 
     [Fact]
     public async Task InspectionCapturesInputAndSeparatesModelChecksFromUnrunStandards() {
@@ -37,9 +36,8 @@ public class OfficeInvoiceBufferWorkflowTests {
     [InlineData(InvoiceProfile.Minimum)]
     [InlineData(InvoiceProfile.BasicWithoutLines)]
     public async Task AggregateSourceInspectionDoesNotMisreportMissingInvoiceLines(InvoiceProfile profile) {
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii,
-            profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        byte[] xml = InvoiceSerializer.Write(InvoiceFixture.Create(), contract);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = OfficeLossPolicy.Report };
+        byte[] xml = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), contract);
         OfficeInvoiceWorkflowResult result = await OfficeInvoiceBufferWorkflow.RunAsync(new(xml, OfficeInvoiceWorkflowOperation.Validate));
         Assert.True(result.Succeeded);
         Assert.True(result.ModelValidation!.IsValid);
@@ -72,8 +70,7 @@ public class OfficeInvoiceBufferWorkflowTests {
 
     [Fact]
     public async Task ConversionReturnsIndependentBytesAndProfileProjectionWarnings() {
-        var target = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii,
-            InvoiceProfile.BasicWithoutLines, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        var target = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.BasicWithoutLines, LossPolicy = OfficeLossPolicy.Report };
         OfficeInvoiceWorkflowResult result = await OfficeInvoiceBufferWorkflow.RunAsync(new(Xml(), OfficeInvoiceWorkflowOperation.Convert, target));
         Assert.True(result.Succeeded);
         Assert.Contains(result.Diagnostics, d => d.Code == "INV-TARGET-PROJECTION" && d.Location == "Lines" && d.Severity == OfficeDiagnosticSeverity.Warning);
@@ -100,7 +97,7 @@ public class OfficeInvoiceBufferWorkflowTests {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "SourceSerif4-Regular.otf"));
         var options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Source Serif");
-        var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931);
+        var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
         OfficeInvoiceWorkflowResult result = await OfficeInvoiceBufferWorkflow.RunAsync(new(Xml(), operation, contract, pdfOptions: options));
         Assert.True(result.Succeeded, string.Join("; ", result.Diagnostics.Select(d => d.Message)));
         byte[] pdf = result.ToOutputBytes()!;

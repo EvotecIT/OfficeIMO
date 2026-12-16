@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointCompositionResult result = presentation.Compose(plan,
                 PowerPointCompositionOptions.FromDesign(
-                    PowerPointDeckDesign.FromBrand("#2463EB", "continuation-test")));
+                    PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2463EB"), "continuation-test")));
 
             Assert.Equal(2, result.Slides.Count);
             string allText = string.Join("\n", result.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text));
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             var plan = new PowerPointDeckPlan().AddSection("Measured deck", "Designer report");
 
             PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(
-                PowerPointDeckDesign.FromBrand("#2463EB", "report-test"));
+                PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2463EB"), "report-test"));
             options.Preflight = new PowerPointDeckPreflightOptions {
                 DetectShapeCollisions = false,
                 IncludeVisualSnapshotDiagnostics = false

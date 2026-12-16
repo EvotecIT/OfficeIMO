@@ -40,34 +40,39 @@ public sealed class OdtSpan {
     public bool? Italic { get => Resolve(style => style.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Explicit or inherited underline state.</summary>
     public bool? Underline { get => Resolve(style => style.Underline); set => EnsureStyle().Underline = value; }
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
+    internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(style => style.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType { get => Resolve(style => style.UnderlineType); set => EnsureStyle().UnderlineType = value; }
+    internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Whether the effective underline uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
+    internal bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
     /// <summary>Explicit or inherited strike-through state.</summary>
     public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(style => style.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     /// <summary>Explicit or inherited native line-through style.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle { get => Resolve(style => style.LineThroughStyle); set => EnsureStyle().LineThroughStyle = value; }
+    internal OdfTextDecorationStyle? NativeLineThroughStyle { get => Resolve(style => style.NativeLineThroughStyle); set => EnsureStyle().NativeLineThroughStyle = value; }
     /// <summary>Explicit or inherited native line-through count.</summary>
-    public OdfTextDecorationType? LineThroughType { get => Resolve(style => style.LineThroughType); set => EnsureStyle().LineThroughType = value; }
+    internal OdfTextDecorationType? NativeLineThroughType { get => Resolve(style => style.NativeLineThroughType); set => EnsureStyle().NativeLineThroughType = value; }
     /// <summary>Whether the effective line-through uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal OdfLength? FontSizeValue => Resolve(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
-    public OdfLength? FontSize { get => Resolve(style => style.FontSize); set => EnsureStyle().FontSize = value; }
+    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue)); set => EnsureStyle().FontSize = value; }
     /// <summary>Explicit or inherited baseline placement.</summary>
-    public OdfTextPosition? TextPosition { get => Resolve(style => style.TextPosition); set => EnsureStyle().TextPosition = value; }
+    public OfficeTextBaseline? Baseline { get => Resolve(style => style.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform { get => Resolve(style => style.TextTransform); set => EnsureStyle().TextTransform = value; }
+    public OfficeTextCase? TextCase { get => Resolve(style => style.TextCase); set => EnsureStyle().TextCase = value; }
     /// <summary>Explicit or inherited small-cap display formatting.</summary>
     public bool? SmallCaps { get => Resolve(style => style.SmallCaps); set => EnsureStyle().SmallCaps = value; }
     /// <summary>Explicit or inherited font family.</summary>
     public string? FontFamily { get => ResolveReference(style => style.FontFamily); set => EnsureStyle().FontFamily = value; }
     /// <summary>Explicit or inherited text color.</summary>
-    public OdfColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
+    public OfficeColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
     /// <summary>Explicit or inherited text background color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get => OdfInlineStyleResolver.ResolveTextBackgroundColor(_document.Styles, _element, _partPath);
         set => EnsureStyle().TextBackgroundColor = value;
     }

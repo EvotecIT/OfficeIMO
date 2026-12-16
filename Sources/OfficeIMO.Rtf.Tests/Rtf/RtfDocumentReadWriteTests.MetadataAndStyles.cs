@@ -11,7 +11,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.Fonts,
             font => {
                 Assert.Equal(0, font.Id);
@@ -54,7 +54,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(1, result.Settings.DefaultFontId);
         Assert.Equal("Consolas", result.Fonts.Single(font => font.Id == result.Settings.DefaultFontId).Name);
     }
@@ -65,7 +65,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.Colors,
             color => {
                 Assert.Equal((byte)68, color.Red);
@@ -99,7 +99,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.CreateCompatibilityProfile());
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.FileReferences,
             file => {
                 Assert.Equal(0, file.Id);
@@ -123,7 +123,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.XmlNamespaces,
             ns => {
                 Assert.Equal(1, ns.Id);
@@ -142,7 +142,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.Styles,
             style => {
                 Assert.Equal(1, style.Id);
@@ -184,14 +184,14 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.Styles,
             style => {
                 Assert.Equal(1, style.Id);
                 Assert.Equal("Emphasis", style.Name);
                 Assert.Equal(true, style.Bold);
                 Assert.Equal(true, style.Italic);
-                Assert.Equal(RtfUnderlineStyle.Single, style.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.Single, style.UnderlineStyle);
                 Assert.Equal(OfficeLength.Points(14), style.FontSize);
                 Assert.Equal(1, style.FontId);
                 Assert.Equal(1, style.ForegroundColorIndex);
@@ -203,7 +203,7 @@ public partial class RtfDocumentReadWriteTests {
                 Assert.Equal("Plain Link", style.Name);
                 Assert.Equal(false, style.Bold);
                 Assert.Equal(false, style.Italic);
-                Assert.Equal(RtfUnderlineStyle.None, style.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.None, style.UnderlineStyle);
                 Assert.Equal(0, style.ForegroundColorIndex);
                 Assert.Null(style.HighlightColorIndex);
             });
@@ -215,7 +215,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfStyle style = Assert.Single(result.Styles);
         Assert.Equal(3, style.Id);
         Assert.Equal("Paragraph Format", style.Name);
@@ -270,7 +270,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(2, style.LeftBorder.ColorIndex);
         Assert.Equal(RtfParagraphBorderStyle.Dotted, style.BottomBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, style.RightBorder.Style);
-        Assert.Equal(RtfTextAlignment.Center, style.ParagraphAlignment);
+        Assert.Equal(OfficeAlignment.Center, style.ParagraphAlignment);
         Assert.Equal(3, Assert.Single(result.Paragraphs).StyleId);
     }
 
@@ -280,7 +280,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfStyle style = Assert.Single(result.Styles);
         Assert.Equal(9, style.Id);
         Assert.Equal(RtfStyleKind.Table, style.Kind);
@@ -338,7 +338,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument result = RtfDocument.Parse(rtf);
         RtfDocumentInfo info = result.Properties;
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("Title", info.Title);
         Assert.Equal("Subject", info.Subject);
         Assert.Equal("Author", info.Author);
@@ -377,7 +377,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("RichEdit 10.0.19041", result.Properties.Generator);
         Assert.Equal("Body", Assert.Single(result.Paragraphs).ToPlainText());
     }
@@ -388,7 +388,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(4, result.UserProperties.Count);
         Assert.Collection(result.UserProperties,
             property => {
@@ -422,7 +422,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.DocumentVariables,
             variable => {
                 Assert.Equal("Client", variable.Name);
@@ -441,7 +441,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(result.RevisionAuthors,
             author => Assert.Equal("Alice", author.Name),
             author => Assert.Equal("Bob", author.Name));
@@ -464,7 +464,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal(7, result.RevisionRootSaveId);
         Assert.Equal(new[] { 15, 1024, 65535 }, result.RevisionSaveIds);
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
@@ -482,7 +482,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         RtfRun run = Assert.Single(paragraph.Runs);
         Assert.Equal("Target", run.Text);

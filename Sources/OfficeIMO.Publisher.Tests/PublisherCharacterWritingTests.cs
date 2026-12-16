@@ -128,5 +128,5 @@ public sealed class PublisherCharacterWritingTests {
 
     private static IEnumerable<(uint, uint, uint, uint?, uint?, double, double, double, double)> Frames(PublisherDocument document) =>
         document.Pages.SelectMany(page => page.TextFrames).Select(frame =>
-            (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.X, frame.Y, frame.Width, frame.Height));
+            (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints));
 }

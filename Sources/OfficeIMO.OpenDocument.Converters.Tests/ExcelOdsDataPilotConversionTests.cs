@@ -116,7 +116,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
     [InlineData(0, 5, false)]
     public void OdsPivotOutputAvoidsRetainedMerges(int row, int column, bool overlaps) {
         OdsDocument source = CreateSimpleOdsPivot("Pivot", "Data.D1:Data.E3");
-        source.GetSheet("Data")!.Merge(row, column, 1, 2);
+        source.GetSheet("Data")!.MergeCells(row, column, 1, 2);
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         Assert.Single(target.Sheets.Single().GetMergedRanges());

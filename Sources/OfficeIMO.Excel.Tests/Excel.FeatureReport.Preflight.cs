@@ -725,7 +725,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(1, 1).Value("Image");
-                sheet.PageSetup.Header.Center.Image(CreateFeatureReportGif(), "image/gif", width: OfficeLength.Points(24), height: OfficeLength.Points(24));
+                sheet.PageSetup.Header.Center.Image(CreateFeatureReportGif(), width: OfficeLength.Points(24), height: OfficeLength.Points(24));
                 document.Save();
             }
 

@@ -50,7 +50,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
         OfflineAddressBookReaderOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OfflineAddressBook, () => {
         ArgumentNullException.ThrowIfNull(path);
-        OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
+        OfflineAddressBookReaderOptions effective = (options ?? OfflineAddressBookReaderOptions.Defaults).Validated();
         bool isSingleFile = File.Exists(Path.GetFullPath(path));
         OabDiscoveryResult discovery = OabFileDiscovery.Discover(path, effective, cancellationToken);
         if (discovery.FullDetailsSources.Count == 0) {
@@ -84,12 +84,20 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
     /// <summary>
     /// Opens an uncompressed OAB v4 Full Details stream without taking ownership. The stream must be seekable.
     /// Its original position is restored after each operation and when the session is disposed.
+    /// <see cref="OfflineAddressBookReaderOptions.SourceName"/> names the source in diagnostics.
     /// </summary>
-    public static OfflineAddressBookSession Open(Stream stream, string sourceName,
+    /// <param name="stream">Readable, seekable source stream, which stays open.</param>
+    /// <param name="options">Limits and the logical source name, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels opening the address book.</param>
+    public static OfflineAddressBookSession Open(Stream stream, OfflineAddressBookReaderOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Open(stream, options?.SourceName ?? "stream.oab", options, cancellationToken);
+
+    internal static OfflineAddressBookSession Open(Stream stream, string sourceName,
         OfflineAddressBookReaderOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OfflineAddressBook, () => {
         cancellationToken.ThrowIfCancellationRequested();
-        OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
+        OfflineAddressBookReaderOptions effective = (options ?? OfflineAddressBookReaderOptions.Defaults).Validated();
         OabSource source = OabSource.FromStream(stream, sourceName);
         if (source.Length > effective.MaxInputBytes) {
             throw OfflineAddressBookLimit.Exceeded(

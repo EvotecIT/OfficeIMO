@@ -10,8 +10,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("First section");
             document.AddSection();
-            document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "BasicDocument.docx"),
-                Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+            document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "BasicDocument.docx"), new WordEmbeddedObjectOptions { IconPath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png") });
             document.AddSection();
             document.AddParagraph("Third section");
             bytes = document.ToBytes();
@@ -19,7 +18,7 @@ public partial class Word {
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(3, loaded.Sections.Count);
-        loaded.Sections[1].RemoveSection();
+        loaded.Sections[1].Remove();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
         Assert.Equal(2, reopened.Sections.Count);

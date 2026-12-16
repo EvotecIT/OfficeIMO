@@ -19,7 +19,7 @@ public sealed class OneNoteMarkdownExportOptions : OfficeOutputOptions {
     /// Maximum nested section-group depth projected from a notebook.
     /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaxTraversalDepth"/>.
     /// </summary>
-    public int MaxSectionGroupDepth { get; set; } = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth;
+    public int MaxSectionGroupDepth { get; set; } = OneNoteLoadOptions.DefaultMaxSectionGroupDepth;
 
     /// <summary>
     /// Maximum nesting depth across included conflict and version-history page relationships.

@@ -189,27 +189,28 @@ Describe 'TOML document commands' {
 }
 
 Describe 'Test-OfficeToml' {
-    It 'returns a Boolean per file and the error code and position with Detailed' {
+    It 'returns a report with the error code and position per file, and Booleans with Quiet' {
         $good = Join-Path $TestDrive 'good.toml'
         $bad = Join-Path $TestDrive 'bad.toml'
         [IO.File]::WriteAllText($good, "[server]`nport = 8080`n")
         [IO.File]::WriteAllText($bad, "[server]`nport = 8080`nport = 9090`n")
 
-        Test-OfficeToml -Path $bad, $good | Should -Be @($false, $true)
-        @(Get-ChildItem -LiteralPath $TestDrive -Filter '*.toml' | Where-Object Name -in 'good.toml', 'bad.toml' | Sort-Object Name | Test-OfficeToml) | Should -Be @($false, $true)
+        Test-OfficeToml -Path $bad, $good -Quiet | Should -Be @($false, $true)
+        @(Get-ChildItem -LiteralPath $TestDrive -Filter '*.toml' | Where-Object Name -in 'good.toml', 'bad.toml' | Sort-Object Name | Test-OfficeToml -Quiet) | Should -Be @($false, $true)
 
-        $result = Test-OfficeToml -LiteralPath $bad -Detailed
+        $result = Test-OfficeToml -LiteralPath $bad
+        $result | Should -BeOfType OfficeIMO.OfficeValidationReport
         $result.IsValid | Should -BeFalse
-        $result.Path | Should -Be $bad
-        $result.Code | Should -Be 'toml-load-duplicate-key'
-        $result.Line | Should -Be 3
-        $result.Column | Should -Be 1
-        $result.Message | Should -Not -BeLike '*line 3*'
+        $failure = $result.Diagnostics[0]
+        $failure.Code | Should -Be 'toml-load-duplicate-key'
+        $failure.Details.Path | Should -Be $bad
+        $failure.Details.Line | Should -Be '3'
+        $failure.Details.Column | Should -Be '1'
+        $failure.Message | Should -Not -BeLike '*line 3*'
 
-        $valid = Test-OfficeToml -Text 'a = 1' -Detailed
+        $valid = Test-OfficeToml -Text 'a = 1'
         $valid.IsValid | Should -BeTrue
-        $valid.Path | Should -BeNullOrEmpty
-        $valid.Code | Should -BeNullOrEmpty
+        $valid.Diagnostics.Count | Should -Be 0
     }
 
     It 'reports a file it cannot read and tests the rest' {
@@ -219,7 +220,7 @@ Describe 'Test-OfficeToml' {
         [IO.File]::WriteAllText($good, "a = 1`n")
         $stream = [IO.File]::Open($locked, 'Open', 'ReadWrite', 'None')
         try {
-            $results = @(Test-OfficeToml -LiteralPath $locked, $good -ErrorVariable failures -ErrorAction SilentlyContinue)
+            $results = @(Test-OfficeToml -LiteralPath $locked, $good -Quiet -ErrorVariable failures -ErrorAction SilentlyContinue)
         } finally {
             $stream.Dispose()
         }
@@ -230,25 +231,26 @@ Describe 'Test-OfficeToml' {
 
     It 'applies the untrusted limits with Untrusted' {
         $deep = ('a' + ('.a' * 70)) + " = 1`n"
-        Test-OfficeToml -Text $deep | Should -BeTrue
-        Test-OfficeToml -Text $deep -Untrusted | Should -BeFalse
-        (Test-OfficeToml -Text $deep -Untrusted -Detailed).Code | Should -BeLike 'toml-limit*'
+        Test-OfficeToml -Text $deep -Quiet | Should -BeTrue
+        $untrusted = Test-OfficeToml -Text $deep -Untrusted
+        $untrusted.IsValid | Should -BeFalse
+        $untrusted.Diagnostics[0].Code | Should -BeLike 'toml-limit*'
     }
 
     It 'validates TOML text against an explicit local JSON Schema and reports the finding' {
         $jsonSchema = Join-Path $TestDrive 'project.schema.json'
         [IO.File]::WriteAllText($jsonSchema, '{"type":"object","properties":{"port":{"type":"integer"}}}')
 
-        Test-OfficeToml -Text 'port = 80' -JsonSchemaPath $jsonSchema | Should -BeTrue
-        Test-OfficeToml -Text 'port = "eighty"' -JsonSchemaPath $jsonSchema | Should -BeFalse
+        Test-OfficeToml -Text 'port = 80' -JsonSchemaPath $jsonSchema -Quiet | Should -BeTrue
 
-        $result = Test-OfficeToml -Text 'port = "eighty"' -JsonSchemaPath $jsonSchema -Detailed
+        $result = Test-OfficeToml -Text 'port = "eighty"' -JsonSchemaPath $jsonSchema
         $result.IsValid | Should -BeFalse
-        $result.Code | Should -Be 'json-schema-validation-failed'
-        $result.Line | Should -Be 1
-        $result.Column | Should -Be 8
-        $result.SchemaValidation[0].Findings[0].InstancePath | Should -BeExactly '/port'
-        $result.SchemaValidation[0].Findings[0].Keyword | Should -BeExactly 'type'
+        $finding = $result.Diagnostics[0]
+        $finding.Code | Should -Be 'json-schema-validation-failed'
+        $finding.Location | Should -Be '1:8'
+        $finding.Details.InstancePath | Should -BeExactly '/port'
+        $finding.Details.Keyword | Should -BeExactly 'type'
+        $result.NativeReports[0].IsValid | Should -BeFalse
     }
 
     It 'reports an invalid JSON Schema as a command argument error' {

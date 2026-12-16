@@ -5,7 +5,7 @@
 )
 
 New-OfficePdf -Path .\weekly-brief.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'The week in delivery'
+    Set-OfficePdfDocumentProperty -Title 'The week in delivery'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'The week in delivery'

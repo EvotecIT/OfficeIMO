@@ -17,7 +17,7 @@ internal static class MboxReceivedTime {
         DateTimeOffset received = document.ReceivedDate.Value;
         DateTimeOffset? mimeReceived = MimeParser.ReadReceivedDate(document.Headers, new List<EmailDiagnostic>(), "export");
         if (mimeReceived.HasValue && mimeReceived.Value.UtcTicks == received.UtcTicks) return false;
-        document.Headers.Add(new EmailHeader(HeaderName, Format(received)));
+        document.HeaderList.Add(new EmailHeader(HeaderName, Format(received)));
         return true;
     }
 
@@ -36,7 +36,7 @@ internal static class MboxReceivedTime {
     private static void RemoveHeaders(EmailDocument document) {
         for (int index = document.Headers.Count - 1; index >= 0; index--) {
             if (string.Equals(document.Headers[index].Name, HeaderName, StringComparison.OrdinalIgnoreCase)) {
-                document.Headers.RemoveAt(index);
+                document.HeaderList.RemoveAt(index);
             }
         }
     }

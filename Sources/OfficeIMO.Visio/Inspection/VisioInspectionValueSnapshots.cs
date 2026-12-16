@@ -4,15 +4,19 @@ namespace OfficeIMO.Visio {
     /// </summary>
     public sealed class VisioInspectionWaypointSnapshot {
         internal VisioInspectionWaypointSnapshot(double x, double y) {
-            X = x;
-            Y = y;
+            XInches = x;
+            YInches = y;
         }
 
-        /// <summary>Waypoint X coordinate.</summary>
-        public double X { get; }
+        /// <summary>Waypoint X coordinate on the page.</summary>
+        public OfficeLength X => OfficeLength.Inches(XInches);
 
-        /// <summary>Waypoint Y coordinate.</summary>
-        public double Y { get; }
+        /// <summary>Waypoint Y coordinate on the page.</summary>
+        public OfficeLength Y => OfficeLength.Inches(YInches);
+
+        internal double XInches { get; }
+
+        internal double YInches { get; }
     }
 
 /// <summary>
@@ -78,8 +82,8 @@ namespace OfficeIMO.Visio {
         internal VisioInspectionConnectionPointSnapshot(int index, int? sectionIndex, double x, double y, double dirX, double dirY) {
             Index = index;
             SectionIndex = sectionIndex;
-            X = x;
-            Y = y;
+            XInches = x;
+            YInches = y;
             DirX = dirX;
             DirY = dirY;
         }
@@ -91,10 +95,14 @@ namespace OfficeIMO.Visio {
         public int? SectionIndex { get; }
 
         /// <summary>X coordinate relative to the shape.</summary>
-        public double X { get; }
+        public OfficeLength X => OfficeLength.Inches(XInches);
 
         /// <summary>Y coordinate relative to the shape.</summary>
-        public double Y { get; }
+        public OfficeLength Y => OfficeLength.Inches(YInches);
+
+        internal double XInches { get; }
+
+        internal double YInches { get; }
 
         /// <summary>Directional X component.</summary>
         public double DirX { get; }

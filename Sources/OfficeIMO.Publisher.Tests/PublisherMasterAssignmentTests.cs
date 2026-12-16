@@ -176,7 +176,7 @@ public sealed class PublisherMasterAssignmentTests {
         Assert.Equal(OfficeTextVerticalAlignment.Bottom, reopened.MasterPages[0].TextFrames.Single(item => item.Id == frame.Id).VerticalAlignment);
         Assert.NotEqual(reopened.MasterPages[0].Pictures[0].ImageId, reopened.Pages[2].Pictures[0].ImageId);
         Assert.Equal(independent.ImageId, reopened.Pages[2].Pictures[0].ImageId);
-        Assert.Equal(2, reopened.Images.Count);
+        Assert.Equal(2, reopened.ImageAssets.Count);
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Contents", "Escher/EscherStm", "Escher/EscherDelayStm");
         Assert.DoesNotContain("Master: shared content", reopened.ToSvg(0));
         Assert.Contains("Master: shared content", reopened.ToSvg(1));

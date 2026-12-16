@@ -639,7 +639,7 @@ Neither field establishes valid pixel data, an ICC profile or color-managed
 rendering. Manually constructed metadata and other image formats leave these
 fields null. Use the decoder and explicit profile APIs for their separate checks.
 
-`OfficeRasterImageDecoder` preserves encoded color channels and applies supported image orientation.
+`OfficeRasterImage.Load` preserves encoded color channels and applies supported image orientation.
 It does not automatically normalize embedded ICC profiles, PNG gamma, or chromaticities. Applications
 that require color-managed pixels must perform that conversion explicitly before using the decoded
 image. The profile APIs above provide bounded color conversion; metadata validation alone does not
@@ -929,23 +929,19 @@ var options = new OfficeRasterEncodingOptions {
     }
 };
 
-byte[] jpeg = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Jpeg, options);
-byte[] tiff = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Tiff, options);
-byte[] webp = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Webp, options);
+byte[] jpeg = image.ToBytes(OfficeImageExportFormat.Jpeg, options);
+byte[] tiff = image.ToBytes(OfficeImageExportFormat.Tiff, options);
+byte[] webp = image.ToBytes(OfficeImageExportFormat.Webp, options);
 ```
 
-The same encoder can write directly to a caller-owned stream when materializing another complete output array would be wasteful. On .NET 8 and later, the codecs also accept `IBufferWriter<byte>` without adding a package dependency to `OfficeIMO.Core`:
+`Save` writes directly to a caller-owned stream when materializing another complete output array would be wasteful, or to a file whose extension selects the format:
 
 ```csharp
-using System.Buffers;
-
 using (Stream output = File.Create("photo.webp")) {
-    OfficeRasterImageEncoder.EncodeTo(image, OfficeImageExportFormat.Webp, output, options);
+    image.Save(output, OfficeImageExportFormat.Webp, options);
 }
 
-var writer = new ArrayBufferWriter<byte>();
-OfficeRasterImageEncoder.EncodeTo(image, OfficeImageExportFormat.Png, writer, options);
-ReadOnlyMemory<byte> png = writer.WrittenMemory;
+image.Save("photo.png", options);
 ```
 
 The stream overload leaves the destination open. PNG and lossless WebP default to `OfficeImageEncodingEffort.Balanced`. Select effort on the existing format options; document conversion options expose the same settings through `RasterEncoding`:
@@ -957,24 +953,24 @@ exportOptions.RasterEncoding.Webp.Effort = OfficeImageEncodingEffort.Smallest;
 
 // The same settings work with direct raster encoding.
 options.Png.Effort = OfficeImageEncodingEffort.Fast;
-byte[] fastPng = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options);
+byte[] fastPng = image.ToBytes(OfficeImageExportFormat.Png, options);
 ```
 
 `Fast` uses cheap heuristics and a single compression plan. `Balanced` retains useful compression without competing full-image trials. `Smallest` opts into the more expensive searches described below. All levels preserve every decoded sample, including hidden RGB under transparent pixels, and are deterministic for the same input, encoder build, and runtime. Effort controls compression work rather than image quality; it is not a strict size ordering for every image.
 
 PNG chooses exact grayscale (including 1-, 2-, and 4-bit samples), grayscale-alpha, RGB, RGBA, or a palette of up to 256 RGBA colors. Fast and Balanced choose the layout by packed sample storage plus palette overhead, score a bounded sample of each row to select a PNG filter, and compress once. Fast uses the platform's fastest Deflate level; Balanced uses Optimal. Smallest compares compressed direct/palette layouts and adaptive/unfiltered rows, scores all five filters across each row, and uses smallest-size Deflate on .NET 8/10 (Optimal on older targets). Scratch remains row-sized, without a full filtered image.
 
-Effort applies when `OfficePngEncodeOptions.Compression` is `Optimal`. Explicit `Fastest` compression retains unfiltered RGBA and fastest Deflate; `Stored` retains uncompressed zlib blocks. A supplied grayscale ICC profile still requires grayscale samples. PNG raster exports declare sRGB, gamma, and chromaticities; `EncodeWithMetadata` writes a supplied ICC profile instead and retains a compatible sample layout.
+Effort applies when `OfficePngEncodeOptions.Compression` is `Optimal`. Explicit `Fastest` compression retains unfiltered RGBA and fastest Deflate; `Stored` retains uncompressed zlib blocks. A supplied grayscale ICC profile still requires grayscale samples. PNG raster exports declare sRGB, gamma, and chromaticities; an ICC profile supplied through `OfficeRasterEncodingOptions.Metadata` is written instead, with a compatible sample layout.
 
-`OfficePngWriter.EncodeRgba64(width, height, ushortRgba, options)` preserves sixteen-bit source samples in grayscale, grayscale-alpha, RGB or RGBA output. It supports the same effort levels with `Compression = Optimal`. The shared decoded `OfficeRasterImage` model remains eight-bit.
+The shared `OfficeRasterImage` model is eight-bit, so PNG output from it carries eight-bit samples; sixteen-bit PNG writing is not part of the public API.
 
-TIFF output supports uncompressed, LZW, PackBits, and Deflate RGBA strips; LZW and Deflate use horizontal prediction by default. `OfficeTiffCompression.CcittGroup4` writes one-bit T.6 strips from opaque exact black/white pixels and rejects other input. It applies to single images, streams, and multi-page files from `OfficeRasterImageEncoder.EncodeFrames(pages, OfficeImageExportFormat.Tiff, options)`. Use `OfficeRasterImageEncoder.EncodeWithMetadata` to attach ICC data through the shared metadata owner.
+TIFF output supports uncompressed, LZW, PackBits, and Deflate RGBA strips; LZW and Deflate use horizontal prediction by default. `OfficeTiffCompression.CcittGroup4` writes one-bit T.6 strips from opaque exact black/white pixels and rejects other input. It applies to single images, streams, and multi-page files from `pages.ToBytes(OfficeImageExportFormat.Tiff, options)` or `pages.Save("pages.tif", options)` on an `OfficeRasterFrames`. Set `OfficeRasterEncodingOptions.Metadata` to attach ICC data through the shared metadata owner.
 
-JPEG defaults to quality 85, 4:4:4 chroma, sequential scans, and optimized Huffman tables. Huffman optimization changes entropy coding without changing decoded pixels, but retains coefficients while measuring symbol frequencies. Set `OptimizeHuffman = false` for standard tables and lower coefficient memory, `Progressive = true` for progressive scans, or `Subsampling = OfficeJpegSubsampling.Y420` for smaller output with reduced chroma resolution. JFIF carries `DpiX`/`DpiY`; `OfficeJpegMetadata` and the shared metadata-aware encoder carry ICC APP2 segments.
+JPEG defaults to quality 85, 4:4:4 chroma, sequential scans, and optimized Huffman tables. Huffman optimization changes entropy coding without changing decoded pixels, but retains coefficients while measuring symbol frequencies. Set `OptimizeHuffman = false` for standard tables and lower coefficient memory, `Progressive = true` for progressive scans, or `Subsampling = OfficeJpegSubsampling.Y420` for smaller output with reduced chroma resolution. JFIF carries `DpiX`/`DpiY`; ICC data from `OfficeRasterEncodingOptions.Metadata` is written as APP2 segments.
 
 TIFF `DpiX` and `DpiY` are physical DPI. To retain native centimeter density or a unitless aspect ratio, assign `OfficeTiffEncodeOptions.Resolution = new OfficeImageResolution(horizontal, vertical, unit)`. That immutable override applies to every encoded page and to streaming output. Meter values normalize to centimeters. The shared encoder retains the override until an explicitly assigned shared `DpiX` or `DpiY` selects physical DPI instead; `metadata.Resolution` supplies a snapshot directly from `OfficeImageMetadata`.
 
-The shared encoder also writes BMP, binary PBM, TGA, and ICO with `OfficeImageExportFormat.Bmp`, `Pbm`, `Tga`, and `Icon`. BMP uses explicit RGBA masks and TGA writes a straight-alpha 32-bit image. PBM composites transparency over white and thresholds luminance into a one-bit image. ICO contains a PNG entry; `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Icon, options)` writes several images as one multi-resolution icon, with each image limited to 256 pixels on either axis.
+The shared encoder also writes BMP, binary PBM, TGA, and ICO with `OfficeImageExportFormat.Bmp`, `Pbm`, `Tga`, and `Icon`. BMP uses explicit RGBA masks and TGA writes a straight-alpha 32-bit image. PBM composites transparency over white and thresholds luminance into a one-bit image. ICO contains a PNG entry; `OfficeRasterFrames.ToBytes(OfficeImageExportFormat.Icon, options)` writes several images as one multi-resolution icon, with each image limited to 256 pixels on either axis.
 
 Managed decoding accepts ASCII and binary PBM/PGM/PPM, including sixteen-bit PGM/PPM samples; indexed, grayscale, true-color, and RLE TGA; and PNG or conventional DIB icon entries. Select an ICO entry through `OfficeRasterDecodeOptions.FrameIndex`. Container inspection checks entry dimensions before allocating pixel buffers.
 
@@ -1012,17 +1008,16 @@ var webpOptions = new OfficeRasterEncodingOptions {
 };
 
 using Stream webpOutput = File.Create("photo.webp");
-OfficeRasterImageEncoder.EncodeTo(
-    image, OfficeImageExportFormat.Webp, webpOutput, webpOptions);
+image.Save(webpOutput, OfficeImageExportFormat.Webp, webpOptions);
 ```
 
 Lossy quality ranges from 1 through 100 and defaults to 85. VP8 uses 4:2:0 chroma sampling, so quality 100 still changes color samples; alpha remains exact at every quality. Transparent output stores filtered, uncompressed alpha. Lossy images accept dimensions up to 16,383 pixels on either axis; lossless VP8L accepts 16,384. Invalid quality or unsupported dimensions fail explicitly. Both modes support cancellation and the shared encoded-byte and managed working-memory limits. The encoder writes one static image; animated WebP encoding is outside its contract.
 
-Set `OfficeRasterEncodingOptions.Webp` to pass `OfficeWebpEncodeOptions` to `OfficeRasterImageEncoder`. WebP options omit physical resolution metadata by default. Set `WritePhysicalResolution` to `true` and supply `DpiX` and `DpiY` to include EXIF density; format-neutral encoding applies explicitly assigned shared DPI values ahead of the WebP-specific values.
+Set `OfficeRasterEncodingOptions.Webp` to pass `OfficeWebpEncodeOptions` to `ToBytes` or `Save`. WebP options omit physical resolution metadata by default. Set `WritePhysicalResolution` to `true` and supply `DpiX` and `DpiY` to include EXIF density; format-neutral encoding applies explicitly assigned shared DPI values ahead of the WebP-specific values.
 
 ### Inspect and select frames or pages
 
-`OfficeRasterContainerInspector` exposes one bounded inventory for static images, GIF and APNG frames, TIFF pages, and WebP frame metadata. The inventory includes canvas size, count, timing, offsets, disposal, blending, loop count, and the backwards-compatible default image. Decode accepts either bytes or a readable stream; a seekable stream is restored to its original position.
+`OfficeRasterImage.Inspect` and `TryInspect` expose one bounded inventory for static images, GIF and APNG frames, TIFF pages, and WebP frame metadata without decoding pixels. The inventory includes canvas size, count, timing, offsets, disposal, blending, loop count, and the backwards-compatible default image. `OfficeRasterImage.Load` accepts a path, bytes, or a readable stream; a seekable stream is restored to its original position. The loaded image's `DecodeInfo` reports which frame or page was selected.
 
 ```csharp
 using var input = File.OpenRead("pages.tiff");
@@ -1030,13 +1025,12 @@ var decodeOptions = new OfficeRasterDecodeOptions {
     FrameIndex = 1,
     FrameLossPolicy = OfficeRasterFrameLossPolicy.UseSelectedFrame,
     MaxEncodedBytes = 32 * 1024 * 1024,
-    MaxDecodedPixels = 20_000_000,
-    CancellationToken = cancellationToken
+    MaxDecodedPixels = 20_000_000
 };
 
-if (OfficeRasterImageDecoder.TryDecode(input, decodeOptions, out var page, out var decodeInfo)) {
-    Console.WriteLine($"Selected {decodeInfo.SelectedFrameIndex + 1} of {decodeInfo.FrameCount}");
-}
+OfficeRasterImage page = OfficeRasterImage.Load(input, decodeOptions, cancellationToken);
+OfficeRasterDecodeInfo decodeInfo = page.DecodeInfo!;
+Console.WriteLine($"Selected {decodeInfo.SelectedFrameIndex + 1} of {decodeInfo.FrameCount}");
 ```
 
 Set `FrameLossPolicy` to `RejectMultipleFrames` when a static result must not discard animation frames or document pages. Animated WebP pixel composition remains a caller-codec boundary, but its frame inventory is still available for a fail-closed decision.
@@ -1057,7 +1051,7 @@ metadata.SetExifValue(OfficeExifTag.Software, "Photo workflow");
 metadata.SetExifValue(OfficeExifTag.ExposureTime, new OfficeRational(1, 125));
 metadata.RemoveExifValue(OfficeExifTag.GPSLatitude);
 metadata.RemoveExifValue(OfficeExifTag.GPSLongitude);
-OfficeImageFileWriter.WriteAllBytes("annotated.jpg", OfficeImageMetadata.Apply(original, metadata));
+File.WriteAllBytes("annotated.jpg", OfficeImageMetadata.Apply(original, metadata));
 
 OfficeImageMetadataRemovalResult removal = OfficeImageMetadata.Remove(
     original, OfficeImageMetadataProfileKinds.Exif | OfficeImageMetadataProfileKinds.Xmp);
@@ -1163,20 +1157,20 @@ preparation leaves source bytes and an existing output file untouched. File writ
 the complete output beside the destination and atomically replace it, so a failed staging
 write preserves the existing file. This metadata API does not provide HEIF pixel decoding or encoding.
 
-### Save encoded image files atomically
+### Save image files atomically
 
-Use `OfficeImageFileWriter.WriteAllBytes(path, encodedImage, cancellationToken)` or
-`WriteAllBytesAsync` to save completed encoded bytes. Both stage output in the destination
-directory, then create or atomically replace the final file. They reuse Core's shared file
-commit owner and fail explicitly if atomic replacement is unsupported. Staging failures
-and cancellation observed before commit preserve an existing destination; failed staging
-files are removed when the filesystem permits cleanup.
+Use `OfficeRasterImage.Save(path, options, cancellationToken)` or `SaveAsync` to encode an
+image in the format named by the file extension and save it; `OfficeRasterFrames.Save` does
+the same for TIFF pages and icon entries. Both stage output in the destination directory,
+then create or atomically replace the final file. They reuse Core's shared file commit owner
+and fail explicitly if atomic replacement is unsupported. A missing or unknown extension, or
+`.svg`, throws `NotSupportedException`. Staging failures and cancellation observed before
+commit preserve an existing destination; failed staging files are removed when the
+filesystem permits cleanup.
 
-The byte array is borrowed without cloning or parsing. Keep it unchanged until the method
-or returned task completes. The writer observes cancellation during staging and immediately
-before commit. Once final replacement begins, it can finish even if cancellation is requested.
-These methods save already encoded bytes; they do not validate image formats or promise
-power-loss durability.
+Saving observes cancellation during encoding, staging, and immediately before commit. Once
+final replacement begins, it can finish even if cancellation is requested. Atomic replacement
+protects readers from partial output; it does not promise power-loss durability.
 
 ### Optimize encoded images for a placement
 
@@ -1630,9 +1624,9 @@ using System.Collections.Generic;
 using System.IO;
 using OfficeIMO.Drawing;
 
-OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);
+OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
 if (font != null) {
-    Console.WriteLine($"Loaded {path}");
+    Console.WriteLine("The default font is available.");
 }
 
 var embedded = new OfficeFontFaceCollection {
@@ -1670,7 +1664,7 @@ TrueType font collection before selecting variation axes.
 - `OfficeRadialGradient.TransformCoordinates` preserves radial fields under affine rotation, shear and reflection. Its `CoordinateTransform` maps gradient coordinates into normalized shape coordinates; cloning and opacity changes retain that mapping. SVG import expands bounded radial repeat/reflect fields within the shared stop budget and retains other fields with `OfficeRadialGradient.WithSpreadMode(OfficeGradientSpreadMode.Repeat)` or `Reflect`. Cloning, transforms, raster sampling and SVG export preserve the spread mode. PDF export still requires finite expansion. Native boundary/exterior fields export as SVG 2 vector patterns with separate color and alpha composition. The shared SVG importer accepts shrinking-circle Pad, Repeat and Reflect fields, including point ends, and retains transparent regions outside ordinary SVG cones. Ordinary SVG point-focus boundary spreads retain their offset-weighted outside color and alpha; native XPS keeps its distinct endpoint rule. Pattern content retains its tile origin and stroke coverage offsets.
 - `OfficeChartSnapshot` and chart rendering primitives shared by PDF and Office exporters.
 - `OfficeRasterImage` and `OfficeDrawing.ToRasterImage(...)` for shared dependency-free raster rendering.
-- `OfficeRasterImageDecoder` and `OfficeRasterImageEncoder` for bounded image decoding (PNG, JPEG, TIFF, WebP, GIF, BMP, icons and more) and encoding (PNG, JPEG, TIFF, WebP, BMP, PBM, TGA and icons; GIF is decode-only), including multi-page TIFF and multi-resolution icons through `EncodeFrames`.
+- `OfficeRasterImage.Load`, `Save` and `ToBytes` for bounded image decoding (PNG, JPEG, TIFF, WebP, GIF, BMP, icons and more) and encoding (PNG, JPEG, TIFF, WebP, BMP, PBM, TGA and icons; GIF is decode-only), with `OfficeRasterFrames` for every frame or page, multi-page TIFF and multi-resolution icons.
 - Shared SVG formatting, primitive writing, image projection, text-block rendering, hatch-pattern, data-bar, and sparkline helpers.
 - Drawing quality diagnostics for canvas bounds and text overlap checks.
 

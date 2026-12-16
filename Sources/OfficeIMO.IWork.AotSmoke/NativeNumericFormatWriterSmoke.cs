@@ -60,7 +60,7 @@ internal static class NativeNumericFormatWriterSmoke {
     }
 
     private static void Validate(string kind, byte[] bytes, JsonElement root, bool edited) {
-        var source = IWorkSourceDocument.Load(bytes);
+        var source = IWorkDocument.Load(bytes);
         IWorkTable table = kind switch {
             "Numbers" => source.ReadNumbers().Sheets[0].Tables.Single(),
             "Pages" => source.ReadPages().Tables.Single(), _ => source.ReadKeynote().Slides[0].Tables.Single()

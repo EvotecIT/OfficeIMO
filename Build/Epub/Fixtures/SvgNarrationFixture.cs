@@ -3,7 +3,7 @@ using System.Text;
 
 internal static class SvgNarrationFixture {
     internal static EpubPublication Create(bool inline) {
-        var book = EpubPublication.Create("SVG narration qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:svg-narration:" + inline });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "SVG narration qualification", Language = "en", Identifier = "urn:officeimo:fixture:svg-narration:" + inline });
         book.Creator = "OfficeIMO validation";
         const string svg = """
             <svg xmlns="http://www.w3.org/2000/svg" version="1.1" xml:lang="en" width="1200" height="300" viewBox="0 0 1200 300"

@@ -11,7 +11,7 @@ Creates native Word-to-HTML options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
+New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeHtmlStyle>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,6 +25,15 @@ $options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses
 Convert-OfficeDocument -Path ./Guide.docx -To Html -OutputPath ./Guide.html -Options $options
 ```
 
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files
+Get-ChildItem -Path .\Guides -Filter *.docx |
+    Convert-OfficeDocument -To Html -OutputDirectory .\Site\Guides -Options $options
+```
+
+Converts each guide to HTML with style classes for the site stylesheet and image files instead of embedded data.
 
 ## PARAMETERS
 
@@ -195,7 +204,7 @@ Layout style of the built-in stylesheet; WordLike is the default.
 Type: OfficeHtmlStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report, Clean, GitHubLight, GitHubDark, ChatLight, ChatDark, ChatAuto
 
 Required: False
 Position: named
@@ -209,6 +218,22 @@ Address of your own stylesheet, used with -DefaultStyles Link.
 
 ```yaml
 Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Theme
+Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.
+
+```yaml
+Type: OfficeThemeInput
 Parameter Sets: Default
 Aliases: None
 Possible values:

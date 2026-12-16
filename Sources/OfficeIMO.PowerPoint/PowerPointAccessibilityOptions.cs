@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
         public bool RequireShapeTitles { get; set; }
 
         /// <summary>Whether informative pictures, charts, tables, media, and SmartArt require descriptions.</summary>
-        public bool RequireAlternativeText { get; set; } = true;
+        public bool RequireAltText { get; set; } = true;
 
         /// <summary>Whether text-bearing shapes require an explicit language tag.</summary>
         public bool RequireLanguage { get; set; } = true;
@@ -86,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
                     RequireDocumentTitle = true,
                     RequireSlideTitles = true,
                     RequireShapeTitles = true,
-                    RequireAlternativeText = true,
+                    RequireAltText = true,
                     RequireLanguage = true,
                     RequireTableHeaders = true,
                     CheckContrast = true,
@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
                 RequireSlideTitles = RequireSlideTitles,
                 IncludeHiddenSlides = IncludeHiddenSlides,
                 RequireShapeTitles = RequireShapeTitles,
-                RequireAlternativeText = RequireAlternativeText,
+                RequireAltText = RequireAltText,
                 RequireLanguage = RequireLanguage,
                 RequireTableHeaders = RequireTableHeaders,
                 CheckContrast = CheckContrast,

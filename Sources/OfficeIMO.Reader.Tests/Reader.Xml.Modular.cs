@@ -138,7 +138,7 @@ public sealed class ReaderXmlModularTests {
 
             var chunks = XmlReaderAdapter.Read(
                 path,
-                xmlOptions: new XmlReadOptions {
+                xmlOptions: new ReaderXmlOptions {
                     ChunkRows = 2,
                     IncludeMarkdown = true
                 }).ToList();
@@ -158,7 +158,7 @@ public sealed class ReaderXmlModularTests {
                 Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
                 Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
                 Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-                Assert.True(c.SourceLengthBytes.HasValue && c.SourceLengthBytes.Value > 0);
+                Assert.True(c.SourceLength.HasValue && c.SourceLength.Value > 0);
                 Assert.True(c.SourceLastWriteUtc.HasValue);
             });
         } finally {
@@ -177,7 +177,7 @@ public sealed class ReaderXmlModularTests {
             stream,
             sourceName: "books.xml",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },
-            xmlOptions: new XmlReadOptions {
+            xmlOptions: new ReaderXmlOptions {
                 ChunkRows = 2,
                 IncludeMarkdown = true
             }).ToList());
@@ -212,7 +212,7 @@ public sealed class ReaderXmlModularTests {
 
             var chunk = Assert.Single(XmlReaderAdapter.Read(
                 path,
-                xmlOptions: new XmlReadOptions {
+                xmlOptions: new ReaderXmlOptions {
                     ChunkRows = 10,
                     IncludeMarkdown = true
                 }));
@@ -237,7 +237,7 @@ public sealed class ReaderXmlModularTests {
 
             var chunk = Assert.Single(XmlReaderAdapter.Read(
                 path,
-                xmlOptions: new XmlReadOptions {
+                xmlOptions: new ReaderXmlOptions {
                     ChunkRows = 20,
                     IncludeMarkdown = true
                 }));
@@ -258,7 +258,7 @@ public sealed class ReaderXmlModularTests {
 
             var chunk = Assert.Single(XmlReaderAdapter.Read(
                 path,
-                xmlOptions: new XmlReadOptions {
+                xmlOptions: new ReaderXmlOptions {
                     ChunkRows = 20,
                     IncludeMarkdown = true
                 }));

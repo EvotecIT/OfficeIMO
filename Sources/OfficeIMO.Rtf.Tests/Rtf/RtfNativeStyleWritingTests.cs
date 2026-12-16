@@ -47,7 +47,7 @@ public sealed class RtfNativeStyleWritingTests {
         Assert.Null(original.Runs[0].DirectBold);
         Assert.Null(original.Runs[0].DirectHidden);
         RtfParagraph reopened = RtfDocument.Parse(result.Value).Paragraphs[0];
-        Assert.Equal(RtfTextAlignment.Center, reopened.DirectAlignment);
+        Assert.Equal(OfficeAlignment.Center, reopened.DirectAlignment);
         Assert.Equal(720, reopened.LeftIndentTwips);
         Assert.True(reopened.Runs[0].DirectBold);
         Assert.True(reopened.Runs[0].DirectHidden);

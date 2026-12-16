@@ -590,7 +590,7 @@ internal static partial class PdfComplianceAnalyzer {
             embeddedFile = new PdfEmbeddedFile(
                 attachment.UnicodeFileName ?? attachment.FileName,
                 bytes,
-                attachment.MimeType,
+                attachment.ContentType,
                 attachment.Relationship,
                 attachment.Description);
             cancellationToken.ThrowIfCancellationRequested();

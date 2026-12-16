@@ -1,15 +1,17 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Immutable CII/UBL source XML for bounded edits that retain unmapped extensions. Loading does not establish standards or business-rule compliance.</summary>
+/// <remarks>
+/// Loading captures a defensive copy with DTDs and external entities disabled, and rejects input over the size limit, 100,000 nodes,
+/// 200,000 attributes or depth 128. <see cref="With"/> returns an edited copy; the loaded document never changes.
+/// </remarks>
 public sealed class InvoiceSourceDocument {
     private readonly InvoicePreservedXml _source;
-    internal InvoiceSourceDocument(InvoicePreservedXml source) => _source = source;
-    /// <summary>Maximum accepted and edited XML bytes, including a byte order mark.</summary>
-    public static int MaxXmlBytes => InvoiceProfileDeclaration.MaxXmlBytes;
-    /// <summary>Maximum XML nodes accepted before tree materialization.</summary>
-    public static int MaxXmlNodes => InvoiceXml.MaxNodes;
-    /// <summary>Maximum XML attributes accepted before tree materialization.</summary>
-    public static int MaxXmlAttributes => InvoiceXml.MaxAttributes;
+    private InvoiceSourceDocument(InvoicePreservedXml source, string? filePath) { _source = source; FilePath = filePath; }
+    /// <summary>The file this document was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; private set; }
     /// <summary>Source syntax. UBL includes Invoice and CreditNote roots.</summary>
     public InvoiceSyntax Syntax => _source.IsCii ? InvoiceSyntax.Cii : InvoiceSyntax.Ubl;
     /// <summary>Whether the source root is a UBL credit note.</summary>
@@ -33,14 +35,130 @@ public sealed class InvoiceSourceDocument {
     /// <summary>Existing remittance reference. Multiple UBL payment-means occurrences are ambiguous and rejected.</summary>
     public string? PaymentReference => _source.Read(InvoiceSourceField.PaymentReference);
 
-    /// <summary>Captures a defensive copy of supported source XML with DTDs/external entities disabled and size, depth, node and attribute limits.</summary>
-    public static InvoiceSourceDocument Load(byte[] xml) => new(InvoicePreservedXml.Load(xml));
-    /// <summary>Reads from the current stream position, leaves the stream open, and consumes at most the byte limit plus one byte.</summary>
-    public static InvoiceSourceDocument Load(Stream stream) => new(InvoicePreservedXml.Load(stream));
-    /// <summary>Loads a file under the same source limits.</summary>
-    public static InvoiceSourceDocument Load(string path) { using var stream = File.OpenRead(path); return Load(stream); }
-    /// <summary>Returns a defensive copy. Unedited documents are byte-identical; edited documents retain XML content using UTF-8, without preserving original lexical formatting.</summary>
-    public byte[] ToBytes() => _source.ToBytes();
-    internal InvoiceSourceDocument Apply(IReadOnlyList<InvoiceSourceScalarEdit> edits) => new(_source.Apply(edits));
-    internal string FormatDate(DateTime date) => date.ToString(_source.IsCii ? "yyyyMMdd" : "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>Loads a copy of CII or UBL invoice XML.</summary>
+    /// <param name="bytes">Invoice XML; a byte array converts implicitly.</param>
+    /// <param name="options">Input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static InvoiceSourceDocument Load(ReadOnlyMemory<byte> bytes, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Invoice", options?.OnReport, () => {
+        byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(bytes);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), null);
+    });
+
+    /// <summary>Loads invoice XML from the stream's current position to its end. Consumes at most the input limit plus one byte and leaves the stream open.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static InvoiceSourceDocument Load(Stream stream, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Invoice", options?.OnReport, () => {
+        byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(stream, cancellationToken);
+        return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), null);
+    });
+
+    /// <summary>Loads a file under the same limits. The file becomes the document's <see cref="FilePath"/>.</summary>
+    /// <param name="path">Source file path.</param>
+    /// <param name="options">Input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static InvoiceSourceDocument Load(string path, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Invoice", options?.OnReport, () => {
+        byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(path, cancellationToken);
+        return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), Path.GetFullPath(path));
+    });
+
+    /// <summary>
+    /// Returns a copy with the requested fields replaced; this document does not change. Replaces only existing, unique plaintext fields and
+    /// changes nothing when any of them can't be replaced. Number changes do not infer payment-reference changes.
+    /// </summary>
+    /// <param name="edits">Fields to replace; null fields are kept.</param>
+    /// <returns>The edited document, which keeps this document's <see cref="FilePath"/>. Validate the edited data against the intended standards release.</returns>
+    /// <exception cref="InvoiceSourceEditException">A requested field is missing, nested, annotated, ambiguous, in an unsupported date form, or the XML is signed.</exception>
+    public InvoiceSourceDocument With(InvoiceSourceEdits edits) {
+        ArgumentNullException.ThrowIfNull(edits);
+        var replacements = new List<InvoiceSourceScalarEdit>();
+        void Add(InvoiceSourceField field, string? value) { if (value != null) replacements.Add(new InvoiceSourceScalarEdit(field, value)); }
+        Add(InvoiceSourceField.DocumentId, edits.Number);
+        Add(InvoiceSourceField.IssueDate, edits.IssueDate.HasValue ? FormatDate(edits.IssueDate.Value) : null);
+        Add(InvoiceSourceField.DueDate, edits.DueDate.HasValue ? FormatDate(edits.DueDate.Value) : null);
+        Add(InvoiceSourceField.BuyerReference, edits.BuyerReference);
+        Add(InvoiceSourceField.PaymentReference, edits.PaymentReference);
+        if (replacements.Count == 0) return this;
+        try {
+            return new(_source.Apply(replacements), FilePath);
+        } catch (Exception exception) when (exception is InvalidDataException || exception is InvalidOperationException || exception is NotSupportedException || exception is System.Xml.XmlException || exception is ArgumentException) {
+            string location = exception is InvoiceSourceFieldException fieldException ? fieldException.Field switch {
+                InvoiceSourceField.DocumentId => "Number", InvoiceSourceField.IssueDate => "IssueDate", InvoiceSourceField.DueDate => "DueDate",
+                InvoiceSourceField.BuyerReference => "BuyerReference", InvoiceSourceField.PaymentReference => "PaymentReference", _ => "Source"
+            } : HasXmlSignature ? "Source.Signature" : "Source";
+            throw new InvoiceSourceEditException(exception.Message, location, exception is InvoiceSourceFieldException { InnerException: { } cause } ? cause : exception);
+        }
+    }
+
+    /// <summary>Saves the XML back to <see cref="FilePath"/>.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public OfficeConversionReport Save(InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the XML to a file, which becomes <see cref="FilePath"/>. Unedited documents are written byte for byte.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public OfficeConversionReport Save(string path, InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = InvoiceSourceSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath(FormatName, path, options, 1, _ => _source.ToBytes(), cancellationToken, requireAtomicReplacement: true);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Writes the XML to a stream, which stays open. A seekable stream is replaced and rewound. <see cref="FilePath"/> does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public OfficeConversionReport Save(Stream stream, InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = InvoiceSourceSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream(FormatName, stream, options, 1, _ => _source.ToBytes(), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the XML back to <see cref="FilePath"/>.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public Task<OfficeConversionReport> SaveAsync(InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the XML to a file, which becomes <see cref="FilePath"/>.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = InvoiceSourceSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync(FormatName, path, options, 1, _ => _source.ToBytes(), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously writes the XML to a stream, which stays open. <see cref="FilePath"/> does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = InvoiceSourceSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync(FormatName, stream, options, 1, _ => _source.ToBytes(), cancellationToken);
+    }
+
+    /// <summary>Returns a copy of the XML. Unedited documents are byte-identical; edited documents retain XML content using UTF-8, without preserving original lexical formatting.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public byte[] ToBytes(InvoiceSourceSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        options = InvoiceSourceSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(_source.ToBytes(), options);
+    }
+
+    private string FormatName => _source.IsCii ? "CII" : "UBL";
+    private string FormatDate(DateTime date) => date.ToString(_source.IsCii ? "yyyyMMdd" : "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }

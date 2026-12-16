@@ -23,7 +23,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the page size settings of the section.
         /// </summary>
-        public WordPageSizes Size => _section._pageSizes;
+        public WordPageSize Size => _section._pageSizes;
 
         /// <summary>
         /// Gets the page margins of the section.

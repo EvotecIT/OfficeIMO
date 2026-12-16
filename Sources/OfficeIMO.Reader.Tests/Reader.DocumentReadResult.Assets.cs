@@ -16,7 +16,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "EvotecLogo.png");
         try {
             using (WordDocument document = WordDocument.Create(path)) {
-                document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Logo:").AddImage(imagePath);
                 document.Save();
             }
@@ -65,10 +65,10 @@ public sealed class ReaderDocumentReadResultAssetTests {
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "EvotecLogo.png");
         try {
             using (WordDocument document = WordDocument.Create(path)) {
-                document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 WordImage image = document.AddParagraph("Logo:").AddImage(imagePath);
                 image.AltText = "Company logo alt text";
-                image.Title = "Company logo title";
+                image.AltTextTitle = "Company logo title";
                 document.Save();
             }
 
@@ -87,8 +87,8 @@ public sealed class ReaderDocumentReadResultAssetTests {
             Assert.True(asset.Width > 0);
             Assert.True(asset.Height > 0);
             Assert.NotNull(asset.PayloadBytes);
-            Assert.True(asset.LengthBytes > 0);
-            Assert.Equal(asset.PayloadBytes!.Length, asset.LengthBytes);
+            Assert.True(asset.Length > 0);
+            Assert.Equal(asset.PayloadBytes!.Length, asset.Length);
             Assert.True(asset.PayloadHashMatches(out string? actualHash));
             Assert.Equal(actualHash, asset.PayloadHash);
             Assert.Contains(result.Metadata, entry =>
@@ -239,7 +239,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Logo",
-                    Description = "Company logo"
+                    AltText = "Company logo"
                 });
                 ExcelSheet otherSheet = document.AddSheet("Other");
                 otherSheet.Cell(1, 1).Value("Other sheet");
@@ -248,7 +248,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "OtherLogo",
-                    Description = "Other logo"
+                    AltText = "Other logo"
                 });
                 document.Save();
             }
@@ -307,7 +307,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Logo",
-                    Description = "Plain logo"
+                    AltText = "Plain logo"
                 });
                 document.Save();
             }
@@ -336,14 +336,14 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "First",
-                    Description = "First"
+                    AltText = "First"
                 });
                 sheet.AddImage(3, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Second",
-                    Description = "Second"
+                    AltText = "Second"
                 });
                 document.Save();
             }
@@ -374,14 +374,14 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "First",
-                    Description = "First"
+                    AltText = "First"
                 });
                 sheet.AddImage(3, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Second",
-                    Description = "Second"
+                    AltText = "Second"
                 });
                 document.Save();
             }
@@ -411,14 +411,14 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "InsideLogo",
-                    Description = "Inside logo"
+                    AltText = "Inside logo"
                 });
                 sheet.AddImage(5, 5, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "OutsideLogo",
-                    Description = "Outside logo"
+                    AltText = "Outside logo"
                 });
                 document.Save();
             }

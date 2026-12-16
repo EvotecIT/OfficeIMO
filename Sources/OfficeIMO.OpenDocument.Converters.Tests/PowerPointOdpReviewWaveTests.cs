@@ -20,7 +20,7 @@ public sealed class PowerPointOdpReviewWaveTests {
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = " ";
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = "Slide1";
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Equal(new[] { "Slide1", "Slide1_2" }, conversion.Value.Slides.Select(slide => slide.Name));
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "slide-names" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -32,12 +32,12 @@ public sealed class PowerPointOdpReviewWaveTests {
     [InlineData("collapse")]
     [InlineData("filter")]
     public void OdpShapeAccessibilityAndHiddenTableRemainExplicitLoss(string visibility) {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        OdpRectangle shape = slide.AddRectangle(OdfRect.FromCentimeters(1, 1, 3, 2));
+        OdpRectangle shape = slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 3, 2));
         shape.Element.Add(new XElement(Svg + "title", "Accessible title"),
             new XElement(Svg + "desc", "Accessible description"));
-        OdpTable table = slide.AddTable(OdfRect.FromCentimeters(1, 4, 8, 4), 2, 2);
+        OdpTable table = slide.AddTable(OdfTestGeometry.Cm(1, 4, 8, 4), 2, 2);
         table.Element.Descendants(Table + "table-row").First()
             .SetAttributeValue(Table + "visibility", visibility);
         source.Package.MarkXmlDirty("content.xml");
@@ -52,7 +52,7 @@ public sealed class PowerPointOdpReviewWaveTests {
 
     [Fact]
     public void EmbeddedOdpFontFaceRemainsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
         source.Package.GetXml("styles.xml").Root!.Element(Office + "font-face-decls")!.Add(
             new XElement(Style + "font-face", new XAttribute(Style + "name", "Embedded"),
@@ -76,7 +76,7 @@ public sealed class PowerPointOdpReviewWaveTests {
         slide.Transition = new Transition { AdvanceAfterTime = "5000" };
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
         AssertLoss(conversion.Report, "slide-transition-timing");
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -93,7 +93,7 @@ public sealed class PowerPointOdpReviewWaveTests {
             new A.SystemColor { Val = A.SystemColorValues.WindowText, LastColor = "336699" })));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
@@ -113,7 +113,7 @@ public sealed class PowerPointOdpReviewWaveTests {
             .Descendants<A.ParagraphProperties>().First().DefaultTabSize = 914400;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "paragraph-layout");
     }
 
@@ -128,7 +128,7 @@ public sealed class PowerPointOdpReviewWaveTests {
         paragraph.ParagraphProperties.DefaultTabSize = 914400;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "paragraph-layout");
     }
 

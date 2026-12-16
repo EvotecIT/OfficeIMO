@@ -17,19 +17,20 @@ public static class WordRtfWorkflowExtensions {
         return Complete(word, inspection, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordMailMergeCompleted, "Mail merge was executed by OfficeIMO.Word.");
     }
 
-    /// <summary>Runs the OfficeIMO.Word cross-run find/replace engine and returns normalized RTF.</summary>
-    public static RtfWordWorkflowResult<int> FindAndReplace(
+    /// <summary>Replaces text with the OfficeIMO.Word cross-run engine and returns normalized RTF with the number of replacements.</summary>
+    /// <param name="document">RTF document to edit.</param>
+    /// <param name="text">Text or pattern to find.</param>
+    /// <param name="replacement">Replacement text.</param>
+    /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case.</param>
+    public static RtfWordWorkflowResult<int> ReplaceAllWithWord(
         this RtfDocument document,
-        string textToFind,
-        string textToReplace,
-        StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        string text,
+        string replacement,
+        global::OfficeIMO.OfficeTextSearchOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
         RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence("source");
         using WordDocument word = input.Value;
-        var options = new global::OfficeIMO.OfficeTextSearchOptions {
-            MatchCase = comparison is StringComparison.Ordinal or StringComparison.CurrentCulture or StringComparison.InvariantCulture
-        };
-        int replacements = word.ReplaceAll(textToFind, textToReplace, options);
+        int replacements = word.ReplaceAll(text, replacement, options);
         return Complete(word, replacements, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordFindReplaceCompleted, "Find and replace was executed by OfficeIMO.Word.");
     }
 

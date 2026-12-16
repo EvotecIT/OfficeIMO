@@ -7,11 +7,11 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Threaded Comments.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Main paragraph with comment");
-                paragraph.AddComment("Author1", "A1", "Top level comment");
+                paragraph.AddComment("Top level comment", "Author1", "A1");
                 var parent = document.Comments.Last();
-                parent.AddReply("Author2", "A2", "First reply");
-                var reply = parent.AddReply("Author3", "A3", "Second reply");
-                reply.AddReply("Author2", "A2", "Reply to second");
+                parent.AddReply("First reply", "Author2", "A2");
+                var reply = parent.AddReply("Second reply", "Author3", "A3");
+                reply.AddReply("Reply to second", "Author2", "A2");
                 document.Save();
             }
 

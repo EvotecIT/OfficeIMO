@@ -1,24 +1,25 @@
-using OfficeIMO.Core.Internal;
 using System.Management.Automation;
 using OfficeIMO.Confluence;
 using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Confluence;
 
-/// <summary>Lists or downloads Confluence page attachments.</summary>
+/// <summary>Lists Confluence page attachments.</summary>
 /// <example>
 /// <summary>List all attachments for a page.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Get-OfficeConfluenceAttachment -Session $session -PageId 12345</code>
 /// <para>Follows attachment cursors and streams attachment metadata.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Get, "OfficeConfluenceAttachment", DefaultParameterSetName = ParameterSetList, SupportsShouldProcess = true)]
-[OutputType(typeof(ConfluenceAttachment), typeof(ConfluenceAttachmentBatch), typeof(byte[]), typeof(FileInfo))]
+/// <example>
+///   <summary>Download the latest report.</summary>
+///   <code>$attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'
+/// Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId $attachment.Id -OutputPath .\Downloads\Capacity.xlsx</code>
+///   <para>Finds the workbook attached to the page and saves it locally, replacing an older download.</para>
+/// </example>
+[Cmdlet(VerbsCommon.Get, "OfficeConfluenceAttachment")]
+[OutputType(typeof(ConfluenceAttachment), typeof(ConfluenceAttachmentBatch))]
 public sealed class GetOfficeConfluenceAttachmentCommand : AsyncPSCmdlet
 {
-    private const string ParameterSetList = "List";
-    private const string ParameterSetDownload = "Download";
-
     /// <summary>Configured Confluence session.</summary>
     [Parameter(Mandatory = true)]
     public ConfluenceSession Session { get; set; } = null!;
@@ -28,100 +29,23 @@ public sealed class GetOfficeConfluenceAttachmentCommand : AsyncPSCmdlet
     [ValidateNotNullOrEmpty]
     public string PageId { get; set; } = string.Empty;
 
-    /// <summary>Attachment identifier to download.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = ParameterSetDownload)]
-    [ValidateNotNullOrEmpty]
-    public string AttachmentId { get; set; } = string.Empty;
-
-    /// <summary>Optional destination path. Without this parameter, the download is returned as one byte array.</summary>
-    [Parameter(ParameterSetName = ParameterSetDownload)]
-    public string? OutputPath { get; set; }
-
-    /// <summary>Overwrite an existing destination file.</summary>
-    [Parameter(ParameterSetName = ParameterSetDownload)]
-    public SwitchParameter Force { get; set; }
-
     /// <summary>Optional cursor at which to resume attachment listing.</summary>
-    [Parameter(ParameterSetName = ParameterSetList)]
+    [Parameter]
     public string? Cursor { get; set; }
 
     /// <summary>Maximum attachments requested per listing batch.</summary>
-    [Parameter(ParameterSetName = ParameterSetList)]
+    [Parameter]
     [ValidateRange(1, 250)]
     public int Limit { get; set; } = 50;
 
     /// <summary>Return attachment batches rather than individual metadata objects.</summary>
-    [Parameter(ParameterSetName = ParameterSetList)]
+    [Parameter]
     public SwitchParameter AsBatch { get; set; }
 
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync()
     {
         using var client = Session.CreateClient();
-        if (ParameterSetName == ParameterSetDownload)
-        {
-            if (string.IsNullOrWhiteSpace(OutputPath))
-            {
-                var downloadedBytes = await client.DownloadAttachmentAsync(PageId, AttachmentId, CancelToken).ConfigureAwait(false);
-                WriteObject(downloadedBytes, enumerateCollection: false);
-                return;
-            }
-
-            var path = OfficeFileCommandUtilities.ResolvePath(this, OutputPath);
-            if (File.Exists(path) && !Force.IsPresent)
-            {
-                throw new IOException($"File '{path}' already exists. Use -Force to overwrite it.");
-            }
-
-            if (!ShouldProcess(path, "Write Confluence attachment"))
-            {
-                return;
-            }
-
-            var directory = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-            else
-            {
-                directory = Directory.GetCurrentDirectory();
-            }
-
-            string temporaryPath = OfficeFileOutput.CreateTemporaryPath(directory, Path.GetFileName(path));
-            try
-            {
-                using (var destination = new FileStream(
-                           temporaryPath,
-                           FileMode.CreateNew,
-                           FileAccess.Write,
-                           FileShare.None,
-                           81920,
-                           useAsync: true))
-                {
-                    await client.DownloadAttachmentAsync(PageId, AttachmentId, destination, CancelToken).ConfigureAwait(false);
-                }
-
-                if (Force.IsPresent)
-                {
-                    ReplaceFile(temporaryPath, path);
-                }
-                else
-                {
-                    File.Move(temporaryPath, path);
-                }
-            }
-            finally
-            {
-                if (File.Exists(temporaryPath))
-                {
-                    File.Delete(temporaryPath);
-                }
-            }
-            WriteObject(new FileInfo(path));
-            return;
-        }
-
         var cursor = Cursor;
         var observed = new HashSet<string>(StringComparer.Ordinal);
         if (cursor != null)
@@ -153,33 +77,5 @@ public sealed class GetOfficeConfluenceAttachmentCommand : AsyncPSCmdlet
             }
         }
         while (cursor != null);
-    }
-
-    private static void ReplaceFile(string temporaryPath, string destinationPath)
-    {
-#if FRAMEWORK
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            try
-            {
-                File.Move(temporaryPath, destinationPath);
-                return;
-            }
-            catch (IOException) when (File.Exists(destinationPath))
-            {
-                try
-                {
-                    File.Replace(temporaryPath, destinationPath, null);
-                    return;
-                }
-                catch (FileNotFoundException) when (attempt < 2)
-                {
-                }
-            }
-        }
-        throw new IOException($"Could not atomically replace file '{destinationPath}'.");
-#else
-        File.Move(temporaryPath, destinationPath, overwrite: true);
-#endif
     }
 }

@@ -17,17 +17,17 @@ public sealed class ReaderOfficeRichMappingTests {
         using (WordDocument document = WordDocument.Create(stream)) {
             document.Properties.Title = "Rich policy";
             document.Properties.Author = "OfficeIMO";
-            document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Read ").AddHyperlink("the policy", new Uri("https://example.test/policy"));
             WordParagraph noteReference = document.AddParagraph("Supporting references");
-            WordParagraph footnoteReference = noteReference.AddFootNote("Footnote detail ").Paragraph;
-            footnoteReference.FootNote!.Paragraphs![1].AddHyperlink(
+            WordParagraph footnoteReference = noteReference.AddFootnote("Footnote detail ").Paragraph;
+            footnoteReference.Footnote!.Paragraphs![1].AddHyperlink(
                 "footnote source",
                 new Uri("https://example.test/footnote"));
-            noteReference.AddEndNote("Endnote detail");
+            noteReference.AddEndnote("Endnote detail");
             WordTable table = document.AddTable(2, 2);
             table.Title = "Inventory";
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Qty";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Bandage";
@@ -68,7 +68,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordTable table = document.AddTable(4, 2);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Qty";
             for (int row = 1; row < 4; row++) {
@@ -149,7 +149,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordTable table = document.AddTable(2, 1);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "First value";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Second value";
             document.Save();
@@ -259,10 +259,10 @@ public sealed class ReaderOfficeRichMappingTests {
             sheet.Cell(3, 2).Value(3);
             sheet.AddTable("A1:B3", hasHeader: true, name: "InventoryTable", style: ExcelTableStyle.TableStyleMedium2);
             sheet.SetHyperlink(2, 1, "https://example.test/inside", display: "Bandage");
-            sheet.SetComment(2, 1, "Inside comment");
+            sheet.AddComment(2, 1, "Inside comment");
             sheet.Cell(2, 4).Formula("2+2");
             sheet.SetHyperlink(2, 4, "https://example.test/outside", display: "Outside");
-            sheet.SetComment(2, 4, "Outside comment");
+            sheet.AddComment(2, 4, "Outside comment");
             document.Save();
         }
         stream.Position = 0;
@@ -375,10 +375,10 @@ public sealed class ReaderOfficeRichMappingTests {
             hiddenChart.Hidden = true;
 
             PowerPointImage visiblePicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false));
             visiblePicture.AltText = "Visible direct picture";
             PowerPointImage hiddenPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false));
             hiddenPicture.AltText = "Hidden direct picture";
             hiddenPicture.Hidden = true;
 
@@ -388,7 +388,7 @@ public sealed class ReaderOfficeRichMappingTests {
 
             PowerPointTextBox hiddenGroupText = slide.AddTextBox("Hidden group guidance");
             PowerPointImage hiddenGroupPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false));
             hiddenGroupPicture.AltText = "Hidden group picture";
             PowerPointGroupShape hiddenGroup = slide.GroupShapes(
                 new PowerPointShape[] { hiddenGroupText, hiddenGroupPicture }, "Hidden group");
@@ -396,10 +396,10 @@ public sealed class ReaderOfficeRichMappingTests {
 
             PowerPointTextBox visibleGroupText = slide.AddTextBox("Visible group guidance");
             PowerPointImage visibleGroupPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false));
             visibleGroupPicture.AltText = "Visible group picture";
             PowerPointImage hiddenGroupChildPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false));
             hiddenGroupChildPicture.AltText = "Hidden group child picture";
             hiddenGroupChildPicture.Hidden = true;
             slide.GroupShapes(

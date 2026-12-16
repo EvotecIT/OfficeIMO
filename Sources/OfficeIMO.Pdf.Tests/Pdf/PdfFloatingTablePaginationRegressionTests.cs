@@ -153,7 +153,7 @@ public class PdfFloatingTablePaginationRegressionTests {
 
     private static PdfCreateOptions Options(double height = 500) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(height)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }
     };
@@ -233,7 +233,7 @@ public class PdfFloatingTablePaginationRegressionTests {
     [Fact]
     public void WidowTransferredTabsRetainParagraphStopColumn() {
         var style = new PdfParagraphStyle { WidowControl = true };
-        style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(240)));
+        style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(240)));
         using var pdf = Pig.Open(PdfDocument.Create(Options(240)).Table(new[] { new[] { "floating" } }, style: Floating(200, 145))
             .Paragraph(p => p.AddText(string.Join("\n", Enumerable.Range(0, 12).Select(i => "\tword" + i))), style: style).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);

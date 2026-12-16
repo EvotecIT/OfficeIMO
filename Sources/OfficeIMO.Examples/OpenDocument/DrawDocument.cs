@@ -8,18 +8,18 @@ internal static class DrawDocument {
     internal static void Example(string folderPath) {
         Directory.CreateDirectory(folderPath);
         OdgDocument drawing = OdgDocument.Create();
-        OdgPage page = drawing.AddPage("Workflow", OdfLength.Centimeters(24), OdfLength.Centimeters(16));
-        OdgShape start = page.Shapes.AddRoundedRectangle(OdfRect.FromCentimeters(1, 3, 6, 3), OdfLength.Centimeters(0.4));
+        OdgPage page = drawing.AddPage("Workflow", OfficeLength.Centimeters(24), OfficeLength.Centimeters(16));
+        OdgShape start = page.Shapes.AddRoundedRectangle(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)), OfficeLength.Centimeters(0.4));
         start.Text = "Receive order";
-        start.FillColor = OdfColor.Parse("#D1E9FF");
-        start.FontSize = OdfLength.Points(18);
-        OdgShape end = page.Shapes.AddEllipse(OdfRect.FromCentimeters(12, 3, 6, 3)); end.Text = "Check stock";
+        start.FillColor = OfficeColor.Parse("#D1E9FF");
+        start.FontSize = OfficeLength.Points(18);
+        OdgShape end = page.Shapes.AddEllipse(new OfficeRect(OfficeLength.Centimeters(12), OfficeLength.Centimeters(3), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3))); end.Text = "Check stock";
         page.Shapes.AddConnector(start.AddGluePoint(OdgGluePointAlignment.Right), end.AddGluePoint(OdgGluePointAlignment.Left));
         drawing.Layers.Add("Notes", OdgLayerDisplay.Screen);
-        page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 8, 10, 2), "Internal review notes").Layer = "Notes";
-        OdgShape badge = page.Shapes.AddPath(OdfRect.FromCentimeters(12, 8, 6, 3),
+        page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(8), OfficeLength.Centimeters(10), OfficeLength.Centimeters(2)), "Internal review notes").Layer = "Notes";
+        OdgShape badge = page.Shapes.AddPath(new OfficeRect(OfficeLength.Centimeters(12), OfficeLength.Centimeters(8), OfficeLength.Centimeters(6), OfficeLength.Centimeters(3)),
             new OdfViewBox(0, 0, 200, 100), "M0 50 Q0 0 50 0 H150 Q200 0 200 50 T150 100 H50 Q0 100 0 50 Z");
-        badge.FillColor = OdfColor.Parse("#DCFAE6");
+        badge.FillColor = OfficeColor.Parse("#DCFAE6");
         drawing.Save(Path.Combine(folderPath, "workflow.odg"));
         drawing.SaveCopy(Path.Combine(folderPath, "workflow.fodg"));
 

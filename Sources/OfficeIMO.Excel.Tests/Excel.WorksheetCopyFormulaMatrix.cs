@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                         CopyExternalWorkbookReferences = true
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "My Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                    targetDocument.ImportSheet(sourceDocument.GetSheet("My Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                         CopyMode = mode,
                         CopyExternalWorkbookReferences = true
                     });
@@ -132,8 +132,8 @@ namespace OfficeIMO.Tests {
                         MaxDefinedNames = 1
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict,
-                        new ExcelWorksheetCopyOptions { MaxDefinedNames = 1 });
+                    targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict,
+                        new ExcelSheetImportOptions { MaxDefinedNames = 1 });
                 }
 
                 targetDocument.Save();
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = mode });
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 targetDocument.Save();
             }
 

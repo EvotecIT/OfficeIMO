@@ -68,18 +68,18 @@ namespace OfficeIMO.Tests {
                 using (var document = WordDocument.Create(file)) {
                     var paragraph = picturesOnly || pictureLayout ? document.AddParagraph() : document.AddParagraph("Address");
                     if (!edited && extent == "deletedFirst") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                    if (kind == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
+                    if (kind == "comment") paragraph.AddComment("Verify address", "Ann Reviewer", "AR");
                     if (kind == "picture" && (!edited || extent != "removed")) {
                         string path = edited && extent is "replaced" or "keptCellReplacement" ? otherImage : imagePath;
                         paragraph.AddImage(path, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     }
                     if ((!edited && extent == "deletedLast") || (pictureLayout && extent != "betweenText")) paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                    if (!edited && kind == "footnote") paragraph.AddFootNote("Source note");
-                    if (!edited && kind == "endnote") paragraph.AddEndNote("Source note");
+                    if (!edited && kind == "footnote") paragraph.AddFootnote("Source note");
+                    if (!edited && kind == "endnote") paragraph.AddEndnote("Source note");
                     if (extent == "keptCellHeading") {
                         var heading = document.AddParagraph("Heading");
-                        if (edited) heading.AddTextBox("", WordImageTextWrapping.Square);
-                    } else if (edited) document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                        if (edited) heading.AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                    } else if (edited) document.AddParagraph().AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                     document.AddParagraph("Tail");
                     document.Save();
                 }

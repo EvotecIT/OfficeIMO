@@ -84,7 +84,7 @@ public sealed class PdfInvoiceContainerTests {
         PdfInvoiceDocument snapshot = Snapshot();
         PdfCreateOptions options = Options().PdfA(archival);
         if (archival == PdfComplianceProfile.PdfA4F) {
-            options.AddEmbeddedFile("evidence.txt", new byte[] { 65 }, "text/plain", PdfAssociatedFileRelationship.Data)
+            options.AddEmbeddedFile(new PdfEmbeddedFile("evidence.txt", new byte[] { 65 }, "text/plain", PdfAssociatedFileRelationship.Data))
                 .SetEmbeddedFileModificationDate("evidence.txt", DateTimeOffset.UtcNow);
         }
 
@@ -178,8 +178,8 @@ public sealed class PdfInvoiceContainerTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Number = "INV-PRINTED-1";
         if (scenario == "space grouping") invoice.Lines[0].Quantity = 20m;
-        byte[] xml = InvoiceSerializer.Write(invoice,
-            new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice,
+            new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 });
         // Use the amount declared by the real serializer while keeping the PDF presentation independent.
         decimal payable = InvoiceParser.Read(xml).Invoice.DeclaredTotals!.PayableAmount!.Value;
         // fr-FR groups digits with a no-break space; the printed text uses an ordinary space, as extraction reports it.
@@ -212,7 +212,7 @@ public sealed class PdfInvoiceContainerTests {
         Assert.Equal(payable, decimal.Parse(amount.InvoiceValue!, System.Globalization.CultureInfo.InvariantCulture));
 
         PdfPageRegion Locate(string text) {
-            PdfTextMatch match = Assert.Single(document.Text.Find(text));
+            PdfTextMatch match = Assert.Single(document.TextEditor.Find(text));
             return new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height);
         }
     }
@@ -222,7 +222,7 @@ public sealed class PdfInvoiceContainerTests {
         PdfInvoiceDocument snapshot = Snapshot();
         PdfDocument document = PdfDocument.Load(snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options() }).ToBytes());
         string date = snapshot.ToInvoice().IssueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        PdfTextMatch match = Assert.Single(document.Text.Find(date));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find(date));
         var region = new PdfPageRegion(match.PageNumber, match.X - 1, match.Y - 1, match.Width + 2, match.Height + 2);
         var comparisons = PdfInvoicePresentation.CompareText(document, new Dictionary<PdfInvoicePresentationField, PdfPageRegion> {
             [PdfInvoicePresentationField.IssueDate] = region
@@ -233,8 +233,7 @@ public sealed class PdfInvoiceContainerTests {
     }
 
     private static PdfInvoiceDocument Snapshot() => PdfInvoiceDocument.Create(InvoiceFixture.Create(),
-        new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii, InvoiceProfile.En16931));
+        new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 });
 
     private static PdfCreateOptions Options() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);

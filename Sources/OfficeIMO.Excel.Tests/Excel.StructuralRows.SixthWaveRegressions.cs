@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
             authored.Cell(5, 2).Value(1);
-            authored.SetComment(5, 2, "Keep formatting", author: "Tester");
+            authored.AddComment(5, 2, "Keep formatting", author: "Tester");
 
             XNamespace v = "urn:schemas-microsoft-com:vml";
             XNamespace x = "urn:schemas-microsoft-com:office:excel";

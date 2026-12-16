@@ -23,8 +23,8 @@ public partial class Word {
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(140)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(140)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("BeforeThree", pdf.GetPage(1).Text);
@@ -41,7 +41,7 @@ public partial class Word {
         foreach (var row in table.Rows) {
             var cell = row.Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4000) * 635)));
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
         }
     }
 
@@ -69,15 +69,15 @@ public partial class Word {
         table.StyleDetails!.BordersForAllSides(style, global::OfficeIMO.OfficeLength.Points((size) / 8D), OfficeIMO.OfficeColor.Black);
         for (int row = 0; row < 2; row++) {
             var cell = table.Rows[row].Cells[0];
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
-            cell.MarginBottom = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
+            cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
             var paragraph = cell.Paragraphs[0];
             paragraph.Text = $"RowMarker{row}";
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

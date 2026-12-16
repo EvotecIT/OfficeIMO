@@ -131,8 +131,8 @@ public class WordCreationThemeTables {
         using var document = WordDocument.Create(custom ? new WordCreateOptions { Theme = theme } : null);
         WordTable table = AddRows(document, route);
         Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
-        Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.Equal(custom ? WordParagraphAlignment.Center : WordParagraphAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
+        Assert.True(table.Rows[0].RepeatHeaderRow);
+        Assert.Equal(custom ? OfficeAlignment.Center : OfficeAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
         byte[] bytes = document.ToBytes();
         AssertNativeTheme(bytes, theme);
         var native = ReadNative(bytes);
@@ -158,7 +158,7 @@ public class WordCreationThemeTables {
         using var document = WordDocument.Create();
         WordTable table = AddRows(document, route, new WordTableOptions { Style = WordTableStyle.OfficeIMOModern, IncludeHeaders = false });
         Assert.False(table.ConditionalFormattingFirstRow);
-        Assert.False(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.False(table.Rows[0].RepeatHeaderRow);
         var native = ReadNative(document.ToBytes());
         XElement look = native.Body.Descendants(WordNs + "tblLook").Single();
         string? expanded = (string?)look.Attribute(WordNs + "firstRow");
@@ -203,7 +203,7 @@ public class WordCreationThemeTables {
         WordParagraph value = table.Rows[1].Cells[0].Paragraphs[0];
         Assert.Equal("Quantity", table.Rows[0].Cells[0].Paragraphs[0].Text);
         Assert.Equal("Count=12", value.Text);
-        Assert.Equal(WordParagraphAlignment.Left, value.Alignment);
+        Assert.Equal(OfficeAlignment.Left, value.Alignment);
         value.Color = OfficeColor.Parse("AF1234");
         value.Bold = false;
         value.FontSize = OfficeLength.Points(17);
@@ -214,7 +214,7 @@ public class WordCreationThemeTables {
         Assert.Equal(OfficeColor.Parse("AF1234"), reopened.Color);
         Assert.False(reopened.Bold);
         Assert.Equal(OfficeLength.Points(17), reopened.FontSize);
-        Assert.Equal(WordParagraphAlignment.Left, reopened.Alignment);
+        Assert.Equal(OfficeAlignment.Left, reopened.Alignment);
         Assert.Equal(ModernStyle(ReadNative(bytes).Styles).ToString(), ModernStyle(ReadNative(loaded.ToBytes()).Styles).ToString());
     }
 
@@ -228,12 +228,12 @@ public class WordCreationThemeTables {
         options.Alignments.Add(null);
         options.Alignments.Add(OfficeAlignment.Left);
         WordTable table = AddRows(document, route, options);
-        Assert.Equal(WordParagraphAlignment.Left, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
-        Assert.Equal(WordParagraphAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].Alignment);
         WordParagraph value = table.Rows[1].Cells[1].Paragraphs[0];
         value.Color = OfficeColor.Parse("AF1234");
         value.Text = "13";
-        Assert.Equal(WordParagraphAlignment.Left, value.Alignment);
+        Assert.Equal(OfficeAlignment.Left, value.Alignment);
         Assert.Equal(OfficeColor.Parse("AF1234"), value.Color);
     }
 
@@ -440,9 +440,9 @@ public class WordCreationThemeTables {
         Assert.Equal("259", (string?)before.Styles.Descendants(WordNs + "pPrDefault").Single().Element(WordNs + "pPr")!
             .Element(WordNs + "spacing")!.Attribute(WordNs + "line"));
         WordParagraph paragraph = custom.AddParagraph("Precise spacing");
-        paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(13.5));
+        paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(13.5));
         using var reopened = WordDocument.Load(new MemoryStream(custom.ToBytes()));
-        Assert.Equal(WordLineSpacing.Exact(OfficeLength.Points(13.5)), reopened.Paragraphs[0].LineSpacing);
+        Assert.Equal(OfficeLineSpacing.Exact(OfficeLength.Points(13.5)), reopened.Paragraphs[0].LineSpacing);
     }
 
     [Fact]

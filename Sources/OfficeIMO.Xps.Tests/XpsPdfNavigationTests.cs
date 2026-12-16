@@ -10,8 +10,8 @@ public sealed class XpsPdfNavigationTests {
     [Fact]
     public void NamedTargetLookupTracksPageMarkupReplacement() {
         var doc = XpsDocument.Create();
-        var source = doc.AddPage(100, 100).AddPath("M10,10H30V30H10Z").Page;
-        var target = doc.AddPage(100, 100).AddPath("M40,40H60V60H40Z").Page;
+        var source = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M10,10H30V30H10Z").Page;
+        var target = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M40,40H60V60H40Z").Page;
         var targetMarkup = target.GetMarkup();
         targetMarkup.Elements().Single().SetAttributeValue("Name", "first");
         target.ReplaceMarkup(targetMarkup);
@@ -21,7 +21,7 @@ public sealed class XpsPdfNavigationTests {
 
         using var first = PdfDocument.Load(new MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         string firstDestination = Assert.Single(first.Pages[0].GetLinkAnnotations()).DestinationName!;
-        Assert.Contains(first.NamedDestinations, destination => destination.Name == firstDestination && destination.PageNumber == 2);
+        Assert.Contains(first.Inspect().NamedDestinations, destination => destination.Name == firstDestination && destination.PageNumber == 2);
 
         targetMarkup = target.GetMarkup();
         targetMarkup.Elements().Single().SetAttributeValue("Name", "second");
@@ -33,14 +33,14 @@ public sealed class XpsPdfNavigationTests {
         using var second = PdfDocument.Load(new MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         string secondDestination = Assert.Single(second.Pages[0].GetLinkAnnotations()).DestinationName!;
         Assert.NotEqual(firstDestination, secondDestination);
-        Assert.Contains(second.NamedDestinations, destination => destination.Name == secondDestination && destination.PageNumber == 2);
+        Assert.Contains(second.Inspect().NamedDestinations, destination => destination.Name == secondDestination && destination.PageNumber == 2);
     }
 
     [Theory]
     [InlineData("https://example.com/report", "https://example.com/report")]
     [InlineData("https://example.com/ż?q=é", "https://example.com/%C5%BC?q=%C3%A9")]
     public void NativeWebLinkExportsThroughSharedDrawingWriter(string uri, string expected) {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(200, 100).AddPath("M20,30H60V50H20Z").Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M20,30H60V50H20Z").Page;
         var xml = page.GetMarkup(); xml.Elements().Single().SetAttributeValue("FixedPage.NavigateUri", uri); page.ReplaceMarkup(xml);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var link = Assert.Single(read.Pages[0].GetLinkAnnotations());
         Assert.Equal(expected, link.Uri);
@@ -52,7 +52,7 @@ public sealed class XpsPdfNavigationTests {
         var clip = new OfficeDrawing(100, 100).AddClippedDrawing(child, 0, 0, OfficeClipPath.Rectangle(40, 45));
         var drawing = new OfficeDrawing(200, 200).AddEffectDrawing(clip, OfficeTransform.Translate(20, 30));
         var pdf = PdfDocument.Create();
-        pdf.Compose(b => b.Page(p => p.Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)).Margin(new PdfPageMargins(OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0))).Canvas(c => {
+        pdf.Compose(b => b.Page(p => p.Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)).Margin(new OfficeInsets(OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0))).Canvas(c => {
             c.NamedDestination("chapter", global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(40)); c.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200));
         })));
         using var output = new MemoryStream(); pdf.Save(output);
@@ -60,8 +60,9 @@ public sealed class XpsPdfNavigationTests {
         var link = Assert.Single(read.Pages[0].GetLinkAnnotations());
         Assert.Equal("chapter", link.DestinationName);
         Assert.Equal("Open\u00a0report", link.Contents);
-        Assert.Equal(1, Assert.Single(read.NamedDestinations).PageNumber);
-        Assert.Equal(25, Assert.Single(read.NamedDestinations).DestinationLeft);
+        var readInfo = read.Inspect();
+        Assert.Equal(1, Assert.Single(readInfo.NamedDestinations).PageNumber);
+        Assert.Equal(25, Assert.Single(readInfo.NamedDestinations).DestinationLeft);
         Assert.Equal(30, link.X1); Assert.Equal(60, link.X2);
         Assert.Equal(125, link.Y1); Assert.Equal(150, link.Y2);
     }
@@ -89,10 +90,11 @@ public sealed class XpsPdfNavigationTests {
         Check(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), 2, 1);
         void Check(byte[] bytes, int sourcePage, int targetPage) {
             var read = PdfDocument.Load(new System.IO.MemoryStream(bytes)); var links = read.Pages[sourcePage - 1].GetLinkAnnotations(); Assert.Equal(2, links.Count);
-            var destination = read.NamedDestinations.Single(d => d.Name == links[0].DestinationName);
+            var readInfo = read.Inspect();
+            var destination = readInfo.NamedDestinations.Single(d => d.Name == links[0].DestinationName);
             Assert.Equal(targetPage, destination.PageNumber); Assert.Equal(67.5, destination.DestinationLeft); Assert.Equal(758.25, destination.DestinationTop);
-            Assert.Equal(sourcePage, read.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
-            var bookmark = Assert.Single(read.Outlines); Assert.Equal("Chapter € “quoted” —", bookmark.Title); Assert.Equal(targetPage, bookmark.PageNumber);
+            Assert.Equal(sourcePage, readInfo.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
+            var bookmark = Assert.Single(readInfo.Bookmarks); Assert.Equal("Chapter € “quoted” —", bookmark.Title); Assert.Equal(targetPage, bookmark.PageNumber);
             Assert.Equal(67.5, bookmark.DestinationLeft); Assert.Equal("Web", Assert.Single(bookmark.Children).Title);
             Assert.Contains("/URI (https://example.com/%C5%BC?q=%C3%A9)", Encoding.ASCII.GetString(bytes));
         }
@@ -111,22 +113,24 @@ public sealed class XpsPdfNavigationTests {
         doc.Documents[0].ReplaceDocumentStructureMarkup(structure);
         doc.Documents[0].MovePage(1, 0);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var link = Assert.Single(read.Pages[1].GetLinkAnnotations());
-        Assert.Equal(1, read.NamedDestinations.Single(d => d.Name == link.DestinationName).PageNumber);
-        Assert.Equal(1, Assert.Single(read.Outlines).PageNumber);
+        var readInfo = read.Inspect();
+        Assert.Equal(1, readInfo.NamedDestinations.Single(d => d.Name == link.DestinationName).PageNumber);
+        Assert.Equal(1, Assert.Single(readInfo.Bookmarks).PageNumber);
         Assert.Contains(target.PartName, source.GetMarkup().ToString());
     }
 
     [Fact]
     public void LocalFragmentsStayOnRepeatedOccurrenceWhileAbsoluteLinksUseFirst() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100);
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100)));
         page.AddPath("M10,10H20V20H10Z"); page.AddPath("M30,10H40V20H30Z");
         var xml = page.GetMarkup(); xml.SetAttributeValue("Name", "root");
         xml.Elements().First().SetAttributeValue("FixedPage.NavigateUri", "#root");
         xml.Elements().Last().SetAttributeValue("FixedPage.NavigateUri", "/" + page.PartName + "#root"); page.ReplaceMarkup(xml);
         doc.Documents[0].InsertPage(1, page);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var links = read.Pages[1].GetLinkAnnotations(); Assert.Equal(2, links.Count);
-        Assert.Equal(2, read.NamedDestinations.Single(d => d.Name == links[0].DestinationName).PageNumber);
-        Assert.Equal(1, read.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
+        var readInfo = read.Inspect();
+        Assert.Equal(2, readInfo.NamedDestinations.Single(d => d.Name == links[0].DestinationName).PageNumber);
+        Assert.Equal(1, readInfo.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
     }
 
     [Fact]
@@ -135,7 +139,7 @@ public sealed class XpsPdfNavigationTests {
         var pattern = new OfficeDrawing(100, 100).AddTilingPattern(tile, new OfficeImagePlacement(15, 15, 25, 25), 20, 20);
         var mask = new OfficeDrawing(100, 100).AddShape(OfficeShape.Rectangle(100, 100), 0, 0).AddLink("https://example.com/mask", 0, 0, 100, 100);
         var drawing = new OfficeDrawing(100, 100).AddEffectDrawing(pattern, OfficeTransform.Identity, OfficeBlendMode.Normal, new OfficeDrawingSoftMask(mask));
-        var pdf = PdfDocument.Create(); pdf.Compose(b => b.Page(p => p.Size(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)).Margin(new PdfPageMargins(OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0))).Canvas(c => c.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)))));
+        var pdf = PdfDocument.Create(); pdf.Compose(b => b.Page(p => p.Size(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)).Margin(new OfficeInsets(OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0))).Canvas(c => c.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)))));
         using var output = new MemoryStream(); pdf.Save(output);
         var links = PdfDocument.Load(new System.IO.MemoryStream(output.ToArray())).Pages[0].GetLinkAnnotations(); Assert.NotEmpty(links);
         foreach (var link in links) {

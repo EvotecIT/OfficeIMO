@@ -115,104 +115,109 @@ namespace OfficeIMO.Examples.Markdown {
             };
 
             // Build Markdown document
-            var md = MarkdownDocument.Create()
-                .FrontMatter(new { title = "Domain Detective — Mail Classification", date = DateTimeOffset.Now.ToString("u") })
-                .H1("Executive Summary")
-                .Toc(opts => { opts.MinLevel = 1; opts.MaxLevel = 3; opts.Ordered = false; opts.IncludeTitle = false; opts.Collapsible = true; opts.Collapsed = false; }, placeAtTop: true)
-                .H2("Overview")
-                .Paragraph(p => p
-                    .Text("This report summarizes the ")
-                    .Bold("email security posture")
-                    .Text($" for {domains.Count} domain(s). The table highlights the presence and status of key controls (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, Classification) and the count of warnings/errors detected. Total across all domains: ")
-                    .Underline($"{totalWarnings} warning(s), {totalErrors} error(s)")
-                    .Text("."))
-                .Callout(totalErrors > 0 ? "warning" : "info", "Totals",
-                    $"Warnings: {totalWarnings}\nErrors: {totalErrors}")
-                .H2("Legend")
-                .Table(t => t
+            var md = MarkdownDocument.Create();
+            md.FrontMatter(new { title = "Domain Detective — Mail Classification", date = DateTimeOffset.Now.ToString("u") });
+            md.AddHeading("Executive Summary", 1);
+            var topToc = md.AddTableOfContents(new MarkdownTocOptions {
+                Ordered = false,
+                IncludeTitle = false,
+                Collapsible = true,
+                Collapsed = false,
+                PlaceAtTop = true
+            });
+            md.AddHeading("Overview", 2);
+            md.AddParagraph(p => p
+                .Text("This report summarizes the ")
+                .Bold("email security posture")
+                .Text($" for {domains.Count} domain(s). The table highlights the presence and status of key controls (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, Classification) and the count of warnings/errors detected. Total across all domains: ")
+                .Underline($"{totalWarnings} warning(s), {totalErrors} error(s)")
+                .Text("."));
+            md.AddCallout(totalErrors > 0 ? "warning" : "info", "Totals", $"Warnings: {totalWarnings}\nErrors: {totalErrors}");
+            md.AddHeading("Legend", 2);
+            md.AddTable(t => t
+                .Headers("Status","Meaning")
+                .Row("🟢 OK","All checks passed or acceptable")
+                .Row("🟠 Warning","Requires attention; not blocking")
+                .Row("🔴 Error","Blocking or invalid configuration")
+                .AlignLeft(0,1));
+            md.AddHeading("Domains", 2);
+            md.AddTable(t => t
+                .Headers("Domain","MX","SPF","DKIM","DMARC","MTA-STS","TLS-RPT","Classification","Findings (W/E)")
+                .Rows(summaryRows.Select(r => (IReadOnlyList<string>)new[]{ r.Domain, r.MX, r.SPF, r.DKIM, r.DMARC, r.MTA_STS, r.TLS_RPT, r.Classification, r.Findings }))
+                .AlignLeft(0).AlignCenter(1,2,3,4,5,6,7).AlignRight(8));
+            md.AddHeading("Background", 1);
+            md.AddHeading("SPF Overview", 2);
+            md.AddParagraph("Sender Policy Framework (SPF) lets a domain publish which mail servers are allowed to send on its behalf. Receiving servers can use this policy to detect and block spoofed email.");
+            md.AddParagraph("SPF helps reduce impersonation and phishing by ensuring messages originate from authorized infrastructure. Together with DKIM and DMARC it provides robust protection against spoofing.");
+            md.AddTable(t => t
+                .Headers("Type","Meaning")
+                .Row("a","Authorize host A/AAAA addresses.")
+                .Row("mx","Authorize hosts listed as MX.")
+                .Row("ip4","Authorize IPv4 address or CIDR block.")
+                .Row("ip6","Authorize IPv6 address or CIDR block.")
+                .Row("include","Import another domain's SPF policy.")
+                .Row("exists","Authorize based on existence of DNS record.")
+                .Row("ptr","Authorize hosts by PTR (discouraged).")
+                .Row("redirect","Redirect evaluation to another domain.")
+                .Row("all","Catch‑all for remaining senders.")
+                .Row("version","SPF version token (v=spf1).")
+                .AlignLeft(0).AlignLeft(1));
+            md.AddHeading("DKIM Overview", 2);
+            md.AddParagraph("DomainKeys Identified Mail (DKIM) uses a cryptographic signature to prove a message was authorized by the domain and not altered in transit.");
+            md.AddParagraph("DKIM is one of the two mechanisms (alongside SPF) that can satisfy DMARC alignment. Strong keys and valid configuration improve deliverability and security.");
+            md.AddHeading("DMARC Overview", 2);
+            md.AddParagraph("Domain-based Message Authentication, Reporting, and Conformance (DMARC) lets a domain specify policy for handling spoofed mail and receive feedback reports.");
+            md.AddParagraph("DMARC reduces impersonation by requiring alignment of SPF and/or DKIM with the visible From domain, and enables receivers to report abuse.");
+            md.AddHeading("MX Overview", 2);
+            md.AddParagraph("Mail Exchanger (MX) records direct where inbound mail should be delivered and influence reliability and resilience.");
+            md.AddParagraph("Use multiple MX preferences and ensure consistency across name servers to avoid delivery issues.");
+            md.AddHeading("Transport Policies", 2);
+            md.AddParagraph("MTA-STS lets a domain require TLS for inbound mail and publish a policy over HTTPS.");
+            md.AddParagraph("TLS-RPT enables receivers to send reports about TLS negotiation failures to help identify misconfigurations.");
+
+            // Per-domain sections
+            foreach (var d in domains) {
+                md.AddHeading(d.Domain, 1);
+                md.AddHeading("Overview", 2);
+                md.AddTable(t => t
+                    .Headers("Key","Value")
+                    .Row("Domain", d.Domain)
+                    .Row("Classification", d.Classification)
+                    .Row("Confidence", d.Confidence)
+                    .Row("Status", d.Status)
+                    .Row("Warnings", d.WarningCount.ToString())
+                    .Row("Errors", d.ErrorCount.ToString())
+                    .AlignLeft(0).AlignLeft(1));
+                md.AddHeading("Signals", 2);
+                md.AddTable(t => t
+                    .Headers("Receiving","Sending")
+                    .Row(string.Join(", ", d.ReceivingSignals), string.Join(", ", d.SendingSignals)));
+                md.AddHeading("Score", 2);
+                md.AddParagraph($"Overall score: {d.Score} / 10");
+                md.AddHeading("Score Breakdown", 2);
+                md.AddTable(t => t
+                    .Headers("Name","Value")
+                    .Rows(d.ScoreBreakdown.Select(x => (IReadOnlyList<string>)new[]{ x.Name, x.Value.ToString("0.##") }))
+                    .AlignLeft(0).AlignRight(1));
+                md.AddHeading("Legend", 2);
+                md.AddTable(t => t
                     .Headers("Status","Meaning")
                     .Row("🟢 OK","All checks passed or acceptable")
                     .Row("🟠 Warning","Requires attention; not blocking")
                     .Row("🔴 Error","Blocking or invalid configuration")
-                    .AlignLeft(0,1))
-                .H2("Domains")
-                .Table(t => t
-                    .Headers("Domain","MX","SPF","DKIM","DMARC","MTA-STS","TLS-RPT","Classification","Findings (W/E)")
-                    .Rows(summaryRows.Select(r => (IReadOnlyList<string>)new[]{ r.Domain, r.MX, r.SPF, r.DKIM, r.DMARC, r.MTA_STS, r.TLS_RPT, r.Classification, r.Findings }))
-                    .AlignLeft(0).AlignCenter(1,2,3,4,5,6,7).AlignRight(8))
-
-                .H1("Background")
-                .H2("SPF Overview")
-                .Paragraph("Sender Policy Framework (SPF) lets a domain publish which mail servers are allowed to send on its behalf. Receiving servers can use this policy to detect and block spoofed email.")
-                .Paragraph("SPF helps reduce impersonation and phishing by ensuring messages originate from authorized infrastructure. Together with DKIM and DMARC it provides robust protection against spoofing.")
-                .Table(t => t
-                    .Headers("Type","Meaning")
-                    .Row("a","Authorize host A/AAAA addresses.")
-                    .Row("mx","Authorize hosts listed as MX.")
-                    .Row("ip4","Authorize IPv4 address or CIDR block.")
-                    .Row("ip6","Authorize IPv6 address or CIDR block.")
-                    .Row("include","Import another domain's SPF policy.")
-                    .Row("exists","Authorize based on existence of DNS record.")
-                    .Row("ptr","Authorize hosts by PTR (discouraged).")
-                    .Row("redirect","Redirect evaluation to another domain.")
-                    .Row("all","Catch‑all for remaining senders.")
-                    .Row("version","SPF version token (v=spf1).")
-                    .AlignLeft(0).AlignLeft(1))
-                .H2("DKIM Overview")
-                .Paragraph("DomainKeys Identified Mail (DKIM) uses a cryptographic signature to prove a message was authorized by the domain and not altered in transit.")
-                .Paragraph("DKIM is one of the two mechanisms (alongside SPF) that can satisfy DMARC alignment. Strong keys and valid configuration improve deliverability and security.")
-                .H2("DMARC Overview")
-                .Paragraph("Domain-based Message Authentication, Reporting, and Conformance (DMARC) lets a domain specify policy for handling spoofed mail and receive feedback reports.")
-                .Paragraph("DMARC reduces impersonation by requiring alignment of SPF and/or DKIM with the visible From domain, and enables receivers to report abuse.")
-                .H2("MX Overview")
-                .Paragraph("Mail Exchanger (MX) records direct where inbound mail should be delivered and influence reliability and resilience.")
-                .Paragraph("Use multiple MX preferences and ensure consistency across name servers to avoid delivery issues.")
-                .H2("Transport Policies")
-                .Paragraph("MTA-STS lets a domain require TLS for inbound mail and publish a policy over HTTPS.")
-                .Paragraph("TLS-RPT enables receivers to send reports about TLS negotiation failures to help identify misconfigurations.")
-            ;
-
-            // Per-domain sections
-            foreach (var d in domains) {
-                md.H1(d.Domain)
-                  .H2("Overview")
-                  .Table(t => t
-                        .Headers("Key","Value")
-                        .Row("Domain", d.Domain)
-                        .Row("Classification", d.Classification)
-                        .Row("Confidence", d.Confidence)
-                        .Row("Status", d.Status)
-                        .Row("Warnings", d.WarningCount.ToString())
-                        .Row("Errors", d.ErrorCount.ToString())
-                        .AlignLeft(0).AlignLeft(1))
-                  .H2("Signals")
-                  .Table(t => t
-                        .Headers("Receiving","Sending")
-                        .Row(string.Join(", ", d.ReceivingSignals), string.Join(", ", d.SendingSignals)))
-                  .H2("Score")
-                  .Paragraph($"Overall score: {d.Score} / 10")
-                  .H2("Score Breakdown")
-                  .Table(t => t
-                        .Headers("Name","Value")
-                        .Rows(d.ScoreBreakdown.Select(x => (IReadOnlyList<string>)new[]{ x.Name, x.Value.ToString("0.##") }))
-                        .AlignLeft(0).AlignRight(1))
-                  .H2("Legend")
-                  .Table(t => t
-                        .Headers("Status","Meaning")
-                        .Row("🟢 OK","All checks passed or acceptable")
-                        .Row("🟠 Warning","Requires attention; not blocking")
-                        .Row("🔴 Error","Blocking or invalid configuration")
-                        .AlignLeft(0,1));
+                    .AlignLeft(0,1));
 
                 if (d.Recommendations.Length > 0) {
-                    md.H2("Recommendations").BulletList(d.Recommendations);
+                    md.AddHeading("Recommendations", 2);
+                    md.AddList(d.Recommendations);
                 }
                 if (d.Positives.Length > 0) {
-                    md.H2("Positives").BulletList(d.Positives);
+                    md.AddHeading("Positives", 2);
+                    md.AddList(d.Positives);
                 }
                 if (d.References.Length > 0) {
-                    md.H2("References");
-                    md.BulletList(ul => {
+                    md.AddHeading("References", 2);
+                    md.AddList(ul => {
                         foreach (var u in d.References) {
                             ul.ItemLink(u, u);
                         }
@@ -225,7 +230,7 @@ namespace OfficeIMO.Examples.Markdown {
 
             var htmlOptions = new MarkdownHtmlExportOptions {
                 DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Domain Detective — Mail Classification" },
-                Style = MarkdownHtmlStyle.Word,
+                Style = OfficeHtmlStyle.WordLike,
                 IncludeAnchorLinks = false,
                 ShowAnchorIcons = true,
                 AnchorIcon = "🔗",
@@ -241,9 +246,11 @@ namespace OfficeIMO.Examples.Markdown {
             // Variants to showcase options
             void Variant(string suffix, System.Action<MarkdownTocOptions> configureToc, System.Action<MarkdownHtmlExportOptions>? configureHtml = null) {
                 var v = MarkdownDocument.Create();
-                v.Toc(configureToc, placeAtTop: true);
+                var tocOptions = new MarkdownTocOptions { PlaceAtTop = true };
+                configureToc(tocOptions);
+                v.AddTableOfContents(tocOptions);
                 foreach (var b in md.Blocks) v.Add(b);
-                var h = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = $"Domain Detective — {suffix}" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true };
+                var h = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = $"Domain Detective — {suffix}" }, Style = OfficeHtmlStyle.WordLike, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true };
                 configureHtml?.Invoke(h);
                 var path = Path.Combine(mdFolder, $"DomainDetective.Report.{suffix.Replace(' ', '.').Replace('/', '-')}.html");
                 v.SaveAsHtml(path, h);
@@ -265,11 +272,11 @@ namespace OfficeIMO.Examples.Markdown {
             var vMd = MarkdownDocument.Create();
             bool firstTocSkipped = false;
             foreach (var b in md.Blocks) {
-                if (!firstTocSkipped && b is TocPlaceholderBlock) { firstTocSkipped = true; continue; }
+                if (!firstTocSkipped && ReferenceEquals(b, topToc)) { firstTocSkipped = true; continue; }
                 vMd.Add(b);
             }
             var htmlPathCollapsible = Path.Combine(mdFolder, "DomainDetective.Report.Top.Collapsible.html");
-            vMd.SaveAsHtml(htmlPathCollapsible, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Domain Detective — Top Collapsible" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            vMd.SaveAsHtml(htmlPathCollapsible, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Domain Detective — Top Collapsible" }, Style = OfficeHtmlStyle.WordLike, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
 
             Console.WriteLine($"✓ Markdown saved: {mdPath}");
             Console.WriteLine($"✓ HTML saved:     {htmlPath}");

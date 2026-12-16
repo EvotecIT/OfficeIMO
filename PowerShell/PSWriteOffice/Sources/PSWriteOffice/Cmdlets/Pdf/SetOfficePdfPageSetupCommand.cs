@@ -7,7 +7,26 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Sets physical dimensions, orientation and margins in the enclosing PDF composition.</summary>
+/// <example>
+///   <summary>Use A4 with wider margins.</summary>
+///   <code>New-OfficePdf -Path .\A4.pdf {
+///     Set-OfficePdfPageSetup -PageSize A4 -Margin 2.5cm
+///     PdfParagraph 'A4 page with 2.5 cm margins.'
+/// }</code>
+///   <para>Sets the page size and an even margin for every page.</para>
+/// </example>
+/// <example>
+///   <summary>Print a wide table in landscape.</summary>
+///   <code>$servers = Import-Csv -Path .\Data\Servers.csv
+/// New-OfficePdf -Path .\Reports\Server-Inventory.pdf {
+///     Set-OfficePdfPageSetup -PageSize Letter -Orientation Landscape -Margin 0.5in -MarginLeft 1in
+///     PdfHeading 'Server inventory'
+///     PdfTable -InputObject $servers
+/// }</code>
+///   <para>Switches to US Letter landscape with a narrow binding margin so a wide inventory table fits.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfPageSetup", DefaultParameterSetName = "Context")]
+[OutputType(typeof(void))]
 public sealed class SetOfficePdfPageSetupCommand : PSCmdlet {
     /// <summary>Named paper size or physical page dimensions.</summary>
     [Parameter(ParameterSetName = "Context"), OfficePageSizeTransformation(typeof(OfficePageSize))]

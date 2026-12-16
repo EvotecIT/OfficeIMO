@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.Excel
             const string logoUrl = "https://evotec.pl/wp-content/uploads/2015/05/Logo-evotec-012.png";
             overview.Sheet.PageSetup.Header.Left.Text = "Domain Detective — Overview";
             overview.Sheet.PageSetup.Header.Right.Text = "Page &P of &N";
-            await overview.Sheet.PageSetup.Header.Right.SetImageFromUrlAsync(logoUrl, width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+            await overview.Sheet.PageSetup.Header.Right.SetImageAsync(new Uri(logoUrl), width: OfficeLength.Points(96), height: OfficeLength.Points(32));
             await overview.AddImageAsync(1, 6, new System.Uri(logoUrl), new OfficeIMO.Excel.ExcelImageOptions {
                 Width = OfficeIMO.OfficeLength.Pixels(120),
                 Height = OfficeIMO.OfficeLength.Pixels(40)

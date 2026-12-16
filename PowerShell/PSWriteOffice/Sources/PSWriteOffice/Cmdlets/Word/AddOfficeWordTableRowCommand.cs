@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Management.Automation;
 using OfficeIMO.Word;
+using PSWriteOffice.Services.Word;
 
 namespace PSWriteOffice.Cmdlets.Word;
 
@@ -13,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </para>
 /// <example>
 ///   <summary>Append values to the first table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc | Get-OfficeWordTable | Select-Object -First 1 |
 ///     Add-OfficeWordTableRow -InputObject 'Service', 'Ready', 'Low'</code>
@@ -21,7 +21,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Append an object-like row to a table found by marker text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $table = Get-OfficeWordTable -Document $doc -Pattern 'Risk marker' -SimpleMatch | Select-Object -First 1
 /// $table | Add-OfficeWordTableRow -InputObject ([ordered]@{
@@ -29,19 +28,22 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///     Owner = 'Service Desk'
 ///     State = 'Ready'
 /// })
-/// $doc | Close-OfficeWord -Save</code>
+/// $doc | Save-OfficeWord
+/// $doc | Close-OfficeWord</code>
 ///   <para>Uses an ordered dictionary so values are written into predictable table columns.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Add, "OfficeWordTableRow", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Add, "OfficeWordTableRow", DefaultParameterSetName = "Table")]
 [OutputType(typeof(WordTableRow))]
+[Alias("WordTableRow")]
 public sealed class AddOfficeWordTableRowCommand : PSCmdlet
 {
-    /// <summary>Existing Word table to append to, usually from <c>Get-OfficeWordTable</c>.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Default")]
-    public WordTable Table { get; set; } = null!;
+    /// <summary>Existing Word table to append to, usually from <c>Get-OfficeWordTable</c>; omit it inside WordTable.</summary>
+    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Table")]
+    public WordTable? Table { get; set; }
 
-    /// <summary>InputObject to write into the new row. Arrays, dictionaries, ordered dictionaries, and objects are expanded across cells.</summary>
-    [Parameter(Position = 1)]
+    /// <summary>Values to write into the new row. Arrays, dictionaries, ordered dictionaries, and objects are expanded across cells.</summary>
+    [Parameter(Position = 1, ParameterSetName = "Table")]
+    [Parameter(Position = 0, ParameterSetName = "Context")]
     [AllowNull]
     public object? InputObject { get; set; }
 
@@ -52,14 +54,12 @@ public sealed class AddOfficeWordTableRowCommand : PSCmdlet
     /// <inheritdoc />
     protected override void ProcessRecord()
     {
-        if (Table == null)
-        {
-            return;
-        }
+        var table = Table ?? WordDslContext.Current?.ResolveCurrentTable()
+            ?? throw new PSInvalidOperationException("Use WordTableRow inside WordTable, or pass -Table.");
 
         var values = ExpandValues(InputObject);
-        var existingColumnCount = Table.RowCount > 0
-            ? Table.Rows.Max(row => row.CellsCount)
+        var existingColumnCount = table.RowCount > 0
+            ? table.Rows.Max(row => row.CellCount)
             : 0;
         var cellCount = Math.Max(existingColumnCount, values.Count);
         if (cellCount == 0)
@@ -67,8 +67,9 @@ public sealed class AddOfficeWordTableRowCommand : PSCmdlet
             cellCount = 1;
         }
 
-        var row = Table.AddRow(cellCount);
-        for (var index = 0; index < row.CellsCount; index++)
+        var row = table.AddRow();
+        while (row.CellCount < cellCount) row.AddCell();
+        for (var index = 0; index < row.CellCount; index++)
         {
             var text = index < values.Count
                 ? ConvertValue(values[index])

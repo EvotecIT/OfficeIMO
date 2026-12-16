@@ -64,8 +64,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(50))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(50))
             });
         }
 
@@ -88,8 +88,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(50))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(50))
             });
         }
 
@@ -429,16 +429,16 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph centeredHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("NativeCenterHeader");
-            centeredHeader.Alignment = WordParagraphAlignment.Center;
+            centeredHeader.Alignment = OfficeAlignment.Center;
             WordParagraph rightFooter = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("NativeRightFooter");
-            rightFooter.Alignment = WordParagraphAlignment.Right;
+            rightFooter.Alignment = OfficeAlignment.Right;
             document.AddParagraph("NativeAlignedBody");
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(50))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(50))
             });
         }
 
@@ -470,7 +470,7 @@ public partial class Word {
             WordTable headerTable = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);
             headerTable.LayoutMode = WordTableLayoutMode.Fixed;
             headerTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(7200) * 635)));
-            headerTable.GridColumnWidth = new List<int> { 2400, 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            headerTable.GridColumnWidths = new List<int> { 2400, 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableCell cell in headerTable.Rows[0].Cells) { cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635))); }
             headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "LHdr";
             headerTable.Rows[0].Cells[1].Paragraphs[0].Text = "CHdr";
@@ -479,7 +479,7 @@ public partial class Word {
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 2, WordTableStyle.TableNormal);
             footerTable.LayoutMode = WordTableLayoutMode.Fixed;
             footerTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4800) * 635)));
-            footerTable.GridColumnWidth = new List<int> { 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            footerTable.GridColumnWidths = new List<int> { 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableCell cell in footerTable.Rows[0].Cells) { cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635))); }
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "LFtr";
             footerTable.Rows[0].Cells[1].Paragraphs[0].Text = "RFtr";
@@ -488,8 +488,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(520),OfficeIMO.OfficeLength.Points(320)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(60))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(520),OfficeIMO.OfficeLength.Points(320)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(60))
             });
         }
 
@@ -540,8 +540,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(520),OfficeIMO.OfficeLength.Points(340)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(60))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(520),OfficeIMO.OfficeLength.Points(340)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(60))
             });
         }
 
@@ -577,12 +577,12 @@ public partial class Word {
             headerTable.Rows[0].Cells[0].AddParagraph("ClearanceHeaderTwo");
             headerTable.Rows[0].Cells[1].AddParagraph("ClearanceHeaderRight");
 
-            document.AddParagraph("ClearanceBodyHeading").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("ClearanceBodyHeading").Style(WordParagraphStyle.Heading1);
             document.AddParagraph("Body text after a multiline Word header.");
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = PdfCore.PdfPageSizes.Letter
+                PageSize = global::OfficeIMO.OfficePageSizes.Letter
             });
         }
 
@@ -629,11 +629,11 @@ public partial class Word {
                 }
             }
 
-            document.AddParagraph(bodyText).Style(WordParagraphStyles.Heading1);
+            document.AddParagraph(bodyText).Style(WordParagraphStyle.Heading1);
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = PdfCore.PdfPageSizes.Letter
+                PageSize = global::OfficeIMO.OfficePageSizes.Letter
             });
         }
     }
@@ -657,8 +657,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(440),OfficeIMO.OfficeLength.Points(340)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(60))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(440),OfficeIMO.OfficeLength.Points(340)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(60))
             });
         }
 
@@ -699,7 +699,7 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = PdfCore.PdfPageSizes.Letter
+                PageSize = global::OfficeIMO.OfficePageSizes.Letter
             });
         }
 
@@ -731,7 +731,7 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = PdfCore.PdfPageSizes.Letter
+                PageSize = global::OfficeIMO.OfficePageSizes.Letter
             });
         }
 

@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
             using (var reloaded = ExcelDocument.Load(filePath)) {
                 ExcelChart chart = reloaded["Data"].Charts.Single(item => item.ChartType == OfficeChartType.ColumnClustered);
-                Assert.True(chart.TryGetData(out OfficeChartData data));
+                Assert.True(chart.TryGetChartData(out OfficeChartData data));
                 Assert.Equal(ExpectedRegions(), data.Categories);
                 Assert.Equal(new[] { 10d, 20d, 30d }, data.Series[0].Values);
             }

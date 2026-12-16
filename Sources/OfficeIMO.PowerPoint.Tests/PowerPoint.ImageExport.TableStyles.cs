@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             slide.BackgroundColor = OfficeColor.Parse("FFFF00");
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000103}";
             AddImageExportTableStyle(slide, styleId);
-            var table = slide.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
+            var table = slide.AddTable(1, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(48) });
             table.StyleId = styleId;
             table.FirstRow = false; table.FirstColumn = false;
             table.BandedRows = false; table.BandedColumns = true;
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000101}";
             AddImageExportTableStyle(slide, styleId);
 
-            PowerPointTable table = slide.AddTable(2,3,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(60));
+            PowerPointTable table = slide.AddTable(2, 3, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(60) });
             table.StyleId = styleId;
             table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40));
             table.RowHeights(global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30));
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000103}";
             AddImageExportTableStyle(slide, styleId);
 
-            PowerPointTable table = slide.AddTable(2,4,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
+            PowerPointTable table = slide.AddTable(2, 4, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(48) });
             table.StyleId = styleId;
             table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30));
             table.RowHeights(global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(24));
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000102}";
             AddImageExportMergedBorderTableStyle(slide, styleId);
 
-            PowerPointTable table = slide.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(36));
+            PowerPointTable table = slide.AddTable(1, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(36) });
             table.StyleId = styleId;
             table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40));
             table.RowHeights(global::OfficeIMO.OfficeLength.Points(36));

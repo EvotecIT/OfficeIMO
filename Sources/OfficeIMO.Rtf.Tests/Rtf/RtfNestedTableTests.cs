@@ -31,7 +31,7 @@ public class RtfNestedTableTests {
         Assert.Equal("Inner A", Assert.Single(nestedRow.Cells[0].Paragraphs).ToPlainText());
         Assert.Equal("Inner B", Assert.Single(nestedRow.Cells[1].Paragraphs).ToPlainText());
         Assert.Equal(2500, nestedRow.Cells[0].RightBoundaryTwips);
-        Assert.Equal(WordCompatibleNestedRtf, result.ToRtfLossless());
+        Assert.Equal(WordCompatibleNestedRtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Message.Contains("nesttableprops"));
     }
 

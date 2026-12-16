@@ -141,10 +141,10 @@ public sealed class OpenDocumentEncryptionTests {
         Assert.Equal("sheet secret", OdsDocument.Load(new MemoryStream(ods), new OdfLoadOptions { Password = Password })
             .Sheets[0].Cell(0, 0).Value.DisplayText);
 
-        OdpPresentation presentation = OdpPresentation.Create();
-        presentation.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "slide secret");
+        OdpDocument presentation = OdpDocument.Create();
+        presentation.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "slide secret");
         byte[] odp = presentation.ToBytes(new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = Password } });
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(odp), new OdfLoadOptions { Password = Password });
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(odp), new OdfLoadOptions { Password = Password });
         Assert.Single(reopened.Slides);
     }
 

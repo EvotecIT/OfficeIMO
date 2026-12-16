@@ -29,7 +29,7 @@ public sealed class PdfDrawingPositionedTextTests {
         Assert.NotEqual(family, Assert.Single(profileFonts.Faces).ResourceFamilyName);
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
             }
         }.RenderingProfile(new OfficeRenderingProfile("prepared-alias", profileFonts));
@@ -63,7 +63,7 @@ public sealed class PdfDrawingPositionedTextTests {
             new OfficeFontInfo("Helvetica", 20), alignment: OfficeAlignment.Center, textAdvanceWidth: 50);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
             }
         }).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();
@@ -82,7 +82,7 @@ public sealed class PdfDrawingPositionedTextTests {
             new OfficeFontInfo("Helvetica", 20), alignment: alignment, lineHeight: 25);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
             }
         }).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();

@@ -21,10 +21,23 @@ Typically used inside WordFooter to render “Page X of Y”.
 
 ### EXAMPLE 1
 ```powershell
-PS> WordFooter { Add-OfficeWordPageNumber -IncludeTotal }
+WordFooter { Add-OfficeWordPageNumber -IncludeTotal }
 ```
 
 Outputs “Page # of #” in the footer.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Reports\Northwind-Status.docx {
+    WordFooter {
+        WordText 'Northwind migration · Page '
+        WordPageNumber -IncludeTotal
+    }
+    WordHeading 'Northwind migration status'
+}
+```
+
+Appends the page and total-page fields to the footer text so the whole line stays together.
 
 ## PARAMETERS
 
@@ -101,7 +114,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordPageNumber`
 
 ## RELATED LINKS
 

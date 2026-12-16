@@ -94,7 +94,7 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Publisher;
 
-using var newsletter = PublisherDocument.Create(OfficeLength.Points(792), OfficeLength.Points(612));
+using var newsletter = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(792), Height = OfficeLength.Points(612) });
 var firstPage = newsletter.Pages[0];
 var header = newsletter.AddMasterPage("Newsletter header");
 newsletter.AddTextFrame(header.Id, OfficeLength.Points(36), OfficeLength.Points(18),

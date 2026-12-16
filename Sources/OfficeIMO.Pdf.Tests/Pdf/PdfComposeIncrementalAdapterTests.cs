@@ -10,8 +10,8 @@ public class PdfDocumentScopeIncrementalAdapterTests {
         PdfDocument document = PdfDocument.Create(_ => { });
 
         document.Compose(compose => compose.Settings(settings => {
-            settings.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400));
-            settings.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)));
+            settings.PageSetup.Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400));
+            settings.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)));
             settings.BackgroundColor = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255);
         }));
         document.Compose(compose => compose.Content(content => content
@@ -30,7 +30,7 @@ public class PdfDocumentScopeIncrementalAdapterTests {
         PdfDocument document = PdfDocument.Create(_ => { });
 
         document.Compose(compose => compose.Settings(settings =>
-            settings.AddEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes("adapter evidence"), "text/plain")));
+            settings.AddEmbeddedFile(new PdfEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes("adapter evidence"), "text/plain"))));
         document.Compose(compose => compose.Content(content => content
             .Paragraph(paragraph => paragraph.AddText("Attachment report"))));
 
@@ -74,8 +74,8 @@ public class PdfDocumentScopeIncrementalAdapterTests {
                 .Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(120))
                 .Margin(global::OfficeIMO.OfficeLength.Points(0))
                 .PrintProductionPageBoxes(new PdfPrintProductionPageBoxes(
-                    PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(12)),
-                    PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(4))))
+                    OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(12)),
+                    OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(4))))
                 .Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Production")))))
             .Page(page => page
                 .Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(120))

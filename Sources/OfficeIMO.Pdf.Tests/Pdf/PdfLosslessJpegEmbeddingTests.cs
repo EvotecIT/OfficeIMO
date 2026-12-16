@@ -16,7 +16,7 @@ public sealed class PdfLosslessJpegEmbeddingTests {
         Assert.Equal(OfficeImageFormat.Png, info!.Format);
         byte[] pdf = PdfDocument.Create().Image(jpeg, 24, 24).ToBytes();
         var embedded = Assert.Single(PdfImageExtractor.ExtractImages(pdf));
-        Assert.Equal("image/png", embedded.MimeType);
+        Assert.Equal("image/png", embedded.ContentType);
         Assert.True(OfficeJpegCodec.TryDecode(jpeg, out var expected,
             new OfficeJpegDecodeOptions(highQualityChroma: true)));
         Assert.True(OfficePngReader.TryDecode(embedded.Bytes, out var actual));

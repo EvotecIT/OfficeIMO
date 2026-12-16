@@ -24,7 +24,7 @@ public static partial class PowerPointOdpConverterExtensions {
             .ToDictionary(element => element.LocalName, element => element.InnerText, StringComparer.Ordinal);
 
     private static void CopyPowerPointMetadata(PowerPointDocument source,
-        OdpPresentation target, OdfConversionReport report) {
+        OdpDocument target, OdfConversionReport report) {
         OfficeDocumentProperties properties = source.Properties;
         target.Properties.Title = properties.Title;
         target.Properties.Subject = properties.Subject;
@@ -56,7 +56,7 @@ public static partial class PowerPointOdpConverterExtensions {
             "PowerPoint keywords, category, revision, version, last-print time, extended application properties, package content fields, and custom properties have no exact mapping in the current ODP metadata surface.");
     }
 
-    private static void CopyOdpMetadata(OdpPresentation source,
+    private static void CopyOdpMetadata(OdpDocument source,
         PowerPointDocument target, OdfConversionReport report) {
         target.Properties.Title = source.Properties.Title;
         target.Properties.Subject = source.Properties.Subject;

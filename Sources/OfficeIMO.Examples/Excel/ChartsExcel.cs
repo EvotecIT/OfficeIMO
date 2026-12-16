@@ -50,11 +50,7 @@ namespace OfficeIMO.Examples.Excel {
                 var comboChart = sheet.AddChart(OfficeChartType.ColumnClustered, comboData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });
                 comboChart.ApplyStylePreset()
                           .SetSeriesMarker(1, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), lineColor: OfficeColor.Parse("4472C4"));
-                comboChart.ValueAxisNumberFormat("#,##0", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
-                          .SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Top, numberFormat: "#,##0")
-                          .SetSeriesDataLabelTextStyle(1, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("1F4E79"))
-                          .SetSeriesDataLabelShapeStyle(1, fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
-                comboChart.SetSeriesDataLabelLeaderLines(1, showLeaderLines: true, lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
+                comboChart.ValueAxisNumberFormat("#,##0", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary);
                 comboChart.Legend(OfficeChartLegendPosition.Right)
                           .TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
                           .LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
@@ -73,21 +69,29 @@ namespace OfficeIMO.Examples.Excel {
                           .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
                 comboChart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1))
                           .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
-                comboChart.SetSeriesTrendline(1, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
-                    lineColor: OfficeColor.Parse("A5A5A5"), lineWidth: OfficeLength.Points(1));
+                comboChart.SetSeriesTrendline(1, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
+                    color: OfficeColor.Parse("A5A5A5"), width: OfficeLength.Points(1)));
                 var labelTemplate = new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     Position = OfficeChartDataLabelPosition.Top,
                     NumberFormat = "#,##0",
                     FontSize = OfficeLength.Points(9),
-                    TextColor = OfficeColor.Parse("404040"),
+                    TextColor = OfficeColor.Parse("1F4E79"),
+                    FillColor = OfficeColor.Parse("FFFFFF"),
+                    LineColor = OfficeColor.Parse("1F4E79"),
+                    LineWidth = OfficeLength.Points(0.5),
                     Separator = " - "
                 };
-                comboChart.SetSeriesDataLabelTemplate(1, labelTemplate)
-                          .SetSeriesDataLabelForPoint(1, 2, showValue: true, position: OfficeChartDataLabelPosition.OutsideEnd,
-                            numberFormat: "#,##0")
-                          .SetSeriesDataLabelSeparatorForPoint(1, 2, " | ")
-                          .SetSeriesDataLabelTextStyleForPoint(1, 2, fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("FF0000"));
+                comboChart.SetSeriesDataLabels(1, labelTemplate)
+                          .SetSeriesDataLabels(1, 2, new OfficeChartDataLabelTemplate {
+                              ShowValue = true,
+                              Position = OfficeChartDataLabelPosition.OutsideEnd,
+                              NumberFormat = "#,##0",
+                              Separator = " | ",
+                              FontSize = OfficeLength.Points(11),
+                              Bold = true,
+                              TextColor = OfficeColor.Parse("FF0000")
+                          });
 
                 var scatterData = new OfficeChartData(
                     new[] { "1", "2", "3", "4" },

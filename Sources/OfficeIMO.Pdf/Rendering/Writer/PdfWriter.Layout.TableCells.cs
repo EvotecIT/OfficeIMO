@@ -18,19 +18,19 @@ internal static partial class PdfWriter {
     }
 
     private static double GetTableCellPaddingLeft(PdfTableStyle style) {
-        return style.CellPaddingLeft?.ToPoints() ?? style.CellPaddingX.ToPoints();
+        return style.EffectiveCellPaddingLeft;
     }
 
     private static double GetTableCellPaddingRight(PdfTableStyle style) {
-        return style.CellPaddingRight?.ToPoints() ?? style.CellPaddingX.ToPoints();
+        return style.EffectiveCellPaddingRight;
     }
 
     private static double GetTableCellPaddingTop(PdfTableStyle style) {
-        return style.CellPaddingTop?.ToPoints() ?? style.CellPaddingY.ToPoints();
+        return style.EffectiveCellPaddingTop;
     }
 
     private static double GetTableCellPaddingBottom(PdfTableStyle style) {
-        return style.CellPaddingBottom?.ToPoints() ?? style.CellPaddingY.ToPoints();
+        return style.EffectiveCellPaddingBottom;
     }
 
     private static PdfCellPadding? GetTableCellPaddingOverride(PdfTableStyle style, int rowIndex, int columnIndex) {

@@ -102,9 +102,7 @@ internal static partial class OneNoteSemanticMapper {
         int yIndex = IndexOfDimension(dimensions, OneNoteInkCodec.YDimension);
         if (xIndex < 0 || yIndex < 0 || dimensions.Count == 0) return null;
         int maximumPathValues = Math.Min(options.MaxInkPathValues, pathData.Length);
-        if (options.MaxInputBytes.HasValue) {
-            maximumPathValues = Math.Min(maximumPathValues, (int)Math.Min(int.MaxValue, options.MaxInputBytes.Value));
-        }
+        maximumPathValues = Math.Min(maximumPathValues, (int)Math.Min(int.MaxValue, options.MaxInputBytes));
         IReadOnlyList<long> values = OneNoteInkCodec.DecodeSignedVector(pathData, maximumPathValues);
         if (values.Count == 0 || values.Count % dimensions.Count != 0) return null;
         int pointCount = values.Count / dimensions.Count;

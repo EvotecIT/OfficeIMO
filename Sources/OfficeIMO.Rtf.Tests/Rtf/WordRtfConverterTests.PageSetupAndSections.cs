@@ -76,7 +76,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal("#0000FF", rtfDocument.GetColor(rtfDocument.PageSetup.PageBorders.Bottom.ColorIndex!.Value)!.ToString());
         Assert.True(rtfDocument.PageSetup.Landscape);
         Assert.True(rtfDocument.PageSetup.DifferentFirstPageHeaderFooter);
-        Assert.True(rtfDocument.Settings.FacingPages);
+        Assert.True(rtfDocument.Settings.DifferentOddAndEvenPages);
         Assert.True(rtfDocument.Settings.MirrorMargins);
         Assert.Contains(rtfDocument.HeaderFooters, item => item.Kind == RtfHeaderFooterKind.Header && item.ToPlainText() == "Header bold");
         Assert.Contains(rtfDocument.HeaderFooters, item => item.Kind == RtfHeaderFooterKind.FirstHeader && item.ToPlainText() == "First header");
@@ -148,7 +148,7 @@ public partial class WordRtfConverterTests {
             .DefaultTabWidth(OfficeLength.Points(72))
             .View(scale: 125)
             .Protection(readOnly: true);
-        rtfDocument.Settings.FacingPages = true;
+        rtfDocument.Settings.DifferentOddAndEvenPages = true;
         rtfDocument.Settings.MirrorMargins = true;
         rtfDocument.AddParagraph("Body");
 
@@ -166,7 +166,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal(1440, roundTrip.Settings.DefaultTabWidthTwips);
         Assert.Equal(125, roundTrip.Settings.ViewScale);
         Assert.True(roundTrip.Settings.ReadOnlyProtection);
-        Assert.True(roundTrip.Settings.FacingPages);
+        Assert.True(roundTrip.Settings.DifferentOddAndEvenPages);
         Assert.True(roundTrip.Settings.MirrorMargins);
     }
 }

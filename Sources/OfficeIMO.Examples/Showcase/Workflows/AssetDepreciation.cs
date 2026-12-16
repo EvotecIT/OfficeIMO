@@ -18,7 +18,7 @@ internal static class AssetDepreciation {
         ExcelSheet sheet = document.AddSheet("Assets");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Asset depreciation register").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Straight-line schedule in EUR. Cost above residual value, spread over the useful life.");
 
         ExcelTable table = sheet.AddTable(assets, [

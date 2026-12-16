@@ -245,8 +245,10 @@ namespace OfficeIMO.Word {
                 }
                 if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
                     // A VML text box's frame is the artifact; its story text stays readable for readers that only take text.
+                    // It is read as the run's own text is, so revisions, tabs and hyphen controls come out the same.
                     string? boxText = element.NamespaceId == OfficeXmlNamespaces.Vml && element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any()
-                        ? string.Concat(element.ContentDescendants(W, "t").Select(node => node.InnerText))
+                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions)
+                            .Select(segment => segment.Equation?.Text ?? segment.VisibleText))
                         : null;
                     AddSegment(WordEquationContentSegment.FromRunArtifact(source, element, string.IsNullOrEmpty(boxText) ? null : boxText));
                     return;

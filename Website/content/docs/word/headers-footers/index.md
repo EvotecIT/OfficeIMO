@@ -35,17 +35,17 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("headers.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
-document.PageSetup.Size.PageSize = WordPageSize.A5;
+document.PageSetup.Size.PaperSize = WordPaperSize.A5;
 
 WordParagraph header = document.PageSetup.Header.AddParagraph("Contoso - Confidential");
-header.Alignment = WordParagraphAlignment.Right;
+header.Alignment = OfficeAlignment.Right;
 header.FontSize = OfficeLength.Points(9);
 
 document.PageSetup.Footer.AddParagraph("Facilities, version 2.1");
 
-document.AddParagraph("Visitor policy").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Visitor policy").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("Visitors sign in at reception and wear a badge for the whole visit. The host meets them at the desk and stays with them in restricted areas.");
-document.AddParagraph("After the visit").Style = WordParagraphStyles.Heading2;
+document.AddParagraph("After the visit").Style = WordParagraphStyle.Heading2;
 document.AddParagraph("Return the badge and sign out. Report a lost badge to Facilities the same day.");
 document.Save();
 ```
@@ -70,16 +70,17 @@ New-OfficeWord -Path .\headers.docx -Theme Modern {
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("numbered.docx");
 
 WordParagraph footer = document.PageSetup.Footer.AddParagraph("Page ");
-footer.Alignment = WordParagraphAlignment.Center;
-footer.AddPageNumber(includeTotalPages: true);
+footer.Alignment = OfficeAlignment.Center;
+footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
 for (int i = 1; i <= 3; i++) {
-    document.AddParagraph($"Chapter {i}").Style = WordParagraphStyles.Heading1;
+    document.AddParagraph($"Chapter {i}").Style = WordParagraphStyle.Heading1;
     document.AddPageBreak();
 }
 document.Save();
@@ -110,7 +111,7 @@ using WordDocument document = WordDocument.Create("cover.docx");
 document.PageSetup.FirstPageHeader.AddParagraph(string.Empty);
 document.PageSetup.Header.AddParagraph("Annual report 2026");
 
-document.AddParagraph("Annual report").Style = WordParagraphStyles.Title;
+document.AddParagraph("Annual report").Style = WordParagraphStyle.Title;
 document.AddPageBreak();
 document.AddParagraph("The header appears from page two.");
 
@@ -136,12 +137,13 @@ For double-sided printing, the default header is used on odd pages and `EvenPage
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("book.docx");
 
-document.PageSetup.Header.AddParagraph("Chapter title").Alignment = WordParagraphAlignment.Right;
-document.PageSetup.EvenPageHeader.AddParagraph("Book title").Alignment = WordParagraphAlignment.Left;
+document.PageSetup.Header.AddParagraph("Chapter title").Alignment = OfficeAlignment.Right;
+document.PageSetup.EvenPageHeader.AddParagraph("Book title").Alignment = OfficeAlignment.Left;
 
 for (int i = 0; i < 4; i++) {
     document.AddParagraph($"Page {i + 1}");

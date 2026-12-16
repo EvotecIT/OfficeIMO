@@ -49,7 +49,7 @@ Console.WriteLine("OfficeIMO");
         Assert.Contains("Native PDF engine", text);
         Assert.Contains("Markdown", text);
         Assert.Contains("Console.WriteLine", text);
-        Assert.Contains(info.Outlines, outline => outline.Title == "Release Notes");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Release Notes");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ Console.WriteLine("OfficeIMO");
         var options = new MarkdownPdfExportOptions {
             PdfOptions = new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(130)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(130)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfCore.PdfStandardFont.Helvetica,
@@ -177,7 +177,7 @@ Console.WriteLine("OfficeIMO");
         byte[] pdf = (OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToPdf(new MarkdownPdfExportOptions {
             PdfOptions = new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -199,21 +199,21 @@ Console.WriteLine("OfficeIMO");
     [InlineData("1.6933333333333333cm")]
     public void Markdown_SaveAsPdf_UsesTableColumnWidthHints(string width) {
         var defaultTable = new TableBlock();
-        defaultTable.Headers.Add("Code");
-        defaultTable.Headers.Add("Description");
-        defaultTable.Rows.Add(new[] { "A-100", "Consulting" });
+        defaultTable.HeaderList.Add("Code");
+        defaultTable.HeaderList.Add("Description");
+        defaultTable.RowList.Add(new[] { "A-100", "Consulting" });
 
         var narrowFirstColumnTable = new TableBlock();
-        narrowFirstColumnTable.Headers.Add("Code");
-        narrowFirstColumnTable.Headers.Add("Description");
-        narrowFirstColumnTable.Rows.Add(new[] { "A-100", "Consulting" });
-        narrowFirstColumnTable.ColumnWidths.Add(OfficeLength.Parse(width));
-        narrowFirstColumnTable.ColumnWidths.Add(null);
+        narrowFirstColumnTable.HeaderList.Add("Code");
+        narrowFirstColumnTable.HeaderList.Add("Description");
+        narrowFirstColumnTable.RowList.Add(new[] { "A-100", "Consulting" });
+        narrowFirstColumnTable.ColumnWidthList.Add(OfficeLength.Parse(width));
+        narrowFirstColumnTable.ColumnWidthList.Add(null);
 
         var options = new MarkdownPdfExportOptions {
             PdfOptions = new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -262,7 +262,7 @@ Console.WriteLine("OfficeIMO");
 """;
 
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ConvertToPdfWithEvidence(options);
-        PdfCore.PdfDocument processed = result.Value.AppendMetadataRevision(title: "Processed Markdown PDF");
+        PdfCore.PdfDocument processed = result.Value.Edited(copy => copy.UpdateProperties(new global::OfficeIMO.Pdf.PdfDocumentProperties { Title = "Processed Markdown PDF" }, new global::OfficeIMO.Pdf.PdfMetadataUpdateOptions { AppendRevision = true }));
 
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "RemoteImageDisabled");
         Assert.True(result.HasWarnings);
@@ -480,7 +480,7 @@ _Figure 1. Embedded from a relative Markdown path._
                 PdfOptions = new PdfCore.PdfCreateOptions {
                     CompressContentStreams = false,
                     PageSetup = {
-                        Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                     }, ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
             };
@@ -631,8 +631,8 @@ _Figure 1. Embedded from a relative Markdown path._
         Assert.Equal(0, pdfTheme.LinkColor!.Value.ToNormalizedRgb().G, 3);
         Assert.Equal(0, pdfTheme.LinkColor!.Value.ToNormalizedRgb().B, 3);
         Assert.Equal(1.25, pdfTheme.TableStyle!.BorderWidth.ToPoints());
-        Assert.Equal(11, pdfTheme.TableStyle.CellPaddingX.ToPoints());
-        Assert.Equal(7, pdfTheme.TableStyle.CellPaddingY.ToPoints());
+        Assert.Equal(11, pdfTheme.TableStyle.EffectiveCellPaddingLeft);
+        Assert.Equal(7, pdfTheme.TableStyle.EffectiveCellPaddingTop);
         Assert.Equal(1, pdfTheme.TableStyle.HeaderFill!.Value.ToNormalizedRgb().R, 3);
         Assert.Equal(1, pdfTheme.TableStyle.HeaderFill!.Value.ToNormalizedRgb().G, 3);
         Assert.Equal(0, pdfTheme.TableStyle.HeaderFill!.Value.ToNormalizedRgb().B, 3);
@@ -809,10 +809,10 @@ tags: [pdf, yaml]
 
         MarkdownDocument document = MarkdownDocument.Create();
         document.Add(toc);
-        document.H1("PDF Playbook");
-        document.Callout("warning", "Deployment note", "Keep backup enabled.");
-        document.Details("More detail", body => body.Paragraph("Hidden content."), open: true);
-        document.DefinitionList(list => list.Item("Term", "Definition value"));
+        document.AddHeading("PDF Playbook", 1);
+        document.AddCallout("warning", "Deployment note", "Keep backup enabled.");
+        document.AddDetails("More detail", body => body.AddParagraph("Hidden content."), open: true);
+        document.AddDefinitionList(list => list.Item("Term", "Definition value"));
         document.Add(new SemanticFencedBlock("diagram", "mermaid", "graph TD\nA-->B", "Flow caption"));
         document.Add(new FootnoteDefinitionBlock("audit", "Footnote audit trail."));
 
@@ -840,19 +840,14 @@ tags: [pdf, yaml]
 
     [Fact]
     public void Markdown_SaveAsPdf_RendersFluentTocAsLinkedThemedPanel() {
-        MarkdownDocument document = MarkdownDocument.Create()
-            .Toc(options => {
-                options.Title = "Contents";
-                options.Layout = MarkdownTocLayout.Panel;
-                options.MinLevel = 1;
-                options.MaxLevel = 2;
-            }, placeAtTop: true)
-            .H1("PDF Playbook")
-            .Paragraph("Introductory copy.")
-            .H2("Install")
-            .Paragraph("Installation notes.")
-            .H2("Validate")
-            .Paragraph("Validation notes.");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddTableOfContents(new MarkdownTocOptions { Title = "Contents", Layout = MarkdownTocLayout.Panel, MaxLevel = 2, PlaceAtTop = true });
+        document.AddHeading("PDF Playbook", 1);
+        document.AddParagraph("Introductory copy.");
+        document.AddHeading("Install", 2);
+        document.AddParagraph("Installation notes.");
+        document.AddHeading("Validate", 2);
+        document.AddParagraph("Validation notes.");
 
         var options = new MarkdownPdfExportOptions {
             Style = MarkdownPdfStyle.TechnicalDocument(),

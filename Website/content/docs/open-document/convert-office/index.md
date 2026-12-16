@@ -41,7 +41,7 @@ Each Office format has its own adapter package, so a Word-only application does 
 | `ExcelDocument` | ODS | `OfficeIMO.Excel.OpenDocument` | `ToOds`, `SaveAsOds` with `ExcelOdsExportOptions` |
 | `OdsDocument` | XLSX | `OfficeIMO.Excel.OpenDocument` | `ToExcel`, `SaveAsExcel` with `OdsExcelExportOptions` |
 | `PowerPointDocument` | ODP | `OfficeIMO.PowerPoint.OpenDocument` | `ToOdp`, `SaveAsOdp` with `PowerPointOdpExportOptions` |
-| `OdpPresentation` | PPTX | `OfficeIMO.PowerPoint.OpenDocument` | `ToPowerPoint`, `SaveAsPowerPoint` with `OdpPowerPointExportOptions` |
+| `OdpDocument` | PPTX | `OfficeIMO.PowerPoint.OpenDocument` | `ToPowerPoint`, `SaveAsPowerPoint` with `OdpPowerPointExportOptions` |
 
 Every method has an `Async` form and a stream overload.
 
@@ -146,7 +146,7 @@ using (PowerPointDocument deck = PowerPointDocument.Load("deck.pptx")) {
     deck.SaveAsOdp("deck.odp");
 }
 
-using (OdpPresentation source = OdpPresentation.Load("slides.odp")) {
+using (OdpDocument source = OdpDocument.Load("slides.odp")) {
     OfficeConversionReport report = null!;
     using PowerPointDocument converted = source.ToPowerPoint(new() { OnReport = r => report = r });
     converted.Save("slides.pptx");

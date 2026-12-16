@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
             Console.WriteLine("[*] Visio - Data-driven identity authentication graph");
             string filePath = Path.Combine(folderPath, "Data Driven Identity Authentication Graph.vsdx");
 
-            VisioDocument document = VisioGallery.CreateIdentityAuthenticationGraph(filePath);
+            VisioDocument document = VisioGallerySamples.CreateIdentityAuthenticationGraph(filePath);
             document.Save();
 
             IReadOnlyList<string> issues = VisioValidator.Validate(filePath);

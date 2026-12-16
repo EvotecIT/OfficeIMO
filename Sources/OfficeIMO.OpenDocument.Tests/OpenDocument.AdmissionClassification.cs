@@ -7,7 +7,7 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentAdmissionClassificationTests {
     [Theory]
-    [InlineData("MaxPackageBytes")]
+    [InlineData("MaxInputBytes")]
     [InlineData("MaxEntries")]
     [InlineData("MaxDepth")]
     [InlineData("MaxEntryUncompressedBytes")]
@@ -19,7 +19,7 @@ public sealed class OpenDocumentAdmissionClassificationTests {
         var options = new OdfLoadOptions { DeferBinaryPayloads = true };
         long maximum = 1;
         switch (limitName) {
-            case "MaxPackageBytes": options.MaxPackageBytes = maximum = bytes.Length - 1; break;
+            case "MaxInputBytes": options.MaxInputBytes = maximum = bytes.Length - 1; break;
             case "MaxEntries": options.MaxEntries = 1; break;
             case "MaxDepth": options.MaxDepth = 1; break;
             case "MaxEntryUncompressedBytes": options.MaxEntryUncompressedBytes = 1; break;
@@ -43,7 +43,7 @@ public sealed class OpenDocumentAdmissionClassificationTests {
     public async Task InputAdmissionUsesTheMarkedStreamGuardAndKeepsCallerOwnership(string route) {
         OdtDocument created = OdtDocument.Create(); created.AddParagraph("Readable content");
         byte[] bytes = route == "flat" ? Encoding.UTF8.GetBytes(created.ToFlatXml().ToString()) : created.ToBytes();
-        var options = new OdfLoadOptions { MaxPackageBytes = bytes.Length - 1 };
+        var options = new OdfLoadOptions { MaxInputBytes = bytes.Length - 1 };
         using var source = new MemoryStream(bytes); source.Position = Math.Min(7, bytes.Length);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".odt");
         try {
@@ -54,7 +54,7 @@ public sealed class OpenDocumentAdmissionClassificationTests {
                 else if (route == "forward") { source.Position = 0; OdfDocument.Load(new ForwardReadStream(source), options); }
                 else OdfDocument.Load(source, options);
             });
-            Assert.Equal("MaxPackageBytes", error.LimitName); Assert.Equal(bytes.Length - 1, error.Limit);
+            Assert.Equal("MaxInputBytes", error.LimitName); Assert.Equal(bytes.Length - 1, error.Limit);
             Assert.True(source.CanRead); if (route != "forward") Assert.Equal(7, source.Position);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }

@@ -18,7 +18,7 @@ internal static partial class PdfOcr {
         if (image.EncodedByteLength > effective.MaxRenderedBytesPerPage)
             throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, effective.MaxRenderedBytesPerPage, image.EncodedByteLength);
 
-        byte[] bytes = image.GetBytes(cancellationToken);
+        byte[] bytes = image.ToBytes(cancellationToken);
         var decodeOptions = new OfficeRasterDecodeOptions {
             MaxDecodedPixels = Math.Min(effective.MaxPixelsPerPage, 50_000_000L),
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,

@@ -16,7 +16,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed partial class OfficeWorkflowRunnerTests {
     [Fact]
     public void ImportedHtmlPrefersExplicitHtmlLanguageOverXmlLanguage() {
-        EpubPublication publication = EpubPublication.Create("A book", "en");
+        EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A book", Language = "en" });
         publication.AddChapter("body", "EPUB/body.xhtml", "Body",
             "<p lang='fr' xml:lang='de'>Bonjour.</p><p xml:lang='nl'>Hallo.</p>");
         EpubDocument book = EpubImportedPublication.Open(publication, CancellationToken.None);
@@ -33,7 +33,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ImportedEbookKeepsAnEncodedLinkToTheChapterRoot(bool markdownAnchors) {
-        EpubPublication publication = EpubPublication.Create("A book", "en");
+        EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A book", Language = "en" });
         publication.AddChapter("body", "EPUB/body.xhtml", "Body", "<p><a href='#part%2520one'>Start</a></p>");
         XDocument chapter = publication.GetContentXml("body");
         chapter.Root!.SetAttributeValue("id", "part%20one");
@@ -53,7 +53,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
     [InlineData(" -2 ", true)]
     [InlineData("   2       ", false)]
     public void ImportedMarkdownDiagnosesListStartsByValue(string start, bool expectedLoss) {
-        EpubPublication publication = EpubPublication.Create("A book", "en");
+        EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A book", Language = "en" });
         publication.AddChapter("body", "EPUB/body.xhtml", "Body", $"<ol start='{start}'><li>Item</li></ol>");
         EpubDocument book = EpubImportedPublication.Open(publication, CancellationToken.None);
         var diagnostics = new List<OfficeDiagnostic>();
@@ -302,7 +302,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             ConversionRouteId = "ebook-fb2-pdf",
             InputPath = source,
             OutputPath = output,
-            ConversionOptions = new OfficeConversionOptions { Html = html }
+            ConversionOptions = new OfficeConversionOptions { HtmlPdf = html }
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -1496,9 +1496,9 @@ public sealed partial class OfficeWorkflowRunnerTests {
                 string path = System.IO.Path.Combine(root, "source.docx");
                 using WordDocument document = WordDocument.Create(path);
                 document.Properties.Title = "Word book title";
-                document.AddParagraph("Opening chapter").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Opening chapter").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Start of the story");
-                document.AddParagraph("Closing chapter").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Closing chapter").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("End of the story");
                 document.Save();
                 return path;

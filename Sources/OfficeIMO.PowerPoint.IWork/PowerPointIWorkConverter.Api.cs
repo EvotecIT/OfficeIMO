@@ -9,7 +9,7 @@ public static partial class PowerPointIWorkConverter {
     /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="IWorkConversionReport.RequireCompleteEditableReconstruction"/>
     /// on the report to reject visual fallbacks and incomplete reconstruction. The typed source projection comes from the source document.
     /// A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
-    public static PowerPointDocument ToPowerPoint(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static PowerPointDocument ToPowerPoint(this IWorkDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -22,7 +22,7 @@ public static partial class PowerPointIWorkConverter {
 
     /// <summary>Converts a Keynote presentation on the thread pool and returns the PowerPoint presentation with its <see cref="IWorkConversionReport"/>.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this IWorkDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -32,13 +32,13 @@ public static partial class PowerPointIWorkConverter {
         }, cancellationToken);
     }
 
-    private static KeynotePowerPointConversion Convert(IWorkSourceDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
+    private static KeynotePowerPointConversion Convert(IWorkDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
         KeynotePowerPointConversion converted = ProjectKeynote(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
         return effective.ApplyLossPolicy(converted, converted.Report);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsPowerPoint(this IWorkSourceDocument package, string path, IWorkConversionOptions? options = null,
+    public static OfficeConversionReport SaveAsPowerPoint(this IWorkDocument package, string path, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -50,7 +50,7 @@ public static partial class PowerPointIWorkConverter {
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsPowerPoint(this IWorkSourceDocument package, Stream stream, IWorkConversionOptions? options = null,
+    public static OfficeConversionReport SaveAsPowerPoint(this IWorkDocument package, Stream stream, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -61,7 +61,7 @@ public static partial class PowerPointIWorkConverter {
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this IWorkSourceDocument package, string path, IWorkConversionOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this IWorkDocument package, string path, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -74,7 +74,7 @@ public static partial class PowerPointIWorkConverter {
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this IWorkSourceDocument package, Stream stream, IWorkConversionOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this IWorkDocument package, Stream stream, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -83,7 +83,7 @@ public static partial class PowerPointIWorkConverter {
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, IWorkConversionOptions effective,
+    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkDocument package, string? path, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
         using KeynotePowerPointConversion result = Convert(package, effective, cancellationToken);
         OfficeConversionReport report = result.Report;

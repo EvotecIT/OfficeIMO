@@ -36,21 +36,19 @@ Gets endnotes of a document or section.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordEndnote -Document 'Value'
+Get-OfficeWordEndnote -Path .\Policies\Remote-Access.docx
 ```
 
+Returns the endnotes of the document.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordEndnote -LiteralPath @('C:\Path')
+Get-ChildItem -Path .\Policies -Filter *.docx |
+                Get-OfficeWordEndnote |
+                Select-Object -Property ReferenceId, Text
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordEndnote -Path @('C:\Path')
-```
-
+Lists the endnote text of every policy in a folder to check the cited standards.
 
 ## PARAMETERS
 

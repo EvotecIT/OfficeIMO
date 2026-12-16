@@ -93,7 +93,7 @@ public partial class PdfInspectorTests {
         byte[] source = BuildUnsupportedContentStreamFilterPdf();
         PdfDocument opened = PdfDocument.Load(source);
 
-        byte[] extracted = opened.Pages.Extract(1).ToBytes();
+        byte[] extracted = opened.Pages.Extract(OfficePageSelector.From(1)).ToBytes();
         byte[] merged = PdfDocument.MergeBytes(new[] { source, BuildTwoPagePdf() }).ToBytes();
         PdfDocumentPreflight preflight = opened.Preflight();
         PdfMutationPortfolioReport portfolio = opened.AssessMutations(new[] {
@@ -134,7 +134,7 @@ public partial class PdfInspectorTests {
         Assert.False(opened.PlanMutation(PdfMutationOperation.MergeDocuments).CanExecute);
         Assert.False(opened.Pages.ExtractResult(OfficePageSelector.From(1)).CanAttempt);
         Assert.False(opened.MergeWithResult(PdfDocument.Load(BuildTwoPagePdf())).CanAttempt);
-        Assert.Throws<PdfMutationBlockedException>(() => opened.Pages.Extract(1));
+        Assert.Throws<PdfMutationBlockedException>(() => opened.Pages.Extract(OfficePageSelector.From(1)));
         Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.MergeBytes(new[] { source, BuildTwoPagePdf() }));
     }
 
@@ -152,7 +152,7 @@ public partial class PdfInspectorTests {
         Assert.False(preflight.CanManipulatePages);
         Assert.False(opened.PlanMutation(PdfMutationOperation.ExtractPages).CanExecute);
         Assert.False(opened.PlanMutation(PdfMutationOperation.MergeDocuments).CanExecute);
-        Assert.Throws<PdfMutationBlockedException>(() => opened.Pages.Extract(1));
+        Assert.Throws<PdfMutationBlockedException>(() => opened.Pages.Extract(OfficePageSelector.From(1)));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public partial class PdfInspectorTests {
             "5 0 obj\n<< /Type /Sig /ByteRange [0 1 2 3] >>\nendobj\ntrailer\n<< /Root 1 0 R /Size 6 >>"));
 
         PdfMutationBlockedException exception = Assert.Throws<PdfMutationBlockedException>(() =>
-            PdfDocument.Load(signedSource).Pages.Extract(1));
+            PdfDocument.Load(signedSource).Pages.Extract(OfficePageSelector.From(1)));
 
         Assert.True(exception.Plan.Preflight.HasReadBlocker(PdfReadBlockerKind.UnsupportedContentStreamFilter));
         Assert.True(exception.Plan.Preflight.HasRewriteBlocker(PdfRewriteBlockerKind.Signatures));

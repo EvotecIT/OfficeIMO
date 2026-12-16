@@ -53,7 +53,7 @@ public partial class Word {
         cell.Paragraphs[0].Text = "Cell";
         switch (kind) {
             case "paragraph border": paragraph.Borders.TopStyle = WordBorderStyle.Single; paragraph.Borders.TopColor = OfficeColor.Parse("336699"); break;
-            case "table cell shading": cell.ShadingFillColor = OfficeColor.Parse("336699"); break;
+            case "table cell shading": cell.FillColor = OfficeColor.Parse("336699"); break;
             case "table cell border": cell.Borders.TopStyle = WordBorderStyle.Single; cell.Borders.TopColor = OfficeColor.Parse("336699"); break;
             case "page border": source.Sections[0].Borders.TopStyle = WordBorderStyle.Single; source.Sections[0].Borders.TopColor = OfficeColor.Parse("336699"); break;
         }
@@ -70,7 +70,7 @@ public partial class Word {
         WordTableCell nativeCell = Assert.Single(restored.Tables).Rows[0].Cells[0];
         string? actual = kind switch {
             "paragraph border" => nativeParagraph.Borders.TopColor?.ToRgbHex(),
-            "table cell shading" => nativeCell.ShadingFillColor?.ToRgbHex(),
+            "table cell shading" => nativeCell.FillColor?.ToRgbHex(),
             "table cell border" => nativeCell.Borders.TopColor?.ToRgbHex(),
             "page border" => restored.Sections[0].Borders.TopColor?.ToRgbHex(),
             _ => null

@@ -49,7 +49,7 @@ namespace OfficeIMO.PowerPoint {
                 context.Grid.W(column.Span), zone.Height)).ToArray();
         }
 
-        internal static PowerPointLayoutBox PhysicalBox(PowerPointLayoutRect box) => new(
+        internal static OfficeRect PhysicalBox(PowerPointLayoutRect box) => new(
             OfficeLength.Points(box.X), OfficeLength.Points(box.Y), OfficeLength.Points(box.Width), OfficeLength.Points(box.Height));
     }
 }

@@ -41,9 +41,9 @@ internal sealed partial class ArchiveLimits {
         LinkPlan = new ArchiveLinkPlan(PathLength, Depth);
         Include = options.IncludeFile;
         if (options is ArchiveExtractionOptions extraction) {
-            if (!Enum.IsDefined(typeof(ArchiveExtractionPermissions), extraction.UnixPermissions))
+            if (!Enum.IsDefined(typeof(ArchiveExtractionPermission), extraction.UnixPermissions))
                 throw new ArgumentOutOfRangeException(nameof(extraction.UnixPermissions));
-            if (!Enum.IsDefined(typeof(ArchiveExtractionLinks), extraction.Links))
+            if (!Enum.IsDefined(typeof(ArchiveExtractionLink), extraction.Links))
                 throw new ArgumentOutOfRangeException(nameof(extraction.Links));
             Overwrite = extraction.FileConflict;
             UnixPermissions = extraction.UnixPermissions;
@@ -85,11 +85,11 @@ internal sealed partial class ArchiveLimits {
     internal int Depth { get; }
     internal int PathLength { get; }
     internal Func<string, bool>? Include { get; }
-    internal ArchiveExtractionPermissions UnixPermissions { get; }
-    internal ArchiveExtractionLinks Links { get; }
+    internal ArchiveExtractionPermission UnixPermissions { get; }
+    internal ArchiveExtractionLink Links { get; }
     /// <summary>Link members staged by the current extraction, created after its files are published.</summary>
     internal ArchiveLinkPlan LinkPlan { get; }
-    internal ArchiveExtractionOverwrite Overwrite { get; }
+    internal ArchiveExtractionConflict Overwrite { get; }
     internal IProgress<ArchiveProgress>? Progress { get; }
     private long _reportedBytes;
 

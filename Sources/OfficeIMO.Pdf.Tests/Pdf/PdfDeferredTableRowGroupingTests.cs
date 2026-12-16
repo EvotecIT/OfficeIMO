@@ -33,8 +33,8 @@ public class PdfDeferredTableRowGroupingTests {
         if (roles) rows.Add(new[] { "Footer" });
         var style = new PdfTableStyle {
             HeaderRowCount = roles ? 1 : 0, FooterRowCount = roles ? 1 : 0,
-            HeaderFill = null, FooterFill = null, BorderColor = null, RowStripeFill = null,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1,
+            HeaderFill = null, FooterFill = null, BorderColor = null, BandedRowFill = null,
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1,
             FixedRowHeights = (Enumerable.Repeat<double?>(20, rows.Count).ToList()) is { } lengths1984 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths1984, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null,
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) }, PreferredWidth = global::OfficeIMO.OfficeLength.Points(100),
             MinimumBodyRowsOnFirstPage = mode == "last" ? 0 : 2,
@@ -42,7 +42,7 @@ public class PdfDeferredTableRowGroupingTests {
         };
         var document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(roles ? 160 : 120)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(roles ? 160 : 120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             }
         });

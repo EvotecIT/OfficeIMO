@@ -186,6 +186,7 @@ public sealed partial class OfficeAiEngine {
 
     private static OfficeAiRequest SnapshotRequest(OfficeAiRequest request) {
         ArgumentNullException.ThrowIfNull(request.Limits);
+        request = request with { Limits = request.Limits with { } };
         request.Limits.Validate();
         if (request.ConversationContext is null || request.ConversationContext.Length > 8000)
             throw new ArgumentException("Conversation context must contain at most 8000 characters.", nameof(request));

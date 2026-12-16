@@ -139,7 +139,7 @@ public sealed class ReaderContractTests {
             Source = new OfficeDocumentSource {
                 Path = "report.pdf",
                 SourceId = "source-1",
-                LengthBytes = 42
+                Length = 42
             },
             CapabilitiesUsed = new[] { "officeimo.reader.pdf" },
             Markdown = "# Report",
@@ -172,8 +172,8 @@ public sealed class ReaderContractTests {
             }
         };
 
-        string json = OfficeDocumentReadResultJson.Serialize(original);
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(json);
+        string json = OfficeDocumentReadResultJson.ToJson(original);
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(json);
 
         Assert.Equal(OfficeDocumentReadResultSchema.Id, restored.SchemaId);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, restored.SchemaVersion);
@@ -201,8 +201,8 @@ public sealed class ReaderContractTests {
             SchemaVersion = 0
         };
 
-        string json = OfficeDocumentReadResultJson.Serialize(result);
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(json);
+        string json = OfficeDocumentReadResultJson.ToJson(result);
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(json);
 
         Assert.Equal(OfficeDocumentReadResultSchema.Id, restored.SchemaId);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, restored.SchemaVersion);
@@ -228,8 +228,8 @@ public sealed class ReaderContractTests {
             Diagnostics = null!
         };
 
-        string json = OfficeDocumentReadResultJson.Serialize(result);
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(json);
+        string json = OfficeDocumentReadResultJson.ToJson(result);
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(json);
 
         Assert.NotNull(restored.Source);
         Assert.Empty(restored.CapabilitiesUsed);
@@ -276,7 +276,7 @@ public sealed class ReaderContractTests {
             }
         };
 
-        string json = OfficeDocumentReadResultJson.Serialize(result);
+        string json = OfficeDocumentReadResultJson.ToJson(result);
         using JsonDocument parsed = JsonDocument.Parse(json);
 
         Assert.Equal(new[] { "alpha", "zeta" }, parsed.RootElement.GetProperty("metadata")[0]
@@ -295,7 +295,7 @@ public sealed class ReaderContractTests {
         string json = $"{{\"schemaId\":\"{schemaId}\",\"schemaVersion\":{schemaVersion}}}";
 
         OfficeDocumentReadResultSchemaException exception = Assert.Throws<OfficeDocumentReadResultSchemaException>(
-            () => OfficeDocumentReadResultJson.Deserialize(json));
+            () => OfficeDocumentReadResult.Parse(json));
 
         Assert.Equal(schemaId, exception.SchemaId);
         Assert.Equal(schemaVersion, exception.SchemaVersion);
@@ -306,7 +306,7 @@ public sealed class ReaderContractTests {
         var result = new OfficeDocumentReadResult { SchemaVersion = 4 };
 
         OfficeDocumentReadResultSchemaException exception = Assert.Throws<OfficeDocumentReadResultSchemaException>(
-            () => OfficeDocumentReadResultJson.Serialize(result));
+            () => OfficeDocumentReadResultJson.ToJson(result));
 
         Assert.Equal(4, exception.SchemaVersion);
     }
@@ -315,7 +315,7 @@ public sealed class ReaderContractTests {
     public void OfficeDocumentReadResultJson_RejectsIncompleteCurrentEnvelope() {
         const string json = "{\"schemaId\":\"officeimo.document.read-result\",\"schemaVersion\":7}";
 
-        JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(json));
+        JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(json));
 
         Assert.Contains("kind", exception.Message, StringComparison.Ordinal);
     }
@@ -328,26 +328,26 @@ public sealed class ReaderContractTests {
         };
 
         JsonException exception = Assert.Throws<JsonException>(() =>
-            OfficeDocumentReadResultJson.Serialize(result));
+            OfficeDocumentReadResultJson.ToJson(result));
 
         Assert.Contains("schema version 5", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void OfficeDocumentReadResultJson_ReadsVersion5ButRejectsVersion5NewKinds() {
-        string legacyJson = OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult {
+        string legacyJson = OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult {
             SchemaVersion = 5,
             Kind = ReaderInputKind.Pdf
         });
-        OfficeDocumentReadResult legacy = OfficeDocumentReadResultJson.Deserialize(legacyJson);
+        OfficeDocumentReadResult legacy = OfficeDocumentReadResult.Parse(legacyJson);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, legacy.SchemaVersion);
         Assert.Equal(ReaderInputKind.Pdf, legacy.Kind);
 
-        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(
+        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(
             new OfficeDocumentReadResult { Kind = ReaderInputKind.VCard }))!.AsObject();
         invalid["schemaVersion"] = 5;
         invalid.Remove("nestedDocuments");
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(invalid.ToJsonString()));
     }
 
     [Fact]
@@ -361,11 +361,11 @@ public sealed class ReaderContractTests {
         };
 
         JsonException writeException = Assert.Throws<JsonException>(() =>
-            OfficeDocumentReadResultJson.Serialize(result));
+            OfficeDocumentReadResultJson.ToJson(result));
         Assert.Contains("schema version 5", writeException.Message,
             StringComparison.OrdinalIgnoreCase);
 
-        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(
+        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(
             new OfficeDocumentReadResult {
                 Kind = ReaderInputKind.Email,
                 Chunks = new[] {
@@ -376,26 +376,26 @@ public sealed class ReaderContractTests {
         invalid.Remove("nestedDocuments");
 
         JsonException readException = Assert.Throws<JsonException>(() =>
-            OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()));
+            OfficeDocumentReadResult.Parse(invalid.ToJsonString()));
         Assert.Contains("schema version 5", readException.Message,
             StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void OfficeDocumentReadResultJson_ReadsVersion6ButRejectsVersion7Kinds() {
-        string legacyJson = OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult {
+        string legacyJson = OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult {
             SchemaVersion = 6,
             Kind = ReaderInputKind.Calendar
         });
-        OfficeDocumentReadResult legacy = OfficeDocumentReadResultJson.Deserialize(legacyJson);
+        OfficeDocumentReadResult legacy = OfficeDocumentReadResult.Parse(legacyJson);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, legacy.SchemaVersion);
         Assert.Equal(ReaderInputKind.Calendar, legacy.Kind);
 
-        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(
+        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(
             new OfficeDocumentReadResult { Kind = ReaderInputKind.Opml }))!.AsObject();
         invalid["schemaVersion"] = 6;
         invalid.Remove("nestedDocuments");
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(invalid.ToJsonString()));
     }
 
     [Fact]
@@ -409,11 +409,11 @@ public sealed class ReaderContractTests {
         };
 
         JsonException writeException = Assert.Throws<JsonException>(() =>
-            OfficeDocumentReadResultJson.Serialize(result));
+            OfficeDocumentReadResultJson.ToJson(result));
         Assert.Contains("schema version 6", writeException.Message,
             StringComparison.OrdinalIgnoreCase);
 
-        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(
+        JsonObject invalid = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(
             new OfficeDocumentReadResult {
                 Kind = ReaderInputKind.Email,
                 Chunks = new[] {
@@ -424,7 +424,7 @@ public sealed class ReaderContractTests {
         invalid.Remove("nestedDocuments");
 
         JsonException readException = Assert.Throws<JsonException>(() =>
-            OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()));
+            OfficeDocumentReadResult.Parse(invalid.ToJsonString()));
         Assert.Contains("schema version 6", readException.Message,
             StringComparison.OrdinalIgnoreCase);
     }
@@ -435,8 +435,8 @@ public sealed class ReaderContractTests {
             Kind = ReaderInputKind.IWork,
             Chunks = new[] { new ReaderChunk { Id = "pages", Kind = ReaderInputKind.IWork } }
         };
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(
-            OfficeDocumentReadResultJson.Serialize(current));
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(
+            OfficeDocumentReadResultJson.ToJson(current));
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, restored.SchemaVersion);
         Assert.Equal(ReaderInputKind.IWork, restored.Kind);
 
@@ -446,16 +446,16 @@ public sealed class ReaderContractTests {
             previousSchema.RootElement.GetProperty("properties").GetProperty("kind")
                 .GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         current.SchemaVersion = 7;
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Serialize(current));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(current));
     }
 
     [Fact]
     public void OfficeDocumentReadResultJson_RejectsUnknownTransportMembers() {
-        string json = OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult());
+        string json = OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult());
         string withUnknownMember = json.Insert(json.Length - 1, ",\"futureField\":true");
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(withUnknownMember));
+            () => OfficeDocumentReadResult.Parse(withUnknownMember));
 
         Assert.Contains("futureField", exception.Message, StringComparison.Ordinal);
     }
@@ -463,11 +463,11 @@ public sealed class ReaderContractTests {
     [Fact]
     public void OfficeDocumentReadResultJson_RejectsUnknownSourceMembers() {
         JsonObject envelope = JsonNode.Parse(
-            OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult()))!.AsObject();
+            OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult()))!.AsObject();
         envelope["source"]!["futureField"] = true;
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+            () => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
 
         Assert.Contains("source.futureField", exception.Message, StringComparison.Ordinal);
     }
@@ -479,11 +479,11 @@ public sealed class ReaderContractTests {
     [InlineData("diagnostics")]
     public void OfficeDocumentReadResultJson_RejectsNullRequiredMembers(string propertyName) {
         JsonObject envelope = JsonNode.Parse(
-            OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult()))!.AsObject();
+            OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult()))!.AsObject();
         envelope[propertyName] = null;
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+            () => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
 
         Assert.Contains(propertyName, exception.Message, StringComparison.Ordinal);
         Assert.Contains("cannot be null", exception.Message, StringComparison.Ordinal);
@@ -496,11 +496,11 @@ public sealed class ReaderContractTests {
                 new ReaderChunk { Id = "chunk-1", Kind = ReaderInputKind.Text, Text = "Body" }
             }
         };
-        JsonObject envelope = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(result))!.AsObject();
+        JsonObject envelope = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(result))!.AsObject();
         JsonObject chunk = envelope["chunks"]![0]!.AsObject();
         chunk["futureField"] = true;
 
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString());
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(envelope.ToJsonString());
 
         Assert.Equal("chunk-1", Assert.Single(restored.Chunks).Id);
     }
@@ -519,11 +519,11 @@ public sealed class ReaderContractTests {
     [InlineData("diagnostics")]
     public void OfficeDocumentReadResultJson_RejectsNullItemsInRequiredObjectArrays(string propertyName) {
         JsonObject envelope = JsonNode.Parse(
-            OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult()))!.AsObject();
+            OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult()))!.AsObject();
         envelope[propertyName] = new JsonArray((JsonNode?)null);
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+            () => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
 
         Assert.Contains(propertyName, exception.Message, StringComparison.Ordinal);
         Assert.Contains("item 0", exception.Message, StringComparison.Ordinal);
@@ -536,11 +536,11 @@ public sealed class ReaderContractTests {
         var result = new OfficeDocumentReadResult {
             Diagnostics = new[] { new OfficeDocumentDiagnostic { Code = "fixture", Message = "Fixture" } }
         };
-        JsonObject envelope = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(result))!.AsObject();
+        JsonObject envelope = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(result))!.AsObject();
         envelope["diagnostics"]![0]![propertyName] = null;
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+            () => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
 
         Assert.Contains(propertyName, exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -551,7 +551,7 @@ public sealed class ReaderContractTests {
             Diagnostics = new[] { new OfficeDocumentDiagnostic { Message = "Missing code" } }
         };
 
-        JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Serialize(result));
+        JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(result));
 
         Assert.Contains("non-empty code", exception.Message, StringComparison.Ordinal);
     }
@@ -565,17 +565,17 @@ public sealed class ReaderContractTests {
         if (propertyName == "attributes") diagnostic.Attributes = null!;
         var result = new OfficeDocumentReadResult { Diagnostics = new[] { diagnostic } };
 
-        JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Serialize(result));
+        JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(result));
 
         Assert.Contains(propertyName, exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void OfficeDocumentReadResultJson_RejectsNumericEnums() {
-        string json = OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult());
+        string json = OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult());
         string withNumericKind = json.Replace("\"kind\":\"Unknown\"", "\"kind\":0");
 
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(withNumericKind));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(withNumericKind));
     }
 
     [Theory]
@@ -584,11 +584,11 @@ public sealed class ReaderContractTests {
     [InlineData("json")]
     public void OfficeDocumentReadResultJson_RejectsNullOptionalTextMembers(string propertyName) {
         JsonObject envelope = JsonNode.Parse(
-            OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult()))!.AsObject();
+            OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult()))!.AsObject();
         envelope[propertyName] = null;
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+            () => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
 
         Assert.Contains(propertyName, exception.Message, StringComparison.Ordinal);
         Assert.Contains("string", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -602,7 +602,7 @@ public sealed class ReaderContractTests {
         var result = new OfficeDocumentReadResult {
             Diagnostics = new[] { new OfficeDocumentDiagnostic { Code = "fixture", Message = "Fixture" } }
         };
-        JsonObject envelope = JsonNode.Parse(OfficeDocumentReadResultJson.Serialize(result))!.AsObject();
+        JsonObject envelope = JsonNode.Parse(OfficeDocumentReadResultJson.ToJson(result))!.AsObject();
         if (propertyName == "kind") {
             envelope[propertyName] = value;
         } else {
@@ -610,7 +610,7 @@ public sealed class ReaderContractTests {
         }
 
         JsonException exception = Assert.Throws<JsonException>(
-            () => OfficeDocumentReadResultJson.Deserialize(envelope.ToJsonString()));
+            () => OfficeDocumentReadResult.Parse(envelope.ToJsonString()));
 
         Assert.Contains(propertyName, exception.Message, StringComparison.Ordinal);
         Assert.Contains("enum", exception.Message, StringComparison.OrdinalIgnoreCase);

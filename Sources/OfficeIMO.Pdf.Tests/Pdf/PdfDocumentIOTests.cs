@@ -291,7 +291,7 @@ public class PdfDocumentIOTests {
 
     private static PdfDocument BuildDocument(string title) {
         return PdfDocument.Create()
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText("PDF stream output."));
     }
 

@@ -21,12 +21,12 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(0.5, tableGrid.BorderWidth.ToPoints());
         Assert.Null(tableGrid.HeaderFill);
         Assert.False(tableGrid.HeaderBold);
-        Assert.Null(tableGrid.RowStripeFill);
+        Assert.Null(tableGrid.BandedRowFill);
 
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191), tableGridLight.BorderColor);
         Assert.Equal(0.5, tableGridLight.BorderWidth.ToPoints());
         Assert.Null(tableGridLight.HeaderFill);
-        Assert.Null(tableGridLight.RowStripeFill);
+        Assert.Null(tableGridLight.BandedRowFill);
         Assert.NotEqual(tableGrid.BorderColor, tableGridLight.BorderColor);
 
         Assert.Null(plainTable.BorderColor);
@@ -53,8 +53,9 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.False(listTable.RightAlignNumeric);
 
         var independentGridTable = PdfTableStyles.GridTable1Light();
-        gridTable.CellPaddingX = global::OfficeIMO.OfficeLength.Points(20);
-        Assert.Equal(5, independentGridTable.CellPaddingX.ToPoints());
+        gridTable.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(20);
+        gridTable.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(20);
+        Assert.Equal(5, independentGridTable.EffectiveCellPaddingLeft);
     }
 
     [Fact]
@@ -115,13 +116,14 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(244, 176, 131), gridLightAccent.HeaderSeparatorColor);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(224, 224, 224), listTable.RowSeparatorColor);
         Assert.Equal(global::OfficeIMO.OfficeColor.Black, listTable.FooterSeparatorColor);
-        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(222, 234, 246), listTableAccent.RowStripeFill);
+        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(222, 234, 246), listTableAccent.BandedRowFill);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(224, 224, 224), listTableAccent.RowSeparatorColor);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(156, 194, 229), listTableAccent.HeaderSeparatorColor);
 
         PdfTableStyle independentListTable = PdfTableStyles.FromWordTableStyle("ListTable1Light");
-        listTable.CellPaddingX = global::OfficeIMO.OfficeLength.Points(20);
-        Assert.Equal(4, independentListTable.CellPaddingX.ToPoints());
+        listTable.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(20);
+        listTable.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(20);
+        Assert.Equal(4, independentListTable.EffectiveCellPaddingLeft);
 
         Assert.False(PdfTableStyles.TryFromWordTableStyle("GridTable7Colorful", out PdfTableStyle? missingStyle));
         Assert.Null(missingStyle);
@@ -210,7 +212,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(ExpectedRgb(strongR, strongG, strongB), grid.HeaderSeparatorColor);
         Assert.Equal(ExpectedRgb(strongR, strongG, strongB), grid.FooterSeparatorColor);
 
-        Assert.Equal(ExpectedRgb(paleR, paleG, paleB), list.RowStripeFill);
+        Assert.Equal(ExpectedRgb(paleR, paleG, paleB), list.BandedRowFill);
         Assert.Equal(ExpectedRgb(strongR, strongG, strongB), list.HeaderSeparatorColor);
         Assert.Equal(ExpectedRgb(strongR, strongG, strongB), list.FooterSeparatorColor);
     }
@@ -276,13 +278,13 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Null(compact.HeaderFill);
         Assert.Equal(9, compact.FontSize?.ToPoints());
         Assert.Equal(1.12, compact.LineHeight);
-        Assert.Equal(4, compact.CellPaddingX.ToPoints());
-        Assert.Equal(3, compact.CellPaddingY.ToPoints());
+        Assert.Equal(4, compact.EffectiveCellPaddingLeft);
+        Assert.Equal(3, compact.EffectiveCellPaddingTop);
         Assert.Equal(7, compact.SpacingAfter.ToPoints());
         Assert.True(compact.AutoFitColumns);
 
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175), report.HeaderFill);
-        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), report.RowStripeFill);
+        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), report.BandedRowFill);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(191, 219, 254), report.BorderColor);
         Assert.Equal(9.25, report.FontSize?.ToPoints());
         Assert.Equal(1.18, report.LineHeight);

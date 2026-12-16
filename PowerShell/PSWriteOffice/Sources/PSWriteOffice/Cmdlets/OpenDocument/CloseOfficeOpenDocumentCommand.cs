@@ -5,6 +5,13 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 
 /// <summary>Releases a live OpenDocument document without saving.</summary>
 /// <example><summary>Release a document.</summary><code>Close-OfficeOpenDocument -Document $document</code></example>
+/// <example>
+///   <summary>Inspect a file and close it.</summary>
+///   <code>$doc = Open-OfficeOpenDocument -Path .\Reports\Budget.ods
+/// Get-OfficeDocumentInfo -Document $doc
+/// Close-OfficeOpenDocument -Document $doc</code>
+///   <para>Reads document information and releases the file without writing.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeOpenDocument", DefaultParameterSetName = "Document")]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeOpenDocumentCommand : PSCmdlet {

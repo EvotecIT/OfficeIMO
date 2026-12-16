@@ -248,12 +248,6 @@ public sealed partial class PdfCreateOptions {
         return this;
     }
 
-    /// <summary>Clears generated PDF password security.</summary>
-    public PdfCreateOptions ClearEncryption() {
-        _encryption = null;
-        return this;
-    }
-
     /// <summary>Optional AcroForm default text alignment emitted as catalog-level /Q quadding.</summary>
     public PdfFormFieldTextAlignment? AcroFormDefaultTextAlignment {
         get => _acroFormDefaultTextAlignment;
@@ -1130,7 +1124,7 @@ public sealed partial class PdfCreateOptions {
         PdfAssociatedFileRelationship relationship,
         string? description) {
         Guard.NotNullOrEmpty(ciiXml, nameof(ciiXml));
-        if (ciiXml.Length > PdfCiiInvoiceDocument.MaxXmlBytes) {
+        if (ciiXml.Length > OfficeIMO.Internal.Invoicing.InvoiceProfileDeclaration.MaxXmlBytes) {
             throw new System.IO.InvalidDataException("CII XML exceeds the maximum byte length.");
         }
         ValidateFacturXInvoiceRelationship(relationship);
@@ -1140,12 +1134,12 @@ public sealed partial class PdfCreateOptions {
 
     private byte[] ReadFacturXInvoiceXmlFile(string path) {
         var file = new System.IO.FileInfo(System.IO.Path.GetFullPath(path));
-        if (file.Length > PdfCiiInvoiceDocument.MaxXmlBytes) {
+        if (file.Length > OfficeIMO.Internal.Invoicing.InvoiceProfileDeclaration.MaxXmlBytes) {
             throw new System.IO.InvalidDataException("CII XML exceeds the maximum byte length.");
         }
         PrepareEmbeddedFileAdmission("factur-x.xml", file.Length);
         using var stream = new System.IO.FileStream(file.FullName, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete);
-        return OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(stream, default, PdfCiiInvoiceDocument.MaxXmlBytes);
+        return OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(stream, default, OfficeIMO.Internal.Invoicing.InvoiceProfileDeclaration.MaxXmlBytes);
     }
 
     private static void ValidateFacturXInvoiceRelationship(PdfAssociatedFileRelationship relationship) {

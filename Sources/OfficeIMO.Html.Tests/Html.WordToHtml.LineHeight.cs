@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Lines");
             paragraph.FontFamily = font;
-            paragraph.LineSpacing = WordLineSpacing.Multiple(multiple);
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(multiple);
 
             string html = document.ToHtml(new WordHtmlExportOptions());
 
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph("First ");
             paragraph.FontFamily = firstFont;
             paragraph.AddText("second").FontFamily = secondFont;
-            paragraph.LineSpacing = WordLineSpacing.Multiple(1.5);
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(1.5);
 
             string html = document.ToHtml(new WordHtmlExportOptions());
 
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             WordParagraph paragraph = source.AddParagraph("Lines");
             paragraph.FontFamily = font;
-            paragraph.LineSpacing = WordLineSpacing.Multiple(multiple);
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(multiple);
 
             string html = source.ToHtml(new WordHtmlExportOptions());
             using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());

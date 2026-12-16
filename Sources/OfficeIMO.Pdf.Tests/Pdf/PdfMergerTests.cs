@@ -11,11 +11,11 @@ public class PdfMergerTests {
         byte[] first = BuildPdf(
             "First document",
             "First page",
-            ("First second page", new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))));
+            ("First second page", new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))));
         byte[] second = BuildPdf(
             "Second document",
             "Second document page",
-            ("Second second page", new PdfPageSize(OfficeIMO.OfficeLength.Points(792),OfficeIMO.OfficeLength.Points(612))));
+            ("Second second page", new OfficePageSize(OfficeIMO.OfficeLength.Points(792),OfficeIMO.OfficeLength.Points(612))));
 
         byte[] merged = PdfMerger.Merge(first, second);
 
@@ -43,7 +43,7 @@ public class PdfMergerTests {
     [Fact]
     public void Merge_PreservesImageStreams() {
         byte[] withImage = PdfDocument.Create()
-            .Meta(title: "Image source", author: "OfficeIMO")
+            .WithInfo(title: "Image source", author: "OfficeIMO")
             .Image(CreateMinimalRgbPng(), 24, 24)
             .Paragraph(p => p.AddText("Image source page"))
             .ToBytes();
@@ -97,15 +97,15 @@ public class PdfMergerTests {
         byte[] first = BuildPdf(
             "Mixed size first",
             "Letter source page",
-            ("Small source page", new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))));
+            ("Small source page", new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))));
         byte[] second = BuildPdf(
             "Mixed size second",
             "Landscape source page",
-            ("A4 source page", PdfPageSizes.A4));
+            ("A4 source page", OfficePageSizes.A4));
 
         byte[] merged = PdfMerger.Merge(
             new PdfMergeOptions {
-                ResizePages = new PdfPageResizeOptions(PdfPageSizes.A4) {
+                ResizePages = new PdfPageResizeOptions(OfficePageSizes.A4) {
                     Margin = OfficeIMO.OfficeLength.Points(12),
                     Mode = PdfPageResizeMode.Fit
                 }
@@ -356,9 +356,9 @@ public class PdfMergerTests {
         }
     }
 
-    private static byte[] BuildPdf(string title, string firstPageText, params (string Text, PdfPageSize Size)[] extraPages) {
+    private static byte[] BuildPdf(string title, string firstPageText, params (string Text, OfficePageSize Size)[] extraPages) {
         var doc = PdfDocument.Create()
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText(firstPageText));
 
         if (extraPages.Length > 0) {
@@ -379,7 +379,7 @@ public class PdfMergerTests {
         return PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .Meta(title: title, author: "OfficeIMO")
+            .WithInfo(title: title, author: "OfficeIMO")
             .Paragraph(p => p.AddText(pageText))
             .FreeTextAnnotation(
                 "Merge review note",

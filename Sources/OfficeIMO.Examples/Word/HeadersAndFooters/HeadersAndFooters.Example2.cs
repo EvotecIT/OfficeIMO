@@ -52,31 +52,31 @@ namespace OfficeIMO.Examples.Word {
 
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 //paragraph = document.InsertPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 //paragraph = document.InsertPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 //paragraph = document.InsertPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 //paragraph = document.InsertPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 5");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 //var section2 = document.AddSection(WordSectionBreakType.NextPage);
@@ -105,24 +105,24 @@ namespace OfficeIMO.Examples.Word {
                 paragraghInHeaderSection1.Text = "Section 3 header";
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 6");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 paragraph = document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 7");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
 
                 paragraph = document.AddParagraph("Basic paragraph - Section 3.1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 paragraph = document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Section 3.2");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 paragraph = document.AddPageBreak();

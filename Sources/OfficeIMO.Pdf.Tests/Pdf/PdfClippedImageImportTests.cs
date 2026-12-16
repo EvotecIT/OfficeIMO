@@ -243,7 +243,7 @@ public sealed class PdfClippedImageImportTests {
 
         using (OdtDocument odt = logical.ToOdt()) {
             OdtImage image = Assert.Single(odt.Paragraphs.SelectMany(static paragraph => paragraph.Images));
-            AssertPixels(image.GetImageBytes(), width, height, left, right);
+            AssertPixels(image.ToBytes(), width, height, left, right);
         }
 
         PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
@@ -256,7 +256,7 @@ public sealed class PdfClippedImageImportTests {
 
         using (RtfDocument rtf = logical.ToRtf()) {
             RtfImage picture = Assert.IsType<RtfImage>(Assert.Single(rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines)));
-            Assert.Equal(RtfImageFormat.Png, picture.Format);
+            Assert.Equal(OfficeImageFormat.Png, picture.Format);
             AssertPixels(picture.Data, width, height, left, right);
         }
 

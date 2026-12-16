@@ -228,9 +228,9 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             Assert.Equal(1, sent.ItemCount);
 
             EmailStoreItemReference inboxReference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions(folderId: inbox.Id)));
+                new EmailStoreEnumerationOptions { FolderId = inbox.Id }));
             EmailStoreItemReference sentReference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions(folderId: sent.Id)));
+                new EmailStoreEnumerationOptions { FolderId = sent.Id }));
             Assert.Contains("123.emlx", inboxReference.Id);
             Assert.Contains("maildir-message", sentReference.Id);
             Assert.Equal("Apple directory message", session.ReadItem(inboxReference).Document.Subject);
@@ -262,7 +262,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     public void Enforces_mailbox_directory_file_bounds_during_indexing() {
         string root = CreateMailboxDirectory();
         try {
-            var options = new EmailStoreReaderOptions(maxDirectoryFileCount: 1);
+            var options = new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 };
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStoreSession.Open(root, options));
@@ -281,9 +281,10 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "first.eml"), CreateMessageWithAttachment("First"));
             File.WriteAllText(Path.Combine(root, "second.eml"), CreateMessageWithAttachment("Second"));
-            var options = new EmailStoreReaderOptions(
-                maxAttachmentBytes: 10,
-                maxTotalAttachmentBytes: 10);
+            var options = new EmailStoreReaderOptions {
+                MaxAttachmentBytes = 10,
+                MaxTotalAttachmentBytes = 10
+            };
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => new EmailStoreReader(options).Read(root));
@@ -303,10 +304,11 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "message.eml"),
                 CreateMessageWithAttachment("Bounded summary").Replace("MTIzNDU2", "%%%"));
-            var options = new EmailStoreReaderOptions(
-                maxAttachmentBytes: 10,
-                maxTotalAttachmentBytes: 10,
-                retainAttachmentContent: false);
+            var options = new EmailStoreReaderOptions {
+                MaxAttachmentBytes = 10,
+                MaxTotalAttachmentBytes = 10,
+                RetainAttachmentContent = false
+            };
             using EmailStoreSession session = EmailStoreSession.Open(root, options);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 

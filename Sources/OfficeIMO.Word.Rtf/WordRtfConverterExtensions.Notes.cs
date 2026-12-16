@@ -17,8 +17,8 @@ public static partial class WordRtfConverterExtensions {
             ? CreateDetachedWordParagraph(wordRun._document, firstParagraph, rtfDocument, numbering)
             : new WordParagraph(wordRun._document, newParagraph: true, newRun: true);
         WordParagraph referenceRun = projectedKind == RtfNoteKind.Endnote
-            ? WordEndNote.AddEndNote(wordRun._document, wordRun, noteParagraph).Paragraph
-            : WordFootNote.AddFootNote(wordRun._document, wordRun, noteParagraph).Paragraph;
+            ? WordEndnote.AddEndnote(wordRun._document, wordRun, noteParagraph).Paragraph
+            : WordFootnote.AddFootnote(wordRun._document, wordRun, noteParagraph).Paragraph;
         AppendAdditionalNoteParagraphs(referenceRun, note, projectedKind, rtfDocument, numbering);
     }
 
@@ -38,8 +38,8 @@ public static partial class WordRtfConverterExtensions {
         }
 
         long? referenceId = projectedKind == RtfNoteKind.Endnote
-            ? referenceRun.EndNote?.ReferenceId
-            : referenceRun.FootNote?.ReferenceId;
+            ? referenceRun.Endnote?.ReferenceId
+            : referenceRun.Footnote?.ReferenceId;
         if (!referenceId.HasValue) {
             return;
         }

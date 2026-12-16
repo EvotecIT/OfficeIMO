@@ -1,4 +1,4 @@
-using OfficeIMO.Core.Internal;
+using OfficeIMO;
 
 namespace PSWriteOffice.Foundation;
 
@@ -7,8 +7,7 @@ namespace PSWriteOffice.Foundation;
 internal static class OfficeOutput {
     internal static void Write(string path, Action<Stream> writer, bool noClobber, CancellationToken cancellationToken = default) {
         OfficePath.ValidateDestination(path, noClobber);
-        OfficeFileCommit.WriteAtomically(path, writer, cancellationToken,
-            noClobber ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace);
+        OfficeFile.Write(path, writer, noClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, cancellationToken);
     }
     internal static void WriteNew(string path, Action<Stream> writer, bool force, CancellationToken cancellationToken = default) =>
         Write(path, writer, noClobber: !force, cancellationToken);

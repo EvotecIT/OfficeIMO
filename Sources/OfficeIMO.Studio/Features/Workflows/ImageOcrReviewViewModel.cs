@@ -22,7 +22,7 @@ public sealed partial class ImageOcrReviewViewModel : ObservableObject, IDisposa
         Details = string.Join(" · ", review.Recognition.Recognitions.Select(item =>
             $"{item.Result.Provider} · {item.Result.Language} · {item.Result.Confidence:P0}"));
         Diagnostics = string.Join(Environment.NewLine, review.Recognition.Diagnostics.Select(item => item.Message));
-        if (!OfficeRasterContainerInspector.TryInspect(_image, out var container) || container is null)
+        if (!OfficeRasterImage.TryInspect(_image, out var container) || container is null)
             throw new InvalidDataException(localizer.GetOrDefault("ImageOcr.PreviewUnsupported", "The source image cannot be previewed safely."));
         Frames = Enumerable.Range(1, container.Count).Select(number => new OcrReviewPageChoice(number,
             localizer.FormatOrDefault("ImageOcr.Frame", "Image {0}", number))).ToArray();
@@ -51,10 +51,10 @@ public sealed partial class ImageOcrReviewViewModel : ObservableObject, IDisposa
         Preview?.Dispose(); Preview = null; PreviewError = null; IsLoading = true;
         try {
             byte[] png = await Task.Run(() => {
-                if (!OfficeRasterImageDecoder.TryDecode(_image, new OfficeRasterDecodeOptions {
-                    FrameIndex = frame, MaxDecodedPixels = 20_000_000, CancellationToken = operation.Token
-                }, out var raster, out var info) || raster is null) throw new InvalidDataException(info.Diagnostic);
-                return OfficeRasterImageEncoder.Encode(raster, OfficeImageExportFormat.Png, null, 100L * 1024 * 1024, operation.Token);
+                OfficeRasterImage raster = OfficeRasterImage.Load(_image, new OfficeRasterDecodeOptions {
+                    FrameIndex = frame, MaxDecodedPixels = 20_000_000
+                }, operation.Token);
+                return raster.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { MaxEncodedBytes = 100L * 1024 * 1024 }, operation.Token);
             }, operation.Token).ConfigureAwait(true);
             operation.Token.ThrowIfCancellationRequested();
             if (_disposed || !ReferenceEquals(_previewCancellation, operation)) return;

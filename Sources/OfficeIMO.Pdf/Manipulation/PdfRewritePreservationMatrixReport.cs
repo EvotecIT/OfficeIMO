@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Result of running a PDF rewrite-preservation proof matrix.
 /// </summary>
-public sealed class PdfRewritePreservationMatrixReport {
+internal sealed class PdfRewritePreservationMatrixReport {
     internal PdfRewritePreservationMatrixReport(IReadOnlyList<PdfRewritePreservationMatrixEntry> entries) {
         Entries = entries;
     }

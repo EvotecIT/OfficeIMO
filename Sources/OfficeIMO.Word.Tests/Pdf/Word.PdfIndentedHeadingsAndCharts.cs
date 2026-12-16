@@ -9,10 +9,10 @@ public partial class Word {
     public void SaveAsPdf_IndentedHeadingLinesUpWithIndentedBody() {
         using WordDocument document = WordDocument.Create();
         var heading = document.AddParagraph("Headline");
-        heading.Style = WordParagraphStyles.Heading1;
-        heading.IndentationBefore = OfficeLength.Points((720) / 20d);
+        heading.Style = WordParagraphStyle.Heading1;
+        heading.IndentStart = OfficeLength.Points((720) / 20d);
         var body = document.AddParagraph("Bodytext");
-        body.IndentationBefore = OfficeLength.Points((720) / 20d);
+        body.IndentStart = OfficeLength.Points((720) / 20d);
 
         using PdfPigDocument pdf = OpenAuditPdf(document);
         var words = pdf.GetPage(1).GetWords().ToList();

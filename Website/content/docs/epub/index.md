@@ -61,7 +61,7 @@ $book | Get-OfficeEpubChapter | Select-Object Order, Title, Text
 ### CLI
 
 ```sh
-officeimo reader read handbook.epub --format markdown --output handbook.md
+officeimo reader read handbook.epub --target markdown --output handbook.md
 ```
 
 ## Walk the table of contents
@@ -158,5 +158,5 @@ Read-OfficeDocument -Path .\handbook.epub
 ### CLI
 
 ```sh
-officeimo reader read handbook.epub --format json --output handbook.json
+officeimo reader read handbook.epub --target json --output handbook.json
 ```

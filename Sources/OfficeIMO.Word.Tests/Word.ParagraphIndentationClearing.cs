@@ -15,10 +15,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Inherited indentation");
         switch (attribute) {
-            case "left": paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.IndentationBefore= null; break;
-            case "right": paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.IndentationAfter= null; break;
-            case "firstLine": paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.IndentationFirstLine= null; break;
-            case "hanging": paragraph.IndentationHanging = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.IndentationHanging= null; break;
+            case "left": paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.IndentStart= null; break;
+            case "right": paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.IndentEnd= null; break;
+            case "firstLine": paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.FirstLineIndent= null; break;
+            case "hanging": paragraph.HangingIndent = global::OfficeIMO.OfficeLength.Points(19.65D); paragraph.HangingIndent= null; break;
         }
         using var stream = new MemoryStream(document.ToBytes());
         using var saved = WordprocessingDocument.Open(stream, false);

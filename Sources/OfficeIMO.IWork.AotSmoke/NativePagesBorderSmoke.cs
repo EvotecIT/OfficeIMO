@@ -14,7 +14,7 @@ internal static class NativePagesBorderSmoke {
         using var expected = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "native-pages-borders-decode.json")));
         Require(Hash(source) == expected.RootElement.GetProperty("sourceSha256").GetString(), "Native Pages border source changed.");
         Require(Hash(reference) == expected.RootElement.GetProperty("nativeDocxSha256").GetString(), "Native Pages DOCX changed.");
-        using var result = IWorkSourceDocument.Load(source, new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(source, new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         Require(!result.Report.IsPartialEditableReconstruction
             && !result.Report.Diagnostics.Any(d => d.Code == "IWORK_PAGES_DOCX_PRECISION")
@@ -39,7 +39,7 @@ internal static class NativePagesBorderSmoke {
         Require(output.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))).SequenceEqual(new[] { 560, 540, 560, 560 }),
             "Pages physical row heights did not account for Word bottom padding.");
         Require(output.LayoutMode == WordTableLayoutMode.Fixed && output.Width == WordTableWidth.Length(OfficeIMO.OfficeLength.Points(432))
-            && output.GridColumnWidth.SequenceEqual(Enumerable.Repeat(OfficeIMO.OfficeLength.Points(108), 4)),
+            && output.GridColumnWidths.SequenceEqual(Enumerable.Repeat(OfficeIMO.OfficeLength.Points(108), 4)),
             "Pages standalone table did not retain its fixed grid.");
         var exported = native.Tables.Single();
         int edges = 0;

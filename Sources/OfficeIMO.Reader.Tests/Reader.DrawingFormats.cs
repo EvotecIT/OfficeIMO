@@ -14,11 +14,11 @@ public class ReaderDrawingFormatTests {
     public void DrawingHandlerExtractsNestedTextAndEnforcesAggregateBudget(string extension) {
         OdgDocument drawing = OdgDocument.Create();
         OdgPage page = drawing.AddPage("Drawing");
-        page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2), "First");
+        page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2)), "First");
         OdgShape group = page.Shapes.AddGroup();
-        group.Children.AddRectangle(OdfRect.FromCentimeters(1, 3, 4, 2)).Text = "Nested";
+        group.Children.AddRectangle(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2))).Text = "Nested";
         byte[] image = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Blue));
-        group.Children.AddImage(image, "caption.png", OdfRect.FromCentimeters(6, 3, 4, 2)).AddParagraph("Caption");
+        group.Children.AddImage(image, new OfficeRect(OfficeLength.Centimeters(6), OfficeLength.Centimeters(3), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2)), new OdfImageOptions { FileName = "caption.png" }).AddParagraph("Caption");
         using var stream = new MemoryStream();
         if (extension == "fodg") drawing.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(stream);
         var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
@@ -39,8 +39,8 @@ public class ReaderDrawingFormatTests {
     [InlineData("vsx", VisioPackageType.Stencil)]
     public void LegacyHandlerDispatchesFamiliesAndCarriesImportDiagnostics(string extension, VisioPackageType family) {
         VisioDocument drawing = VisioDocument.Create(new VisioCreateOptions { PackageType = family });
-        if (family == VisioPackageType.Stencil) drawing.RegisterMaster("Box", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Reusable box"));
-        else drawing.AddPage("Workflow").Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start workflow"));
+        if (family == VisioPackageType.Stencil) drawing.RegisterMaster("Box", VisioDocument.Create().AddPage().AddRectangle(OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(2), OfficeLength.Inches(1), "Reusable box", "1"));
+        else drawing.AddPage("Workflow").AddRectangle(OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start workflow", "1");
         byte[] bytes = drawing.ToBytes(new VisioSaveOptions { Format = VisioFileFormat.Vdx, LossPolicy = OfficeLossPolicy.Report });
         var reader = new OfficeDocumentReaderBuilder().AddVisioHandler().Build();
         using var stream = new MemoryStream(bytes);

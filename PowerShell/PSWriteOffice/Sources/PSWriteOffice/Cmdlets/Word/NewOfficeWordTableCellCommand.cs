@@ -8,6 +8,33 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Creates a plain or recorded rich Word cell for explicit table rows.</summary>
+/// <example>
+///   <summary>Define a merged cell</summary>
+///   <code>$cell = New-OfficeWordTableCell -Text 'Identity systems' -ColumnSpan 3</code>
+///   <para>Creates a cell definition that spans three columns.</para>
+/// </example>
+/// <example>
+///   <summary>Append a total row</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Reports\Q3-Sales.docx
+/// $table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
+/// $total = @(
+///     New-OfficeWordTableCell -Text 'Total' -ColumnSpan 2 -Bold
+///     New-OfficeWordTableCell -Text '414,100' -Alignment Right -Bold
+/// )
+/// Add-OfficeWordTableRow -Table $table -InputObject $total
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Builds a bold total row with a spanned label and a right-aligned amount, then appends it to a table.</para>
+/// </example>
+/// <example>
+///   <summary>Define a cell from styled runs</summary>
+///   <code>$status = New-OfficeWordTableCell -BackgroundColor '#FEE2E2' {
+///     WordText 'Failed ' -Bold -Color Danger
+///     WordText '(retry at 02:00)'
+/// }
+/// Add-OfficeWordTableRow -Table $table -InputObject 'Nightly backup', $status</code>
+///   <para>Records WordText runs in the cell definition, so one cell can mix plain and colored text.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordTableCell", DefaultParameterSetName = "Text")]
 [OutputType(typeof(OfficeTableCellSpec))]
 public sealed class NewOfficeWordTableCellCommand : PSCmdlet {
@@ -47,7 +74,7 @@ public sealed class NewOfficeWordTableCellCommand : PSCmdlet {
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Underline for the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
-    public WordUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Color for the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
     [OfficeColorTransformation]

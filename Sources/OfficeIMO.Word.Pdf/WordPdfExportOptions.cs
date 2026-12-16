@@ -79,11 +79,11 @@ namespace OfficeIMO.Word.Pdf {
                      != _renderingProfileFontAssignmentVersion.Value);
 
         // The nested PDF page setup applies when the Word-level PageSize or Margins are not set.
-        internal PdfCore.PdfPageSize? EffectivePageSize =>
+        internal global::OfficeIMO.OfficePageSize? EffectivePageSize =>
             PageSize ?? (_pdfOptions.HasExplicitPageSize ? _pdfOptions.PageSetup.Size : null);
 
-        internal PdfCore.PdfPageMargins? EffectiveMargins =>
-            Margins ?? (_pdfOptions.HasExplicitMargins ? _pdfOptions.PageSetup.Margins.ToPdfPageMargins() : null);
+        internal global::OfficeIMO.OfficeInsets? EffectiveMargins =>
+            Margins ?? (_pdfOptions.HasExplicitMargins ? _pdfOptions.Margins : null);
 
         internal bool HasExplicitPdfDefaultFontSizeConfiguration =>
             _pdfOptions.DefaultFontSizeAssignmentVersion
@@ -106,12 +106,12 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Optional page size in PDF points. The supplied geometry is preserved unless <see cref="Orientation"/> is also set.
         /// </summary>
-        public PdfCore.PdfPageSize? PageSize { get; set; }
+        public global::OfficeIMO.OfficePageSize? PageSize { get; set; }
 
         /// <summary>
         /// Optional page margins in PDF points.
         /// </summary>
-        public PdfCore.PdfPageMargins? Margins { get; set; }
+        public global::OfficeIMO.OfficeInsets? Margins { get; set; }
 
         /// <summary>
         /// Optional page orientation for the generated PDF.
@@ -121,7 +121,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Page size used only when a source section has no usable page size.
         /// </summary>
-        public PdfCore.PdfPageSize? FallbackPageSize { get; set; }
+        public global::OfficeIMO.OfficePageSize? FallbackPageSize { get; set; }
 
         /// <summary>
         /// Fallback orientation when the source section has no landscape orientation and no export override applies.

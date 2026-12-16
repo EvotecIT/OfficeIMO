@@ -33,7 +33,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions();
         options.PdfOptions.CompressContentStreams = false;
         var result = HtmlConversionDocument.Parse(html).RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
         var rendered = result.RenderResult.Document;
         Assert.Contains("/ActualText", System.Text.Encoding.ASCII.GetString(pdf));
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();

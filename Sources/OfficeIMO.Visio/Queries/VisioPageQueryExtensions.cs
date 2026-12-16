@@ -19,32 +19,12 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
-        /// Finds a shape by identifier, including shapes nested inside groups.
-        /// </summary>
-        /// <param name="page">Page to query.</param>
-        /// <param name="id">Shape identifier.</param>
-        public static VisioShape? FindShapeById(this VisioPage page, string id) {
-            ArgumentNullException.ThrowIfNull(page);
-
-            ArgumentException.ThrowIfNullOrWhiteSpace(id);
-
-            foreach (VisioShape shape in page.Shapes) {
-                VisioShape? result = shape.FindDescendantById(id);
-                if (result != null) {
-                    return result;
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>
         /// Returns shapes with a matching shape name.
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="name">Shape name.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesByName(this VisioPage page, string name, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesByName(this VisioPage page, string name, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             return FilterShapes(page, shape => string.Equals(shape.Name, name, comparison));
         }
 
@@ -54,7 +34,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="nameU">Universal shape name.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesByNameU(this VisioPage page, string nameU, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesByNameU(this VisioPage page, string nameU, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             return FilterShapes(page, shape => string.Equals(shape.NameU, nameU, comparison));
         }
 
@@ -64,7 +44,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="masterNameU">Master universal name.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesByMaster(this VisioPage page, string masterNameU, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesByMaster(this VisioPage page, string masterNameU, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             return FilterShapes(page, shape => string.Equals(shape.MasterNameU, masterNameU, comparison));
         }
 
@@ -74,7 +54,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="text">Text fragment to find.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesContainingText(this VisioPage page, string text, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesContainingText(this VisioPage page, string text, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentNullException.ThrowIfNull(text);
 
             return FilterShapes(page, shape => shape.Text != null && shape.Text.IndexOf(text, comparison) >= 0);
@@ -85,7 +65,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="key">Data key.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithData(this VisioPage page, string key) {
+        internal static IReadOnlyList<VisioShape> ShapesWithData(this VisioPage page, string key) {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
             return FilterShapes(page, shape => shape.FindShapeData(key) != null || shape.Data.ContainsKey(key));
@@ -98,7 +78,7 @@ namespace OfficeIMO.Visio {
         /// <param name="key">Data key.</param>
         /// <param name="value">Data value.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithData(this VisioPage page, string key, string value, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesWithData(this VisioPage page, string key, string value, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
             ArgumentNullException.ThrowIfNull(value);
@@ -112,7 +92,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="key">Data key.</param>
         /// <param name="predicate">Predicate that receives the current Shape Data value.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithData(this VisioPage page, string key, Func<string?, bool> predicate) {
+        internal static IReadOnlyList<VisioShape> ShapesWithData(this VisioPage page, string key, Func<string?, bool> predicate) {
             ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
             ArgumentNullException.ThrowIfNull(predicate);
@@ -125,7 +105,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="name">Shape Data row name.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithShapeData(this VisioPage page, string name) {
+        internal static IReadOnlyList<VisioShape> ShapesWithShapeData(this VisioPage page, string name) {
             return page.ShapesWithData(name);
         }
 
@@ -136,7 +116,7 @@ namespace OfficeIMO.Visio {
         /// <param name="name">Shape Data row name.</param>
         /// <param name="value">Shape Data value.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithShapeData(this VisioPage page, string name, string value, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesWithShapeData(this VisioPage page, string name, string value, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             return page.ShapesWithData(name, value, comparison);
         }
 
@@ -146,7 +126,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="name">Shape Data row name.</param>
         /// <param name="predicate">Predicate that receives the current Shape Data value.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithShapeData(this VisioPage page, string name, Func<string?, bool> predicate) {
+        internal static IReadOnlyList<VisioShape> ShapesWithShapeData(this VisioPage page, string name, Func<string?, bool> predicate) {
             return page.ShapesWithData(name, predicate);
         }
 
@@ -156,7 +136,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="layerName">Layer name or universal name.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesInLayer(this VisioPage page, string layerName, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesInLayer(this VisioPage page, string layerName, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentException.ThrowIfNullOrWhiteSpace(layerName);
 
             return FilterShapes(page, shape => shape.LayerNames.Any(current => string.Equals(current, layerName, comparison)));
@@ -166,7 +146,7 @@ namespace OfficeIMO.Visio {
         /// Returns shapes marked as Visio-native containers.
         /// </summary>
         /// <param name="page">Page to query.</param>
-        public static IReadOnlyList<VisioShape> Containers(this VisioPage page) {
+        internal static IReadOnlyList<VisioShape> Containers(this VisioPage page) {
             return FilterShapes(page, shape => shape.IsContainer);
         }
 
@@ -174,7 +154,7 @@ namespace OfficeIMO.Visio {
         /// Returns shapes marked as OfficeIMO callouts or annotations.
         /// </summary>
         /// <param name="page">Page to query.</param>
-        public static IReadOnlyList<VisioShape> Callouts(this VisioPage page) {
+        internal static IReadOnlyList<VisioShape> Callouts(this VisioPage page) {
             return FilterShapes(page, shape => shape.IsCallout);
         }
 
@@ -183,7 +163,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="name">User cell row name.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithUserCell(this VisioPage page, string name) {
+        internal static IReadOnlyList<VisioShape> ShapesWithUserCell(this VisioPage page, string name) {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
             return FilterShapes(page, shape => shape.FindUserCell(name) != null);
@@ -196,7 +176,7 @@ namespace OfficeIMO.Visio {
         /// <param name="name">User cell row name.</param>
         /// <param name="value">User cell value.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithUserCell(this VisioPage page, string name, string value, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesWithUserCell(this VisioPage page, string name, string value, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
             ArgumentNullException.ThrowIfNull(value);
@@ -208,7 +188,7 @@ namespace OfficeIMO.Visio {
         /// Returns shapes that contain at least one hyperlink.
         /// </summary>
         /// <param name="page">Page to query.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithHyperlinks(this VisioPage page) {
+        internal static IReadOnlyList<VisioShape> ShapesWithHyperlinks(this VisioPage page) {
             return FilterShapes(page, shape => shape.Hyperlinks.Count > 0);
         }
 
@@ -218,7 +198,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="address">Hyperlink address.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithHyperlink(this VisioPage page, string address, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioShape> ShapesWithHyperlink(this VisioPage page, string address, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentException.ThrowIfNullOrWhiteSpace(address);
 
             return FilterShapes(page, shape => shape.Hyperlinks.Any(hyperlink => string.Equals(hyperlink.Address, address, comparison)));
@@ -228,7 +208,7 @@ namespace OfficeIMO.Visio {
         /// Returns shapes that have at least one explicit protection cell.
         /// </summary>
         /// <param name="page">Page to query.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithProtection(this VisioPage page) {
+        internal static IReadOnlyList<VisioShape> ShapesWithProtection(this VisioPage page) {
             return FilterShapes(page, shape => shape.Protection.HasAnyLocks);
         }
 
@@ -237,7 +217,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="predicate">Protection predicate.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithProtection(this VisioPage page, Func<VisioProtection, bool> predicate) {
+        internal static IReadOnlyList<VisioShape> ShapesWithProtection(this VisioPage page, Func<VisioProtection, bool> predicate) {
             ArgumentNullException.ThrowIfNull(predicate);
 
             return FilterShapes(page, shape => predicate(shape.Protection));
@@ -248,7 +228,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="bounds">Bounds to test against.</param>
-        public static IReadOnlyList<VisioShape> ShapesIntersecting(this VisioPage page, VisioShapeBounds bounds) {
+        internal static IReadOnlyList<VisioShape> ShapesIntersecting(this VisioPage page, VisioShapeBounds bounds) {
             if (bounds.IsEmpty) {
                 return Array.Empty<VisioShape>();
             }
@@ -262,7 +242,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="shape">Shape whose bounds are used for the test.</param>
         /// <param name="includeSelf">Whether the reference shape itself should be included.</param>
-        public static IReadOnlyList<VisioShape> ShapesIntersecting(this VisioPage page, VisioShape shape, bool includeSelf = false) {
+        internal static IReadOnlyList<VisioShape> ShapesIntersecting(this VisioPage page, VisioShape shape, bool includeSelf = false) {
             EnsureShapeBelongsToPage(page, shape);
             VisioShapeBounds bounds = GetPageShapeBounds(shape);
             return FilterShapes(page, candidate => (includeSelf || !ReferenceEquals(candidate, shape)) && Intersects(GetPageShapeBounds(candidate), bounds));
@@ -273,7 +253,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="bounds">Containing bounds.</param>
-        public static IReadOnlyList<VisioShape> ShapesContainedIn(this VisioPage page, VisioShapeBounds bounds) {
+        internal static IReadOnlyList<VisioShape> ShapesContainedIn(this VisioPage page, VisioShapeBounds bounds) {
             if (bounds.IsEmpty) {
                 return Array.Empty<VisioShape>();
             }
@@ -287,7 +267,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="container">Shape whose bounds are used as the containing area.</param>
         /// <param name="includeContainer">Whether the containing shape itself should be included.</param>
-        public static IReadOnlyList<VisioShape> ShapesContainedIn(this VisioPage page, VisioShape container, bool includeContainer = false) {
+        internal static IReadOnlyList<VisioShape> ShapesContainedIn(this VisioPage page, VisioShape container, bool includeContainer = false) {
             EnsureShapeBelongsToPage(page, container);
             VisioShapeBounds bounds = GetPageShapeBounds(container);
             return FilterShapes(page, shape => (includeContainer || !ReferenceEquals(shape, container)) && Contains(bounds, GetPageShapeBounds(shape)));
@@ -299,7 +279,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="shape">Starting shape.</param>
         /// <param name="includeStart">Whether the starting shape should be included in the returned component.</param>
-        public static IReadOnlyList<VisioShape> ConnectedComponent(this VisioPage page, VisioShape shape, bool includeStart = true) {
+        internal static IReadOnlyList<VisioShape> ConnectedComponent(this VisioPage page, VisioShape shape, bool includeStart = true) {
             EnsureShapeBelongsToPage(page, shape);
             List<VisioShape> component = new();
             Queue<VisioShape> queue = new();
@@ -330,7 +310,7 @@ namespace OfficeIMO.Visio {
         /// <param name="from">Starting shape.</param>
         /// <param name="to">Target shape.</param>
         /// <param name="includeEndpoints">Whether the starting and target shapes should be included.</param>
-        public static IReadOnlyList<VisioShape> PathBetween(this VisioPage page, VisioShape from, VisioShape to, bool includeEndpoints = true) {
+        internal static IReadOnlyList<VisioShape> PathBetween(this VisioPage page, VisioShape from, VisioShape to, bool includeEndpoints = true) {
             EnsureShapeBelongsToPage(page, from);
             EnsureShapeBelongsToPage(page, to);
             if (ReferenceEquals(from, to)) {

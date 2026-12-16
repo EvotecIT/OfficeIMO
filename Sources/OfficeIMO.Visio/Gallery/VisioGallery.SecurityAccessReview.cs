@@ -2,12 +2,12 @@ using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
 
 namespace OfficeIMO.Visio {
-    public static partial class VisioGallery {
+    internal static partial class VisioGallerySamples {
         /// <summary>
         /// Creates a data-driven privileged-access review graph that demonstrates identity, approval, secret, ticket, and audit evidence flows.
         /// </summary>
         /// <param name="path">Target VSDX file path.</param>
-        public static VisioDocument CreatePrivilegedAccessReviewGraph(string path) {
+        internal static VisioDocument CreatePrivilegedAccessReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Requestor", VisioStencils.SecurityIdentity, "user", "person");
             requester.IsRoot = true;
             requester.ShapeData.Add("Role", "Engineer");
@@ -110,10 +110,10 @@ namespace OfficeIMO.Visio {
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
-                    .PageSize(18.5, 9.6)
-                    .Margins(0.8, 0.95, 0.8, 0.85)
-                    .NodeSize(1.38, 0.76)
-                    .Spacing(0.78, 1.5)
+                    .PageSize(OfficeLength.Inches(18.5), OfficeLength.Inches(9.6))
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.95), OfficeLength.Inches(0.8), OfficeLength.Inches(0.85))
+                    .NodeSize(OfficeLength.Inches(1.38), OfficeLength.Inches(0.76))
+                    .Spacing(OfficeLength.Inches(0.78), OfficeLength.Inches(1.5))
                     .Import(
                         new[] { requester, ticket, manager, policy, pam, vault, target, audit, siem },
                         new[] { request, approve, evaluate, grant, checkout, session, sessionLog, alert, review },

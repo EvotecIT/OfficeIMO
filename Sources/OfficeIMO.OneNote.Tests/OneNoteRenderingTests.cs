@@ -10,7 +10,7 @@ public sealed partial class OneNoteRenderingTests {
             Title = "Bounded",
             PageSize = OneNotePageSize.IndexCard
         };
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             MaxOutputBytes = 8L
         };
 
@@ -18,7 +18,7 @@ public sealed partial class OneNoteRenderingTests {
             page.ToImage(options));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-        var imageOptions1 = new OneNotePageRenderingOptions();
+        var imageOptions1 = new OneNoteImageExportOptions();
         Assert.Throws<OperationCanceledException>(() =>
             page.ToImage(imageOptions1, cancellationToken: new System.Threading.CancellationToken(canceled: true)));
     }
@@ -30,7 +30,7 @@ public sealed partial class OneNoteRenderingTests {
     public void LoadedProducerFixturesExportDeterministicallyToBoundedRasterAndVectorSurfaces(string fixtureName) {
         OneNoteSection section = OneNoteSection.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureName));
         OneNotePage page = Assert.IsType<OneNotePage>(section.Pages.FirstOrDefault());
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Scale = 0.25D,
             MaxRasterPixels = 2_000_000L
         };
@@ -55,7 +55,7 @@ public sealed partial class OneNoteRenderingTests {
             WidthHalfInches = 2D,
             HeightHalfInches = 2D
         };
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             RenderTimeout = TimeSpan.FromTicks(1),
             Format = OfficeImageExportFormat.Svg
@@ -69,7 +69,7 @@ public sealed partial class OneNoteRenderingTests {
     public void PageRendererProjectsRichTextImageInkMathTableAndAttachments() {
         OneNotePage page = CreateVisualPage();
 
-        OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNotePageRenderingOptions {
+        OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNoteImageExportOptions {
             AutomaticPageWidth = OfficeLength.Points(360D),
             AutomaticPageHeight = OfficeLength.Points(420D)
         });
@@ -87,23 +87,23 @@ public sealed partial class OneNoteRenderingTests {
     public void PageExportsPngJpegTiffSvgAndWebpThroughSharedDrawingEncoders() {
         OneNotePage page = CreateVisualPage();
 
-        var imageOptions2 = new OneNotePageRenderingOptions();
+        var imageOptions2 = new OneNoteImageExportOptions();
         imageOptions2.Scale = 0.25D;
         imageOptions2.Format = OfficeImageExportFormat.Png;
         OfficeImageExportResult png = page.ToImage(imageOptions2);
-        var imageOptions3 = new OneNotePageRenderingOptions();
+        var imageOptions3 = new OneNoteImageExportOptions();
         imageOptions3.Scale = 0.25D;
         imageOptions3.Format = OfficeImageExportFormat.Jpeg;
         OfficeImageExportResult jpeg = page.ToImage(imageOptions3);
-        var imageOptions4 = new OneNotePageRenderingOptions();
+        var imageOptions4 = new OneNoteImageExportOptions();
         imageOptions4.Scale = 0.25D;
         imageOptions4.Format = OfficeImageExportFormat.Tiff;
         OfficeImageExportResult tiff = page.ToImage(imageOptions4);
-        var imageOptions5 = new OneNotePageRenderingOptions();
+        var imageOptions5 = new OneNoteImageExportOptions();
         imageOptions5.Scale = 0.25D;
         imageOptions5.Format = OfficeImageExportFormat.Svg;
         OfficeImageExportResult svg = page.ToImage(imageOptions5);
-        var imageOptions6 = new OneNotePageRenderingOptions();
+        var imageOptions6 = new OneNoteImageExportOptions();
         imageOptions6.Scale = 0.25D;
         imageOptions6.Format = OfficeImageExportFormat.Webp;
         OfficeImageExportResult webp = page.ToImage(imageOptions6);
@@ -125,13 +125,13 @@ public sealed partial class OneNoteRenderingTests {
     public void PageFitWithinAndAttachmentOptionsApplyToRasterAndSvg() {
         OneNotePage page = CreateVisualPage();
 
-        var imageOptions7 = new OneNotePageRenderingOptions();
+        var imageOptions7 = new OneNoteImageExportOptions();
         imageOptions7.Scale = 2D;
         imageOptions7.MaxOutputWidth = 180;
         imageOptions7.MaxOutputHeight = 180;
         imageOptions7.Format = OfficeImageExportFormat.Png;
         OfficeImageExportResult png = page.ToImage(imageOptions7);
-        var imageOptions8 = new OneNotePageRenderingOptions();
+        var imageOptions8 = new OneNoteImageExportOptions();
         imageOptions8.Scale = 2D;
         imageOptions8.MaxOutputWidth = 180;
         imageOptions8.MaxOutputHeight = 180;
@@ -146,22 +146,22 @@ public sealed partial class OneNoteRenderingTests {
     [Fact]
     public void SectionAndNotebookBatchExportUseStablePageSelectionAndNames() {
         var section = new OneNoteSection { Name = "Visuals" };
-        section.Pages.Add(CreateVisualPage("First"));
-        section.Pages.Add(CreateVisualPage("Second"));
+        section.AddPage(CreateVisualPage("First"));
+        section.AddPage(CreateVisualPage("Second"));
         var notebook = new OneNoteNotebook { Name = "Notebook" };
-        notebook.Sections.Add(section);
+        notebook.AddSection(section);
 
-        var byPosition = new OneNotePageRenderingOptions {
+        var byPosition = new OneNoteImageExportOptions {
             PageSelector = OfficePageSelector.Parse("2"),
             Scale = 0.2D
         };
         IReadOnlyList<OfficeImageExportResult> sectionResults = section.ToImages(byPosition);
-        var byTitle = new OneNotePageRenderingOptions {
+        var byTitle = new OneNoteImageExportOptions {
             PageSelector = OfficePageSelector.Parse("second"),
             Scale = 0.2D
         };
         IReadOnlyList<OfficeImageExportResult> titleResults = section.ToImages(byTitle);
-        var all = new OneNotePageRenderingOptions {
+        var all = new OneNoteImageExportOptions {
             Scale = 0.2D,
             Format = OfficeImageExportFormat.Svg,
             MaxDegreeOfParallelism = 2
@@ -178,16 +178,16 @@ public sealed partial class OneNoteRenderingTests {
     [Fact]
     public void ExportRejectsSelectionsAndSettingsItCannotHonour() {
         var section = new OneNoteSection { Name = "Visuals" };
-        section.Pages.Add(CreateVisualPage("First"));
+        section.AddPage(CreateVisualPage("First"));
         OneNotePage page = section.Pages[0];
 
         Assert.Throws<ArgumentException>(() =>
-            section.ToImages(new OneNotePageRenderingOptions { PageSelector = OfficePageSelector.Parse("Missing") }));
+            section.ToImages(new OneNoteImageExportOptions { PageSelector = OfficePageSelector.Parse("Missing") }));
         Assert.Throws<ArgumentException>(() =>
-            page.ToImage(new OneNotePageRenderingOptions { PageSelector = OfficePageSelector.Parse("1") }));
+            page.ToImage(new OneNoteImageExportOptions { PageSelector = OfficePageSelector.Parse("1") }));
         Assert.Throws<ArgumentException>(() =>
-            page.ToImage(new OneNotePageRenderingOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = true }));
-        var scaledMath = new OneNotePageRenderingOptions();
+            page.ToImage(new OneNoteImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = true }));
+        var scaledMath = new OneNoteImageExportOptions();
         scaledMath.Math.Scale = 2D;
         Assert.Throws<ArgumentOutOfRangeException>(() => page.ToImage(scaledMath));
     }
@@ -234,7 +234,7 @@ public sealed partial class OneNoteRenderingTests {
             WidthHalfInches = 100000D / OneNotePageRenderer.PointsPerHalfInch,
             HeightHalfInches = 100000D / OneNotePageRenderer.PointsPerHalfInch
         };
-        var options = new OneNotePageRenderingOptions { Scale = 1D, MaxRasterPixels = 10_000L };
+        var options = new OneNoteImageExportOptions { Scale = 1D, MaxRasterPixels = 10_000L };
 
         OfficeImageExportResult result = OneNotePageImageRenderer.Render(page, options);
 
@@ -250,7 +250,7 @@ public sealed partial class OneNoteRenderingTests {
             WidthHalfInches = 2D,
             HeightHalfInches = 2D
         };
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             Format = OfficeImageExportFormat.Svg
         };
@@ -268,7 +268,7 @@ public sealed partial class OneNoteRenderingTests {
             WidthHalfInches = 100D / OneNotePageRenderer.PointsPerHalfInch,
             HeightHalfInches = 100D / OneNotePageRenderer.PointsPerHalfInch
         };
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             Scale = 1.5D,
             MaxRasterPixels = 2_500L
@@ -295,7 +295,7 @@ public sealed partial class OneNoteRenderingTests {
             WidthHalfInches = 20_000D / OneNotePageRenderer.PointsPerHalfInch,
             HeightHalfInches = 1D
         };
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             Scale = 1D,
             MaxRasterPixels = 1_000_000L,
@@ -318,7 +318,7 @@ public sealed partial class OneNoteRenderingTests {
             WidthHalfInches = 70_000D / OneNotePageRenderer.PointsPerHalfInch,
             HeightHalfInches = 1D / OneNotePageRenderer.PointsPerHalfInch
         };
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             Scale = 1D,
             MaxRasterPixels = 100_000_000L,
@@ -335,7 +335,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void JpegScaleLimitAlsoHonorsTheEncoderByteCeiling() {
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Scale = 1D,
             MaxRasterPixels = 100_000_000L
         };
@@ -359,10 +359,10 @@ public sealed partial class OneNoteRenderingTests {
             FileName = "vector.svg",
             MediaType = "image/svg+xml",
             Layout = new OneNoteLayout { XHalfInches = 0.5, YHalfInches = 0.5, WidthHalfInches = 2, HeightHalfInches = 1 },
-            Payload = OneNoteBinaryPayload.FromBytes(Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"><rect width=\"20\" height=\"10\" fill=\"red\"/></svg>"))
+            Bytes = OneNoteBinaryPayload.FromBytes(Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"><rect width=\"20\" height=\"10\" fill=\"red\"/></svg>"))
         });
 
-        var imageOptions12 = new OneNotePageRenderingOptions();
+        var imageOptions12 = new OneNoteImageExportOptions();
         imageOptions12.Scale = 0.25D;
         imageOptions12.Format = OfficeImageExportFormat.Png;
         OfficeImageExportResult result = page.ToImage(imageOptions12);
@@ -382,10 +382,10 @@ public sealed partial class OneNoteRenderingTests {
             FileName = "scan.tiff",
             MediaType = "image/tiff",
             Layout = new OneNoteLayout { XHalfInches = 0.5, YHalfInches = 0.5, WidthHalfInches = 2, HeightHalfInches = 1 },
-            Payload = OneNoteBinaryPayload.FromBytes(sourceTiff)
+            Bytes = OneNoteBinaryPayload.FromBytes(sourceTiff)
         });
 
-        var imageOptions13 = new OneNotePageRenderingOptions();
+        var imageOptions13 = new OneNoteImageExportOptions();
         imageOptions13.Scale = 0.25D;
         imageOptions13.Format = OfficeImageExportFormat.Svg;
         OfficeImageExportResult result = page.ToImage(imageOptions13);
@@ -403,7 +403,7 @@ public sealed partial class OneNoteRenderingTests {
         var paragraph = new OneNoteParagraph {
             List = new OneNoteListInfo { Ordered = false, Level = 1 }
         };
-        paragraph.Style.Alignment = OneNoteParagraphAlignment.Right;
+        paragraph.Style.Alignment = OfficeAlignment.Right;
         paragraph.Tags.Add(new OneNoteTag { IsCheckable = true, IsCompleted = false });
         paragraph.AddMath(OfficeMath.Fraction(OfficeMath.Number("1"), OfficeMath.Number("2")));
         paragraph.Runs.Add(new OneNoteTextRun { Text = " value\nNext" });
@@ -463,7 +463,7 @@ public sealed partial class OneNoteRenderingTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Positioned child" });
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             AutomaticPageWidth = OfficeLength.Points(120D),
             AutomaticPageHeight = OfficeLength.Points(120D),
             AutomaticPagePadding = OfficeLength.Points(24D),
@@ -486,7 +486,7 @@ public sealed partial class OneNoteRenderingTests {
         positioned.Runs.Add(new OneNoteTextRun { Text = "Positioned nested child" });
         parent.Children.Add(positioned);
         page.DirectContent.Add(parent);
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             AutomaticPageWidth = OfficeLength.Points(120D),
             AutomaticPageHeight = OfficeLength.Points(120D),
             AutomaticPagePadding = OfficeLength.Points(24D),
@@ -515,7 +515,7 @@ public sealed partial class OneNoteRenderingTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "edge" });
         page.DirectContent.Add(paragraph);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText text = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
 
         Assert.True(text.Width > 0D);
@@ -537,7 +537,7 @@ public sealed partial class OneNoteRenderingTests {
             .AddPoint(2D, 0.5D));
         page.DirectContent.Add(ink);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, 1D, OfficeColor.White);
 
         Assert.Contains(Enumerable.Range(0, raster.Height), y => raster.GetPixel(20, y) != OfficeColor.White);
@@ -559,7 +559,7 @@ public sealed partial class OneNoteRenderingTests {
             .AddPoint(0.5D, 2D));
         page.DirectContent.Add(ink);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, 1D, OfficeColor.White);
 
         Assert.Contains(Enumerable.Range(0, raster.Width), x => raster.GetPixel(x, 20) != OfficeColor.White);
@@ -581,7 +581,7 @@ public sealed partial class OneNoteRenderingTests {
         page.DirectContent.Add(clipped);
         page.DirectContent.Add(following);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText followingText = Assert.Single(
             drawing.Elements.OfType<OfficeDrawingRichText>(),
             item => item.Runs.Any(run => run.Text.Contains("Following", StringComparison.Ordinal)));
@@ -733,7 +733,7 @@ public sealed partial class OneNoteRenderingTests {
         table.Rows.Add(row);
         page.DirectContent.Add(table);
 
-        OfficeDrawingRichText[] paragraphs = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title })
+        OfficeDrawingRichText[] paragraphs = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title })
             .Elements.OfType<OfficeDrawingRichText>().ToArray();
 
         Assert.Equal(2, paragraphs.Length);
@@ -755,7 +755,7 @@ public sealed partial class OneNoteRenderingTests {
         table.Rows.Add(row);
         page.DirectContent.Add(table);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingShape frame = Assert.Single(
             drawing.Elements.OfType<OfficeDrawingShape>(),
             shape => shape.Shape.StrokeWidth == 0.75D);
@@ -773,7 +773,7 @@ public sealed partial class OneNoteRenderingTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = string.Join(" ", Enumerable.Repeat("automatic wrapping", 600)) });
         page.DirectContent.Add(paragraph);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions {
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions {
             AutomaticPageWidth = OfficeLength.Points(240D),
             AutomaticPageHeight = OfficeLength.Points(120D),
             AutomaticPagePadding = OfficeLength.Points(24D),
@@ -791,10 +791,10 @@ public sealed partial class OneNoteRenderingTests {
         page.DirectContent.Add(new OneNoteImage {
             FileName = "tall.png",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
+            Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
                 new OfficeRasterImage(10, 1600, OfficeColor.CornflowerBlue)))
         });
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             AutomaticPageWidth = OfficeLength.Points(180D),
             AutomaticPageHeight = OfficeLength.Points(120D),
             AutomaticPagePadding = OfficeLength.Points(24D),
@@ -814,10 +814,10 @@ public sealed partial class OneNoteRenderingTests {
         page.DirectContent.Add(new OneNoteImage {
             FileName = "oversized.png",
             Layout = new OneNoteLayout { WidthHalfInches = double.MaxValue, HeightHalfInches = double.MaxValue },
-            Payload = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
+            Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
                 new OfficeRasterImage(1, 1, OfficeColor.CornflowerBlue)))
         });
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             MaxImageDimension = OfficeLength.Points(100D),
             AutomaticPagePadding = OfficeLength.Points(10D)
@@ -841,11 +841,11 @@ public sealed partial class OneNoteRenderingTests {
         outline.Children.Add(new OneNoteImage {
             FileName = "nested-oversized.png",
             Layout = new OneNoteLayout { WidthHalfInches = double.MaxValue, HeightHalfInches = double.MaxValue },
-            Payload = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
+            Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
                 new OfficeRasterImage(1, 1, OfficeColor.CornflowerBlue)))
         });
         page.Outlines.Add(outline);
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             MaxImageDimension = OfficeLength.Points(100D),
             AutomaticPagePadding = OfficeLength.Points(10D)
@@ -870,11 +870,11 @@ public sealed partial class OneNoteRenderingTests {
                 WidthHalfInches = double.MaxValue,
                 HeightHalfInches = double.MaxValue
             },
-            Payload = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
+            Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(
                 new OfficeRasterImage(1, 1, OfficeColor.CornflowerBlue)))
         });
         page.DirectContent.Add(paragraph);
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             Content = OneNotePageContent.All & ~OneNotePageContent.Title,
             MaxImageDimension = OfficeLength.Points(100D),
             AutomaticPagePadding = OfficeLength.Points(10D)
@@ -897,13 +897,13 @@ public sealed partial class OneNoteRenderingTests {
         var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "lazy-tall.png",
-            Payload = OneNoteBinaryPayload.FromStreamFactory(() => {
+            Bytes = OneNoteBinaryPayload.FromStreamFactory(() => {
                 opens++;
                 return new MemoryStream(payload, writable: false);
             }, payload.Length)
         });
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
 
         Assert.Equal(2, opens);
         Assert.Single(drawing.Elements.OfType<OfficeDrawingImage>());
@@ -915,13 +915,13 @@ public sealed partial class OneNoteRenderingTests {
         var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "excluded.png",
-            Payload = OneNoteBinaryPayload.FromStreamFactory(() => {
+            Bytes = OneNoteBinaryPayload.FromStreamFactory(() => {
                 opens++;
                 return new MemoryStream(new byte[] { 1 }, writable: false);
             }, 1)
         });
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~(OneNotePageContent.Images | OneNotePageContent.Title) });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~(OneNotePageContent.Images | OneNotePageContent.Title) });
 
         Assert.Equal(0, opens);
         Assert.Empty(drawing.Elements.OfType<OfficeDrawingImage>());
@@ -942,7 +942,7 @@ public sealed partial class OneNoteRenderingTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Rich " });
         var bold = new OneNoteTextRun { Text = "OneNote" };
         bold.Style.Bold = true;
-        bold.Style.ColorArgb = 0xFF2255AA;
+        bold.Style.Color = OfficeColor.FromRgb(0x22, 0x55, 0xAA);
         paragraph.Runs.Add(bold);
         paragraph.Runs.Add(new OneNoteTextRun { Text = " canvas with " });
         paragraph.AddMath(OfficeMath.Fraction(OfficeMath.Number("1"), OfficeMath.Number("2")));
@@ -954,7 +954,7 @@ public sealed partial class OneNoteRenderingTests {
             AltText = "Blue sample",
             WidthHalfInches = 1.2,
             HeightHalfInches = 0.6,
-            Payload = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(new OfficeRasterImage(8, 4, OfficeColor.CornflowerBlue)))
+            Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(new OfficeRasterImage(8, 4, OfficeColor.CornflowerBlue)))
         };
         outline.Children.Add(image);
 
@@ -962,7 +962,7 @@ public sealed partial class OneNoteRenderingTests {
         table.ColumnWidthsHalfInches.Add(2.4);
         table.ColumnWidthsHalfInches.Add(2.4);
         var row = new OneNoteTableRow();
-        var left = new OneNoteTableCell { ShadingColorArgb = 0xFFF1F5FA };
+        var left = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgb(0xF1, 0xF5, 0xFA) };
         var leftParagraph = new OneNoteParagraph();
         leftParagraph.Runs.Add(new OneNoteTextRun { Text = "Ink" });
         left.Content.Add(leftParagraph);
@@ -985,7 +985,7 @@ public sealed partial class OneNoteRenderingTests {
         stroke.AddPoint(0.2, 0.1, 0.4).AddPoint(1.2, 0.45, 1D).AddPoint(2.2, 0.15, 0.6);
         ink.Ink.Add(stroke);
         outline.Children.Add(ink);
-        outline.Children.Add(new OneNoteEmbeddedFile { FileName = "brief.pdf", MediaType = "application/pdf", Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 }) });
+        outline.Children.Add(new OneNoteEmbeddedFile { FileName = "brief.pdf", MediaType = "application/pdf", Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 }) });
         page.Outlines.Add(outline);
         return page;
     }

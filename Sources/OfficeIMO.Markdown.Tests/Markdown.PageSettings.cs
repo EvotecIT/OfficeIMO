@@ -10,13 +10,13 @@ namespace OfficeIMO.Tests {
             string md = "# Hello";
             var options = new MarkdownWordExportOptions {
                 DefaultOrientation = OfficePageOrientation.Landscape,
-                DefaultPageSize = WordPageSize.A5
+                DefaultPageSize = WordPaperSize.A5
             };
             
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(options);
             
             Assert.Equal(OfficePageOrientation.Landscape, doc.PageSetup.Orientation);
-            Assert.Equal(WordPageSize.A5, doc.PageSetup.Size.PageSize);
+            Assert.Equal(WordPaperSize.A5, doc.PageSetup.Size.PaperSize);
         }
     }
 }

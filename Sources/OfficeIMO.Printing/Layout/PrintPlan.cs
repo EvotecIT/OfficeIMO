@@ -55,7 +55,7 @@ public sealed class PrintPlacement {
 
 /// <summary>One printed side of a sheet of paper.</summary>
 public sealed class PrintSheet {
-    internal PrintSheet(int sheetNumber, PdfPageSize paperSize, IReadOnlyList<PrintPlacement> placements) {
+    internal PrintSheet(int sheetNumber, OfficePageSize paperSize, IReadOnlyList<PrintPlacement> placements) {
         SheetNumber = sheetNumber;
         PaperSize = paperSize;
         Placements = Array.AsReadOnly(placements.ToArray());
@@ -64,7 +64,7 @@ public sealed class PrintSheet {
     /// <summary>One-based sheet number.</summary>
     public int SheetNumber { get; }
     /// <summary>Resolved paper size.</summary>
-    public PdfPageSize PaperSize { get; }
+    public OfficePageSize PaperSize { get; }
     /// <summary>Source pages on this sheet.</summary>
     public IReadOnlyList<PrintPlacement> Placements { get; }
 }
@@ -97,7 +97,7 @@ public sealed class PrintPlan {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         PrintLayoutOptions options = (layout ?? new PrintLayoutOptions()).Snapshot();
-        var geometry = new Geometry(options.PaperSize ?? PdfPageSizes.A4, options.Orientation, options.PagesPerSheet,
+        var geometry = new Geometry(options.PaperSize ?? OfficePageSizes.A4, options.Orientation, options.PagesPerSheet,
             (options.MarginLeft ?? options.Margin).ToPoints(), (options.MarginTop ?? options.Margin).ToPoints(),
             (options.MarginRight ?? options.Margin).ToPoints(), (options.MarginBottom ?? options.Margin).ToPoints(),
             options.ScaleMode, options.CustomScalePercent, options.Alignment);
@@ -110,18 +110,18 @@ public sealed class PrintPlan {
         for (int offset = 0; offset < pages.Length; offset += geometry.PagesPerSheet) {
             cancellationToken.ThrowIfCancellationRequested();
             int count = Math.Min(geometry.PagesPerSheet, pages.Length - offset);
-            PdfPageSize paper = ResolvePaper(geometry, pageLayouts, pages, offset, count);
+            OfficePageSize paper = ResolvePaper(geometry, pageLayouts, pages, offset, count);
             if (!HasPrintableArea(geometry, paper)) throw new ArgumentException("Print margins leave no printable paper area.", nameof(layout));
             sheets.Add(new PrintSheet(sheets.Count + 1, paper, CreatePlacements(geometry, pageLayouts, pages, offset, count, paper, cancellationToken)));
         }
         return new PrintPlan(pageLayouts.Count, pages, sheets.ToArray(), options.ColorMode);
     }
 
-    private static PdfPageSize ResolvePaper(Geometry geometry, IReadOnlyList<PdfPageLayoutInfo> pageLayouts,
+    private static OfficePageSize ResolvePaper(Geometry geometry, IReadOnlyList<PdfPageLayoutInfo> pageLayouts,
         IReadOnlyList<int> pages, int offset, int count) {
         if (geometry.Orientation == PrintOrientation.Portrait) return geometry.PaperSize.Portrait();
         if (geometry.Orientation == PrintOrientation.Landscape) return geometry.PaperSize.Landscape();
-        PdfPageSize portrait = geometry.PaperSize.Portrait(), landscape = geometry.PaperSize.Landscape();
+        OfficePageSize portrait = geometry.PaperSize.Portrait(), landscape = geometry.PaperSize.Landscape();
         double portraitScale = GridFitScale(geometry, pageLayouts, pages, offset, count, portrait);
         double landscapeScale = GridFitScale(geometry, pageLayouts, pages, offset, count, landscape);
         if (Math.Abs(portraitScale - landscapeScale) > 1e-9) return landscapeScale > portraitScale ? landscape : portrait;
@@ -131,7 +131,7 @@ public sealed class PrintPlan {
 
     /// <summary>The smallest scale at which every source page on the sheet fits its slot, or zero when the margins leave no area.</summary>
     private static double GridFitScale(Geometry geometry, IReadOnlyList<PdfPageLayoutInfo> pageLayouts,
-        IReadOnlyList<int> pages, int offset, int count, PdfPageSize paper) {
+        IReadOnlyList<int> pages, int offset, int count, OfficePageSize paper) {
         if (!HasPrintableArea(geometry, paper)) return 0D;
         (_, _, double slotWidth, double slotHeight) = Grid(geometry, paper);
         double scale = double.MaxValue;
@@ -142,11 +142,11 @@ public sealed class PrintPlan {
         return scale;
     }
 
-    private static bool HasPrintableArea(Geometry geometry, PdfPageSize paper) =>
+    private static bool HasPrintableArea(Geometry geometry, OfficePageSize paper) =>
         paper.Width.ToPoints() > geometry.MarginLeft + geometry.MarginRight && paper.Height.ToPoints() > geometry.MarginTop + geometry.MarginBottom;
 
     /// <summary>Columns, rows and slot size of the sheet grid; six-up runs three across on landscape paper.</summary>
-    private static (int Columns, int Rows, double SlotWidth, double SlotHeight) Grid(Geometry geometry, PdfPageSize paper) {
+    private static (int Columns, int Rows, double SlotWidth, double SlotHeight) Grid(Geometry geometry, OfficePageSize paper) {
         (int columns, int rows) = geometry.PagesPerSheet switch {
             1 => (1, 1), 2 => (2, 1), 4 => (2, 2),
             6 when paper.Width.ToPoints() > paper.Height.ToPoints() => (3, 2),
@@ -163,7 +163,7 @@ public sealed class PrintPlan {
         IReadOnlyList<int> pages,
         int offset,
         int count,
-        PdfPageSize paper,
+        OfficePageSize paper,
         CancellationToken cancellationToken) {
         (int columns, _, double slotWidth, double slotHeight) = Grid(geometry, paper);
         var placements = new List<PrintPlacement>(count);
@@ -215,7 +215,7 @@ public sealed class PrintPlan {
     };
 
     /// <summary>Layout values the sheet geometry uses; margins are in points.</summary>
-    private sealed record Geometry(PdfPageSize PaperSize, PrintOrientation Orientation, int PagesPerSheet,
+    private sealed record Geometry(OfficePageSize PaperSize, PrintOrientation Orientation, int PagesPerSheet,
         double MarginLeft, double MarginTop, double MarginRight, double MarginBottom,
         PrintScaleMode ScaleMode, double CustomScalePercent, PrintAlignment Alignment);
 }

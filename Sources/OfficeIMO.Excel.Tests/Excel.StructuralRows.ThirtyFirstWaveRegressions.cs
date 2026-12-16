@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesIndependentCommentVmlAnchorMove() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment("A1", "Anchored note");
+            sheet.AddComment("A1", "Anchored note");
             string before = ReadSingleVmlDrawing(sheet);
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(3);
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_MutationPlanIgnoresVmlShapeWithInvalidCoordinates() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").SetComment("A1", "Malformed coordinate");
+            source.AddSheet("Data").AddComment("A1", "Malformed coordinate");
             XNamespace excelNamespace =
                 "urn:schemas-microsoft-com:office:excel";
             using var document = EditSingleVmlDrawing(source, vml =>
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_MutationPlanRejectsVmlShapeWithoutObjectType() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").SetComment("A1", "Missing object type");
+            source.AddSheet("Data").AddComment("A1", "Missing object type");
             XNamespace excelNamespace =
                 "urn:schemas-microsoft-com:office:excel";
             using var document = EditSingleVmlDrawing(source, vml =>

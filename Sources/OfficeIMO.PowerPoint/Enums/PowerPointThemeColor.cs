@@ -2,7 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Theme color slots available in a PowerPoint theme.
     /// </summary>
-    public enum PowerPointThemeColor {
+    internal enum PowerPointThemeColor {
         /// <summary>
         ///     Dark 1 theme color.
         /// </summary>

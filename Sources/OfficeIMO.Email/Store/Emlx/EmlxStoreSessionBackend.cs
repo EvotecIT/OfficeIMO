@@ -56,12 +56,22 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
         ArgumentNullException.ThrowIfNull(options);
         ValidateReference(reference, cancellationToken);
         bool includeContent = options.Includes(EmailStoreItemReadParts.AttachmentContent);
+        // A single-message load closes the store before returning, so only its document can own retained files.
+        EmailStoreReadResources? documentResources = _options.EmlxDocumentResources;
         EmailStoreReadResult result = new EmlxStoreReader(_options, includeContent, options.MaxDecodedPropertyBytes,
-            options.Includes(EmailStoreItemReadParts.EmbeddedItems), _resources, options.PreferStreamingAttachmentContent)
+            options.Includes(EmailStoreItemReadParts.EmbeddedItems), documentResources ?? _resources,
+            documentResources != null || options.PreferStreamingAttachmentContent)
             .Read(_stream, _sourceName, cancellationToken);
+        EmailStoreItem item = result.Store.Folders.Single().Items.Single();
+        if (_options.EmlxMessageOptions is { ContentStorage: EmailReadContentStorage.Memory } message &&
+            (message.PreserveRawSource || item.Document.Protection.IsProtected)) {
+            _stream.Position = 0;
+            item.Document.RawSource = EmailByteReader.ReadAll(_stream, _options.MaxInputBytes, cancellationToken);
+            item.Document.MimeSubjectEditSource = null;
+        }
         ValidateSource(cancellationToken);
         AddDiagnostics(result.Diagnostics);
-        return result.Store.Folders.Single().Items.Single();
+        return item;
     }
 
     private void ValidateReference(EmailStoreItemReference reference, CancellationToken cancellationToken) {

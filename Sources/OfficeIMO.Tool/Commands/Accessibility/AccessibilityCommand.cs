@@ -52,7 +52,7 @@ password of an encrypted document; passwords are never accepted on the command l
 
         OfficeAccessibilityReport report;
         try {
-            report = OfficeDocument.InspectAccessibility(input, parsed.Profile, parsed.Password, cancellationToken);
+            report = OfficeDocument.InspectAccessibility(input, new OfficeAccessibilityOptions { Profile = parsed.Profile, Password = parsed.Password }, cancellationToken);
         } catch (OperationCanceledException) {
             await standardError.WriteLineAsync("Accessibility inspection cancelled.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Cancelled;

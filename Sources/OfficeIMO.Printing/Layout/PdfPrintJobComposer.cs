@@ -57,7 +57,9 @@ internal static class PdfPrintJobComposer {
             return "Annotations marked not to print cannot be separated from printed annotations in vector content.";
         PdfDocument flattened;
         try {
-            flattened = document.FlattenInteractiveContent().ToDocument();
+            // Flatten a copy so the caller's document keeps its annotations and form fields.
+            flattened = PdfDocument.LoadSnapshot(source, readOptions);
+            flattened.FlattenInteractiveContent();
         } catch (Exception error) when (error is NotSupportedException or InvalidOperationException or PdfPermissionDeniedException) {
             return "Printed annotations could not be flattened: " + error.Message;
         }

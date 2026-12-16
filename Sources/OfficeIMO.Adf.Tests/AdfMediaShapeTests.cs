@@ -14,7 +14,7 @@ public sealed class AdfMediaShapeTests {
         var container = new AdfNode("mediaSingle");
         container.Content.Add(Child(first));
         if (second != null) container.Content.Add(Child(second));
-        var document = new AdfDocument(new[] { container });
+        var document = AdfDocument.Create(new[] { container });
         var result = document.Validate();
 
         Assert.Equal(valid, result.IsValid);
@@ -26,7 +26,7 @@ public sealed class AdfMediaShapeTests {
     public void CaptionAllowsInlineContentButRejectsBlocks() {
         var caption = new AdfNode("caption") { Content = { AdfNode.TextNode("caption", new[] { new AdfMark("strong") }), new AdfNode("hardBreak") } };
         var container = new AdfNode("mediaSingle") { Content = { Child("media"), caption } };
-        var document = new AdfDocument(new[] { container });
+        var document = AdfDocument.Create(new[] { container });
         Assert.Empty(document.Validate().Issues);
         Assert.Empty(AdfDocument.Parse(document.ToJson()).Validate().Issues);
 
@@ -42,10 +42,10 @@ public sealed class AdfMediaShapeTests {
     public void CaptionRejectsInlineExtensionsThatAreValidInParagraphs() {
         var extension = new AdfNode("inlineExtension").SetAttribute("extensionType", "com.example").SetAttribute("extensionKey", "widget");
         var caption = new AdfNode("caption") { Content = { extension } };
-        var document = new AdfDocument(new[] { new AdfNode("mediaSingle") { Content = { Child("media"), caption } } });
+        var document = AdfDocument.Create(new[] { new AdfNode("mediaSingle") { Content = { Child("media"), caption } } });
         var result = document.Validate();
         Assert.False(result.IsValid);
         Assert.Contains(result.Issues, issue => issue.Code == "ADF_NODE_CHILD" && issue.Path == "$.content[0].content[1].content[0]");
-        Assert.Empty(new AdfDocument(new[] { new AdfNode("paragraph") { Content = { extension } } }).Validate().Issues);
+        Assert.Empty(AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { extension } } }).Validate().Issues);
     }
 }

@@ -48,7 +48,7 @@ internal sealed class ReaderImageAssets {
             Title = OptionalText(title),
             Width = payload.Width,
             Height = payload.Height,
-            LengthBytes = payload.Bytes.Length,
+            Length = payload.Bytes.Length,
             PayloadHash = payload.Hash,
             PayloadBytes = payload.Bytes,
             SourceObjectId = relationshipId + "|" + partName,

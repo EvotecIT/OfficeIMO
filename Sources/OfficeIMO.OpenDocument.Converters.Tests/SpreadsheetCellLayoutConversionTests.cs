@@ -75,8 +75,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         using ExcelDocument roundTrip = toExcel.Value;
         ExcelCellStyleInfo style = roundTrip.Inspect().Worksheets.Single()
             .Cells.Single().Style!;
-        Assert.Equal("right", style.HorizontalAlignment);
-        Assert.Equal("center", style.VerticalAlignment);
+        Assert.Equal("right", style.HorizontalAlignmentToken);
+        Assert.Equal("center", style.VerticalAlignmentToken);
         Assert.True(style.WrapText);
         Assert.DoesNotContain(toExcel.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -102,8 +102,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         using ExcelDocument target = conversion.Value;
         ExcelCellStyleInfo style = target.Inspect().Worksheets.Single()
             .Cells.Single().Style!;
-        Assert.Equal("center", style.HorizontalAlignment);
-        Assert.Equal("bottom", style.VerticalAlignment);
+        Assert.Equal("center", style.HorizontalAlignmentToken);
+        Assert.Equal("bottom", style.VerticalAlignmentToken);
         Assert.False(style.WrapText);
     }
 
@@ -158,9 +158,9 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> conversion = reopened.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         var cells = target.Inspect().Worksheets.Single().Cells;
-        Assert.Equal("center", cells.Single(cell => cell.Row == 1).Style!.HorizontalAlignment);
-        Assert.Equal("center", cells.Single(cell => cell.Row == 1).Style!.VerticalAlignment);
-        Assert.Equal("right", cells.Single(cell => cell.Row == 2).Style!.HorizontalAlignment);
+        Assert.Equal("center", cells.Single(cell => cell.Row == 1).Style!.HorizontalAlignmentToken);
+        Assert.Equal("center", cells.Single(cell => cell.Row == 1).Style!.VerticalAlignmentToken);
+        Assert.Equal("right", cells.Single(cell => cell.Row == 2).Style!.HorizontalAlignmentToken);
         Assert.True(cells.Single(cell => cell.Row == 2).Style!.WrapText);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -179,7 +179,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         ExcelCellStyleInfo? projected = target.Inspect().Worksheets.Single().Cells.Single().Style;
-        Assert.NotEqual("center", projected?.HorizontalAlignment);
+        Assert.NotEqual("center", projected?.HorizontalAlignmentToken);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -197,7 +197,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         ExcelCellStyleInfo? projected = target.Inspect().Worksheets.Single().Cells.Single().Style;
-        Assert.NotEqual("center", projected?.HorizontalAlignment);
+        Assert.NotEqual("center", projected?.HorizontalAlignmentToken);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
@@ -225,8 +225,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> conversion = reopened.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         var cells = target.Inspect().Worksheets.Single().Cells;
-        Assert.Equal("left", cells.Single(item => item.Column == 1).Style!.HorizontalAlignment);
-        Assert.Equal("right", cells.Single(item => item.Column == 2).Style!.HorizontalAlignment);
+        Assert.Equal("left", cells.Single(item => item.Column == 1).Style!.HorizontalAlignmentToken);
+        Assert.Equal("right", cells.Single(item => item.Column == 2).Style!.HorizontalAlignmentToken);
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> conversion = reopened.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         ExcelCellStyleInfo style = target.Inspect().Worksheets.Single().Cells.Single().Style!;
-        Assert.Equal("right", style.HorizontalAlignment);
+        Assert.Equal("right", style.HorizontalAlignmentToken);
         Assert.True(style.WrapText);
     }
 
@@ -256,7 +256,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void BlankCellsWithInheritedStylesReportExplicitLoss() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Row(0).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0);
@@ -278,7 +278,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void RepeatedRowsRetainInheritedBlankStyleLossCount() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Column(1).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0).Text("Value");
@@ -296,7 +296,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void RepeatedEmptyRowsRetainInheritedBlankStyleLossCount() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Row(0).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0);
@@ -364,7 +364,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void ColumnDefaultBeyondLastSerializedCellReportsBlankStyleLoss() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("SparseColumn", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Cell(0, 0).Text("Value");
         sheet.Column(4).DefaultCellStyleName = style.Name;

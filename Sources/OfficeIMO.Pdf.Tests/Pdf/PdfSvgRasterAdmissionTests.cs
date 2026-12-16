@@ -82,7 +82,7 @@ public sealed class PdfSvgRasterAdmissionTests {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'>" +
             string.Concat(Enumerable.Repeat("<rect width='8' height='8' fill='red'/>", rectangles)) + "</svg>");
         byte[] Export() => PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(OfficeLength.Points(24), OfficeLength.Points(24)),
+            Size = new OfficePageSize(OfficeLength.Points(24), OfficeLength.Points(24)),
             Margins = { Left = OfficeLength.Points(0), Top = OfficeLength.Points(0), Right = OfficeLength.Points(0), Bottom = OfficeLength.Points(0) }
         } })
             .Canvas(canvas => canvas.ForegroundImage(svg, 0, 0, 8, 8)).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });

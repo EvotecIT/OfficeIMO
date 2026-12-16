@@ -33,7 +33,7 @@ public sealed class SpreadsheetSheetNameMappingTests {
         Assert.Contains("'" + secondName + "'!$A$1", formula);
         Assert.DoesNotContain(sourceName, formula);
         Assert.Contains(sourceName, cells.Single(cell => cell.Row == 1 && cell.Column == 2).Formula);
-        Assert.Contains(snapshot.NamedRanges, name => name.Name == "Original" && name.ReferenceA1.Contains("'" + firstName + "'!"));
+        Assert.Contains(snapshot.NamedRanges, name => name.Name == "Original" && name.Reference.Contains("'" + firstName + "'!"));
         Assert.Contains(target.GetHyperlinks().Values, link => link.Target?.Contains("'" + firstName + "'!") == true);
     }
 }

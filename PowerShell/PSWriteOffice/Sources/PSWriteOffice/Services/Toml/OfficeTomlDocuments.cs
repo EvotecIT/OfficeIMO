@@ -28,7 +28,7 @@ internal static class OfficeTomlDocuments {
             result.MaxDepth = Math.Min(result.MaxDepth, cap.MaxDepth);
             result.MaxNodes = Math.Min(result.MaxNodes, cap.MaxNodes);
             result.MaxScalarLength = Math.Min(result.MaxScalarLength, cap.MaxScalarLength);
-            result.MaxInputBytes = Math.Min(result.MaxInputBytes ?? long.MaxValue, cap.MaxInputBytes!.Value);
+            result.MaxInputBytes = Math.Min(result.MaxInputBytes, cap.MaxInputBytes);
         }
         return result;
     }

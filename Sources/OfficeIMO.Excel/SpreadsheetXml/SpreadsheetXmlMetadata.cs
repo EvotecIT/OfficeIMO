@@ -28,8 +28,8 @@ internal static class SpreadsheetXmlMetadata {
         if ((string?)comment.Attribute(Ss + "ShowAlways") == "1") context.Omitted("comment visibility");
         if (text.Length > 0) {
             string author = (string?)comment.Attribute(Ss + "Author") ?? string.Empty;
-            if (data?.HasElements == true) sheet.SetCommentRichText(row, column, SpreadsheetXmlRichText.Read(data, context), author);
-            else sheet.SetComment(row, column, text, author);
+            if (data?.HasElements == true) sheet.AddComment(row, column, SpreadsheetXmlRichText.Read(data, context), author);
+            else sheet.AddComment(row, column, text, author);
         }
     }
 

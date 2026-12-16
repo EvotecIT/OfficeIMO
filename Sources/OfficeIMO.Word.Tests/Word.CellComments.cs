@@ -34,10 +34,10 @@ public sealed class WordCellCommentTests {
     public void Legacy_extension_states_and_reply_links_survive_assignment_of_missing_paragraph_identities() {
         using var bytes = new MemoryStream();
         using (var initial = WordDocument.Create()) {
-            initial.AddParagraph("First target").AddComment("Old", "", "Resolved root");
+            initial.AddParagraph("First target").AddComment("Resolved root", "Old", "");
             Assert.Single(initial.Comments).MarkResolved();
-            initial.AddParagraph("Second target").AddComment("Old", "", "Open root");
-            initial.Comments.Single(c => c.Text == "Open root").AddReply("Other", "", "Original reply");
+            initial.AddParagraph("Second target").AddComment("Open root", "Old", "");
+            initial.Comments.Single(c => c.Text == "Open root").AddReply("Original reply", "Other", "");
             initial.AddTable(1, 1);
             initial.Save(bytes);
         }
@@ -74,7 +74,7 @@ public sealed class WordCellCommentTests {
     public void Appending_comments_to_legacy_roots_preserves_thread_resolution_and_removal_isolation(bool useExistingParagraphApi) {
         using var legacyBytes = new MemoryStream();
         using (var initial = WordDocument.Create()) {
-            initial.AddParagraph("Legacy target").AddComment("Old", "", "Legacy root");
+            initial.AddParagraph("Legacy target").AddComment("Legacy root", "Old", "");
             initial.AddTable(1, 1);
             initial.Save(legacyBytes);
         }
@@ -88,13 +88,13 @@ public sealed class WordCellCommentTests {
         legacyBytes.Position = 0;
         using var document = WordDocument.Load(legacyBytes);
         Assert.Null(Assert.Single(document.Comments).ParaId);
-        if (useExistingParagraphApi) document.AddParagraph("New target").AddComment("New", "", "New root");
+        if (useExistingParagraphApi) document.AddParagraph("New target").AddComment("New root", "New", "");
         else document.AddCellComments(new[] { new WordCellComment(document.Tables[0].Rows[0].Cells[0], "New", "", "New root") });
         WordComment oldRoot = document.Comments.Single(c => c.Text == "Legacy root");
         WordComment newRoot = document.Comments.Single(c => c.Text == "New root");
         Assert.NotNull(oldRoot.ParaId);
         Assert.NotEqual(oldRoot.ParaId, newRoot.ParaId);
-        newRoot.AddReply("New", "", "New reply");
+        newRoot.AddReply("New reply", "New", "");
         oldRoot.MarkResolved();
         Assert.Empty(oldRoot.Replies);
         Assert.Equal("New reply", Assert.Single(newRoot.Replies).Text);
@@ -117,16 +117,16 @@ public sealed class WordCellCommentTests {
         WordTable second = document.AddTable(1, 1);
         WordTableCell textCell = first.Rows[0].Cells[1];
         textCell.AddParagraph("First", removeExistingParagraphs: true).Bold = true;
-        textCell.AddParagraph("Last").Alignment = WordParagraphAlignment.Right;
+        textCell.AddParagraph("Last").Alignment = OfficeAlignment.Right;
         WordTableCell emptyCell = first.Rows[1].Cells[0];
-        emptyCell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+        emptyCell.Paragraphs[0].Alignment = OfficeAlignment.Center;
         var date = new DateTime(2001, 1, 1, 0, 0, 42, DateTimeKind.Utc);
         string text = "  Review\n\tthis 😀 & <literal>  ";
         IReadOnlyList<WordComment> roots = document.AddCellComments(new[] {
             new WordCellComment(textCell, " Reviewer ", "R", text, date),
             new WordCellComment(emptyCell, string.Empty, string.Empty, string.Empty, date)
         });
-        WordComment reply = roots[0].AddReply("Other", "O", "Reply");
+        WordComment reply = roots[0].AddReply("Reply", "Other", "O");
         roots[0].MarkResolved();
         document.AddCellComments(new[] { new WordCellComment(second.Rows[0].Cells[0], "Other", "O", "Second table") });
 
@@ -135,11 +135,11 @@ public sealed class WordCellCommentTests {
         WordComment original = reopened.Comments.Single(c => c.Id == roots[0].Id);
         Assert.Equal(text, original.Text);
         Assert.Equal(" Reviewer ", original.Author);
-        Assert.Equal(date, original.DateTime);
+        Assert.Equal(date, original.Created);
         Assert.True(original.IsResolved);
         Assert.Equal("Reply", Assert.Single(original.Replies).Text);
         Assert.Equal(string.Empty, reopened.Comments.Single(c => c.Id == roots[1].Id).Text);
-        Assert.Null(reopened.Comments.Single(c => c.Text == "Second table").DateTime);
+        Assert.Null(reopened.Comments.Single(c => c.Text == "Second table").Created);
         Assert.Equal(new[] { "First", "Last" }, reopened.Tables[0].Rows[0].Cells[1].Paragraphs.Select(p => p.Text).Where(text => text.Length > 0));
         Assert.Equal(string.Empty, reopened.Tables[0].Rows[1].Cells[0].Paragraphs[0].Text);
 
@@ -217,8 +217,8 @@ public sealed class WordCellCommentTests {
     public void Whole_table_comments_keep_paragraph_properties_before_anchor_markers() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
-        table.Rows[0].Cells[0].Paragraphs[0].Alignment = WordParagraphAlignment.Center;
-        table.AddComment("A", "", "Whole table");
+        table.Rows[0].Cells[0].Paragraphs[0].Alignment = OfficeAlignment.Center;
+        table.AddComment("Whole table", "A", "");
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var package = WordprocessingDocument.Open(saved, false);
         Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package));

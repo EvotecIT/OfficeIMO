@@ -194,15 +194,6 @@ namespace OfficeIMO.PowerPoint {
             return json.ToString();
         }
 
-        /// <summary>Writes the proof report as UTF-8 JSON.</summary>
-        public void SaveJson(string path, bool indented = true) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            string fullPath = Path.GetFullPath(path);
-            string? directory = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory!);
-            OfficeFileCommit.WriteAllBytes(fullPath, new UTF8Encoding(false).GetBytes(ToJson(indented)));
-        }
-
         internal static string ComputeHash(byte[] content) {
             using SHA256 hash = SHA256.Create();
             return BitConverter.ToString(hash.ComputeHash(content)).Replace("-", string.Empty);

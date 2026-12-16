@@ -14,7 +14,7 @@ public sealed class XpsDocumentStructureTests {
     public void StructuralEditsPreserveStoryPagesOutlineTargetsAndExtensions(XpsFormat format) {
         var doc = Fixture(format); var document = doc.Documents[0];
         string target = doc.Pages[1].PartName;
-        document.InsertPage(0, 120, 90);
+        document.InsertPage(0, new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(120), global::OfficeIMO.OfficeLength.Pixels(90)));
         Assert.Equal(new[] { "3", "4" }, StoryPages(doc));
         Assert.Equal("/" + target, (string?)Structure(doc).Descendants(doc.StructureNamespace + "OutlineEntry").Single().Attribute("OutlineTarget"));
         document.MovePage(3, 0);

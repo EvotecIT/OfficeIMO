@@ -8,9 +8,9 @@ public sealed class PublisherTable {
         OfficeTransform pageTransform, IReadOnlyList<double> columns, IReadOnlyList<double> rows,
         IReadOnlyList<PublisherTableCell> cells, bool hasTextMapping, bool hasPlacement = true,
         string? cellTextEditLimitation = null, string? boundsEditLimitation = null, IReadOnlyList<PublisherTableBorderSegment>? borders = null) {
-        Id = id; StoryId = storyId; PageId = pageId; X = x; Y = y; Width = width; Height = height;
+        Id = id; StoryId = storyId; PageId = pageId; XPoints = x; YPoints = y; WidthPoints = width; HeightPoints = height;
         PageTransform = pageTransform; HasTextMapping = hasTextMapping; HasPlacement = hasPlacement;
-        ColumnWidths = Array.AsReadOnly(columns.ToArray()); RowHeights = Array.AsReadOnly(rows.ToArray());
+        ColumnWidthPoints = Array.AsReadOnly(columns.ToArray()); ColumnWidths = Array.AsReadOnly(ColumnWidthPoints.Select(OfficeLength.Points).ToArray()); RowHeightPoints = Array.AsReadOnly(rows.ToArray()); RowHeights = Array.AsReadOnly(RowHeightPoints.Select(OfficeLength.Points).ToArray());
         Cells = Array.AsReadOnly(cells.ToArray());
         CellTextEditLimitation = cellTextEditLimitation; BoundsEditLimitation = boundsEditLimitation;
         BorderSegments = Array.AsReadOnly((borders ?? Array.Empty<PublisherTableBorderSegment>()).ToArray());
@@ -21,26 +21,32 @@ public sealed class PublisherTable {
     public uint? StoryId { get; }
     /// <summary>Owning document or master page identifier.</summary>
     public uint PageId { get; }
-    /// <summary>Left edge in page-local points before object and enclosing-group rotation or reflection.</summary>
-    public double X { get; }
-    /// <summary>Top edge in page-local points before object and enclosing-group rotation or reflection.</summary>
-    public double Y { get; }
-    /// <summary>Current frame width in points. Imported grid tracks can retain dimensions differing from the frame.</summary>
-    public double Width { get; }
-    /// <summary>Current frame height in points. Imported grid tracks can retain dimensions differing from the frame.</summary>
-    public double Height { get; }
+    internal double XPoints { get; }
+    /// <summary>Left edge in page-local coordinates before object and enclosing-group rotation or reflection.</summary>
+    public OfficeLength X => OfficeLength.Points(XPoints);
+    internal double YPoints { get; }
+    /// <summary>Top edge in page-local coordinates before object and enclosing-group rotation or reflection.</summary>
+    public OfficeLength Y => OfficeLength.Points(YPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Current frame width. Imported grid tracks can retain dimensions differing from the frame.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Current frame height. Imported grid tracks can retain dimensions differing from the frame.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
     /// <summary>Whether the recovered native frame has usable page placement. False retains grid and cell data without paint geometry.</summary>
     public bool HasPlacement { get; }
     /// <summary>Maps table-local points into page-local points, including object and enclosing-group rotation/reflection.</summary>
     public OfficeTransform PageTransform { get; }
-    /// <summary>Current column widths in points, in grid order. Imported tracks use saved layout endpoints when available.</summary>
-    public IReadOnlyList<double> ColumnWidths { get; }
-    /// <summary>Current row heights in points, in grid order. Imported tracks use saved layout endpoints when available; no native reflow is performed.</summary>
-    public IReadOnlyList<double> RowHeights { get; }
+    internal IReadOnlyList<double> ColumnWidthPoints { get; }
+    /// <summary>Current column widths, in grid order. Imported tracks use saved layout endpoints when available.</summary>
+    public IReadOnlyList<OfficeLength> ColumnWidths { get; }
+    internal IReadOnlyList<double> RowHeightPoints { get; }
+    /// <summary>Current row heights, in grid order. Imported tracks use saved layout endpoints when available; no native reflow is performed.</summary>
+    public IReadOnlyList<OfficeLength> RowHeights { get; }
     /// <summary>Number of current grid columns.</summary>
-    public int ColumnCount => ColumnWidths.Count;
+    public int ColumnCount => ColumnWidthPoints.Count;
     /// <summary>Number of current grid rows.</summary>
-    public int RowCount => RowHeights.Count;
+    public int RowCount => RowHeightPoints.Count;
     /// <summary>Current cells in imported definition order or authored row-major order. A merged cell appears once with its span.</summary>
     public IReadOnlyList<PublisherTableCell> Cells { get; }
     /// <summary>Recovered qualified borders in grid-boundary coordinates. Shared edges appear once, independently of cell ownership.</summary>

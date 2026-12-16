@@ -14,7 +14,7 @@ public partial class Word {
         string text = string.Join(" ", System.Linq.Enumerable.Range(0, 80).Select(i => "W" + i));
         for (int gap = 540; gap < 640; gap += 4) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("TOP").LineSpacingAfter = OfficeIMO.OfficeLength.Points(gap);
+            document.AddParagraph("TOP").SpacingAfter = OfficeIMO.OfficeLength.Points(gap);
             WordList list = document.AddList(WordListStyle.Numbered);
             list.AddItem("FIRST");
             list.AddItem(text);
@@ -37,7 +37,7 @@ public partial class Word {
         bool singleLine = false;
         for (int gap = 540; gap < 640 && !singleLine; gap += 4) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("TOP").LineSpacingAfter = OfficeIMO.OfficeLength.Points(gap);
+            document.AddParagraph("TOP").SpacingAfter = OfficeIMO.OfficeLength.Points(gap);
             WordList list = document.AddList(WordListStyle.Numbered);
             list.AddItem("FIRST");
             list.AddItem(text).Edit(paragraph => {
@@ -61,7 +61,7 @@ public partial class Word {
         document.AddParagraph("TOP");
         WordList list = document.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("NOTED");
-        item.AddFootNote("NOTE");
+        item.AddFootnote("NOTE");
         item.AddText(" " + string.Join(" ", System.Linq.Enumerable.Range(0, 30).Select(i => "W" + i)));
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
@@ -75,11 +75,11 @@ public partial class Word {
         string note = string.Join(" ", System.Linq.Enumerable.Range(0, 120).Select(i => "N" + i));
         for (int gap = 540; gap < 640; gap += 4) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("TOP").LineSpacingAfter = OfficeIMO.OfficeLength.Points(gap);
+            document.AddParagraph("TOP").SpacingAfter = OfficeIMO.OfficeLength.Points(gap);
             WordList list = document.AddList(WordListStyle.Numbered);
             list.AddItem("FIRST");
             WordParagraph item = list.AddItem(string.Join(" ", System.Linq.Enumerable.Range(0, 30).Select(i => "W" + i)));
-            item.AddFootNote(note);
+            item.AddFootnote(note);
             item.AddText(" " + string.Join(" ", System.Linq.Enumerable.Range(30, 40).Select(i => "W" + i)));
             list.AddItem("LAST");
 

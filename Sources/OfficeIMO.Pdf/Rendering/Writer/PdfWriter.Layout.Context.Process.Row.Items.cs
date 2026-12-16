@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
                         Heights = wrap.LineHeights,
                         Leading = leading,
                         Size = size,
-                        SpacingBefore = (headingStyle?.SpacingBefore.ToPoints()) ?? 0D,
+                        SpacingBefore = (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D,
                         SpacingAfter = GetHeadingSpacingAfter(headingStyle, leading),
                         Bold = GetHeadingBold(headingStyle),
                         ApplySpacingBeforeAtTop = headingStyle?.ApplySpacingBeforeAtTop ?? false,

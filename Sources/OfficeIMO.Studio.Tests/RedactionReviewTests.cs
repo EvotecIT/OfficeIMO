@@ -126,7 +126,7 @@ public sealed class RedactionReviewTests {
             compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(text => text.AddText("Other private account")))));
         });
         byte[] source = document.ToBytes();
-        Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(source)).Images.Placements());
+        Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(source)).Images.GetPlacements());
         await File.WriteAllBytesAsync(files.Input, source);
         using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null),
             pickSavePdf: _ => Task.FromResult<string?>(files.Output));
@@ -174,7 +174,7 @@ public sealed class RedactionReviewTests {
         Assert.DoesNotContain("private account", savedText, StringComparison.Ordinal);
         if (model.RedactionSearchMatchedTextOnly) Assert.Contains("Before", savedText, StringComparison.Ordinal);
         else Assert.DoesNotContain("Before", savedText, StringComparison.Ordinal);
-        Assert.Equal(model.RedactionSearchPreserveUnderlay ? 1 : 0, saved.Images.Placements().Count);
+        Assert.Equal(model.RedactionSearchPreserveUnderlay ? 1 : 0, saved.Images.GetPlacements().Count);
         Assert.Equal(source, await File.ReadAllBytesAsync(files.Input));
     }
 
@@ -187,7 +187,7 @@ public sealed class RedactionReviewTests {
         using var files = new TestFiles();
         PdfDocument document = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800))
             .Content(content => content.Item(item => item.Paragraph(text => text.AddText("Before private account 123 and private account 456 after"))))));
-        if (rotation != 0) document = document.Pages.Rotate(rotation, 1);
+        if (rotation != 0) document = document.Edited(copy => copy.Pages.Rotate(rotation, OfficePageSelector.From(1)));
         byte[] source = document.ToBytes();
         await File.WriteAllBytesAsync(files.Input, source);
         using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null),

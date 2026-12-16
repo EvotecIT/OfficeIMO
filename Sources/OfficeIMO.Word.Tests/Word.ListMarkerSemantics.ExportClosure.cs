@@ -55,8 +55,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordNodeXml.Edit<Level>(document, level.Node, markup => markup.GetFirstChild<LevelSuffix>()?.Remove());
         WordParagraph item = document.AddParagraph("DefaultTabSuffix");
         AttachToList(item, list.NumberId);
@@ -72,8 +72,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = WordListLevelAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
         WordTable table = document.AddTable(2, 1);
@@ -101,10 +101,10 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList laterList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("0000FF"), global::OfficeIMO.OfficeLength.Points(10));
         WordList outerList = document.AddCustomBulletList('•', "Arial", OfficeColor.Parse("000000"), global::OfficeIMO.OfficeLength.Points(9));
         WordParagraph host = document.PageSetup.Header.AddParagraph("Before ");
-        WordTextBox outer = host.AddTextBox("Outer styled", WordImageTextWrapping.Square);
+        WordTextBox outer = host.AddTextBox("Outer styled", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         host.AddText(" After");
         AttachToList(outer.Paragraphs[0], outerList.NumberId);
-        WordTextBox nested = outer.Paragraphs[0].AddTextBox("Nested styled", WordImageTextWrapping.Square);
+        WordTextBox nested = outer.Paragraphs[0].AddTextBox("Nested styled", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         AttachToList(nested.Paragraphs[0], nestedList.NumberId);
         WordNodeXml.Edit<TextBoxContent>(document, outer.BoxContentNode, content => content.Append(new Paragraph(new Run(new Text("Later styled")))));
         WordParagraph later = outer.Paragraphs.Last();
@@ -150,7 +150,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         section.PageSetup.DifferentFirstPage = differentFirstPage;
         section.PageSetup.DifferentOddAndEvenPages = differentOddAndEvenPages;
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
-        WordList list = document.AddPictureBulletList(image, "Kulek.jpg");
+        WordList list = document.AddPictureBulletList(image);
         AttachToList(firstHeader.AddParagraph("First picture marker"), list.NumberId);
         AttachToList(evenHeader.AddParagraph("Even picture marker"), list.NumberId);
         document.AddParagraph("Body");
@@ -172,7 +172,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("<li>Header list item</li>", html, StringComparison.Ordinal);
 
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
-        WordList pictureList = document.AddPictureBulletList(image, "Kulek.jpg");
+        WordList pictureList = document.AddPictureBulletList(image);
         AttachToList(document.PageSetup.Header.AddParagraph("Header picture marker"), pictureList.NumberId);
         var bodyOnly = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = false });
         Assert.DoesNotContain(bodyOnly.Report.Diagnostics, diagnostic => diagnostic.Code == "picture-bullet-text-fallback");
@@ -222,8 +222,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         document.PageSetup.Header.AddParagraph("PlainHeaderReference");
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(108D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         level.LevelSuffix = WordListLevelSuffix.Tab;
         WordParagraph header = document.PageSetup.Header.AddParagraph("IndentedHeaderItem");
         AttachToList(header, list.NumberId);
@@ -249,8 +249,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
         WordNodeXml.Edit<Level>(document, level.Node, markup => {
@@ -282,8 +282,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points((int.MaxValue) / 20D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points((int.MaxValue) / 20D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelSuffix = WordListLevelSuffix.Tab;
         WordParagraph header = document.PageSetup.Header.AddParagraph("ExtremeIndentHeader");
         AttachToList(header, list.NumberId);
@@ -301,7 +301,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => level.GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold()));
         WordParagraph host = document.PageSetup.Header.AddParagraph("Before ");
-        WordTextBox box = host.AddTextBox("StyledHeaderBox", WordImageTextWrapping.Square);
+        WordTextBox box = host.AddTextBox("StyledHeaderBox", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         host.AddText(" After");
         AttachToList(box.Paragraphs[0], list.NumberId);
         document.AddParagraph("Body");
@@ -342,8 +342,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
         WordNodeXml.Edit<Level>(document, level.Node, markup => {
@@ -380,8 +380,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         level.LevelSuffix = suffix;
         list.AddItem("ImageSuffixBody");
         WordTextBox box = document.AddTextBox("ImageSuffixBox");
@@ -411,8 +411,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         document.AddParagraph("PlainZeroReference");
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Zero;
-        list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
+        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Zero;
+        list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         WordParagraph item = document.AddParagraph("MarkerlessZero");
         AttachToList(item, list.NumberId);
 
@@ -428,7 +428,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordTextBox current = document.AddTextBox("Level 0");
         for (int depth = 1; depth <= 128; depth++) {
-            current = current.Paragraphs[0].AddTextBox("Level " + depth, WordImageTextWrapping.Square);
+            current = current.Paragraphs[0].AddTextBox("Level " + depth, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         }
 
         WordParagraph deepest = current.Paragraphs[0];
@@ -442,10 +442,10 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void PdfHeaderFooterRejectsExcessiveNestedTextBoxDepthWithoutStackOverflow() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
-        WordTextBox current = document.PageSetup.Header.AddParagraph().AddTextBox("Level 0", WordImageTextWrapping.Square);
+        WordTextBox current = document.PageSetup.Header.AddParagraph().AddTextBox("Level 0", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         AttachToList(current.Paragraphs[0], list.NumberId);
         for (int depth = 1; depth <= 20; depth++) {
-            current = current.Paragraphs[0].AddTextBox("Level " + depth, WordImageTextWrapping.Square);
+            current = current.Paragraphs[0].AddTextBox("Level " + depth, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             AttachToList(current.Paragraphs[0], list.NumberId);
         }
         document.AddParagraph("Body");
@@ -458,7 +458,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void PictureBulletFallbackIsReportedByHtmlAndImageExports() {
         using WordDocument document = WordDocument.Create();
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
-        WordList list = document.AddPictureBulletList(image, "Kulek.jpg");
+        WordList list = document.AddPictureBulletList(image);
         list.AddItem("Picture item");
 
         var html = document.ConvertToHtmlWithEvidence();
@@ -477,11 +477,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void TextBoxListIndentationIsKeptPerParagraphInPdfLayout() {
         using WordDocument document = WordDocument.Create();
         WordList bulletList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
-        bulletList.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
-        bulletList.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+        bulletList.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        bulletList.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordList markerlessList = document.AddCustomList();
         markerlessList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        markerlessList.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(108D);
+        markerlessList.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
         WordTextBox box = document.AddTextBox("PlainBox");
         box.Width = OfficeLength.Centimeters(12D);
         box.RelativeWidthPercentage = 0;
@@ -517,7 +517,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordParagraph host = document.AddParagraph();
-        WordTextBox box = host.AddTextBox("UnnumberedInner", WordImageTextWrapping.Square);
+        WordTextBox box = host.AddTextBox("UnnumberedInner", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         AttachToList(host, list.NumberId);
 
         PdfTextSpan[] spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }))).Pages[0].GetTextSpans().ToArray();

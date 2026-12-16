@@ -9,7 +9,7 @@ namespace OfficeIMO.Reader.Tests;
 public sealed class ReaderPublisherAuthoringTests {
     [Fact]
     public void SourceFreePublicationProjectsCompleteStoriesAndCurrentTablesWithoutNativeRecoveryClaims() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(792), OfficeLength.Points(612));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(792), Height = OfficeLength.Points(612) });
         PublisherPage master = document.AddMasterPage("Letterhead");
         document.AddTextFrame(master.Id, OfficeLength.Points(72), OfficeLength.Points(24), OfficeLength.Points(648), OfficeLength.Points(24), Paragraphs("Publication header"));
         document.SetPageMaster(document.Pages[0].Id, master.Id);
@@ -30,7 +30,7 @@ public sealed class ReaderPublisherAuthoringTests {
         ReaderTable current = Assert.Single(result.EnumerateTables());
         Assert.Equal("Created value", current.Rows[0][0]);
         Assert.Equal(2, current.Location!.Page);
-        Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.LengthBytes);
+        Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.Length);
     }
 
     [Fact]

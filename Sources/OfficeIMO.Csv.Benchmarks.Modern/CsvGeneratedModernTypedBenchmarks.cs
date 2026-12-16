@@ -52,7 +52,7 @@ public class CsvGeneratedModernTypedBenchmarks {
     public int CsvHelper_Parse() {
         using var input = new MemoryStream(_input, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
         return Consume(reader.GetRecords<CsvBenchmarkRow>());
     }
 
@@ -91,7 +91,7 @@ public class CsvGeneratedModernTypedBenchmarks {
     private static IEnumerable<CsvBenchmarkRow> ReadCsvHelper(byte[] data) {
         using var input = new MemoryStream(data, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
         foreach (CsvBenchmarkRow row in reader.GetRecords<CsvBenchmarkRow>()) yield return row;
     }
 

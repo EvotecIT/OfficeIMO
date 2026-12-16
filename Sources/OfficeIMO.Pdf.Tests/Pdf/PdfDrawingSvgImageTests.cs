@@ -19,12 +19,12 @@ public sealed class PdfDrawingSvgImageTests {
             for (int x = 20; x < 40; x++) pixels.SetPixel(x, y, OfficeColor.Blue);
         byte[] raster = OfficePngWriter.Encode(pixels);
         byte[] Export(byte[] bytes) => PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } }).Canvas(canvas =>
                 canvas.Image(bytes, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), new PdfImageStyle { Fit = fit,
-                    SourceCrop = new PdfImageSourceCrop(.25D, 0D, 0D, 0D) },
-                    rotationAngle: rotation, horizontalFlip: flip)).ToBytes();
+                    Crop = new OfficeImageSourceCrop(.25D, 0D, 0D, 0D) },
+                    rotation: rotation, horizontalFlip: flip)).ToBytes();
         byte[] pdf = Export(svg);
         Assert.Empty(PdfDocument.Load(pdf).Reader.Images());
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);
@@ -125,7 +125,7 @@ public sealed class PdfDrawingSvgImageTests {
     }
 
     private static PdfCreateOptions Options() => new PdfCreateOptions { PageSetup = {
-        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(30D)),
+        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(30D)),
         Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
     } };
 }

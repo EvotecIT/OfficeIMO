@@ -16,17 +16,17 @@ Get-OfficeMarkdownNode [-Document <MarkdownDocument>] [-NodeType <string>] [-Max
 
 ### Path
 ```powershell
-Get-OfficeMarkdownNode [-Path] <string> [-LoadOptions <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownNode -LiteralPath <string> [-LoadOptions <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownNode -Text <string> [-LoadOptions <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,14 +36,14 @@ Returns PowerShell-friendly node records by default. Use -Raw to emit the underl
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"
+Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"
 ```
 
 Parses Markdown text and returns the document, block, and inline object tree.
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table*'
+Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table*'
 ```
 
 Returns matching nodes from an existing Markdown document.
@@ -99,10 +99,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native reader options and optional native-property hashtable overrides.
+Load options, or a hashtable of their properties.
 
 ```yaml
-Type: Object[]
+Type: MarkdownLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

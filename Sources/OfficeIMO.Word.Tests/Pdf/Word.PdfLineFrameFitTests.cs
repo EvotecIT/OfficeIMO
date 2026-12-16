@@ -26,8 +26,8 @@ public partial class Word {
                 p.Append(TextLine(((char)('A' + index)).ToString(), 10, index + 1 < count));
         });
         paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((480) / 240D);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((480) / 240D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphanOverride = false;
         paragraph.Edit(p => {
             p.ParagraphProperties!.KeepLines = new KeepLines { Val = keep };
@@ -40,8 +40,8 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }),
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(200D),OfficeIMO.OfficeLength.Points((count == 1 ? 20D : 91D) + 40D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20D))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(200D),OfficeIMO.OfficeLength.Points((count == 1 ? 20D : 91D) + 40D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20D))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var letters = page.Letters.Where(letter => "ABCD".Contains(letter.Value)).ToArray();

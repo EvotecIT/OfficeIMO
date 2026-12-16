@@ -15,11 +15,11 @@ public sealed class PdfDrawingFlowWidthTests {
             .AddLink(EmbeddedLink, 100, 40, 200, 80);
         var document = PdfDocument.Create(Options(300, 220));
         document.Content.Panel(content => content.Drawing(drawing, style: Constrained(), linkUri: ObjectLink),
-            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(180), PaddingX = global::OfficeIMO.OfficeLength.Points(10), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
+            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(180), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(30, image.X, 2);
         Assert.Equal(160, image.Width, 2);
@@ -46,7 +46,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(340, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -69,7 +69,7 @@ public sealed class PdfDrawingFlowWidthTests {
             content.Paragraph(p => p.AddText("Caption"), style: Paragraph());
         }, UnequalColumns());
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(340, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -90,7 +90,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, PlainPanel(60)), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(80, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -122,7 +122,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, panelStyle), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(350, image.X, 2);
         Assert.Equal(80, image.Width, 2);
@@ -160,7 +160,7 @@ public sealed class PdfDrawingFlowWidthTests {
         options.MaxGeneratedPages = 2;
         var document = PdfDocument.Create(options);
         PdfPanelStyle panelStyle = PlainPanel(0);
-        panelStyle.PaddingY = global::OfficeIMO.OfficeLength.Points(20);
+        panelStyle.Padding = new global::OfficeIMO.OfficeInsets(panelStyle.Padding.Left, global::OfficeIMO.OfficeLength.Points(20), panelStyle.Padding.Right, global::OfficeIMO.OfficeLength.Points(20));
         panelStyle.RepeatFragmentDecoration = false;
         PdfParagraphStyle paragraphStyle = Paragraph();
         paragraphStyle.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(230));
@@ -194,7 +194,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, panelStyle), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement[] images = PdfDocument.Load(bytes).Images.Placements().ToArray();
+        PdfImagePlacement[] images = PdfDocument.Load(bytes).Images.GetPlacements().ToArray();
         Assert.Equal(drawingCount, images.Length);
         Assert.All(images, image => {
             Assert.Equal(partialFirstPage ? 2 : 1, image.PageNumber);
@@ -237,7 +237,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, new PdfFlowOptions { KeepTogether = true }), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(partialFirstPage ? 2 : 1, image.PageNumber);
         Assert.Equal(340, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -271,7 +271,7 @@ public sealed class PdfDrawingFlowWidthTests {
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Caption", pdf.GetPage(1).Text);
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(100, image.Width, 2);
         Assert.Equal(80, image.Height, 2);
         PdfLinkAnnotation link = Assert.Single(PdfInspector.Inspect(bytes).GetLinkAnnotationsByUri(ObjectLink));
@@ -291,7 +291,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(2, image.PageNumber);
         Assert.Equal(20, image.X, 2);
         Assert.Equal(200, image.Width, 2);
@@ -312,12 +312,12 @@ public sealed class PdfDrawingFlowWidthTests {
         narrow.Content.Drawing(drawing, style: style);
         style.ConstrainToContentWidth = false;
 
-        PdfImagePlacement fitted = Assert.Single(PdfDocument.Load(narrow.ToBytes()).Images.Placements());
+        PdfImagePlacement fitted = Assert.Single(PdfDocument.Load(narrow.ToBytes()).Images.GetPlacements());
         Assert.Equal(200, fitted.Width, 2);
         Assert.Equal(80, fitted.Height, 2);
         var wide = PdfDocument.Create(Options(600, 300));
         wide.Content.Drawing(drawing, style: Constrained());
-        PdfImagePlacement original = Assert.Single(PdfDocument.Load(wide.ToBytes()).Images.Placements());
+        PdfImagePlacement original = Assert.Single(PdfDocument.Load(wide.ToBytes()).Images.GetPlacements());
         Assert.Equal(400, original.Width, 2);
         Assert.Equal(160, original.Height, 2);
         Assert.Equal(400, drawing.Width);
@@ -331,12 +331,12 @@ public sealed class PdfDrawingFlowWidthTests {
     private static PdfDrawingStyle Constrained() => new() { ConstrainToContentWidth = true };
 
     private static PdfPanelStyle PlainPanel(double paddingX) => new() {
-        PaddingX = global::OfficeIMO.OfficeLength.Points(paddingX), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
     };
 
     private static PdfCreateOptions Options(double width, double height) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
         }
     };

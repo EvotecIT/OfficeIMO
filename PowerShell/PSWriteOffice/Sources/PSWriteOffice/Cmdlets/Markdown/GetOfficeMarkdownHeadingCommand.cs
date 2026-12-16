@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <para>Returns heading level, text, resolved anchor, and the backing heading block.</para>
 /// <example>
 ///   <summary>Read headings from Markdown text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeMarkdownHeading -Text "# Title`n`n## Details"</code>
 ///   <para>Parses Markdown text and returns the document headings.</para>
 /// </example>
 /// <example>
 ///   <summary>Inspect a parsed Markdown document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownHeading -MinLevel 2</code>
 ///   <para>Returns headings from an existing Markdown document object.</para>
 /// </example>
@@ -40,9 +38,9 @@ public sealed class GetOfficeMarkdownHeadingCommand : PSCmdlet {
     /// <summary>Markdown source text.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetText), AllowEmptyString]
     public string Text { get; set; } = string.Empty;
-    /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
-    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? LoadOptions { get; set; }
+    /// <summary>Load options, or a hashtable of their properties.</summary>
+    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText), OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
+    public MarkdownLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Minimum heading level to return.</summary>
     [Parameter]

@@ -58,10 +58,10 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            Assert.IsType<WordTableOfContent>(document.TableOfContent);
+            Assert.IsType<WordTableOfContents>(document.TableOfContents);
             using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
 
-            Assert.IsType<WordTableOfContent>(reopened.TableOfContent);
+            Assert.IsType<WordTableOfContents>(reopened.TableOfContents);
             Assert.Equal("Cached index", Assert.Single(reopened.InspectFields(), field => field.FieldType == WordFieldType.Index).ResultText);
 #if NET
 #endif
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            Assert.Null(document.TableOfContent);
+            Assert.Null(document.TableOfContents);
             using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
             Body body = WordPartXml.Body(reopened);
             Assert.Empty(body.Elements<SdtBlock>());

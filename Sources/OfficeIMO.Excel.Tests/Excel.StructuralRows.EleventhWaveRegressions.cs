@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemapsStationaryCommentVmlBoxAnchor() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").SetComment(1, 1, "Keep", author: "Tester");
+            created.AddSheet("Data").AddComment(1, 1, "Keep", author: "Tester");
             XNamespace v = "urn:schemas-microsoft-com:vml";
             XNamespace x = "urn:schemas-microsoft-com:office:excel";
             using var document = EditSheetPartAndLoad(created, "Data", part => {

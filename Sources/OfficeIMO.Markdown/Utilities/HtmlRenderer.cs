@@ -373,14 +373,14 @@ internal static class HtmlRenderer {
         return sb.ToString();
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<MarkdownHtmlStyle, string> _unscopedBaseCssCache = new System.Collections.Concurrent.ConcurrentDictionary<MarkdownHtmlStyle, string>();
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<MarkdownHtmlStyle, string> _defaultScopedBaseCssCache = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<OfficeHtmlStyle, string> _unscopedBaseCssCache = new System.Collections.Concurrent.ConcurrentDictionary<OfficeHtmlStyle, string>();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<OfficeHtmlStyle, string> _defaultScopedBaseCssCache = new();
 
-    private static string GetUnscopedBaseCss(MarkdownHtmlStyle style) =>
+    private static string GetUnscopedBaseCss(OfficeHtmlStyle style) =>
         _unscopedBaseCssCache.GetOrAdd(style, static value =>
-            value == MarkdownHtmlStyle.Plain ? string.Empty : HtmlResources.GetStyleCss(value) + HtmlResources.CommonExtraCss);
+            value == OfficeHtmlStyle.Plain ? string.Empty : HtmlResources.GetStyleCss(value) + HtmlResources.CommonExtraCss);
 
-    private static string GetScopedBaseCss(MarkdownHtmlStyle style, string? scopeSelector) {
+    private static string GetScopedBaseCss(OfficeHtmlStyle style, string? scopeSelector) {
         if (scopeSelector == MarkdownHtmlExportOptions.DefaultCssScopeSelector) {
             return _defaultScopedBaseCssCache.GetOrAdd(style, static value =>
                 ScopeCss(GetUnscopedBaseCss(value), MarkdownHtmlExportOptions.DefaultCssScopeSelector));
@@ -393,9 +393,9 @@ internal static class HtmlRenderer {
         // Only cache the finite built-in style set. Caller-controlled scope selectors are
         // deliberately rendered on demand so unique request values cannot grow static state.
         MarkdownVisualTheme? effectiveVisualTheme = ResolveVisualTheme(options);
-        MarkdownHtmlStyle effectiveStyle = NormalizeHtmlStyle(GetEffectiveStyle(options, effectiveVisualTheme));
+        OfficeHtmlStyle effectiveStyle = NormalizeHtmlStyle(GetEffectiveStyle(options, effectiveVisualTheme));
         bool nativeThemeDefaults = effectiveVisualTheme?.SourceTheme != null;
-        string baseCss = nativeThemeDefaults && options.Style == MarkdownHtmlStyle.Plain
+        string baseCss = nativeThemeDefaults && options.Style == OfficeHtmlStyle.Plain
             ? HtmlResources.GetOfficeThemeCss(NormalizeScope(options.CssScopeSelector))
             : GetScopedBaseCss(effectiveStyle, options.CssScopeSelector);
 
@@ -450,30 +450,33 @@ internal static class HtmlRenderer {
 
     private static MarkdownVisualTheme? ResolveVisualTheme(MarkdownHtmlExportOptions options) => options.Theme?.Clone();
 
-    private static MarkdownHtmlStyle GetEffectiveStyle(MarkdownHtmlExportOptions options, MarkdownVisualTheme? visualTheme) {
+    private static OfficeHtmlStyle GetEffectiveStyle(MarkdownHtmlExportOptions options, MarkdownVisualTheme? visualTheme) {
         // Plain output acquires a stylesheet only through an explicit theme opt-in.
-        if (visualTheme != null && (options.Style == MarkdownHtmlStyle.Plain ||
-            options.Theme != null && options.Style == MarkdownHtmlStyle.Clean)) {
+        if (visualTheme != null && (options.Style == OfficeHtmlStyle.Plain ||
+            options.Theme != null && options.Style == OfficeHtmlStyle.Clean)) {
             return visualTheme.HtmlStyle;
         }
 
         return options.Style;
     }
 
-    internal static MarkdownHtmlStyle GetEffectiveStyle(MarkdownHtmlExportOptions options) =>
+    internal static OfficeHtmlStyle GetEffectiveStyle(MarkdownHtmlExportOptions options) =>
         NormalizeHtmlStyle(GetEffectiveStyle(options, ResolveVisualTheme(options)));
 
-    private static MarkdownHtmlStyle NormalizeHtmlStyle(MarkdownHtmlStyle style) => style switch {
-        MarkdownHtmlStyle.Plain => style,
-        MarkdownHtmlStyle.Clean => style,
-        MarkdownHtmlStyle.GithubLight => style,
-        MarkdownHtmlStyle.GithubDark => style,
-        MarkdownHtmlStyle.GithubAuto => style,
-        MarkdownHtmlStyle.ChatLight => style,
-        MarkdownHtmlStyle.ChatDark => style,
-        MarkdownHtmlStyle.ChatAuto => style,
-        MarkdownHtmlStyle.Word => style,
-        _ => MarkdownHtmlStyle.Clean
+    private static OfficeHtmlStyle NormalizeHtmlStyle(OfficeHtmlStyle style) => style switch {
+        OfficeHtmlStyle.Plain => style,
+        OfficeHtmlStyle.Clean => style,
+        OfficeHtmlStyle.GitHubLight => style,
+        OfficeHtmlStyle.GitHubDark => style,
+        OfficeHtmlStyle.GitHubLike => style,
+        OfficeHtmlStyle.ChatLight => style,
+        OfficeHtmlStyle.ChatDark => style,
+        OfficeHtmlStyle.ChatAuto => style,
+        OfficeHtmlStyle.WordLike => style,
+        // The document presets map onto the Markdown stylesheet they share their look with.
+        OfficeHtmlStyle.TechnicalDocument => OfficeHtmlStyle.GitHubLike,
+        OfficeHtmlStyle.Report => OfficeHtmlStyle.WordLike,
+        _ => OfficeHtmlStyle.Clean
     };
 
     private static string BuildThemeOverrides(MarkdownHtmlExportOptions options, MarkdownVisualTheme? theme) {
@@ -531,7 +534,7 @@ internal static class HtmlRenderer {
               .Append(OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(table.BorderWidth.ToPixels())).Append("px; padding: ")
               .Append(OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(table.CellPaddingY.ToPixels())).Append("px ")
               .Append(OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(table.CellPaddingX.ToPixels())).Append("px; }\n");
-            if (table.UseRowStripes) {
+            if (table.BandedRows) {
                 sb.Append(Descendant(scope, "tbody tr:nth-child(2n)")).Append(" { background-color: ").Append(palette.TableStripeBackground.ToCssColor()).Append("; }\n");
             } else {
                 sb.Append(Descendant(scope, "tbody tr:nth-child(2n)")).Append(" { background-color: transparent; }\n");

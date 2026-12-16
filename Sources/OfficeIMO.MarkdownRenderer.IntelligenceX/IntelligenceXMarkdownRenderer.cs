@@ -129,71 +129,44 @@ public static class IntelligenceXMarkdownRenderer {
     public static IntelligenceXVisualFenceOptions ParseVisualFenceOptions(MarkdownCodeFenceInfo? fenceInfo) =>
         IntelligenceXVisualFenceOptions.Parse(fenceInfo);
 
-    /// <summary>
-    /// Creates the strict IntelligenceX transcript preset.
-    /// </summary>
-    public static MarkdownRendererOptions CreateTranscript(string? baseHref = null) {
-        var options = MarkdownRendererPresets.CreateIntelligenceXTranscript(baseHref);
+    /// <summary>Creates renderer options for an IntelligenceX transcript.</summary>
+    /// <param name="variant">Which transcript preset to create.</param>
+    /// <param name="readerProfile">Markdown dialect to read.</param>
+    /// <param name="baseHref">Base address for relative links and images, or null.</param>
+    public static MarkdownRendererOptions CreateTranscript(
+        IntelligenceXTranscriptVariant variant = IntelligenceXTranscriptVariant.Strict,
+        MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO,
+        string? baseHref = null) {
+        MarkdownRendererOptions options = variant switch {
+            IntelligenceXTranscriptVariant.Strict => MarkdownRendererPresets.CreateIntelligenceXTranscript(readerProfile, baseHref),
+            IntelligenceXTranscriptVariant.Minimal => MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal(readerProfile, baseHref),
+            IntelligenceXTranscriptVariant.DesktopShell => MarkdownRendererPresets.CreateIntelligenceXTranscriptDesktopShell(readerProfile, baseHref),
+            IntelligenceXTranscriptVariant.Relaxed => MarkdownRendererPresets.CreateIntelligenceXTranscriptRelaxed(readerProfile, baseHref),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, "Unknown IntelligenceX transcript variant.")
+        };
         ApplyVisuals(options);
         return options;
     }
 
     /// <summary>
-    /// Creates the strict minimal IntelligenceX transcript preset.
+    /// Parses transcript Markdown into the shared AST-backed native document projection.
     /// </summary>
-    public static MarkdownRendererOptions CreateTranscriptMinimal(string? baseHref = null) {
-        var options = MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal(baseHref);
-        ApplyVisuals(options);
-        return options;
-    }
+    /// <param name="markdown">Transcript Markdown.</param>
+    /// <param name="variant">Which transcript preset to parse with.</param>
+    /// <param name="baseHref">Base address for relative links and images, or null.</param>
+    public static MarkdownNativeDocument ParseTranscriptNative(string markdown,
+        IntelligenceXTranscriptVariant variant = IntelligenceXTranscriptVariant.Strict, string? baseHref = null) =>
+        MarkdownRenderer.ParseNativeDocument(markdown, CreateTranscript(variant, baseHref: baseHref));
+}
 
-    /// <summary>
-    /// Creates the strict desktop-shell IntelligenceX transcript preset.
-    /// </summary>
-    public static MarkdownRendererOptions CreateTranscriptDesktopShell(string? baseHref = null) {
-        var options = MarkdownRendererPresets.CreateIntelligenceXTranscriptDesktopShell(baseHref);
-        ApplyVisuals(options);
-        return options;
-    }
-
-    /// <summary>
-    /// Creates the relaxed IntelligenceX transcript preset.
-    /// </summary>
-    public static MarkdownRendererOptions CreateTranscriptRelaxed(string? baseHref = null) {
-        var options = MarkdownRendererPresets.CreateIntelligenceXTranscriptRelaxed(baseHref);
-        ApplyVisuals(options);
-        return options;
-    }
-
-    /// <summary>
-    /// Parses transcript markdown into the shared AST-backed native document projection using the strict IX preset.
-    /// </summary>
-    public static MarkdownNativeDocument ParseTranscriptNative(string markdown, string? baseHref = null) {
-        var options = CreateTranscript(baseHref);
-        return MarkdownRenderer.ParseNativeDocument(markdown, options);
-    }
-
-    /// <summary>
-    /// Parses transcript markdown into the shared AST-backed native document projection using the minimal IX preset.
-    /// </summary>
-    public static MarkdownNativeDocument ParseTranscriptNativeMinimal(string markdown, string? baseHref = null) {
-        var options = CreateTranscriptMinimal(baseHref);
-        return MarkdownRenderer.ParseNativeDocument(markdown, options);
-    }
-
-    /// <summary>
-    /// Parses transcript markdown into the shared AST-backed native document projection using the desktop-shell IX preset.
-    /// </summary>
-    public static MarkdownNativeDocument ParseTranscriptNativeDesktopShell(string markdown, string? baseHref = null) {
-        var options = CreateTranscriptDesktopShell(baseHref);
-        return MarkdownRenderer.ParseNativeDocument(markdown, options);
-    }
-
-    /// <summary>
-    /// Parses transcript markdown into the shared AST-backed native document projection using the relaxed IX preset.
-    /// </summary>
-    public static MarkdownNativeDocument ParseTranscriptNativeRelaxed(string markdown, string? baseHref = null) {
-        var options = CreateTranscriptRelaxed(baseHref);
-        return MarkdownRenderer.ParseNativeDocument(markdown, options);
-    }
+/// <summary>IntelligenceX transcript presets.</summary>
+public enum IntelligenceXTranscriptVariant {
+    /// <summary>Strict transcript rendering with copy buttons and the chat presentation.</summary>
+    Strict,
+    /// <summary>Strict transcript rendering with the optional client-side renderers turned off.</summary>
+    Minimal,
+    /// <summary>The minimal preset with Mermaid, charts and networks turned on for the desktop host.</summary>
+    DesktopShell,
+    /// <summary>Transcript rendering for trusted content that allows sanitized HTML and external images.</summary>
+    Relaxed
 }

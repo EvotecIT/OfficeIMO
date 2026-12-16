@@ -171,7 +171,7 @@ public sealed class VisioOpenPathFillTests {
 
     private static VisioDocument CreateDocument(XElement geometry) {
         var source = VisioDocument.Create();
-        VisioShape shape = source.AddPage("Page", OfficeLength.Inches(4), OfficeLength.Inches(4)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
+        VisioShape shape = source.AddPage("Page", OfficeLength.Inches(4), OfficeLength.Inches(4)).AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
         Style(shape);
         shape.PreservedGeometrySections.Clear();
         shape.PreservedGeometrySections.Add(geometry);

@@ -107,7 +107,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly HashSet<string> _shapeIds = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _nextCalloutIndexByTarget = new(StringComparer.Ordinal);
         private VisioStyleTheme _theme = VisioStyleTheme.Modern();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private DateTime? _startDate;
         private DateTime? _endDate;
         private double _pageWidth = 14;
@@ -138,13 +138,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _shapeIds.Add("timeline-end-label");
         }
 
-        /// <summary>Sets the page size used by the generated timeline page.</summary>
-        public VisioTimelineDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioTimelineDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -166,47 +167,59 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Sets outer page margins.</summary>
-        public VisioTimelineDiagramBuilder Margins(double left, double top, double right = 0.8, double bottom = 0.7) {
-            ValidateNonNegative(left, nameof(left));
-            ValidateNonNegative(top, nameof(top));
-            ValidateNonNegative(right, nameof(right));
-            ValidateNonNegative(bottom, nameof(bottom));
-            _leftMargin = left;
-            _topMargin = top;
-            _rightMargin = right;
-            _bottomMargin = bottom;
+        public VisioTimelineDiagramBuilder Margins(OfficeLength left, OfficeLength top, OfficeLength? right = null, OfficeLength? bottom = null) {
+            double leftInches = left.ToInches();
+            double topInches = top.ToInches();
+            double rightInches = (right ?? OfficeLength.Inches(0.8D)).ToInches();
+            double bottomInches = (bottom ?? OfficeLength.Inches(0.7D)).ToInches();
+            ValidateNonNegative(leftInches, nameof(left));
+            ValidateNonNegative(topInches, nameof(top));
+            ValidateNonNegative(rightInches, nameof(right));
+            ValidateNonNegative(bottomInches, nameof(bottom));
+            _leftMargin = leftInches;
+            _topMargin = topInches;
+            _rightMargin = rightInches;
+            _bottomMargin = bottomInches;
             return this;
         }
 
         /// <summary>Sets the vertical axis position from the bottom of the page.</summary>
-        public VisioTimelineDiagramBuilder AxisY(double y) {
-            ValidatePositive(y, nameof(y));
-            _axisY = y;
+        public VisioTimelineDiagramBuilder AxisY(OfficeLength y) {
+            double yInches = y.ToInches();
+            ValidatePositive(yInches, nameof(y));
+            _axisY = yInches;
             return this;
         }
 
         /// <summary>Sets default milestone marker and label sizes.</summary>
-        public VisioTimelineDiagramBuilder MilestoneSize(double markerSize, double labelWidth, double labelHeight = 0.48) {
-            ValidatePositive(markerSize, nameof(markerSize));
-            ValidatePositive(labelWidth, nameof(labelWidth));
-            ValidatePositive(labelHeight, nameof(labelHeight));
-            _milestoneSize = markerSize;
-            _labelWidth = labelWidth;
-            _labelHeight = labelHeight;
+        public VisioTimelineDiagramBuilder MilestoneSize(OfficeLength markerSize, OfficeLength labelWidth, OfficeLength? labelHeight = null) {
+            double markerSizeInches = markerSize.ToInches();
+            double labelWidthInches = labelWidth.ToInches();
+            double labelHeightInches = (labelHeight ?? OfficeLength.Inches(0.48D)).ToInches();
+            ValidatePositive(markerSizeInches, nameof(markerSize));
+            ValidatePositive(labelWidthInches, nameof(labelWidth));
+            ValidatePositive(labelHeightInches, nameof(labelHeight));
+            _milestoneSize = markerSizeInches;
+            _labelWidth = labelWidthInches;
+            _labelHeight = labelHeightInches;
             return this;
         }
 
         /// <summary>Sets span bar sizing.</summary>
-        public VisioTimelineDiagramBuilder SpanSize(double height, double laneGap = 0.16) {
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(laneGap, nameof(laneGap));
-            _spanHeight = height;
-            _spanLaneGap = laneGap;
+        public VisioTimelineDiagramBuilder SpanSize(OfficeLength height, OfficeLength? laneGap = null) {
+            double heightInches = height.ToInches();
+            double laneGapInches = (laneGap ?? OfficeLength.Inches(0.16D)).ToInches();
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(laneGapInches, nameof(laneGap));
+            _spanHeight = heightInches;
+            _spanLaneGap = laneGapInches;
             return this;
         }
 
         /// <summary>Adds a centered editable title above the generated timeline.</summary>
-        public VisioTimelineDiagramBuilder Title(string? text = null, string id = "title", double height = 0.45, double gap = 0.35) {
+        public VisioTimelineDiagramBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             bool replacesExistingTitle = _titleText != null;
             if (IsShapeIdInUse(normalizedId) &&
@@ -214,23 +227,24 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new ArgumentException($"A timeline item with shape id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             if (replacesExistingTitle && !string.Equals(_titleId, normalizedId, StringComparison.Ordinal)) {
                 _shapeIds.Remove(_titleId);
             }
 
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _titleGap = gapInches;
             _shapeIds.Add(normalizedId);
             return this;
         }
 
-        /// <summary>Adds a standard milestone.</summary>
-        public VisioTimelineDiagramBuilder Milestone(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
-            AddMilestone(id, date, text, VisioTimelineMilestoneKind.Milestone, placement);
+        /// <summary>Adds a milestone, a standard one unless <paramref name="kind"/> names another semantic kind.</summary>
+        public VisioTimelineDiagramBuilder Milestone(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto,
+            VisioTimelineMilestoneKind kind = VisioTimelineMilestoneKind.Milestone) =>
+            AddMilestone(id, date, text, kind, placement);
 
         /// <summary>Adds a release/delivery milestone.</summary>
         public VisioTimelineDiagramBuilder Release(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
@@ -244,8 +258,7 @@ namespace OfficeIMO.Visio.Diagrams {
         public VisioTimelineDiagramBuilder Risk(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
             AddMilestone(id, date, text, VisioTimelineMilestoneKind.Risk, placement);
 
-        /// <summary>Adds a milestone with an explicit semantic kind.</summary>
-        public VisioTimelineDiagramBuilder AddMilestone(string id, DateTime date, string text, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) {
+        private VisioTimelineDiagramBuilder AddMilestone(string id, DateTime date, string text, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) {
             string normalizedId = RequireId(id, nameof(id), "Milestone id");
             if (IsTimelineItemIdInUse(normalizedId) || IsShapeIdInUse(normalizedId) || IsShapeIdInUse(GetMilestoneLabelId(normalizedId))) {
                 throw new ArgumentException($"A timeline item with shape id '{normalizedId}' already exists.", nameof(id));
@@ -294,14 +307,16 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Adds a semantic callout connected to a known timeline milestone or span using a generated callout id.</summary>
-        public VisioTimelineDiagramBuilder Callout(string targetId, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioTimelineDiagramBuilder Callout(string targetId, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownTimelineItem(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, pinX, pinY, configure);
         }
 
         /// <summary>Adds a semantic callout connected to a known timeline milestone or span.</summary>
-        public VisioTimelineDiagramBuilder Callout(string targetId, string id, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioTimelineDiagramBuilder Callout(string targetId, string id, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
+            double pinXInches = pinX.ToInches();
+            double pinYInches = pinY.ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownTimelineItem(normalizedTargetId, nameof(targetId));
@@ -309,26 +324,27 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new ArgumentException($"A timeline item with shape id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidateFinite(pinX, nameof(pinX));
-            ValidateFinite(pinY, nameof(pinY));
+            ValidateFinite(pinXInches, nameof(pinX));
+            ValidateFinite(pinYInches, nameof(pinY));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinX, pinY, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinXInches, pinYInches, options));
             _shapeIds.Add(normalizedId);
             return this;
         }
 
         /// <summary>Adds a semantic callout placed beside a known timeline milestone or span using a generated callout id.</summary>
-        public VisioTimelineDiagramBuilder Callout(string targetId, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioTimelineDiagramBuilder Callout(string targetId, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownTimelineItem(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, placement, gap, configure);
         }
 
         /// <summary>Adds a semantic callout placed beside a known timeline milestone or span.</summary>
-        public VisioTimelineDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioTimelineDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownTimelineItem(normalizedTargetId, nameof(targetId));
@@ -337,12 +353,12 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             ValidatePlacement(placement, nameof(placement));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidateNonNegative(gapInches, nameof(gap));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gap, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gapInches, options));
             _shapeIds.Add(normalizedId);
             return this;
         }
@@ -531,18 +547,18 @@ namespace OfficeIMO.Visio.Diagrams {
                              bounds.RightInches > page.WidthInches - horizontalMargin ||
                              bounds.TopInches > page.HeightInches - verticalMargin;
             if (overflows) {
-                page.FitToContent(horizontalMargin, verticalMargin);
+                page.FitToContentInches(horizontalMargin, verticalMargin);
             }
         }
 
         private VisioCalloutOptions CreateCalloutOptions() {
             return new VisioCalloutOptions {
                 ShapeStyle = _theme.Container.Clone(),
-                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, EndArrow.None) {
-                    Kind = ConnectorKind.RightAngle,
+                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, OfficeLineMarkerKind.None) {
+                    RoutingKind = ConnectorKind.RightAngle,
                     TextStyle = _theme.Connector.TextStyle?.Clone()
                 },
-                RouteOffset = 0.08D
+                RouteOffset = OfficeLength.Inches(0.08D)
             };
         }
 

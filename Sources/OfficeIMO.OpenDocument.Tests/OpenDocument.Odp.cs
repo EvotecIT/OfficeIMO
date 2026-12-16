@@ -9,15 +9,15 @@ public class OpenDocumentOdpTests {
     [InlineData("microsoft-powerpoint-basic.odp")]
     public void PreservesAuthoredPresentationFixtureOutsideEditedContent(string fixtureName) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureName);
-        OdpPresentation presentation = OdpPresentation.Load(path);
+        OdpDocument presentation = OdpDocument.Load(path);
         var untouched = presentation.Package.Entries
             .Where(entry => entry.Name != "content.xml" && entry.Name != "META-INF/manifest.xml")
             .ToDictionary(entry => entry.Name, entry => entry.GetOriginalBytes());
 
-        presentation.Slides[0].AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "OfficeIMO fixture edit", "OfficeIMOProof");
+        presentation.Slides[0].AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "OfficeIMO fixture edit", "OfficeIMOProof");
         byte[] output = presentation.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource });
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(output));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(output));
         Assert.Contains(reopened.Slides[0].Shapes.OfType<OdpTextBox>(), textBox =>
             textBox.Paragraphs.Any(paragraph => paragraph.Text == "OfficeIMO fixture edit"));
         foreach (var pair in untouched) Assert.Equal(pair.Value, reopened.Package.GetRequiredEntry(pair.Key).GetOriginalBytes());
@@ -26,56 +26,56 @@ public class OpenDocumentOdpTests {
     [Fact]
     public void WritesAndReopensSlidesShapesTextImagesTablesAndNotes() {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        OdpPresentation presentation = OdpPresentation.Create();
-        presentation.PageWidth = OdfLength.Centimeters(33.867);
-        presentation.PageHeight = OdfLength.Centimeters(19.05);
+        OdpDocument presentation = OdpDocument.Create();
+        presentation.PageWidth = OfficeLength.Centimeters(33.867);
+        presentation.PageHeight = OfficeLength.Centimeters(19.05);
         OdpMasterPage master = presentation.AddMasterPage("Brand");
-        master.BackgroundColor = OdfColor.Parse("#F7F9FC");
+        master.BackgroundColor = OfficeColor.Parse("#F7F9FC");
         OdpPresentationLayout layout = presentation.AddLayout("TitleAndContent");
-        layout.AddPlaceholder("title", OdfRect.FromCentimeters(2, 1, 29, 2));
+        layout.AddPlaceholder("title", OdfTestGeometry.Cm(2, 1, 29, 2));
 
         OdpSlide slide = presentation.AddSlide("Overview");
         slide.MasterPageName = master.Name;
         slide.LayoutName = layout.Name;
-        slide.BackgroundColor = OdfColor.Parse("#FFFFFF");
+        slide.BackgroundColor = OfficeColor.Parse("#FFFFFF");
         slide.TransitionType = "automatic";
         slide.TransitionStyle = "fade-from-center";
-        OdpTextBox title = slide.AddTextBox(OdfRect.FromCentimeters(2, 1, 29, 2), "Native ODP", "Title");
-        title.Paragraphs.Single().FontSize = OdfLength.Points(28);
-        OdpTextBox content = slide.AddTextBox(OdfRect.FromCentimeters(2, 4, 14, 8), name: "Content");
+        OdpTextBox title = slide.AddTextBox(OdfTestGeometry.Cm(2, 1, 29, 2), "Native ODP", "Title");
+        title.Paragraphs.Single().FontSize = OfficeLength.Points(28);
+        OdpTextBox content = slide.AddTextBox(OdfTestGeometry.Cm(2, 4, 14, 8), name: "Content");
         OdpParagraph paragraph = content.AddParagraph("Dependency-free ");
         OdpRun run = paragraph.AddRun("presentation");
         run.Bold = true;
-        run.Color = OdfColor.Parse("#175CD3");
+        run.Color = OfficeColor.Parse("#175CD3");
         OdpList list = content.AddList();
         list.AddItem("Text and lists");
         list.AddItem("Shapes and images");
 
-        OdpRectangle rectangle = slide.AddRectangle(OdfRect.FromCentimeters(18, 4, 5, 3));
-        rectangle.FillColor = OdfColor.Parse("#D1E9FF");
-        rectangle.StrokeColor = OdfColor.Parse("#175CD3");
-        slide.AddEllipse(OdfRect.FromCentimeters(24, 4, 3, 3)).FillColor = OdfColor.Parse("#DCFAE6");
-        slide.AddLine(OdfLength.Centimeters(18), OdfLength.Centimeters(8), OdfLength.Centimeters(28), OdfLength.Centimeters(8));
+        OdpRectangle rectangle = slide.AddRectangle(OdfTestGeometry.Cm(18, 4, 5, 3));
+        rectangle.FillColor = OfficeColor.Parse("#D1E9FF");
+        rectangle.StrokeColor = OfficeColor.Parse("#175CD3");
+        slide.AddEllipse(OdfTestGeometry.Cm(24, 4, 3, 3)).FillColor = OfficeColor.Parse("#DCFAE6");
+        slide.AddLine(OfficeLength.Centimeters(18), OfficeLength.Centimeters(8), OfficeLength.Centimeters(28), OfficeLength.Centimeters(8));
         OdpGroup group = slide.AddGroup("Grouped");
-        group.Transform = "translate(1cm 1cm)";
-        group.AddRectangle(OdfRect.FromCentimeters(18, 9, 2, 1));
-        group.AddEllipse(OdfRect.FromCentimeters(21, 9, 1, 1));
-        OdpImage image = slide.AddImage(png, "pixel.png", OdfRect.FromCentimeters(28, 4, 2, 2));
-        image.Crop = OdfInsets.FromCentimeters(0, 0, 0, 0);
-        OdpTable table = slide.AddTable(OdfRect.FromCentimeters(18, 11, 12, 4), 2, 2, "Metrics");
+        group.NativeTransform = "translate(1cm 1cm)";
+        group.AddRectangle(OdfTestGeometry.Cm(18, 9, 2, 1));
+        group.AddEllipse(OdfTestGeometry.Cm(21, 9, 1, 1));
+        OdpImage image = slide.AddImage(png, OdfTestGeometry.Cm(28, 4, 2, 2), new OdfImageOptions { FileName = "pixel.png" });
+        image.Crop = new OfficeInsets(OfficeLength.Centimeters(0), OfficeLength.Centimeters(0), OfficeLength.Centimeters(0), OfficeLength.Centimeters(0));
+        OdpTable table = slide.AddTable(OdfTestGeometry.Cm(18, 11, 12, 4), 2, 2, "Metrics");
         table.Cell(0, 0).Text = "Metric";
         table.Cell(0, 1).Text = "Value";
-        table.Merge(1, 0, 1, 2).Text = "42";
+        table.MergeCells(1, 0, 1, 2).Text = "42";
         slide.GetOrCreateSpeakerNotes().AddParagraph("Explain the native package boundary.");
 
         OdpSlide hidden = presentation.AddSlide("Appendix");
         hidden.Hidden = true;
-        hidden.AddTextBox(OdfRect.FromCentimeters(2, 2, 20, 3), "Hidden appendix");
+        hidden.AddTextBox(OdfTestGeometry.Cm(2, 2, 20, 3), "Hidden appendix");
         presentation.MoveSlide(1, 0);
 
         byte[] bytes = presentation.ToBytes();
         Assert.True(presentation.Validate().IsValid);
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(bytes));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(bytes));
 
         Assert.Equal(2, reopened.Slides.Count);
         Assert.Equal("Appendix", reopened.Slides[0].Name);
@@ -95,9 +95,9 @@ public class OpenDocumentOdpTests {
 
     [Fact]
     public void RepeatedPresentationTableCellsAreLogicalCellsAndSplitWhenEdited() {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpTable table = presentation.AddSlide("Repeated").AddTable(
-            OdfRect.FromCentimeters(1, 1, 10, 3), 1, 1, "Repeated");
+            OdfTestGeometry.Cm(1, 1, 10, 3), 1, 1, "Repeated");
         table.Cell(0, 0).Text = "Same";
         XElement cell = table.Element.Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 3);
@@ -105,7 +105,7 @@ public class OpenDocumentOdpTests {
         row.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 2);
         presentation.MarkPartDirty("content.xml");
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
         OdpTable actual = reopened.Slides.Single().Shapes.OfType<OdpTable>().Single();
 
         Assert.Equal(2, actual.Rows.Count);
@@ -116,7 +116,7 @@ public class OpenDocumentOdpTests {
         Assert.Equal(new[] { "Same", "Changed", "Same" }, actual.Rows[1].Cells.Select(item => item.Text));
         Assert.True(reopened.Validate().IsValid);
 
-        OdpPresentation roundTrip = OdpPresentation.Load(new MemoryStream(reopened.ToBytes()));
+        OdpDocument roundTrip = OdpDocument.Load(new MemoryStream(reopened.ToBytes()));
         OdpTable persisted = roundTrip.Slides.Single().Shapes.OfType<OdpTable>().Single();
         Assert.Equal(new[] { "Same", "Same", "Same" }, persisted.Rows[0].Cells.Select(item => item.Text));
         Assert.Equal(new[] { "Same", "Changed", "Same" }, persisted.Rows[1].Cells.Select(item => item.Text));

@@ -12,7 +12,7 @@ public sealed class PdfStringRewritePreservationTests {
     [InlineData("Annotation")]
     public void SupportedRewritesRetainSemanticText(string operation) {
         const string text = "Chapter\u00A0note\u00AD";
-        byte[] source = PdfDocument.Create().Meta(title: text)
+        byte[] source = PdfDocument.Create().WithInfo(title: text)
             .Canvas(canvas => canvas.Outline(text, 1, global::OfficeIMO.OfficeLength.Points(10D)))
             .Paragraph(paragraph => paragraph.AddLink("Link", "https://evotec.xyz/", contents: text))
             .ToBytes();
@@ -99,7 +99,7 @@ public sealed class PdfStringRewritePreservationTests {
     private static void AssertSemanticText(byte[] bytes, string text) {
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
         Assert.Equal(text, info.Metadata.Title);
-        Assert.Equal(text, Assert.Single(info.Outlines).Title);
+        Assert.Equal(text, Assert.Single(info.Bookmarks).Title);
         Assert.Equal(text, Assert.Single(info.GetAnnotationsBySubtype("Link")).Contents);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Equal(text, independent.Information.Title);

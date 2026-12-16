@@ -47,7 +47,7 @@ using (OdsDocument workbook = OdsDocument.Load("budget.ods")) {
     workbook.SaveAsPdf("budget.pdf");
 }
 
-using (OdpPresentation presentation = OdpPresentation.Load("slides.odp")) {
+using (OdpDocument presentation = OdpDocument.Load("slides.odp")) {
     presentation.SaveAsPdf("slides.pdf");
 }
 ```
@@ -91,7 +91,7 @@ Console.WriteLine($"{pages.Count} pages rendered");
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```
 
-For spreadsheets and presentations, use `OdsDocument.ToImages` with `OdsImageExportOptions` from `OfficeIMO.Excel.OpenDocument`, or `OdpPresentation.ToImages` with `OdpImageExportOptions` from `OfficeIMO.PowerPoint.OpenDocument`.
+For spreadsheets and presentations, use `OdsDocument.ToImages` with `OdsImageExportOptions` from `OfficeIMO.Excel.OpenDocument`, or `OdpDocument.ToImages` with `OdpImageExportOptions` from `OfficeIMO.PowerPoint.OpenDocument`.
 
 ### CLI
 

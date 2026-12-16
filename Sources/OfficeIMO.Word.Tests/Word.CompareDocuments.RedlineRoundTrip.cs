@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph("Details");
                         target.AddParagraph("");
                         var closing = target.AddParagraph();
-                        closing.Alignment = WordParagraphAlignment.Center;
+                        closing.Alignment = OfficeAlignment.Center;
                         closing.Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
                         break;
                     case "replace_text_with_controls":
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             if (scenario == "aligned_control") {
                 using var restored = WordDocument.Load(rejectedPath);
                 using var edited = WordDocument.Load(acceptedPath);
-                Assert.Equal(WordParagraphAlignment.Center, edited.Paragraphs.Last().Alignment);
+                Assert.Equal(OfficeAlignment.Center, edited.Paragraphs.Last().Alignment);
                 Assert.Null(restored.Paragraphs.First().Alignment);
             }
             if (scenario == "heading_section") {
@@ -423,18 +423,18 @@ namespace OfficeIMO.Tests {
                 using WordDocument edited = WordDocument.Create(target);
                 if (scenario is "boxes" or "retainedBox") {
                     WordParagraph holder = original.AddParagraph();
-                    holder.AddTextBox("Alpha old", WordImageTextWrapping.Square);
-                    holder.AddTextBox("Beta old", WordImageTextWrapping.Square);
+                    holder.AddTextBox("Alpha old", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                    holder.AddTextBox("Beta old", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                     edited.AddParagraph("Alpha new");
-                    if (scenario == "retainedBox") edited.AddParagraph().AddTextBox("Beta old", WordImageTextWrapping.Square);
+                    if (scenario == "retainedBox") edited.AddParagraph().AddTextBox("Beta old", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                     else edited.AddParagraph("Beta new");
                 } else if (scenario == "box") {
-                    original.AddTextBox("Caption", WordImageTextWrapping.InFrontOfText);
+                    original.AddTextBox("Caption", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                     edited.AddParagraph("Heading");
                     edited.AddParagraph("Body");
                 } else if (scenario == "insertBox") {
                     original.AddParagraph();
-                    edited.AddParagraph().AddTextBox("Caption", WordImageTextWrapping.Square);
+                    edited.AddParagraph().AddTextBox("Caption", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 } else if (scenario == "displayEquations") {
                     foreach (string value in new[] { "x+y", "a+b", "c+d" }) {
                         original.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
@@ -618,8 +618,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 original.AddList(WordListStyle.Numbered).AddItem("Old form");
-                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
-                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                original.AddParagraph().AddTextBox("Signature", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 edited.AddParagraph("New report");
                 edited.AddParagraph("Details");
                 original.Save();
@@ -645,8 +645,8 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
-                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                original.AddParagraph().AddTextBox("Signature", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 edited.AddParagraph("Report").Edit(p => p.ParagraphProperties = new ParagraphProperties(new SectionProperties()));
                 original.Save();
                 edited.Save();
@@ -680,9 +680,9 @@ namespace OfficeIMO.Tests {
                     new ParagraphProperties(new Justification { Val = JustificationValues.Center },
                         new ParagraphMarkRunProperties(new FontSize { Val = "32" })));
                 var first = original.AddParagraph();
-                first.AddTextBox("Address", WordImageTextWrapping.Square);
+                first.AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 if (!heading) first.Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
-                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Signature", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 edited.AddParagraph("New report");
                 edited.AddParagraph(lastText).Edit(p => p.ParagraphProperties =
                     new ParagraphProperties(new Justification { Val = alignment },
@@ -727,8 +727,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 var holder = original.AddParagraph();
-                holder.AddTextBox("Address", WordImageTextWrapping.Square);
-                holder.AddTextBox("Signature", WordImageTextWrapping.Square);
+                holder.AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                holder.AddTextBox("Signature", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 var heading = edited.AddParagraph("New heading");
                 if (replacePicture) {
                     holder.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
@@ -770,7 +770,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument edited = WordDocument.Create(target)) {
                 if (heading) original.AddParagraph("Report");
                 if (moved) original.AddParagraph("Address");
-                edited.AddParagraph(heading ? "Report" : "").AddTextBox("Address", WordImageTextWrapping.Square);
+                edited.AddParagraph(heading ? "Report" : "").AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 original.Save();
                 edited.Save();
             }
@@ -833,7 +833,7 @@ namespace OfficeIMO.Tests {
                         paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                         paragraph.AddText(line);
                     }
-                    if (scenario == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
+                    if (scenario == "comment") paragraph.AddComment("Verify address", "Ann Reviewer", "AR");
                     if (scenario == "blank" && line.Length == 0) paragraph.Edit(p => p.ParagraphProperties =
                         new ParagraphProperties(new Justification { Val = JustificationValues.Right }));
                     if (line != "Tail" && scenario is ("picture" or "section_removed_logo")) paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
@@ -842,7 +842,7 @@ namespace OfficeIMO.Tests {
                 var anchor = edited.AddParagraph();
                 if (retained) anchor.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
                     OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                anchor.AddTextBox(lines[0], WordImageTextWrapping.Square);
+                anchor.AddTextBox(lines[0], new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 if (lines.Last() == "Tail") edited.AddParagraph("Tail");
                 original.Save();
                 edited.Save();
@@ -909,7 +909,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 original.AddParagraph("Address");
-                edited.AddParagraph().AddTextBox(editedText, WordImageTextWrapping.Square);
+                edited.AddParagraph().AddTextBox(editedText, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 original.Save();
                 edited.Save();
             }
@@ -953,7 +953,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             foreach (string file in new[] { source, target }) {
                 using var document = WordDocument.Create(file);
-                if (file == target) document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                if (file == target) document.AddParagraph().AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Schedule";
                 document.AddParagraph("Tail");
                 document.Save();
@@ -1003,8 +1003,8 @@ namespace OfficeIMO.Tests {
                     if (edited) {
                         var holder = scenario == "heading" ? document.AddParagraph("Schedule") :
                             scenario == "emptyRun" ? document.AddParagraph("") : document.AddParagraph();
-                        holder.AddTextBox("", WordImageTextWrapping.Square);
-                        if (scenario == "separate") document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                        holder.AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                        if (scenario == "separate") document.AddParagraph().AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                     }
                     document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "A";
                     if (!edited && scenario == "deletedBetween") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Removed";
@@ -1079,7 +1079,7 @@ namespace OfficeIMO.Tests {
                 var holder = document.AddParagraph();
                 holder.AddImage(Path.Combine(_directoryWithImages, file == target ? replacement : "EvotecLogo.png"),
                     OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                if (file == target) holder.AddTextBox("", WordImageTextWrapping.Square);
+                if (file == target) holder.AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.Save();
             }
             using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
@@ -1114,7 +1114,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 original.AddParagraph();
-                edited.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                edited.AddParagraph().AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 original.Save();
                 edited.Save();
             }
@@ -1161,9 +1161,9 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph("Address").AddComment("Ann Reviewer", "AR", "Verify address");
-                edited.AddParagraph("Address").AddComment("Ann Reviewer", "AR", "Verify address");
-                edited.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.AddParagraph("Address").AddComment("Verify address", "Ann Reviewer", "AR");
+                edited.AddParagraph("Address").AddComment("Verify address", "Ann Reviewer", "AR");
+                edited.AddParagraph().AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 original.Save();
                 edited.Save();
             }
@@ -1221,7 +1221,7 @@ namespace OfficeIMO.Tests {
                     var paragraph = document.AddParagraph();
                     paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (file == source) paragraph.AddText("Address");
-                    else paragraph.AddTextBox("Address", WordImageTextWrapping.Square);
+                    else paragraph.AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                     document.Save();
                 }
                 using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(file, true);
@@ -1256,7 +1256,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph("Report").AddTextBox("Appendix", WordImageTextWrapping.Square);
+                original.AddParagraph("Report").AddTextBox("Appendix", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 original.AddParagraph();
                 original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
                 original.AddParagraph();
@@ -1284,7 +1284,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Address", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 edited.AddParagraph("New heading");
                 original.Save();
                 edited.Save();
@@ -1342,10 +1342,10 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 original.AddParagraph();
-                original.AddParagraph().AddTextBox("Kept", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Kept", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 WordParagraph holder = edited.AddParagraph();
-                holder.AddTextBox("New", WordImageTextWrapping.Square);
-                holder.AddTextBox("Kept", WordImageTextWrapping.Square);
+                holder.AddTextBox("New", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                holder.AddTextBox("Kept", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 original.Save();
                 edited.Save();
             }

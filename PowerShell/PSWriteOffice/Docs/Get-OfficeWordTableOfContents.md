@@ -31,21 +31,24 @@ Gets the table of contents of a document.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordTableOfContents -Document 'Value'
+Get-OfficeWordTableOfContents -Path .\Guides\IT-Handbook.docx
 ```
 
+Returns the table of contents of the document, if it has one.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordTableOfContents -LiteralPath @('C:\Path')
+foreach ($file in Get-ChildItem -Path .\Guides -Filter *.docx) {
+                $doc = Open-OfficeWord -LiteralPath $file.FullName
+                if (Get-OfficeWordTableOfContents -Document $doc) {
+                    Update-OfficeWordTableOfContents -Document $doc
+                }
+                Save-OfficeWord -Document $doc
+                Close-OfficeWord -Document $doc
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordTableOfContents -Path @('C:\Path')
-```
-
+Checks each guide and refreshes the table of contents only in the guides that have one.
 
 ## PARAMETERS
 
@@ -107,7 +110,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.WordTableOfContent`
+- `OfficeIMO.Word.WordTableOfContents`
 
 ## RELATED LINKS
 

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using OfficeIMO.Pdf;
-using OfficeIMO.Workflows;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -44,28 +43,6 @@ public sealed class ReportExportTests : IDisposable {
     }
 
     [Theory]
-    [InlineData("""{"Region":"North","Amount":1e-29}""")]
-    [InlineData("""{"Region":"North","Amount":9999999999999999999999999999.99}""")]
-    [InlineData("""{"Region":"North","Amount":1,"Amount":2}""")]
-    [InlineData("""{"Region":"North"}""")]
-    [InlineData("""{"Region":"North","Amount":1,"Extra":2}""")]
-    public async Task InvalidOrInexactRowsLeaveNoOutput(string row) {
-        File.WriteAllText(Bindings, "{\"datasets\":{\"Sales\":[" + row + "]}}");
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
-            OfficeReportExport.ExportAsync(Definition, Output, new OfficeReportExportOptions { DataPath = Bindings }));
-        Assert.False(File.Exists(Output));
-    }
-
-    [Fact]
-    public async Task RevokingPublicationAfterRenderingRemovesTheStagedFile() {
-        File.WriteAllText(Bindings, """{"datasets":{"Sales":[{"Region":"East","Amount":42}]}}""");
-        await Assert.ThrowsAsync<IOException>(() =>
-            OfficeReportExport.ExportAsync(Definition, Output,
-                new OfficeReportExportOptions { DataPath = Bindings, PublicationGuard = new Revoked() }));
-        Assert.Equal(Bindings, Assert.Single(Directory.GetFiles(_root.FullName)));
-    }
-
-    [Theory]
     [InlineData("report.xlsx")]
     [InlineData("report.docx")]
     [InlineData("report.html")]
@@ -86,13 +63,7 @@ public sealed class ReportExportTests : IDisposable {
     }
 
     [Fact]
-    public async Task CallerRowsNeedEveryFieldAndKeyFilesNeverShowTheirContent() {
-        var row = new Dictionary<string, object?> { ["Region"] = "North", ["Amount"] = 7.5m };
-        var options = Rows(row);
-        Assert.Equal(7.5m, OfficeReportExport.Load(Definition, options).ToDataTable().Rows[0]["Amount"]);
-        row.Remove("Region");
-        Assert.Contains("Region", Assert.Throws<InvalidDataException>(() => OfficeReportExport.Load(Definition, options)).Message, StringComparison.Ordinal);
-
+    public async Task KeyFilesNeverShowTheirContent() {
         string report = Path.Combine(_root.FullName, "sales.rpt"), key = Path.Combine(_root.FullName, "key.txt");
         File.WriteAllText(report, "not a report");
         File.WriteAllText(key, "not-the-expected-shape");
@@ -102,52 +73,12 @@ public sealed class ReportExportTests : IDisposable {
         Assert.DoesNotContain("expected-shape", error.ToString(), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("Float", "1.5", "1.5")]
-    [InlineData("Float", "-2e1", "-20")]
-    [InlineData("Float", "1,5", null)]
-    [InlineData("DateTime", "2026-01-01T23:30:00+00:00", "2026-01-01 23:30")]
-    [InlineData("DateTime", "2026-01-01T23:30:00-11:00", "2026-01-01 23:30")]
-    [InlineData("DateTime", "2026-01-01T23:30:00", "2026-01-01 23:30")]
-    public void TextValuesKeepTheirDecimalPointAndClockTime(string type, string value, string? expected) {
-        string report = Path.Combine(_root.FullName, "typed.rdl");
-        string format = type == "Float" ? "0.##" : "yyyy-MM-dd HH:mm";
-        File.WriteAllText(report, File.ReadAllText(Definition).Replace("</Report>",
-                "<ReportParameters><ReportParameter Name=\"Value\"><DataType>" + type + "</DataType></ReportParameter></ReportParameters></Report>",
-                StringComparison.Ordinal)
-            .Replace("Regional sales", "=Format(Parameters!Value.Value, \"" + format + "\")", StringComparison.Ordinal));
-        var text = Rows();
-        text.Parameters = new Dictionary<string, object?> { ["Value"] = value };
-        if (expected == null) {
-            Assert.Throws<InvalidDataException>(() => OfficeReportExport.Load(report, text));
-            return;
-        }
-        File.WriteAllText(Bindings, "{\"datasets\":{\"Sales\":[]},\"parameters\":{\"Value\":" + (type == "Float" ? expected : "\"" + value + "\"") + "}}");
-        foreach (var options in new[] { text, new OfficeReportExportOptions { DataPath = Bindings } }) {
-            using var stream = new MemoryStream();
-            OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsHtml(OfficeReportExport.Load(report, options), stream);
-            Assert.Contains(expected, System.Text.Encoding.UTF8.GetString(stream.ToArray()), StringComparison.Ordinal);
-        }
-    }
-
     [Fact]
     public async Task AnExportNeverReplacesItsOwnDataFile() {
         File.WriteAllText(Bindings, "[]");
-        await Assert.ThrowsAsync<ArgumentException>(() => OfficeReportExport.ExportAsync(Definition, Bindings,
-            new OfficeReportExportOptions { DataPath = Bindings, FileConflict = OfficeFileConflictPolicy.Replace }));
         using var output = new MemoryStream();
         using var error = new StringWriter();
         Assert.NotEqual(0, await OfficeImoToolApp.RunAsync(["report", "export", Definition, Bindings, "--data", Bindings, "--force"], Stream.Null, output, error));
         Assert.Equal("[]", File.ReadAllText(Bindings));
-    }
-
-    private static OfficeReportExportOptions Rows(params Dictionary<string, object?>[] rows) => new() {
-        Data = new Dictionary<string, IEnumerable<IReadOnlyDictionary<string, object?>>> { [""] = rows }
-    };
-
-    private sealed class Revoked : IOfficePublicationGuard {
-        private int _calls;
-        public Task<bool> CanPublishAsync(string path, bool isDirectory, CancellationToken cancellationToken) =>
-            Task.FromResult(++_calls == 1);
     }
 }

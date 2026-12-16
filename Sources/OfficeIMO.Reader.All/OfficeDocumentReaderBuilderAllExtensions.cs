@@ -87,7 +87,7 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddExcelHandler(configured.Excel);
         if (configured.IncludeProject) builder.AddProjectHandler();
         if (configured.IncludeLegacySpreadsheet) {
-            builder.AddLegacySpreadsheetHandler(configured.LegacySpreadsheet, configured.Excel);
+            builder.AddLegacySpreadsheetHandler(configured.Excel);
         }
         builder
             .AddHtmlHandler(configured.Html)
@@ -114,14 +114,14 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddTomlHandler(configured.Toml)
             .AddVisioHandler(configured.Visio)
             .AddXpsHandler(configured.Xps)
-            .AddWordHandlerWithLegacyRouting(configured.Word, configured.LegacyWord, configured.IncludeLegacyWord);
+            .AddWordHandlerWithLegacyRouting(configured.Word, configured.Word?.LegacyImport, configured.IncludeLegacyWord);
         if (configured.IncludeLegacyWord) {
-            builder.AddLegacyWordHandler(configured.LegacyWord, configured.Word);
+            builder.AddLegacyWordHandler(configured.Word);
         }
         return builder
             .AddXmlHandler(configured.Xml)
             .AddYamlHandler(configured.Yaml)
-            .AddArchiveHandler(configured.ArchiveTraversal, configured.Archives);
+            .AddArchiveHandler(configured.Archives);
     }
 
     private static string? ClassifyComicReadError(Exception error) => error switch {

@@ -12,6 +12,19 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Adds a finish-to-start relationship between two tasks.</summary>
 ///   <code>$project | Add-OfficeProjectDependency -Predecessor 1 -Successor 2</code>
 /// </example>
+/// <example>
+///   <summary>Overlap and delay tasks.</summary>
+///   <code>New-OfficeProject -Path .\Plans\Release.mpp -Name 'Release 2.4' -StartDate '2026-11-02' {
+///     $build = Add-OfficeProjectTask 'Build' -DurationDays 5 -PassThru
+///     $docs = Add-OfficeProjectTask 'Write release notes' -DurationDays 3 -PassThru
+///     $test = Add-OfficeProjectTask 'Regression test' -DurationDays 3 -PassThru
+///     $ship = Add-OfficeProjectTask 'Release' -DurationDays 0 -PassThru
+///     Add-OfficeProjectDependency -Predecessor $build -Successor $docs -Type StartToStart -LagDays 2
+///     Add-OfficeProjectDependency -Predecessor $build -Successor $test
+///     Add-OfficeProjectDependency -Predecessor $test -Successor $ship -LagDays 1
+/// }</code>
+///   <para>Starts documentation two days after the build starts and waits one day after testing before release.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeProjectDependency", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectDependency))]
 [Alias("ProjectDependency") ]

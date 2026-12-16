@@ -10,6 +10,29 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a live styled run to the enclosing paragraph or list item, or starts a slide paragraph.</summary>
 /// <example><summary>Link a status label.</summary>
 /// <code>PowerPointParagraph { PowerPointText 'Service status' -Bold -Link 'https://status.contoso.com' }</code></example>
+/// <example>
+///   <summary>Write a status slide with styled runs and a link.</summary>
+///   <code>$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+/// New-OfficePowerPoint -Path .\Reports\Status-Weekly.pptx {
+///     PowerPointSlide -Title 'Weekly status' -Subtitle 'Customer-facing services'
+///     PowerPointSlide -Title 'Service status' {
+///         PowerPointList {
+///             foreach ($service in $services) {
+///                 $color = if ($service.State -eq 'Healthy') { 'Success' } else { 'Warning' }
+///                 PowerPointListItem {
+///                     PowerPointText "$($service.Name): " -Bold
+///                     PowerPointText $service.State -Color $color
+///                 }
+///             }
+///         }
+///         PowerPointParagraph {
+///             PowerPointText 'Live view: '
+///             PowerPointText 'status.contoso.com' -Link 'https://status.contoso.com'
+///         }
+///     }
+/// }</code>
+///   <para>Builds list items from styled runs that color each service by its state and links to the live dashboard.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointText", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointTextRun))]
 [Alias("PowerPointText") ]
@@ -28,13 +51,13 @@ public sealed class AddOfficePowerPointTextCommand : OfficeCmdlet {
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Gets or sets the native underline style.</summary>
     [Parameter]
-    public PowerPointUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Gets or sets text color or a theme role.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets the font family.</summary>
     [Parameter]
     public string? Font { get; set; }
@@ -70,8 +93,8 @@ public sealed class AddOfficePowerPointTextCommand : OfficeCmdlet {
         PowerPointTextRun? run = null;
         try {
             run = paragraph.AddText(Text);
-            if (textScope != null) PowerPointTextFormatting.Apply(run, textScope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size, Link);
-            else PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size, Link);
+            if (textScope != null) PowerPointTextFormatting.Apply(run, textScope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size, Link);
+            else PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size, Link);
             if (Baseline.HasValue) run.BaselinePercent = Baseline.Value switch {
                 OfficeTextBaseline.Superscript => 30D,
                 OfficeTextBaseline.Subscript => -25D,

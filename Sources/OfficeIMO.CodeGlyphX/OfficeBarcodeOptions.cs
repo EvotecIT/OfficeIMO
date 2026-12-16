@@ -42,5 +42,11 @@ public sealed class OfficeBarcodeOptions {
     /// Accessible description of the symbol. Defaults to the symbology and its payload, for example
     /// <c>QR Code: https://evotec.xyz</c>, so screen readers can announce what the code contains.
     /// </summary>
-    public string? AlternativeText { get; set; }
+    public string? AltText { get; set; }
+
+    /// <summary>Accessible title of the symbol, for formats that store one. None by default.</summary>
+    public string? AltTextTitle { get; set; }
+
+    /// <summary>Whether the symbol is decorative, so assistive technology skips it. Its alternative text and title are then left empty.</summary>
+    public bool Decorative { get; set; }
 }

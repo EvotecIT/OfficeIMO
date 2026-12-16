@@ -12,18 +12,18 @@ public sealed partial class IWorkBoundaryTests {
         using var package = ParagraphLayoutPackage(kind, Message(
             BytesField(13, Message(VarintField(1, 2), FloatField(2, 24))),
             BytesField(25, BytesField(1, Message(FloatField(1, 18), StringField(3, "."))))));
-        var text = Assert.Single(ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1.Cells).RichText!;
+        var text = Assert.Single(ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind).Item1.Cells).RichText!;
         Assert.Equal("Value", text.PlainText);
         Assert.False(text.IsFormattingComplete);
         package.Position = 0;
         if (kind == IWorkDocumentKind.Pages) {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         } else {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         }
         package.Position = 0;
@@ -48,7 +48,7 @@ public sealed partial class IWorkBoundaryTests {
             additionalRecords: Message(
                 ArchiveRecord(19, 2022, BytesField(12, Message(VarintField(12, 1), VarintField(24, 1)))),
                 ArchiveRecord(20, 2022, BytesField(12, BytesField(13, FloatField(2, 24))))));
-        var text = Assert.Single(ReadSelectedRichTable(IWorkSourceDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
+        var text = Assert.Single(ReadSelectedRichTable(IWorkDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
         Assert.True(text.IsFormattingComplete);
         package.Position = 0;
         Assert.Empty(ConvertUnitReport(package, IWorkDocumentKind.Numbers).SourceDeclarationIssues);
@@ -77,7 +77,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = ParagraphLayoutPackage(IWorkDocumentKind.Numbers,
             Message(BytesField(13, Message(VarintField(1, 2), FloatField(2, 24))),
                 BytesField(25, BytesField(1, Message(FloatField(1, 18), StringField(3, "."))))));
-        var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
+        var source = IWorkDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
         Assert.Contains("declaration issues", error.Message);
@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
         using var manifest = JsonDocument.Parse(File.ReadAllText(CorpusFixture("pages-paragraph-layout.json")));
         string path = CorpusFixture(manifest.RootElement.GetProperty("source").GetString()!);
         Assert.Equal(manifest.RootElement.GetProperty("sourceSha256").GetString(), HashFile(path));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         foreach (var style in manifest.RootElement.GetProperty("styles").EnumerateArray()) {
             ulong identifier = style.GetProperty("recordIdentifier").GetUInt64();
             foreach (var declaration in style.GetProperty("declarations").EnumerateArray()) {
@@ -108,7 +108,7 @@ public sealed partial class IWorkBoundaryTests {
             .First(declaration => declaration.TryGetProperty("relativeMultiplier", out _))
             .GetProperty("relativeMultiplier").GetDouble();
         Assert.Contains(result.Projection.Body.Paragraphs, paragraph => paragraph.Style.LineSpacingMultiplier == expected);
-        Assert.Contains(result.Value.Paragraphs, paragraph => paragraph.LineSpacing == global::OfficeIMO.Word.WordLineSpacing.Multiple(1.15));
+        Assert.Contains(result.Value.Paragraphs, paragraph => paragraph.LineSpacing == global::OfficeIMO.OfficeLineSpacing.Multiple(1.15));
         Assert.Contains(result.Projection.Body.Paragraphs, paragraph => paragraph.Style.TabStops?.Any(tab => tab.PositionPoints == 18
             && tab.Alignment == IWorkTabAlignment.Left) == true);
         Assert.Contains(result.Value.Paragraphs, paragraph => paragraph.TabStops.Any(tab => tab.Position == OfficeLength.Points(18)

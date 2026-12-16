@@ -10,7 +10,6 @@ internal sealed partial class ReportRtfWriter {
     private readonly List<OfficeDiagnostic> _diagnostics = new();
     private readonly Dictionary<byte[], Picture> _pictures = new();
     private readonly Dictionary<string, int> _fontIds = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<int, int> _colorIds = new();
     private readonly CancellationToken _token;
     private long _remainingImageWork;
 
@@ -136,10 +135,10 @@ internal sealed partial class ReportRtfWriter {
     private void WriteText(PlacedReportText source, RtfParagraph destination, string location, bool writeLabel = true) {
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) destination.AddText(Text(label, location) + ": ").Bold = true;
         destination.Alignment = source.Alignment switch {
-            ReportTextAlignment.Right => RtfTextAlignment.Right,
-            ReportTextAlignment.Center => RtfTextAlignment.Center,
-            ReportTextAlignment.Justify => RtfTextAlignment.Justify,
-            _ => RtfTextAlignment.Left
+            ReportTextAlignment.Right => OfficeAlignment.Right,
+            ReportTextAlignment.Center => OfficeAlignment.Center,
+            ReportTextAlignment.Justify => OfficeAlignment.Justify,
+            _ => OfficeAlignment.Left
         };
         var targetParagraph = LinkResult(source, destination, location);
         foreach (var part in source.ReadingRuns) WriteTextRun(source, targetParagraph, part, location);
@@ -163,8 +162,8 @@ internal sealed partial class ReportRtfWriter {
         run.Bold = part.Bold || source.IsFieldHeading;
         run.Italic = source.Appearance.Italic;
         run.Underline = source.Decoration.Underline;
-        run.ForegroundColorIndex = ColorId(part.TextRgb);
-        run.HighlightColorIndex = ColorId(source.Appearance.BackgroundRgb);
+        run.ForegroundColor = Color(part.TextRgb);
+        run.HighlightColor = Color(source.Appearance.BackgroundRgb);
         if (source.Appearance.FontFamily is { Length: > 0 } family) {
             if (!_fontIds.TryGetValue(family, out int fontId)) {
                 if (family.IndexOf(';') >= 0 || family.IndexOfAny(new[] { '\r', '\n', '\t' }) >= 0) {
@@ -185,7 +184,7 @@ internal sealed partial class ReportRtfWriter {
         ChargeImage(2 * picture.Bytes.LongLength, losses.Location);
         losses.Bitmap |= picture.Normalized;
         losses.ToolTips |= HasStandaloneToolTip(source);
-        var image = LinkResult(source, destination, losses.Location).AddImage(picture.Format, picture.Bytes);
+        var image = LinkResult(source, destination, losses.Location).AddImage(picture.Bytes, options: new RtfImageOptions { Format = picture.Format });
         image.SourceWidth = picture.Width;
         image.SourceHeight = picture.Height;
         image.DesiredWidth = FromTwips(Twips(source.Rectangle.Width, losses.Location, minimum: 1));
@@ -200,10 +199,10 @@ internal sealed partial class ReportRtfWriter {
             ChargeImage(pixels, location);
             if (info.Format == OfficeImageFormat.Bmp && OfficeImagePngConverter.TryConvertToPng(bytes,
                 null, out byte[] png, out _, _token)) {
-                return new Picture(RtfImageFormat.Png, png, info.Width, info.Height, Normalized: true);
+                return new Picture(OfficeImageFormat.Png, png, info.Width, info.Height, Normalized: true);
             }
             if (info.Format != OfficeImageFormat.Bmp && OfficeImageReader.TryValidateContent(bytes, null, out _, _token)) {
-                return new Picture(info.Format == OfficeImageFormat.Png ? RtfImageFormat.Png : RtfImageFormat.Jpeg,
+                return new Picture(info.Format == OfficeImageFormat.Png ? OfficeImageFormat.Png : OfficeImageFormat.Jpeg,
                     bytes, info.Width, info.Height);
             }
         }
@@ -218,14 +217,8 @@ internal sealed partial class ReportRtfWriter {
         }
     }
 
-    private int? ColorId(int? color) {
-        if (color is not int rgb) return null;
-        if (!_colorIds.TryGetValue(rgb, out int colorId)) {
-            colorId = _document.AddColor((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-            _colorIds.Add(rgb, colorId);
-        }
-        return colorId;
-    }
+    private static OfficeColor? Color(int? color) =>
+        color is int rgb ? OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb) : null;
 
     private static OfficeLength FromTwips(int twips) => OfficeLength.Emus(twips * 635L);
 
@@ -262,5 +255,5 @@ internal sealed partial class ReportRtfWriter {
         internal bool DetailTable { get; set; }
     }
 
-    private readonly record struct Picture(RtfImageFormat Format, byte[] Bytes, int Width, int Height, bool Normalized = false);
+    private readonly record struct Picture(OfficeImageFormat Format, byte[] Bytes, int Width, int Height, bool Normalized = false);
 }

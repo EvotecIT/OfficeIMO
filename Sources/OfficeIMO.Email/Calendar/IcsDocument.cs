@@ -8,10 +8,13 @@ public sealed partial class IcsDocument {
     private readonly List<ContentLineComponent> _calendars = new List<ContentLineComponent>();
 
     /// <summary>Creates a document with one RFC 5545 VCALENDAR object.</summary>
-    public IcsDocument(string productId = DefaultProductId) {
-        ContentLineComponent calendar = AddCalendar();
-        calendar.AddProperty("PRODID", productId ?? throw new ArgumentNullException(nameof(productId)));
+    public static IcsDocument Create(IcsCreateOptions? options = null) {
+        string productId = options?.ProductId ?? DefaultProductId;
+        var document = new IcsDocument(createDefault: false);
+        ContentLineComponent calendar = document.AddCalendar();
+        calendar.AddProperty("PRODID", productId);
         calendar.AddProperty("VERSION", "2.0");
+        return document;
     }
 
     private IcsDocument(bool createDefault) {
@@ -37,22 +40,30 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Parses an iCalendar stream from text.</summary>
-    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(text, options ?? ContentLineLoadOptions.Default,
+    /// <param name="text">The iCalendar text.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the parse.</param>
+    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("iCalendar", options?.OnReport, () => {
+        cancellationToken.ThrowIfCancellationRequested();
+        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false));
+    });
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
-    public static IcsDocument Load(byte[] bytes, ContentLineLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+    /// <param name="bytes">The encoded iCalendar bytes.</param>
+    /// <param name="options">Limits and the source encoding, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static IcsDocument Load(ReadOnlyMemory<byte> bytes, ContentLineLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("iCalendar", options?.OnReport, () => {
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(EmailBytes.AsArray(bytes), (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false)));
-    }
+    });
 
     /// <summary>Loads an iCalendar file.</summary>
     public static IcsDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         IcsDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
         document.FilePath = Path.GetFullPath(path);
         return document;
@@ -61,14 +72,14 @@ public sealed partial class IcsDocument {
     /// <summary>Loads from a caller-owned stream without closing it.</summary>
     public static IcsDocument Load(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective);
     }
 
     /// <summary>Asynchronously loads an iCalendar file.</summary>
     public static async Task<IcsDocument> LoadAsync(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         IcsDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
             .ConfigureAwait(false), effective);
         document.FilePath = Path.GetFullPath(path);
@@ -78,7 +89,7 @@ public sealed partial class IcsDocument {
     /// <summary>Asynchronously loads from a caller-owned stream without closing it.</summary>
     public static async Task<IcsDocument> LoadAsync(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(await ContentLineDocumentIO.ReadAsync(stream, effective, cancellationToken)
             .ConfigureAwait(false), effective);
     }
@@ -203,4 +214,10 @@ public sealed partial class IcsDocument {
         if (count == 0) throw new InvalidDataException(
             "The iCalendar document does not contain a calendar.");
     }
+}
+
+/// <summary>The product identifier for <see cref="IcsDocument.Create(IcsCreateOptions?)"/>.</summary>
+public sealed class IcsCreateOptions {
+    /// <summary>The calendar's <c>PRODID</c>. Defaults to the OfficeIMO product identifier.</summary>
+    public string ProductId { get; set; } = "-//OfficeIMO//OfficeIMO.Email//EN";
 }

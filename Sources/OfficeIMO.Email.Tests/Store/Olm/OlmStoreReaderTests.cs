@@ -105,7 +105,7 @@ public sealed class OlmStoreReaderTests {
             archive = builder.AddText("Local/com.microsoft.__Messages/Inbox/message_00000.xml", xml)
                 .Add(attachmentPath, new byte[] { 8, 9, 10 }).Build();
         }
-        var options = new EmailStoreReaderOptions(retainAttachmentContent: false);
+        var options = new EmailStoreReaderOptions { RetainAttachmentContent = false };
 
         EmailStoreReadResult result = Read(archive, options);
         EmailAttachment attachment = Assert.Single(result.Store.Folders.SelectMany(folder => folder.Items)
@@ -152,7 +152,7 @@ public sealed class OlmStoreReaderTests {
         using (var builder = new OlmTestArchiveBuilder()) {
             archive = builder.AddText("one.xml", "<notes />").AddText("two.xml", "<notes />").Build();
         }
-        var options = new EmailStoreReaderOptions(maxArchiveEntries: 1);
+        var options = new EmailStoreReaderOptions { MaxArchiveEntries = 1 };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(archive, options));
 
@@ -186,11 +186,11 @@ public sealed class OlmStoreReaderTests {
                 .Build();
         }
 
-        var decodedOptions = new EmailStoreReaderOptions(maxArchiveDecodedBytes: 16);
+        var decodedOptions = new EmailStoreReaderOptions { MaxArchiveDecodedBytes = 16 };
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes),
             Assert.Throws<OfficeLimitExceededException>(() => Read(archive, decodedOptions)).LimitName);
 
-        var xmlOptions = new EmailStoreReaderOptions(maxXmlCharactersPerItem: 24);
+        var xmlOptions = new EmailStoreReaderOptions { MaxXmlCharactersPerItem = 24 };
         EmailStoreReadResult result = Read(archive, xmlOptions);
         Assert.Equal(0, result.Store.ItemCount);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID");

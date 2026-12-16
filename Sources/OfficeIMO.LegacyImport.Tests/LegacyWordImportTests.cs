@@ -61,12 +61,12 @@ public sealed class LegacyWordImportTests {
             SourceName = "archive.wpd", RequireStructured = true
         }));
         Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(new byte[9], new WordProcessorImportOptions {
-            FormatHint = WordProcessorFormat.WordStar, Limits = new LegacyImportLimits { MaxInputBytes = 8 }
+            FormatHint = WordProcessorFormat.WordStar, MaxInputBytes = 8
         }));
 
         Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(LegacyFixtureFactory.WordStar(), new WordProcessorImportOptions {
             SourceName = "archive.ws4",
-            Limits = new LegacyImportLimits { MaxInputBytes = int.MaxValue, MaxTextCharacters = 8 }
+            Limits = new LegacyImportLimits { MaxTextCharacters = 8 }
         }));
     }
 
@@ -92,7 +92,7 @@ public sealed class LegacyWordImportTests {
         Assert.Equal(12d, style.FontSize?.ToPoints());
         Assert.Equal(OfficeColor.Parse("FF0000"), style.Color);
         Assert.True(style.Bold);
-        Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Left, style.Alignment);
+        Assert.Equal(OfficeIMO.OfficeAlignment.Left, style.Alignment);
         Assert.Equal(12d, style.LineSpacing?.ToPoints());
         Assert.True(style.KeepWithNext);
         Assert.True(style.KeepLinesTogether);
@@ -101,7 +101,7 @@ public sealed class LegacyWordImportTests {
         Assert.Contains(first.Runs, run => run.Bold && run.Text == "bold");
         Assert.True(first.KeepWithNext);
         Assert.Equal(12d, first.LineSpacing?.ToPoints());
-        Assert.Contains(imported.Content.Paragraphs, paragraph => paragraph.Alignment == OfficeIMO.Word.WordParagraphAlignment.Center);
+        Assert.Contains(imported.Content.Paragraphs, paragraph => paragraph.Alignment == OfficeIMO.OfficeAlignment.Center);
 
         DocumentFormat.OpenXml.Wordprocessing.Style projectedStyle = WordPackageXml.OpenSaved(imported.Value).MainDocumentPart!
             .StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
@@ -146,7 +146,7 @@ public sealed class LegacyWordImportTests {
 
             WordProcessorParagraphContent paragraph = Assert.Single(imported.Content.Paragraphs);
             Assert.Equal(string.Empty, paragraph.Text);
-            Assert.True(paragraph.Alignment == WordParagraphAlignment.Center || paragraph.StyleName == "Body Text");
+            Assert.True(paragraph.Alignment == OfficeAlignment.Center || paragraph.StyleName == "Body Text");
             Assert.Single(imported.Value.Paragraphs);
             imported.Report.ThrowIfLoss();
         }
@@ -907,9 +907,9 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void CoordinatedWordRegistrationAppliesLegacyOptionsToDosDocRouting() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
                 RequireStructured = true
-            })
+            } })
             .Build();
         using var stream = new MemoryStream(LegacyFixtureFactory.Write(write: false));
 
@@ -920,9 +920,9 @@ public sealed class LegacyWordImportTests {
     public void CoordinatedWordRegistrationBoundsNonSeekableDosRoutingBeforeSnapshot() {
         byte[] source = LegacyFixtureFactory.Write(write: false);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
-                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
+                MaxInputBytes = 128
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 
@@ -937,9 +937,9 @@ public sealed class LegacyWordImportTests {
     public async Task CoordinatedWordRegistrationBoundsNonSeekableDosRoutingBeforeAsyncSnapshot() {
         byte[] source = LegacyFixtureFactory.Write(write: false);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
-                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
+                MaxInputBytes = 128
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 
@@ -957,9 +957,9 @@ public sealed class LegacyWordImportTests {
         using var package = new MemoryStream();
         document.Save(package);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
-                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            .AddWordAndLegacyHandlers(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
+                MaxInputBytes = 128
+            } })
             .Build();
         package.Position = 0;
 
@@ -971,9 +971,9 @@ public sealed class LegacyWordImportTests {
     public void ReaderLimitCannotRaiseConfiguredLegacyWordLimit() {
         byte[] source = LegacyFixtureFactory.WordPerfect();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacyWordHandler(new WordProcessorImportOptions {
-                Limits = new LegacyImportLimits { MaxInputBytes = source.Length - 1 }
-            })
+            .AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
+                MaxInputBytes = source.Length - 1
+            } })
             .Build();
 
         using var stream = new MemoryStream(source);
@@ -985,9 +985,9 @@ public sealed class LegacyWordImportTests {
     public void LegacyWordHandlerUsesConfiguredLimitBeforeBufferingNonSeekableStreams() {
         byte[] source = LegacyFixtureFactory.WordPerfect().Concat(new byte[256 * 1024]).ToArray();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacyWordHandler(new WordProcessorImportOptions {
-                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
-            })
+            .AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = new WordProcessorImportOptions {
+                MaxInputBytes = 128
+            } })
             .Build();
         using var stream = new NonSeekableStream(source);
 
@@ -1007,11 +1007,11 @@ public sealed class LegacyWordImportTests {
     public void ReaderRegistrationCapturesLegacyImportOptions() {
         var options = new WordProcessorImportOptions {
             FormatHint = WordProcessorFormat.WordPerfect,
-            Limits = new LegacyImportLimits { MaxInputBytes = 1024 }
+            MaxInputBytes = 1024
         };
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacyWordHandler(options).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacyWordHandler(new ReaderWordOptions { LegacyImport = options }).Build();
         options.FormatHint = WordProcessorFormat.AmiPro;
-        options.Limits.MaxInputBytes = 1;
+        options.MaxInputBytes = 1;
 
         using var stream = new MemoryStream(LegacyFixtureFactory.WordPerfect());
         OfficeDocumentReadResult result = reader.ReadDocument(stream, "archive.wpd");

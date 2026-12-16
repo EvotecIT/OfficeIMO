@@ -35,24 +35,24 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 1);
         table.ConditionalFormattingFirstRow = false;
-        table.RepeatHeaderRowAtTheTopOfEachPage = false;
+        table.RepeatHeaderRow = false;
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(0.5), OfficeIMO.OfficeColor.Black);
         for (int row = 0; row < 2; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
-            cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = $"BorderFirst{row}\nBorderNext{row}";
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
         table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Single;
         table.Rows[0].Cells[0].Borders.BottomSize = global::OfficeIMO.OfficeLength.Points(previousBottomSize / 8D);
-        table.Rows[1].AllowRowToBreakAcrossPages = splitRow;
+        table.Rows[1].AllowRowBreakAcrossPages = splitRow;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(90)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(90)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         var words = pdf.GetPage(2).GetWords().ToArray();
@@ -63,18 +63,18 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         table.ConditionalFormattingFirstRow = false;
-        table.RepeatHeaderRowAtTheTopOfEachPage = false;
+        table.RepeatHeaderRow = false;
         table.StyleDetails!.BordersForAllSides(border, global::OfficeIMO.OfficeLength.Points((size) / 8D), OfficeIMO.OfficeColor.Black);
         WordTableCell cell = table.Rows[0].Cells[0];
-        cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph first = cell.Paragraphs[0];
         first.Text = "BorderFlowFirst";
         WordParagraph after = document.AddParagraph("BorderFlowAfter");
         foreach (WordParagraph paragraph in new[] { first, after }) {
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();

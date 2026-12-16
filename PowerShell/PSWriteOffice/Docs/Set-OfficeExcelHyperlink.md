@@ -11,7 +11,7 @@ Links a cell, or every cell of a range or header column, to a URL or a place in 
 ## SYNTAX
 ### Url (Default)
 ```powershell
-Set-OfficeExcelHyperlink [-Address] <string> [-Url] <string> [-Display <string>] [-DisplayMode <ExcelHyperlinkDisplay>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-NoStyle] [-PassThru] [<CommonParameters>]
+Set-OfficeExcelHyperlink [-Address] <string> [-Uri] <string> [-Display <string>] [-DisplayMode <ExcelHyperlinkDisplay>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-NoStyle] [-PassThru] [<CommonParameters>]
 ```
 
 ### Internal
@@ -31,12 +31,12 @@ Set-OfficeExcelHyperlink [-Header] <string> -Internal [-Document <ExcelDocument>
 
 ### UrlRange
 ```powershell
-Set-OfficeExcelHyperlink [-Range] <string> -UrlScript <scriptblock> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-NoStyle] [-PassThru] [-DisplayScript <scriptblock>] [<CommonParameters>]
+Set-OfficeExcelHyperlink [-Range] <string> -UriScript <scriptblock> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-NoStyle] [-PassThru] [-DisplayScript <scriptblock>] [<CommonParameters>]
 ```
 
 ### UrlHeader
 ```powershell
-Set-OfficeExcelHyperlink [-Header] <string> -UrlScript <scriptblock> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-NoStyle] [-PassThru] [-Range <string>] [-DisplayScript <scriptblock>] [-Table <string>] [<CommonParameters>]
+Set-OfficeExcelHyperlink [-Header] <string> -UriScript <scriptblock> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-NoStyle] [-PassThru] [-Range <string>] [-DisplayScript <scriptblock>] [-Table <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -59,7 +59,7 @@ Turns A2 into a link to the status page with readable text.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
     ExcelSheet 'Tickets' {
-        Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) "https://helpdesk.example.com/tickets/$text" }
+        Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UriScript { param($text) "https://helpdesk.example.com/tickets/$text" }
     }
 }
 ```
@@ -325,8 +325,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Url
-External URL to link to.
+### -Uri
+External address to link to: a web page, mail address or file.
 
 ```yaml
 Type: String
@@ -341,7 +341,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UrlScript
+### -UriScript
 Maps the cell text to a URL.
 
 ```yaml
@@ -366,7 +366,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelSheet`
 
 ## RELATED LINKS
 

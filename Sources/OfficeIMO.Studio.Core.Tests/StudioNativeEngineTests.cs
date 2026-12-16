@@ -885,7 +885,7 @@ public sealed class StudioNativeEngineTests : IDisposable {
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Quarterly figures");
             sheet.ColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(40)); // Search validates visible text, not clipped cell overflow.
-            sheet.RowHeight(1, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30));
             sheet.Cell(1, 1).VerticalAlignment(OfficeIMO.Excel.ExcelVerticalAlignment.Center);
             document.Save();
         }
@@ -937,7 +937,7 @@ public sealed class StudioNativeEngineTests : IDisposable {
             page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Budgeted conversion")))))).ToBytes();
         string output = Path.Combine(_root, "budgeted.docx");
         var options = new OfficeIMO.Pdf.PdfLoadOptions {
-            Limits = new OfficeIMO.Pdf.PdfReadLimits { MaxInputBytes = 32 }
+            MaxInputBytes = 32
         };
 
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>

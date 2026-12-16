@@ -31,7 +31,7 @@ public sealed class BibliographyReviewWave31RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Leading_whitespace_in_literal_names_is_diagnosed(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = " Acme" }));
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
@@ -50,7 +50,7 @@ public sealed class BibliographyReviewWave31RegressionTests {
     [InlineData(BibliographyFormat.Ris, BibliographyDateRole.Accessed)]
     [InlineData(BibliographyFormat.Nbib, BibliographyDateRole.Issued)]
     public void Tagged_date_ranges_survive_strict_canonical_output(BibliographyFormat format, BibliographyDateRole role) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal };
         item.Dates.Add(new BibliographyDate { Role = role, Year = 2020, Month = 2, Day = 3, EndYear = 2021, EndMonth = 4, EndDay = 5 });
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
@@ -96,7 +96,7 @@ public sealed class BibliographyReviewWave31RegressionTests {
 
     [Fact]
     public void NBIB_qualified_identifier_whitespace_is_rejected_before_strict_output() {
-        var document = new BibliographyDocument(BibliographyFormat.Nbib);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal };
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         item.Identifiers.Add(new BibliographyIdentifier("DOI", "10.1000/example "));

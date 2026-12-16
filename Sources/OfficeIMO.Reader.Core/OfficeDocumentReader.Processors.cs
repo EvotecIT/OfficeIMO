@@ -155,7 +155,7 @@ public sealed partial class OfficeDocumentReader {
             SourceId = source.SourceId,
             SourceHash = source.SourceHash,
             LastWriteUtc = source.LastWriteUtc,
-            LengthBytes = source.LengthBytes,
+            Length = source.Length,
             Title = source.Title,
             Author = source.Author,
             Subject = source.Subject,

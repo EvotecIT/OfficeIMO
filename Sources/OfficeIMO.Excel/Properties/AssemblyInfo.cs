@@ -7,4 +7,3 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("OfficeIMO.CompatibilityCatalog.Tool")]
 [assembly: InternalsVisibleTo("OfficeIMO.Html.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.Reader.Tests")]
-[assembly: InternalsVisibleTo("PSWriteOffice")]

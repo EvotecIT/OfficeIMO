@@ -390,7 +390,7 @@ if ($epubCatalogComponents.Count -eq 0 -or
 $expectedIntegrationGuides = [ordered]@{
     'OfficeIMO.Html.Rtf' = '/docs/html/'
     'OfficeIMO.Mhtml' = '/docs/html/'
-    'OfficeIMO.Email.Image' = '/docs/email/'
+    'OfficeIMO.Email.Pdf' = '/docs/email/'
     'OfficeIMO.Mhtml.Pdf' = '/docs/html/'
 }
 foreach ($expectedGuide in $expectedIntegrationGuides.GetEnumerator()) {
@@ -427,7 +427,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $moduleSource 'PSWriteOffice.psd1'))
 $expectedApiDocsHomes = [ordered]@{
     'build-apidocs-html-rtf' = '/docs/html/'
     'build-apidocs-mhtml' = '/docs/html/'
-    'build-apidocs-email-image' = '/docs/email/'
+    'build-apidocs-email-pdf' = '/docs/email/'
     'build-apidocs-mhtml-pdf' = '/docs/html/'
     'build-apidocs-ocr' = '/docs/capabilities/packages/'
     'build-apidocs-ocr-process' = '/docs/capabilities/packages/'

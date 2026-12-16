@@ -21,9 +21,9 @@ public class PowerPointPdfThemeColorTests {
     public void PdfThemeColors_ResolveTransformedShapeFrameAndLineColors() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "5078A0");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "14283C");
-        presentation.ThemeColor(PowerPointThemeColor.Accent3, "285078");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("5078A0"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("14283C"));
+        presentation.ThemeColor(OfficeColorRole.Accent3, OfficeColor.Parse("285078"));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
         Shape nativeShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
@@ -71,7 +71,7 @@ public class PowerPointPdfThemeColorTests {
     public void PdfThemeColors_ApplyStyleMatrixAndReferenceTransformsInOrder() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "5078A0");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("5078A0"));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
         A.FillStyleList fills = format.GetFirstChild<A.FillStyleList>()!;
@@ -152,9 +152,9 @@ public class PowerPointPdfThemeColorTests {
     public void PdfThemeColors_UseSlideColorMapForInheritedBackgroundAndShape(int overrideKind,
         string expected, string fillOperator) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.ThemeColor(PowerPointThemeColor.Light1, "283C50");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "102030");
-        presentation.ThemeColor(PowerPointThemeColor.Accent3, "304050");
+        presentation.ThemeColor(OfficeColorRole.Background, OfficeColor.Parse("283C50"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("102030"));
+        presentation.ThemeColor(OfficeColorRole.Accent3, OfficeColor.Parse("304050"));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
         var layoutMap = new A.OverrideColorMapping();
@@ -180,7 +180,7 @@ public class PowerPointPdfThemeColorTests {
 
         PowerPointPackageFixture.WriteShapeMarkup(shape, native);
         Assert.Equal(expected, shape.ResolveFillColorForExport()!.Value.ToRgbHex());
-        Assert.Equal(expected, slide.GetBackground().Color);
+        Assert.Equal(expected, slide.GetBackground().Color?.ToRgbHex());
         Assert.Contains(fillOperator, PdfOperatorSearchText.From(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })), StringComparison.Ordinal);
 
         PowerPointPackageFixture.SetBackground(layout, new Background(new BackgroundProperties(
@@ -190,8 +190,8 @@ public class PowerPointPdfThemeColorTests {
                     Val = A.SchemeColorValues.Accent2
                 }) { Position = 100000 }), new A.LinearGradientFill { Angle = 0 }))));
         PowerPointSlideBackground gradient = slide.GetBackground();
-        Assert.Equal(expected, gradient.GradientStartColor);
-        Assert.Equal("091420", gradient.GradientEndColor);
+        Assert.Equal(expected, gradient.GradientStartColor?.ToRgbHex());
+        Assert.Equal("091420", gradient.GradientEndColor?.ToRgbHex());
     }
 
     [Theory]
@@ -226,7 +226,7 @@ public class PowerPointPdfThemeColorTests {
         });
         PowerPointPackageFixture.WriteShapeMarkup(shape, native);
         Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 128), shape.ResolveFillColorForExport());
-        Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 128).ToHex(), slide.GetBackground().Color);
+        Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 128), slide.GetBackground().Color);
         string pdf = PdfOperatorSearchText.From(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Contains("0.22 0.337 0.455 rg", pdf, StringComparison.Ordinal);
         Assert.Contains("/ca 0.502", pdf, StringComparison.Ordinal);
@@ -244,7 +244,7 @@ public class PowerPointPdfThemeColorTests {
     public void PdfThemeColors_ResolveOrdinaryTextWithConsumingSlideMapAndFontReference(string source) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("112233"));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
         var colors = new A.ColorScheme(Encoding.UTF8.GetString(PowerPointThemeScope.For(slide.PartRef).ColorScheme.OuterXml()));
@@ -331,7 +331,7 @@ public class PowerPointPdfThemeColorTests {
     public void PdfThemeColors_UseSharedGradientStrokeAndEffectAppearance(bool textFrame) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "5078A0");
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("5078A0"));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
         map.SetAttributes(ReadMasterColorMap(slide).GetAttributes());

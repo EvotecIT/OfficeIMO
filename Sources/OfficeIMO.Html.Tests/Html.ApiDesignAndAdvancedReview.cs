@@ -194,7 +194,7 @@ public partial class Html {
             "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABFSURBVEhLY1BNfv2flpgBXYDaeBhaILCzkSKMbt6oBRgY3bxRCzAwunmjFmBgdPNGLcDA6OaNWoCB0c3DsIDaeNQCghgAFxBXzP1LTe4AAAAASUVORK5CYII=");
         using var imageStream = new MemoryStream(pixels);
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.AddImage(imageStream, "floating.png", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = "Floating marker" });
+        paragraph.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36), new OfficeIMO.Word.WordImageOptions { FileName = "floating.png", Wrapping = WordTextWrapping.Square, AltText = "Floating marker" });
         WordImage image = Assert.IsType<WordImage>(paragraph.Image);
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -296,12 +296,12 @@ public partial class Html {
     [Fact]
     public void WordHtmlReview_DetectsFieldsInEnabledFootnotesAndEndnotes() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Footnote").AddFootNote("footnote value");
-        document.AddParagraph("Endnote").AddEndNote("endnote value");
-        Assert.NotNull(document.FootNotes[0].Paragraphs);
-        Assert.NotNull(document.EndNotes[0].Paragraphs);
-        document.FootNotes[0].Paragraphs!.Last().AddField(WordFieldType.Page);
-        document.EndNotes[0].Paragraphs!.Last().AddField(WordFieldType.NumPages);
+        document.AddParagraph("Footnote").AddFootnote("footnote value");
+        document.AddParagraph("Endnote").AddEndnote("endnote value");
+        Assert.NotNull(document.Footnotes[0].Paragraphs);
+        Assert.NotNull(document.Endnotes[0].Paragraphs);
+        document.Footnotes[0].Paragraphs!.Last().AddField(WordFieldType.Page);
+        document.Endnotes[0].Paragraphs!.Last().AddField(WordFieldType.NumPages);
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
             IncludeFootnotes = true,
@@ -391,9 +391,9 @@ public partial class Html {
         try {
             using PowerPointDocument presentation = PowerPointDocument.Create(path);
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddSmartArt(PowerPointSmartArtType.BasicProcess, new[] { "Discover", "Convert", "Review" });
+            slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Convert", "Review" });
             PowerPointMedia media = slide.AddLinkedVideo(new Uri("https://example.test/review-video.mp4"));
-            media.LuminanceBrightness = 15;
+            media.PosterImage.LuminanceBrightness = 15;
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions(), out OfficeConversionReport report);
 

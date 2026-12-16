@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_GeneratedTableOfContentKeepsOwnedPackageThroughSave() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("First heading").Style = WordParagraphStyles.Heading1;
-            WordTableOfContent toc = document.AddTableOfContent(title: "Contents", insertAtTop: true);
+            document.AddParagraph("First heading").Style = WordParagraphStyle.Heading1;
+            WordTableOfContents toc = document.AddTableOfContents(title: "Contents", insertAtTop: true);
             toc.TextNoContent = "No headings";
-            document.AddParagraph("Second heading").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Second heading").Style = WordParagraphStyle.Heading2;
 
 #if NET
 #endif
@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
 #endif
 
             using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
-            WordTableOfContent stored = Assert.IsType<WordTableOfContent>(loaded.TableOfContent);
+            WordTableOfContents stored = Assert.IsType<WordTableOfContents>(loaded.TableOfContents);
             Assert.Equal("Contents", stored.Text);
             Assert.Equal("No headings", stored.TextNoContent);
             Assert.Equal(2, loaded.InspectFields().Count(field => field.FieldType == WordFieldType.PageRef));
@@ -45,8 +45,8 @@ namespace OfficeIMO.Tests {
         public void Test_ReadingStoredTableOfContentLeavesFieldUpdatesDisabled() {
             byte[] bytes;
             using (WordDocument document = WordDocument.Create()) {
-                document.AddParagraph("Stored heading").Style = WordParagraphStyles.Heading1;
-                document.AddTableOfContent();
+                document.AddParagraph("Stored heading").Style = WordParagraphStyle.Heading1;
+                document.AddTableOfContents();
                 bytes = document.ToBytes();
             }
             using (WordDocument document = WordDocument.Load(new MemoryStream(bytes))) {
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
                 bytes = document.ToBytes();
             }
             using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
-            Assert.IsType<WordTableOfContent>(loaded.TableOfContent);
+            Assert.IsType<WordTableOfContents>(loaded.TableOfContents);
             Assert.False(loaded.Settings.UpdateFieldsOnOpen);
             Assert.DoesNotContain(loaded.InspectFields(), field => field.IsDirty);
 #if NET
@@ -71,16 +71,16 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs.Count == 0, "Number of paragraphs during creation is wrong. Current: " + document.Paragraphs.Count);
                 Assert.True(document.Tables.Count == 0, "Tables count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
-                Assert.True(document.TableOfContent == null, "TableOfContent Should not be set");
+                Assert.True(document.TableOfContents == null, "TableOfContent Should not be set");
                 Assert.True(document.Settings.UpdateFieldsOnOpen == false, "UpdateFieldsOnOpen should not be set");
 
-                WordTableOfContent wordTableContent = document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+                WordTableOfContents wordTableContent = document.AddTableOfContents(WordTableOfContentsStyle.Template1);
                 wordTableContent.Text = "This is Table of Contents";
                 wordTableContent.TextNoContent = "Ooopsi, no content";
 
                 Assert.True(document.Settings.UpdateFieldsOnOpen, "UpdateFieldsOnOpen should be enabled once TOC is added");
 
-                wordTableContent.Update();
+                wordTableContent.Refresh();
 
                 Assert.True(document.Settings.UpdateFieldsOnOpen == true);
 
@@ -89,10 +89,10 @@ namespace OfficeIMO.Tests {
                 document.AddPageBreak();
 
                 var paragraph = document.AddParagraph("Test Heading 1");
-                paragraph.Style = WordParagraphStyles.Heading1;
+                paragraph.Style = WordParagraphStyle.Heading1;
 
                 Assert.True(document.Settings.UpdateFieldsOnOpen == true, "UpdateFieldsOnOpen should be set");
-                Assert.True(document.TableOfContent != null, "TableOfContent Should be set");
+                Assert.True(document.TableOfContents != null, "TableOfContent Should be set");
                 Assert.True(document.Tables.Count == 0, "Tables count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
                 Assert.True(document.PageBreaks.Count == 1, "PageBreak count should be 1");
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithTOC.docx"))) {
                 Assert.True(document.Settings.UpdateFieldsOnOpen == true, "UpdateFieldsOnOpen should be set");
-                Assert.True(document.TableOfContent != null, "TableOfContent Should be set");
+                Assert.True(document.TableOfContents != null, "TableOfContent Should be set");
                 Assert.True(document.Tables.Count == 0, "Tables count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
                 Assert.True(document.PageBreaks.Count == 1, "PageBreak count should be 1");
@@ -114,19 +114,19 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections.Count == 1, "Number of sections during creation is wrong.");
                 Assert.True(document.Sections[0].Paragraphs.Count == 3, "Number of paragraphs on 1st section is wrong.");
 
-                document.TableOfContent.Text = "This is a test";
-                document.TableOfContent.TextNoContent = "This is sub test";
+                document.TableOfContents.Text = "This is a test";
+                document.TableOfContents.TextNoContent = "This is sub test";
                 document.Settings.UpdateFieldsOnOpen = false;
 
-                Assert.True(document.TableOfContent.Text == "This is a test", "TableOfContent Text should be set");
-                Assert.True(document.TableOfContent.TextNoContent == "This is sub test", "TableOfContent Text should be set");
+                Assert.True(document.TableOfContents.Text == "This is a test", "TableOfContent Text should be set");
+                Assert.True(document.TableOfContents.TextNoContent == "This is sub test", "TableOfContent Text should be set");
                 Assert.True(document.Settings.UpdateFieldsOnOpen == false, "UpdateFieldsOnOpen should be set");
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithTOC.docx"))) {
                 Assert.True(document.Settings.UpdateFieldsOnOpen == false, "UpdateFieldsOnOpen should not be set");
-                Assert.True(document.TableOfContent != null, "TableOfContent Should be set");
+                Assert.True(document.TableOfContents != null, "TableOfContent Should be set");
                 Assert.True(document.Tables.Count == 0, "Tables count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
                 Assert.True(document.PageBreaks.Count == 1, "PageBreak count should be 1");
@@ -134,8 +134,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections.Count == 1, "Number of sections during creation is wrong.");
                 Assert.True(document.Sections[0].Paragraphs.Count == 3, "Number of paragraphs on 1st section is wrong.");
 
-                Assert.True(document.TableOfContent.Text == "This is a test", "TableOfContent Text should be set");
-                Assert.True(document.TableOfContent.TextNoContent == "This is sub test", "TableOfContent Text should be set");
+                Assert.True(document.TableOfContents.Text == "This is a test", "TableOfContent Text should be set");
+                Assert.True(document.TableOfContents.TextNoContent == "This is sub test", "TableOfContent Text should be set");
                 document.Save();
             }
         }
@@ -157,11 +157,11 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Settings.UpdateFieldsOnOpen == false, "Update field settings should be turned off for new document");
 
                 document.Settings.UpdateFieldsOnOpen = true;
-                document.AddTableOfContent(tableOfContentStyle: WordTableOfContentsStyle.Template2);
-                //var pageNumber = document.Header!.Default.AddPageNumber(WordPageNumberStyle.Circle);
+                document.AddTableOfContents(tableOfContentStyle: WordTableOfContentsStyle.Template2);
+                //var pageNumber = document.Header!.Default.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.Circle });
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
-                var pageNumber = footer.AddPageNumber(WordPageNumberStyle.VerticalOutline2);
-                pageNumber.ParagraphAlignment = WordParagraphAlignment.Center;
+                var pageNumber = footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.VerticalOutline2 });
+                pageNumber.Alignment = OfficeAlignment.Center;
 
                 document.AddPageBreak();
 
@@ -254,16 +254,16 @@ namespace OfficeIMO.Tests {
         public void Test_RemoveAndRegenerateTOC() {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentTOCRemove.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddTableOfContent();
-                document.AddParagraph("Heading 1").Style = WordParagraphStyles.Heading1;
-                document.TableOfContent!.Remove();
-                Assert.True(document.TableOfContent == null);
-                document.RegenerateTableOfContent();
-                Assert.True(document.TableOfContent != null);
+                document.AddTableOfContents();
+                document.AddParagraph("Heading 1").Style = WordParagraphStyle.Heading1;
+                document.TableOfContents!.Remove();
+                Assert.True(document.TableOfContents == null);
+                document.AddTableOfContents();
+                Assert.True(document.TableOfContents != null);
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.TableOfContent != null);
+                Assert.True(document.TableOfContents != null);
             }
         }
 
@@ -280,8 +280,8 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 var list = document.Lists[0];
                 Assert.Equal(2, list.ListItems.Count);
-                Assert.Equal(WordParagraphStyles.Heading1, list.ListItems[0].Style);
-                Assert.Equal(WordParagraphStyles.Heading9, list.ListItems[1].Style);
+                Assert.Equal(WordParagraphStyle.Heading1, list.ListItems[0].Style);
+                Assert.Equal(WordParagraphStyle.Heading9, list.ListItems[1].Style);
             }
         }
 
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
         public void Test_AutoUpdateToc() {
             string filePath = Path.Combine(_directoryWithFiles, "AutoUpdateToc.docx");
             using (var document = WordDocument.Create(filePath)) {
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AutoUpdateToc = true;
                 document.Save();
             }
@@ -304,16 +304,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocMarkedDirty.docx");
 
             using (var document = WordDocument.Create(filePath)) {
-                var toc = document.AddTableOfContent();
+                var toc = document.AddTableOfContents();
                 var heading = document.AddParagraph("Heading 1");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
 
-                toc.Update();
+                toc.Refresh();
                 document.Save();
             }
 
             using (var document = WordDocument.Load(filePath)) {
-                var toc = document.TableOfContent;
+                var toc = document.TableOfContents;
                 Assert.NotNull(toc);
 
                 SdtBlock tocBlock = toc!.Xml();
@@ -333,7 +333,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocMissingFields.docx");
 
             using (var document = WordDocument.Create(filePath)) {
-                var toc = document.AddTableOfContent();
+                var toc = document.AddTableOfContents();
                 Assert.NotNull(toc);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
 
@@ -360,17 +360,17 @@ namespace OfficeIMO.Tests {
         public void Test_TocAccessDoesNotAutoQueueUpdates() {
             string filePath = Path.Combine(_directoryWithFiles, "TocAccessDoesNotQueue.docx");
             using (var document = WordDocument.Create(filePath)) {
-                var toc = document.AddTableOfContent();
+                var toc = document.AddTableOfContents();
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
 
                 document.Settings.UpdateFieldsOnOpen = false;
                 Assert.False(document.Settings.UpdateFieldsOnOpen);
 
-                var existingToc = document.TableOfContent;
+                var existingToc = document.TableOfContents;
                 Assert.NotNull(existingToc);
                 Assert.False(document.Settings.UpdateFieldsOnOpen);
 
-                toc.Update();
+                toc.Refresh();
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
             }
         }
@@ -379,18 +379,18 @@ namespace OfficeIMO.Tests {
         public void Test_HeadingChangesReEnableTocUpdatesAfterDisable() {
             string filePath = Path.Combine(_directoryWithFiles, "TocHeadingChanges.docx");
             using (var document = WordDocument.Create(filePath)) {
-                document.AddTableOfContent();
+                document.AddTableOfContents();
 
-                document.AddParagraph("Heading 1").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Heading 1").Style = WordParagraphStyle.Heading1;
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
 
                 document.Settings.UpdateFieldsOnOpen = false;
                 Assert.False(document.Settings.UpdateFieldsOnOpen);
 
-                document.AddParagraph("Heading 2").Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Heading 2").Style = WordParagraphStyle.Heading2;
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
 
-                document.AddParagraph("Heading 3").Style = WordParagraphStyles.Heading3;
+                document.AddParagraph("Heading 3").Style = WordParagraphStyle.Heading3;
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
             }
         }

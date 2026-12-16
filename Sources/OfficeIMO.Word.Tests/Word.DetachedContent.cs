@@ -29,7 +29,7 @@ public partial class Word {
         var created = withoutDocument ? new WordParagraph() : new WordParagraph(document);
         WordParagraph added = created.AddText("Added");
         WordParagraph more = created.AddText(" more");
-        created.Alignment = WordParagraphAlignment.Center;
+        created.Alignment = OfficeAlignment.Center;
 
         WordParagraph attached = route switch {
             "body" => document.AddParagraph(created),
@@ -42,7 +42,7 @@ public partial class Word {
         Assert.Same(created, attached);
         added.Bold = true;
         more.Italic = true;
-        created.AddText(" tail").Underline = WordUnderlineStyle.Single;
+        created.AddText(" tail").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
         XElement paragraph = SavedStoryParagraphs(document.ToBytes(), route.StartsWith("header", StringComparison.Ordinal))
             .Single(p => DetachedText(p) == "Added more tail");
@@ -67,9 +67,9 @@ public partial class Word {
         WordParagraph anchor = document.AddParagraph("Anchor");
         WordTable table = document.CreateTable(2, 2);
         WordParagraph cellText = table.Rows[0].Cells[0].AddParagraph("Cell text", removeExistingParagraphs: true);
-        table.Rows[0].Cells[1].Paragraphs[0].AddImage(new MemoryStream(DetachedPng), "cell.png");
+        table.Rows[0].Cells[1].Paragraphs[0].AddImage(new MemoryStream(DetachedPng), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "cell.png" });
         table.Rows[1].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Nested";
-        document.AddParagraph().AddImage(new MemoryStream(DetachedPng), "body.png");
+        document.AddParagraph().AddImage(new MemoryStream(DetachedPng), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "body.png" });
 
         Assert.Same(table, document.InsertTableAfter(anchor, table));
         cellText.Bold = true;

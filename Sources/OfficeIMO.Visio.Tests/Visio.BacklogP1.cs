@@ -10,25 +10,25 @@ namespace OfficeIMO.Tests {
             VisioPage page = new("Page-1");
             VisioShape left = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
             VisioShape right = new("2", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
-            page.Shapes.Add(left);
-            page.Shapes.Add(right);
+            page.ShapeList.Add(left);
+            page.ShapeList.Add(right);
 
             VisioConnector constructorConnector = new(left, right);
             VisioConnector pageConnector = page.AddConnector(left, right);
 
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             document
-                .AddPage("Page1", p => {
-                    p.AddRectangle("left", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
-                    p.AddRectangle("right", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
-                    p.AddConnector("left", "right");
+                .AddPageWith("Page1", p => {
+                    p.AddRectangleAtPin("left", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
+                    p.AddRectangleAtPin("right", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
+                    p.ConnectIds("left", "right");
                 });
 
             VisioConnector fluentConnector = Assert.Single(document.Pages[0].Connectors);
 
-            Assert.Equal(ConnectorKind.Dynamic, constructorConnector.Kind);
-            Assert.Equal(ConnectorKind.Dynamic, pageConnector.Kind);
-            Assert.Equal(ConnectorKind.Dynamic, fluentConnector.Kind);
+            Assert.Equal(ConnectorKind.Dynamic, constructorConnector.RoutingKind);
+            Assert.Equal(ConnectorKind.Dynamic, pageConnector.RoutingKind);
+            Assert.Equal(ConnectorKind.Dynamic, fluentConnector.RoutingKind);
         }
 
         [Fact]
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                 PinX = OfficeLength.Inches(2),
                 PinY = OfficeLength.Inches(3
             )};
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
 
             document.Save();
 
@@ -60,9 +60,9 @@ namespace OfficeIMO.Tests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 document
-                    .AddPage("Page1", p => {
-                        p.AddRectangle("dup", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
-                        p.AddCircle("dup", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
+                    .AddPageWith("Page1", p => {
+                        p.AddRectangleAtPin("dup", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
+                        p.AddCircleAtPin("dup", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
                     })
                     );
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Page-1");
 
-            page.Shapes.Add(new VisioShape("dup", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "First"));
+            page.ShapeList.Add(new VisioShape("dup", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "First"));
             AddRawShape(page, new VisioShape("dup", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Second"));
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.Save());
@@ -88,8 +88,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = new("Page-1");
             VisioShape left = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
             VisioShape right = new("2", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
-            page.Shapes.Add(left);
-            page.Shapes.Add(right);
+            page.ShapeList.Add(left);
+            page.ShapeList.Add(right);
 
             InvalidOperationException connectorCollision = Assert.Throws<InvalidOperationException>(() =>
                 page.AddConnector("1", left, right, ConnectorKind.Dynamic));
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             page.AddConnector("3", left, right, ConnectorKind.Dynamic);
 
             InvalidOperationException shapeCollision = Assert.Throws<InvalidOperationException>(() =>
-                page.Shapes.Add(new VisioShape("3", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Duplicate")));
+                page.ShapeList.Add(new VisioShape("3", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Duplicate")));
 
             Assert.Contains("already used", shapeCollision.Message);
         }
@@ -108,26 +108,26 @@ namespace OfficeIMO.Tests {
         public void PageRejectsShapeAlreadyOwnedByAnotherPage() {
             VisioPage firstPage = new("First");
             VisioPage secondPage = new("Second");
-            firstPage.Shapes.Add(new VisioShape("existing", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Existing"));
+            firstPage.ShapeList.Add(new VisioShape("existing", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Existing"));
             VisioShape shared = new("shared", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Shared");
-            firstPage.Shapes.Add(shared);
+            firstPage.ShapeList.Add(shared);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                secondPage.Shapes.Add(shared));
+                secondPage.ShapeList.Add(shared));
 
             Assert.Contains("another page", exception.Message);
             Assert.Contains(shared, firstPage.Shapes);
             Assert.Empty(secondPage.Shapes);
             Assert.Throws<InvalidOperationException>(() =>
-                shared.Children.Add(new VisioShape("existing", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "Collision")));
+                shared.ChildList.Add(new VisioShape("existing", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "Collision")));
 
             VisioShape nestedCandidate = new("nested", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Nested");
-            firstPage.Shapes.Add(nestedCandidate);
+            firstPage.ShapeList.Add(nestedCandidate);
             VisioShape destinationParent = new("destination", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Destination");
-            secondPage.Shapes.Add(destinationParent);
+            secondPage.ShapeList.Add(destinationParent);
 
             InvalidOperationException nestedException = Assert.Throws<InvalidOperationException>(() =>
-                destinationParent.Children.Add(nestedCandidate));
+                destinationParent.ChildList.Add(nestedCandidate));
 
             Assert.Contains("another page", nestedException.Message);
             Assert.Contains(nestedCandidate, firstPage.Shapes);
@@ -139,8 +139,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = new("Page-1");
             VisioShape left = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Left");
             VisioShape right = new("2", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Right");
-            page.Shapes.Add(left);
-            page.Shapes.Add(right);
+            page.ShapeList.Add(left);
+            page.ShapeList.Add(right);
             page.AddConnector("3", left, right, ConnectorKind.Dynamic);
 
             VisioConnector generated = page.AddConnector(left, right);
@@ -166,8 +166,8 @@ namespace OfficeIMO.Tests {
 
             VisioShape rectangle = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle") { NameU = "Rectangle", Master = rectangleMaster };
             VisioShape ellipse = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Ellipse") { NameU = "Ellipse", Master = ellipseMaster };
-            page.Shapes.Add(rectangle);
-            page.Shapes.Add(ellipse);
+            page.ShapeList.Add(rectangle);
+            page.ShapeList.Add(ellipse);
 
             document.Save();
 

@@ -7,10 +7,10 @@ namespace OfficeIMO.Examples.Html {
             Console.WriteLine("[*] From Word → HTML with options");
 
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Main Title").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("Main Title").Style = WordParagraphStyle.Heading1;
             doc.AddParagraph("This is a regular paragraph with some text.");
 
-            doc.AddParagraph("Features").Style = WordParagraphStyles.Heading2;
+            doc.AddParagraph("Features").Style = WordParagraphStyle.Heading2;
             var p = doc.AddParagraph("This has ");
             p.AddText("bold").Bold = true;
             p.AddText(" and ");

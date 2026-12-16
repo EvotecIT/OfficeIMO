@@ -11,7 +11,7 @@ dotnet add package OfficeIMO.DocBook
 ```csharp
 using OfficeIMO.DocBook;
 
-DocBookDocument document = DocBookDocument.CreateArticle(DocBookProfile.DocBook52);
+DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = DocBookProfile.DocBook52 });
 document.Title = "Deployment guide";
 
 DocBookNode section = document.AddSection("Install");

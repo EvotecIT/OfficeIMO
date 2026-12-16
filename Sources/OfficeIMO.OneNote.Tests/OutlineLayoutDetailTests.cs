@@ -24,7 +24,7 @@ public sealed class OutlineLayoutDetailTests {
         table.LockedColumns.Add(true);
         outline.Children.Add(table);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteOutline read = Assert.Single(Assert.Single(OneNoteSection.Load(new MemoryStream(section.ToBytes())).Pages).Outlines);
 
@@ -57,7 +57,7 @@ public sealed class OutlineLayoutDetailTests {
         table.LockedColumns.Add(true);
         outline.Children.Add(table);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteOutline edited = Assert.Single(Assert.Single(loaded.Pages).Outlines);
         edited.IndentDistances.Clear();
@@ -85,7 +85,7 @@ public sealed class OutlineLayoutDetailTests {
         paragraph.AddMath(OfficeIMO.Drawing.OfficeMath.Radical(OfficeIMO.Drawing.OfficeMath.Identifier("x"), OfficeIMO.Drawing.OfficeMath.Number("3")))
             .Style.Hidden = true;
         page.Outlines.Add(new OneNoteOutline { Children = { paragraph } });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection read = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteTextRun math = Assert.Single(((OneNoteParagraph)Assert.Single(Assert.Single(read.Pages).Outlines).Children[0]).Runs);
@@ -103,7 +103,7 @@ public sealed class OutlineLayoutDetailTests {
         var outline = new OneNoteOutline();
         outline.IndentDistancesHalfInches.Add(double.MaxValue);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -115,7 +115,7 @@ public sealed class OutlineLayoutDetailTests {
         var section = new OneNoteSection { Name = "Layout" };
         var page = new OneNotePage { Title = "Details" };
         page.Outlines.Add(new OneNoteOutline { ListSpacingHalfInches = 25 });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -126,13 +126,13 @@ public sealed class OutlineLayoutDetailTests {
     public void AttachmentIconIsReadAndWrittenWithTheAttachment() {
         OneNoteSection fixture = OneNoteSection.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "testOneNoteEmbeddedWordDoc.one"));
         OneNoteEmbeddedFile file = fixture.Pages.SelectMany(page => OneNoteElementTraversal.Enumerate(page)).OfType<OneNoteEmbeddedFile>().First();
-        Assert.NotNull(file.Icon?.Payload);
-        byte[] icon = file.Icon!.Payload!.ToArray(1 << 24);
+        Assert.NotNull(file.Icon?.Bytes);
+        byte[] icon = file.Icon!.Bytes!.ToArray(1 << 24);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(fixture.ToBytes()));
 
         OneNoteEmbeddedFile written = roundTrip.Pages.SelectMany(page => OneNoteElementTraversal.Enumerate(page)).OfType<OneNoteEmbeddedFile>().First();
-        Assert.Equal(icon, written.Icon?.Payload?.ToArray(1 << 24));
+        Assert.Equal(icon, written.Icon?.Bytes?.ToArray(1 << 24));
         Assert.Equal(file.Icon.MediaType, written.Icon!.MediaType);
     }
 }

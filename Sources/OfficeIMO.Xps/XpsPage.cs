@@ -10,14 +10,16 @@ public sealed partial class XpsPage {
     private HashSet<string>? _namedTargets;
     internal XpsPage(XpsDocument document, string partName, XElement markup) {
         Document = document; PartName = partName; _markup = markup;
-        ValidatePageDimension(Width); ValidatePageDimension(Height);
+        ValidatePageDimension(PixelWidth); ValidatePageDimension(PixelHeight);
     }
     /// <summary>Native package part name, without a leading slash.</summary>
     public string PartName { get; }
-    /// <summary>Width in 1/96-inch units.</summary>
-    public double Width => XpsPackage.Number((string?)_markup.Attribute("Width"));
-    /// <summary>Height in 1/96-inch units.</summary>
-    public double Height => XpsPackage.Number((string?)_markup.Attribute("Height"));
+    /// <summary>Page width.</summary>
+    public global::OfficeIMO.OfficeLength Width => global::OfficeIMO.OfficeLength.Pixels(PixelWidth);
+    /// <summary>Page height.</summary>
+    public global::OfficeIMO.OfficeLength Height => global::OfficeIMO.OfficeLength.Pixels(PixelHeight);
+    internal double PixelWidth => XpsPackage.Number((string?)_markup.Attribute("Width"));
+    internal double PixelHeight => XpsPackage.Number((string?)_markup.Attribute("Height"));
     /// <summary>A detached copy of native page markup. Use ReplaceMarkup to apply edits.</summary>
     public XElement GetMarkup() => new(_markup);
     /// <summary>Replaces page markup in the same dialect; native unsupported features remain available for preservation.</summary>
@@ -30,33 +32,86 @@ public sealed partial class XpsPage {
         Document.CommitPageContent(this, copy);
     }
     internal void ApplyMarkup(XElement markup) { _markup.ReplaceAttributes(markup.Attributes()); _markup.ReplaceNodes(markup.Nodes()); _namedTargets = null; _visuals.Clear(); }
-    /// <summary>Appends native path geometry; paint strings follow the XPS color syntax.</summary>
-    public XpsVisual AddPath(string data, string? fill = "#FF000000", string? stroke = null, double strokeThickness = 1) {
+    /// <summary>Appends native path geometry.</summary>
+    /// <param name="data">Path geometry in the XPS abbreviated syntax, with coordinates in XPS units (1/96 inch).</param>
+    /// <param name="fill">Fill color, or null for no fill. When both <paramref name="fill"/> and <paramref name="stroke"/> are null the path is filled black.</param>
+    /// <param name="stroke">Stroke color, or null for no stroke.</param>
+    /// <param name="strokeThickness">Stroke width; defaults to one XPS unit (1/96 inch). Ignored without a stroke.</param>
+    /// <exception cref="ArgumentException">A color is a theme role, which XPS cannot resolve.</exception>
+    public XpsVisual AddPath(string data, OfficeColor? fill = null, OfficeColor? stroke = null, OfficeLength? strokeThickness = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(data);
-        if (strokeThickness < 0 || double.IsNaN(strokeThickness) || double.IsInfinity(strokeThickness)) throw new ArgumentOutOfRangeException(nameof(strokeThickness));
+        double thickness = strokeThickness?.ToPixels() ?? 1;
+        if (thickness < 0 || thickness > 100000) throw new ArgumentOutOfRangeException(nameof(strokeThickness));
+        if (fill == null && stroke == null) fill = OfficeColor.Black;
         var element = new XElement(_markup.Name.Namespace + "Path", new XAttribute("Data", data));
-        if (fill != null) element.Add(new XAttribute("Fill", fill));
-        if (stroke != null) element.Add(new XAttribute("Stroke", stroke), new XAttribute("StrokeThickness", XpsPackage.N(strokeThickness)));
+        if (fill is OfficeColor fillColor) element.Add(new XAttribute("Fill", Paint(fillColor, nameof(fill))));
+        if (stroke is OfficeColor strokeColor) element.Add(new XAttribute("Stroke", Paint(strokeColor, nameof(stroke))), new XAttribute("StrokeThickness", XpsPackage.N(thickness)));
         _markup.Add(element); _namedTargets = null; return TrackVisual(element);
     }
-    /// <summary>Appends Unicode glyph text using an embedded font. Origin is the baseline in XPS units.</summary>
-    public XpsVisual AddText(string text, string fontUri, double fontSize, double originX, double originY, string fill = "#FF000000") {
+    /// <summary>Appends Unicode glyph text using an embedded font.</summary>
+    /// <param name="text">Text to paint.</param>
+    /// <param name="fontUri">Package URI of a font added with <see cref="XpsDocument.AddFont"/>.</param>
+    /// <param name="fontSize">Em size of the font.</param>
+    /// <param name="originX">Horizontal position of the baseline origin from the page's left edge.</param>
+    /// <param name="originY">Vertical position of the baseline from the page's top edge.</param>
+    /// <param name="fill">Text color; null paints black.</param>
+    /// <exception cref="ArgumentException">The color is a theme role, which XPS cannot resolve.</exception>
+    public XpsVisual AddText(string text, string fontUri, OfficeLength fontSize, OfficeLength originX, OfficeLength originY, OfficeColor? fill = null) {
         ArgumentNullException.ThrowIfNull(text);
-        ValidateDimension(fontSize); _ = XpsPackage.Number(XpsPackage.N(originX)); _ = XpsPackage.Number(XpsPackage.N(originY));
+        double size = fontSize.ToPixels(), x = originX.ToPixels(), y = originY.ToPixels();
+        ValidateDimension(size);
+        string paint = Paint(fill ?? OfficeColor.Black, nameof(fill));
         _ = Document.GetPartBytes(XpsPackage.Resolve(PartName, fontUri));
-        var element = new XElement(_markup.Name.Namespace + "Glyphs", new XAttribute("FontUri", fontUri), new XAttribute("FontRenderingEmSize", XpsPackage.N(fontSize)),
-            new XAttribute("OriginX", XpsPackage.N(originX)), new XAttribute("OriginY", XpsPackage.N(originY)), new XAttribute("UnicodeString", text.StartsWith("{", StringComparison.Ordinal) ? "{}" + text : text), new XAttribute("Fill", fill));
+        var element = new XElement(_markup.Name.Namespace + "Glyphs", new XAttribute("FontUri", fontUri), new XAttribute("FontRenderingEmSize", XpsPackage.N(size)),
+            new XAttribute("OriginX", XpsPackage.N(x)), new XAttribute("OriginY", XpsPackage.N(y)), new XAttribute("UnicodeString", text.StartsWith("{", StringComparison.Ordinal) ? "{}" + text : text), new XAttribute("Fill", paint));
         _markup.Add(element); _namedTargets = null; return TrackVisual(element);
     }
-    /// <summary>Places an embedded PNG, JPEG, TIFF or supported JPEG XR using an image brush and a rectangular viewport.</summary>
-    public XpsVisual AddImage(string imageUri, double x, double y, double width, double height) {
+    /// <summary>Embeds a PNG, JPEG, TIFF or JPEG XR file and places it in a rectangle on the page.</summary>
+    /// <param name="path">Image file to embed. The format is detected from the content.</param>
+    /// <param name="x">Left edge of the image rectangle.</param>
+    /// <param name="y">Top edge of the image rectangle.</param>
+    /// <param name="width">Width of the image rectangle.</param>
+    /// <param name="height">Height of the image rectangle.</param>
+    /// <remarks>The image becomes a package part; placing identical image bytes again reuses that part.</remarks>
+    public XpsVisual AddImage(string path, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using var stream = File.OpenRead(path);
+        return AddImage(stream, x, y, width, height);
+    }
+    /// <summary>Embeds a PNG, JPEG, TIFF or JPEG XR image read from the stream's current position and places it in a rectangle on the page.</summary>
+    /// <param name="stream">Image data, read to its end. The caller's stream stays open.</param>
+    /// <param name="x">Left edge of the image rectangle.</param>
+    /// <param name="y">Top edge of the image rectangle.</param>
+    /// <param name="width">Width of the image rectangle.</param>
+    /// <param name="height">Height of the image rectangle.</param>
+    /// <remarks>The image becomes a package part; placing identical image bytes again reuses that part.</remarks>
+    public XpsVisual AddImage(Stream stream, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height) {
+        ArgumentNullException.ThrowIfNull(stream);
+        byte[] bytes;
+        try {
+            bytes = OfficeStreamReader.ReadRemainingBytes(stream, CancellationToken.None, Document.MaxPartBytes);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw new InvalidOperationException("XPS resource limit exceeded.", exception);
+        }
+        return PlaceImage(bytes, x, y, width, height);
+    }
+    /// <summary>Embeds a PNG, JPEG, TIFF or JPEG XR image and places it in a rectangle on the page.</summary>
+    /// <param name="bytes">Encoded image. The format is detected from the content; the array is copied.</param>
+    /// <param name="x">Left edge of the image rectangle.</param>
+    /// <param name="y">Top edge of the image rectangle.</param>
+    /// <param name="width">Width of the image rectangle.</param>
+    /// <param name="height">Height of the image rectangle.</param>
+    /// <remarks>The image becomes a package part; placing identical image bytes again reuses that part.</remarks>
+    public XpsVisual AddImage(byte[] bytes, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height) {
+        ArgumentNullException.ThrowIfNull(bytes);
+        return PlaceImage(bytes, x, y, width, height);
+    }
+    private XpsVisual PlaceImage(byte[] bytes, OfficeLength left, OfficeLength top, OfficeLength boxWidth, OfficeLength boxHeight) {
+        double x = left.ToPixels(), y = top.ToPixels(), width = boxWidth.ToPixels(), height = boxHeight.ToPixels();
         ValidateDimension(width); ValidateDimension(height);
-        _ = XpsPackage.Number(XpsPackage.N(x)); _ = XpsPackage.Number(XpsPackage.N(y));
-        string name = XpsPackage.Resolve(PartName, imageUri);
-        string type = Document.ContentType(name);
-        if (type != "image/png" && type != "image/jpeg" && type != "image/tiff" && type != "image/jxr" && type != "image/vnd.ms-photo") throw new NotSupportedException("The image creation API supports embedded PNG, JPEG, TIFF and JPEG XR resources.");
-        if (!OfficeImageReader.TryIdentifyByContent(Document.Part(name), null, CancellationToken.None, out var info, ignoreTiffOrientation: true))
-            throw new NotSupportedException("Image format is not supported.");
+        if (!OfficeImageReader.TryIdentifyByContent(bytes, null, CancellationToken.None, out var info, ignoreTiffOrientation: true))
+            throw new NotSupportedException("XPS images must be PNG, JPEG, TIFF or JPEG XR.");
+        string imageUri = Document.AddImagePart(bytes, info.Format);
         double iw = info.Width * 96D / (info.DpiX > 0 ? info.DpiX : 96D), ih = info.Height * 96D / (info.DpiY > 0 ? info.DpiY : 96D);
         XNamespace ns = _markup.Name.Namespace;
         var element = new XElement(ns + "Path", new XAttribute("Data", "M" + XpsPackage.N(x) + "," + XpsPackage.N(y) + " h" + XpsPackage.N(width) + " v" + XpsPackage.N(height) + " h" + XpsPackage.N(-width) + " Z"),
@@ -64,6 +119,10 @@ public sealed partial class XpsPage {
                 new XAttribute("Viewbox", "0,0," + XpsPackage.N(iw) + "," + XpsPackage.N(ih)), new XAttribute("Viewport", string.Join(",", new[] { x, y, width, height }.Select(XpsPackage.N))),
                 new XAttribute("ViewboxUnits", "Absolute"), new XAttribute("ViewportUnits", "Absolute"))));
         _markup.Add(element); _namedTargets = null; return TrackVisual(element);
+    }
+    private static string Paint(OfficeColor color, string parameterName) {
+        if (color.IsThemeRole) throw new ArgumentException("XPS has no theme; use a literal color.", parameterName);
+        return "#" + color.ToArgbHex();
     }
     /// <summary>Returns page-element UnicodeString values in markup order, excluding resources and brush visuals. Paragraphs and reading order are not inferred.</summary>
     public string ExtractText() => string.Join("\n", XpsStoryFragmentsReader.PageElements(_markup).Where(e => e.Name.LocalName == "Glyphs").Select(g => Unescape((string?)g.Attribute("UnicodeString") ?? "")));
@@ -108,7 +167,18 @@ public sealed partial class XpsPage {
         }
     }
     /// <summary>Converts the page to self-contained SVG, with explicit diagnostics for unsupported features.</summary>
-    public XpsSvgResult ToSvg(bool allowPartial = false, CancellationToken cancellationToken = default) => new XpsSvgConverter(this, cancellationToken).Convert(allowPartial);
+    /// <param name="options">
+    /// Null fails on any unsupported feature. Options with <see cref="OfficeLossPolicy.Report"/> return a partial
+    /// SVG and list what was left out in <see cref="XpsSvgResult.Diagnostics"/>; <see cref="OfficeLossPolicy.Fail"/> fails.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the conversion.</param>
+    public XpsSvgResult ToSvg(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            XpsSvgResult result = new XpsSvgConverter(this, cancellationToken).Convert(options is { LossPolicy: OfficeLossPolicy.Report });
+            report = new OfficeConversionReport(PartName, "SVG", null, 1, TimeSpan.Zero, result.Diagnostics.Select(message =>
+                new OfficeDiagnostic("XpsSvgLoss", OfficeDiagnosticSeverity.Warning, message, PartName, "XPS", OfficeConversionLossKind.Omission)));
+            return result;
+        });
     /// <summary>Converts through the shared SVG reader. Any SVG import loss fails rather than silently disappearing.</summary>
     public OfficeDrawing ToDrawing(CancellationToken cancellationToken = default) {
         return ImportDrawing(new XpsSvgConverter(this, cancellationToken, nativeDrawing: true).Convert(false), cancellationToken);

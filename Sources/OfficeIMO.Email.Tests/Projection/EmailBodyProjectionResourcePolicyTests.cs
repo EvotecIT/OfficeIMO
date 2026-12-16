@@ -8,7 +8,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
     public void Offline_projection_uses_the_document_base_for_relative_content_locations() {
         var document = new EmailDocument();
         document.Body.Html = "<base href='https://mail.example/message/'><img src='images/logo.png'>";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentLocation = "images/logo.png",
@@ -30,8 +30,8 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
     [Fact]
     public void Declared_aggregate_overflow_is_reported_as_a_limit_violation() {
         var document = new EmailDocument { Body = { Html = "<p>resources</p>" } };
-        document.Attachments.Add(CreateInlineAttachment("first", long.MaxValue));
-        document.Attachments.Add(CreateInlineAttachment("second", 1));
+        document.AddAttachment(CreateInlineAttachment("first", long.MaxValue));
+        document.AddAttachment(CreateInlineAttachment("second", 1));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailBodyProjection.Create(document, new EmailBodyProjectionOptions {
@@ -49,9 +49,9 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         var document = new EmailDocument();
         document.Body.HtmlContentLocation = "https://mail.example/message/";
         document.Body.Html = "<img src='images/second.png'>";
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "duplicate@example.test", 1, "first.png", "images/first.png"));
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "duplicate@example.test", 1, "second.png", "images/second.png"));
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
@@ -66,9 +66,9 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
     [Fact]
     public void Content_location_matching_precedes_filename_fallback() {
         var document = new EmailDocument { Body = { Html = "<img src='logo.png'>" } };
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "filename@example.test", 1, "logo.png", null));
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "location@example.test", 1, "other.png", "logo.png"));
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
@@ -80,7 +80,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
     [Fact]
     public void Filename_fallback_preserves_case_insensitive_compatibility() {
         var document = new EmailDocument { Body = { Html = "<img src='LOGO.PNG'>" } };
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "filename@example.test", 1, "logo.png", null));
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
@@ -97,7 +97,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         attachment.ContentType = "image/png";
         attachment.Content = new byte[] { 1 };
         var document = new EmailDocument { Body = { Html = "<img src='cid:old@example.test'>" } };
-        document.Attachments.Add(attachment);
+        document.AddAttachment(attachment);
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
         EmailBodyResource resource = Assert.Single(projection.Resources);
@@ -125,9 +125,9 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         var document = new EmailDocument();
         document.Body.HtmlContentLocation = "https://assets.example/";
         document.Body.Html = "<img src='images/logo.png'>";
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "upper@example.test", 1, "upper.png", "Images/logo.png"));
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "lower@example.test", 1, "lower.png", "images/logo.png"));
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
@@ -139,9 +139,9 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
     [Fact]
     public void Ambiguous_content_locations_are_not_rewritten_or_resolved() {
         var document = new EmailDocument { Body = { Html = "<img src='shared.png'>" } };
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "first@example.test", 1, "first.png", "shared.png"));
-        document.Attachments.Add(CreateInlineAttachment(
+        document.AddAttachment(CreateInlineAttachment(
             "second@example.test", 1, "second.png", "shared.png"));
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);

@@ -10,7 +10,7 @@ public sealed class PdfTextFieldPhysicalGeometryTests {
         using var document = PdfDocument.Create(builder => builder.Content(content => content
             .TextField("Flow", value: "Ada")
             .Table(new[] { new[] { new PdfTableCell("Owner", formFields: new[] { PdfTableCellFormField.TextField("Cell", "Grace") }) } },
-                style: new PdfTableStyle { HeaderRowCount = 0 })));
+                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0 } })));
         using var readback = PdfDocument.Load(document.ToBytes());
         var fields = readback.Reader.DocumentInfo().FormFields;
         AssertWidget(fields.Single(field => field.Name == "Flow"), 180, 22);
@@ -33,7 +33,7 @@ public sealed class PdfTextFieldPhysicalGeometryTests {
                     OfficeLength.Pixels(16), OfficeLength.Millimeters(4.233333333333333))
                 .ChoiceField("CanvasChoice", new[] { "EU", "US" }, new[] { "EU" }, OfficeLength.Inches(1), OfficeLength.Points(180),
                     OfficeLength.Centimeters(2.54), OfficeLength.Pixels(24), OfficeLength.Inches(0.125)))
-            .Table(new[] { new[] { new PdfTableCell("", formFields: new[] { cell }) } }, style: new PdfTableStyle { HeaderRowCount = 0 })));
+            .Table(new[] { new[] { new PdfTableCell("", formFields: new[] { cell }) } }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0 } })));
         using var readback = PdfDocument.Load(document.ToBytes());
         var fields = readback.Reader.DocumentInfo().FormFields;
         AssertWidget(fields.Single(field => field.Name == "Flow"), 72, 18);
@@ -62,7 +62,7 @@ public sealed class PdfTextFieldPhysicalGeometryTests {
         var cell = new PdfTableCell("", formFields: new[] { field });
         style.IsRequired = false;
         using var document = PdfDocument.Create(builder => builder.Content(content => content.Table(
-            new[] { new[] { cell } }, style: new PdfTableStyle { HeaderRowCount = 0 })));
+            new[] { new[] { cell } }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0 } })));
         using var readback = PdfDocument.Load(document.ToBytes());
         var saved = Assert.Single(readback.Reader.DocumentInfo().FormFields);
         AssertWidget(saved, 72, 18);

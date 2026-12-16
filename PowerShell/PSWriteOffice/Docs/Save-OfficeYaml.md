@@ -11,7 +11,7 @@ Saves a live YAML document and keeps it available.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-SaveOptions <YamlSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-SaveOptions <YamlSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -64,6 +64,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

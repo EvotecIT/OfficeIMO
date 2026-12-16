@@ -9,7 +9,7 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void AbsentRtfStoriesPreserveCallerRunningContentAcrossFacingPageSections() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         document.AddSection().AddParagraph("First body");
         document.AddSection().AddParagraph("Second body");
         PdfCore.PdfReadDocument read = ReadIncludingRunningText((document.ToPdf(new RtfPdfExportOptions {
@@ -23,7 +23,7 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void SectionsWithoutEffectiveStoriesRetainCallerFirstAndEvenVariants() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         RtfSection first = document.AddSection();
         first.AddParagraph("First body").AddPageBreak();
         first.AddParagraph("Second body");
@@ -103,7 +103,7 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void EvenHeadersFollowVisiblePageNumbersWhileFirstHeadersFollowSectionStarts() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         RtfSection first = document.AddSection();
         first.AddHeader(RtfHeaderFooterKind.RightHeader).AddParagraph("Odd A");
         first.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even A");
@@ -150,7 +150,7 @@ public class RtfPdfSectionRegressionTests {
         third.PageSetup.Landscape(false);
         third.AddParagraph("Explicit portrait body");
         var caller = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), PageSetup = {
-            Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)),
+            Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(17) }
         } };
 

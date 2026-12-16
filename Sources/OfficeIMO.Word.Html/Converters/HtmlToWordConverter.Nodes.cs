@@ -312,9 +312,9 @@ namespace OfficeIMO.Word.Html {
                             // A class style, or a document definition of the semantic style, owns its own layout.
                             // The description indent goes on top of the indent the paragraph has from its style.
                             int descriptionIndent = doc.GetStyleIndentationBeforeTwips(paragraph.StyleId) + 720;
-                            var currentIndent = checked((int?)(paragraph.IndentationBefore?.ToTwips())) ?? 0;
+                            var currentIndent = checked((int?)(paragraph.IndentStart?.ToTwips())) ?? 0;
                             if (!classStyled && !doc.StyleExists(HtmlSemanticStyleIds.DefinitionDescription) && currentIndent < descriptionIndent) {
-                                paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(descriptionIndent / 20D);
+                                paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(descriptionIndent / 20D);
                             }
                             foreach (var child in element.ChildNodes) {
                                 ProcessNode(child, doc, section, options, paragraph, listStack, fmt, cell, headerFooter, headingList);
@@ -354,7 +354,7 @@ namespace OfficeIMO.Word.Html {
                                 string? classStyleId = classStyled ? para.StyleId : null;
                                 if (!inBorderGroup && para.BuiltInStyleId is not ("Quote" or "IntenseQuote")) {
                                     int styleIndent = doc.GetStyleIndentationBeforeTwips(para.StyleId);
-                                    para.IndentationBefore = global::OfficeIMO.OfficeLength.Points((styleIndent + 720) / 20D);
+                                    para.IndentStart = global::OfficeIMO.OfficeLength.Points((styleIndent + 720) / 20D);
                                 }
                                 HtmlSemanticMetadata.MarkBlockquote(para);
                                 ApplyParagraphStyleFromCss(
@@ -605,13 +605,13 @@ namespace OfficeIMO.Word.Html {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                             var fmt = formatting;
                             ApplySpanStyles(element, ref fmt);
-                            var open = currentParagraph.AddFormattedText(options.QuotePrefix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt));
+                            var open = currentParagraph.AddFormattedText(options.QuotePrefix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt) is { } underline ? WordTextFormattingMaps.ToOffice(underline) : null);
                             ApplyFormatting(open, fmt, options);
                             open.CharacterStyleId("HtmlQuote");
                             foreach (var child in element.ChildNodes) {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
-                            var close = currentParagraph.AddFormattedText(options.QuoteSuffix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt));
+                            var close = currentParagraph.AddFormattedText(options.QuoteSuffix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt) is { } closeUnderline ? WordTextFormattingMaps.ToOffice(closeUnderline) : null);
                             ApplyFormatting(close, fmt, options);
                             close.CharacterStyleId("HtmlQuote");
                             break;
@@ -864,9 +864,9 @@ namespace OfficeIMO.Word.Html {
                                         listStack, fmtAnchor, cell, headerFooter, headingList);
                                     linkParaAnchor = inlineContent.Count > 0
                                         ? WordConverterNodes.AddHyperlinkContent(currentParagraph!, inlineContent, anchor, tooltip: title ?? string.Empty, moveContent: true)
-                                        : currentParagraph!.AddHyperlink(element.TextContent, anchor).Paragraph;
+                                        : currentParagraph!.AddBookmarkLink(element.TextContent, anchor).Paragraph;
                                 } else {
-                                    linkParaAnchor = currentParagraph!.AddHyperlink(element.TextContent, anchor).Paragraph;
+                                    linkParaAnchor = currentParagraph!.AddBookmarkLink(element.TextContent, anchor).Paragraph;
                                 }
 
                                 if (GetRunFontFamilyOption(options) is { } anchorFont) {
@@ -971,7 +971,7 @@ namespace OfficeIMO.Word.Html {
                                     : WordConverterNodes.EstimateCellContentWidthInDxa(doc, cell.Node());
                             if (cell == null && headerFooter != null) {
                                 resolveImageContainerWidthTwips = () => Math.Max(1,
-                                    (int)(section.PageSetup.Size.Width?.ToTwips() ?? WordPageSizes.A4.Width.ToTwips())
+                                    (int)(section.PageSetup.Size.Width?.ToTwips() ?? WordPageSize.A4.Width.ToTwips())
                                     - (int)section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()
                                     - (int)section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips());
                             }
@@ -1095,8 +1095,8 @@ namespace OfficeIMO.Word.Html {
             }
 
             var pageSizeValue = element.GetAttribute("data-page-size");
-            if (Enum.TryParse<WordPageSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPageSize.Unknown) {
-                section.PageSetup.Size.PageSize = pageSize;
+            if (Enum.TryParse<WordPaperSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPaperSize.Unknown) {
+                section.PageSetup.Size.PaperSize = pageSize;
             }
 
             var orientationValue = element.GetAttribute("data-page-orientation");

@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                     }));
             ExcelSheet sheet = document["Data"];
             sheet.AddSparklines("A1:B1", "C1");
-            sheet.SetComment("D1", "Legacy");
+            sheet.AddComment("D1", "Legacy");
             sheet.AddThreadedComment("E1", "Threaded");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(100);

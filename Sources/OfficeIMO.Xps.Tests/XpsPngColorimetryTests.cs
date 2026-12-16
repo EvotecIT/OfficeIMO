@@ -55,7 +55,7 @@ public sealed class XpsPngColorimetryTests {
         byte[] bytes = RewriteChunk(File.ReadAllBytes(Path.Combine(Fixtures, "p3.png")), "cICP", new byte[] { 1, 16, 0, 1 });
         var page = Create(XpsFormat.Xps, bytes).Pages[0];
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Image color metadata without a supported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Image color metadata without a supported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class XpsPngColorimetryTests {
     private static XpsDocument Create(XpsFormat format, byte[] bytes) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source.png", bytes, "image/png");
-        document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16); return document;
+        document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16); return document;
     }
     private static OfficeRasterImage Raster(XpsPage page) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(page.ToImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.Transparent }).Bytes, out var raster));

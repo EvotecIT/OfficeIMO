@@ -7,7 +7,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
         [Fact]
         public void NativeDbfResultUsesTheSchemaThatDeclaresItsKind() {
             var reader = new OfficeDocumentReaderBuilder().AddDbfHandler().Build();
-            string json = reader.ReadDocumentJson(DbfReaderTests.Fixture("plain.dbf"));
+            string json = reader.ReadDocument(DbfReaderTests.Fixture("plain.dbf")).ToJson();
             using var payload = JsonDocument.Parse(json);
             int version = payload.RootElement.GetProperty("schemaVersion").GetInt32();
             using var schema = JsonDocument.Parse(OfficeDocumentReadResultSchema.GetJsonSchema(version));
@@ -17,7 +17,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
             Assert.Equal(29, (int)ReaderInputKind.Dbf);
             Assert.Equal(version, schema.RootElement.GetProperty("properties").GetProperty("schemaVersion").GetProperty("const").GetInt32());
             Assert.Contains(payload.RootElement.GetProperty("kind").GetString(), schema.RootElement.GetProperty("properties").GetProperty("kind").GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
-            OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(json);
+            OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(json);
             Assert.Equal(ReaderInputKind.Dbf, restored.Kind);
             Assert.All(restored.Chunks, chunk => Assert.Equal(ReaderInputKind.Dbf, chunk.Kind));
         }
@@ -31,14 +31,14 @@ namespace OfficeIMO.Reader.Dbf.Tests {
                 Assert.Throws<JsonException>(() => result.ToJson());
                 result.Kind = ReaderInputKind.Text;
                 string text = result.ToJson();
-                Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(text.Replace("\"kind\":\"Text\"", "\"kind\":\"Dbf\"")));
+                Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(text.Replace("\"kind\":\"Text\"", "\"kind\":\"Dbf\"")));
                 result.Chunks = new[] { new ReaderChunk { Kind = ReaderInputKind.Dbf } };
                 Assert.Throws<JsonException>(() => result.ToJson());
                 result.Chunks = new[] { new ReaderChunk { Kind = ReaderInputKind.Text } };
                 text = result.ToJson();
                 JsonNode chunkEnvelope = JsonNode.Parse(text)!;
                 chunkEnvelope["chunks"]![0]!["kind"] = "Dbf";
-                Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(chunkEnvelope.ToJsonString()));
+                Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(chunkEnvelope.ToJsonString()));
                 if (version < 9) continue;
                 result.Chunks = Array.Empty<ReaderChunk>();
                 result.NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "table.dbf", Document = new OfficeDocumentReadResult { Kind = ReaderInputKind.Dbf } } };
@@ -47,7 +47,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
                 text = result.ToJson();
                 JsonNode nestedEnvelope = JsonNode.Parse(text)!;
                 nestedEnvelope["nestedDocuments"]![0]!["document"]!["kind"] = "Dbf";
-                Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(nestedEnvelope.ToJsonString()));
+                Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(nestedEnvelope.ToJsonString()));
             }
         }
     }

@@ -46,7 +46,7 @@ public class PdfEngineRoadmapFoundationTests {
         var component = new PageAwareComponent();
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             },
             CompressContentStreams = false
@@ -150,7 +150,7 @@ public class PdfEngineRoadmapFoundationTests {
                 new OfficeDocumentBlock { Id = "body", Kind = "paragraph", Text = "The release is ready." }
             },
             Assets = new[] {
-                new OfficeDocumentAsset { Id = "attachment-1", Kind = "attachment", FileName = "notes.txt", MediaType = "text/plain", LengthBytes = 12 }
+                new OfficeDocumentAsset { Id = "attachment-1", Kind = "attachment", FileName = "notes.txt", MediaType = "text/plain", Length = 12 }
             },
             Diagnostics = new[] {
                 new OfficeDocumentDiagnostic {
@@ -298,7 +298,7 @@ public class PdfEngineRoadmapFoundationTests {
         var projectionOptions = new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions };
 
         PdfDocumentConversionResult limited = source.ToPdfDocumentResult(projectionOptions);
-        Assert.Empty(limited.Value.Images.Placements());
+        Assert.Empty(limited.Value.Images.GetPlacements());
         Assert.Contains(limited.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");
         Assert.Equal(1, decodeOptions.MaxEncodedBytes);
         Assert.Equal(1L, decodeOptions.MaxDecodedPixels);
@@ -307,7 +307,7 @@ public class PdfEngineRoadmapFoundationTests {
 
         decodeOptions.MaxEncodedBytes = animatedGif.Length;
         PdfDocumentConversionResult accepted = source.ToPdfDocumentResult(projectionOptions);
-        Assert.Single(accepted.Value.Images.Placements());
+        Assert.Single(accepted.Value.Images.GetPlacements());
         Assert.Equal(animatedGif.Length, decodeOptions.MaxEncodedBytes);
         Assert.Equal(callerCancellation.Token, decodeOptions.CancellationToken);
 

@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Specifies the type of connector used to link shapes.
     /// </summary>
-    public enum ConnectorKind {
+    internal enum ConnectorKind {
         /// <summary>Straight line connector.</summary>
         Straight,
         /// <summary>Right-angle connector.</summary>

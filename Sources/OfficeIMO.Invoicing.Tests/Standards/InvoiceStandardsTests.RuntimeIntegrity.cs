@@ -22,7 +22,7 @@ public partial class InvoiceStandardsTests {
         if (missing) Assert.Throws<FileNotFoundException>(() => new SaxonInvoiceRulesRunner(runtime.Jar));
         else Assert.Throws<InvalidDataException>(() => new SaxonInvoiceRulesRunner(runtime.Jar));
         var validator = new InvoiceValidator(Bundle(), runner);
-        InvoiceValidationReport report = await validator.ValidateAsync(InvoiceSerializer.Write(OfficeIMO.Invoicing.Tests.InvoiceFixture.Create(), InvoiceTestContracts.En16931()), InvoiceSpecificationRelease.En16931_1_3_16);
+        InvoiceValidationReport report = await validator.ValidateAsync(InvoiceSerializer.ToBytes(OfficeIMO.Invoicing.Tests.InvoiceFixture.Create(), InvoiceTestContracts.En16931()), InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.Equal(InvoiceValidationStatus.Failed, report.BusinessRulesStatus);
         Assert.Null(report.Runner);
         Assert.Contains(report.Diagnostics, d => d.Code == "INV-RULES-ENGINE");

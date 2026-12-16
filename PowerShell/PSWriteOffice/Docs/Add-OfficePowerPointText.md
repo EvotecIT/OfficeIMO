@@ -11,7 +11,7 @@ Adds a live styled run to the enclosing paragraph or list item, or starts a slid
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <PowerPointUnderlineStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [-Link <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [-Link <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,6 +25,31 @@ PowerPointParagraph { PowerPointText 'Service status' -Bold -Link 'https://statu
 ```
 
 
+### EXAMPLE 2
+```powershell
+$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+New-OfficePowerPoint -Path .\Reports\Status-Weekly.pptx {
+    PowerPointSlide -Title 'Weekly status' -Subtitle 'Customer-facing services'
+    PowerPointSlide -Title 'Service status' {
+        PowerPointList {
+            foreach ($service in $services) {
+                $color = if ($service.State -eq 'Healthy') { 'Success' } else { 'Warning' }
+                PowerPointListItem {
+                    PowerPointText "$($service.Name): " -Bold
+                    PowerPointText $service.State -Color $color
+                }
+            }
+        }
+        PowerPointParagraph {
+            PowerPointText 'Live view: '
+            PowerPointText 'status.contoso.com' -Link 'https://status.contoso.com'
+        }
+    }
+}
+```
+
+Builds list items from styled runs that color each service by its state and links to the live dashboard.
+
 ## PARAMETERS
 
 ### -Alignment
@@ -35,6 +60,22 @@ Type: OfficeAlignment
 Parameter Sets: Text
 Aliases: None
 Possible values: Left, Center, Right, Justify, Start, End, Distribute
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -BackgroundColor
+Gets or sets the text background (highlight) color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Text
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -96,22 +137,6 @@ Gets or sets the font family.
 
 ```yaml
 Type: String
-Parameter Sets: Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Highlight
-Gets or sets the highlight color.
-
-```yaml
-Type: OfficeColor
 Parameter Sets: Text
 Aliases: None
 Possible values:
@@ -223,10 +248,10 @@ Accept wildcard characters: False
 Gets or sets the native underline style.
 
 ```yaml
-Type: PowerPointUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Text
 Aliases: None
-Possible values: None, Words, Single, Double, Heavy, Dotted, HeavyDotted, Dash, DashHeavy, DashLong, DashLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, Wavy, WavyHeavy, WavyDouble
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

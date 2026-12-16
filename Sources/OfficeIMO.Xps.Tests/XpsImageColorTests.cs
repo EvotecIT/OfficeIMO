@@ -18,7 +18,7 @@ public sealed class XpsImageColorTests {
             string file = values[0];
             var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = doc.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
-            var page = doc.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
+            var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16).Page;
             if (file.Contains("associated")) {
                 string profile = doc.AddResource("Profiles/source.icc", Profile(values[1]), "application/vnd.ms-color.iccprofile");
                 Source(page, "{ColorConvertedBitmap " + source + " " + profile + "}");
@@ -45,7 +45,7 @@ public sealed class XpsImageColorTests {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
         doc.AddResource("Resources/Images/source.png", File.ReadAllBytes(Path.Combine(Images, "RGB-png-embedded.png")), "image/png");
         doc.AddResource("Resources/Profiles/source.icc", Profile("littlecms-rgb-matrix.icc"), "application/vnd.ms-color.iccprofile");
-        var page = doc.AddPage(16, 16); var markup = page.GetMarkup(); XNamespace ns = markup.Name.Namespace;
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))); var markup = page.GetMarkup(); XNamespace ns = markup.Name.Namespace;
         XNamespace x = format == XpsFormat.Xps ? "http://schemas.microsoft.com/winfx/2006/xaml" : "http://schemas.openxps.org/oxps/v1.0/resourcedictionary-key";
         var dictionary = new XElement(ns + "ResourceDictionary", new XElement(ns + "ImageBrush", new XAttribute(x + "Key", "paint"),
             new XAttribute("ImageSource", "{ColorConvertedBitmap ../Images/source.png ../Profiles/source.icc}"),
@@ -68,7 +68,7 @@ public sealed class XpsImageColorTests {
     public void UnusableAssociatedProfilesFallBackToUsableEmbeddedProfiles(XpsFormat format, string file, bool incompatible) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
-        var page = document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
+        var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16).Page;
         OfficeColor expected = Raster(page).GetPixel(8, 8);
         byte[] associated = incompatible ? Profile(file.StartsWith("CMYK", StringComparison.Ordinal)
             ? "littlecms-rgb-matrix.icc" : "littlecms-cmyk-lut.icc") : new byte[128];
@@ -88,9 +88,9 @@ public sealed class XpsImageColorTests {
     public void UnprofiledCmykImagesRejectUnqualifiedDeviceColorApproximation(XpsFormat format, string file) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string source = document.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
-        var page = document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
+        var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
         Assert.Throws<NotSupportedException>(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -99,11 +99,11 @@ public sealed class XpsImageColorTests {
         var document = XpsDocument.Create();
         string source = document.AddResource("Images/source.png", File.ReadAllBytes(Path.Combine(Images, "RGB-png-embedded.png")), "image/png");
         string profile = document.AddResource("Profiles/unusable.icc", new byte[128], "application/vnd.ms-color.iccprofile");
-        var page = document.AddPage(32, 16).AddImage(source, 0, 0, 16, 16).Page;
+        var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(32), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16).Page;
         Source(page, "{ColorConvertedBitmap " + source + " " + profile + "}");
-        page.AddPath("M16,0H32V16H16Z", "ContextColor " + profile + " 1,0,0,0");
+        page.AddNativePath("M16,0H32V16H16Z", "ContextColor " + profile + " 1,0,0,0");
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unsupported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unsupported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
     }
 
     [Fact]
@@ -111,10 +111,10 @@ public sealed class XpsImageColorTests {
         var doc = XpsDocument.Create();
         string source = doc.AddResource("Images/source.png", File.ReadAllBytes(Path.Combine(Images, "RGB-png-associated.png")), "image/png");
         string profile = doc.AddResource("Profiles/source.icc", new byte[128], "application/vnd.ms-color.iccprofile");
-        var page = doc.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 16, 16).Page;
         Source(page, "{ColorConvertedBitmap " + source + " " + profile + "}");
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unsupported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unsupported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
         doc.ReplaceResource(profile, Profile("littlecms-cmyk-lut.icc"));
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
         doc.ReplaceResource(profile, Profile("icc-dci-p3-matrix.icc"));
@@ -133,9 +133,9 @@ public sealed class XpsImageColorTests {
             bytes[start + marker.Length + 1] = 2; // Declare an absent second APP2 segment.
         }
         var doc = XpsDocument.Create(); string uri = doc.AddResource("Images/source" + Path.GetExtension(file), bytes, Type(file));
-        var page = doc.AddPage(16, 16).AddImage(uri, 0, 0, 16, 16).Page;
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(uri, 0, 0, 16, 16).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unusable embedded ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unusable embedded ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
     }
 
     [Theory]
@@ -146,7 +146,7 @@ public sealed class XpsImageColorTests {
     public void ColorManagementPreservesJpegOrientation(bool progressive, bool embedded) {
         var doc = XpsDocument.Create();
         string source = doc.AddResource("Images/source.jpg", File.ReadAllBytes(Path.Combine(Images, $"oriented-{progressive}-{embedded}.jpg")), "image/jpeg");
-        var page = doc.AddPage(32, 16).AddImage(source, 0, 0, 32, 16).Page;
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(32), global::OfficeIMO.OfficeLength.Pixels(16))).PlaceImageResource(source, 0, 0, 32, 16).Page;
         if (!embedded) {
             // Ordinary JPEG conversion already honors EXIF; activating a profile must retain it.
             Assert.True(Raster(page).GetPixel(8, 8).B > 240);

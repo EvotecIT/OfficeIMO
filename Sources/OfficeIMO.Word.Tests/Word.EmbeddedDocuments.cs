@@ -47,8 +47,8 @@ public partial class Word {
             var tempFilePath1 = Path.Combine(_directoryWithFiles, "CreatedDocumentWithEmbeddedDocuments.rtf");
             var tempFilePath2 = Path.Combine(_directoryWithFiles, "CreatedDocumentWithEmbeddedDocuments.html");
 
-            document.EmbeddedDocuments[0].Save(tempFilePath1);
-            document.EmbeddedDocuments[1].Save(tempFilePath2);
+            File.WriteAllBytes(tempFilePath1, document.EmbeddedDocuments[0].ToBytes());
+            File.WriteAllBytes(tempFilePath2, document.EmbeddedDocuments[1].ToBytes());
 
             Assert.True(File.Exists(tempFilePath1));
             Assert.True(File.Exists(tempFilePath2));
@@ -95,8 +95,8 @@ public partial class Word {
             var tempFilePath4 = Path.Combine(_directoryWithFiles, "CreatedDocumentWithEmbeddedDocuments4.rtf");
 
 
-            document.Sections[1].EmbeddedDocuments[0].Save(tempFilePath3);
-            document.Sections[1].EmbeddedDocuments[1].Save(tempFilePath4);
+            File.WriteAllBytes(tempFilePath3, document.Sections[1].EmbeddedDocuments[0].ToBytes());
+            File.WriteAllBytes(tempFilePath4, document.Sections[1].EmbeddedDocuments[1].ToBytes());
 
             Assert.True(File.Exists(tempFilePath3));
             Assert.True(File.Exists(tempFilePath4));
@@ -254,7 +254,7 @@ public partial class Word {
         }
 
         using (var document = WordDocument.Load(filePath)) {
-            document.EmbeddedDocuments[0].Save(savedPath);
+            File.WriteAllBytes(savedPath, document.EmbeddedDocuments[0].ToBytes());
             Assert.False(savedPath.IsFileLocked());
         }
 

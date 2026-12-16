@@ -3,25 +3,24 @@ using PSWriteOffice.Foundation;
 using System.Management.Automation;
 using OfficeIMO.Word;
 using PSWriteOffice.Services.Word;
+using OfficeIMO.Drawing;
 
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Adds a basic OfficeIMO Word shape to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a callout shape to a report section.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\StatusReport.docx {
 ///     Add-OfficeWordParagraph -Text 'Release readiness'
-///     Add-OfficeWordShape -Type Rectangle -Width 220 -Height 56 -FillColor '#e6fffb' -StrokeColor '#08979c' -StrokeWidth 1.5 -Title 'Status callout' -Description 'Release readiness callout'
+///     Add-OfficeWordShape -Type Rectangle -Width 220 -Height 56 -FillColor '#e6fffb' -StrokeColor '#08979c' -StrokeWidth 1.5 -Title 'Status callout' -AltText 'Release readiness callout'
 /// }</code>
 ///   <para>Creates an OfficeIMO Word shape in the current paragraph and sets basic visual and accessibility metadata.</para>
 /// </example>
 /// <example>
 ///   <summary>Add an anchored background shape.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Appendix.docx {
 ///     Add-OfficeWordParagraph -Text 'Appendix A'
-///     Add-OfficeWordShape -Type Rectangle -Width 480 -Height 36 -X 36 -Y 72 -FillColor '#f0f5ff' -StrokeColor '#adc6ff'
+///     Add-OfficeWordShape -Type Rectangle -Width 480 -Height 36 -Left 36 -Top 72 -FillColor '#f0f5ff' -StrokeColor '#adc6ff'
 /// }</code>
 ///   <para>Positions a shape with explicit offsets when the OfficeIMO anchored-shape API is desired.</para>
 /// </example>
@@ -32,7 +31,7 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
 {
     /// <summary>Shape type to add.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public WordShapeType Type { get; set; } = WordShapeType.Rectangle;
+    public OfficePresetShapeType Type { get; set; } = OfficePresetShapeType.Rectangle;
 
     /// <summary>Width in points.</summary>
     [Parameter]
@@ -47,12 +46,12 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
     /// <summary>Anchored left position in points. When omitted, the shape is inline.</summary>
     [Parameter]
     [OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
 
     /// <summary>Anchored top position in points. When omitted, the shape is inline.</summary>
     [Parameter]
     [OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
 
     /// <summary>Fill color. Named colors and hexadecimal values are accepted.</summary>
     [Parameter]
@@ -71,13 +70,17 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
     [OfficeLengthTransformation]
     public OfficeLength? StrokeWidth { get; set; }
 
+    /// <summary>Clockwise rotation in degrees.</summary>
+    [Parameter]
+    public double? Rotation { get; set; }
+
     /// <summary>Optional title metadata.</summary>
     [Parameter]
     public string? Title { get; set; }
 
     /// <summary>Optional alternate text metadata.</summary>
     [Parameter]
-    public string? Description { get; set; }
+    public string? AltText { get; set; }
 
     /// <summary>Emit the created shape.</summary>
     [Parameter]
@@ -93,9 +96,7 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
         var paragraph = Paragraph ?? PSWriteOffice.Foundation.OfficeDocumentContext.Find<WordParagraph>();
         if (paragraph == null) { var context = WordDslContext.Require(this); paragraph = context.CurrentParagraph ?? context.RequireParagraphHost().AddParagraph(); }
 
-        var shape = X.HasValue || Y.HasValue
-            ? WordShape.AddDrawingShapeAnchored(paragraph, Type, Width, Height, X ?? OfficeLength.Zero, Y ?? OfficeLength.Zero)
-            : WordShape.AddDrawingShape(paragraph, Type, Width, Height);
+        var shape = paragraph.AddShape(Type, Width, Height, new WordShapeOptions { Left = Left, Top = Top });
 
         ApplyShape(shape);
 
@@ -119,17 +120,22 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
 
         if (StrokeWidth.HasValue)
         {
-            shape.StrokeWeight = StrokeWidth.Value;
+            shape.StrokeWidth = StrokeWidth.Value;
+        }
+
+        if (Rotation.HasValue)
+        {
+            shape.Rotation = Rotation.Value;
         }
 
         if (Title != null)
         {
-            shape.Title = Title;
+            shape.AltTextTitle = Title;
         }
 
-        if (Description != null)
+        if (AltText != null)
         {
-            shape.Description = Description;
+            shape.AltText = AltText;
         }
     }
 }

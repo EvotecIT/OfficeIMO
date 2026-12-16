@@ -40,7 +40,7 @@ public class PdfReadLimitConfigurationTests {
         Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
         Assert.Equal(actual - 1, error.Limit);
         Assert.Equal(actual, error.Actual);
-        Assert.Contains("PdfReadLimits.MaxInputBytes", error.Message, StringComparison.Ordinal);
+        Assert.Contains("PdfLoadOptions.MaxInputBytes", error.Message, StringComparison.Ordinal);
     }
 
     private static PdfLoadOptions WithLimits(PdfReadLimits limits) => new() { Limits = limits };

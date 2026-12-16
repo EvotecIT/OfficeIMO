@@ -27,7 +27,7 @@ public class RtfHtmlEncapsulationTests {
         Assert.True(document.IsHtmlEncapsulationCurrent);
         RtfDocument clone = document.Clone();
         switch (mutation) {
-            case "replace": clone.ReplaceText("Original", "Edited"); break;
+            case "replace": clone.ReplaceAll("Original", "Edited"); break;
             case "run": clone.Paragraphs[0].Runs[0].Text = "Edited text"; break;
             case "append": clone.AddParagraph("Edited paragraph"); break;
             case "format": clone.Paragraphs[0].Runs[0].Bold = true; break;
@@ -104,7 +104,7 @@ public class RtfHtmlEncapsulationTests {
         Assert.NotNull(result.HtmlEncapsulation);
         Assert.Equal(1, result.HtmlEncapsulation!.Version);
         Assert.Equal("<p><b>Rich</b> message</p>", result.HtmlEncapsulation.Html);
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]

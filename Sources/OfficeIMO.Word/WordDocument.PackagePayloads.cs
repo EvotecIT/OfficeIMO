@@ -6,19 +6,16 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
+        /// <summary>Gets whether the document has a VBA project.</summary>
+        public bool HasVbaProject => GetVbaPart(out _) != null;
+
         /// <summary>Inspects the attached VBA project without executing macro code.</summary>
         /// <param name="includeSha256">Whether to calculate the project SHA-256 digest.</param>
+        /// <param name="maxBytes">Maximum decoded VBA project bytes accepted; <c>0</c> uses the default limit.</param>
         /// <returns>Project metadata, or null when the document has no VBA project.</returns>
-        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {
-            return InspectVbaProject(includeSha256, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
-        }
-
-        /// <summary>Inspects the attached VBA project while enforcing a decoded byte limit.</summary>
-        /// <param name="includeSha256">Whether to calculate the project SHA-256 digest.</param>
-        /// <param name="maxBytes">Maximum decoded VBA project bytes accepted.</param>
-        /// <returns>Project metadata, or null when the document has no VBA project.</returns>
-        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256, long maxBytes) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = default) {
+            ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
+            if (maxBytes == 0) maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes;
             WordPartView? part = GetVbaPart(out _);
             if (part == null) return null;
             byte[] bytes = ReadVbaPart(part, maxBytes);
@@ -27,52 +24,48 @@ namespace OfficeIMO.Word {
                 OfficeVbaProjectInspector.GetModuleNames(bytes), VbaSignatureRelationships(part).Any());
         }
 
-        /// <summary>Extracts the VBA project, or an empty array when no project exists.</summary>
-        /// <param name="maxBytes">Optional maximum number of bytes read from the project part.</param>
-        public byte[] ExtractMacros(long? maxBytes = null) {
-            if (maxBytes is long limit) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        /// <summary>Gets the attached VBA project, or null when the document has none. Reading it never executes macro code.</summary>
+        public WordVbaProject? GetVbaProject() {
+            return GetVbaPart(out string? id) == null ? null : new WordVbaProject(this, id!);
+        }
+
+        /// <summary>Reads the VBA project bytes (<c>vbaProject.bin</c>), or returns null when the document has none.</summary>
+        /// <param name="maxBytes">Maximum number of bytes read from the project part; <c>0</c> reads without an explicit limit.</param>
+        public byte[]? GetVbaProjectBytes(long maxBytes = default) {
+            ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
             WordPartView? part = GetVbaPart(out _);
-            if (part == null) return Array.Empty<byte>();
-            return ReadVbaPart(part, maxBytes);
+            if (part == null) return null;
+            return ReadVbaPart(part, maxBytes == 0 ? null : maxBytes);
         }
 
-        /// <summary>Saves the VBA project when one is present.</summary>
-        /// <param name="path">Destination path.</param>
-        /// <param name="maxBytes">Optional maximum number of bytes read from the project part.</param>
-        public void SaveMacros(string path, long? maxBytes = null) {
+        /// <summary>Adds or replaces the VBA project from a <c>vbaProject.bin</c> file.</summary>
+        /// <param name="path">Path to a <c>vbaProject.bin</c> file extracted from a macro-enabled document.</param>
+        public WordVbaProject AddVbaProject(string path) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            byte[] bytes = ExtractMacros(maxBytes);
-            if (bytes.Length > 0) OfficeFileCommit.WriteAllBytes(path, bytes);
+            if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
+            return AddVbaProject(File.ReadAllBytes(path));
         }
 
-        /// <summary>Adds or replaces a VBA project from a readable stream.</summary>
+        /// <summary>Adds or replaces the VBA project from bytes.</summary>
+        /// <param name="bytes">Contents of a <c>vbaProject.bin</c> file.</param>
+        public WordVbaProject AddVbaProject(byte[] bytes) {
+            if (bytes == null || bytes.Length == 0) throw new ArgumentNullException(nameof(bytes));
+            return InstallVbaBinary(bytes);
+        }
+
+        /// <summary>Adds or replaces the VBA project from a readable stream.</summary>
         /// <param name="stream">Stream containing <c>vbaProject.bin</c>.</param>
         /// <param name="maxBytes">Optional maximum number of bytes accepted from the stream.</param>
-        public WordMacroProject AddMacro(Stream stream, long? maxBytes = null) {
-            return AddMacro(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+        public WordVbaProject AddVbaProject(Stream stream, long? maxBytes = null) {
+            return AddVbaProject(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
         }
 
-        /// <summary>Gets embedded package, OLE, and ActiveX payload metadata.</summary>
-        /// <param name="includeSha256">Whether to calculate a digest for every payload.</param>
-        public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(bool includeSha256 = false) {
-            WordPackageModel model = Model;
-            return FindOwnedPayloads(model).Select(payload => DescribeOwnedPayload(model, payload, includeSha256)).ToArray();
-        }
-
-        /// <summary>Extracts an embedded payload by its package-local id.</summary>
-        /// <param name="id">Id returned by <see cref="GetEmbeddedPayloads(bool)"/>.</param>
-        /// <param name="maxBytes">Optional extraction limit.</param>
-        public byte[] ExtractEmbeddedPayload(string id, long? maxBytes = null) {
-            WordPackageModel model = Model;
-            return ReadOwnedPayload(model, FindOwnedPayload(model, id), maxBytes);
-        }
-
-        /// <summary>Saves an embedded payload by its package-local id.</summary>
-        public void SaveEmbeddedPayload(string id, string filePath, long? maxBytes = null) {
-            WordPackageModel model = Model;
-            OwnedPayload payload = FindOwnedPayload(model, id);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            OfficeFileCommit.WriteAllBytes(filePath, ReadOwnedPayload(model, payload, maxBytes));
+        /// <summary>Removes the VBA project from the document.</summary>
+        /// <returns>True when a project was removed.</returns>
+        public bool RemoveVbaProject() {
+            if (GetVbaPart(out _) == null) return false;
+            DeleteVbaBinary();
+            return true;
         }
 
         /// <summary>Replaces an embedded payload while preserving its owner relationship.</summary>

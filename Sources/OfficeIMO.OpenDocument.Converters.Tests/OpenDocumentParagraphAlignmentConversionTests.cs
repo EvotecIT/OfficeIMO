@@ -7,11 +7,10 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class OpenDocumentParagraphAlignmentConversionTests {
     [Theory]
-    [InlineData(OfficeAlignment.Left, "Left")]
-    [InlineData(OfficeAlignment.Right, "Right")]
+    [InlineData(OfficeAlignment.Left)]
+    [InlineData(OfficeAlignment.Right)]
     public void OdtPhysicalAlignmentRemainsPhysicalInRightToLeftParagraphs(
-        OfficeAlignment alignment,
-        string expectedWordAlignment) {
+        OfficeAlignment alignment) {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph("Physical alignment");
         paragraph.Alignment = alignment;
@@ -22,7 +21,7 @@ public sealed class OpenDocumentParagraphAlignmentConversionTests {
         WordParagraphInfo converted = Assert.Single(target.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
 
-        Assert.Equal(expectedWordAlignment, converted.Alignment);
+        Assert.Equal(alignment, converted.Alignment);
         Assert.True(converted.IsRightToLeft);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "paragraph-formatting" &&
@@ -30,6 +29,6 @@ public sealed class OpenDocumentParagraphAlignmentConversionTests {
 
         OdtParagraph roundTrip = Assert.Single(target.ConvertToOdtWithEvidence().Value.Paragraphs);
         Assert.Equal(alignment, roundTrip.Alignment);
-        Assert.True(roundTrip.IsRightToLeft);
+        Assert.True(roundTrip.RightToLeft);
     }
 }

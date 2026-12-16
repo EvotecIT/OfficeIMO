@@ -336,8 +336,7 @@ public static partial class MarkdownPdfConverterExtensions {
             BorderColor = null,
             BorderWidth = OfficeLength.Zero,
             LeftInset = OfficeLength.Points(indent),
-            PaddingX = OfficeLength.Zero,
-            PaddingY = OfficeLength.Zero,
+            Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero),
             SpacingBefore = OfficeLength.Zero,
             SpacingAfter = OfficeLength.Points(4D)
         };
@@ -348,6 +347,6 @@ public static partial class MarkdownPdfConverterExtensions {
         PdfCore.PdfListStyle? list = visualTheme.DocumentThemeSnapshot?.ListStyle;
         double fontSize = list?.FontSize?.ToPoints() ?? 11D;
         double markerWidth = markerCharacters == 0 ? fontSize * 0.35D : fontSize * 0.56D * markerCharacters;
-        return (list?.LeftIndent.ToPoints() ?? 18D) + markerWidth + (list?.MarkerGap?.ToPoints() ?? 6D);
+        return (list?.IndentStart.ToPoints() ?? 18D) + markerWidth + (list?.MarkerGap?.ToPoints() ?? 6D);
     }
 }

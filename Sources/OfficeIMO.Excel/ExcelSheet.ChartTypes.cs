@@ -13,7 +13,7 @@ public partial class ExcelSheet {
         if (IsCalculatedChartType(type))
             throw new NotSupportedException($"{type} charts are calculated from in-memory data, so they need OfficeChartData and cannot be mixed with other chart types.");
         if (type is OfficeChartType.BoxWhisker or OfficeChartType.Treemap or OfficeChartType.Sunburst)
-            throw new NotSupportedException($"{type} charts exist only in the Excel 2016 chart format. Pass ExcelModernChartType.{type} to AddChart.");
+            throw new NotSupportedException($"{type} charts use the Excel 2016 chart format, which OfficeIMO writes from in-memory data. Pass OfficeChartData to AddChart.");
         bool supported = type is
             OfficeChartType.ColumnClustered or
             OfficeChartType.ColumnStacked or

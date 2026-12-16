@@ -9,6 +9,17 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Imports explicitly mapped tables into a new project without changing existing documents.</summary>
 ///   <code>$taskTable | Import-OfficeProjectTable -Name Delivery -ReportVariable importReport</code>
 /// </example>
+/// <example>
+///   <summary>Create a plan from tracker exports.</summary>
+///   <code>$tasks = Import-OfficeCsv -Path .\Data\Tracker-Tasks.csv |
+///     ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'Id'; Name = 'Title' }
+/// $resources = Import-OfficeCsv -Path .\Data\Tracker-People.csv |
+///     ConvertTo-OfficeProjectTable -Kind Resources -ColumnMap @{ Uid = 'Id'; Name = 'FullName' }
+/// $project = Import-OfficeProjectTable -Table $tasks, $resources -Name 'Tracker import' -StartDate '2026-11-02' -ReportVariable importReport
+/// $importReport
+/// Save-OfficeProject -Document $project -Path .\Plans\Tracker-Import.mpp</code>
+///   <para>Builds a project from mapped tasks and resources and saves it as .mpp.</para>
+/// </example>
 [Cmdlet(VerbsData.Import, "OfficeProjectTable", DefaultParameterSetName = "Table")]
 [OutputType(typeof(ProjectDocument))]
 public sealed class ImportOfficeProjectTableCommand : PSCmdlet {

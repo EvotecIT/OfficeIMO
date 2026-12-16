@@ -178,7 +178,7 @@ public sealed class PdfInlineRuleTests {
     public void AlignedTabLookaheadMeasuresIntrinsicContentBeforeResolvingTheRule(
         PdfTabAlignment alignment, double expectedX, double expectedWidth) {
         var style = Style();
-        style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(60D), alignment));
+        style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(60D), alignment));
         byte[] bytes = Create(100D).Paragraph(p => p.AddRuns(new[] {
             PdfTextRun.Create("A"), PdfTextRun.Tab(),
             PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Create("TAIL")
@@ -207,7 +207,7 @@ public sealed class PdfInlineRuleTests {
         var document = Create(100D);
         document.Table(new[] { new[] { PdfTableCell.RichTextCell(tableRuns) } }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(10D), HeaderRowCount = 0, HeaderBold = false, AutoFitColumns = true,
-            MaxWidth = global::OfficeIMO.OfficeLength.Points(100D), CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null,
+            MaxWidth = global::OfficeIMO.OfficeLength.Points(100D), CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null,
             ShrinkTextToFit = true, MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(10D), AutoFitWidthUsesContentMinimum = importedGrid
         });
         document.Content.Row(row => row
@@ -237,7 +237,7 @@ public sealed class PdfInlineRuleTests {
             ? new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(10D)) })
             : PdfTableCell.RichTextCell(runs)).WithNoWrap();
         byte[] bytes = Create(100D).Table(new[] { new[] { cell } }, style: new PdfTableStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(10D), HeaderRowCount = 0, HeaderBold = false, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+            FontSize = global::OfficeIMO.OfficeLength.Points(10D), HeaderRowCount = 0, HeaderBold = false, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60D) }, MaxWidth = global::OfficeIMO.OfficeLength.Points(60D), PreserveWidth = true, BorderColor = null
         }).ToBytes();
         var band = Assert.Single(ReadBands(bytes));
@@ -251,7 +251,7 @@ public sealed class PdfInlineRuleTests {
             var source = PdfTextRun.Create("R", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Helvetica);
             var document = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(140D), global::OfficeIMO.OfficeLength.Points(80D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(140D), global::OfficeIMO.OfficeLength.Points(80D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8D),
                 DefaultFont = PdfStandardFont.Courier, CompressContentStreams = false
@@ -286,7 +286,7 @@ public sealed class PdfInlineRuleTests {
 
     private static PdfDocument Create(double frameWidth) => PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(frameWidth + 40D), global::OfficeIMO.OfficeLength.Points(240D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(frameWidth + 40D), global::OfficeIMO.OfficeLength.Points(240D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
         }, DefaultFont = PdfStandardFont.Courier,
         DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D), CompressContentStreams = false
@@ -301,7 +301,7 @@ public sealed class PdfInlineRuleTests {
         var options = new PdfCreateOptions { BackgroundColor = null,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), DefaultParagraphStyle = new PdfParagraphStyle(),
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(pageHeight)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(pageHeight)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(10D), Right = global::OfficeIMO.OfficeLength.Points(10D), Top = global::OfficeIMO.OfficeLength.Points(10D), Bottom = global::OfficeIMO.OfficeLength.Points(10D) }
             }, CompressContentStreams = false
         };
@@ -344,7 +344,7 @@ public sealed class PdfInlineRuleTests {
         if (frame == "flow") document.Paragraph(p => p.AddRuns(runs), style: style);
         else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.Paragraph(p => p.AddRuns(runs), style: style)));
         else document.Table(new[] { new[] { new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8D), lineSpacing: style.LineSpacing) }) } },
-            style: new PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null });
+            style: new PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null });
         return document.ToBytes();
     }
 

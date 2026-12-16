@@ -32,7 +32,8 @@ public class RtfMarkdownConverterTests {
         await rtf.SaveAsMarkdownAsync(savedMarkdown);
         Assert.Contains("RTF to Markdown", Encoding.UTF8.GetString(savedMarkdown.ToArray()), StringComparison.Ordinal);
 
-        MarkdownDocument markdown = MarkdownDocument.Create().Paragraph("Markdown to RTF");
+        MarkdownDocument markdown = MarkdownDocument.Create();
+        markdown.AddParagraph("Markdown to RTF");
         byte[] rtfBytes = markdown.ToRtf().ToBytes();
         Assert.StartsWith("{\\rtf", Encoding.UTF8.GetString(rtfBytes), StringComparison.Ordinal);
         using var savedRtf = new MemoryStream();
@@ -145,7 +146,7 @@ public class RtfMarkdownConverterTests {
 
         Assert.Contains("&lt;u&gt;literal&lt;/u&gt;", markdown, StringComparison.Ordinal);
         Assert.Contains(@"\*\*not bold\*\*", markdown, StringComparison.Ordinal);
-        Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText() == "<u>literal</u>" && paragraph.Runs.All(run => run.UnderlineStyle == RtfUnderlineStyle.None));
+        Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText() == "<u>literal</u>" && paragraph.Runs.All(run => run.UnderlineStyle == OfficeTextDecorationStyle.None));
         RtfTable roundTripTable = Assert.IsType<RtfTable>(roundTrip.Blocks.OfType<RtfTable>().Single());
         Assert.Equal("**not bold**", roundTripTable.Rows[1].Cells[0].Paragraphs[0].ToPlainText());
         Assert.DoesNotContain(roundTripTable.Rows[1].Cells[0].Paragraphs[0].Runs, run => run.Bold);
@@ -157,7 +158,7 @@ public class RtfMarkdownConverterTests {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("link").Bold().Hyperlink(new Uri("https://evotec.xyz"));
         paragraph.AddText(" ");
-        paragraph.AddText("underlined").Bold().Underline(RtfUnderlineStyle.Single);
+        paragraph.AddText("underlined").Bold().Underline(OfficeTextDecorationStyle.Single);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -165,13 +166,13 @@ public class RtfMarkdownConverterTests {
         Assert.Contains("[**link**](https://evotec.xyz/)", markdown, StringComparison.Ordinal);
         Assert.Contains("**<u>underlined</u>**", markdown, StringComparison.Ordinal);
         Assert.Contains(roundTrip.Paragraphs[0].Runs, run => run.Text == "link" && run.Bold && run.Hyperlink != null);
-        Assert.Contains(roundTrip.Paragraphs[0].Runs, run => run.Text == "underlined" && run.Bold && run.UnderlineStyle != RtfUnderlineStyle.None);
+        Assert.Contains(roundTrip.Paragraphs[0].Runs, run => run.Text == "underlined" && run.Bold && run.UnderlineStyle != OfficeTextDecorationStyle.None);
     }
 
     [Fact]
     public void RtfDocumentToMarkdownPreservesUnderlineWithVerticalPosition() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("raised").Underline(RtfUnderlineStyle.Single).VerticalPosition = RtfVerticalPosition.Superscript;
+        document.AddParagraph().AddText("raised").Underline(OfficeTextDecorationStyle.Single).VerticalPosition = RtfVerticalPosition.Superscript;
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -179,7 +180,7 @@ public class RtfMarkdownConverterTests {
         Assert.Contains("<u><sup>raised</sup></u>", markdown, StringComparison.Ordinal);
         Assert.Contains(roundTrip.Paragraphs[0].Runs, run =>
             run.Text == "raised" &&
-            run.UnderlineStyle != RtfUnderlineStyle.None &&
+            run.UnderlineStyle != OfficeTextDecorationStyle.None &&
             run.VerticalPosition == RtfVerticalPosition.Superscript);
     }
 
@@ -188,7 +189,7 @@ public class RtfMarkdownConverterTests {
         RtfDocument document = MarkdownDocument.Parse("<u>under</u> <sup>up</sup> <sub>down</sub>").ToRtf();
 
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
-        Assert.Contains(paragraph.Runs, run => run.Text == "under" && run.UnderlineStyle != RtfUnderlineStyle.None);
+        Assert.Contains(paragraph.Runs, run => run.Text == "under" && run.UnderlineStyle != OfficeTextDecorationStyle.None);
         Assert.Contains(paragraph.Runs, run => run.Text == "up" && run.VerticalPosition == RtfVerticalPosition.Superscript);
         Assert.Contains(paragraph.Runs, run => run.Text == "down" && run.VerticalPosition == RtfVerticalPosition.Subscript);
     }
@@ -212,7 +213,7 @@ public class RtfMarkdownConverterTests {
         RtfRun run = Assert.Single(paragraph.Runs);
 
         Assert.Equal("&lt;", run.Text);
-        Assert.NotEqual(RtfUnderlineStyle.None, run.UnderlineStyle);
+        Assert.NotEqual(OfficeTextDecorationStyle.None, run.UnderlineStyle);
     }
 
     [Fact]
@@ -394,9 +395,9 @@ public class RtfMarkdownConverterTests {
 
         RtfTable table = Assert.IsType<RtfTable>(document.Blocks.OfType<RtfTable>().Single());
 
-        Assert.Equal(RtfTextAlignment.Left, table.Rows[1].Cells[0].Paragraphs[0].Alignment);
-        Assert.Equal(RtfTextAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
-        Assert.Equal(RtfTextAlignment.Center, table.Rows[1].Cells[2].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Left, table.Rows[1].Cells[0].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Center, table.Rows[1].Cells[2].Paragraphs[0].Alignment);
     }
 
     [Fact]
@@ -404,18 +405,18 @@ public class RtfMarkdownConverterTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
-        table.Rows[0].Cells[0].AddParagraph("Name").Alignment(RtfTextAlignment.Center);
-        table.Rows[0].Cells[1].AddParagraph("Count").Alignment(RtfTextAlignment.Right);
-        table.Rows[1].Cells[0].AddParagraph("Alpha").Alignment(RtfTextAlignment.Center);
-        table.Rows[1].Cells[1].AddParagraph("42").Alignment(RtfTextAlignment.Right);
+        table.Rows[0].Cells[0].AddParagraph("Name").Alignment(OfficeAlignment.Center);
+        table.Rows[0].Cells[1].AddParagraph("Count").Alignment(OfficeAlignment.Right);
+        table.Rows[1].Cells[0].AddParagraph("Alpha").Alignment(OfficeAlignment.Center);
+        table.Rows[1].Cells[1].AddParagraph("42").Alignment(OfficeAlignment.Right);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
         RtfTable roundTripTable = Assert.IsType<RtfTable>(roundTrip.Blocks.OfType<RtfTable>().Single());
 
         Assert.Contains("| :---: | ---: |", markdown, StringComparison.Ordinal);
-        Assert.Equal(RtfTextAlignment.Center, roundTripTable.Rows[1].Cells[0].Paragraphs[0].Alignment);
-        Assert.Equal(RtfTextAlignment.Right, roundTripTable.Rows[1].Cells[1].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Center, roundTripTable.Rows[1].Cells[0].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, roundTripTable.Rows[1].Cells[1].Paragraphs[0].Alignment);
     }
 
     [Fact]
@@ -505,7 +506,7 @@ public class RtfMarkdownConverterTests {
         table.Rows[0].Cells[0].AddParagraph("Under");
         table.Rows[0].Cells[1].AddParagraph("Super");
         table.Rows[0].Cells[2].AddParagraph("Sub");
-        table.Rows[1].Cells[0].AddParagraph().AddText("under").Underline(RtfUnderlineStyle.Single);
+        table.Rows[1].Cells[0].AddParagraph().AddText("under").Underline(OfficeTextDecorationStyle.Single);
         table.Rows[1].Cells[1].AddParagraph().AddText("up").VerticalPosition = RtfVerticalPosition.Superscript;
         table.Rows[1].Cells[2].AddParagraph().AddText("down").VerticalPosition = RtfVerticalPosition.Subscript;
 
@@ -516,7 +517,7 @@ public class RtfMarkdownConverterTests {
         Assert.Contains("<u>under</u>", markdown, StringComparison.Ordinal);
         Assert.Contains("<sup>up</sup>", markdown, StringComparison.Ordinal);
         Assert.Contains("<sub>down</sub>", markdown, StringComparison.Ordinal);
-        Assert.Contains(roundTripTable.Rows[1].Cells[0].Paragraphs[0].Runs, run => run.Text == "under" && run.UnderlineStyle != RtfUnderlineStyle.None);
+        Assert.Contains(roundTripTable.Rows[1].Cells[0].Paragraphs[0].Runs, run => run.Text == "under" && run.UnderlineStyle != OfficeTextDecorationStyle.None);
         Assert.Contains(roundTripTable.Rows[1].Cells[1].Paragraphs[0].Runs, run => run.Text == "up" && run.VerticalPosition == RtfVerticalPosition.Superscript);
         Assert.Contains(roundTripTable.Rows[1].Cells[2].Paragraphs[0].Runs, run => run.Text == "down" && run.VerticalPosition == RtfVerticalPosition.Subscript);
     }
@@ -843,7 +844,7 @@ public class RtfMarkdownConverterTests {
     public void RtfDocumentToMarkdown_Reports_Run_And_Paragraph_Formatting_That_Cannot_Be_Represented() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.Alignment = RtfTextAlignment.Justify;
+        paragraph.Alignment = OfficeAlignment.Justify;
         paragraph.SpaceAfterTwips = 240;
         paragraph.KeepWithNext = true;
         RtfRun run = paragraph.AddText("Premium text");
@@ -995,7 +996,7 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownEncodesFactoryImagePaths() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Png, new byte[] { 0x89, 0x50 }).Description = "Logo";
+        document.AddImage(new byte[] { 0x89, 0x50 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png }).AltText = "Logo";
         var options = new RtfMarkdownExportOptions {
             ImagePathFactory = (_, _) => "images/My File.png"
         };
@@ -1011,8 +1012,8 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownExportsBlockAndInlineImagePayloads() {
         RtfDocument document = RtfDocument.Create();
-        RtfImage block = document.AddImage(RtfImageFormat.Png, new byte[] { 0x89, 0x50 });
-        RtfImage inline = document.AddParagraph().AddImage(RtfImageFormat.Jpeg, new byte[] { 0xFF, 0xD8 });
+        RtfImage block = document.AddImage(new byte[] { 0x89, 0x50 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
+        RtfImage inline = document.AddParagraph().AddImage(new byte[] { 0xFF, 0xD8 }, options: new RtfImageOptions { Format = OfficeImageFormat.Jpeg });
         var exported = new List<(RtfImage Image, int Index, string Path)>();
         var options = new RtfMarkdownExportOptions {
             ImagePathFactory = (image, index) => "media/image " + index + "." + image.Format.ToString().ToLowerInvariant(),

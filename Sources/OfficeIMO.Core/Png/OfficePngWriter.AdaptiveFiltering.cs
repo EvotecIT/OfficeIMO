@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     private sealed class PngColorWorkspace {
         internal PngColorWorkspace(int maximumRowBytes) {
             Current = new byte[maximumRowBytes]; Previous = new byte[maximumRowBytes];

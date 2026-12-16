@@ -204,7 +204,7 @@ _Chart caption_
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });

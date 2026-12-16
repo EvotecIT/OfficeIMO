@@ -26,7 +26,7 @@ public sealed class EmailTextProjectionTests {
         string text = new string('x', 255) + "😀" + "suffix";
         var document = new EmailDocument { Subject = new string('y', 255) + "😀" };
         document.Body.Text = text;
-        document.Attachments.Add(new EmailAttachment { FileName = "text.txt", ContentType = "text/plain", Content = Encoding.UTF8.GetBytes(text) });
+        document.AddAttachment(new EmailAttachment { FileName = "text.txt", ContentType = "text/plain", Content = Encoding.UTF8.GetBytes(text) });
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().Build();
         using var stream = new MemoryStream(document.ToBytes());
         OfficeDocumentReadResult result = reader.ReadDocument(stream, "unicode.eml", new ReaderOptions { MaxChars = 256 });

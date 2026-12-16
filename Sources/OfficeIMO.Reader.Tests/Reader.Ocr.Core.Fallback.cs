@@ -24,7 +24,7 @@ public sealed partial class ReaderOcrCoreTests {
             source.NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "child.pdf", Document = child } };
             source.Chunks = source.Chunks.Concat(new[] { new ReaderChunk { Id = "child-projection", Text = "Child native", Location = new ReaderLocation { Path = "scan.pdf!/child.pdf", Page = 1 } } }).ToArray();
         }
-        source = OfficeDocumentReadResultJson.Deserialize(source.ToJson());
+        source = OfficeDocumentReadResult.Parse(source.ToJson());
         var candidateOwner = route == "tree" ? source.NestedDocuments[0].Document : source;
         candidateOwner.Assets[0].PayloadBytes = new byte[] { 1 }; // Reader JSON intentionally omits binary assets.
         string before = source.ToJson();
@@ -36,7 +36,7 @@ public sealed partial class ReaderOcrCoreTests {
             var reader = new OfficeDocumentReaderBuilder().AddProcessor(new OfficeDocumentOcrProcessor(engine)).Build();
             enriched = (await reader.ProcessDocumentAsync(source)).Document;
         } else enriched = (await source.ApplyOcrAsync(engine)).Document;
-        enriched = OfficeDocumentReadResultJson.Deserialize(enriched.ToJson());
+        enriched = OfficeDocumentReadResult.Parse(enriched.ToJson());
 
         var content = enriched.EnumerateContent().ToArray();
         var native = Assert.Single(content, item => item.Block?.Text == "Native body" || item.Chunk?.Text == "Native body");

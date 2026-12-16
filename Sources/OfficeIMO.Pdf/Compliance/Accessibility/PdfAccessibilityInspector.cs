@@ -97,17 +97,17 @@ internal sealed partial class PdfAccessibilityInspector {
     private void Applies(string conditionId) => _applicable.Add(conditionId);
 
     private void Fail(string conditionId, string? rule, string message, int? page = null, int? objectNumber = null, StructNode? element = null) =>
-        Add(conditionId, rule, PdfAccessibilityFindingSeverity.Error, message, page, objectNumber, element);
+        Add(conditionId, rule, PdfAccessibilityFindingOutcome.Error, message, page, objectNumber, element);
 
     private void Unknown(string conditionId, string? rule, string message, int? page = null, int? objectNumber = null, StructNode? element = null) {
         _indeterminate[conditionId] = true;
-        Add(conditionId, rule, PdfAccessibilityFindingSeverity.Indeterminate, message, page, objectNumber, element);
+        Add(conditionId, rule, PdfAccessibilityFindingOutcome.Indeterminate, message, page, objectNumber, element);
     }
 
-    private void Add(string conditionId, string? rule, PdfAccessibilityFindingSeverity severity, string message,
+    private void Add(string conditionId, string? rule, PdfAccessibilityFindingOutcome severity, string message,
         int? page, int? objectNumber, StructNode? element) {
         _applicable.Add(conditionId);
-        if (severity == PdfAccessibilityFindingSeverity.Error) _failed.Add(conditionId);
+        if (severity == PdfAccessibilityFindingOutcome.Error) _failed.Add(conditionId);
         _occurrences[conditionId] = _occurrences.TryGetValue(conditionId, out int count) ? count + 1 : 1;
         if (!_findings.TryGetValue(conditionId, out List<PdfAccessibilityFinding>? list)) {
             list = new List<PdfAccessibilityFinding>();
@@ -122,7 +122,7 @@ internal sealed partial class PdfAccessibilityInspector {
     private void AddManualReviewItems() {
         foreach (PdfAccessibilityCondition condition in PdfAccessibilityConditions.All) {
             if (condition.Coverage != PdfAccessibilityCoverage.ManualReview) continue;
-            Add(condition.ConditionId, null, PdfAccessibilityFindingSeverity.Review,
+            Add(condition.ConditionId, null, PdfAccessibilityFindingOutcome.Review,
                 "Review the document for this condition: " + condition.Description, null, null, null);
         }
     }

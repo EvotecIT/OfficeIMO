@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Pdf {
                 }
             };
 
-            PdfDocument.Create(document => {
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => {
                     document.Page(page => {
                         page.Content(content => {
                             content.Column(column => {
@@ -33,8 +33,7 @@ namespace OfficeIMO.Examples.Pdf {
                                         new PdfPanelStyle {
                                             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                                            PaddingX = global::OfficeIMO.OfficeLength.Points(7),
-                                            PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                                            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(5)),
                                             KeepTogether = true
                                         })
                                     .RoundedRectangle(global::OfficeIMO.OfficeLength.Points(96), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2.5), strokeColor: global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52), strokeWidth: global::OfficeIMO.OfficeLength.Points(0), fillColor: global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74), spacingBefore: global::OfficeIMO.OfficeLength.Points(8), spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
@@ -57,7 +56,7 @@ namespace OfficeIMO.Examples.Pdf {
                                         new[] { "Metric", "Value" },
                                         new[] { "Sizing", "Relative" },
                                         new[] { "Panels", "Yes" }
-                                    }, style: CreateTableStyle())
+                                    }, new PdfTableOptions { Style = CreateTableStyle() })
                                     .HorizontalRule(OfficeLength.Points(0.8), OfficeColor.FromRgb(183, 194, 207), OfficeLength.Points(8), OfficeLength.Points(8))
                                     .Paragraph(p => {
                                         p.AddText("Review: ").Bold();
@@ -69,17 +68,19 @@ namespace OfficeIMO.Examples.Pdf {
                             });
                         });
                     });
-                }, options)
-                .Meta(title: "OfficeIMO.Pdf Row Columns", author: "OfficeIMO")
-                .Save(path);
+                }, options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Row Columns", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }
 
         private static PdfTableStyle CreateTableStyle() {
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(4);
-            style.CellPaddingY = OfficeLength.Points(3);
+            style.CellPaddingLeft = OfficeLength.Points(4);
+            style.CellPaddingRight = OfficeLength.Points(4);
+            style.CellPaddingTop = OfficeLength.Points(3);
+            style.CellPaddingBottom = OfficeLength.Points(3);
             style.CellPaddingTop = OfficeLength.Points(3);
             style.CellPaddingBottom = OfficeLength.Points(3);
             style.HeaderRowCount = 1;

@@ -32,7 +32,7 @@ public sealed class ExcelSelectiveWorkbookProtectionTests {
         using var baseline = SpreadsheetDocument.Open(new MemoryStream(workbook.ToBytes()), false);
         string hash = baseline.WorkbookPart!.Workbook!.GetFirstChild<WorkbookProtection>()!.WorkbookPassword!.Value!;
 
-        workbook.UnprotectWorkbook(structure: structure, windows: !structure);
+        workbook.UnprotectWorkbook(new ExcelWorkbookProtectionOptions { ProtectStructure = structure, ProtectWindows = !structure });
         using var saved = SpreadsheetDocument.Open(new MemoryStream(workbook.ToBytes()), false);
         WorkbookProtection protection = Assert.Single(saved.WorkbookPart!.Workbook!.Elements<WorkbookProtection>());
         Assert.Equal(!structure, protection.LockStructure!.Value);
@@ -64,7 +64,7 @@ public sealed class ExcelSelectiveWorkbookProtectionTests {
         }
         input.Position = 0;
         using var workbook = ExcelDocument.Load(input);
-        workbook.UnprotectWorkbook(structure: true, windows: false);
+        workbook.UnprotectWorkbook(new ExcelWorkbookProtectionOptions { ProtectStructure = true, ProtectWindows = false });
         using var saved = SpreadsheetDocument.Open(new MemoryStream(workbook.ToBytes()), false);
         WorkbookProtection retained = Assert.Single(saved.WorkbookPart!.Workbook!.Elements<WorkbookProtection>());
         Assert.True(retained.LockRevision!.Value);
@@ -73,6 +73,6 @@ public sealed class ExcelSelectiveWorkbookProtectionTests {
         Assert.Equal("BQYHCA==", retained.WorkbookSaltValue!.Value);
         Assert.Equal(100000U, retained.WorkbookSpinCount!.Value);
         Assert.Equal("ABCD", retained.RevisionsPassword!.Value);
-        Assert.Throws<ArgumentException>(() => workbook.UnprotectWorkbook(false, false));
+        Assert.Throws<ArgumentException>(() => workbook.UnprotectWorkbook(new ExcelWorkbookProtectionOptions { ProtectStructure = false, ProtectWindows = false }));
     }
 }

@@ -132,12 +132,23 @@ public static class DocBookSchemaProfiles {
     }
 }
 
+/// <summary>Root kind and writer profile for <see cref="DocBookDocument.Create(DocBookCreateOptions?)"/>.</summary>
+public sealed class DocBookCreateOptions {
+    /// <summary>The root element: an article or a book. Defaults to <see cref="DocBookDocumentKind.Article"/>.</summary>
+    public DocBookDocumentKind Kind { get; set; } = DocBookDocumentKind.Article;
+    /// <summary>The exact writer profile. Defaults to <see cref="DocBookProfile.DocBook52"/>.</summary>
+    public DocBookProfile Profile { get; set; } = DocBookProfile.DocBook52;
+}
+
 /// <summary>Controls secure DocBook parsing limits.</summary>
 public sealed class DocBookLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum encoded input size. Defaults to 32 MiB.</summary>
     public long MaxInputBytes { get; set; } = 32L * 1024L * 1024L;
     /// <summary>Maximum XML characters.</summary>
-    public long MaxCharacters { get; set; } = 32_000_000L;
+    public long MaxXmlCharacters { get; set; } = 32_000_000L;
     /// <summary>Maximum XML element depth.</summary>
     public int MaxDepth { get; set; } = 256;
     /// <summary>Maximum element count.</summary>
@@ -149,7 +160,7 @@ public sealed class DocBookLoadOptions {
 
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxInputBytes, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaxCharacters, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxXmlCharacters, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxDepth, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxElements, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxAttributes, 1);

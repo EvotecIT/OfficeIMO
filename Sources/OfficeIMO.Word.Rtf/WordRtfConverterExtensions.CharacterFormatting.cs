@@ -13,7 +13,7 @@ public static partial class WordRtfConverterExtensions {
         run.DirectBold = ReadToggle(scopedProperties.ModelChild("b"));
         run.DirectItalic = ReadToggle(scopedProperties.ModelChild("i"));
         run.DirectUnderlineStyle = scopedProperties.ModelChild("u").Exists
-            ? ToRtfUnderlineStyle(wordRun.Underline) : null;
+            ? ToRtfUnderlineStyle(wordRun.UnderlineToken) : null;
         if (TryGetUnderlineColor(wordRun, out byte underlineRed, out byte underlineGreen, out byte underlineBlue)) {
             run.UnderlineColorIndex = GetOrAddColor(rtfDocument, underlineRed, underlineGreen, underlineBlue);
         }
@@ -42,7 +42,7 @@ public static partial class WordRtfConverterExtensions {
             run.HighlightColorIndex = GetOrAddColor(rtfDocument, highlightRed, highlightGreen, highlightBlue);
         }
 
-        run.CharacterSpacingTwips = wordRun.Spacing == OfficeLength.Zero ? null : checked((int?)wordRun.Spacing?.ToTwips());
+        run.CharacterSpacingTwips = wordRun.CharacterSpacing == OfficeLength.Zero ? null : checked((int?)wordRun.CharacterSpacing?.ToTwips());
         run.CharacterScalePercent = GetCharacterScale(wordRun);
         run.KerningHalfPoints = GetKerningHalfPoints(wordRun);
         run.CharacterOffsetHalfPoints = GetCharacterOffsetHalfPoints(wordRun);
@@ -63,8 +63,8 @@ public static partial class WordRtfConverterExtensions {
 
         wordRun.ApplyDirectEmphasis(run.DirectBold, run.DirectItalic,
             run.DirectUnderlineStyle.HasValue ? ToWordUnderlineStyle(run.UnderlineStyle) : null);
-        if (run.UnderlineStyle != RtfUnderlineStyle.None) {
-            wordRun.Underline(ToWordUnderlineStyle(run.UnderlineStyle));
+        if (run.UnderlineStyle != OfficeTextDecorationStyle.None) {
+            wordRun.UnderlineToken = ToWordUnderlineStyle(run.UnderlineStyle);
             if (run.UnderlineColorIndex.HasValue && rtfDocument != null) {
                 string? underlineColor = GetColorHex(rtfDocument, run.UnderlineColorIndex.Value);
                 if (underlineColor != null) {
@@ -110,7 +110,7 @@ public static partial class WordRtfConverterExtensions {
             wordRun.Highlight(highlight);
         }
 
-        wordRun.Spacing = run.CharacterSpacingTwips is int nativeSpacing ? OfficeLength.Emus((long)nativeSpacing * 635) : null;
+        wordRun.CharacterSpacing = run.CharacterSpacingTwips is int nativeSpacing ? OfficeLength.Emus((long)nativeSpacing * 635) : null;
         if (run.CharacterScalePercent.HasValue) {
             SetCharacterScale(wordRun, run.CharacterScalePercent.Value);
         }
@@ -128,9 +128,9 @@ public static partial class WordRtfConverterExtensions {
         }
 
         if (run.VerticalPosition == RtfVerticalPosition.Superscript) {
-            wordRun.VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+            wordRun.SetVerticalTextAlignment(WordVerticalTextPosition.Superscript);
         } else if (run.VerticalPosition == RtfVerticalPosition.Subscript) {
-            wordRun.VerticalTextAlignment(WordVerticalTextPosition.Subscript);
+            wordRun.SetVerticalTextAlignment(WordVerticalTextPosition.Subscript);
         }
 
         if (run.FontSize is OfficeLength rtfFontSize) {
@@ -160,68 +160,68 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    private static RtfUnderlineStyle ToRtfUnderlineStyle(WordUnderlineStyle? underline) {
+    private static OfficeTextDecorationStyle ToRtfUnderlineStyle(WordUnderlineStyle? underline) {
         if (!underline.HasValue) {
-            return RtfUnderlineStyle.None;
+            return OfficeTextDecorationStyle.None;
         }
 
         switch (underline.Value) {
-            case WordUnderlineStyle.Single: return RtfUnderlineStyle.Single;
-            case WordUnderlineStyle.Words: return RtfUnderlineStyle.Words;
-            case WordUnderlineStyle.Double: return RtfUnderlineStyle.Double;
-            case WordUnderlineStyle.Thick: return RtfUnderlineStyle.Thick;
-            case WordUnderlineStyle.Dotted: return RtfUnderlineStyle.Dotted;
-            case WordUnderlineStyle.DottedHeavy: return RtfUnderlineStyle.ThickDotted;
-            case WordUnderlineStyle.Dash: return RtfUnderlineStyle.Dash;
-            case WordUnderlineStyle.DashedHeavy: return RtfUnderlineStyle.ThickDash;
-            case WordUnderlineStyle.DashLong: return RtfUnderlineStyle.LongDash;
-            case WordUnderlineStyle.DashLongHeavy: return RtfUnderlineStyle.ThickLongDash;
-            case WordUnderlineStyle.DotDash: return RtfUnderlineStyle.DashDot;
-            case WordUnderlineStyle.DashDotHeavy: return RtfUnderlineStyle.ThickDashDot;
-            case WordUnderlineStyle.DotDotDash: return RtfUnderlineStyle.DashDotDot;
-            case WordUnderlineStyle.DashDotDotHeavy: return RtfUnderlineStyle.ThickDashDotDot;
-            case WordUnderlineStyle.Wave: return RtfUnderlineStyle.Wave;
-            case WordUnderlineStyle.WavyHeavy: return RtfUnderlineStyle.HeavyWave;
-            case WordUnderlineStyle.WavyDouble: return RtfUnderlineStyle.DoubleWave;
-            default: return RtfUnderlineStyle.None;
+            case WordUnderlineStyle.Single: return OfficeTextDecorationStyle.Single;
+            case WordUnderlineStyle.Words: return OfficeTextDecorationStyle.Words;
+            case WordUnderlineStyle.Double: return OfficeTextDecorationStyle.Double;
+            case WordUnderlineStyle.Thick: return OfficeTextDecorationStyle.Thick;
+            case WordUnderlineStyle.Dotted: return OfficeTextDecorationStyle.Dotted;
+            case WordUnderlineStyle.DottedHeavy: return OfficeTextDecorationStyle.DottedHeavy;
+            case WordUnderlineStyle.Dash: return OfficeTextDecorationStyle.Dashed;
+            case WordUnderlineStyle.DashedHeavy: return OfficeTextDecorationStyle.DashedHeavy;
+            case WordUnderlineStyle.DashLong: return OfficeTextDecorationStyle.DashedLong;
+            case WordUnderlineStyle.DashLongHeavy: return OfficeTextDecorationStyle.DashedLongHeavy;
+            case WordUnderlineStyle.DotDash: return OfficeTextDecorationStyle.DotDash;
+            case WordUnderlineStyle.DashDotHeavy: return OfficeTextDecorationStyle.DotDashHeavy;
+            case WordUnderlineStyle.DotDotDash: return OfficeTextDecorationStyle.DotDotDash;
+            case WordUnderlineStyle.DashDotDotHeavy: return OfficeTextDecorationStyle.DotDotDashHeavy;
+            case WordUnderlineStyle.Wave: return OfficeTextDecorationStyle.Wavy;
+            case WordUnderlineStyle.WavyHeavy: return OfficeTextDecorationStyle.WavyHeavy;
+            case WordUnderlineStyle.WavyDouble: return OfficeTextDecorationStyle.WavyDouble;
+            default: return OfficeTextDecorationStyle.None;
         }
     }
 
-    private static WordUnderlineStyle ToWordUnderlineStyle(RtfUnderlineStyle style) {
+    private static WordUnderlineStyle ToWordUnderlineStyle(OfficeTextDecorationStyle style) {
         switch (style) {
-            case RtfUnderlineStyle.None:
+            case OfficeTextDecorationStyle.None:
                 return WordUnderlineStyle.None;
-            case RtfUnderlineStyle.Words:
+            case OfficeTextDecorationStyle.Words:
                 return WordUnderlineStyle.Words;
-            case RtfUnderlineStyle.Double:
+            case OfficeTextDecorationStyle.Double:
                 return WordUnderlineStyle.Double;
-            case RtfUnderlineStyle.Dotted:
+            case OfficeTextDecorationStyle.Dotted:
                 return WordUnderlineStyle.Dotted;
-            case RtfUnderlineStyle.Dash:
+            case OfficeTextDecorationStyle.Dashed:
                 return WordUnderlineStyle.Dash;
-            case RtfUnderlineStyle.DashDot:
+            case OfficeTextDecorationStyle.DotDash:
                 return WordUnderlineStyle.DotDash;
-            case RtfUnderlineStyle.DashDotDot:
+            case OfficeTextDecorationStyle.DotDotDash:
                 return WordUnderlineStyle.DotDotDash;
-            case RtfUnderlineStyle.Thick:
+            case OfficeTextDecorationStyle.Thick:
                 return WordUnderlineStyle.Thick;
-            case RtfUnderlineStyle.ThickDotted:
+            case OfficeTextDecorationStyle.DottedHeavy:
                 return WordUnderlineStyle.DottedHeavy;
-            case RtfUnderlineStyle.ThickDash:
+            case OfficeTextDecorationStyle.DashedHeavy:
                 return WordUnderlineStyle.DashedHeavy;
-            case RtfUnderlineStyle.ThickDashDot:
+            case OfficeTextDecorationStyle.DotDashHeavy:
                 return WordUnderlineStyle.DashDotHeavy;
-            case RtfUnderlineStyle.ThickDashDotDot:
+            case OfficeTextDecorationStyle.DotDotDashHeavy:
                 return WordUnderlineStyle.DashDotDotHeavy;
-            case RtfUnderlineStyle.Wave:
+            case OfficeTextDecorationStyle.Wavy:
                 return WordUnderlineStyle.Wave;
-            case RtfUnderlineStyle.HeavyWave:
+            case OfficeTextDecorationStyle.WavyHeavy:
                 return WordUnderlineStyle.WavyHeavy;
-            case RtfUnderlineStyle.DoubleWave:
+            case OfficeTextDecorationStyle.WavyDouble:
                 return WordUnderlineStyle.WavyDouble;
-            case RtfUnderlineStyle.LongDash:
+            case OfficeTextDecorationStyle.DashedLong:
                 return WordUnderlineStyle.DashLong;
-            case RtfUnderlineStyle.ThickLongDash:
+            case OfficeTextDecorationStyle.DashedLongHeavy:
                 return WordUnderlineStyle.DashLongHeavy;
             default:
                 return WordUnderlineStyle.Single;

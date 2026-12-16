@@ -67,7 +67,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 IncludeXmpMetadata = true
             })
-            .Meta(
+            .WithInfo(
                 title: "R&D <PDF>",
                 author: "OfficeIMO Team",
                 subject: "Compliance & metadata",
@@ -450,7 +450,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Null(fitVerticalOpenAction.DestinationTop);
 
         byte[] wideFitVerticalBytes = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(200D)) }
+                PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(200D)) }
             })
             .OpenAction(1, destinationMode: PdfOpenActionDestinationMode.FitVertical, destinationLeft: 300D)
             .Paragraph(p => p.AddText("Fit vertical can use one coordinate."))
@@ -506,7 +506,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] sourceText = Encoding.UTF8.GetBytes("Generated from OfficeIMO");
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions()
-                .AddEmbeddedFile("invoice.xml", invoiceXml, "application/xml", PdfAssociatedFileRelationship.Data, "Structured invoice XML"))
+                .AddEmbeddedFile(new PdfEmbeddedFile("invoice.xml", invoiceXml, "application/xml", PdfAssociatedFileRelationship.Data, "Structured invoice XML")))
             .AttachFile("source.txt", sourceText, "text/plain", PdfAssociatedFileRelationship.Source)
             .Paragraph(p => p.AddText("Embedded file proof."))
             .ToBytes();
@@ -542,11 +542,11 @@ public partial class PdfDocumentVisualQualityTests {
         var file = new PdfEmbeddedFile("note.txt", data, "text/plain", PdfAssociatedFileRelationship.Supplement, "Note");
         data[0] = 9;
 
-        byte[] snapshot = file.Data;
+        byte[] snapshot = file.Bytes;
         snapshot[1] = 9;
 
-        Assert.Equal(1, file.Data[0]);
-        Assert.Equal(2, file.Data[1]);
+        Assert.Equal(1, file.Bytes[0]);
+        Assert.Equal(2, file.Bytes[1]);
         Assert.Equal("Supplement", PdfEmbeddedFileDictionaryBuilder.GetRelationshipName(file.Relationship));
 
         var options = new PdfCreateOptions().AddEmbeddedFile(file);
@@ -562,8 +562,8 @@ public partial class PdfDocumentVisualQualityTests {
 
         Assert.Throws<ArgumentNullException>(() => new PdfCreateOptions().AddEmbeddedFile(null!));
         Assert.Throws<ArgumentException>(() => new PdfCreateOptions()
-            .AddEmbeddedFile("note.txt", new byte[] { 1 })
-            .AddEmbeddedFile("note.txt", new byte[] { 2 }));
+            .AddEmbeddedFile(new PdfEmbeddedFile("note.txt", new byte[] { 1 }))
+            .AddEmbeddedFile(new PdfEmbeddedFile("note.txt", new byte[] { 2 })));
         Assert.Throws<ArgumentException>(() => new PdfEmbeddedFile("folder/note.txt", new byte[] { 1 }));
         Assert.Throws<ArgumentException>(() => new PdfEmbeddedFile("note.txt", Array.Empty<byte>()));
         Assert.Throws<ArgumentException>(() => new PdfEmbeddedFile("note.txt", new byte[] { 1 }, "text plain"));
@@ -620,7 +620,7 @@ public partial class PdfDocumentVisualQualityTests {
             .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Snapshot Font");
         data[0] = 255;
         PdfEmbeddedFont embeddedFont = options.EmbeddedFonts[PdfStandardFont.Helvetica];
-        byte[] readback = embeddedFont.Data;
+        byte[] readback = embeddedFont.Bytes;
         readback[1] = 255;
         PdfCreateOptions clone = options.Clone();
         var renderException = Assert.Throws<NotSupportedException>(() =>
@@ -628,8 +628,8 @@ public partial class PdfDocumentVisualQualityTests {
                 .Paragraph(p => p.AddText("Invalid embedded font"))
                 .ToBytes());
 
-        Assert.Equal(0, embeddedFont.Data[0]);
-        Assert.Equal(1, embeddedFont.Data[1]);
+        Assert.Equal(0, embeddedFont.Bytes[0]);
+        Assert.Equal(1, embeddedFont.Bytes[1]);
         Assert.Equal("Snapshot Font", clone.EmbeddedFonts[PdfStandardFont.Helvetica].FontName);
         Assert.True(clone.CompressEmbeddedFonts);
         Assert.Throws<ArgumentException>(() => new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, Array.Empty<byte>()));

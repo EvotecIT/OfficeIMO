@@ -36,29 +36,29 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointShape> Shapes => ShapeList;
 
         /// <summary>
-        ///     Enumerates all textbox shapes on the slide.
+        ///     Gets all textbox shapes on the slide.
         /// </summary>
-        public IEnumerable<PowerPointTextBox> TextBoxes => ShapeList.OfType<PowerPointTextBox>();
+        public IReadOnlyList<PowerPointTextBox> TextBoxes => ShapeList.OfType<PowerPointTextBox>().ToArray();
 
         /// <summary>
-        ///     Enumerates all image shapes on the slide.
+        ///     Gets all image shapes on the slide.
         /// </summary>
-        public IEnumerable<PowerPointImage> Images => ShapeList.OfType<PowerPointImage>();
+        public IReadOnlyList<PowerPointImage> Images => ShapeList.OfType<PowerPointImage>().ToArray();
 
         /// <summary>
-        ///     Enumerates all embedded audio and video media shapes on the slide.
+        ///     Gets all embedded audio and video media shapes on the slide.
         /// </summary>
-        public IEnumerable<PowerPointMedia> Media => ShapeList.OfType<PowerPointMedia>();
+        public IReadOnlyList<PowerPointMedia> Media => ShapeList.OfType<PowerPointMedia>().ToArray();
 
         /// <summary>
-        ///     Enumerates all table shapes on the slide.
+        ///     Gets all table shapes on the slide.
         /// </summary>
-        public IEnumerable<PowerPointTable> Tables => ShapeList.OfType<PowerPointTable>();
+        public IReadOnlyList<PowerPointTable> Tables => ShapeList.OfType<PowerPointTable>().ToArray();
 
         /// <summary>
-        ///     Enumerates the charts placed directly on the slide; charts inside groups are listed by <see cref="AllCharts"/>.
+        ///     Gets the charts placed directly on the slide; charts inside groups are listed by <see cref="AllCharts"/>.
         /// </summary>
-        public IEnumerable<PowerPointChart> Charts => ShapeList.OfType<PowerPointChart>();
+        public IReadOnlyList<PowerPointChart> Charts => ShapeList.OfType<PowerPointChart>().ToArray();
 
         /// <summary>
         ///     Gets every chart on the slide in drawing order, including charts inside groups and hidden charts.
@@ -67,20 +67,20 @@ namespace OfficeIMO.PowerPoint {
             EnumerateShapesDeep(ShapeList, includeHidden: true).OfType<PowerPointChart>().ToList().AsReadOnly();
 
         /// <summary>
-        ///     Enumerates all SmartArt diagrams on the slide.
+        ///     Gets all SmartArt diagrams on the slide.
         /// </summary>
-        public IEnumerable<PowerPointSmartArt> SmartArts => ShapeList.OfType<PowerPointSmartArt>();
+        public IReadOnlyList<PowerPointSmartArt> SmartArts => ShapeList.OfType<PowerPointSmartArt>().ToArray();
 
         /// <summary>
-        ///     Enumerates all embedded OLE compound objects on the slide.
+        ///     Gets the embedded and linked objects on the slide.
         /// </summary>
-        public IEnumerable<PowerPointOleObject> OleObjects =>
-            ShapeList.OfType<PowerPointOleObject>();
+        public IReadOnlyList<PowerPointEmbeddedObject> EmbeddedObjects =>
+            ShapeList.OfType<PowerPointEmbeddedObject>().ToArray();
 
         /// <summary>
         ///     Retrieves shapes that are within or intersect the provided bounds.
         /// </summary>
-        public IReadOnlyList<PowerPointShape> GetShapesInBounds(PowerPointLayoutBox bounds, bool includePartial) {
+        public IReadOnlyList<PowerPointShape> GetShapesInBounds(OfficeRect bounds, bool includePartial) {
             if (includePartial) {
                 return ShapeList
                     .Where(shape =>
@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Retrieves shapes using an explicit position and size.</summary>
         public IReadOnlyList<PowerPointShape> GetShapesInBounds(OfficeLength left, OfficeLength top,
             OfficeLength width, OfficeLength height, bool includePartial = true) =>
-            GetShapesInBounds(new PowerPointLayoutBox(left, top, width, height), includePartial);
+            GetShapesInBounds(new OfficeRect(left, top, width, height), includePartial);
 
         /// <summary>
         ///     Notes associated with the slide.

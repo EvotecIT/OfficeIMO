@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             var run = document.AddParagraph().AddText("Formatted");
             run.FontSize = OfficeLength.Points(14);
-            run.CapsStyle = WordCapsStyle.SmallCaps;
+            run.Capitalization = OfficeCapitalization.SmallCaps;
             run.Color = OfficeColor.Parse("1f4e79");
             run.Highlight = WordHighlightColor.Yellow;
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             }
             document.AddParagraph().AddText("Serif").FontFamily = "Georgia";
             var heading = document.AddParagraph();
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             heading.AddText("Heading").FontFamily = "Arial";
 
             var html = ParseWordHtml(document);

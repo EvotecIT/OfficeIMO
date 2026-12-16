@@ -14,7 +14,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
             case "end-month": date.EndYear = 2025; date.EndMonth = 13; break;
             case "end-day": date.EndYear = 2025; date.EndMonth = 1; date.EndDay = 32; break;
         }
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Dates.Add(date);
         document.Items.Add(item);
@@ -29,7 +29,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
     [InlineData("ISBN")]
     [InlineData("ISSN")]
     public void EndNote_serial_identifiers_replace_invalid_XML_characters_only_in_permissive_output(string scheme) {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Identifiers.Add(new BibliographyIdentifier(scheme, "before\u0001after"));
         document.Items.Add(item);

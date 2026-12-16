@@ -58,13 +58,13 @@ public sealed class OfficeAiDocument {
         OfficeAiLimits? limits = null, ReaderOptions? readerOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(source);
-        limits ??= new(); limits.Validate();
+        limits = (limits ?? new()) with { }; limits.Validate();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(limits.Timeout);
         CancellationToken token = deadline.Token;
         Task<OfficeAiDocument> pending = Task.Run(async () => {
             token.ThrowIfCancellationRequested();
-            byte[] bytes = await ReadBoundedAsync(source, limits.MaxInputBytes, token).ConfigureAwait(false);
+            byte[] bytes = await ReadBoundedAsync(source, (int)limits.MaxInputBytes, token).ConfigureAwait(false);
             OfficeDocumentReadResult result = await reader.ReadDocumentAsync(bytes, sourceName, readerOptions, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             return FromReadResult(bytes, result, limits: limits);
@@ -83,7 +83,7 @@ public sealed class OfficeAiDocument {
         IEnumerable<OfficeAiImage>? images = null, OfficeAiLimits? limits = null) {
         ArgumentNullException.ThrowIfNull(sourceBytes);
         ArgumentNullException.ThrowIfNull(document);
-        limits ??= new(); limits.Validate();
+        limits = (limits ?? new()) with { }; limits.Validate();
         if (sourceBytes.Length is 0 || sourceBytes.Length > limits.MaxInputBytes)
             throw new ArgumentOutOfRangeException(nameof(sourceBytes), "Source exceeds the snapshot byte limit or is empty.");
         if (document.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))

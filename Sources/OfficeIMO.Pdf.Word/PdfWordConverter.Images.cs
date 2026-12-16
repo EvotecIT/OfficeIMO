@@ -112,7 +112,7 @@ namespace OfficeIMO.Pdf.Word {
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["ResourceName"] = image.ResourceName,
-                            ["MimeType"] = image.MimeType ?? string.Empty
+                            ["MimeType"] = image.ContentType ?? string.Empty
                         });
                 }
                 AddImagePlaceholder(
@@ -139,7 +139,7 @@ namespace OfficeIMO.Pdf.Word {
                 AddImageSkippedWarning(image, "PDF image stream is not exposed as a complete image file payload.");
                 return false;
             }
-            if (string.Equals(source.MimeType, "image/j2c", StringComparison.OrdinalIgnoreCase) ||
+            if (string.Equals(source.ContentType, "image/j2c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(source.FileExtension?.TrimStart('.'), "j2c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(source.FileExtension?.TrimStart('.'), "j2k", StringComparison.OrdinalIgnoreCase)) {
                 AddImageSkippedWarning(image, "Raw JPEG 2000 codestreams are not supported by the Word image-part format.");
@@ -200,15 +200,15 @@ namespace OfficeIMO.Pdf.Word {
                 // text keep their page position unless the caller asked for positioned placement.
                 bool floatImage = canFloat && (options.PositionsImages || hasOverlappingTextAfter);
                 if (floatImage) {
-                    imageParagraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(0.05));
+                    imageParagraph.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(0.05));
                     PdfCore.PdfSelectionQuad visual = page.MapUserSpaceRectangleToVisual(
                         visibleX,
                         visibleY,
                         visibleX + visibleWidth,
                         visibleY + visibleHeight);
-                    WordImageTextWrapping wrapping = hasOverlappingTextAfter
-                        ? WordImageTextWrapping.BehindText
-                        : WordImageTextWrapping.InFrontOfText;
+                    WordTextWrapping wrapping = hasOverlappingTextAfter
+                        ? WordTextWrapping.BehindText
+                        : WordTextWrapping.InFrontOfText;
                     if (hasOverlappingTextBefore && hasOverlappingTextAfter) {
                         AddWarning(
                             options,
@@ -222,14 +222,14 @@ namespace OfficeIMO.Pdf.Word {
                                 ["ImagePaintOrder"] = placement!.PaintOrder.ToString(CultureInfo.InvariantCulture)
                             });
                     }
-                    embeddedImage = imageParagraph.AddImage(stream, fileName, (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrapping, AltText = description });
+                    embeddedImage = imageParagraph.AddImage(stream, (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), new OfficeIMO.Word.WordImageOptions { FileName = fileName, Wrapping = wrapping, AltText = description });
                     embeddedImage.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                     embeddedImage.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
                     embeddedImage.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(PdfPointsToEmu(visual.Left));
                     embeddedImage.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(PdfPointsToEmu(visual.Top));
                     embeddedImage.ZOrder = imageContext.GetZOrder(placement!);
                 } else {
-                    embeddedImage = imageParagraph.AddImage(stream, fileName, (width is { } imageLength3 ? OfficeIMO.OfficeLength.Pixels(imageLength3) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength4 ? OfficeIMO.OfficeLength.Pixels(imageLength4) : (OfficeIMO.OfficeLength? )null), options: new OfficeIMO.Word.WordImageOptions { AltText = description });
+                    embeddedImage = imageParagraph.AddImage(stream, (width is { } imageLength3 ? OfficeIMO.OfficeLength.Pixels(imageLength3) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength4 ? OfficeIMO.OfficeLength.Pixels(imageLength4) : (OfficeIMO.OfficeLength? )null), new OfficeIMO.Word.WordImageOptions { FileName = fileName, AltText = description });
                     if (placement != null && page.RotationDegrees != 0) {
                         embeddedImage.Rotation = page.RotationDegrees;
                     }
@@ -249,7 +249,7 @@ namespace OfficeIMO.Pdf.Word {
                         ["ResourceName"] = image.ResourceName,
                         ["Width"] = image.Width.ToString(CultureInfo.InvariantCulture),
                         ["Height"] = image.Height.ToString(CultureInfo.InvariantCulture),
-                        ["MimeType"] = image.MimeType ?? string.Empty,
+                        ["MimeType"] = image.ContentType ?? string.Empty,
                         ["PlacementWidth"] = placement?.Width.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                         ["PlacementHeight"] = placement?.Height.ToString(CultureInfo.InvariantCulture) ?? string.Empty
                     });
@@ -270,7 +270,7 @@ namespace OfficeIMO.Pdf.Word {
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["ResourceName"] = skippedImage.ResourceName,
-                        ["MimeType"] = skippedImage.MimeType ?? string.Empty,
+                        ["MimeType"] = skippedImage.ContentType ?? string.Empty,
                         ["IsImageFile"] = skippedImage.SourceImage.IsImageFile ? "true" : "false"
                     });
             }
@@ -293,8 +293,7 @@ namespace OfficeIMO.Pdf.Word {
             ApplyCompactSpacing(paragraph);
             string description = string.Join(" ", figure.Labels.Select(static label => label.Text.Trim()).Where(static text => text.Length > 0));
             using var stream = new MemoryStream(png);
-            paragraph.AddImage(stream, "vector-figure-p" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + ".png",
-                OfficeLength.Points(figure.Width), OfficeLength.Points(figure.Height), options: new WordImageOptions { AltText = description });
+            paragraph.AddImage(stream, OfficeLength.Points(figure.Width), OfficeLength.Points(figure.Height), new WordImageOptions { FileName = "vector-figure-p" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + ".png", AltText = description });
             AddWarning(options, "pdf-vector-figure-rasterized", location,
                 "A vector drawing (such as a chart) was placed as a picture of its page region; its shapes and labels are not editable.",
                 OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
@@ -473,7 +472,7 @@ namespace OfficeIMO.Pdf.Word {
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     ["ResourceName"] = image.ResourceName,
-                    ["MimeType"] = image.MimeType ?? string.Empty,
+                    ["MimeType"] = image.ContentType ?? string.Empty,
                     ["MaskKind"] = image.SourceImage.TransparencyMaskKind ?? string.Empty
                 });
         }
@@ -491,7 +490,7 @@ namespace OfficeIMO.Pdf.Word {
                 + image.Width.ToString(CultureInfo.InvariantCulture)
                 + "x"
                 + image.Height.ToString(CultureInfo.InvariantCulture)
-                + (image.MimeType == null ? string.Empty : ", " + image.MimeType)
+                + (image.ContentType == null ? string.Empty : ", " + image.ContentType)
                 + ", "
                 + reason
                 + "]";
@@ -504,7 +503,7 @@ namespace OfficeIMO.Pdf.Word {
                 return image.FileExtension!.TrimStart('.');
             }
 
-            switch (image.MimeType?.ToLowerInvariant()) {
+            switch (image.ContentType?.ToLowerInvariant()) {
                 case "image/jpeg":
                     return "jpg";
                 case "image/png":

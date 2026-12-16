@@ -86,10 +86,10 @@ public static partial class PowerPointHtmlConverterExtensions {
         AppendCss(css, "padding-top", FormatNumber(cell.PaddingTop?.ToPoints() ?? 3.6D) + "pt");
         AppendCss(css, "padding-bottom", FormatNumber(cell.PaddingBottom?.ToPoints() ?? 3.6D) + "pt");
         AppendCss(css, "text-align", cell.HorizontalAlignment switch {
-            PptCore.PowerPointTextAlignment.Center => "center",
-            PptCore.PowerPointTextAlignment.Right => "right",
-            PptCore.PowerPointTextAlignment.Justified or PptCore.PowerPointTextAlignment.JustifiedLow
-                or PptCore.PowerPointTextAlignment.Distributed or PptCore.PowerPointTextAlignment.ThaiDistributed => "justify",
+            OfficeIMO.OfficeAlignment.Center => "center",
+            OfficeIMO.OfficeAlignment.Right => "right",
+            OfficeIMO.OfficeAlignment.Justify or OfficeIMO.OfficeAlignment.Justify
+                or OfficeIMO.OfficeAlignment.Distribute or OfficeIMO.OfficeAlignment.Distribute => "justify",
             _ => "left"
         });
         AppendCss(css, "vertical-align", cell.VerticalAlignment switch {

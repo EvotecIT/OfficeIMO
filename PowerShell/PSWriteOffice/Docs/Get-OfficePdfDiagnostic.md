@@ -31,21 +31,28 @@ Returns native PDF structure, preflight, incremental, optimization or generated-
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfDiagnostic -Path @('C:\Path')
+Get-OfficePdfDiagnostic -Path .\Report.pdf
 ```
 
+Reports the structure of a PDF and any blockers found.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficePdfDiagnostic -LiteralPath @('C:\Path')
+$ready = Get-ChildItem -Path .\Inbound -Filter '*.pdf' | Where-Object {
+    $preflight = Get-OfficePdfDiagnostic -LiteralPath $_.FullName -Type Preflight
+    -not $preflight.HasRewriteBlockers
+}
+$ready | Select-Object Name, Length
 ```
 
+Runs the read/rewrite preflight on each file and keeps only those that can be rewritten safely.
 
 ### EXAMPLE 3
 ```powershell
-Get-OfficePdfDiagnostic -Text 'Value'
+Get-OfficePdfDiagnostic -Text 'مرحبا بالعالم' -FontPath .\Fonts\NotoNaskhArabic-Regular.ttf -AdvancedLayout
 ```
 
+Reports encoding and shaping for right-to-left text before it is written with a specific font.
 
 ## PARAMETERS
 
@@ -235,7 +242,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Pdf.PdfDocumentPreflight`
+- `OfficeIMO.Pdf.PdfDiagnosticReport`
+- `OfficeIMO.Pdf.PdfAppendOnlyMutationReport`
+- `OfficeIMO.Pdf.PdfOptimizationReport`
+- `OfficeIMO.Pdf.PdfTextEncodingDiagnostic`
+- `OfficeIMO.Pdf.PdfTextShapingDiagnostic`
 
 ## RELATED LINKS
 

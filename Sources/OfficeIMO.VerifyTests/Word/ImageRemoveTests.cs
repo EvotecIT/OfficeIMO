@@ -24,7 +24,7 @@ public class ImageRemoveTests {
         using var document = WordDocument.Create();
         var defaultHeader = document.PageSetup.Header;
         var paragraph = defaultHeader.AddParagraph();
-        paragraph.AddImage(stream, "tiny.png", OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
+        paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), new OfficeIMO.Word.WordImageOptions { FileName = "tiny.png" });
 
         Assert.Single(defaultHeader.Images);
         Assert.Single(WordPackageXml.OpenSaved(document).MainDocumentPart!.HeaderParts.First().ImageParts);

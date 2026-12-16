@@ -20,7 +20,7 @@ public sealed class ReaderTableProjectionIdentityTests {
             Tables = chunks.ExtractTables(),
             Visuals = chunks.ExtractVisuals()
         };
-        if (roundTrip) document = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document));
+        if (roundTrip) document = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document));
         var table = Assert.Single(document.EnumerateTables());
         var visual = Assert.Single(OfficeDocumentModelTraversal.Visuals(document));
         Assert.Equal(location.HierarchyHeadingPath, table.Location!.HierarchyHeadingPath);
@@ -51,7 +51,7 @@ public sealed class ReaderTableProjectionIdentityTests {
         var pageOnly = new ReaderTable { Columns = aggregate.Columns, Rows = aggregate.Rows, Location = second };
         var source = new OfficeDocumentReadResult { Tables = new[] { aggregate },
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { pageOnly } } } };
-        foreach (var document in new[] { source, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) }) {
+        foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             ReaderTable[] tables = document.EnumerateTables().ToArray();
             Assert.Equal(2, tables.Length);
             Assert.Null(tables[0].Location!.Page);

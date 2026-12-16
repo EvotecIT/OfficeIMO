@@ -35,7 +35,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         foreach (PowerPointParagraph paragraph in textBox.Paragraphs) {
             foreach (PowerPointTextRun run in paragraph.Runs) {
                 if (style.UnderlineStyle != null) run.UnderlineStyle = ToPowerPointUnderline(style.UnderlineStyle.Value);
-                if (style.StrikethroughStyle != null) run.StrikeStyle = ToPowerPointStrike(style.StrikethroughStyle.Value);
+                if (style.StrikethroughStyle != null) run.StrikethroughStyle = ToPowerPointStrike(style.StrikethroughStyle.Value);
                 if (style.Baseline != null) ApplyBaseline(run, style.Baseline.Value);
                 if (style.TextCase is { } textCase && textCase != OfficeTextCase.None) run.TransformTextCase(textCase, CultureInfo.InvariantCulture);
                 if (style.SmallCaps != null) run.Capitalization = style.SmallCaps.Value ? PowerPointCapitalization.SmallCaps : PowerPointCapitalization.None;
@@ -46,8 +46,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         if (OfficeColor.TryParse(style.FillColor, out var fillColor)) textBox.FillColor = fillColor;
 
         if (OfficeColor.TryParse(style.BorderColor, out var borderColor)) {
-            textBox.OutlineColor = borderColor;
-            textBox.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+            textBox.StrokeColor = borderColor;
+            textBox.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
         }
 
         textBox.TextAutoFit(
@@ -55,25 +55,25 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             new PowerPointTextAutoFitOptions(fontScalePercent: 82, lineSpaceReductionPercent: 18));
     }
 
-    private static PowerPointUnderlineStyle ToPowerPointUnderline(OfficeTextDecorationStyle style) => style switch {
-        OfficeTextDecorationStyle.None => PowerPointUnderlineStyle.None,
-        OfficeTextDecorationStyle.Single => PowerPointUnderlineStyle.Single,
-        OfficeTextDecorationStyle.Double => PowerPointUnderlineStyle.Double,
-        OfficeTextDecorationStyle.Dotted => PowerPointUnderlineStyle.Dotted,
-        OfficeTextDecorationStyle.Dashed => PowerPointUnderlineStyle.Dash,
-        OfficeTextDecorationStyle.Wavy => PowerPointUnderlineStyle.Wavy,
-        OfficeTextDecorationStyle.Words => PowerPointUnderlineStyle.Words,
-        OfficeTextDecorationStyle.Thick => PowerPointUnderlineStyle.Heavy,
-        OfficeTextDecorationStyle.DottedHeavy => PowerPointUnderlineStyle.HeavyDotted,
-        OfficeTextDecorationStyle.DashedHeavy => PowerPointUnderlineStyle.DashHeavy,
-        OfficeTextDecorationStyle.DashedLong => PowerPointUnderlineStyle.DashLong,
-        OfficeTextDecorationStyle.DashedLongHeavy => PowerPointUnderlineStyle.DashLongHeavy,
-        OfficeTextDecorationStyle.DotDash => PowerPointUnderlineStyle.DotDash,
-        OfficeTextDecorationStyle.DotDashHeavy => PowerPointUnderlineStyle.DotDashHeavy,
-        OfficeTextDecorationStyle.DotDotDash => PowerPointUnderlineStyle.DotDotDash,
-        OfficeTextDecorationStyle.DotDotDashHeavy => PowerPointUnderlineStyle.DotDotDashHeavy,
-        OfficeTextDecorationStyle.WavyHeavy => PowerPointUnderlineStyle.WavyHeavy,
-        OfficeTextDecorationStyle.WavyDouble => PowerPointUnderlineStyle.WavyDouble,
+    private static OfficeTextDecorationStyle ToPowerPointUnderline(OfficeTextDecorationStyle style) => style switch {
+        OfficeTextDecorationStyle.None => OfficeTextDecorationStyle.None,
+        OfficeTextDecorationStyle.Single => OfficeTextDecorationStyle.Single,
+        OfficeTextDecorationStyle.Double => OfficeTextDecorationStyle.Double,
+        OfficeTextDecorationStyle.Dotted => OfficeTextDecorationStyle.Dotted,
+        OfficeTextDecorationStyle.Dashed => OfficeTextDecorationStyle.Dashed,
+        OfficeTextDecorationStyle.Wavy => OfficeTextDecorationStyle.Wavy,
+        OfficeTextDecorationStyle.Words => OfficeTextDecorationStyle.Words,
+        OfficeTextDecorationStyle.Thick => OfficeTextDecorationStyle.Thick,
+        OfficeTextDecorationStyle.DottedHeavy => OfficeTextDecorationStyle.DottedHeavy,
+        OfficeTextDecorationStyle.DashedHeavy => OfficeTextDecorationStyle.DashedHeavy,
+        OfficeTextDecorationStyle.DashedLong => OfficeTextDecorationStyle.DashedLong,
+        OfficeTextDecorationStyle.DashedLongHeavy => OfficeTextDecorationStyle.DashedLongHeavy,
+        OfficeTextDecorationStyle.DotDash => OfficeTextDecorationStyle.DotDash,
+        OfficeTextDecorationStyle.DotDashHeavy => OfficeTextDecorationStyle.DotDashHeavy,
+        OfficeTextDecorationStyle.DotDotDash => OfficeTextDecorationStyle.DotDotDash,
+        OfficeTextDecorationStyle.DotDotDashHeavy => OfficeTextDecorationStyle.DotDotDashHeavy,
+        OfficeTextDecorationStyle.WavyHeavy => OfficeTextDecorationStyle.WavyHeavy,
+        OfficeTextDecorationStyle.WavyDouble => OfficeTextDecorationStyle.WavyDouble,
         _ => throw new ArgumentOutOfRangeException(nameof(style))
     };
 
@@ -112,8 +112,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (!string.IsNullOrWhiteSpace(borderColor)) {
-            panel.OutlineColor = OfficeColor.Parse(borderColor!);
-            panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+            panel.StrokeColor = OfficeColor.Parse(borderColor!);
+            panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
         }
     }
 }

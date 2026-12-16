@@ -24,9 +24,9 @@ public sealed class EmailDataInspectionTests {
             File.WriteAllText(path, "DKIM-Signature: private-signature\r\nSubject: private-subject\r\n" +
                 "Content-Type: text/plain; charset=invalid-charset\r\n\r\nprivate-body");
             using var opened = EmailDataArtifact.Open(path);
-            opened.EmailDocument!.Attachments.Add(new EmailAttachment { FileName = "file-\U0001f680.bin", ContentSource = new UnreadContentSource() });
-            opened.EmailDocument.Attachments.Add(new EmailAttachment { FileName = "linked.bin", LinkedPath = "private/linked/path" });
-            var report = EmailDataInspector.Inspect(opened, new EmailDataInspectionOptions(maxSamples: 1, maxPreviewCharacters: 6));
+            opened.EmailDocument!.AddAttachment(new EmailAttachment { FileName = "file-\U0001f680.bin", ContentSource = new UnreadContentSource() });
+            opened.EmailDocument.AddAttachment(new EmailAttachment { FileName = "linked.bin", LinkedPath = "private/linked/path" });
+            var report = EmailDataInspector.Inspect(opened, new EmailDataInspectionOptions { MaxSamples = 1, MaxPreviewCharacters = 6 });
             Assert.True(report.MessageInspected); Assert.Equal("Eml", report.Format);
             Assert.False(report.CryptographicallyVerified);
             Assert.Equal("DKIM-SIGNATURE", Assert.Single(report.SignatureHeaderNames));
@@ -45,9 +45,9 @@ public sealed class EmailDataInspectionTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".eml");
         try {
             File.WriteAllText(path, "Subject: first\r\nDKIM-Signature: later\r\n\r\nbody");
-            var bounded = new EmailDataInspectionOptions(new EmailDataOpenOptions(email: new EmailLoadOptions(maxInputBytes: 10)));
+            var bounded = new EmailDataInspectionOptions { OpenOptions = new EmailDataOpenOptions { Email = new EmailLoadOptions { MaxInputBytes = 10 } } };
             Assert.Throws<OfficeLimitExceededException>(() => EmailDataInspector.Inspect(path, bounded));
-            var report = EmailDataInspector.Inspect(path, new EmailDataInspectionOptions(maxHeadersInspected: 1));
+            var report = EmailDataInspector.Inspect(path, new EmailDataInspectionOptions { MaxHeadersInspected = 1 });
             Assert.True(report.HeaderScanTruncated); Assert.Empty(report.SignatureHeaderNames);
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
             Assert.Throws<OperationCanceledException>(() => EmailDataInspector.Inspect(path, cancellationToken: cancelled.Token));
@@ -89,7 +89,7 @@ public sealed class EmailDataInspectionTests {
             Assert.Equal(1, report.EventHandlerAttributeCount); Assert.Contains(report.Findings, finding => finding.IsInstructionLike);
             Assert.Equal(html, opened.EmailDocument!.Body.Html);
             Assert.Equal("BodyLimitExceeded", EmailHtmlDataInspector.Inspect(opened, maxHtmlCharacters: 10).HtmlInspectionStatus);
-            var unavailable = EmailHtmlDataInspector.Inspect(opened, new EmailDataInspectionOptions(maxSamples: 1));
+            var unavailable = EmailHtmlDataInspector.Inspect(opened, new EmailDataInspectionOptions { MaxSamples = 1 });
             Assert.Equal("InspectionUnavailable", unavailable.HtmlInspectionStatus);
             Assert.Equal("EMAIL_HTML_INSPECTION_UNAVAILABLE", unavailable.HtmlDiagnosticCode);
             Assert.True(unavailable.Metadata.MessageInspected);

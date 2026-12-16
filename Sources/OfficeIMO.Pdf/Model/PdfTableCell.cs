@@ -441,14 +441,14 @@ internal sealed class PdfTableCellParagraph {
         var style = new PdfParagraphStyle {
             FontSize = FontSize, LineSpacing = LineSpacing, LineHeight = LineHeight,
             SpacingBefore = SpacingBefore, SpacingAfter = SpacingAfter,
-            LeftIndent = LeftIndent, RightIndent = RightIndent, FirstLineIndent = FirstLineIndent,
+            IndentStart = LeftIndent, IndentEnd = RightIndent, FirstLineIndent = FirstLineIndent,
             DefaultTabStopWidth = DefaultTabStopWidth, WidowControl = WidowControl ?? false,
             KeepTogether = KeepTogether, KeepWithNext = KeepWithNext,
             JustificationMode = JustificationMode, JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine, AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
             UseWordJustificationSpacing = UseWordJustificationSpacing
         };
-        foreach (PdfTabStop stop in TabStops) style.TabStops.Add(stop.Clone());
+        foreach (PdfTabStop stop in TabStops) style.AddTabStop(stop.Clone());
         return new RichParagraphBlock(Runs, Alignment ?? OfficeAlignment.Left, null, style);
     }
 

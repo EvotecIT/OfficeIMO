@@ -58,7 +58,7 @@ public sealed class XpsTiffJpegTests {
             if (folder == "TiffJpegCosited") { width = int.Parse(fields[7]); height = int.Parse(fields[8]); }
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string resource = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(corpus, fields[0])), "image/tiff");
-            document.AddPage(width * 3, height * 3).AddImage(resource, 0, 0, width * 3, height * 3);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(width * 3), global::OfficeIMO.OfficeLength.Pixels(height * 3))).PlaceImageResource(resource, 0, 0, width * 3, height * 3);
             bool isCmyk = folder == "TiffJpegLegacy" ? fields[3] == "5" :
                 (folder == "TiffJpeg" || folder == "TiffJpegExtended" || hasAlphaCorpus) && fields[1] == "5";
             if (isCmyk) {

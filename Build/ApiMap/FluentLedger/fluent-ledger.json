@@ -72,7 +72,7 @@
     "OfficeIMO.Drawing.HarfBuzz",
     "OfficeIMO.Drawing.ImageIO",
     "OfficeIMO.Email.Html",
-    "OfficeIMO.Email.Image",
+    "OfficeIMO.Email.Pdf",
     "OfficeIMO.Fb2",
     "OfficeIMO.Epub.Image",
     "OfficeIMO.Excel.CodeGlyphX",

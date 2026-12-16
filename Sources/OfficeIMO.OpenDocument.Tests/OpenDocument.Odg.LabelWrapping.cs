@@ -18,15 +18,15 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         OfficePoint start = route == "vertical" ? new(200, 40) : new(100, 100);
         OfficePoint end = route switch { "vertical" => new(200, 180), "diagonal" => new(180, 200), _ => new(180, 100) };
-        OdgShape shape = line ? page.Shapes.AddLine(OdfLength.Points(start.X), OdfLength.Points(start.Y),
-            OdfLength.Points(end.X), OdfLength.Points(end.Y)) : page.Shapes.AddConnector(start, end,
+        OdgShape shape = line ? page.Shapes.AddLine(OfficeLength.Points(start.X), OfficeLength.Points(start.Y),
+            OfficeLength.Points(end.X), OfficeLength.Points(end.Y)) : page.Shapes.AddConnector(start, end,
                 route == "curve" ? OdgConnectorKind.Curve : route == "bent" ? OdgConnectorKind.Lines : OdgConnectorKind.Line);
         if (route == "curve") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start),
             OfficePathCommand.CubicBezierTo(100, 260, 180, 260, end.X, end.Y) });
         if (route == "bent") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(100, 240),
             OfficePathCommand.LineTo(180, 240), OfficePathCommand.LineTo(end) });
         shape.Name = "Caption"; AddLabel(document, shape);
-        if (route == "margin") shape.Paragraphs[0].MarginLeft = OdfLength.Points(90);
+        if (route == "margin") shape.Paragraphs[0].MarginLeft = OfficeLength.Points(90);
         shape.Paragraphs[0].Text = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");
         if (route == "vertical") {

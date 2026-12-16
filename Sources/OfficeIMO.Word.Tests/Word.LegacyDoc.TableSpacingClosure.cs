@@ -32,8 +32,8 @@ public partial class Word {
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordTable result = Assert.Single(restored.Tables);
-        Assert.Equal(OfficeColor.Parse("FFFF00"), result.Rows[0].Cells[0].ShadingFillColor);
-        Assert.Null(result.Rows[1].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("FFFF00"), result.Rows[0].Cells[0].FillColor);
+        Assert.Null(result.Rows[1].Cells[0].FillColor);
     }
 
     [Theory]
@@ -57,7 +57,7 @@ public partial class Word {
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordTableCell cell = Assert.Single(restored.Tables).Rows[0].Cells[0];
         Assert.Equal(240, Assert.Single(cell.Paragraphs).NativeLineSpacingValue);
-        Assert.Equal(0, checked((int?)(cell.Paragraphs[0].LineSpacingAfter?.ToTwips())));
+        Assert.Equal(0, checked((int?)(cell.Paragraphs[0].SpacingAfter?.ToTwips())));
         Assert.Equal(WordBorderStyle.Single, cell.Borders.TopStyle);
     }
 
@@ -89,12 +89,12 @@ public partial class Word {
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordTableCell cell = Assert.Single(restored.Tables).Rows[0].Cells[0];
         WordParagraph paragraph = Assert.Single(cell.Paragraphs);
-        Assert.Equal(180, checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+        Assert.Equal(180, checked((int?)(paragraph.SpacingAfter?.ToTwips())));
         Assert.Equal(360, paragraph.NativeLineSpacingValue);
         Assert.True(paragraph.Bold);
         Assert.Equal(WordBorderStyle.Double, cell.Borders.TopStyle);
         Assert.Equal(OfficeColor.Parse("FF0000"), cell.Borders.TopColor);
-        Assert.Null(cell.ShadingFillColor);
+        Assert.Null(cell.FillColor);
     }
 
     [Theory]

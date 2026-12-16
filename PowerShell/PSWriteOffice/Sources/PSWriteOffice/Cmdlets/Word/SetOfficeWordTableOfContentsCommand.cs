@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Sets properties on a table of contents in a Word document.</summary>
 /// <example>
 ///   <summary>Customize table of contents text during composition.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Report.docx {
 ///     Add-OfficeWordTableOfContents
 ///     Set-OfficeWordTableOfContents -Text 'Contents' -TextNoContent 'No entries yet'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Update an existing TOC object from a document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc |
 ///     Get-OfficeWordTableOfContents |
@@ -27,7 +25,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Pipes the OfficeIMO TOC object into the thin setter and saves the document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordTableOfContents", DefaultParameterSetName = ParameterSetDocument)]
-[OutputType(typeof(WordTableOfContent))]
+[OutputType(typeof(WordTableOfContents))]
 public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
 {
     private const string ParameterSetTableOfContents = "TableOfContents";
@@ -35,7 +33,7 @@ public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
 
     /// <summary>Table of contents to update.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetTableOfContents)]
-    public WordTableOfContent? TableOfContents { get; set; }
+    public WordTableOfContents? TableOfContents { get; set; }
 
     /// <summary>Document to update when provided explicitly.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
@@ -79,7 +77,7 @@ public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
         }
     }
 
-    private WordTableOfContent ResolveTableOfContents()
+    private WordTableOfContents ResolveTableOfContents()
     {
         if (TableOfContents != null)
         {
@@ -92,7 +90,7 @@ public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        var toc = document.TableOfContent;
+        var toc = document.TableOfContents;
         if (toc == null)
         {
             throw new InvalidOperationException("Table of contents was not found in the document.");

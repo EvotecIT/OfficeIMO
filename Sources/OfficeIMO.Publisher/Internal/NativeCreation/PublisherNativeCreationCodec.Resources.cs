@@ -48,7 +48,7 @@ internal static partial class PublisherNativeCreationCodec {
                 }
             }
             if (item.Table is { } table && tables.Add(table)) {
-                context.AccountTableModel(checked(1 + table.ColumnWidths.Count + table.RowHeights.Count + table.Cells.Count));
+                context.AccountTableModel(checked(1 + table.ColumnWidthPoints.Count + table.RowHeightPoints.Count + table.Cells.Count));
             }
             if (item.Image is { } image) {
                 if (image.Length > options.MaxImageBytes)

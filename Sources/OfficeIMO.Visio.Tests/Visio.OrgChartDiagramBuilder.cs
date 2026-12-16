@@ -92,10 +92,10 @@ namespace OfficeIMO.Tests {
                     .TeamBand("engineering", "Engineering", "cto")
                     .Position("platform", "Nina Patel", "Platform Lead", "cto", "engineering")
                     .Position("security", "Owen Brooks", "Security Lead", "cto", "engineering")
-                    .Callout(" cto ", "cto-note", "Owns platform and security roadmap", 8.1, 5.9, options => {
-                        options.Width = 2.65;
-                        options.Height = 0.72;
-                        options.RouteOffset = 0.1;
+                    .Callout(" cto ", "cto-note", "Owns platform and security roadmap", OfficeLength.Inches(8.1), OfficeLength.Inches(5.9), options => {
+                        options.Width = OfficeLength.Inches(2.65);
+                        options.Height = OfficeLength.Inches(0.72);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -130,11 +130,11 @@ namespace OfficeIMO.Tests {
                     .TeamBand("engineering", "Engineering", "cto")
                     .Position("platform", "Nina Patel", "Platform Lead", "cto", "engineering")
                     .Position("security", "Owen Brooks", "Security Lead", "cto", "engineering")
-                    .Callout("cto", "cto-note", "Owns platform and security roadmap", VisioSide.Right, 0.45, options => {
-                        options.Width = 2.65;
-                        options.Height = 0.72;
+                    .Callout("cto", "cto-note", "Owns platform and security roadmap", VisioSide.Right, OfficeLength.Inches(0.45), options => {
+                        options.Width = OfficeLength.Inches(2.65);
+                        options.Height = OfficeLength.Inches(0.72);
                     })
-                    .Callout("platform", "Succession backup", VisioSide.Bottom, 0.25));
+                    .Callout("platform", "Succession backup", VisioSide.Bottom, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape cto = Assert.Single(page.Shapes, shape => shape.Id == "cto");
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(cto, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -163,8 +163,8 @@ namespace OfficeIMO.Tests {
                 .OrgChartDiagram("Generated", org => org
                     .Root("ceo", "CEO")
                     .Manager("cto", "CTO", "Technology", "ceo")
-                    .Callout("cto", "First note", 6.3, 5.8)
-                    .Callout("cto", "Second note", 6.3, 4.9));
+                    .Callout("cto", "First note", OfficeLength.Inches(6.3), OfficeLength.Inches(5.8))
+                    .Callout("cto", "Second note", OfficeLength.Inches(6.3), OfficeLength.Inches(4.9)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "cto-callout", "cto-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -212,16 +212,16 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.OrgChartDiagram("Invalid", org => org
                     .Root("ceo", "CEO")
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException nodeCollision = Assert.Throws<ArgumentException>(() =>
                 document.OrgChartDiagram("Invalid", org => org
                     .Root("ceo", "CEO")
-                    .Callout("ceo", "ceo", "Duplicate id", 4, 4)));
+                    .Callout("ceo", "ceo", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException bandCollision = Assert.Throws<ArgumentException>(() =>
                 document.OrgChartDiagram("Invalid", org => org
                     .Root("ceo", "CEO")
                     .TeamBand("leadership", "Leadership", "ceo")
-                    .Callout("ceo", "org-band-leadership", "Duplicate id", 4, 4)));
+                    .Callout("ceo", "org-band-leadership", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown org chart node id", unknownTarget.Message);
             Assert.Contains("already exists", nodeCollision.Message);
@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.OrgChartDiagram("Invalid", org => org
                     .Root("ceo", "CEO")
-                    .Callout("ceo", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("ceo", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

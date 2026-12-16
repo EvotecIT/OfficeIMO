@@ -145,7 +145,7 @@ public sealed class EmailStoreTableQueryTests {
             modifiers: null);
         Assert.NotNull(constructor);
         return (EmailStoreSession)constructor!.Invoke(new object[] {
-            Stream.Null, true, 0L, EmailStoreReaderOptions.Default, backend
+            Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
 

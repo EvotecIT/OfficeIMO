@@ -16,10 +16,10 @@ public sealed class ImagePdfExportOptions : OfficeOutputOptions {
     /// Optional fixed paper size. When omitted, each page uses the image physical dimensions derived from its DPI.
     /// Images without usable dimensions fall back to <see cref="FallbackPageSize"/>.
     /// </summary>
-    public PdfPageSize? FixedPageSize { get; set; }
+    public OfficePageSize? FixedPageSize { get; set; }
 
     /// <summary>Fallback paper size for an image whose physical dimensions cannot be determined.</summary>
-    public PdfPageSize FallbackPageSize { get; set; } = PdfPageSizes.A4;
+    public OfficePageSize FallbackPageSize { get; set; } = OfficePageSizes.A4;
 
     /// <summary>Automatically rotates a fixed or fallback paper size to match the image orientation.</summary>
     public bool AutoOrientPage { get; set; } = true;
@@ -75,7 +75,7 @@ public sealed class ImagePdfExportOptions : OfficeOutputOptions {
         return effective;
     }
 
-    private void ValidatePageSize(PdfPageSize size, string name, bool validatePrintableArea) {
+    private void ValidatePageSize(OfficePageSize size, string name, bool validatePrintableArea) {
         if (size.Width > MaxPageDimension || size.Height > MaxPageDimension) {
             throw new ArgumentOutOfRangeException(name, $"Page dimensions cannot exceed {MaxPageDimension.ToPoints():N0} points.");
         }

@@ -98,7 +98,7 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     public static MarkdownHtmlExportOptions CreateGitHubFlavoredMarkdownProfile() {
         return new MarkdownHtmlExportOptions {
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             ArticleClass = null,
             GitHubTaskListHtml = true,
             GitHubFootnoteHtml = true,
@@ -111,8 +111,8 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
         };
     }
 
-    /// <summary>Built-in style preset. Defaults to unstyled <see cref="MarkdownHtmlStyle.Plain"/> output.</summary>
-    public MarkdownHtmlStyle Style { get; set; } = MarkdownHtmlStyle.Plain;
+    /// <summary>Built-in style preset. Defaults to unstyled <see cref="OfficeHtmlStyle.Plain"/> output.</summary>
+    public OfficeHtmlStyle Style { get; set; } = OfficeHtmlStyle.Plain;
     /// <summary>Connectivity mode for external assets (CDNs). Default: <see cref="MarkdownAssetMode.Online"/>.</summary>
     public MarkdownAssetMode AssetMode { get; set; } = MarkdownAssetMode.Online;
     /// <summary>Additional CSS URLs to include (link or inline depending on <see cref="MarkdownAssetMode"/>).</summary>
@@ -461,7 +461,7 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Markdown to HTML");
         if (Progress != null) throw new ArgumentException("Markdown to HTML reports no progress, so Progress must stay null.", nameof(Progress));
-        if (!Enum.IsDefined(typeof(MarkdownHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
         if (!Enum.IsDefined(typeof(MarkdownAssetMode), AssetMode)) throw new ArgumentOutOfRangeException(nameof(AssetMode));
         if (!Enum.IsDefined(typeof(MarkdownAssetOutputMode), AssetOutputMode)) throw new ArgumentOutOfRangeException(nameof(AssetOutputMode));
         if (!Enum.IsDefined(typeof(MarkdownHeadingIdentifierStyle), HeadingIdentifierStyle)) throw new ArgumentOutOfRangeException(nameof(HeadingIdentifierStyle));

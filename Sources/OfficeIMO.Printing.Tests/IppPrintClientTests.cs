@@ -296,11 +296,11 @@ public sealed class IppPrintClientTests {
         using var client = new IppPrintClient(Printer, handler) { BusyRetryDelays = new[] { TimeSpan.Zero } };
         IppPrinterCapabilities printer = await client.GetCapabilitiesAsync();
         // Grayscale jobs are sent as forward-only PWG raster, which is encoded again for the second attempt.
-        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
-            new PrintLayoutOptions { PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6, ColorMode = PrintColorMode.Grayscale });
+        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A6))),
+            new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A6, ColorMode = PrintColorMode.Grayscale });
 
         PrintSubmission raster = await IppPdfPrinter.SubmitAsync(endpoint, client, printer, job,
-            new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, MaximumRasterDpi = 72 }, default);
+            new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, MaxRasterDpi = 72 }, default);
         IppSubmission pdf = await client.PrintAsync(new byte[] { 1, 2, 3 }, "application/pdf");
 
         Assert.Equal(("1", 2), (raster.JobId, pdf.Job.Id));
@@ -329,8 +329,8 @@ public sealed class IppPrintClientTests {
         long now = 0;
         var cache = new PrinterCapabilityCache(TimeSpan.FromSeconds(60), () => now);
         var options = new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri };
-        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
-            new PrintLayoutOptions { PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6 });
+        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A6))),
+            new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A6 });
 
         await IppPdfPrinter.GetCapabilitiesAsync(endpoint, cache, default);
         await IppPdfPrinter.SubmitAsync(endpoint, job, options, cache, default);
@@ -363,8 +363,8 @@ public sealed class IppPrintClientTests {
         });
         var scheduler = new CupsScheduler(new Uri("ipp://cups.test/"), handler, (_, _) => Printer);
         var cache = new PrinterCapabilityCache();
-        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
-            new PrintLayoutOptions { PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6 });
+        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A6))),
+            new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A6 });
         await CupsPdfPrinter.GetCapabilitiesAsync(scheduler, "office", cache, default);
 
         unreachable = true;
@@ -396,9 +396,9 @@ public sealed class IppPrintClientTests {
         });
         using var client = new IppPrintClient(Printer, handler);
         using var document = OfficeIMO.Pdf.PdfDocument.Create(d => {
-            for (int i = 0; i < 3; i++) d.Page(p => p.Size(OfficeIMO.Pdf.PdfPageSizes.A4));
+            for (int i = 0; i < 3; i++) d.Page(p => p.Size(global::OfficeIMO.OfficePageSizes.A4));
         });
-        PrintJob job = PrintJob.Create(document, new PrintLayoutOptions { PaperSize = OfficeIMO.Pdf.PdfPageSizes.A4 });
+        PrintJob job = PrintJob.Create(document, new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A4 });
         var caps = new IppPrinterCapabilities {
             DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm"], MaxCopies = 10,
             Sides = ["one-sided", "two-sided-long-edge"], SidesDefault = sides
@@ -422,20 +422,20 @@ public sealed class IppPrintClientTests {
                 SizeName = "iso_a4_210x297mm", LeftMargin = 400, RightMargin = 400, TopMargin = 400, BottomMargin = 400
             }], MediaRanges = [new IppMediaRange(10000, 12000, 10000, 12000, IsRoll: false)]
         };
-        async Task<PrintPreflight> Check(PrintDeliveryOptions options, params OfficeIMO.Pdf.PdfPageSize[] papers) {
+        async Task<PrintPreflight> Check(PrintDeliveryOptions options, params global::OfficeIMO.OfficePageSize[] papers) {
             using var document = OfficeIMO.Pdf.PdfDocument.Create(d => { foreach (var paper in papers) d.Page(p => p.Size(paper)); });
             return await PrintService.ValidateIppAsync(Printer.AbsoluteUri, client, caps, PrintJob.Create(document, new PrintLayoutOptions { PaperSize = papers[0] }), options, default);
         }
 
         // Borderless printing is ignored, so the printer keeps its margins.
-        PrintPreflight margins = await Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, Borderless = true }, OfficeIMO.Pdf.PdfPageSizes.A4);
+        PrintPreflight margins = await Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, Borderless = true }, global::OfficeIMO.OfficePageSizes.A4);
         Assert.Contains(margins.Settings, item => item.Kind == PrintSettingKind.Borderless && item.IsIgnored);
         Assert.InRange(margins.PrintableArea!.Left, 11, 12);
 
         // Portrait and landscape sheets use the same paper, so it is listed once.
-        PrintPreflight mixed = await Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri }, OfficeIMO.Pdf.PdfPageSizes.A3, OfficeIMO.Pdf.PdfPageSizes.A3.Landscape());
+        PrintPreflight mixed = await Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri }, global::OfficeIMO.OfficePageSizes.A3, global::OfficeIMO.OfficePageSizes.A3.Landscape());
         Assert.Equal("297 x 420 mm", Assert.Single(mixed.Settings, item => item.Kind == PrintSettingKind.Paper && item.IsIgnored).Requested);
-        await Assert.ThrowsAsync<ArgumentException>(() => Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, OutputFilePath = "out.pdf" }, OfficeIMO.Pdf.PdfPageSizes.A4));
+        await Assert.ThrowsAsync<ArgumentException>(() => Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, OutputFilePath = "out.pdf" }, global::OfficeIMO.OfficePageSizes.A4));
     }
 
     private static IppMessage Reply(IppMessage request, short status, Action<IppAttributeGroup>? job, Action<IppAttributeGroup>? printer = null) {

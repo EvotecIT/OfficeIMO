@@ -31,7 +31,7 @@ public sealed class WordPdfRunningPictureWrapTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SaveAsPdf_SquareRunningPictureUsesBothFragmentsOnOneBaseline(bool footer) {
-        using WordDocument document = CreateDocument(footer, WordImageTextWrapping.Square, out _);
+        using WordDocument document = CreateDocument(footer, WordTextWrapping.Square, out _);
         string sourceXml = SourceXml(document);
         Assert.Empty(document.ValidateDocument());
 
@@ -75,7 +75,7 @@ public sealed class WordPdfRunningPictureWrapTests {
     [InlineData("right", false)]
     [InlineData("largest", false)]
     public void SaveAsPdf_OneSidedSquarePictureKeepsTextOnItsSide(string side, bool textOnLeft) {
-        using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image);
+        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image);
         WordNodeXml.Edit<DW.Anchor>(document, image.ImageDrawingNode.Child(WordXml.Wp, "anchor"), anchor =>
             anchor.GetFirstChild<DW.WrapSquare>()!.WrapText = side switch {
                 "left" => DW.WrapTextValues.Left, "right" => DW.WrapTextValues.Right, _ => DW.WrapTextValues.Largest
@@ -102,7 +102,7 @@ public sealed class WordPdfRunningPictureWrapTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SaveAsPdf_TopAndBottomRunningPictureClearsTheWholeTextFrame(bool footer) {
-        using WordDocument document = CreateDocument(footer, WordImageTextWrapping.TopAndBottom, out _);
+        using WordDocument document = CreateDocument(footer, WordTextWrapping.TopAndBottom, out _);
         string sourceXml = SourceXml(document);
         Assert.Empty(document.ValidateDocument());
 
@@ -133,7 +133,7 @@ public sealed class WordPdfRunningPictureWrapTests {
     [InlineData("rotation")]
     [InlineData("table-cell")]
     public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
-        using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image,
+        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image,
             table: profile == "table-cell");
         OfficeXmlNode anchorNode = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
         switch (profile) {
@@ -184,7 +184,7 @@ public sealed class WordPdfRunningPictureWrapTests {
 
     [Fact]
     public void SaveAsPdf_ReusedHeaderPictureRetainsOnePaintPerPageAcrossOperations() {
-        using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out _);
+        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out _);
         WordParagraph nextPage = document.AddParagraph();
         ConfigureParagraph(nextPage, "SECOND_PAGE");
         nextPage.PageBreakBefore = true;
@@ -230,7 +230,7 @@ public sealed class WordPdfRunningPictureWrapTests {
 
     [Fact]
     public void SaveAsPdf_WrappedRunningPictureReportsPhysicalPageClippingBeforeSerialization() {
-        using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image);
+        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image);
         // The supported page-relative rectangle crosses the physical edge;
         // this remains an omission, independently of its supported wrap mode.
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
@@ -262,7 +262,7 @@ public sealed class WordPdfRunningPictureWrapTests {
 
     [Fact]
     public void SaveAsPdf_WrappedRunningPictureRetainsCropMirrorsAndOneImagePaint() {
-        using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image);
+        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image);
         image.CropLeftRatio = ((double?)(25000)) / 100000D;
         image.CropRightRatio = ((double?)(12500)) / 100000D;
         image.CropTopRatio = ((double?)(12500)) / 100000D;
@@ -291,7 +291,7 @@ public sealed class WordPdfRunningPictureWrapTests {
         Assert.Equal(sourceXml, SourceXml(document));
     }
 
-    private static WordDocument CreateDocument(bool footer, WordImageTextWrapping wrapping, out WordImage image, bool table = false) {
+    private static WordDocument CreateDocument(bool footer, WordTextWrapping wrapping, out WordImage image, bool table = false) {
         WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         _ = document.PageSetup.Header;
@@ -309,7 +309,7 @@ public sealed class WordPdfRunningPictureWrapTests {
             : story.AddParagraph();
         ConfigureParagraph(paragraph, string.Join(" ", FlowTokens));
         using var png = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 2));
-        image = paragraph.AddText(string.Empty).AddImage(png, "wrapped.png", OfficeIMO.OfficeLength.Pixels(PictureWidth / .75D), OfficeIMO.OfficeLength.Pixels(PictureHeight / .75D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrapping });
+        image = paragraph.AddText(string.Empty).AddImage(png, OfficeIMO.OfficeLength.Pixels(PictureWidth / .75D), OfficeIMO.OfficeLength.Pixels(PictureHeight / .75D), new OfficeIMO.Word.WordImageOptions { FileName = "wrapped.png", Wrapping = wrapping });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus((long)((PictureLeft - 72D) * 12700D));
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
@@ -332,8 +332,8 @@ public sealed class WordPdfRunningPictureWrapTests {
         paragraph.Text = text;
         paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15));
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
     }
 
     private static WordPdfExportOptions Options() {

@@ -1148,7 +1148,7 @@ namespace OfficeIMO.Tests {
             using WordDocument reopenedUnsigned = WordDocument.Load(unsigned);
             Assert.False(reopenedUnsigned.InspectSignatures().HasSignatures);
             Assert.Contains(reopenedUnsigned.Paragraphs, paragraph => paragraph.Text == held.Text);
-            Assert.NotEmpty(reopenedUnsigned.FootNotes);
+            Assert.NotEmpty(reopenedUnsigned.Footnotes);
             using var unsignedPackage = new ZipArchive(unsigned, ZipArchiveMode.Read, leaveOpen: true);
             using var properties = new StreamReader(unsignedPackage.GetEntry("docProps/app.xml")!.Open());
             Assert.Contains("<!--Keep unrelated application metadata.-->", properties.ReadToEnd());

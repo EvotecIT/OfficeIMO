@@ -69,7 +69,7 @@ internal static class ReaderToolFolderExport {
             try {
                 document = await reader.ReadDocumentAsync(work.SourcePath, readOptions, token).ConfigureAwait(false);
                 if (remainingBytes.HasValue) {
-                    if (document.Source.LengthBytes is not long length || length < 0 || length > remainingBytes.Value) {
+                    if (document.Source.Length is not long length || length < 0 || length > remainingBytes.Value) {
                         throw new InvalidDataException("The read did not report a source length within the remaining folder byte budget.");
                     }
                     remainingBytes -= length;
@@ -82,7 +82,7 @@ internal static class ReaderToolFolderExport {
                 return;
             }
 
-            work.Item.LengthBytes = document.Source.LengthBytes;
+            work.Item.LengthBytes = document.Source.Length;
             work.Item.SourceHash = document.Source.SourceHash;
             work.Item.Extraction = ReaderToolExtraction.FromDocument(document);
             if (document.Diagnostics.Count > 0) {

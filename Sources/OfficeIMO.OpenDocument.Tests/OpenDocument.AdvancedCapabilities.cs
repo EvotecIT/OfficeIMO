@@ -32,11 +32,11 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
 
     [Fact]
     public void AuthorsAndRoundTripsBasicPresentationAnimation() {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpSlide slide = presentation.AddSlide("Animated");
-        OdpRectangle shape = slide.AddRectangle(OdfRect.FromCentimeters(2, 2, 5, 3));
+        OdpRectangle shape = slide.AddRectangle(OdfTestGeometry.Cm(2, 2, 5, 3));
         OdpAnimation animation = slide.AddFadeInAnimation(shape, TimeSpan.FromSeconds(1.5));
-        OdpEllipse laterShape = slide.AddEllipse(OdfRect.FromCentimeters(8, 2, 3, 3));
+        OdpEllipse laterShape = slide.AddEllipse(OdfTestGeometry.Cm(8, 2, 3, 3));
 
         Assert.NotNull(shape.XmlId);
         Assert.Throws<ArgumentException>(() => laterShape.XmlId = shape.XmlId);
@@ -46,7 +46,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         Assert.Contains(presentation.InspectFeatures().Findings,
             finding => finding.Name == "presentation-animations" && finding.Support == OdfFeatureSupport.Editable);
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
         OdpAnimation actual = Assert.Single(Assert.Single(reopened.Slides).Animations);
         Assert.Equal("0", actual.From);
         Assert.Equal("1", actual.To);
@@ -70,7 +70,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
     public void ProjectsPackageToFlatXmlAndBackWithEmbeddedImageBytes() {
         OdtDocument document = OdtDocument.Create();
         OdtParagraph paragraph = document.AddParagraph("Flat XML");
-        paragraph.AddImage(TinyPng, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        paragraph.AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
 
         XDocument flat = document.ToFlatXml();
         Assert.Equal(OdfMediaTypes.Text, (string?)flat.Root!.Attribute(XName.Get("mimetype", "urn:oasis:names:tc:opendocument:xmlns:office:1.0")));
@@ -81,7 +81,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         stream.Position = 0;
         OdtDocument reopened = OdtDocument.Load(stream);
         Assert.Equal("Flat XML", reopened.ContentBlocks[0].Paragraph!.Text);
-        Assert.Equal(TinyPng, Assert.Single(reopened.ContentBlocks[0].Paragraph!.Images).GetImageBytes());
+        Assert.Equal(TinyPng, Assert.Single(reopened.ContentBlocks[0].Paragraph!.Images).ToBytes());
         OdfValidationResult validation = reopened.Validate();
         Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Diagnostics.Select(item => item.Id + ": " + item.Message)));
     }
@@ -89,8 +89,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
     [Fact]
     public void FlatXmlRoundTripsHeaderImagesAndReportsThemAsRepresented() {
         OdtDocument document = OdtDocument.Create();
-        OdtImage image = document.PageLayout.Header.AddParagraph("Logo").AddImage(TinyPng, "header.png",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        OdtImage image = document.PageLayout.Header.AddParagraph("Logo").AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "header.png" });
         using var stream = new MemoryStream();
 
         OdfSaveReport save = document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
@@ -98,7 +97,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         Assert.DoesNotContain(image.Path, save.LossyEntries);
         stream.Position = 0;
         OdtDocument reopened = OdtDocument.Load(stream);
-        Assert.Equal(TinyPng, reopened.PageLayout.Header.Paragraphs.Single().Images.Single().GetImageBytes());
+        Assert.Equal(TinyPng, reopened.PageLayout.Header.Paragraphs.Single().Images.Single().ToBytes());
         Assert.True(reopened.Validate().IsValid);
     }
 
@@ -123,8 +122,8 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         text.AddParagraph("Text");
         OdsDocument sheet = OdsDocument.Create();
         sheet.AddSheet("Data").Cell(0, 0).Number(7D);
-        OdpPresentation slides = OdpPresentation.Create();
-        slides.AddSlide("One").AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Slide");
+        OdpDocument slides = OdpDocument.Create();
+        slides.AddSlide("One").AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "Slide");
 
         OdfDocument reopenedText = ReopenFlat(text);
         OdfDocument reopenedSheet = ReopenFlat(sheet);
@@ -132,7 +131,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
 
         Assert.IsType<OdtDocument>(reopenedText);
         Assert.IsType<OdsDocument>(reopenedSheet);
-        Assert.IsType<OdpPresentation>(reopenedSlides);
+        Assert.IsType<OdpDocument>(reopenedSlides);
         Assert.True(reopenedText.Validate().IsValid);
         Assert.True(reopenedSheet.Validate().IsValid);
         Assert.True(reopenedSlides.Validate().IsValid);
@@ -141,7 +140,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
     [Fact]
     public void FlatXmlRestoresStylesScopedAutomaticStylesAndSourceVersion() {
         OdtDocument document = OdtDocument.Create();
-        document.PageLayout.MarginLeft = OdfLength.Centimeters(3.25);
+        document.PageLayout.MarginLeft = OfficeLength.Centimeters(3.25);
         OdtParagraph header = document.PageLayout.Header.AddParagraph("Styled header");
         header.Bold = true;
         XDocument flat = document.ToFlatXml();
@@ -153,7 +152,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         OdtDocument reopened = OdtDocument.Load(stream);
 
         Assert.Equal(OdfVersion.V1_3, reopened.Version);
-        Assert.Equal(OdfLength.Centimeters(3.25), reopened.PageLayout.MarginLeft);
+        Assert.Equal(OfficeLength.Centimeters(3.25), reopened.PageLayout.MarginLeft);
         Assert.True(reopened.PageLayout.Header.Paragraphs.Single().Bold);
         Assert.True(reopened.Validate().IsValid);
     }

@@ -33,7 +33,7 @@ public sealed class XpsFigurePaintTests {
     }
 
     internal static XpsDocument Create(XpsFormat format, bool suppressed) {
-        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(200,160);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(160)));
         var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
         XElement geometry;
         if (suppressed) geometry = new XElement(ns+"PathGeometry", new XElement(ns+"PathFigure", new XAttribute("StartPoint","40,80"),

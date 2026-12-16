@@ -26,7 +26,7 @@ public class PdfAnalysisScalingBenchmarks {
                 ? new PdfViewerPreferencesOptions { DisplayDocTitle = true }
                 : null
         };
-        using PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => {
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= PageCount; page++) {
                 if (page > 1) {
                     content.PageBreak();
@@ -34,7 +34,9 @@ public class PdfAnalysisScalingBenchmarks {
 
                 content.Paragraph(paragraph => paragraph.AddText("Page " + page + " preflight content."));
             }
-        }), options).Meta(title: "Preflight scaling");
+        }), options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Preflight scaling" });
+        using PdfDocument document = pdfWithInfo;
 
         _source = document.ToBytes();
         using var input = new MemoryStream(_source, writable: false);

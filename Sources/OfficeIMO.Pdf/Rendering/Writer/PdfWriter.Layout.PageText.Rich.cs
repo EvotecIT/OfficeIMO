@@ -53,16 +53,16 @@ internal static partial class PdfWriter {
                     runTop += paddingY;
                 }
 
-                if (width > 0D && (run.Underline || run.Strike)) {
+                if (width > 0D && (run.Underline || run.Strikethrough)) {
                     double decorationWidth = System.Math.Max(0.45D, effectiveFontSize * 0.055D);
                     if (run.Underline) {
                         double underlineY = runBaseline - System.Math.Max(0.8D, effectiveFontSize * 0.1D);
                         IncludeDecorationVerticalBounds(run.UnderlineStyle, underlineY, decorationWidth, ref runBottom, ref runTop);
                     }
 
-                    if (run.Strike) {
+                    if (run.Strikethrough) {
                         double strikeY = runBaseline + (effectiveFontSize * 0.28D);
-                        IncludeDecorationVerticalBounds(run.StrikeStyle, strikeY, decorationWidth, ref runBottom, ref runTop);
+                        IncludeDecorationVerticalBounds(run.StrikethroughStyle, strikeY, decorationWidth, ref runBottom, ref runTop);
                     }
                 }
 
@@ -165,7 +165,7 @@ internal static partial class PdfWriter {
                         .RestoreState();
                 }
 
-                if (width > 0D && (run.Underline || run.Strike)) {
+                if (width > 0D && (run.Underline || run.Strikethrough)) {
                     double decorationWidth = Math.Max(0.45D, effectiveFontSize * 0.055D);
                     if (run.Underline) {
                         double underlineY = baselines[lineIndex] + textRise - Math.Max(0.8D, effectiveFontSize * 0.1D);
@@ -180,8 +180,8 @@ internal static partial class PdfWriter {
                             AppendPageTextDecorationLine(sb, cursorX, cursorX + width, underlineY, decorationWidth, decorationColor, run.UnderlineStyle);
                         }
                     }
-                    if (run.Strike) {
-                        AppendPageTextDecorationLine(sb, cursorX, cursorX + width, baselines[lineIndex] + textRise + (effectiveFontSize * 0.28D), decorationWidth, decorationColor, run.StrikeStyle);
+                    if (run.Strikethrough) {
+                        AppendPageTextDecorationLine(sb, cursorX, cursorX + width, baselines[lineIndex] + textRise + (effectiveFontSize * 0.28D), decorationWidth, decorationColor, run.StrikethroughStyle);
                     }
                 }
 

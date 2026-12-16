@@ -11,9 +11,9 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             foreach (string text in new[] { "First", "Second", "Third" }) {
                 WordParagraph paragraph = document.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
-                paragraph.LineSpacingBefore = OfficeLength.Points(12);
-                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.Style = WordParagraphStyle.ListParagraph;
+                paragraph.SpacingBefore = OfficeLength.Points(12);
+                paragraph.SpacingAfter = OfficeLength.Points(6);
                 paragraph.ContextualSpacing = true;
             }
 
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph[] paragraphs = new[] { "A", "B", "C", "D" }.Select(text => {
                 WordParagraph paragraph = document.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.Style = WordParagraphStyle.ListParagraph;
                 paragraph.ContextualSpacing = true;
                 return paragraph;
             }).ToArray();
@@ -40,8 +40,8 @@ namespace OfficeIMO.Tests {
                 boxed.Borders.LeftStyle = boxed.Borders.RightStyle = boxed.Borders.TopStyle = boxed.Borders.BottomStyle = WordBorderStyle.Single;
                 boxed.Borders.LeftSize = boxed.Borders.RightSize = boxed.Borders.TopSize = boxed.Borders.BottomSize = OfficeLength.Points(1);
             }
-            paragraphs[1].LineSpacingBefore = OfficeLength.Points(12);
-            paragraphs[2].LineSpacingAfter = OfficeLength.Points(24);
+            paragraphs[1].SpacingBefore = OfficeLength.Points(12);
+            paragraphs[2].SpacingAfter = OfficeLength.Points(24);
 
             var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions()));
 
@@ -56,12 +56,12 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ContextualSpacing_KeepsSpacingNextToAnotherStyle() {
             using WordDocument document = WordDocument.Create();
             WordParagraph contextual = document.AddParagraph("Contextual");
-            contextual.Style = WordParagraphStyles.ListParagraph;
-            contextual.LineSpacingAfter = OfficeLength.Points(6);
+            contextual.Style = WordParagraphStyle.ListParagraph;
+            contextual.SpacingAfter = OfficeLength.Points(6);
             contextual.ContextualSpacing = true;
             WordParagraph other = document.AddParagraph("Other");
-            other.Style = WordParagraphStyles.Heading2;
-            other.LineSpacingBefore = OfficeLength.Points(12);
+            other.Style = WordParagraphStyle.Heading2;
+            other.SpacingBefore = OfficeLength.Points(12);
 
             string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()), "p, h2");
 
@@ -74,8 +74,8 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             foreach (string text in new[] { "First", "Second" }) {
                 WordParagraph paragraph = source.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
-                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.Style = WordParagraphStyle.ListParagraph;
+                paragraph.SpacingAfter = OfficeLength.Points(6);
             }
             using WordDocument document = WordPackageFixture.Edit(source, package => {
                 Style style = WordPackageFixture.Styles(package).Elements<Style>().Single(_ => _.StyleId == "ListParagraph");
@@ -94,9 +94,9 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             foreach (string text in new[] { "First", "Second", "Third", "Fourth" }) {
                 WordParagraph paragraph = source.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
-                paragraph.LineSpacingBefore = OfficeLength.Points(12);
-                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.Style = WordParagraphStyle.ListParagraph;
+                paragraph.SpacingBefore = OfficeLength.Points(12);
+                paragraph.SpacingAfter = OfficeLength.Points(6);
                 paragraph.ContextualSpacing = true;
             }
             // Second and Third each sit in their own block content control, as form fields do.
@@ -130,9 +130,9 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             foreach (string text in new[] { "First", "Branch", "Last" }) {
                 WordParagraph paragraph = source.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
-                paragraph.LineSpacingBefore = OfficeLength.Points(12);
-                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.Style = WordParagraphStyle.ListParagraph;
+                paragraph.SpacingBefore = OfficeLength.Points(12);
+                paragraph.SpacingAfter = OfficeLength.Points(6);
                 paragraph.ContextualSpacing = true;
             }
             using WordDocument document = WordPackageFixture.Edit(source, package => {
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             foreach (string text in new[] { "First", "Second" }) {
                 WordParagraph paragraph = document.AddParagraph(text);
-                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.SpacingAfter = OfficeLength.Points(6);
             }
 
             string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()));

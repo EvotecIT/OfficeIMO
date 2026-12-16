@@ -18,6 +18,8 @@ PSParseHTML can read the table directly. PSWriteOffice can use those rows to cre
 
 The example produces an editable [Word review](/downloads/integrations/supplier/SupplierReview.docx), a [PDF](/downloads/integrations/supplier/SupplierReview.pdf), and a [workbook](/downloads/integrations/supplier/SupplierOffers.xlsx) with numeric prices. Run the blocks below in the same PowerShell session to create them yourself.
 
+The downloadable files were generated with PSWriteOffice 3.5.3. To reproduce them, load that version in a fresh session with `Import-Module PSWriteOffice -RequiredVersion 3.5.3`. For PSWriteOffice 4, use `PaddingTop` and `PaddingBottom` in the Word table and replace `-StartRow 4` and `-TableStyle` on `ExcelTable` with `-Address A4` and `-Style`.
+
 ## Read the offers once
 
 Install the two modules once if needed:

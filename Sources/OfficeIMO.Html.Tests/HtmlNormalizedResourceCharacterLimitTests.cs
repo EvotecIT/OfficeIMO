@@ -189,7 +189,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         string before = authored.DocumentElement!.OuterHtml;
         var native = baseline.CreateSourceDocumentForConversion();
         var normalization = new HtmlNormalizationOptions {
-            UseBodyContentsOnly = false, PreserveSkippedElementMarkers = true,
+            BodyContentsOnly = false, PreserveSkippedElementMarkers = true,
             CollapseTextWhitespace = false, Limits = new HtmlConversionLimits()
         };
         string normalized = HtmlNormalizer.Normalize(native, normalization);

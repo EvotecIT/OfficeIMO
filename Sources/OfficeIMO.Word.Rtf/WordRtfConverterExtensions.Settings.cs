@@ -10,7 +10,7 @@ public static partial class WordRtfConverterExtensions {
         CopyDocumentProtection(source.Settings.ProtectionType, destination.Settings);
 
         if (source.Sections.Any(section => section.DocumentOddEvenSettingEnabled)) {
-            destination.Settings.FacingPages = true;
+            destination.Settings.DifferentOddAndEvenPages = true;
         }
 
         if (source.Settings.MirrorMargins ||
@@ -34,7 +34,7 @@ public static partial class WordRtfConverterExtensions {
 
         ApplyDocumentProtection(source.Settings, destination);
 
-        if (source.Settings.FacingPages == true) {
+        if (source.Settings.DifferentOddAndEvenPages == true) {
             OfficeXmlNode settings = destination.SettingsNode();
             settings.RemoveChildren(WordXml.W, "evenAndOddHeaders");
             settings.Append(settings.CreateElement(WordXml.W, "evenAndOddHeaders"));

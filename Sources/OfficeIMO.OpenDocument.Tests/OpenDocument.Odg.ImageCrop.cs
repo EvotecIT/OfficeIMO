@@ -13,7 +13,7 @@ public class OpenDocumentOdgImageCropTests {
             OdgShape image = read.Pages[0].Shapes[0];
             Assert.Equal(bytes, image.GetImageBytes()); Assert.Equal(shape.Crop, image.Crop);
             AssertProjection(read.Pages[0], .125, .125, .0625, .125);
-            image.Bounds = new OdfRect(P(40), P(40), P(160), P(60));
+            image.Bounds = new OfficeRect(P(40), P(40), P(160), P(60));
             AssertProjection(read.Pages[0], .125, .125, .0625, .125);
             var raster = OfficeDrawingRasterRenderer.Render(read.Pages[0].ProjectDrawing().Value);
             Assert.Equal(OfficeColor.FromRgb(0, 255, 0), raster.GetPixel(45, 70));
@@ -28,14 +28,14 @@ public class OpenDocumentOdgImageCropTests {
         OdfStyle parent = document.Styles.CreateNamed("ParentCrop", OdfStyleFamily.Graphic);
         parent.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "clip", "rect(auto, 7.5pt, auto, 15pt)");
         shape.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", parent.Name);
-        OdgShape sibling = page.Shapes.AddImage(bytes, "sibling.png", shape.Bounds);
+        OdgShape sibling = page.Shapes.AddImage(bytes, shape.Bounds, new OdfImageOptions { FileName = "sibling.png" });
         sibling.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", parent.Name);
-        Assert.Equal(new OdfInsets(default, P(7.5), default, P(15)), shape.Crop);
+        Assert.Equal(new OfficeInsets(P(15), default, P(7.5), default), shape.Crop);
         shape.Crop = Insets(0, 0, 0, 30);
-        Assert.Equal(new OdfInsets(default, P(7.5), default, P(15)), sibling.Crop);
+        Assert.Equal(new OfficeInsets(P(15), default, P(7.5), default), sibling.Crop);
         Assert.Equal(bytes, shape.GetImageBytes());
         shape.Crop = null; Assert.Equal(sibling.Crop, shape.Crop);
-        shape.Crop = default(OdfInsets); Assert.Equal(default(OdfInsets), shape.Crop);
+        shape.Crop = default(OfficeInsets); Assert.Equal(default(OfficeInsets), shape.Crop);
         AssertProjection(page, 0, 0, 0, 0);
     }
 
@@ -90,8 +90,6 @@ public class OpenDocumentOdgImageCropTests {
     [Fact]
     public void InvalidEditsFailBeforeStyleMutationAndNonImagesRejectCrop() {
         var (document, page, shape, _) = Scene(); string before = document.GetXml("content.xml").ToString();
-        Assert.Throws<InvalidDataException>(() => shape.Crop = new OdfInsets(P(0), P(0), P(0), OdfLength.Parse("1em")));
-        Assert.Equal(before, document.GetXml("content.xml").ToString());
         var rectangle = page.Shapes.AddRectangle(shape.Bounds);
         Assert.Throws<InvalidOperationException>(() => rectangle.Crop); Assert.Throws<InvalidOperationException>(() => rectangle.Crop = null);
     }
@@ -107,7 +105,7 @@ public class OpenDocumentOdgImageCropTests {
 
     [Fact]
     public void PresentationCropSharesTheInheritedNativeCodec() {
-        var presentation = OdpPresentation.Create(); OdpImage image = presentation.AddSlide().AddImage(Grid(), "grid.png", new OdfRect(P(0), P(0), P(120), P(60)));
+        var presentation = OdpDocument.Create(); OdpImage image = presentation.AddSlide().AddImage(Grid(), new OfficeRect(P(0), P(0), P(120), P(60)), new OdfImageOptions { FileName = "grid.png" });
         OdfStyle parent = presentation.Styles.CreateNamed("ParentCrop", OdfStyleFamily.Graphic);
         parent.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "clip", "rect(0pt 0pt 0pt 15pt)");
         image.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", parent.Name);
@@ -118,7 +116,7 @@ public class OpenDocumentOdgImageCropTests {
     [Fact]
     public void SourceFractionsUseEmbeddedHorizontalAndVerticalDensity() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var image = page.Shapes.AddImage(Grid(192, 96), "dense.png", new OdfRect(P(40), P(40), P(120), P(60)));
+        var image = page.Shapes.AddImage(Grid(192, 96), new OfficeRect(P(40), P(40), P(120), P(60)), new OdfImageOptions { FileName = "dense.png" });
         image.Crop = Insets(7.5, 7.5, 7.5, 15);
         foreach (OdgDocument read in RoundTrips(document)) AssertProjection(read.Pages[0], .25, .125, .125, .125);
     }
@@ -126,7 +124,7 @@ public class OpenDocumentOdgImageCropTests {
     [Fact]
     public void NativeDecimalOffsetsKeepTheProjectionInsideItsFrame() {
         var (_, page, shape, _) = Scene();
-        shape.Crop = OdfInsets.FromCentimeters(.529, 0, .265, 0);
+        shape.Crop = new OfficeInsets(OfficeLength.Centimeters(0), OfficeLength.Centimeters(.529), OfficeLength.Centimeters(0), OfficeLength.Centimeters(.265));
         var image = Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal(60, image.Projection.Height); Assert.Equal(120, image.Projection.Width);
     }
@@ -138,7 +136,7 @@ public class OpenDocumentOdgImageCropTests {
     }
     private static (OdgDocument, OdgPage, OdgShape, byte[]) Scene() {
         OdgDocument document = OdgDocument.Create(); OdgPage page = document.AddPage(); byte[] bytes = Grid();
-        return (document, page, page.Shapes.AddImage(bytes, "grid.png", new OdfRect(P(40), P(40), P(120), P(60)), "Crop"), bytes);
+        return (document, page, page.Shapes.AddImage(bytes, new OfficeRect(P(40), P(40), P(120), P(60)), new OdfImageOptions { FileName = "grid.png", Name = "Crop" }), bytes);
     }
     private static byte[] Grid(double dpiX = 96, double dpiY = 96) {
         var image = new OfficeRasterImage(160, 80); var canvas = new OfficeRasterCanvas(image);
@@ -146,8 +144,8 @@ public class OpenDocumentOdgImageCropTests {
         for (int x = 0; x < colors.Length; x++) canvas.FillRectangle(x * 20, 0, 20, 80, colors[x]);
         return OfficePngWriter.Encode(image, new OfficePngEncodeOptions { DpiX = dpiX, DpiY = dpiY });
     }
-    private static OdfLength P(double value) => OdfLength.Points(value);
-    private static OdfInsets Insets(double top, double right, double bottom, double left) => new OdfInsets(P(top), P(right), P(bottom), P(left));
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
+    private static OfficeInsets Insets(double top, double right, double bottom, double left) => new OfficeInsets(P(left), P(top), P(right), P(bottom));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
         return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };

@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Catch format, operation and persistence errors by their .NET base classes. Configure drawing quality with an object initializer. Workflow directory readers receive traversal limits in a read context. Google Workspace storage methods accept cancellation tokens.",
+  "breaking": [
+    "general/exception-categories",
+    "general/drawing-and-inspection-options",
+    "general/directory-read-context",
+    "general/async-provider-cancellation"
+  ]
+}

@@ -52,7 +52,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         var commands = kind == OdgConnectorKind.Curve
             ? new[] { OfficePathCommand.MoveTo(20, 30), OfficePathCommand.CubicBezierTo(60, 10, 100, 120, 140, 90) }
             : new[] { OfficePathCommand.MoveTo(20, 30), OfficePathCommand.LineTo(70, 30), OfficePathCommand.LineTo(70, 90), OfficePathCommand.LineTo(140, 90) };
-        connector.ConnectorRoute(commands); connector.FillColor = OdfColor.Parse("FF0000");
+        connector.ConnectorRoute(commands); connector.FillColor = OfficeColor.Parse("FF0000");
         foreach (var read in new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), FlatRoundTrip(document) }) {
             var shape = read.Pages[0].Shapes[0];
             Assert.Equal(commands.Length, shape.ConnectorRouteCommands.Count);
@@ -71,7 +71,7 @@ public class OpenDocumentOdgConnectorRouteTests {
     public void AutomaticAttachmentsFollowTransformedShapesAndDetachAtTheirResolvedPosition() {
         var document = OdgDocument.Create(); var page = document.AddPage(); var group = page.Shapes.AddGroup();
         var start = group.Children.AddRectangle(Rect(0, 0, 20, 10));
-        group.TransformChildren("scale(2 1) translate(50pt 20pt)");
+        group.TransformChildren(OdfDrawingTransform.Parse("scale(2 1) translate(50pt 20pt)"));
         var end = page.Shapes.AddRectangle(Rect(150, 60, 20, 20));
         var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(150, 70));
         connector.AttachStartToShape(start); connector.AttachEndToShape(end);
@@ -106,7 +106,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         connector.Element.SetAttributeValue(OdfNamespaces.Svg + "d", "M-10 -20C20 -20 40 30 90 30");
         var route = connector.ConnectorRouteCommands;
         AssertClose(new OfficePoint(30, 40), route[0].Point); AssertClose(new OfficePoint(130, 90), route[1].Point);
-        connector.X2 = OdfLength.Points(150);
+        connector.X2 = OfficeLength.Points(150);
         Assert.Null(connector.Element.Attribute(OdfNamespaces.Svg + "d"));
         Assert.Throws<NotSupportedException>(() => connector.ConnectorRouteCommands);
         connector.ConnectorKind = OdgConnectorKind.Line;
@@ -161,17 +161,17 @@ public class OpenDocumentOdgConnectorRouteTests {
     public void GroupTransformsBakeFreeRoutesAndPreserveNestedShapeTransforms() {
         var document = OdgDocument.Create(); var page = document.AddPage(); var group = page.Shapes.AddGroup();
         var nested = group.Children.AddGroup(); var rectangle = nested.Children.AddRectangle(Rect(0, 0, 20, 10));
-        rectangle.Transform = "translate(10pt 5pt)";
+        rectangle.NativeTransform = "translate(10pt 5pt)";
         var connector = group.Children.AddConnector(new OfficePoint(20, 30), new OfficePoint(100, 80), OdgConnectorKind.Curve);
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(20, 30), OfficePathCommand.CubicBezierTo(40, 0, 70, 100, 100, 80) });
-        group.TransformChildren("scale(2 1) translate(50pt 20pt)");
+        group.TransformChildren(OdfDrawingTransform.Parse("scale(2 1) translate(50pt 20pt)"));
         Assert.Null(group.Transform); Assert.Null(nested.Transform); Assert.Null(connector.Transform);
         AssertClose(new OfficePoint(90, 50), connector.ConnectorRouteCommands[0].Point);
         AssertClose(new OfficePoint(250, 100), connector.ConnectorRouteCommands[1].Point);
         var read = FlatRoundTrip(document);
         AssertClose(new OfficePoint(250, 100), read.Pages[0].Shapes[0].Children[1].ConnectorRouteCommands[1].Point);
         Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
-        Assert.Throws<NotSupportedException>(() => group.Transform = "translate(1cm 1cm)");
+        Assert.Throws<NotSupportedException>(() => group.Transform = OfficeTransform.Translate(10, 10));
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         var first = group.Children.AddRectangle(Rect(0, 0, 20, 10)); var last = group.Children.AddEllipse(Rect(100, 40, 20, 10));
         group.Children.AddConnector(first.AddGluePoint(), last.AddGluePoint());
         string before = group.ToXml().ToString();
-        Assert.Throws<NotSupportedException>(() => group.TransformChildren("scale(2 1)"));
+        Assert.Throws<NotSupportedException>(() => group.TransformChildren(OdfDrawingTransform.Parse("scale(2 1)")));
         Assert.Equal(before, group.ToXml().ToString());
     }
 
@@ -208,7 +208,7 @@ public class OpenDocumentOdgConnectorRouteTests {
     }
 
     private static OdgDocument LoadFixture(string name) => OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", name));
-    private static OdfRect Rect(double x, double y, double width, double height) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Rect(double x, double y, double width, double height) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height));
     private static OdgDocument FlatRoundTrip(OdgDocument document) { using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; return OdgDocument.Load(stream); }
     private static void AssertClose(OfficePoint expected, OfficePoint actual) { Assert.InRange(Math.Abs(expected.X - actual.X), 0, 0.1); Assert.InRange(Math.Abs(expected.Y - actual.Y), 0, 0.1); }
 }

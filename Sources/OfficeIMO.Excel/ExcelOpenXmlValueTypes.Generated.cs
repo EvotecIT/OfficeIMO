@@ -549,30 +549,6 @@ public enum ExcelTableTotalsFunction {
 }
 
 /// <summary>Defines values used in Open XML spreadsheet markup.</summary>
-public enum ExcelUnderlineStyle {
-    /// <summary>Represents the Open XML value <c>single</c>.</summary>
-    Single,
-    /// <summary>Represents the Open XML value <c>double</c>.</summary>
-    Double,
-    /// <summary>Represents the Open XML value <c>singleAccounting</c>.</summary>
-    SingleAccounting,
-    /// <summary>Represents the Open XML value <c>doubleAccounting</c>.</summary>
-    DoubleAccounting,
-    /// <summary>Represents the Open XML value <c>none</c>.</summary>
-    None,
-}
-
-/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
-public enum ExcelVerticalTextAlignment {
-    /// <summary>Represents the Open XML value <c>baseline</c>.</summary>
-    Baseline,
-    /// <summary>Represents the Open XML value <c>superscript</c>.</summary>
-    Superscript,
-    /// <summary>Represents the Open XML value <c>subscript</c>.</summary>
-    Subscript,
-}
-
-/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelVerticalAlignment {
     /// <summary>Represents the Open XML value <c>top</c>.</summary>
     Top,
@@ -1048,38 +1024,6 @@ internal static class ExcelOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this ExcelTableTotalsFunction value) =>
         (uint)(int)value < (uint)ExcelTableTotalsFunctionTokens.Length ? ExcelTableTotalsFunctionTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] ExcelUnderlineStyleTokens = {
-        "single",
-        "double",
-        "singleAccounting",
-        "doubleAccounting",
-        "none",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out ExcelUnderlineStyle value) {
-        int index = Array.IndexOf(ExcelUnderlineStyleTokens, token);
-        value = index < 0 ? default : (ExcelUnderlineStyle)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this ExcelUnderlineStyle value) =>
-        (uint)(int)value < (uint)ExcelUnderlineStyleTokens.Length ? ExcelUnderlineStyleTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] ExcelVerticalTextAlignmentTokens = {
-        "baseline",
-        "superscript",
-        "subscript",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out ExcelVerticalTextAlignment value) {
-        int index = Array.IndexOf(ExcelVerticalTextAlignmentTokens, token);
-        value = index < 0 ? default : (ExcelVerticalTextAlignment)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this ExcelVerticalTextAlignment value) =>
-        (uint)(int)value < (uint)ExcelVerticalTextAlignmentTokens.Length ? ExcelVerticalTextAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelVerticalAlignmentTokens = {
         "top",

@@ -58,7 +58,7 @@ var item = new OneNoteParagraph {
 };
 item.Runs.Add(new OneNoteTextRun { Text = "Validate the packaged artifact" });
 page.DirectContent.Add(item);
-section.Pages.Add(page);
+section.AddPage(page);
 
 section.Save();
 ```
@@ -73,7 +73,7 @@ var options = new OneNoteSaveOptions {
 section.Save(options);
 ```
 
-`OneNoteSaveOptions.StorageFormat` applies to native `.one` and `.onetoc2` payloads. Use `OneNotePackageWriter` for the Cabinet-based `.onepkg` container. The same options also provide tighter output, package-entry, section-group-depth, related-page-depth, and content-depth limits when needed.
+`OneNoteSaveOptions.StorageFormat` applies to native `.one` and `.onetoc2` payloads. `OneNoteNotebook.Save` writes the Cabinet-based `.onepkg` container. The same options also provide tighter output, package-entry, section-group-depth, related-page-depth, and content-depth limits when needed.
 
 ## Reproducible native creation
 
@@ -94,18 +94,18 @@ The same logical model, seed, timestamp and physical encoding produce repeatable
 
 
 ```csharp
-var notebook = new OneNoteNotebook { Name = "Offline notebook" };
-notebook.Sections.Add(section);
+using OneNoteNotebook notebook = OneNoteNotebook.Create("Offline notebook.onepkg");
+notebook.AddSection(section);
 
-OneNoteNotebookWriter.Write(notebook, "Offline notebook"); // directory + .onetoc2 + .one
-OneNotePackageWriter.Write(notebook, "Offline notebook.onepkg");
+notebook.SaveToDirectory("Offline notebook"); // directory + .onetoc2 + .one
+notebook.Save(); // .onepkg
 
-OneNoteNotebook reopened = OneNotePackageReader.Read("Offline notebook.onepkg");
+using OneNoteNotebook reopened = OneNoteNotebook.Load("Offline notebook.onepkg");
 ```
 
-`OneNoteNotebookReader` opens a local `.onetoc2` file or a notebook directory containing a root TOC. A directory read prefers `Open Notebook.onetoc2` and accepts a single alternate TOC. Pass the file path when the folder has several alternate TOCs. `OneNotePackageReader` uses the same root selection for `.onepkg`. Both retain section-group and page/subpage hierarchy. An ambiguous section group's metadata stays visible with a diagnostic and prevents a native save.
+`OneNoteNotebook.Load` opens a `.onepkg` package, a local `.onetoc2` file or a notebook directory containing a root TOC. A directory read prefers `Open Notebook.onetoc2` and accepts a single alternate TOC. Pass the file path when the folder has several alternate TOCs. Packages use the same root selection. Every form retains section-group and page/subpage hierarchy. An ambiguous section group's metadata stays visible with a diagnostic and prevents a native save.
 
-Check `IsContentComplete` before saving a loaded notebook or section. Metadata-only reads, unread sections, unvisited section groups, and a source recycle bin excluded from the read make the model incomplete. Native notebook and package writers reject incomplete models. Re-open with all section content and groups included before saving. A standalone TOC stream can still be rewritten with `OneNoteTableOfContentsWriter` when its direct entries are complete.
+Check `IsContentComplete` before saving a loaded notebook or section. Metadata-only reads, unread sections, unvisited section groups, and a source recycle bin excluded from the read make the model incomplete. Notebook saves reject incomplete models. Re-open with all section content and groups included before saving.
 
 Path saves stage the complete section, TOC, or package before replacing the destination. When a notebook directory is new, the writer publishes the completed directory in one move.
 
@@ -117,11 +117,12 @@ An existing empty notebook directory stays in place, keeping its identity, owner
 Ink and math use reusable models from `OfficeIMO.Drawing`; this package only maps those models to OneNote's native object graph and coordinate system.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var page = new OneNotePage { Title = "Ink and math" };
 var ink = new OneNoteInk {
-    Layout = new OneNoteLayout { X = 1.0, Y = 2.0 }
+    Layout = new OneNoteLayout { X = OfficeLength.Inches(1), Y = OfficeLength.Inches(2) }
 };
 var stroke = new OfficeInkStroke {
     Color = OfficeColor.SteelBlue,
@@ -244,12 +245,12 @@ using OfficeIMO.Drawing;
 
 OfficeDrawing canvas = page.ToDrawing();
 
-var imageOptions1 = new OneNotePageRenderingOptions();
+var imageOptions1 = new OneNoteImageExportOptions();
 imageOptions1.Scale = 1.5;
 imageOptions1.Format = OfficeImageExportFormat.Png;
 page.SaveAsImage("page.png", imageOptions1);
 
-var imageOptions2 = new OneNotePageRenderingOptions();
+var imageOptions2 = new OneNoteImageExportOptions();
 imageOptions2.PageSelector = OfficePageSelector.Parse("1-3");
 imageOptions2.Content = OneNotePageContent.All;
 imageOptions2.MaxOutputWidth = 1600;
@@ -261,7 +262,7 @@ notebook.SaveAsImages("Notebook pages", imageOptions2);
 
 `SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, selection, deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
 
-The canvas includes positioned outlines, styled text, lists and tags, tables, images and printouts, ink, structured math, plus placeholders for attachments and recordings. Page and element RTL state flows into body, table, and inline-math alignment. `OneNotePageRenderingOptions` controls automatic page bounds, source-payload limits, the inherited `MaxRasterPixels` output allocation ceiling, fonts, background color, ink/math settings, and feature inclusion. `Content` (`OneNotePageContent` flags) selects title, image, ink, math, and attachment-placeholder content. The shared pre-allocation planner either reduces oversized PNG/JPEG/TIFF/WebP exports with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeLimitExceededException`, according to `RasterOverflowBehavior`. Drawing directly decodes bounded PNG/APNG, JPEG, supported classic TIFF, uncompressed BMP, composited GIF, ordinary lossless VP8L WebP, and lossy VP8 WebP source pictures with optional raw or lossless-compressed alpha; set `ImageCodec` for animated WebP pixels and other unsupported variants or formats. Caller-codec use and visible decode fallbacks report the shared `IMAGE_SOURCE_*` diagnostic codes. Visual HTML lists these warnings in its `OfficeConversionReport`. Section and notebook batch exports follow native table-of-contents order for page selection and names; `PageSelector` accepts positions or page titles. `OneNoteNotebook.GetPageReferences()` and `OneNoteSection.GetPageReferences()` return the same ordered page list, with each page's section and display path.
+The canvas includes positioned outlines, styled text, lists and tags, tables, images and printouts, ink, structured math, plus placeholders for attachments and recordings. Page and element RTL state flows into body, table, and inline-math alignment. `OneNoteImageExportOptions` controls automatic page bounds, source-payload limits, the inherited `MaxRasterPixels` output allocation ceiling, fonts, background color, ink/math settings, and feature inclusion. `Content` (`OneNotePageContent` flags) selects title, image, ink, math, and attachment-placeholder content. The shared pre-allocation planner either reduces oversized PNG/JPEG/TIFF/WebP exports with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeLimitExceededException`, according to `RasterOverflowBehavior`. Drawing directly decodes bounded PNG/APNG, JPEG, supported classic TIFF, uncompressed BMP, composited GIF, ordinary lossless VP8L WebP, and lossy VP8 WebP source pictures with optional raw or lossless-compressed alpha; set `ImageCodec` for animated WebP pixels and other unsupported variants or formats. Caller-codec use and visible decode fallbacks report the shared `IMAGE_SOURCE_*` diagnostic codes. Visual HTML lists these warnings in its `OfficeConversionReport`. Section and notebook batch exports follow native table-of-contents order for page selection and names; `PageSelector` accepts positions or page titles. `OneNoteNotebook.GetPageReferences()` and `OneNoteSection.GetPageReferences()` return the same ordered page list, with each page's section and display path.
 
 ## Conversion and Reader packages
 
@@ -275,7 +276,7 @@ Semantic HTML embeds pictures as data URIs by default (set `OneNoteHtmlExportOpt
 
 Conflict copies and version-history snapshots are opt-in in direct conversions through `OneNoteMarkdownExportOptions`. Reader reports their counts in structured metadata while keeping current pages as the default chunk surface.
 
-Notebook readers exclude the `OneNote_RecycleBin` section group by default. Set `OneNoteNotebookReaderOptions.IncludeRecycleBin = true` to inspect it or prepare a complete native save when the source contains a recycle bin. When creating a recycle bin, mark the group with `IsRecycleBin = true`. The writer emits the canonical directory name and can write an empty recycle bin with its own table of contents.
+Notebook readers exclude the `OneNote_RecycleBin` section group by default. Set `OneNoteLoadOptions.IncludeRecycleBin = true` to inspect it or prepare a complete native save when the source contains a recycle bin. When creating a recycle bin, mark the group with `IsRecycleBin = true`. The writer emits the canonical directory name and can write an empty recycle bin with its own table of contents.
 
 ## Compatibility evidence
 

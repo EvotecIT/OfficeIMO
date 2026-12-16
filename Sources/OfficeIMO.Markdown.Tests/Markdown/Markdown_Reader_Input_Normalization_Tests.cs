@@ -13,7 +13,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("**Status\nHEALTHY**", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>Status HEALTHY</strong>", html, StringComparison.Ordinal);
     }
@@ -27,7 +27,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("`a\nb`", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>a b</code>", html, StringComparison.Ordinal);
     }
@@ -42,7 +42,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("✅Healthy Item\u200BOne", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("✅ Healthy ItemOne", html, StringComparison.Ordinal);
     }
@@ -56,7 +56,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(@"Use \`/act act_001\` now.", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>/act act_001</code>", html, StringComparison.Ordinal);
     }
@@ -70,7 +70,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Status **Healthy**next", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>Healthy</strong> next", html, StringComparison.Ordinal);
     }
@@ -98,7 +98,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("- Signal **No current failures -> **Why it matters:** transport/auth issues", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>No current failures</strong> -&gt; <strong>Why it matters:</strong> transport/auth issues", html, StringComparison.Ordinal);
     }
@@ -112,7 +112,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("- Signal **Point-in-time snapshot** -> Why it matters:missing evidence", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("Why it matters: missing evidence", html, StringComparison.Ordinal);
     }
@@ -126,7 +126,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("- Signal -> Why it matters:missing coverage -> Next action:review defaults", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("Why it matters: missing coverage", html, StringComparison.Ordinal);
         Assert.Contains("Next action: review defaults", html, StringComparison.Ordinal);
@@ -142,7 +142,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("## Wynik ogólny- **Replication:** wcześniej zdrowa ✅- **FSMO:** technicznie OK", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<h2", html, StringComparison.Ordinal);
         Assert.Contains("Wynik og", html, StringComparison.Ordinal);
@@ -160,7 +160,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("✅`- **FSMO:**` tail", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>- **FSMO:**</code>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<li", html, StringComparison.Ordinal);
@@ -175,7 +175,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("## Summary `- **Replication:**` tail", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<h2", html, StringComparison.Ordinal);
         Assert.Contains("<code>- **Replication:**</code>", html, StringComparison.Ordinal);
@@ -199,7 +199,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(
                 "1) **Privilege hygiene sweep(Domain Admins + other privileged groups, nested exposure) 2)** Delegation risk audit**(unconstrained / constrained / protocol transition)",
                 options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Equal(2, Count(html, "<li"));
         Assert.Contains("<strong>Privilege hygiene sweep</strong> (Domain Admins + other privileged groups, nested exposure)", html, StringComparison.Ordinal);
@@ -215,7 +215,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("previous shutdown was unexpected### Reason", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<p>previous shutdown was unexpected</p>", html, StringComparison.Ordinal);
         Assert.Contains("<h3", html, StringComparison.Ordinal);
@@ -231,7 +231,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Use `unexpected### Reason` as captured text.", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>unexpected### Reason</code>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<h3", html, StringComparison.Ordinal);
@@ -251,7 +251,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
 | Escaping behavior | Text shows symbols, not formatting ## Extra markdown stress tests
 ### Wide table follows
 """, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<table>", html, StringComparison.Ordinal);
         Assert.Contains("Text shows symbols, not formatting", html, StringComparison.Ordinal);
@@ -275,7 +275,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
 
 ## Result
 """, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("<h1", html, StringComparison.Ordinal);
         Assert.Contains("<h2", html, StringComparison.Ordinal);
@@ -299,7 +299,7 @@ public class Markdown_Reader_Input_Normalization_Tests {
 - Overall health **✅****Healthy**
 - LDAP/LDAPS across all DCs **healthy on FQDN endpoints for all 5 servers*
 """, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>healthy</strong>", html, StringComparison.Ordinal);
         Assert.Contains("Healthy", html, StringComparison.Ordinal);
@@ -323,7 +323,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
 
 - Overall health ✅ Healthy****
 """, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<h2", html, StringComparison.Ordinal);
         Assert.Contains("Wynik og", html, StringComparison.Ordinal);
@@ -348,7 +348,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Następny najlepszy krok:- **`ad_domain_controller_facts`**", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<p>Następny najlepszy krok:</p>", html, StringComparison.Ordinal);
         Assert.Equal(1, Count(html, "<li"));
@@ -364,7 +364,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Use `Next step:- **Item**` as captured text.", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>Next step:- **Item**</code>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<li", html, StringComparison.Ordinal);
@@ -394,7 +394,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Use `Why it matters:missing` in tests.", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>Why it matters:missing</code>", html, StringComparison.Ordinal);
     }
@@ -408,7 +408,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("check ** LDAP/Kerberos health on all DCs** next", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>LDAP/Kerberos health on all DCs</strong> next", html, StringComparison.Ordinal);
         Assert.DoesNotContain("** LDAP/Kerberos health on all DCs**", html, StringComparison.Ordinal);
@@ -423,7 +423,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("- Overall health ****healthy****", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>healthy</strong>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("****healthy****", html, StringComparison.Ordinal);
@@ -439,7 +439,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("> Use \\`/act act_001\\` and **Healthy**next", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>/act act_001</code>", html, StringComparison.Ordinal);
         Assert.Contains("<strong>Healthy</strong> next", html, StringComparison.Ordinal);
@@ -483,7 +483,7 @@ Status **Healthy**next
 """;
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Equal(3, Count(html, "<li"));
         Assert.Contains("<strong>Delegation risk audit</strong>", html, StringComparison.Ordinal);
@@ -505,7 +505,7 @@ Status **Healthy**next
 """;
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Equal(2, Count(html, "<li"));
         Assert.Contains("First check", html, StringComparison.Ordinal);
@@ -521,7 +521,7 @@ Status **Healthy**next
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("1. **Deleted object remnants**(SID left in ACL path)", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>Deleted object remnants</strong> (SID left in ACL path)", html, StringComparison.Ordinal);
     }
@@ -535,7 +535,7 @@ Status **Healthy**next
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Use `Get-ADUser(SIDHistory)` and **Deleted object remnants**(SID left in ACL path)", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<code>Get-ADUser(SIDHistory)</code>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<code>Get-ADUser (SIDHistory)</code>", html, StringComparison.Ordinal);
@@ -561,7 +561,7 @@ Status **Healthy**next
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("- Signal **Current comparison used **System** log only.**", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>Current comparison used System log only.</strong>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("used **System** log only.**", html, StringComparison.Ordinal);
@@ -576,7 +576,7 @@ Status **Healthy**next
         };
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("- Why it matters **Current comparison used **System** log only.**", options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("Why it matters <strong>Current comparison used System log only.</strong>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("used **System** log only.**", html, StringComparison.Ordinal);
@@ -598,7 +598,7 @@ Następny najlepszy krok:- **`ad_domain_controller_facts`**
 """;
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options)
-            .ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            .ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<h2", html, StringComparison.Ordinal);
         Assert.True(Count(html, "<li") >= 2);

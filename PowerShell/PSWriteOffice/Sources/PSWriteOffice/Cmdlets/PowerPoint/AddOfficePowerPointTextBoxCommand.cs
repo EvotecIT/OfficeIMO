@@ -9,10 +9,26 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a native text box with deliberate placement and plain or rich content.</summary>
 /// <example><summary>Place rich text at physical coordinates.</summary>
 /// <code>PowerPointSlide -Title 'Service review' {
-///     PowerPointTextBox -X 2cm -Y 4cm -Width 12cm -Height 3cm {
+///     PowerPointTextBox -Left 2cm -Top 4cm -Width 12cm -Height 3cm {
 ///         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
 ///     }
 /// }</code></example>
+/// <example>
+///   <summary>Add a named callout over a chart.</summary>
+///   <code>$trend = Import-OfficeExcel -Path .\Reports\FY2026-Monthly.xlsx -Sheet 'Summary'
+/// New-OfficePowerPoint -Path .\Reports\Revenue-Trend.pptx {
+///     PowerPointSlide -Title 'Revenue trend' {
+///         PowerPointChart -InputObject $trend -Category Month -Value Revenue -Type Line
+///         PowerPointTextBox -Name 'Callout' -Left 18cm -Top 5cm -Width 8cm -Height 2.5cm {
+///             PowerPointParagraph {
+///                 PowerPointText 'Record month: ' -Bold
+///                 PowerPointText 'March, after the spring campaign'
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Places a styled callout over the chart and names it, so a later script can find and update it.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointTextBox", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointTextBox))]
 [Alias("PowerPointTextBox") ]

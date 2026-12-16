@@ -66,9 +66,7 @@ public sealed class HtmlPdfIntentCommandTests {
     private static byte[] CreateInput(string format, bool tallSnapshot = false) {
         string styles = Styles + (tallSnapshot ? ".screen p{height:1600px}" : string.Empty);
         if (format == "html") return Encoding.UTF8.GetBytes("<style>" + styles + "</style>" + Body);
-        if (format == "mhtml") return new MhtmlDocument(
-            "<link rel='stylesheet' href='cid:styles'>" + Body,
-            new[] { new MhtmlResource(Encoding.UTF8.GetBytes(styles), "text/css", contentId: "styles") }).ToBytes();
+        if (format == "mhtml") return MhtmlDocument.Create("<link rel='stylesheet' href='cid:styles'>" + Body, new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(Encoding.UTF8.GetBytes(styles), "text/css", contentId: "styles") } }).ToBytes();
         using var output = new MemoryStream();
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
             using (var writer = new StreamWriter(zip.CreateEntry("index.html").Open(), new UTF8Encoding(false)))

@@ -36,11 +36,11 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("welcome.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
-document.AddParagraph("Welcome to the team").Style = WordParagraphStyles.Title;
-document.AddParagraph("Your first week at Northwind").Style = WordParagraphStyles.Subtitle;
-document.AddParagraph("Day one").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Welcome to the team").Style = WordParagraphStyle.Title;
+document.AddParagraph("Your first week at Northwind").Style = WordParagraphStyle.Subtitle;
+document.AddParagraph("Day one").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("Collect your laptop at reception, then meet your buddy for a tour of the office.");
-WordList list = document.AddListBulleted();
+WordList list = document.AddList(WordListStyle.Bulleted);
 list.AddItem("Sign in and set up your password manager");
 list.AddItem("Read the team handbook");
 list.AddItem("Book your introduction with the service desk");

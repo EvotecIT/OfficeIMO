@@ -6,42 +6,74 @@ schema: 2.0.0
 ---
 # Open-OfficeRtf
 ## SYNOPSIS
-Reads an RTF file or RTF text into a document that keeps its original source, embedded payloads and diagnostics.
+Reads RTF files or RTF text into documents that keep their original source, embedded payloads and diagnostics; a content block on a file saves it when the block ends.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeRtf [-Path] <string> [<CommonParameters>]
+Open-OfficeRtf [-Path] <string[]> [[-Content] <scriptblock>] [-PassThru] [-Show] [-LoadOptions <RtfLoadOptions>] [-Untrusted] [-SaveOptions <RtfSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeRtf -LiteralPath <string> [<CommonParameters>]
+Open-OfficeRtf [[-Content] <scriptblock>] -LiteralPath <string[]> [-PassThru] [-Show] [-LoadOptions <RtfLoadOptions>] [-Untrusted] [-SaveOptions <RtfSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeRtf -Text <string> [<CommonParameters>]
+Open-OfficeRtf -Text <string> [-LoadOptions <RtfLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Reads an RTF file or RTF text into a read result with the document, embedded payloads and diagnostics.
+RTF saves keep going when something in the original file can't be kept and name it in a warning.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 $rtf = Open-OfficeRtf -Path .\Contract.rtf
+$rtf.Paragraphs | ForEach-Object { $_.ToPlainText() }
+Close-OfficeRtf -Document $rtf
+```
+
+
+### EXAMPLE 2
+```powershell
+Open-OfficeRtf -Path .\Notes.rtf {
+    RtfParagraph 'Reviewed.' -Italic
+}
+```
+
+
+### EXAMPLE 3
+```powershell
+$rtf = Open-OfficeRtf -LiteralPath .\upload.rtf -Untrusted
 ```
 
 
 ## PARAMETERS
 
-### -LiteralPath
-LiteralPath for this operation.
+### -Content
+An optional editing block for a file; the file is saved when it ends. Omission returns the live document.
 
 ```yaml
-Type: String
+Type: ScriptBlock
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LiteralPath
+Literal RTF files; accepts FileInfo.FullName and provider PSPath from the pipeline.
+
+```yaml
+Type: String[]
 Parameter Sets: LiteralPath
 Aliases: PSPath, FullName
 Possible values:
@@ -53,11 +85,43 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Path
-Path for this operation.
+### -LoadOptions
+Load options, or a hashtable of their properties: resource limits, embedded objects and hyperlink policy.
 
 ```yaml
-Type: String
+Type: RtfLoadOptions
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return the saved file after a completed editing block.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Path
+RTF files, with FileSystem wildcard expansion.
+
+```yaml
+Type: String[]
 Parameter Sets: Path
 Aliases: None
 Possible values:
@@ -66,11 +130,43 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
+```
+
+### -SaveOptions
+Save options for the editing block, or a hashtable of their properties.
+
+```yaml
+Type: RtfSaveOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Show
+Open the saved file after a completed editing block.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this operation.
+RTF text to read. The document has no file, so it opens without a content block.
 
 ```yaml
 Type: String
@@ -79,6 +175,22 @@ Aliases: None
 Possible values:
 
 Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Use the engine's untrusted limits, for files from outside. Use -LoadOptions instead to set the limits yourself.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -95,6 +207,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Rtf.RtfDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

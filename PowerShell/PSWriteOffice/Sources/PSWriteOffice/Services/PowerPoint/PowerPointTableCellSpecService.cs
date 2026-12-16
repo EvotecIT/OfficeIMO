@@ -59,7 +59,7 @@ internal static class PowerPointTableCellSpecService
         }
 
         if (!string.IsNullOrWhiteSpace(style.Align) &&
-            OpenXmlValueParser.TryParse<PowerPointTextAlignment>(style.Align, out var alignment))
+            OpenXmlValueParser.TryParse<OfficeAlignment>(style.Align, out var alignment))
         {
             cell.HorizontalAlignment = alignment;
         }

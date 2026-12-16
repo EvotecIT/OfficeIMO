@@ -23,5 +23,5 @@ public sealed class IWorkPagesTable : IWorkPagesBodyBlock {
     /// <summary>Gets the font size shared by all cells.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the opaque sRGB text color shared by all cells.</summary>
-    public IWorkColor Color => Data.Color;
+    public OfficeColor Color => Data.Color;
 }

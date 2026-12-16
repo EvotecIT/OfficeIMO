@@ -462,7 +462,7 @@ namespace OfficeIMO.Excel {
                         copyName,
                         image.Description,
                         image.IsAspectRatioLocked);
-                    copy.Title = image.Title;
+                    copy.AltTextTitle = image.Title;
                     copy.SetRotation(image.RotationDegrees);
                 }
                 copy.SetCropRatio(image.CropLeftRatio, image.CropTopRatio, image.CropRightRatio, image.CropBottomRatio);
@@ -558,10 +558,10 @@ namespace OfficeIMO.Excel {
                 Bytes = bytes;
                 ContentType = image.ContentType;
                 Name = image.Name;
-                Title = image.Title;
-                Description = image.Description;
+                Title = image.AltTextTitle;
+                Description = image.AltText;
                 HyperlinkUri = image.HyperlinkUri;
-                IsAspectRatioLocked = image.IsAspectRatioLocked;
+                IsAspectRatioLocked = image.LockAspectRatio;
                 RowIndex = image.RowIndex;
                 ColumnIndex = image.ColumnIndex;
                 Width = image.Width;
@@ -574,13 +574,13 @@ namespace OfficeIMO.Excel {
                 ToOffsetX = image.ToOffsetX;
                 ToOffsetY = image.ToOffsetY;
                 Placement = image.Placement;
-                CropLeftRatio = image.CropLeftRatio;
-                CropTopRatio = image.CropTopRatio;
-                CropRightRatio = image.CropRightRatio;
-                CropBottomRatio = image.CropBottomRatio;
-                RotationDegrees = image.RotationDegrees;
-                FlipHorizontal = image.FlipHorizontal;
-                FlipVertical = image.FlipVertical;
+                CropLeftRatio = image.Crop.Left;
+                CropTopRatio = image.Crop.Top;
+                CropRightRatio = image.Crop.Right;
+                CropBottomRatio = image.Crop.Bottom;
+                RotationDegrees = image.Rotation;
+                FlipHorizontal = image.HorizontalFlip;
+                FlipVertical = image.VerticalFlip;
             }
 
             internal ExcelImage Image { get; }
@@ -602,7 +602,7 @@ namespace OfficeIMO.Excel {
             internal int? ToColumnIndex { get; }
             internal OfficeLength ToOffsetX { get; }
             internal OfficeLength ToOffsetY { get; }
-            internal ExcelImagePlacement Placement { get; }
+            internal ExcelDrawingPlacement Placement { get; }
             internal double CropLeftRatio { get; }
             internal double CropTopRatio { get; }
             internal double CropRightRatio { get; }

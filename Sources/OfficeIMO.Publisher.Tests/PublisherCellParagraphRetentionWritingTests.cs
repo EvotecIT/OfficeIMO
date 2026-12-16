@@ -38,13 +38,13 @@ public sealed class PublisherCellParagraphRetentionWritingTests {
         PublisherDocument saved = PublisherDocument.Load(bytes);
         foreach (PublisherTable before in originals) {
             PublisherTable after = saved.Pages.SelectMany(p => p.Tables).Single(t => t.Id == before.Id);
-            Assert.Equal((before.StoryId, before.PageId, before.X, before.Y, before.Width, before.Height),
-                (after.StoryId, after.PageId, after.X, after.Y, after.Width, after.Height));
-            Assert.Equal(before.RowHeights, after.RowHeights); Assert.Equal(before.ColumnWidths, after.ColumnWidths);
+            Assert.Equal((before.StoryId, before.PageId, before.XPoints, before.YPoints, before.WidthPoints, before.HeightPoints),
+                (after.StoryId, after.PageId, after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints));
+            Assert.Equal(before.RowHeightPoints, after.RowHeightPoints); Assert.Equal(before.ColumnWidthPoints, after.ColumnWidthPoints);
             for (int i = 0; i < before.Cells.Count; i++) {
                 PublisherTableCell a = before.Cells[i], b = after.Cells[i];
-                Assert.Equal((a.RowIndex, a.ColumnIndex, a.RowSpan, a.ColumnSpan, a.X, a.Y, a.Width, a.Height),
-                    (b.RowIndex, b.ColumnIndex, b.RowSpan, b.ColumnSpan, b.X, b.Y, b.Width, b.Height));
+                Assert.Equal((a.RowIndex, a.ColumnIndex, a.RowSpan, a.ColumnSpan, a.XPoints, a.YPoints, a.WidthPoints, a.HeightPoints),
+                    (b.RowIndex, b.ColumnIndex, b.RowSpan, b.ColumnSpan, b.XPoints, b.YPoints, b.WidthPoints, b.HeightPoints));
                 var expected = before.Id == table.Id && targets.Contains(i) ? order.Select(j => a.Paragraphs[j]).ToArray() : a.Paragraphs.ToArray();
                 Assert.Equal(string.Join("\n", expected.Select(p => string.Concat(p.Runs.Select(r => r.Text)))), b.Text);
                 Assert.Equal(expected.Length, b.Paragraphs.Count);

@@ -8,16 +8,16 @@ internal static partial class PdfReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadAttachmentChunks(PdfDocument? pdf, PdfDocumentReadResult document,
         SourceMetadata source, ReaderOptions readerOptions, ReaderPdfOptions pdfOptions, CancellationToken cancellationToken) {
         if (pdf is null || !pdfOptions.IncludeAttachmentContent) yield break;
-        IReadOnlyList<PdfAttachmentInfo> attachments = document.Attachments;
+        IReadOnlyList<PdfAttachmentInfo> attachments = document.Catalog.Attachments;
         if (attachments.Count == 0) yield break;
-        bool portfolio = pdf.Portfolio is not null;
+        bool portfolio = document.Catalog.Portfolio is not null;
         // The document was opened with the load contract; the semantic read contract can tighten its limits further.
         PdfReadLimits limits = GetEffectiveReadOptions(readerOptions, pdfOptions).Limits;
         var attachmentBudget = new AttachmentByteBudget(limits.MaxTotalAttachmentBytes, limits.MaxDecodedStreamBytes);
         for (int index = 0; index < attachments.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfAttachmentInfo attachment = attachments[index];
-            string sourceName = ReaderMediaTypes.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.MimeType);
+            string sourceName = ReaderMediaTypes.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.ContentType);
             // Without a handler the attachment stays a metadata record, as it is for direct adapter calls.
             if (!ReaderNestedContent.CanRead(sourceName)) continue;
             string containerPath = source.Path + "!/attachments/" + index.ToString("D4", CultureInfo.InvariantCulture) + "/" + sourceName;
@@ -110,7 +110,7 @@ internal static partial class PdfReaderAdapter {
         nested.Source.Path = containerPath;
         nested.Source.SourceId = sourceId;
         nested.Source.SourceHash ??= payloadHash;
-        nested.Source.LengthBytes = payloadLength;
+        nested.Source.Length = payloadLength;
         if (lastWriteUtc.HasValue) nested.Source.LastWriteUtc = lastWriteUtc;
         foreach (ReaderChunk chunk in nested.Chunks) {
             // Descendant chunks keep the identity of the bytes they came from.
@@ -118,7 +118,7 @@ internal static partial class PdfReaderAdapter {
             chunk.Location.Path = containerPath;
             chunk.SourceId = sourceId;
             chunk.SourceHash = nested.Source.SourceHash;
-            chunk.SourceLengthBytes = payloadLength;
+            chunk.SourceLength = payloadLength;
             if (lastWriteUtc.HasValue) chunk.SourceLastWriteUtc = lastWriteUtc;
             chunk.ChunkHash = computeHashes ? ComputeChunkHash(chunk) : null;
         }

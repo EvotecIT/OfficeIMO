@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     private const int PredictionSampleBandRows = 8;
     private const int PredictionSampleBytes = 256 * 1024;
 

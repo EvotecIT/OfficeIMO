@@ -24,7 +24,7 @@ internal static partial class LatexToMarkdownConverter {
         if (!header && source.Rows.Count > 0) {
             int columnCount = Math.Max(1, source.Rows.Max(static row => row.Cells.Count));
             for (int index = 0; index < columnCount; index++) {
-                target.Headers.Add(string.Empty);
+                target.HeaderList.Add(string.Empty);
                 structuredHeaders.Add(new TableCell(new IMarkdownBlock[] { new ParagraphBlock(new InlineSequence()) }));
             }
             diagnostics.Add(new LatexMarkdownConversionDiagnostic(
@@ -45,10 +45,10 @@ internal static partial class LatexToMarkdownConverter {
                 cells.Add(new TableCell(new IMarkdownBlock[] { new ParagraphBlock(inlines) }));
             }
             if (header && rowIndex == 0) {
-                target.Headers.AddRange(values);
+                target.HeaderList.AddRange(values);
                 structuredHeaders.AddRange(cells);
             } else {
-                target.Rows.Add(values);
+                target.RowList.Add(values);
                 structuredRows.Add(cells);
             }
         }
@@ -71,18 +71,18 @@ internal static partial class LatexToMarkdownConverter {
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         string specification = source.ColumnSpecification;
         bool rules = false, unsupported = false;
-        var alignments = new List<MarkdownColumnAlignment>();
+        var alignments = new List<OfficeAlignment?>();
         for (int index = 0; index < specification.Length; index++) {
             if ((index & 1023) == 0) context.CheckCancellation();
             char column = specification[index];
             if (char.IsWhiteSpace(column)) continue;
             if (column == '|') { rules = true; continue; }
-            if (column == 'l') alignments.Add(MarkdownColumnAlignment.Left);
-            else if (column == 'c') alignments.Add(MarkdownColumnAlignment.Center);
-            else if (column == 'r') alignments.Add(MarkdownColumnAlignment.Right);
+            if (column == 'l') alignments.Add(OfficeAlignment.Left);
+            else if (column == 'c') alignments.Add(OfficeAlignment.Center);
+            else if (column == 'r') alignments.Add(OfficeAlignment.Right);
             else { unsupported = true; break; }
         }
-        if (!unsupported) target.Alignments.AddRange(alignments);
+        if (!unsupported) target.AlignmentList.AddRange(alignments);
         if (unsupported || rules) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
             "LATEXMD215", LatexMarkdownConversionOutcome.Simplified, "table-columns",
             unsupported ? "The TeX column specification uses unsupported widths, modifiers, or repetition; target column alignment uses its defaults."

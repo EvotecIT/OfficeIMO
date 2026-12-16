@@ -177,7 +177,7 @@ internal static partial class PdfWriter {
             private readonly double _metricScale;
             private readonly bool _preservesPaintedGlyphs;
             private readonly double _fontSize;
-            private readonly PdfTextBaseline _baseline;
+            private readonly OfficeTextBaseline _baseline;
             private readonly double _horizontalScaling;
             private readonly double _characterSpacing;
 

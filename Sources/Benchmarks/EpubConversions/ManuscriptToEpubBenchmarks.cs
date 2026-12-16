@@ -46,12 +46,12 @@ public class ManuscriptToEpubBenchmarks {
 
     private byte[] ConvertImporter() {
         var options = new EpubManuscriptOptions { Title = BookCorpus.Title };
-        EpubManuscriptResult imported = BookManuscriptImporter.ImportBytesAsync(_source, Format switch {
+        var imported = BookManuscriptImporter.ImportBytesAsync(_source, Format switch {
             OfficeDocumentFormat.Word => ".docx",
             OfficeDocumentFormat.Markdown => ".md",
             _ => ".html"
         }, options).GetAwaiter().GetResult();
-        return imported.RequireValue().ToBytes();
+        return imported.Value.ToBytes();
     }
 
     private void Prepare() {
@@ -60,13 +60,12 @@ public class ManuscriptToEpubBenchmarks {
             using var word = WordDocument.Create();
             word.Properties.Title = BookCorpus.Title;
             for (int chapter = 1; chapter <= chapters; chapter++) {
-                word.AddParagraph(BookCorpus.ChapterLabel(chapter)).Style(WordParagraphStyles.Heading1);
+                word.AddParagraph(BookCorpus.ChapterLabel(chapter)).Style(WordParagraphStyle.Heading1);
                 for (int paragraph = 0; paragraph < 5; paragraph++) word.AddParagraph(Paragraph);
                 for (int image = 0; image < imagesPerChapter; image++) {
                     int index = (chapter - 1) * imagesPerChapter + image;
                     using var bytes = new MemoryStream(BookCorpus.CreateImage(index), writable: false);
-                    word.AddParagraph().AddImage(bytes, $"figure-{index}.png", OfficeLength.Pixels(140), OfficeLength.Pixels(105),
-                        new WordImageOptions { AltText = "Field illustration" });
+                    word.AddParagraph().AddImage(bytes, OfficeLength.Pixels(140), OfficeLength.Pixels(105), new WordImageOptions { FileName = $"figure-{index}.png", AltText = "Field illustration" });
                 }
             }
             _source = word.ToBytes();

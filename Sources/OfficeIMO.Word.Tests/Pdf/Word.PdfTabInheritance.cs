@@ -198,8 +198,8 @@ public sealed class WordPdfTabInheritanceTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(54D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(54D);
         WordNodeXml.Edit<W.Level>(document, level.Node, xml => {
             xml.PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(listTabPosition, W.TabStopValues.Number)), 0);
             xml.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
@@ -294,7 +294,7 @@ public sealed class WordPdfTabInheritanceTests {
                 cell.Append(new W.Paragraph(Run("CELLORIGIN")), source);
             });
         } else if (container == "footnote") {
-            document.AddParagraph("REFERENCE").AddFootNote("NOTEINTRO");
+            document.AddParagraph("REFERENCE").AddFootnote("NOTEINTRO");
             WordPartXml.EditFootnotes(document, footnotes => footnotes.Elements<W.Footnote>()
                 .Single(note => note.Type == null && note.Id?.Value > 0).Append(source));
         } else {
@@ -330,8 +330,8 @@ public sealed class WordPdfTabInheritanceTests {
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));

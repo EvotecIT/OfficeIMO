@@ -12,25 +12,27 @@ public sealed class PdfBookmarkValidationIssue {
 }
 
 /// <summary>Existing-document bookmark edit result.</summary>
-public sealed class PdfBookmarkEditResult {
+public sealed class PdfBookmarkEditResult : IPdfEditOutput {
     private readonly byte[] _pdf;
     private readonly PdfLoadOptions _readOptions;
-    internal PdfBookmarkEditResult(byte[] pdf, PdfMutationPlan plan, IReadOnlyList<PdfOutlineItem> outlines, PdfLoadOptions readOptions) { _pdf = (byte[])pdf.Clone(); _readOptions = readOptions; MutationPlan = plan; Outlines = outlines; }
+    internal PdfBookmarkEditResult(byte[] pdf, PdfMutationPlan plan, IReadOnlyList<PdfBookmarkItem> outlines, PdfLoadOptions readOptions) { _pdf = (byte[])pdf.Clone(); _readOptions = readOptions; MutationPlan = plan; Bookmarks = outlines; }
     /// <summary>Shared full-rewrite mutation plan.</summary>
     public PdfMutationPlan MutationPlan { get; }
     /// <summary>Bookmarks read back from the saved artifact.</summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines { get; }
+    public IReadOnlyList<PdfBookmarkItem> Bookmarks { get; }
     /// <summary>Returns edited PDF bytes.</summary>
     public byte[] ToBytes() => (byte[])_pdf.Clone();
-    /// <summary>Opens the edited artifact.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf, _readOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions => _readOptions;
 }
 
 /// <summary>Adds, removes, renames, moves, nests, retargets, and rebuilds existing-document bookmarks.</summary>
 internal static class PdfBookmarkEditor {
     /// <summary>Reports bookmarks whose destinations cannot be resolved to a current page.</summary>
     public static IReadOnlyList<PdfBookmarkValidationIssue> Validate(byte[] pdf, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
-        Guard.NotNull(pdf, nameof(pdf)); PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken); var issues = new List<PdfBookmarkValidationIssue>(); CollectIssues(document.Outlines, document.Pages.Count, issues, cancellationToken); return issues.AsReadOnly();
+        Guard.NotNull(pdf, nameof(pdf)); PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken); var issues = new List<PdfBookmarkValidationIssue>(); CollectIssues(document.Bookmarks, document.Pages.Count, issues, cancellationToken); return issues.AsReadOnly();
     }
 
     /// <summary>Applies a transactional bookmark edit and validates exact title, hierarchy, and target readback.</summary>
@@ -54,7 +56,7 @@ internal static class PdfBookmarkEditor {
         PdfLoadOptions outputReadOptions = PdfLoadOptions.WithMinimumInputBytes(
             PdfLoadOptions.Resolve(readOptions),
             output.LongLength);
-        IReadOnlyList<PdfOutlineItem> actual = PdfReadDocument.Open(output, outputReadOptions, cancellationToken).Outlines;
+        IReadOnlyList<PdfBookmarkItem> actual = PdfReadDocument.Open(output, outputReadOptions, cancellationToken).Bookmarks;
         if (!Matches(target, actual, cancellationToken)) throw new InvalidOperationException("PDF bookmark post-save validation failed; the artifact was not returned.");
         return new PdfBookmarkEditResult(output, plan, actual, outputReadOptions);
     }
@@ -91,6 +93,6 @@ internal static class PdfBookmarkEditor {
     }
     private static void AddNumber(PdfArray destination, double? value) => destination.Items.Add(value.HasValue ? new PdfNumber(value.Value) : PdfNull.Instance);
     private static int VisibleCount(PdfBookmarkNode node, CancellationToken cancellationToken) { cancellationToken.ThrowIfCancellationRequested(); return 1 + (node.IsExpanded ? node.Children.Sum(child => VisibleCount(child, cancellationToken)) : 0); }
-    private static bool Matches(IReadOnlyList<PdfBookmarkNode> expected, IReadOnlyList<PdfOutlineItem> actual, CancellationToken cancellationToken) { cancellationToken.ThrowIfCancellationRequested(); if (expected.Count != actual.Count) return false; for (int i = 0; i < expected.Count; i++) if (expected[i].Title != actual[i].Title || expected[i].PageNumber != actual[i].PageNumber || expected[i].DestinationMode != actual[i].DestinationMode || expected[i].DestinationTop != actual[i].DestinationTop || expected[i].DestinationLeft != actual[i].DestinationLeft || expected[i].DestinationBottom != actual[i].DestinationBottom || expected[i].DestinationRight != actual[i].DestinationRight || expected[i].DestinationZoom != actual[i].DestinationZoom || expected[i].Children.Count != actual[i].Children.Count || !Matches(expected[i].Children, actual[i].Children, cancellationToken)) return false; return true; }
-    private static void CollectIssues(IReadOnlyList<PdfOutlineItem> outlines, int pageCount, List<PdfBookmarkValidationIssue> issues, CancellationToken cancellationToken) { foreach (PdfOutlineItem outline in outlines) { cancellationToken.ThrowIfCancellationRequested(); if (!outline.PageNumber.HasValue || outline.PageNumber < 1 || outline.PageNumber > pageCount) issues.Add(new PdfBookmarkValidationIssue(outline.Title, "broken-destination", "Bookmark '" + outline.Title + "' does not resolve to a current page.")); CollectIssues(outline.Children, pageCount, issues, cancellationToken); } }
+    private static bool Matches(IReadOnlyList<PdfBookmarkNode> expected, IReadOnlyList<PdfBookmarkItem> actual, CancellationToken cancellationToken) { cancellationToken.ThrowIfCancellationRequested(); if (expected.Count != actual.Count) return false; for (int i = 0; i < expected.Count; i++) if (expected[i].Title != actual[i].Title || expected[i].PageNumber != actual[i].PageNumber || expected[i].DestinationMode != actual[i].DestinationMode || expected[i].DestinationTop != actual[i].DestinationTop || expected[i].DestinationLeft != actual[i].DestinationLeft || expected[i].DestinationBottom != actual[i].DestinationBottom || expected[i].DestinationRight != actual[i].DestinationRight || expected[i].DestinationZoom != actual[i].DestinationZoom || expected[i].Children.Count != actual[i].Children.Count || !Matches(expected[i].Children, actual[i].Children, cancellationToken)) return false; return true; }
+    private static void CollectIssues(IReadOnlyList<PdfBookmarkItem> outlines, int pageCount, List<PdfBookmarkValidationIssue> issues, CancellationToken cancellationToken) { foreach (PdfBookmarkItem outline in outlines) { cancellationToken.ThrowIfCancellationRequested(); if (!outline.PageNumber.HasValue || outline.PageNumber < 1 || outline.PageNumber > pageCount) issues.Add(new PdfBookmarkValidationIssue(outline.Title, "broken-destination", "Bookmark '" + outline.Title + "' does not resolve to a current page.")); CollectIssues(outline.Children, pageCount, issues, cancellationToken); } }
 }

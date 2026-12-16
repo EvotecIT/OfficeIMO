@@ -7,7 +7,7 @@ namespace OfficeIMO.Word;
 /// The styles defined in one <see cref="WordDocument"/>: list, inspect, create, change, remove and import
 /// paragraph, character and table styles. Every change is made in the document's own style definitions.
 /// </summary>
-public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
+public sealed partial class WordStyleCollection : IReadOnlyList<WordStyle> {
     private readonly WordDocument _document;
 
     internal WordStyleCollection(WordDocument document) {
@@ -16,6 +16,18 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
 
     /// <summary>Gets the number of styles the document defines.</summary>
     public int Count => (_document._ownedModel ?? _document.DisposedReadModel)?.Styles.Count ?? 0;
+
+    /// <summary>Gets the style at a zero-based position in document order.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the collection.</exception>
+    public WordStyle this[int index] {
+        get {
+            if (index < 0) throw new ArgumentOutOfRangeException(nameof(index));
+            foreach (OfficeXmlNode definition in Definitions) {
+                if (index-- == 0) return new WordStyle(_document, definition);
+            }
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+    }
 
     /// <summary>Gets a style by identifier.</summary>
     /// <exception cref="KeyNotFoundException">The document defines no style with this identifier.</exception>
@@ -51,8 +63,8 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     /// Returns the document's definition of a built-in paragraph style, adding OfficeIMO's definition first when
     /// the document has none. A definition the document already has is never replaced.
     /// </summary>
-    public WordStyle GetOrAdd(WordParagraphStyles style) {
-        if (style == WordParagraphStyles.Custom) throw new ArgumentException("Custom is a placeholder, not a style.", nameof(style));
+    public WordStyle GetOrAdd(WordParagraphStyle style) {
+        if (style == WordParagraphStyle.Custom) throw new ArgumentException("Custom is a placeholder, not a style.", nameof(style));
         // A localized template defines built-in styles under translated identifiers and the built-in name.
         return GetOrAddLibraryStyle(_document.UseBuiltInStyle(style.ToStringStyle()));
     }

@@ -18,16 +18,16 @@ public partial class Word {
         string source = Path.Combine(_directoryWithFiles, $"TextboxRelative{operand}.doc");
         using (var document = WordDocument.Create()) {
             document.AddParagraph(body.TrimEnd('\r'));
-            WordParagraph styled = document.AddParagraph("StyledTextboxMarker").Style(WordParagraphStyles.Heading4);
+            WordParagraph styled = document.AddParagraph("StyledTextboxMarker").Style(WordParagraphStyle.Heading4);
             styled.Bold = true;
             styled.Italic = true;
-            WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").Style(WordParagraphStyles.Normal);
+            WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").Style(WordParagraphStyle.Normal);
             normalParagraph.Bold = true;
             normalParagraph.Italic = true;
             WordPartXml.EditStyles(document, styles => {
                 Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
                 normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false });
-                EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle()).StyleRunProperties = new StyleRunProperties(new Bold(), new Italic());
+                EnsureParagraphStyle(styles, WordParagraphStyle.Heading4.ToStringStyle()).StyleRunProperties = new StyleRunProperties(new Bold(), new Italic());
             });
             document.Save(source);
         }
@@ -64,7 +64,7 @@ public partial class Word {
             Assert.Equal(expectedStyled, styledRun.Italic);
             Assert.Equal(expectedNormal, normalRun.Bold);
             Assert.Equal(expectedNormal, normalRun.Italic);
-            Assert.Equal(WordParagraphStyles.Heading4, styled.Style);
+            Assert.Equal(WordParagraphStyle.Heading4, styled.Style);
         }
     }
 
@@ -85,25 +85,25 @@ public partial class Word {
             Seed(document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].AddParagraph("TableToggleMarker", removeExistingParagraphs: true));
             Seed(document.Sections[0].PageSetup.Header.AddParagraph("HeaderToggleMarker"));
             Seed(document.Sections[0].PageSetup.Footer.AddParagraph("FooterToggleMarker"));
-            WordParagraph footnote = body.AddFootNote("FootnoteToggleMarker").Paragraph.FootNote!.Paragraphs![1];
+            WordParagraph footnote = body.AddFootnote("FootnoteToggleMarker").Paragraph.Footnote!.Paragraphs![1];
             Seed(footnote);
             Seed(footnote.AddParagraph("LaterFootnoteToggleMarker"));
-            WordParagraph endnote = body.AddEndNote("EndnoteToggleMarker").Paragraph.EndNote!.Paragraphs![1];
+            WordParagraph endnote = body.AddEndnote("EndnoteToggleMarker").Paragraph.Endnote!.Paragraphs![1];
             Seed(endnote);
             Seed(endnote.AddParagraph("LaterEndnoteToggleMarker"));
-            body.AddComment("OfficeIMO", "OI", "CommentToggleMarker");
+            body.AddComment("CommentToggleMarker", "OfficeIMO", "OI");
             Seed(document.Comments.Single().Paragraphs.Single());
             WordPartXml.EditStyles(document, styles => {
                 Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
                 normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = inherited }, new Italic { Val = inherited });
-                Style heading = EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle());
+                Style heading = EnsureParagraphStyle(styles, WordParagraphStyle.Heading4.ToStringStyle());
                 heading.BasedOn = new BasedOn { Val = "Normal" };
                 heading.StyleRunProperties = new StyleRunProperties();
             });
             document.Save(source);
 
             static void Seed(WordParagraph paragraph) {
-                paragraph.Style(WordParagraphStyles.Heading4);
+                paragraph.Style(WordParagraphStyle.Heading4);
                 paragraph.Bold = true;
                 paragraph.Italic = true;
             }
@@ -116,8 +116,8 @@ public partial class Word {
             .Concat(loaded.Tables.SelectMany(table => table.Rows).SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs))
             .Concat(section.PageSetup.Header.Paragraphs)
             .Concat(section.PageSetup.Footer.Paragraphs)
-            .Concat(loaded.FootNotes.SelectMany(note => note.Paragraphs!))
-            .Concat(loaded.EndNotes.SelectMany(note => note.Paragraphs!))
+            .Concat(loaded.Footnotes.SelectMany(note => note.Paragraphs!))
+            .Concat(loaded.Endnotes.SelectMany(note => note.Paragraphs!))
             .Concat(loaded.Comments.SelectMany(comment => comment.Paragraphs))
             .Where(paragraph => paragraph.Text.EndsWith("ToggleMarker", StringComparison.Ordinal))
             .ToArray();

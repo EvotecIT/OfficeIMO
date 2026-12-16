@@ -7,7 +7,7 @@ This guide covers the `OfficeIMO.Workflows` API beyond the [package README](../S
 
 [OfficeIMO.Workflows.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows.IWork/README.md) supplies Pages-to-Word, Numbers-to-Excel, and Keynote-to-PowerPoint routes. `IWorkWorkflow.CreateRunner()` shares this runner's source capture, limits, destination reopen validation, and publication contract. `IOfficeWorkflowRunner.ConversionRoutes` exposes the configured executable routes; the static `OfficeWorkflowCatalog` describes built-in executability. The default workflow package remains independent of iWork.
 
-`OfficeWorkflowConversionRegistration` adds an implementation of an existing canonical route to a runner. It cannot replace built-in owners. Opt-in converters accept captured ZIP/file streams, write to a bounded caller-owned output stream, and return immutable `OfficeWorkflowConversionEvidence`. Current opt-in destination formats are DOCX, XLSX, and PPTX. `OfficeWorkflowResult.ConversionEvidence` retains fidelity categories and compact source facts; successful reopen does not establish visual equivalence.
+Conversion engines outside this package plug in through `OfficeConverter.Register(IOfficeConversionRoute)`, the one public extension point for conversions; the iWork adapter registers its routes there with `IWorkWorkflow.RegisterConversions()`. `OfficeWorkflowOperation.Convert` is the workflow step that runs those registered routes inside a workflow, with the publication guard, provider streams, directory packages and progress the runner adds; it is not a second way to register or implement a conversion. `OfficeWorkflowResult.ConversionEvidence` retains fidelity categories and compact source facts as `OfficeWorkflowConversionEvidence`; successful reopen does not establish visual equivalence.
 
 Provider directory packages use `OfficeWorkflowRequest.InputDirectoryPackage` with a registered directory-package converter. The shared runner preserves member layout in bounded private staging and verifies original provider membership and content before publication. The host supplies permission-aware root identity and output-separation checks through `OfficeWorkflowDirectoryPackageInput.SourcePublicationGuard`. The selected filename determines routing; an explicit output is required.
 
@@ -31,7 +31,7 @@ var job = new OfficeBatchOptions {
     ResumeFrom = "conversion-state/plan.json",
     Extensions = [".txt", ".docx", ".html"],
     ConversionOptions = new OfficeConversionOptions {
-        PlainText = new PdfTextImportOptions { EncodingName = "utf-8", TabSize = 4 }
+        PlainTextPdf = new PdfTextImportOptions { EncodingName = "utf-8", TabSize = 4 }
     }
 };
 job.Save("monthly.officeimojob.json");
@@ -129,7 +129,7 @@ using OfficeIMO.Workflows;
 
 OfficeWorkflow.RegisterConversions();
 var options = new OfficeConversionOptions {
-    PlainText = new PdfTextImportOptions { TabSize = 4 }
+    PlainTextPdf = new PdfTextImportOptions { TabSize = 4 }
 };
 OfficeConversionReport single = await OfficeConverter.ConvertAsync(
     "report.txt", "report.pdf", options, cancellationToken);
@@ -399,7 +399,7 @@ project.RenameChapter(0, "Opening chapter");
 project.Stylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
 await File.WriteAllBytesAsync("book.oibook", project.ToProjectBytes());
 BookProject reopened = BookProject.LoadProject(await File.ReadAllBytesAsync("book.oibook"));
-await File.WriteAllBytesAsync("book.epub", reopened.ToEpubBytes());
+await File.WriteAllBytesAsync("book.epub", reopened.ToBytes());
 ```
 
 The file route allows at most 64 MiB of manuscript input and resolves assets only
@@ -489,8 +489,8 @@ exported; named revisions and review records stay in the source project. Each st
 EPUB is reopened and checked by its owner before publication. This native check does
 not replace EPUBCheck, accessibility review or independent-reader qualification.
 
-For an individual in-memory project, `SaveAsEpub(path or stream, EpubSaveOptions, cancellationToken)`
-and `ToEpubBytes` apply explicit writer limits while enforcing the same import-review gate.
+For an individual in-memory project, `Save(path or stream, EpubSaveOptions, cancellationToken)`
+and `ToBytes` apply explicit writer limits while enforcing the same import-review gate.
 
 ## EPUB to HTML and DOCX
 
@@ -1894,10 +1894,11 @@ report without reading paths, fetching invoice links or publishing files:
 using OfficeIMO.Invoicing;
 using OfficeIMO.Workflows;
 
-var target = new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.En16931_1_3_16,
-    InvoiceSyntax.Ubl,
-    InvoiceProfile.En16931);
+var target = new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.En16931_1_3_16,
+    Syntax = InvoiceSyntax.Ubl,
+    Profile = InvoiceProfile.En16931
+};
 var request = new OfficeInvoiceWorkflowRequest(
     File.ReadAllBytes("invoice.xml"),
     OfficeInvoiceWorkflowOperation.Convert,

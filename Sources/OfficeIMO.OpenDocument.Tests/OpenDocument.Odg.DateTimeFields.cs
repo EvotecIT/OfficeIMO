@@ -174,12 +174,12 @@ public sealed class OpenDocumentOdgDateTimeFieldTests {
 
     private static OdgDocument Create(OdfTextFieldKind kind, out OdfTextField field) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var p = page.Shapes.AddTextBox(Bounds(), "", "Clock").Paragraphs[0]; p.FontFamily = "Liberation Sans"; p.FontSize = OdfLength.Points(12);
+        var p = page.Shapes.AddTextBox(Bounds(), "", "Clock").Paragraphs[0]; p.FontFamily = "Liberation Sans"; p.FontSize = OfficeLength.Points(12);
         field = p.AddField(kind, "cache"); field.DataStyleName = kind == OdfTextFieldKind.Date ? "D" : "T";
         if (kind == OdfTextFieldKind.Date) document.Styles.CreateDateStyle("D"); else document.Styles.CreateTimeStyle("T");
         return document;
     }
-    private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 15, 3);
+    private static OfficeRect Bounds() => OdfTestGeometry.Cm(1, 1, 15, 3);
     private static OdfDateTimeFieldProjectionOptions Stored() => new() { Mode = OdfDateTimeFieldProjectionMode.StoredValues };
     private static string Text(OdgDocument document, OdfDateTimeFieldProjectionOptions? options = null) => string.Join("\n", document.Pages[0].ProjectDrawing(OfficeLossPolicy.Report, false, options).RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }.Select(part => document.GetXml(part).ToString()).ToArray();

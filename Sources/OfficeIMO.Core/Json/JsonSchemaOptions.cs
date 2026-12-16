@@ -77,7 +77,7 @@ public sealed class JsonSchemaOptions {
 }
 
 /// <summary>The error thrown when a schema cannot be read: a keyword has a value of the wrong type, or a pattern is not a valid regular expression.</summary>
-public sealed class JsonSchemaException : Exception {
+public sealed class JsonSchemaException : FormatException {
     /// <summary>Creates the exception.</summary>
     public JsonSchemaException(string message) : base(message) {
     }

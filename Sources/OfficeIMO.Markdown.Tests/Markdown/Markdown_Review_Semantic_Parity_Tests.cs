@@ -62,7 +62,7 @@ public sealed class Markdown_Review_Semantic_Parity_Tests {
     private static MarkdownLoadOptions CommonMark() => MarkdownLoadOptions.CreateCommonMarkProfile();
 
     private static MarkdownHtmlExportOptions PlainHtml() => new() {
-        Style = MarkdownHtmlStyle.Plain,
+        Style = OfficeHtmlStyle.Plain,
         DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
         ArticleClass = null,
         AutoHeadingIdentifiers = false,

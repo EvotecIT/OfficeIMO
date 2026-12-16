@@ -663,7 +663,7 @@ namespace OfficeIMO.Excel {
 
         private ExcelChart SetAxisTitleTextStyle(OfficeChartAxisGroup axisGroup, AxisKind axisKind,
             OfficeLength? fontSize, bool? bold, bool? italic, OfficeColor? color, string? fontFamily) {
-            ValidateDataLabelTextStyle(fontSize, color, fontFamily);
+            ValidateTextStyle(fontSize, color, fontFamily);
 
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {
@@ -692,7 +692,7 @@ namespace OfficeIMO.Excel {
 
         private ExcelChart SetAxisLabelTextStyle(OfficeChartAxisGroup axisGroup, AxisKind axisKind,
             OfficeLength? fontSize, bool? bold, bool? italic, OfficeColor? color, string? fontFamily) {
-            ValidateDataLabelTextStyle(fontSize, color, fontFamily);
+            ValidateTextStyle(fontSize, color, fontFamily);
 
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {

@@ -123,8 +123,8 @@ public partial class PdfDocumentVisualQualityTests {
     }
 
     private static PdfTableStyle MixedPairedBorderStyle() => new() {
-        HeaderRowCount = 0, BorderColor = null, HeaderFill = null, RowStripeFill = null,
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1, PreferredWidth = global::OfficeIMO.OfficeLength.Points(200),
+        HeaderRowCount = 0, BorderColor = null, HeaderFill = null, BandedRowFill = null,
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1, PreferredWidth = global::OfficeIMO.OfficeLength.Points(200),
         ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100) }, FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20) },
         CellBorders = new Dictionary<(int, int), PdfCellBorder>()
     };
@@ -136,16 +136,16 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(220)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             CompressContentStreams = false
         });
         document.Compose(root => root.Page(page => page.Content(content => {
             switch (surface) {
-                case "flow": content.Table(rows, style: style); break;
-                case "row": content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))); break;
-                case "columns": content.Columns(inner => inner.Table(rows, style: style), new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false }); break;
+                case "flow": content.Table(rows, new PdfTableOptions { Style = style }); break;
+                case "row": content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))); break;
+                case "columns": content.Columns(inner => inner.Table(rows, new PdfTableOptions { Style = style }), new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false }); break;
                 case "canvas": content.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(40), style)); break;
                 default: throw new ArgumentException("Unknown surface", nameof(surface));
             }

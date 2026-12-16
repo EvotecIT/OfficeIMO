@@ -24,7 +24,7 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             var policy = new PdfLoadOptions {
                 ParsingMode = PdfParsingMode.Strict, Password = "captured-test-policy",
                 PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions,
-                Limits = new PdfReadLimits { MaxInputBytes = new FileInfo(path).Length + 1 }
+                MaxInputBytes = new FileInfo(path).Length + 1
             };
             var layout = new PdfTextLayoutOptions { ForceSingleColumn = true };
             using var runspace = OpenRunspace();
@@ -39,7 +39,7 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             Assert.NotSame(layout, options.LayoutOptions);
             Assert.Equal(PdfReadProfile.Fast, options.Profile);
             Assert.Equal(PdfParsingMode.Strict, options.ParsingMode);
-            Assert.Equal(policy.Limits.MaxInputBytes, options.Limits.MaxInputBytes);
+            Assert.Equal(policy.MaxInputBytes, options.MaxInputBytes);
             Assert.Equal(PdfPermissionPolicy.Enforce, options.PermissionPolicy);
             Assert.Equal(PdfReadProfile.Structured, policy.Profile);
             Assert.Equal(PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
@@ -95,7 +95,7 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddCommand("Read-OfficeDocument").AddParameter("LiteralPath", path).AddParameter("As", "Text")
                 .AddParameter("Options", new object[] { new PdfLoadOptions {
-                    Limits = new PdfReadLimits { MaxInputBytes = new FileInfo(path).Length + 1 }
+                    MaxInputBytes = new FileInfo(path).Length + 1
                 } }).AddParameter("ErrorAction", "Stop");
             var accepted = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
@@ -103,7 +103,7 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             shell.Commands.Clear(); shell.Streams.Error.Clear();
             shell.AddCommand("Read-OfficeDocument").AddParameter("LiteralPath", path).AddParameter("As", "Text")
                 .AddParameter("Options", new object[] { new PdfLoadOptions {
-                    Limits = new PdfReadLimits { MaxInputBytes = 1 }
+                    MaxInputBytes = 1
                 } }).AddParameter("ErrorAction", "Stop");
             Exception? failure = Record.Exception(() => shell.Invoke());
             var errors = shell.Streams.Error.Select(error => error.Exception).ToList();

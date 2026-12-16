@@ -150,7 +150,7 @@ public partial class Excel {
             Assert.Equal("5", b2);
             Assert.Equal("[LinkRates.xlsx]Rates!$B$1", report.GetFormulaText(3, 2));
             Assert.Equal("B1+B3", report.GetFormulaText(4, 2));
-            Assert.DoesNotContain("LinkedPear", document.GetAllNamedRanges().Keys);
+            Assert.DoesNotContain("LinkedPear", document.GetNamedRanges().Select(range => range.Name));
         }
 
         stream.Position = 0;

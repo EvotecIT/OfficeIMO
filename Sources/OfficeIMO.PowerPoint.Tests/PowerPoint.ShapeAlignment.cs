@@ -24,14 +24,14 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AlignShapesToSlide_Center_HonorsSlideBounds() {
+        public void AlignShapes_SlideContentBox_HonorsSlideBounds() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(1000000));
 
-                slide.AlignShapesToSlide(new[] { shape }, PowerPointShapeAlignment.Center);
+                slide.AlignShapes(new[] { shape }, PowerPointShapeAlignment.Center, slide.GetContentBox());
 
                 long expected = (presentation.SlideSize.Width.ToEmus() - shape.Width.ToEmus()) / 2;
                 Assert.Equal(expected, shape.Left.ToEmus());
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AlignShapesToSlideContent_Center_RespectsMargin() {
+        public void AlignShapes_ContentBox_RespectsMargin() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -51,9 +51,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(1000000));
                 long margin = global::OfficeIMO.OfficeLength.Centimeters(1).ToEmus();
 
-                slide.AlignShapesToSlideContent(new[] { shape }, PowerPointShapeAlignment.Center, OfficeIMO.OfficeLength.Emus(margin));
+                slide.AlignShapes(new[] { shape }, PowerPointShapeAlignment.Center, slide.GetContentBox(OfficeIMO.OfficeLength.Emus(margin)));
 
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
                 long expected = content.Left.ToEmus() + (content.Width.ToEmus() - shape.Width.ToEmus()) / 2;
                 Assert.Equal(expected, shape.Left.ToEmus());
             } finally {
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1111), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2222), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(7000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(3333), OfficeIMO.OfficeLength.Emus(1000));
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(100),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(10000),OfficeIMO.OfficeLength.Emus(1000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(100),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(10000),OfficeIMO.OfficeLength.Emus(1000));
 
                 slide.DistributeShapes(slide.Shapes, PowerPointShapeDistribution.Horizontal, bounds);
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(200), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(700));
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(400), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(900));
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(2000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(2000));
 
                 slide.DistributeShapes(slide.Shapes, PowerPointShapeDistribution.Horizontal, bounds,
                     PowerPointShapeAlignment.Bottom);
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void DistributeShapesToSlideContent_Horizontal_UsesMargin() {
+        public void DistributeShapes_ContentBox_UsesMargin() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -146,9 +146,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
                 long margin = global::OfficeIMO.OfficeLength.Centimeters(1).ToEmus();
 
-                slide.DistributeShapesToSlideContent(slide.Shapes, PowerPointShapeDistribution.Horizontal, OfficeIMO.OfficeLength.Emus(margin));
+                slide.DistributeShapes(slide.Shapes, PowerPointShapeDistribution.Horizontal, slide.GetContentBox(OfficeIMO.OfficeLength.Emus(margin)));
 
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
                 long totalWidth = a.Width.ToEmus() + b.Width.ToEmus() + c.Width.ToEmus();
                 double gap = (content.Width.ToEmus() - totalWidth) / 2d;
                 double current = content.Left.ToEmus();
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(1500),OfficeIMO.OfficeLength.Emus(1000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(1500),OfficeIMO.OfficeLength.Emus(1000));
 
                 slide.DistributeShapes(slide.Shapes, PowerPointShapeDistribution.Horizontal, bounds);
 
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(1000),OfficeIMO.OfficeLength.Emus(1500));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(1000),OfficeIMO.OfficeLength.Emus(1500));
 
                 slide.DistributeShapes(slide.Shapes, PowerPointShapeDistribution.Vertical, bounds);
 
@@ -219,7 +219,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(500));
             PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(200),
                 OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(500));
-            var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
+            var bounds = new OfficeRect(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
                 OfficeIMO.OfficeLength.Emus(5000), OfficeIMO.OfficeLength.Emus(2000));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => slide.DistributeShapes(slide.Shapes,

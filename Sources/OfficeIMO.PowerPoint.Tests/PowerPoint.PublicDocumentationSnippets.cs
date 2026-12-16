@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide intro = presentation.AddSlide();
                     intro.AddTitle("Product overview",global::OfficeIMO.OfficeLength.Centimeters(1.5),global::OfficeIMO.OfficeLength.Centimeters(1.2),global::OfficeIMO.OfficeLength.Centimeters(22),global::OfficeIMO.OfficeLength.Centimeters(1.4));
                     PowerPointTextBox highlights = intro.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Centimeters(1.5),global::OfficeIMO.OfficeLength.Centimeters(3.0),global::OfficeIMO.OfficeLength.Centimeters(12),global::OfficeIMO.OfficeLength.Centimeters(5.5));
-                    highlights.AddBullets(new[] {
+                    highlights.AddList(new[] {
                         "Revenue grew 18% year over year",
                         "Customer satisfaction reached 94%",
                         "Delivery expanded to 12 markets"
@@ -27,9 +27,7 @@ namespace OfficeIMO.Tests {
 
                     PowerPointSlide chartSlide = presentation.AddSlide();
                     chartSlide.AddTitle("Revenue by quarter",global::OfficeIMO.OfficeLength.Centimeters(1.5),global::OfficeIMO.OfficeLength.Centimeters(1.2),global::OfficeIMO.OfficeLength.Centimeters(22),global::OfficeIMO.OfficeLength.Centimeters(1.4));
-                    chartSlide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(3.0), Width = global::OfficeIMO.OfficeLength.Centimeters(22), Height = global::OfficeIMO.OfficeLength.Centimeters(9), Accessibility = new PowerPointChartAccessibilityOptions {
-                                AlternativeText = "Quarterly revenue increased from 3.2 to 4.9"
-                            } })
+                    chartSlide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(3.0), Width = global::OfficeIMO.OfficeLength.Centimeters(22), Height = global::OfficeIMO.OfficeLength.Centimeters(9), AltText = "Quarterly revenue increased from 3.2 to 4.9", IncludeDataSummary = true })
                         .Title("2025 revenue")
                         .Legend(OfficeChartLegendPosition.Bottom);
 

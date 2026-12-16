@@ -233,7 +233,7 @@
         },
         {
           "old": "PdfMetadata",
-          "new": "Set-OfficePdfMetadata"
+          "new": "Set-OfficePdfDocumentProperty"
         },
         {
           "old": "PdfPageBorder",
@@ -346,16 +346,16 @@
         "New-OfficeVisioImageOptions -FontCollectionIndex"
       ],
       "new": [
-        "-LossPolicy",
-        "-MaximumOutputWidth",
-        "-MaximumOutputHeight",
+        "-AllowLoss",
+        "-MaxOutputWidth",
+        "-MaxOutputHeight",
         "-Content"
       ],
-      "replacement": "- `New-Office*ImageOptions` cmdlets gain `-LossPolicy`; `New-OfficeHtmlRenderOptions -FidelityPolicy` → `-LossPolicy`.\n- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaxOutputWidth` and `-MaxOutputHeight`; new `-Target Display|Print`.\n- The PowerPoint, Visio and Excel option cmdlets replace their include and exclude switches with `-Content`, and Excel adds `-HiddenContent`, `-Scope` and `-PageBreaks`. `New-OfficeVisioImageOptions -FontCollectionIndex` is removed.\n- `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`: `-Dpi` together with `-Scale` throws; without `-Dpi`, PDF and Word pages render at 96 DPI; `-Page '3,1,3'` keeps the order and repeats.",
+      "replacement": "- Use `-AllowLoss` on image export options and `New-OfficeHtmlRenderOptions` to accept a lossy result.\n- Replace `New-OfficePdfImageOptions -ThumbnailMaxDimension` with `New-OfficePdfImageExportOptions -MaxOutputWidth` and `-MaxOutputHeight`. Select the target with `-Target Display` or `-Target Print`.\n- Use `-Content` for PowerPoint, Visio and Excel. Excel also accepts `-HiddenContent`, `-Scope` and `-PageBreaks`. Remove `-FontCollectionIndex` from Visio calls.\n- Choose either `-Dpi` or `-Scale` on `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`. PDF and Word default to 96 DPI. Page selections such as `-Page '3,1,3'` keep the order and repeats.",
       "example": {
         "language": "powershell",
         "before": "New-OfficePowerPointImageOptions -NoCharts -IncludeHiddenSlides",
-        "after": "New-OfficePowerPointImageOptions -Content Visible, HiddenSlides"
+        "after": "New-OfficePowerPointImageExportOptions -Content Background, Pictures, AutoShapes, SmartArt, TextBoxes, Tables, HiddenSlides"
       }
     },
     {
@@ -402,38 +402,32 @@
         "New-OfficeEmailMailboxSaveOptions",
         "-PreserveRawSource",
         "-FileConflict",
-        "-LossPolicy Fail",
-        "-LossPolicy Report",
         "--loss-policy fail",
-        "--loss-policy report"
+        "--loss-policy report",
+        "-AllowLoss"
       ],
-      "replacement": "- `New-OfficeEmailWriterOptions` → `New-OfficeEmailSaveOptions` and `New-OfficeEmailMailboxWriterOptions` → `New-OfficeEmailMailboxSaveOptions`; `-UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.\n- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.",
+      "replacement": "- `New-OfficeEmailWriterOptions` → `New-OfficeEmailSaveOptions` and `New-OfficeEmailMailboxWriterOptions` → `New-OfficeEmailMailboxSaveOptions`; `-UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- Omit `-LossPolicy` on `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore` for strict handling. Pass `-AllowLoss` to accept reported losses.\n- For `officeimo mailbox plan` and `migrate`, replace `--loss-policy block` with `--loss-policy fail` and `warn` or `allow` with `report`.",
       "example": {
         "language": "powershell",
         "before": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Warn",
-        "after": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report"
+        "after": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -AllowLoss"
       }
     },
     {
       "id": "access-cmdlets",
       "title": "Access commands",
       "action": "change",
-      "replacement": "`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Names of tables use `-TableName`, and `-Table` takes a table object.",
+      "replacement": "`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Pass a table name to `Open-OfficeAccess -Table`. On `Get-OfficeAccessRow`, `-Table` accepts a name or a table object.",
       "renames": [
         {
           "old": "Open-OfficeAccess -Table",
-          "new": "Open-OfficeAccess -ReadOnly -TableName"
-        },
-        {
-          "old": "Get-OfficeAccessRow -Table",
-          "new": "Get-OfficeAccessRow -TableName",
-          "note": "`-Table` accepts a table from `Get-OfficeAccessTable`."
+          "new": "Open-OfficeAccess -ReadOnly -Table"
         }
       ],
       "example": {
         "language": "powershell",
         "before": "$db = Open-OfficeAccess -Path .\\contacts.accdb -Table Contacts\n$db | Get-OfficeAccessRow -Table Contacts",
-        "after": "$db = Open-OfficeAccess -Path .\\contacts.accdb -ReadOnly -TableName Contacts\n$db | Get-OfficeAccessRow -TableName Contacts"
+        "after": "$db = Open-OfficeAccess -Path .\\contacts.accdb -ReadOnly -Table Contacts\n$db | Get-OfficeAccessRow -Table Contacts"
       }
     },
     {
@@ -448,17 +442,18 @@
       "new": [
         "New-OfficeExcelOdsOptions -MaxCells",
         "New-OfficeExcelOdsOptions -MaxRows",
-        "New-OfficeExcelOdsOptions -MaxColumns"
+        "New-OfficeExcelOdsOptions -MaxColumns",
+        "-FailOnLoss"
       ],
-      "replacement": "`-LossPolicy` on the OpenDocument conversion option cmdlets takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.",
+      "replacement": "OpenDocument conversions report losses by default. Check `Diagnostics` on the report. Pass `-FailOnLoss` to reject losses, including approximations. This is stricter than `ThrowOnSkippedOrUnsupported`.",
       "renames": [
         {
           "old": "-LossPolicy ReportOnly",
-          "new": "-LossPolicy Report"
+          "new": "Omit the switch"
         },
         {
           "old": "-LossPolicy ThrowOnAnyLoss",
-          "new": "-LossPolicy Fail"
+          "new": "-FailOnLoss"
         },
         {
           "old": "-MaximumExpandedCells",
@@ -734,7 +729,7 @@
         "Set-OfficeOpenDocumentCell -Row 1 -Column 1",
         "Move-OfficePowerPointSection -Position 1",
         "Add-OfficeMarkdownTaskList -Completed 1",
-        "Move-OfficeNotebookCell -Index 3 -DestinationIndex 1"
+        "Move-OfficeJupyterCell -Index 3 -DestinationIndex 1"
       ],
       "replacement": "Rows, columns, list items, notebook cells, sections and list levels count from 1 in every command. Add one to the numbers you pass; 0 is refused. C# collections keep their usual zero-based indexes.",
       "renames": [
@@ -758,8 +753,8 @@
         },
         {
           "old": "Get-OfficeNotebookCell -Index 0",
-          "new": "Get-OfficeNotebookCell -Index 1",
-          "note": "The same for `Remove-` and `Move-OfficeNotebookCell`, `Get-OfficeNotebookOutput -Index` and `Invoke-OfficeNotebook -CellIndex`. Execution results carry `CellNumber`, the number these parameters take."
+          "new": "Get-OfficeJupyterCell -Index 1",
+          "note": "The same for `Remove-` and `Move-OfficeJupyterCell`, `Get-OfficeJupyterOutput -Index` and `Invoke-OfficeJupyter -CellIndex`. Execution results carry `CellNumber`, the number these parameters take."
         }
       ]
     },
@@ -1010,6 +1005,227 @@
         "language": "powershell",
         "before": "Convert-OfficeDocument -Path .\\Inbox -To pdf -OutputDirectory .\\Out -MaximumFiles 100",
         "after": "Convert-OfficeDocument -Path .\\Inbox -To pdf -OutputDirectory .\\Out -MaxFiles 100"
+      }
+    },
+    {
+      "id": "host-commands",
+      "title": "Use the current command names and capture replacement counts",
+      "action": "change",
+      "old": [
+        "New-OfficeWordImageOptions",
+        "New-OfficeExcelImageOptions",
+        "New-OfficePowerPointImageOptions",
+        "New-OfficeVisioImageOptions",
+        "New-OfficePdfImageOptions",
+        "New-OfficeHtmlConversionOptions",
+        "New-OfficeEmailStoreReaderOptions",
+        "Set-OfficePdfMetadata",
+        "Set-OfficeEpubMetadata",
+        "Add-OfficeWordTableCell",
+        "Convert-OfficeDocument -SummaryVariable",
+        "Add-OfficeVisioRectangle",
+        "Add-OfficeVisioDiamond",
+        "Add-OfficeVisioEllipse",
+        "Update-OfficeWordText -PassThru",
+        "Update-OfficePowerPointText -PassThru"
+      ],
+      "new": [
+        "New-OfficeWordImageExportOptions",
+        "New-OfficeExcelImageExportOptions",
+        "New-OfficePowerPointImageExportOptions",
+        "New-OfficeVisioImageExportOptions",
+        "New-OfficePdfImageExportOptions",
+        "New-OfficeHtmlLoadOptions",
+        "Open-OfficeEmailMailbox -LoadOptions",
+        "Set-OfficePdfDocumentProperty",
+        "Set-OfficeEpubDocumentProperty",
+        "Set-OfficeWordTableCell",
+        "Convert-OfficeDocument -ReportVariable",
+        "Add-OfficeVisioShape -Type Rectangle",
+        "Add-OfficeVisioShape -Type Diamond",
+        "Add-OfficeVisioShape -Type Ellipse",
+        "Update-OfficeWordText",
+        "Update-OfficePowerPointText"
+      ],
+      "replacement": "Capture the number of replacements returned by `Update-OfficeWordText` and `Update-OfficePowerPointText`. Keep the original document object for further edits. Pass mailbox load options directly to `Open-OfficeEmailMailbox`. Use the `OfficeJupyter` commands for notebook cells and outputs. Extract PDF attachments and images with `Export-OfficePdfAttachment` and `Export-OfficePdfImage`.",
+      "renames": [
+        {
+          "old": "New-OfficeWordImageOptions",
+          "new": "New-OfficeWordImageExportOptions"
+        },
+        {
+          "old": "New-OfficeExcelImageOptions",
+          "new": "New-OfficeExcelImageExportOptions"
+        },
+        {
+          "old": "New-OfficePowerPointImageOptions",
+          "new": "New-OfficePowerPointImageExportOptions"
+        },
+        {
+          "old": "New-OfficeVisioImageOptions",
+          "new": "New-OfficeVisioImageExportOptions"
+        },
+        {
+          "old": "New-OfficePdfImageOptions",
+          "new": "New-OfficePdfImageExportOptions"
+        },
+        {
+          "old": "New-OfficeHtmlConversionOptions",
+          "new": "New-OfficeHtmlLoadOptions"
+        },
+        {
+          "old": "New-OfficeEmailStoreReaderOptions",
+          "new": "Open-OfficeEmailMailbox -LoadOptions"
+        },
+        {
+          "old": "Set-OfficePdfMetadata",
+          "new": "Set-OfficePdfDocumentProperty"
+        },
+        {
+          "old": "Set-OfficeEpubMetadata",
+          "new": "Set-OfficeEpubDocumentProperty"
+        },
+        {
+          "old": "Add-OfficeWordTableCell",
+          "new": "Set-OfficeWordTableCell"
+        },
+        {
+          "old": "Convert-OfficeDocument -SummaryVariable",
+          "new": "Convert-OfficeDocument -ReportVariable"
+        },
+        {
+          "old": "Add-OfficeVisioRectangle",
+          "new": "Add-OfficeVisioShape -Type Rectangle"
+        },
+        {
+          "old": "Add-OfficeVisioDiamond",
+          "new": "Add-OfficeVisioShape -Type Diamond"
+        },
+        {
+          "old": "Add-OfficeVisioEllipse",
+          "new": "Add-OfficeVisioShape -Type Ellipse"
+        },
+        {
+          "old": "Update-OfficeWordText -PassThru",
+          "new": "Update-OfficeWordText"
+        },
+        {
+          "old": "Update-OfficePowerPointText -PassThru",
+          "new": "Update-OfficePowerPointText"
+        }
+      ]
+    },
+    {
+      "id": "jupyter-notebooks",
+      "title": "Jupyter notebook commands",
+      "action": "rename",
+      "old": [
+        "Add-OfficeNotebookCell",
+        "Add-OfficeNotebookOutput",
+        "Clear-OfficeNotebookOutput",
+        "Close-OfficeNotebook",
+        "Export-OfficeNotebook",
+        "Get-OfficeNotebookCell",
+        "Get-OfficeNotebookOutput",
+        "Invoke-OfficeNotebook",
+        "Move-OfficeNotebookCell",
+        "New-OfficeNotebook",
+        "Open-OfficeNotebook",
+        "Remove-OfficeNotebookCell",
+        "Save-OfficeNotebook",
+        "Set-OfficeNotebookCell"
+      ],
+      "new": [
+        "Add-OfficeJupyterCell",
+        "Add-OfficeJupyterOutput",
+        "Clear-OfficeJupyterOutput",
+        "Close-OfficeJupyter",
+        "Export-OfficeJupyter",
+        "Get-OfficeJupyterCell",
+        "Get-OfficeJupyterOutput",
+        "Invoke-OfficeJupyter",
+        "Move-OfficeJupyterCell",
+        "New-OfficeJupyter",
+        "Open-OfficeJupyter",
+        "Remove-OfficeJupyterCell",
+        "Save-OfficeJupyter",
+        "Set-OfficeJupyterCell"
+      ],
+      "replacement": "Replace the `OfficeNotebook` noun with `OfficeJupyter`. Cell and output positions start at 1, including `-DestinationIndex` and `-CellIndex`. For example, the first cell is now `Get-OfficeJupyterCell -Index 1`.",
+      "renames": [
+        {
+          "old": "Add-OfficeNotebookCell",
+          "new": "Add-OfficeJupyterCell"
+        },
+        {
+          "old": "Add-OfficeNotebookOutput",
+          "new": "Add-OfficeJupyterOutput"
+        },
+        {
+          "old": "Clear-OfficeNotebookOutput",
+          "new": "Clear-OfficeJupyterOutput"
+        },
+        {
+          "old": "Close-OfficeNotebook",
+          "new": "Close-OfficeJupyter"
+        },
+        {
+          "old": "Export-OfficeNotebook",
+          "new": "Export-OfficeJupyter"
+        },
+        {
+          "old": "Get-OfficeNotebookCell",
+          "new": "Get-OfficeJupyterCell"
+        },
+        {
+          "old": "Get-OfficeNotebookOutput",
+          "new": "Get-OfficeJupyterOutput"
+        },
+        {
+          "old": "Invoke-OfficeNotebook",
+          "new": "Invoke-OfficeJupyter"
+        },
+        {
+          "old": "Move-OfficeNotebookCell",
+          "new": "Move-OfficeJupyterCell"
+        },
+        {
+          "old": "New-OfficeNotebook",
+          "new": "New-OfficeJupyter"
+        },
+        {
+          "old": "Open-OfficeNotebook",
+          "new": "Open-OfficeJupyter"
+        },
+        {
+          "old": "Remove-OfficeNotebookCell",
+          "new": "Remove-OfficeJupyterCell"
+        },
+        {
+          "old": "Save-OfficeNotebook",
+          "new": "Save-OfficeJupyter"
+        },
+        {
+          "old": "Set-OfficeNotebookCell",
+          "new": "Set-OfficeJupyterCell"
+        }
+      ]
+    },
+    {
+      "id": "html-rtf-import",
+      "title": "HTML import options for RTF",
+      "action": "merge",
+      "old": [
+        "New-OfficeHtmlRtfOptions"
+      ],
+      "new": [
+        "New-OfficeHtmlWordOptions"
+      ],
+      "replacement": "Pass `New-OfficeHtmlWordOptions` to `Convert-OfficeDocument -Options` to import HTML through Word when writing RTF. The same command accepts `-Font`, `-BasePath`, `-StylesheetPath` and `-StylesheetContent`.",
+      "example": {
+        "language": "powershell",
+        "before": "$options = New-OfficeHtmlRtfOptions -Font Arial",
+        "after": "$options = New-OfficeHtmlWordOptions -Font Arial\nConvert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $options"
       }
     }
   ]

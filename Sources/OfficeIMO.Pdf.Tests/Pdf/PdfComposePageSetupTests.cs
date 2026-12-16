@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests.Pdf {
 
 
             var pageSizeException = Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(0)));
+                new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(0)));
             Assert.Equal("height", pageSizeException.ParamName);
 
             var defaultPageSizeException = Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -31,8 +31,8 @@ namespace OfficeIMO.Tests.Pdf {
 
 
             var pageMarginsException = Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new PdfPageMargins(OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(-1),OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(10)));
-            Assert.Equal("top", pageMarginsException.ParamName);
+                PdfDocument.Create().Compose(c => c.Page(page => page.Margin(new OfficeInsets(OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(-1),OfficeIMO.OfficeLength.Points(10),OfficeIMO.OfficeLength.Points(10))))));
+            Assert.Equal("Margins.Top", pageMarginsException.ParamName);
 
             var documentPageNumberException = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 PdfDocument.Create().PageNumberStart(0));
@@ -75,62 +75,33 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Fact]
-        public void PageMarginsPresets_MatchWordCompatiblePointValues() {
-            AssertMargins(PdfPageMargins.Normal, 72, 72, 72, 72);
-            AssertMargins(PdfPageMargins.Narrow, 36, 36, 36, 36);
-            AssertMargins(PdfPageMargins.Moderate, 54, 72, 54, 72);
-            AssertMargins(PdfPageMargins.Wide, 144, 72, 144, 72);
-            AssertMargins(PdfPageMargins.Mirrored, 90, 72, 72, 72);
-            AssertMargins(PdfPageMargins.Office2003Default, 90, 72, 90, 72);
-            AssertMargins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)), 24, 24, 24, 24);
-        }
-
-        [Fact]
-        public void PageSetupValues_CanBeCreatedFromOfficeFriendlyUnits() {
-            var letter = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Inches(8.5),OfficeIMO.OfficeLength.Inches(11));
-            Assert.Equal(612, letter.Width.ToPoints());
-            Assert.Equal(792, letter.Height.ToPoints());
-
-            var a4 = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Centimeters(21),OfficeIMO.OfficeLength.Centimeters(29.7));
-            Assert.InRange(a4.Width.ToPoints(), 595.2, 595.4);
-            Assert.InRange(a4.Height.ToPoints(), 841.8, 842.0);
-
-            AssertMargins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Inches(0.5)), 36, 36, 36, 36);
-
-            var customInches = new OfficeIMO.Pdf.PdfPageMargins(OfficeIMO.OfficeLength.Inches(1),OfficeIMO.OfficeLength.Inches(1.25),OfficeIMO.OfficeLength.Inches(1.5),OfficeIMO.OfficeLength.Inches(2));
-            AssertMargins(customInches, 72, 90, 108, 144);
-
-            var customCentimeters = new OfficeIMO.Pdf.PdfPageMargins(OfficeIMO.OfficeLength.Centimeters(2.54),OfficeIMO.OfficeLength.Centimeters(1.27),OfficeIMO.OfficeLength.Centimeters(3.81),OfficeIMO.OfficeLength.Centimeters(5.08));
-            AssertMargins(customCentimeters, 72, 36, 108, 144);
-
-            var sizeException = Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Inches(0),OfficeIMO.OfficeLength.Inches(11)));
-            Assert.Equal("width", sizeException.ParamName);
-
-        }
-
-        [Fact]
         public void PdfOptionsPageSetupProperties_ApplyReusableValuesAndValidate() {
             var options = new PdfCreateOptions();
-            options.PageSetup.Size = PdfPageSizes.A4.Landscape();
-            options.PageSetup.Margins(PdfPageMargins.Moderate);
+            options.PageSetup.Size = OfficePageSizes.A4.Landscape();
+            options.PageSetup.Margins(new OfficeInsets(OfficeIMO.OfficeLength.Points(54), OfficeIMO.OfficeLength.Inches(1), OfficeIMO.OfficeLength.Points(54), OfficeIMO.OfficeLength.Inches(1)));
 
             Assert.InRange(options.PageSetup.Size.Width.ToPoints(), 841.0, 843.0);
             Assert.InRange(options.PageSetup.Size.Height.ToPoints(), 594.0, 596.0);
             Assert.Equal(OfficePageOrientation.Landscape, options.PageSetup.Orientation);
-            AssertMargins(options.PageSetup.Margins.ToPdfPageMargins(), 54, 72, 54, 72);
+            AssertMargins(options.Margins, 54, 72, 54, 72);
 
             var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 new PdfCreateOptions { PageSetup = { Size = default } });
 
             Assert.Equal("PageSize", exception.ParamName);
+
+            var marginException = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                options.PageSetup.Margins(new OfficeInsets(OfficeIMO.OfficeLength.Points(-1), OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero)));
+            Assert.Equal("Margins.Left", marginException.ParamName);
+            AssertMargins(options.Margins, 54, 72, 54, 72);
         }
 
         [Fact]
         public void PdfDocumentPageSetupFluent_AppliesToTopLevelFlowAndComposePages() {
             var doc = PdfDocument.Create()
-                .Size(PdfPageSizes.A5)
+                .Size(OfficePageSizes.A5)
                 .Landscape()
-                .Margin(PdfPageMargins.Narrow)
+                .Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)))
                 .Paragraph(p => p.AddText("Document default page setup."));
 
             doc.Compose(c => c.Page(page =>
@@ -159,8 +130,8 @@ namespace OfficeIMO.Tests.Pdf {
             var doc = PdfDocument.Create();
 
             doc.Compose(c => c.Page(page => {
-                page.Size(PdfPageSizes.A4);
-                page.Margin(PdfPageMargins.Narrow);
+                page.Size(OfficePageSizes.A4);
+                page.Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)));
                 page.Content(content =>
                     content.Column(column =>
                         column.Item().Paragraph(p => p.AddText("Narrow margin body."))));

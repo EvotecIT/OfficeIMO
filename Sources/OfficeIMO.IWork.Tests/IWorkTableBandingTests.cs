@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(root.GetProperty("sourceSha256").GetString(), HashFile(source));
         foreach (var artifact in root.GetProperty("artifacts").EnumerateArray())
             Assert.Equal(artifact.GetProperty("sha256").GetString(), HashFile(CorpusFixture("native-exports/" + artifact.GetProperty("path").GetString())));
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(source, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_FILL_DEFAULTS_UNSUPPORTED");
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -24,13 +24,13 @@ public sealed partial class IWorkBoundaryTests {
             var destination = reopened.Sheets[result.Projection.Sheets.ToList().IndexOf(sheet)];
             Assert.Equal(expected.GetProperty("modelIdentifier").GetUInt64(), table.ModelRecord!.Identifier);
             Assert.Equal(expected.GetProperty("headerRows").GetInt32(), table.HeaderRowCount);
-            Assert.Equal(expected.GetProperty("bandedBodyRgb").GetString(), table.FillStyles.BandedBody!.Color!.RgbHex);
+            Assert.Equal(expected.GetProperty("bandedBodyRgb").GetString(), table.FillStyles.BandedBody!.Color!.Value.ToRgbHex());
             Assert.Null(table.GetCell(8, 3)); // Unstored footer cells still carry the region fill.
             foreach (var cell in expected.GetProperty("cells").EnumerateArray()) {
                 int row = cell.GetProperty("row").GetInt32(), column = cell.GetProperty("column").GetInt32();
                 string? rgb = cell.GetProperty("rgb").GetString();
-                Assert.Equal(rgb, table.GetFill(row, column)?.Color?.RgbHex);
-                Assert.Equal(rgb == null ? null : "FF" + rgb, destination.Cell(row, column).GetStyle().FillColorArgb);
+                Assert.Equal(rgb, table.GetFill(row, column)?.Color?.ToRgbHex());
+                Assert.Equal(rgb == null ? null : "FF" + rgb, destination.Cell(row, column).GetStyle().FillColor?.ToArgbHex());
             }
         }
     }
@@ -38,7 +38,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Banded_body_fill_alone_is_bounded_by_the_destination_style_budget() {
         using var package = RoleFillPackage(IWorkDocumentKind.Numbers, rows: 100_001, banded: true, roleDefaults: false);
-        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(
+        using var result = IWorkDocument.Load(package).ConvertToExcel(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("styled-cell budget", StringComparison.Ordinal));
@@ -46,7 +46,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Selected_no_fill_and_unresolved_fill_suppress_an_active_band_without_materializing_the_grid() {
-        var band = new IWorkCellFill(new IWorkColor(128, 128, 128, 255));
+        var band = new IWorkCellFill(new OfficeColor(128, 128, 128, 255));
         var none = new IWorkCellFill(null);
         var table = new IWorkTable("Selected", 4, 2, new[] {
             new IWorkTableCell(2, 1, IWorkCellKind.Empty, null, fill: none),
@@ -61,10 +61,10 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Disabled_banding_ignores_an_inactive_unsupported_band_fill() {
         using var package = RoleFillPackage(IWorkDocumentKind.Pages, "inactive-band-gradient");
-        var projection = IWorkSourceDocument.Load(package).ReadPages();
+        var projection = IWorkDocument.Load(package).ReadPages();
         var table = Assert.Single(projection.Tables);
         Assert.Null(table.FillStyles.BandedBody);
-        Assert.Equal("0000FF", table.GetFill(3, 2)!.Color!.RgbHex);
+        Assert.Equal("0000FF", table.GetFill(3, 2)!.Color!.Value.ToRgbHex());
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_FILL_DEFAULTS_UNSUPPORTED");
         Assert.DoesNotContain(projection.SourceDeclarationIssues, issue => issue.FieldPath == "11/2");
     }
@@ -72,11 +72,11 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Active_banding_inherits_the_parent_fill_when_the_child_only_enables_banding() {
         using var package = RoleFillPackage(IWorkDocumentKind.Numbers, "inherited-band");
-        var projection = IWorkSourceDocument.Load(package).ReadNumbers();
+        var projection = IWorkDocument.Load(package).ReadNumbers();
         var table = Assert.Single(Assert.Single(projection.Sheets).Tables);
-        Assert.Equal("808080", table.FillStyles.BandedBody!.Color!.RgbHex);
-        Assert.Equal("808080", table.GetFill(3, 2)!.Color!.RgbHex);
-        Assert.Equal("0000FF", table.GetFill(2, 3)!.Color!.RgbHex);
+        Assert.Equal("808080", table.FillStyles.BandedBody!.Color!.Value.ToRgbHex());
+        Assert.Equal("808080", table.GetFill(3, 2)!.Color!.Value.ToRgbHex());
+        Assert.Equal("0000FF", table.GetFill(2, 3)!.Color!.Value.ToRgbHex());
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_FILL_DEFAULTS_UNSUPPORTED");
     }
 

@@ -29,7 +29,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordStyle body = document.Styles.AddParagraphStyle("PublisherBody", "Publisher body");
         body.BasedOnStyleId = held.StyleId;
         body.FontSize = OfficeLength.Points(11);
-        body.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(15));
+        body.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(15));
         body.KeepWithNext = true;
         WordParagraph paragraph = document.AddParagraph("styled paragraph");
         paragraph.StyleId(body.StyleId);
@@ -37,7 +37,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddSection();
         held.Italic = false;
         body.Bold = true;
-        document.AddParagraph("built-in heading").Style = WordParagraphStyles.Heading2;
+        document.AddParagraph("built-in heading").Style = WordParagraphStyle.Heading2;
         document.AddParagraph("external style").CharacterStyleId = "docDefaults";
         byte[] bytes = document.ToBytes();
 
@@ -49,7 +49,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.True(reopenedBody.Bold);
         Assert.True(reopenedBody.KeepWithNext);
         Assert.Equal(OfficeLength.Points(11), reopenedBody.FontSize);
-        Assert.Equal(WordLineSpacing.Exact(OfficeLength.Points(15)), reopenedBody.LineSpacing);
+        Assert.Equal(OfficeLineSpacing.Exact(OfficeLength.Points(15)), reopenedBody.LineSpacing);
         Assert.Equal(reopenedBody.StyleId, Assert.Single(reopened.Paragraphs, p => p.Text == "styled paragraph").StyleId);
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);

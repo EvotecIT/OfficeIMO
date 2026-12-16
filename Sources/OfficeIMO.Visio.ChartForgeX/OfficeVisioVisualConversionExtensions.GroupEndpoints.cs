@@ -67,13 +67,13 @@ public static partial class OfficeVisioVisualConversionExtensions {
             } else if (ReferenceEquals(from, to)) {
                 // RouteSelfLoop sets the bends only. Match the builder's right exit and top return.
                 page.ReconnectConnector(connector, from, to, VisioSide.Right, VisioSide.Top);
-                connector.RouteSelfLoop(clearance: 0.35D + offset);
+                connector.RouteSelfLoop(clearance: OfficeLength.Inches(0.35D + offset));
             } else {
                 // Both attachment sides were chosen relative to the temporary anchor.
                 page.ReconnectConnector(connector, from, to);
-                if (connector.Kind == ConnectorKind.RightAngle) connector.RouteOrthogonal(offset: offset);
+                if (connector.RoutingKind == ConnectorKind.RightAngle) connector.RouteOrthogonal(offset: OfficeLength.Inches(offset));
             }
         }
-        foreach (var anchor in replacements.Keys) page.Shapes.Remove(anchor);
+        foreach (var anchor in replacements.Keys) page.ShapeList.Remove(anchor);
     }
 }

@@ -155,7 +155,7 @@ public class RtfPdfConverterTests {
         pdfOptions.RegisterFontFamily(PdfCore.PdfStandardFont.Courier, new PdfCore.PdfEmbeddedFontFamily("Caller Mono",
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 900, scalars)));
         var callerFontsBefore = pdfOptions.EmbeddedFonts.ToDictionary(entry => entry.Key,
-            entry => new { entry.Value.Data, entry.Value.FontName });
+            entry => new { entry.Value.Bytes, entry.Value.FontName });
 
         RtfDocument document = RtfDocument.Create();
         document.Settings.DefaultFont(0);
@@ -188,7 +188,7 @@ public class RtfPdfConverterTests {
         Assert.Equal(10D, pdfOptions.DefaultFontSize.ToPoints());
         Assert.Equal(callerFontsBefore.Count, pdfOptions.EmbeddedFonts.Count);
         foreach (var callerFont in callerFontsBefore) {
-            Assert.Equal(callerFont.Value.Data, pdfOptions.EmbeddedFonts[callerFont.Key].Data);
+            Assert.Equal(callerFont.Value.Bytes, pdfOptions.EmbeddedFonts[callerFont.Key].Bytes);
             Assert.Equal(callerFont.Value.FontName, pdfOptions.EmbeddedFonts[callerFont.Key].FontName);
         }
     }
@@ -204,7 +204,7 @@ public class RtfPdfConverterTests {
         int mono = document.AddFont("Courier New");
 
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.Alignment(RtfTextAlignment.Center);
+        paragraph.Alignment(OfficeAlignment.Center);
         paragraph.AddText("Hello ");
         paragraph.AddText("bold").Bold().ForegroundColor(red).FontSize(OfficeLength.Points(16));
         paragraph.AddLineBreak();
@@ -278,14 +278,14 @@ public class RtfPdfConverterTests {
         paragraph.AddText("Hidden").Hidden();
         paragraph.AddFootnote("1", "Skipped note");
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Skipped table");
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 0x01, 0x02, 0x03 });
+        document.AddImage(new byte[] { 0x01, 0x02, 0x03 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
 
         var options = new RtfPdfExportOptions {
             Content = RtfPdfContent.Default & ~RtfPdfContent.HeaderFooters & ~RtfPdfContent.Notes & ~RtfPdfContent.Tables
         };
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
-        PdfCore.PdfDocument processed = result.Value.AppendMetadataRevision(title: "Processed RTF PDF");
+        PdfCore.PdfDocument processed = result.Value.Edited(copy => copy.UpdateProperties(new global::OfficeIMO.Pdf.PdfDocumentProperties { Title = "Processed RTF PDF" }, new global::OfficeIMO.Pdf.PdfMetadataUpdateOptions { AppendRevision = true }));
 
         Assert.True(result.HasWarnings);
         Assert.Contains(result.Warnings, warning => warning.Converter == "OfficeIMO.Rtf.Pdf" && warning.Code == "HeaderFooterSkipped");
@@ -308,7 +308,7 @@ public class RtfPdfConverterTests {
     public void RtfDocument_ToPdfDocumentResult_ReportsFlattenedCharacterFormatting() {
         RtfDocument document = RtfDocument.Create();
         RtfRun run = document.AddParagraph().AddText("Formatted");
-        run.UnderlineStyle = RtfUnderlineStyle.Double;
+        run.UnderlineStyle = OfficeTextDecorationStyle.Double;
         run.DoubleStrikethrough = true;
         run.CapsStyle = RtfCapsStyle.SmallCaps;
         run.CharacterScalePercent = 80;
@@ -348,7 +348,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Converts_Dib_Through_Shared_Drawing() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Dib, CreateDib24(OfficeColor.FromRgb(18, 52, 86)));
+        document.AddImage(CreateDib24(OfficeColor.FromRgb(18, 52, 86)), options: new RtfImageOptions { Format = OfficeImageFormat.Dib });
         var options = new RtfPdfExportOptions();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -365,7 +365,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Uses_Configured_Vector_Image_Converter() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
         int conversionCount = 0;
         var options = new RtfPdfExportOptions {
             ImageConverter = _ => {
@@ -389,7 +389,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Normalizes_Configured_Gif_Through_Shared_Drawing() {
         RtfDocument document = RtfDocument.Create();
-        document.AddImage(RtfImageFormat.Emf, new byte[] { 1, 2, 3 });
+        document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
         var options = new RtfPdfExportOptions {
             ImageConverter = _ => Convert.FromBase64String("R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=")
         };
@@ -629,7 +629,7 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         document.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
         int red = document.AddColor(255, 0, 0);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).ColorIndex(red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).Color(document.ResolveColor(red));
         document.AddParagraph("Bordered document");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -648,14 +648,14 @@ public class RtfPdfConverterTests {
         document.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
         int red = document.AddColor(255, 0, 0);
         int blue = document.AddColor(0, 0, 255);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).ColorIndex(red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(2)).Space(OfficeLength.Points(24)).Color(document.ResolveColor(red));
 
         RtfSection first = document.AddSection();
         first.AddParagraph("First border section");
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.NextPage);
         second.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
-        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(1)).Space(OfficeLength.Points(12)).ColorIndex(blue);
+        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(1)).Space(OfficeLength.Points(12)).Color(document.ResolveColor(blue));
         second.AddParagraph("Second border section");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -817,7 +817,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_First_And_Even_HeaderFooter_Variants() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         document.PageSetup.DifferentFirstPageHeaderFooter();
         document.AddHeader(RtfHeaderFooterKind.RightHeader).AddParagraph("Odd header");
         document.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even header");

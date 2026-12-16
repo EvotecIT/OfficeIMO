@@ -7,7 +7,10 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointChart {
-        /// <summary>Updates the native chart from the shared OfficeIMO chart contract.</summary>
+        /// <summary>
+        ///     Updates the native chart from the shared OfficeIMO chart contract. Advanced imported charts keep their native
+        ///     chart group and update their series in place; their series count can't change.
+        /// </summary>
         public PowerPointChart UpdateData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
             PowerPointImportedChartReport imported = InspectImportedContent();
@@ -40,23 +43,12 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
-        /// <summary>Creates a deterministic plain-text summary suitable for accessibility review or sidecar output.</summary>
-        public static string CreateDataSummary(OfficeChartType chartKind, OfficeChartData data) =>
-            OfficeChartAccessibility.CreateDataSummary(chartKind, data);
-
         /// <summary>Creates a deterministic plain-text data summary from the current native chart.</summary>
         public string CreateDataSummary() {
             if (!TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot)) {
                 throw new NotSupportedException("The current chart cannot be represented by the shared chart snapshot contract.");
             }
-            return CreateDataSummary(snapshot.ChartType, snapshot.Data);
-        }
-
-        /// <summary>Saves the current chart's plain-text data summary as a UTF-8 sidecar.</summary>
-        public PowerPointChart SaveDataSummary(string filePath) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            OfficeFileCommit.WriteAllBytes(filePath, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(CreateDataSummary()));
-            return this;
+            return OfficeChartAccessibility.CreateDataSummary(snapshot.ChartType, snapshot.Data);
         }
 
         /// <summary>Applies native alternative text and optionally includes a plain-text data summary.</summary>

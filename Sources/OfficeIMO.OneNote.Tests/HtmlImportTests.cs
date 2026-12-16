@@ -110,7 +110,7 @@ public sealed class HtmlImportTests {
     [Fact]
     public void OneNoteHtmlExportExposesTheSharedTextResultContract() {
         var section = new OneNoteSection { Name = "Notes" };
-        section.Pages.Add(new OneNotePage { Title = "Page" });
+        section.AddPage(new OneNotePage { Title = "Page" });
 
         HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence();
 
@@ -129,7 +129,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
 
@@ -154,7 +154,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
 
@@ -175,7 +175,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence(
             new OneNoteMarkdownExportOptions { MaxContentDepth = 1 }).Value;
@@ -198,7 +198,7 @@ public sealed class HtmlImportTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = text });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
         Assert.Contains("<ol data-level=\"0\" start=\"4\"><li>Four</li><li>Five</li><li value=\"9\">Nine</li></ol>", html, StringComparison.Ordinal);
@@ -218,23 +218,23 @@ public sealed class HtmlImportTests {
         paragraph.Runs.Add(new OneNoteTextRun {
             Text = "Styled",
             Style = {
-                ColorArgb = 0x80336699U,
-                HighlightColorArgb = 0x40FFF2CCU
+                Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x80),
+                HighlightColor = OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x40)
             }
         });
         paragraph.Runs.Add(new OneNoteTextRun {
             Text = "Transparent",
-            Style = { ColorArgb = 0x00336699U }
+            Style = { Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00) }
         });
         var table = new OneNoteTable();
         var row = new OneNoteTableRow();
-        var cell = new OneNoteTableCell { ShadingColorArgb = 0xA0112233U };
+        var cell = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgba(0x11, 0x22, 0x33, 0xA0) };
         cell.Content.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = "Cell" } } });
         row.Cells.Add(cell);
         table.Rows.Add(row);
         page.DirectContent.Add(paragraph);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
         Assert.Contains("#33669980", html, StringComparison.OrdinalIgnoreCase);
@@ -253,13 +253,13 @@ public sealed class HtmlImportTests {
         OneNoteTableCell importedCell = Assert.Single(Assert.Single(
             outline.Children.OfType<OneNoteTable>().Single().Rows).Cells);
 
-        Assert.Equal(0x80336699U, run.Style.ColorArgb);
-        Assert.Equal(0x40FFF2CCU, run.Style.HighlightColorArgb);
+        Assert.Equal(OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x80), run.Style.Color);
+        Assert.Equal(OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x40), run.Style.HighlightColor);
         OneNoteTextRun transparent = Assert.Single(
             outline.Children.OfType<OneNoteParagraph>().SelectMany(item => item.Runs),
             item => item.Text == "Transparent");
-        Assert.Equal(0x00336699U, transparent.Style.ColorArgb);
-        Assert.Equal(0xA0112233U, importedCell.ShadingColorArgb);
+        Assert.Equal(OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00), transparent.Style.Color);
+        Assert.Equal(OfficeColor.FromRgba(0x11, 0x22, 0x33, 0xA0), importedCell.ShadingColor);
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class HtmlImportTests {
         child.Runs.Add(new OneNoteTextRun { Text = "Child" });
         parent.Children.Add(child);
         page.DirectContent.Add(parent);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
 
@@ -290,7 +290,7 @@ public sealed class HtmlImportTests {
             OfficeIMO.Drawing.OfficeMath.Number("2"));
         paragraph.AddMath(expected);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
         HtmlToOneNoteSectionResult imported = HtmlConversionDocument.Parse(html).ConvertToOneNoteSectionWithEvidence();

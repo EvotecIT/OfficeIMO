@@ -8,7 +8,7 @@ internal static class CandidateNewsletter {
     internal static PublisherNativeCreationPlan Create(byte[] image) => PublisherNativeCreationProjection.ComposedContent(Author(image));
 
     internal static PublisherDocument Author(byte[] image) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Newsletter");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         document.AddPage(master.Id);

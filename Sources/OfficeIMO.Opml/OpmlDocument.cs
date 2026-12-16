@@ -51,12 +51,13 @@ public sealed partial class OpmlDocument {
     private XElement BodyElement => Root.Element("body") ?? throw new InvalidDataException("The OPML document has no body element.");
 
     /// <summary>Creates an empty OPML document.</summary>
-    public static OpmlDocument Create(OpmlVersion version = OpmlVersion.Opml20) {
+    public static OpmlDocument Create(OpmlCreateOptions? options = null) {
+        OpmlVersion version = options?.Version ?? OpmlVersion.Opml20;
         string declared;
         switch (version) {
             case OpmlVersion.Opml10: declared = "1.0"; break;
             case OpmlVersion.Opml20: declared = "2.0"; break;
-            default: throw new ArgumentOutOfRangeException(nameof(version));
+            default: throw new ArgumentOutOfRangeException(nameof(options), "Unknown OPML version.");
         }
         var xml = new XDocument(new XDeclaration("1.0", "utf-8", null),
             new XElement("opml", new XAttribute("version", declared), new XElement("head"), new XElement("body")));
@@ -64,19 +65,19 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Parses OPML text with secure, bounded XML settings.</summary>
-    public static OpmlDocument Parse(string text, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OpmlDocument Parse(string text, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Opml", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new OpmlLoadOptions();
         options.Validate();
-        if (text.Length > options.MaxCharacters) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
-                text.Length, "OPML input exceeds MaxCharacters.");
+        if (text.Length > options.MaxXmlCharacters) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters,
+                text.Length, "OPML input exceeds MaxXmlCharacters.");
         }
         cancellationToken.ThrowIfCancellationRequested();
         XDocument xml = ParseXml(new StringReader(text), options, cancellationToken);
         ValidateShapeAndLimits(xml, options, cancellationToken);
         return new OpmlDocument(xml, null, text);
-    }
+    });
 
     /// <summary>Loads an OPML file.</summary>
     public static OpmlDocument Load(string path, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -89,7 +90,7 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Loads OPML from a caller-owned stream without changing a seekable stream's position.</summary>
-    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Opml, () => {
+    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Opml, options?.OnReport, () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
@@ -97,7 +98,7 @@ public sealed partial class OpmlDocument {
     });
 
     /// <summary>Loads OPML asynchronously from a caller-owned stream.</summary>
-    public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Opml, async () => {
+    public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Opml, options?.OnReport, async () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
@@ -383,7 +384,7 @@ public sealed partial class OpmlDocument {
             // Parse(string) has no load wrapper, so the shared XML reader's limits are re-owned here.
             throw exception.WithOwner(OfficeLimitOwners.Opml);
         } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters,
                 message: exception.Message, innerException: exception);
         }
     }
@@ -391,7 +392,7 @@ public sealed partial class OpmlDocument {
     private static XmlReaderSettings CreateSettings(OpmlLoadOptions options) => new XmlReaderSettings {
         DtdProcessing = DtdProcessing.Prohibit,
         XmlResolver = null,
-        MaxCharactersInDocument = options.MaxCharacters,
+        MaxCharactersInDocument = options.MaxXmlCharacters,
         MaxCharactersFromEntities = 0,
         IgnoreComments = false,
         IgnoreProcessingInstructions = false

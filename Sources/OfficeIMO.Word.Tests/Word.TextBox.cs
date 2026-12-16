@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 var textBox2 = document.AddTextBox("My textbox on the right");
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox2.HorizontalPositionOffset = OfficeLength.Centimeters(3);
-                textBox2.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+                textBox2.Paragraphs[0].Alignment = OfficeAlignment.Right;
                 textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
 
                 Assert.True(document.Paragraphs.Count == 3);
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("My textbox on the right", document.TextBoxes[1].Paragraphs[0].Text.TrimEnd('\n'));
 
-                Assert.True(document.TextBoxes[1].Paragraphs[0].Alignment == WordParagraphAlignment.Right);
+                Assert.True(document.TextBoxes[1].Paragraphs[0].Alignment == OfficeAlignment.Right);
 
                 Assert.True(document.TextBoxes[0].HorizontalPositionRelativeFrom == WordHorizontalRelativePosition.Page);
 
@@ -307,47 +307,47 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections[1].TextBoxes.Count == 1);
                 Assert.True(document.TextBoxes.Count == 2);
 
-                var textBox2 = document.AddTextBox("My textbox 2 right - square", WordImageTextWrapping.Square);
+                var textBox2 = document.AddTextBox("My textbox 2 right - square", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
                 textBox2.VerticalPositionOffset = OfficeLength.Centimeters(6);
 
-                Assert.True(textBox2.WrapText == WordImageTextWrapping.Square);
+                Assert.True(textBox2.WrapText == WordTextWrapping.Square);
 
-                var textBox3 = document.AddTextBox("My textbox 3 center - tight", WordImageTextWrapping.Tight);
+                var textBox3 = document.AddTextBox("My textbox 3 center - tight", new WordTextBoxOptions { Wrapping = WordTextWrapping.Tight });
                 textBox3.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox3.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
                 textBox3.VerticalPositionOffset = OfficeLength.Centimeters(6);
 
-                Assert.True(textBox3.WrapText == WordImageTextWrapping.Tight);
+                Assert.True(textBox3.WrapText == WordTextWrapping.Tight);
 
-                var textBox4 = document.AddTextBox("My textbox 4 left - behind text", WordImageTextWrapping.BehindText);
+                var textBox4 = document.AddTextBox("My textbox 4 left - behind text", new WordTextBoxOptions { Wrapping = WordTextWrapping.BehindText });
                 textBox4.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox4.HorizontalAlignment = WordTextBoxHorizontalAlignment.Left;
                 textBox4.VerticalPositionOffset = OfficeLength.Centimeters(9);
 
-                Assert.True(textBox4.WrapText == WordImageTextWrapping.BehindText);
+                Assert.True(textBox4.WrapText == WordTextWrapping.BehindText);
 
-                var textBox5 = document.AddTextBox("My textbox 5 right - in front of text", WordImageTextWrapping.InFrontOfText);
+                var textBox5 = document.AddTextBox("My textbox 5 right - in front of text", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 textBox5.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox5.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
                 textBox5.VerticalPositionOffset = OfficeLength.Centimeters(9);
 
-                Assert.True(textBox5.WrapText == WordImageTextWrapping.InFrontOfText);
+                Assert.True(textBox5.WrapText == WordTextWrapping.InFrontOfText);
 
-                var textBox6 = document.AddTextBox("My textbox 6 left - top and bottom", WordImageTextWrapping.TopAndBottom);
+                var textBox6 = document.AddTextBox("My textbox 6 left - top and bottom", new WordTextBoxOptions { Wrapping = WordTextWrapping.TopAndBottom });
                 textBox6.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox6.HorizontalAlignment = WordTextBoxHorizontalAlignment.Left;
                 textBox6.VerticalPositionOffset = OfficeLength.Centimeters(12);
 
-                Assert.True(textBox6.WrapText == WordImageTextWrapping.TopAndBottom);
+                Assert.True(textBox6.WrapText == WordTextWrapping.TopAndBottom);
 
-                var textBox7 = document.AddTextBox("My textbox 7 right - through", WordImageTextWrapping.Through);
+                var textBox7 = document.AddTextBox("My textbox 7 right - through", new WordTextBoxOptions { Wrapping = WordTextWrapping.Through });
                 textBox7.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox7.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
                 textBox7.VerticalPositionOffset = OfficeLength.Centimeters(12);
 
-                Assert.True(textBox7.WrapText == WordImageTextWrapping.Through);
+                Assert.True(textBox7.WrapText == WordTextWrapping.Through);
 
                 Assert.True(document.Sections[0].TextBoxes.Count == 1);
                 Assert.True(document.Sections[1].TextBoxes.Count == 1);
@@ -367,11 +367,11 @@ namespace OfficeIMO.Tests {
         public void Test_CreatingWordDocumentWithTextBoxAdditionalFeatures() {
             string filePath = Path.Combine(_directoryWithFiles, "CreateDocumentWithTextBoxesAdditionalFeatures.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var wrapTextList = (WordImageTextWrapping[])Enum.GetValues(typeof(WordImageTextWrapping));
+                var wrapTextList = (WordTextWrapping[])Enum.GetValues(typeof(WordTextWrapping));
                 var count = 0;
                 foreach (var wrapper in wrapTextList) {
                     count += 3;
-                    var textBox2 = document.AddTextBox("My textbox - " + wrapper, wrapper);
+                    var textBox2 = document.AddTextBox("My textbox - " + wrapper, new WordTextBoxOptions { Wrapping = wrapper });
                     textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                     textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
                     textBox2.VerticalPositionOffset = OfficeLength.Centimeters(count);
@@ -502,7 +502,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var textBox = document.AddTextBox("Hyperlink test");
 
-                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 // Ensure adding a hyperlink inside a text box doesn't throw and document saves correctly
                 document.Save();
@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests {
                 var defaultHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var textBox = defaultHeader.AddTextBox("Header hyperlink test");
 
-                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 document.Save();
             }

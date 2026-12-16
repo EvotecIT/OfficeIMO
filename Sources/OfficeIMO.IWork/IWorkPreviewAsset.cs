@@ -7,7 +7,7 @@ public sealed class IWorkPreviewAsset {
     internal IWorkPreviewAsset(string path, string mediaType, IWorkVisualCoverage coverage,
         int? pixelWidth, int? pixelHeight, byte[] bytes) {
         Path = path;
-        MediaType = mediaType;
+        ContentType = mediaType;
         Coverage = coverage;
         PixelWidth = pixelWidth;
         PixelHeight = pixelHeight;
@@ -17,7 +17,7 @@ public sealed class IWorkPreviewAsset {
     /// <summary>Gets the source package path.</summary>
     public string Path { get; }
     /// <summary>Gets the preview media type.</summary>
-    public string MediaType { get; }
+    public string ContentType { get; }
     /// <summary>Gets the known preview coverage.</summary>
     public IWorkVisualCoverage Coverage { get; }
     /// <summary>Gets the raster width when it can be read without decoding the image.</summary>
@@ -25,8 +25,8 @@ public sealed class IWorkPreviewAsset {
     /// <summary>Gets the raster height when it can be read without decoding the image.</summary>
     public int? PixelHeight { get; }
     /// <summary>Gets the preview byte length.</summary>
-    public int Length => _bytes.Length;
+    public long Length => _bytes.Length;
     /// <summary>Returns a defensive copy of the preview bytes.</summary>
-    public byte[] GetBytes() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
     internal byte[] Bytes => _bytes;
 }

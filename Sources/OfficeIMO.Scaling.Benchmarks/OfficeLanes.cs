@@ -45,7 +45,7 @@ internal sealed class WordTableRowsLane : WordEditLane {
     protected override void Begin(WordDocument document) => _table = document.AddTable(1, 3);
 
     protected override void AddUnit(WordDocument document, int index) {
-        WordTableRow row = _table.AddRow(3);
+        WordTableRow row = _table.AddRow();
         row.Cells[0].Paragraphs[0].Text = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
@@ -81,7 +81,7 @@ internal sealed class WordBookmarksLane : WordEditLane {
 internal sealed class WordCommentsLane : WordEditLane {
     public override string Name => "Word.AddComment";
     public override string Unit => "comment";
-    protected override void AddUnit(WordDocument document, int index) => document.AddParagraph($"Commented {index}").AddComment("Author", "AU", $"Comment {index}");
+    protected override void AddUnit(WordDocument document, int index) => document.AddParagraph($"Commented {index}").AddComment($"Comment {index}", "Author", "AU");
     protected override int Count(WordDocument loaded) => loaded.Comments.Count;
 }
 
@@ -149,7 +149,7 @@ internal sealed class ExcelNamedRangesLane : ExcelEditLane {
         }
     }
 
-    protected override int Count(ExcelDocument loaded) => loaded.GetAllNamedRanges().Count;
+    protected override int Count(ExcelDocument loaded) => loaded.GetNamedRanges().Count;
 }
 
 internal sealed class ExcelTablesLane : ExcelEditLane {
@@ -179,7 +179,7 @@ internal sealed class ExcelCommentsLane : ExcelEditLane {
         ExcelSheet sheet = document.AddSheet("Data");
         for (int i = 0; i < Units; i++) {
             sheet.Cell(i + 1, 1).Value(i);
-            sheet.SetComment(i + 1, 1, $"Comment {i}");
+            sheet.AddComment(i + 1, 1, $"Comment {i}");
         }
     }
 

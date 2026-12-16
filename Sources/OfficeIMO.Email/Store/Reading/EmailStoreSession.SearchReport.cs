@@ -33,9 +33,13 @@ public sealed partial class EmailStoreSession {
     internal EmailStoreSearchReport Search(EmailStoreQuery query, bool probeBeyondResultLimit, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(query);
         ThrowIfDisposed();
-        var enumeration = new EmailStoreEnumerationOptions(query.FolderId, query.IncludeDescendants,
-            query.IncludeAssociatedItems, query.IncludeOrphanedItems,
-            query.MaxItemsScanned == int.MaxValue ? int.MaxValue : query.MaxItemsScanned + 1);
+        var enumeration = new EmailStoreEnumerationOptions {
+            FolderId = query.FolderId,
+            IncludeDescendants = query.IncludeDescendants,
+            IncludeAssociatedItems = query.IncludeAssociatedItems,
+            IncludeOrphanedItems = query.IncludeOrphanedItems,
+            MaxItems = query.MaxItemsScanned == int.MaxValue ? int.MaxValue : query.MaxItemsScanned + 1
+        };
         var results = new List<EmailStoreSearchResult>();
         int scanned = 0;
         bool scanLimit = false, resultLimit = false;

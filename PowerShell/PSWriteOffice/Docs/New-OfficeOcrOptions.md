@@ -36,6 +36,14 @@ Read-OfficeDocument ./scan.png -As Text -OcrOptions $ocr
 ```
 
 
+### EXAMPLE 2
+```powershell
+$ocr = New-OfficeOcrOptions -TesseractPath /opt/homebrew/bin/tesseract -Language English, Polish -Dpi 300 -NoLanguageDownload
+Convert-OfficeDocument -Path .\Scans\Forms -Extension .png, .jpg, .tif -To Word -OutputDirectory .\Scans\Word -OcrOptions $ocr
+```
+
+Uses an installed Tesseract with English and Polish trained data, without downloading languages, to turn a folder of scans into Word documents.
+
 ## PARAMETERS
 
 ### -DataDirectory

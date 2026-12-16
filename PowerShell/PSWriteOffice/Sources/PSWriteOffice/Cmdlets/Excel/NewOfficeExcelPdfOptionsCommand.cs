@@ -37,7 +37,7 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     [OfficePageSizeTransformation]
     [ArgumentCompleter(typeof(OfficePdfPageSizeArgumentCompleter))]
-    public PdfPageSize? PageSize { get; set; }
+    public OfficePageSize? PageSize { get; set; }
 
     /// <summary>Left page margin in PDF points.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -125,8 +125,8 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
         if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
         if (PageSize.HasValue) options.PageSize = PageSize.Value;
         if (HasMargins()) {
-            PdfPageMargins defaults = PdfPageMargins.Normal;
-            options.Margins = new PdfPageMargins(
+            OfficeInsets defaults = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(1));
+            options.Margins = new OfficeInsets(
                 MarginLeft.HasValue ? MarginLeft.Value : defaults.Left,
                 MarginTop.HasValue ? MarginTop.Value : defaults.Top,
                 MarginRight.HasValue ? MarginRight.Value : defaults.Right,

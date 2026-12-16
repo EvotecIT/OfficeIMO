@@ -27,7 +27,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 using var stream = new MemoryStream(bytes, writable: false);
                 var placement = IsStretchFit(GetAttribute(image.Attributes, "fit"))
                     ? box : ContainPicture(box, info.Width, info.Height);
-                picture = slide.AddImage(stream, info.Format, OfficeIMO.OfficeLength.Inches(placement.Left), OfficeIMO.OfficeLength.Inches(placement.Top), OfficeIMO.OfficeLength.Inches(placement.Width), OfficeIMO.OfficeLength.Inches(placement.Height));
+                picture = slide.AddImage(stream, OfficeIMO.OfficeLength.Inches(placement.Left), OfficeIMO.OfficeLength.Inches(placement.Top), OfficeIMO.OfficeLength.Inches(placement.Width), OfficeIMO.OfficeLength.Inches(placement.Height));
             } else {
                 picture = AddImage(slide, path, box, GetAttribute(image.Attributes, "fit"));
             }
@@ -118,7 +118,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         var columns = rows.Max(row => row.Count);
         var height = Math.Min(cursor.RemainingHeight, Math.Max(0.8, 0.32 * rows.Count));
-        var powerPointTable = slide.AddTable(rows.Count,Math.Max(1, columns),global::OfficeIMO.OfficeLength.Inches(cursor.Left),global::OfficeIMO.OfficeLength.Inches(cursor.Top),global::OfficeIMO.OfficeLength.Inches(cursor.Width),global::OfficeIMO.OfficeLength.Inches(height));
+        var powerPointTable = slide.AddTableAt(rows.Count,Math.Max(1, columns),global::OfficeIMO.OfficeLength.Inches(cursor.Left),global::OfficeIMO.OfficeLength.Inches(cursor.Top),global::OfficeIMO.OfficeLength.Inches(cursor.Width),global::OfficeIMO.OfficeLength.Inches(height));
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             var row = rows[rowIndex];
             for (int columnIndex = 0; columnIndex < row.Count; columnIndex++) {
@@ -148,9 +148,9 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(Math.Max(0.5, bottom - top)),
             name);
         panel.FillColor = OfficeColor.Parse("FFFFFF");
-        panel.FillTransparency = 4;
-        panel.OutlineColor = OfficeColor.Parse("D9E2EF");
-        panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+        panel.FillOpacity = 0.96D;
+        panel.StrokeColor = OfficeColor.Parse("D9E2EF");
+        panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
     }
 
     private static PowerPointImage AddImage(PowerPointSlide slide, string path, LayoutCursor box, string? fit) {

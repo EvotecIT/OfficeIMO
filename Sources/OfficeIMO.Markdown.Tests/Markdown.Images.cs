@@ -43,8 +43,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.Markdown.MarkdownDocument.Parse($"![Badge]({dataUri}){{width=96 height=48}}"),
                 OfficeIMO.Markdown.MarkdownDocument.Parse($"![Badge]({dataUri}){{width=96px height=48px}}"),
                 OfficeIMO.Markdown.MarkdownDocument.Parse($"![Badge]({dataUri}){{width=1in height=36pt}}"),
-                OfficeIMO.Markdown.MarkdownDocument.Create().Image(dataUri, "Badge",
-                    width: OfficeIMO.OfficeLength.Inches(1), height: OfficeIMO.OfficeLength.Inches(0.5)),
+                CreateImageDocument(dataUri),
                 OfficeIMO.Html.HtmlConversionDocument.Parse($"<figure><img src=\"{dataUri}\" width=\"96\" height=\"48\" /></figure>").ToMarkdown(),
                 OfficeIMO.Html.HtmlConversionDocument.Parse($"<figure><img src=\"{dataUri}\" style=\"width:1in;height:36pt\" /></figure>").ToMarkdown()
             };
@@ -73,13 +72,13 @@ namespace OfficeIMO.Tests {
                     using var pdf = sized.ToPdf();
                     using var pdfBytes = new MemoryStream(pdf.ToBytes());
                     using var reopenedPdf = OfficeIMO.Pdf.PdfDocument.Load(pdfBytes);
-                    var placement = Assert.Single(reopenedPdf.Images.Placements());
+                    var placement = Assert.Single(reopenedPdf.Images.GetPlacements());
                     Assert.Equal(72d, placement.Width, 4);
                     Assert.Equal(36d, placement.Height, 4);
                 }
             }
-            using var fractional = OfficeIMO.Markdown.MarkdownDocument.Create().Image(dataUri, "Fractional",
-                width: OfficeIMO.OfficeLength.Emus(919163), height: OfficeIMO.OfficeLength.Emus(459581));
+            using var fractional = OfficeIMO.Markdown.MarkdownDocument.Create();
+            fractional.AddImage(dataUri, "Fractional", width: OfficeIMO.OfficeLength.Emus(919163), height: OfficeIMO.OfficeLength.Emus(459581));
             foreach (var rawHtmlHandling in new[] {
                 OfficeIMO.Markdown.MarkdownRawHtmlHandling.Allow,
                 OfficeIMO.Markdown.MarkdownRawHtmlHandling.Strip
@@ -192,7 +191,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
                 ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth, AllowUpscale = true },
-                DefaultPageSize = WordPageSize.Letter
+                DefaultPageSize = WordPaperSize.Letter
             });
 
             Assert.Single(doc.Images);
@@ -207,7 +206,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
                 ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth, AllowUpscale = true },
-                DefaultPageSize = WordPageSize.Letter
+                DefaultPageSize = WordPaperSize.Letter
             });
 
             Assert.Single(doc.Images);
@@ -234,7 +233,7 @@ namespace OfficeIMO.Tests {
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
-                DefaultPageSize = WordPageSize.Letter,
+                DefaultPageSize = WordPaperSize.Letter,
                 ImageLayout = { MaxWidthPercentOfContent = 50, AllowUpscale = true }
             });
 
@@ -303,5 +302,10 @@ namespace OfficeIMO.Tests {
             Assert.Contains("![Sample]", markdown);
         }
 
+        private static OfficeIMO.Markdown.MarkdownDocument CreateImageDocument(string dataUri) {
+            var document = OfficeIMO.Markdown.MarkdownDocument.Create();
+            document.AddImage(dataUri, "Badge", width: OfficeIMO.OfficeLength.Inches(1), height: OfficeIMO.OfficeLength.Inches(0.5));
+            return document;
+        }
     }
 }

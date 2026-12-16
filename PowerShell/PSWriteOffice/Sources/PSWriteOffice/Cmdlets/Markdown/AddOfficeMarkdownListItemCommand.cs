@@ -7,6 +7,23 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a plain or rich item to a MarkdownList block.</summary>
 /// <example><summary>Add styled list content.</summary>
 /// <code>MarkdownList { MarkdownListItem { MarkdownText 'Review' -Bold } }</code></example>
+/// <example>
+///   <summary>Nest lists under styled items.</summary>
+///   <code>New-OfficeMarkdown -Path .\Docs\Architecture.md {
+///     MarkdownHeading 'Components'
+///     MarkdownList {
+///         MarkdownListItem {
+///             MarkdownText 'Web tier' -Bold
+///             MarkdownList 'web01', 'web02'
+///         }
+///         MarkdownListItem {
+///             MarkdownText 'Data tier' -Bold
+///             MarkdownList 'sql01 (primary)', 'sql02 (replica)'
+///         }
+///     }
+/// }</code>
+///   <para>Each item has a bold label and a nested list of servers.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownListItem", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 [Alias("MarkdownListItem") ]

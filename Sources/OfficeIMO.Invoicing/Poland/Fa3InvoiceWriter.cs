@@ -1,4 +1,3 @@
-using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -8,35 +7,17 @@ namespace OfficeIMO.Invoicing;
 
 /// <summary>Native FA(3) authoring over the shared invoice and explicit national declarations.</summary>
 /// <remarks>Writing does not establish fiscal correctness or KSeF acceptance. Validate the exact result against the pinned national schema.</remarks>
-public static partial class Fa3InvoiceWriter {
+internal static partial class Fa3InvoiceWriter {
     private static readonly XNamespace Ns = Fa3InvoiceReader.NamespaceUri;
     private static readonly string[] TaxSuffixes = { "1", "2", "3", "4", "5", "6_1", "6_2", "6_3", "7", "8", "9", "10", "11" };
 
     /// <summary>Inspects the bounded supported mapping and arithmetic without writing or discarding populated fields.</summary>
-    public static IReadOnlyList<InvoiceDiagnostic> Inspect(Invoice invoice, Fa3InvoiceWriteOptions options) =>
-        Prepare(invoice, Fa3InvoiceWriteOptions.Snapshot(options)).Diagnostics;
+    internal static IReadOnlyList<InvoiceDiagnostic> Inspect(Invoice invoice, Fa3InvoiceDeclarations options) => Prepare(invoice, options).Diagnostics;
 
-    /// <summary>Writes FA(3) to a file, publishing it only after the XML is complete.</summary>
-    public static void Write(Invoice invoice, string path, Fa3InvoiceWriteOptions options) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
-        OfficeReportDelivery.Complete(settings, "KSeF FA(3)", () => OfficeOutputBytes.ToPath(Path.GetFullPath(path), WriteCore(invoice, settings), settings));
-    }
+    /// <summary>Writes UTF-8 FA(3), schema 1-0E, variant 3, from validated declarations. Rejects what it cannot map instead of dropping it.</summary>
+    internal static byte[] Encode(Invoice invoice, Fa3InvoiceDeclarations options) => WriteCore(invoice, options);
 
-    /// <summary>Writes FA(3) to a caller-owned stream. A seekable stream is replaced and rewound; the stream stays open.</summary>
-    public static void Write(Invoice invoice, Stream destination, Fa3InvoiceWriteOptions options) {
-        ArgumentNullException.ThrowIfNull(destination);
-        Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
-        OfficeReportDelivery.Complete(settings, "KSeF FA(3)", () => OfficeOutputBytes.ToStream(destination, WriteCore(invoice, settings), settings, CancellationToken.None));
-    }
-
-    /// <summary>Writes UTF-8 FA(3), schema 1-0E, variant 3. Creation time and national declarations are supplied explicitly.</summary>
-    public static byte[] Write(Invoice invoice, Fa3InvoiceWriteOptions options) {
-        Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
-        return OfficeReportDelivery.Complete(settings, "KSeF FA(3)", () => OfficeOutputBytes.Check(WriteCore(invoice, settings), settings));
-    }
-
-    private static byte[] WriteCore(Invoice invoice, Fa3InvoiceWriteOptions options) {
+    private static byte[] WriteCore(Invoice invoice, Fa3InvoiceDeclarations options) {
         Prepared prepared = Prepare(invoice, options);
         if (prepared.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException(string.Join(Environment.NewLine, prepared.Diagnostics.Select(item => item.Location + ": " + item.Message)));

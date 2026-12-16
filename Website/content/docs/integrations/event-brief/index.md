@@ -18,6 +18,8 @@ Let's give that person two things: a short Word/PDF brief that explains what was
 
 These [Word](/downloads/integrations/events/EventIncidentBrief.docx), [PDF](/downloads/integrations/events/EventIncidentBrief.pdf) and [Excel](/downloads/integrations/events/EventRegister.xlsx) examples use four illustrative records. The collection below reads your Windows Application log; its results depend on the machine and time you run it.
 
+The downloadable files were generated with PSWriteOffice 3.5.3. To reproduce them, load that version in a fresh session with `Import-Module PSWriteOffice -RequiredVersion 3.5.3`. For PSWriteOffice 4, use `PaddingTop` and `PaddingBottom` in the Word table and replace `-StartRow 4` and `-TableStyle` on `ExcelTable` with `-Address A4` and `-Style`.
+
 ## Start with a bounded collection
 
 Install the modules once if you don't already have them:

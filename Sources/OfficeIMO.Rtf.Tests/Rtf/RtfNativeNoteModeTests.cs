@@ -55,7 +55,7 @@ public class RtfNativeNoteModeTests {
     public void Clone_Metadata_Edit_And_Normalization_Retain_Parsed_Mode(
         string controls, string normalizedMode, bool endnote) {
         RtfDocument read = RtfDocument.Parse(Source(controls));
-        Assert.Equal(Source(controls), read.ToRtfLossless());
+        Assert.Equal(Source(controls), read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfDocument copy = read.Clone();
         copy.Properties.Title = "Edited metadata";
         string written = copy.ToRtf();
@@ -63,9 +63,9 @@ public class RtfNativeNoteModeTests {
         if (normalizedMode != @"\fet2") Assert.DoesNotContain(@"\fet2", written);
         using WordDocument direct = copy.ToWord();
         using WordDocument normalized = RtfDocument.Parse(written).ToWord();
-        Assert.Equal(endnote ? 1 : 0, direct.EndNotes.Count);
-        Assert.Equal(endnote ? 1 : 0, normalized.EndNotes.Count);
-        Assert.Equal(endnote ? 0 : 1, normalized.FootNotes.Count);
+        Assert.Equal(endnote ? 1 : 0, direct.Endnotes.Count);
+        Assert.Equal(endnote ? 1 : 0, normalized.Endnotes.Count);
+        Assert.Equal(endnote ? 0 : 1, normalized.Footnotes.Count);
         Assert.Null(read.Properties.Title);
     }
 
@@ -76,8 +76,8 @@ public class RtfNativeNoteModeTests {
         RtfDocumentMergeResult result = destination.AppendDocument(source);
         result.Report.ThrowIfLoss();
         using WordDocument word = destination.ToWord();
-        Assert.Single(word.EndNotes);
-        Assert.Empty(word.FootNotes);
+        Assert.Single(word.Endnotes);
+        Assert.Empty(word.Footnotes);
         Assert.Equal(3, word.EndnoteSettings.StartNumber);
         Assert.Equal(WordNumberFormat.LowerRoman, word.EndnoteSettings.NumberingFormat);
         Assert.Equal(WordEndnotePosition.SectionEnd, word.EndnoteSettings.Position);
@@ -104,8 +104,8 @@ public class RtfNativeNoteModeTests {
         string written = source.ToRtf();
         Assert.Contains(@"\fet2", written);
         using WordDocument word = RtfDocument.Parse(written).ToWord();
-        Assert.Single(word.FootNotes);
-        Assert.Empty(word.EndNotes);
+        Assert.Single(word.Footnotes);
+        Assert.Empty(word.Endnotes);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class RtfNativeNoteModeTests {
         RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi\pard Body{\footnote First}{\footnote\ftnalt Second}\par}");
         RtfConversionResult<WordDocument> result = source.ConvertToWordWithEvidence();
         using WordDocument word = result.Value;
-        Assert.Equal(2, word.EndNotes.Count);
+        Assert.Equal(2, word.Endnotes.Count);
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "RtfWordNoteGroupsFlattened");
         Assert.Throws<RtfConversionLossException>(result.Report.ThrowIfLoss);
     }
@@ -126,17 +126,17 @@ public class RtfNativeNoteModeTests {
         RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi" + documentPlacement + @"\sectd" + sectionPlacement +
             @"\trowd\cellx2400\pard\intbl Cell{\footnote\pard First\par Second}\cell\row}");
         using WordDocument word = source.ToWord();
-        Assert.Equal(endnote ? 1 : 0, word.EndNotes.Count);
-        Assert.Equal(endnote ? 0 : 1, word.FootNotes.Count);
-        Assert.Equal(2, endnote ? Assert.Single(word.EndNotes).Paragraphs!.Select(p => p.ParagraphNode).Distinct().Count()
-            : Assert.Single(word.FootNotes).Paragraphs!.Select(p => p.ParagraphNode).Distinct().Count());
+        Assert.Equal(endnote ? 1 : 0, word.Endnotes.Count);
+        Assert.Equal(endnote ? 0 : 1, word.Footnotes.Count);
+        Assert.Equal(2, endnote ? Assert.Single(word.Endnotes).Paragraphs!.Select(p => p.ParagraphNode).Distinct().Count()
+            : Assert.Single(word.Footnotes).Paragraphs!.Select(p => p.ParagraphNode).Distinct().Count());
     }
 
     [Fact]
     public void Unsupported_Mode_Is_Lossless_In_Syntax_And_Diagnosed_During_Normalization() {
         string text = Source(@"\fet9");
         RtfDocument read = RtfDocument.Parse(text);
-        Assert.Equal(text, read.ToRtfLossless());
+        Assert.Equal(text, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Contains(read.Diagnostics, d => d.Code == "RTF108");
         RtfConversionResult<string> normalized = read.ToRtfResult();
         Assert.True(normalized.Report.HasLoss);

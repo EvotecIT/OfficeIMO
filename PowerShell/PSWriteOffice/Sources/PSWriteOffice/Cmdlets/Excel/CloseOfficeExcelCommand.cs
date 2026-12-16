@@ -27,6 +27,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads the open purchase requests and closes the workbook in a finally block, so the file is released even if the filter fails.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeExcel", DefaultParameterSetName = "Default")]
+[OutputType(typeof(void))]
 public sealed class CloseOfficeExcelCommand : PSCmdlet {
     /// <summary>Explicit-persistence workbook to close.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]

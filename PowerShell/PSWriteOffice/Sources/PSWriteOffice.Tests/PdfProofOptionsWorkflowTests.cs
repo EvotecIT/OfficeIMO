@@ -19,11 +19,11 @@ public sealed class PdfProofOptionsWorkflowTests {
             string source = Path.Combine(root, "original.pdf"), difference = Path.Combine(root, "changed.pdf");
             using (var document = PdfDocument.Create()) {
                 document.Compose(builder => builder.Content(content => content.Paragraph("Preserved report content")));
-                document.Meta(title: "Original title");
+                document.UpdateProperties(new PdfDocumentProperties { Title = "Original title" });
                 document.Save(source);
             }
-            using (var original = PdfDocument.Load(source)) {
-                using var changed = original.UpdateProperties(title: "Changed title", cancellationToken: CancellationToken.None);
+            using (var changed = PdfDocument.Load(source)) {
+                changed.UpdateProperties(new PdfDocumentProperties { Title = "Changed title" }, cancellationToken: CancellationToken.None);
                 changed.Save(difference);
             }
             using var runspace = OpenRunspace();

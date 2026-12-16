@@ -76,8 +76,8 @@ public partial class Excel {
 
         sheet.AddTable("A1:D4", hasHeader: true, name: "Costs", style: ExcelTableStyle.TableStyleMedium2);
 
-        Assert.Equal("right", sheet.Cell(1, 2).GetStyle().HorizontalAlignment);
-        Assert.Equal("right", sheet.Cell(1, 3).GetStyle().HorizontalAlignment);
+        Assert.Equal("right", sheet.Cell(1, 2).GetStyle().HorizontalAlignmentToken);
+        Assert.Equal("right", sheet.Cell(1, 3).GetStyle().HorizontalAlignmentToken);
         Assert.Null(sheet.Cell(1, 4).GetStyle().HorizontalAlignment);
         Assert.Null(sheet.Cell(1, 1).GetStyle().HorizontalAlignment);
     }

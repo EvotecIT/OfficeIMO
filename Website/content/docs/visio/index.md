@@ -7,7 +7,7 @@ packages:
   - OfficeIMO.Visio
 cmdlets:
   - New-OfficeVisio
-  - Add-OfficeVisioRectangle
+  - Add-OfficeVisioShape
   - Add-OfficeVisioConnector
 commands:
   - officeimo convert
@@ -32,11 +32,12 @@ verified: 2026-11-14
 
 ### C#
 
-<figure class="imo-docs-result"><a href="/images/docs/visio-create.webp" data-pf-media><img src="/images/docs/visio-create.webp" alt="Two connected boxes named Web and API" width="516" height="152" loading="lazy" decoding="async" /></a><figcaption>The connector stays glued when the shapes move.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/visio-create.webp" data-pf-media><img src="/images/docs/visio-create.webp" alt="Two connected boxes named Web and API" width="516" height="151" loading="lazy" decoding="async" /></a><figcaption>The connector stays glued when the shapes move.</figcaption></figure>
 
 <!-- docs-picture: visio-create service-map.vsdx -->
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
 using VisioDocument document = VisioDocument.Create("service-map.vsdx");
@@ -47,12 +48,14 @@ VisioShape api = page.AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(4
 
 foreach (VisioShape box in new[] { web, api }) {
     box.FillColor = OfficeColor.Parse("3E63DD");
-    box.LineColor = OfficeColor.Parse("3E63DD");
+    box.StrokeColor = OfficeColor.Parse("3E63DD");
     box.TextStyle = new VisioTextStyle { Color = OfficeColor.White, Bold = true };
 }
 
-VisioConnector call = page.AddConnector(web, api, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
-call.EndArrow = EndArrow.Triangle;
+VisioConnector call = page.AddConnector(web, api, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left
+});
+call.EndArrow = OfficeLineMarkerKind.Triangle;
 call.Label = "calls";
 
 document.Save();
@@ -62,9 +65,9 @@ document.Save();
 
 ```powershell
 New-OfficeVisio -Path .\service-map.vsdx -Title 'Service map' {
-    Add-OfficeVisioRectangle -Key web -Text 'Web' -X 2in -Y 4in
-    Add-OfficeVisioRectangle -Key api -Text 'API' -X 5in -Y 4in
-    Add-OfficeVisioConnector -From web -To api -Kind RightAngle -EndArrow Triangle -Label 'calls'
+    Add-OfficeVisioShape -Key web -Text 'Web' -Left 1in -Top 2in
+    Add-OfficeVisioShape -Key api -Text 'API' -Left 4in -Top 2in
+    Add-OfficeVisioConnector -From web -To api -Kind Elbow -EndArrow Triangle -Label 'calls'
 }
 ```
 

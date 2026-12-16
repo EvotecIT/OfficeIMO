@@ -7,6 +7,24 @@ namespace OfficeIMO.PowerPoint {
         private const string CategoryAxisName = "catAx";
         private const string ValueAxisName = "valAx";
 
+        // The primary group keeps the first axis of the kind; the secondary group takes the axis on the opposite side
+        // (right or top, swapped for horizontal bars), else the second axis of the kind.
+        private Func<OfficeXmlNode, bool>? AxisInGroup(string axisName, OfficeChartAxisGroup axisGroup) {
+            if (axisGroup == OfficeChartAxisGroup.Primary) return null;
+            if (axisGroup != OfficeChartAxisGroup.Secondary) throw new ArgumentOutOfRangeException(nameof(axisGroup));
+            OfficeXmlNode plotArea = PlotAreaNode;
+            if (plotArea.IsNone) return _ => false;
+            List<OfficeXmlNode> axes = plotArea.Children(CNs, axisName).ToList();
+            bool horizontalBars = plotArea.Children(CNs, "barChart").ToList().Any(bar => bar.ChildVal(CNs, "barDir") == "bar");
+            bool valueAxis = axisName == ValueAxisName;
+            string secondaryPosition = valueAxis ? (horizontalBars ? "t" : "r") : (horizontalBars ? "r" : "t");
+            OfficeXmlNode target = axes.FirstOrDefault(axis => axis.ChildVal(CNs, "axPos") == secondaryPosition);
+            if (target.IsNone && axes.Count > 1) target = axes[1];
+            if (target.IsNone) return _ => false;
+            uint? id = target.Child(CNs, "axId").UIntVal();
+            return axis => axis.Child(CNs, "axId").UIntVal() == id;
+        }
+
         /// <summary>The first axis of the plot area with this name that matches <paramref name="predicate"/>, or none.</summary>
         private OfficeXmlNode FindAxis(string axisName, Func<OfficeXmlNode, bool>? predicate) {
             OfficeXmlNode plotArea = PlotAreaNode;

@@ -38,7 +38,7 @@ public sealed class ColumnReaderInteropTests {
         }
 
         file.Position = 0;
-        using var columns = ParquetDocument.OpenColumns(file);
+        using var columns = ParquetFile.OpenColumns(file);
         Assert.Equal(groups.Count, columns.RowGroupCount);
         for (int g = 0; g < groups.Count; g++) {
             Assert.Equal(groups[g].Ids, columns.ReadColumn<long>(g, "id").Values.ToArray());
@@ -61,7 +61,7 @@ public sealed class ColumnReaderInteropTests {
         };
         var groups = new List<(long[] Ids, int?[] Counts, double?[] Scores, bool[] Flags, string?[] Labels, DateTime?[] Times)>();
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema, new ParquetWriteOptions { Compression = codec, DictionaryEncoding = useDictionary })) {
+        using (var writer = ParquetFile.CreateColumns(file, schema, new ParquetWriteOptions { Compression = codec, DictionaryEncoding = useDictionary })) {
             for (int g = 0; g < 3; g++) {
                 int rows = 900 + g * 211;
                 var group = (Enumerable.Range(0, rows).Select(i => (long)g * 10_000 + i * 3).ToArray(),
@@ -105,7 +105,7 @@ public sealed class ColumnReaderInteropTests {
         for (int i = 3; i < values.Length; i++) values[i] = i % 17 == 0 ? null : i;
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64) };
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema,
+        using (var writer = ParquetFile.CreateColumns(file, schema,
                    new ParquetWriteOptions { DictionaryEncoding = false, MaxPageBytes = 96, Compression = ParquetCompression.Uncompressed }))
             WriteNullable(writer, values);
 

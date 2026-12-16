@@ -21,12 +21,24 @@ Removes the table of contents from a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc | Remove-OfficeWordTableOfContents -PassThru |
     Save-OfficeWord -Path .\Report-NoToc.docx
 ```
 
 Removes the TOC from an OfficeIMO document object and saves the changed document to a new file.
+
+### EXAMPLE 2
+```powershell
+Copy-Item -Path .\Guides\IT-Handbook.docx -Destination .\Wiki\IT-Handbook.docx
+            $doc = Open-OfficeWord -Path .\Wiki\IT-Handbook.docx
+            $doc | Remove-OfficeWordTableOfContents
+            Save-OfficeWord -Document $doc
+            Close-OfficeWord -Document $doc
+            Convert-OfficeDocument -Path .\Wiki\IT-Handbook.docx -To Markdown -OutputPath .\Wiki\it-handbook.md
+```
+
+Removes the table of contents from a copy of the handbook and converts it to Markdown, where the wiki builds its own navigation.
 
 ## PARAMETERS
 
@@ -71,7 +83,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordDocument`
 
 ## RELATED LINKS
 

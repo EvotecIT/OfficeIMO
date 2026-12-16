@@ -3,7 +3,7 @@ namespace OfficeIMO.Bibliography.Tests;
 public sealed class BibliographyResourceBoundRegressionTests {
     [Fact]
     public void ReferenceResolutionPreservesDistinctNativeFieldsAndReplacementOrder() {
-        var source = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var source = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var child = new BibliographyItem { Key = "child", Type = BibliographyItemType.Book };
         child.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, "xdata", "parent"));
         child.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, "f0001", "child value"));

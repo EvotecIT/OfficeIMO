@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel {
         DocumentAttachments.Clear();
         foreach (PdfAttachmentInfo attachment in _workspace?.Attachments ?? [])
             DocumentAttachments.Add(new PdfAttachmentItemViewModel(attachment,
-                FormatByteSize(attachment.DecodedSizeBytes ?? attachment.EncodedSizeBytes)));
+                FormatByteSize(attachment.DecodedLength ?? attachment.Length)));
         SelectedAttachment = DocumentAttachments.FirstOrDefault(item => selectedAttachment is not null &&
             item.Attachment.FileSpecObjectNumber == selectedAttachment.FileSpecObjectNumber &&
             item.Attachment.EmbeddedFileObjectNumber == selectedAttachment.EmbeddedFileObjectNumber &&
@@ -370,7 +370,7 @@ public sealed partial class MainWindowViewModel {
     // Page size --------------------------------------------------------------------------------------
 
     public IReadOnlyList<PageSizeChoice> PageSizeChoices { get; } = [
-        new("A4", PdfPageSizes.A4), new("Letter", PdfPageSizes.Letter), new("Legal", PdfPageSizes.Legal), new("A3", PdfPageSizes.A3), new("A5", PdfPageSizes.A5)
+        new("A4", OfficePageSizes.A4), new("Letter", OfficePageSizes.Letter), new("Legal", OfficePageSizes.Legal), new("A3", OfficePageSizes.A3), new("A5", OfficePageSizes.A5)
     ];
 
     public IReadOnlyList<ResizeModeChoice> ResizeModeChoices => [
@@ -448,7 +448,7 @@ public sealed partial class MainWindowViewModel {
     }
 }
 
-public sealed record PageSizeChoice(string Label, PdfPageSize Size);
+public sealed record PageSizeChoice(string Label, OfficePageSize Size);
 
 public sealed record ResizeModeChoice(PdfPageResizeMode Mode, string Label);
 

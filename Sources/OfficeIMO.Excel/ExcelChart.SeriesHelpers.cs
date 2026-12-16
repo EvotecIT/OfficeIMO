@@ -26,21 +26,33 @@ namespace OfficeIMO.Excel {
             "dLbls", "trendline", "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth", "extLst"
         };
 
+        // Public series indexes are zero-based positions in plot order: every series of every chart group, ordered by
+        // c:order (document order breaks ties), so an index means the same series in Excel, Word and PowerPoint.
         private bool ApplySeriesByIndex(int seriesIndex, Action<OfficeXmlNode> apply) {
+            OfficeXmlNode series = FindSeriesByPlotOrder(seriesIndex);
+            if (series.IsNone) return false;
+            apply(series);
+            return true;
+        }
+
+        private OfficeXmlNode FindSeriesByPlotOrder(int seriesIndex) {
+            if (seriesIndex < 0) return OfficeXmlNode.None;
+            List<OfficeXmlNode> series = GetSeriesInPlotOrder();
+            return seriesIndex < series.Count ? series[seriesIndex] : OfficeXmlNode.None;
+        }
+
+        private List<OfficeXmlNode> GetSeriesInPlotOrder() {
+            var ordered = new List<(OfficeXmlNode Series, uint Order, int Position)>();
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
-            if (plotArea.IsNone) {
-                return false;
+            if (plotArea.IsNone) return new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode chart in plotArea.Children()) {
+                if (chart.NamespaceId != C || Array.IndexOf(SeriesChartNames, chart.LocalName) < 0) continue;
+                foreach (OfficeXmlNode series in GetChartSeries(chart)) {
+                    uint order = series.Child(C, "order").UInt32Val() ?? (uint)GetSeriesIndex(series);
+                    ordered.Add((series, order, ordered.Count));
+                }
             }
-
-            // Combo layers may contain nonconsecutive native series indexes. Search all
-            // layers before using a positional fallback from any individual layer.
-            if (ApplySeriesByChartIndex(seriesIndex, apply)) return true;
-
-            foreach (string chartName in SeriesChartNames) {
-                if (ApplySeriesByIndex(plotArea.Children(C, chartName), seriesIndex, apply)) return true;
-            }
-
-            return false;
+            return ordered.OrderBy(item => item.Order).ThenBy(item => item.Position).Select(item => item.Series).ToList();
         }
 
         private bool ApplySeriesByChartIndex(int seriesIndex, Action<OfficeXmlNode> apply) {
@@ -84,17 +96,22 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>The plot-order index of the first series with this name, or -1.</summary>
+        internal int FindSeriesIndex(string seriesName, bool ignoreCase = true) {
+            ArgumentNullException.ThrowIfNull(seriesName);
+            StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            List<OfficeXmlNode> series = GetSeriesInPlotOrder();
+            for (int index = 0; index < series.Count; index++) {
+                if (string.Equals(GetSeriesName(series[index]), seriesName, comparison)) return index;
+            }
+            return -1;
+        }
+
         private bool ApplySeriesMarkerByIndex(int seriesIndex, Action<OfficeXmlNode> apply) {
-            OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
-            if (plotArea.IsNone) {
-                return false;
-            }
-
-            foreach (string chartName in MarkerSeriesChartNames) {
-                if (ApplySeriesMarkerByIndex(plotArea.Children(C, chartName), seriesIndex, apply)) return true;
-            }
-
-            return false;
+            OfficeXmlNode series = FindSeriesByPlotOrder(seriesIndex);
+            if (series.IsNone || !IsMarkerCapableSeriesElement(series)) return false;
+            ApplySeriesMarker(series, apply);
+            return true;
         }
 
         private bool ApplySeriesMarkerByName(string seriesName, bool ignoreCase, Action<OfficeXmlNode> apply) {
@@ -118,27 +135,6 @@ namespace OfficeIMO.Excel {
             return series;
         }
 
-        private static bool ApplySeriesByIndex(OfficeXmlNode.ChildList charts, int seriesIndex, Action<OfficeXmlNode> apply) {
-            foreach (OfficeXmlNode chart in charts) {
-                List<OfficeXmlNode> series = GetChartSeries(chart);
-
-                OfficeXmlNode match = series.Find(s => GetSeriesIndex(s) == seriesIndex);
-                if (match.Exists) {
-                    apply(match);
-                    return true;
-                }
-
-                if (seriesIndex < 0 || seriesIndex >= series.Count) {
-                    continue;
-                }
-
-                apply(series[seriesIndex]);
-                return true;
-            }
-
-            return false;
-        }
-
         private static bool ApplySeriesByName(OfficeXmlNode.ChildList charts, string seriesName, bool ignoreCase,
             Action<OfficeXmlNode> apply) {
             StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -151,25 +147,6 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
                 }
-            }
-
-            return false;
-        }
-
-        private static bool ApplySeriesMarkerByIndex(OfficeXmlNode.ChildList charts, int seriesIndex, Action<OfficeXmlNode> apply) {
-            foreach (OfficeXmlNode chart in charts) {
-                List<OfficeXmlNode> series = GetChartSeries(chart);
-
-                OfficeXmlNode seriesElement = series.Find(s => GetSeriesIndex(s) == seriesIndex);
-                if (seriesElement.IsNone) {
-                    if (seriesIndex < 0 || seriesIndex >= series.Count) {
-                        continue;
-                    }
-                    seriesElement = series[seriesIndex];
-                }
-
-                ApplySeriesMarker(seriesElement, apply);
-                return true;
             }
 
             return false;

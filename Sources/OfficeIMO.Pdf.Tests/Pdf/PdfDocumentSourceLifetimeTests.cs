@@ -54,7 +54,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
             using PdfDocument document = PdfDocument.Load(input,
                 new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length } });
             evidence = Assert.IsType<PdfArtifactInfo>(document.Pipeline.Output);
-            Assert.Equal(pdf.Length, evidence.ByteCount);
+            Assert.Equal(pdf.Length, evidence.Length);
 
             int readsAfterLoad = owner.SpanRequests;
             Assert.Contains("Marker page 5.", document.Read().Text, StringComparison.Ordinal);

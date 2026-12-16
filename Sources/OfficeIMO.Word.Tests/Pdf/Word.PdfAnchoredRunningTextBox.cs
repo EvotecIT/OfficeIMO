@@ -129,11 +129,11 @@ public partial class Word {
             WordParagraph paragraph = story.Paragraphs.First();
             paragraph.StyleId("Normal");
             paragraph.ContextualSpacing = true;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
             WordParagraph next = story.AddParagraph("NEXT");
             next.StyleId("Normal");
             next.ContextualSpacing = true;
-            next.LineSpacingBefore = next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            next.SpacingBefore = next.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         string[] before = AnchoredRunningStoryXml(document);
         string[] controlBefore = AnchoredRunningStoryXml(control);
@@ -198,11 +198,11 @@ public partial class Word {
         WordParagraph first = story.TextBoxes.Single().Paragraphs.Single();
         first.Text = "FIRSTBOX";
         if (nested) {
-            first.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+            first.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             first.AddText("AFTERINNER");
         } else {
             WordParagraph suffix = story.Paragraphs.Last();
-            WordTextBox unsupportedPeer = suffix.AddTextBox("PEERBOX", WordImageTextWrapping.Square);
+            WordTextBox unsupportedPeer = suffix.AddTextBox("PEERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             unsupportedPeer.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
             suffix.AddText("ENDTEXT");
         }
@@ -246,7 +246,7 @@ public partial class Word {
 
     private static WordDocument CreateAnchoredRunningTextBoxControl(bool includeTextBox) {
         using WordDocument source = WordDocument.Create();
-        source.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        source.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         source.Sections[0].PageSetup.Margins.Top = source.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72D);
         source.Sections[0].PageSetup.Margins.Left = source.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         source.Sections[0].PageSetup.Margins.HeaderDistance = source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
@@ -259,7 +259,7 @@ public partial class Word {
         ClearRunningStory(story);
         WordParagraph paragraph = story.AddParagraph("PREFIX");
         if (includeTextBox) {
-            paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
+            paragraph.AddText(string.Empty).AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             paragraph.Edit(p => {
                 DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
                 anchor.HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Page;

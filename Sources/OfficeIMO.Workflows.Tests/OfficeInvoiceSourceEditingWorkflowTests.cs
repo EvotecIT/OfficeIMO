@@ -11,7 +11,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class OfficeInvoiceSourceEditingWorkflowTests {
     private static readonly XNamespace Extension = "urn:example:preserved";
     private static byte[] Source(InvoiceSyntax syntax) {
-        byte[] bytes = InvoiceSerializer.Write(InvoiceFixture.Create(), new(InvoiceSpecificationRelease.En16931_1_3_16, syntax, InvoiceProfile.En16931));
+        byte[] bytes = InvoiceSerializer.ToBytes(InvoiceFixture.Create(), new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = syntax, Profile = InvoiceProfile.En16931 });
         var document = XDocument.Parse(Encoding.UTF8.GetString(bytes));
         document.Root!.Add(new XElement(Extension + "Payload", new XAttribute("flag", "retain"), "business data"));
         return Encoding.UTF8.GetBytes(document.ToString());

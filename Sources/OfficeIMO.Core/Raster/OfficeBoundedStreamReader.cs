@@ -30,16 +30,8 @@ internal static class OfficeBoundedStreamReader {
         retainedManagedBytes = 0L;
         cancellationToken.ThrowIfCancellationRequested();
         if (stream.CanSeek) {
-            long remaining = stream.Length - stream.Position;
-            if (remaining <= 0L || remaining > maximumBytes || remaining > int.MaxValue) return false;
-            if (stream is MemoryStream memoryStream) {
-                if (TryBorrowFullBuffer(memoryStream, remaining, out bytes)) return true;
-                if (!TryGetRetainedMemoryStreamBytes(memoryStream, out long retainedStreamBytes) ||
-                    !IsSeekableMemoryCopyWithinLimit(retainedStreamBytes, remaining)) return false;
-                retainedManagedBytes = retainedStreamBytes;
-            }
-            bytes = new byte[(int)remaining];
-            return TryReadExact(stream, bytes, cancellationToken);
+            return TryPrepareSeekableRead(stream, maximumBytes, out bytes, out retainedManagedBytes, out bool borrowed)
+                && (borrowed || TryReadExact(stream, bytes, cancellationToken));
         }
 
         using var buffer = new MemoryStream(Math.Min(maximumBytes, 64 * 1024));
@@ -49,14 +41,42 @@ internal static class OfficeBoundedStreamReader {
             int remaining = maximumBytes - checked((int)buffer.Length);
             int read = stream.Read(chunk, 0, Math.Min(chunk.Length, remaining + 1));
             if (read <= 0) break;
-            if (read > remaining) return false;
-            int requiredCapacity = checked((int)buffer.Length + read);
-            if (requiredCapacity > buffer.Capacity) {
-                int doubledCapacity = checked(buffer.Capacity * 2);
-                buffer.Capacity = Math.Min(maximumBytes, Math.Max(requiredCapacity, doubledCapacity));
-            }
-            buffer.Write(chunk, 0, read);
+            if (!TryAppend(buffer, chunk, read, maximumBytes)) return false;
         }
+        return TryFinish(buffer, cancellationToken, out bytes);
+    }
+
+    internal static bool TryPrepareSeekableRead(Stream stream, int maximumBytes, out byte[] bytes, out long retainedManagedBytes, out bool borrowed) {
+        bytes = Array.Empty<byte>();
+        retainedManagedBytes = 0L;
+        borrowed = false;
+        long remaining = stream.Length - stream.Position;
+        if (remaining <= 0L || remaining > maximumBytes) return false;
+        if (stream is MemoryStream memoryStream) {
+            if (TryBorrowFullBuffer(memoryStream, remaining, out bytes)) {
+                borrowed = true;
+                return true;
+            }
+            if (!TryGetRetainedMemoryStreamBytes(memoryStream, out retainedManagedBytes) ||
+                !IsMemoryCopyWithinLimit(retainedManagedBytes, remaining)) return false;
+        }
+        bytes = new byte[(int)remaining];
+        return true;
+    }
+
+    internal static bool TryAppend(MemoryStream buffer, byte[] chunk, int read, int maximumBytes) {
+        if (read > maximumBytes - buffer.Length) return false;
+        int requiredCapacity = checked((int)buffer.Length + read);
+        if (requiredCapacity > buffer.Capacity) {
+            int doubledCapacity = checked(buffer.Capacity * 2);
+            buffer.Capacity = Math.Min(maximumBytes, Math.Max(requiredCapacity, doubledCapacity));
+        }
+        buffer.Write(chunk, 0, read);
+        return true;
+    }
+
+    internal static bool TryFinish(MemoryStream buffer, CancellationToken cancellationToken, out byte[] bytes) {
+        bytes = Array.Empty<byte>();
         if (buffer.Length == 0L) return false;
         byte[] retainedBuffer = buffer.GetBuffer();
         int payloadLength = checked((int)buffer.Length);
@@ -64,26 +84,16 @@ internal static class OfficeBoundedStreamReader {
             bytes = retainedBuffer;
             return true;
         }
-        if (!IsFinalCopyWithinLimit(retainedBuffer.LongLength, payloadLength)) return false;
+        if (!IsMemoryCopyWithinLimit(retainedBuffer.LongLength, payloadLength)) return false;
         bytes = new byte[payloadLength];
         CopyWithCancellation(retainedBuffer, bytes, cancellationToken);
         return true;
     }
 
-    internal static bool IsFinalCopyWithinLimit(long retainedBufferBytes, long payloadBytes) {
+    internal static bool IsMemoryCopyWithinLimit(long retainedBufferBytes, long payloadBytes) {
         if (retainedBufferBytes < 0L || payloadBytes < 0L || payloadBytes > retainedBufferBytes) return false;
         try {
             return checked(retainedBufferBytes + 24L + payloadBytes + 24L) <=
-                   OfficeRasterGuards.MaxDecodedBytes;
-        } catch (OverflowException) {
-            return false;
-        }
-    }
-
-    internal static bool IsSeekableMemoryCopyWithinLimit(long retainedStreamBytes, long payloadBytes) {
-        if (retainedStreamBytes < 0L || payloadBytes < 0L || payloadBytes > retainedStreamBytes) return false;
-        try {
-            return checked(retainedStreamBytes + 24L + payloadBytes + 24L) <=
                    OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;

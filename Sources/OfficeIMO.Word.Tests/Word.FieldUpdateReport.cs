@@ -1499,8 +1499,8 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.Header.Edit(document, header => AppendBookmarkedParagraph(header, "HeaderBookmark", "7201", "Header source"));
                 document.PageSetup.Footer.Edit(document, footer => AppendBookmarkedParagraph(footer, "FooterBookmark", "7202", "Footer source"));
 
-                document.AddParagraph("Footnote reference anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote reference anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote reference anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote reference anchor").AddEndnote("Endnote body");
                 WordPartXml.EditFootnotes(document, footnotes => {
                     Footnote footnote = footnotes.Elements<Footnote>().First(note => note.Type == null);
                     AppendBookmarkedParagraph(footnote, "FootnoteBookmark", "7203", "Footnote source");
@@ -2075,10 +2075,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.SequenceHeadingReset.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Chapter A").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter A").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Figure ").AddField(WordFieldType.Seq, parameters: new List<string> { "Figure", "\\s 1" });
                 document.AddParagraph("Figure ").AddField(WordFieldType.Seq, parameters: new List<string> { "Figure", "\\s 1" });
-                document.AddParagraph("Chapter B").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter B").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("Figure ").AddField(WordFieldType.Seq, parameters: new List<string> { "Figure", "\\s 1" });
                 document.Save();
             }

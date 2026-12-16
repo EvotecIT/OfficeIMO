@@ -28,8 +28,8 @@ public partial class Word {
             table.StyleDetails!.MarginDefaultLeft = OfficeLength.Points(5);
             table.StyleDetails!.MarginDefaultRight = OfficeLength.Points(5);
         } else {
-            cell.MarginLeft = OfficeLength.Points(5);
-            cell.MarginRight = OfficeLength.Points(5);
+            cell.PaddingLeft = OfficeLength.Points(5);
+            cell.PaddingRight = OfficeLength.Points(5);
         }
 
         Assert.Equal(new[] { "start", "left", "end", "right" }, margins.Elements().Select(margin => margin.LocalName));
@@ -45,7 +45,7 @@ public partial class Word {
         inserted.SetAttribute(WordXml.W, "id", "1");
         inserted.SetAttribute(WordXml.W, "author", "Reviewer");
 
-        cell.MarginTop = OfficeLength.Points(5);
+        cell.PaddingTop = OfficeLength.Points(5);
 
         List<string> names = properties.Elements().Select(child => child.LocalName).ToList();
         Assert.True(names.IndexOf("headers") < names.IndexOf("cellIns"), string.Join(", ", names));

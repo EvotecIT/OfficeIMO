@@ -2,8 +2,8 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>XML-backed speaker notes for one slide.</summary>
 public sealed class OdpNotes {
-    private readonly OdpPresentation _presentation; private readonly XElement _element;
-    internal OdpNotes(OdpPresentation presentation, XElement element) { _presentation = presentation; _element = element; }
+    private readonly OdpDocument _presentation; private readonly XElement _element;
+    internal OdpNotes(OdpDocument presentation, XElement element) { _presentation = presentation; _element = element; }
     /// <summary>Speaker-note paragraphs.</summary>
     public IReadOnlyList<OdpParagraph> Paragraphs => _element.Descendants(OdfNamespaces.Text + "p").Select(element => new OdpParagraph(_presentation, element)).ToList();
     /// <summary>Adds a speaker-note paragraph.</summary>

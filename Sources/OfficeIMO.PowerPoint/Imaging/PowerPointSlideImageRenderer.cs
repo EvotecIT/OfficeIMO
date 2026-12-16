@@ -282,7 +282,7 @@ namespace OfficeIMO.PowerPoint {
                 run?.Strikethrough == true,
                 backgroundColor,
                 MapUnderlineStyle(run?.UnderlineStyle),
-                MapStrikeStyle(run?.StrikeStyle),
+                MapStrikeStyle(run?.StrikethroughStyle),
                 MapBaseline(ResolvePowerPointBaselinePercent(run, paragraph)));
         }
 
@@ -387,7 +387,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointTextBox textBox,
             List<OfficeDiagnostic> diagnostics) {
             if (!textBox.Paragraphs.SelectMany(paragraph => paragraph.InlineNodes)
-                .Any(node => node.Run?.UnderlineStyle == PowerPointUnderlineStyle.WavyDouble && !string.IsNullOrEmpty(node.Text))) {
+                .Any(node => node.Run?.UnderlineStyle == OfficeTextDecorationStyle.WavyDouble && !string.IsNullOrEmpty(node.Text))) {
                 return;
             }
 
@@ -399,15 +399,15 @@ namespace OfficeIMO.PowerPoint {
                 OfficeConversionLossKind.Approximation));
         }
 
-        private static OfficeTextDecorationStyle MapUnderlineStyle(PowerPointUnderlineStyle? style) => style switch {
-            null or PowerPointUnderlineStyle.None => OfficeTextDecorationStyle.None,
-            PowerPointUnderlineStyle.Double or PowerPointUnderlineStyle.WavyDouble => OfficeTextDecorationStyle.Double,
-            PowerPointUnderlineStyle.Dotted or PowerPointUnderlineStyle.HeavyDotted => OfficeTextDecorationStyle.Dotted,
-            PowerPointUnderlineStyle.Dash or PowerPointUnderlineStyle.DashHeavy or
-                PowerPointUnderlineStyle.DashLong or PowerPointUnderlineStyle.DashLongHeavy or
-                PowerPointUnderlineStyle.DotDash or PowerPointUnderlineStyle.DotDashHeavy or
-                PowerPointUnderlineStyle.DotDotDash or PowerPointUnderlineStyle.DotDotDashHeavy => OfficeTextDecorationStyle.Dashed,
-            PowerPointUnderlineStyle.Wavy or PowerPointUnderlineStyle.WavyHeavy => OfficeTextDecorationStyle.Wavy,
+        private static OfficeTextDecorationStyle MapUnderlineStyle(OfficeTextDecorationStyle? style) => style switch {
+            null or OfficeTextDecorationStyle.None => OfficeTextDecorationStyle.None,
+            OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.WavyDouble => OfficeTextDecorationStyle.Double,
+            OfficeTextDecorationStyle.Dotted or OfficeTextDecorationStyle.DottedHeavy => OfficeTextDecorationStyle.Dotted,
+            OfficeTextDecorationStyle.Dashed or OfficeTextDecorationStyle.DashedHeavy or
+                OfficeTextDecorationStyle.DashedLong or OfficeTextDecorationStyle.DashedLongHeavy or
+                OfficeTextDecorationStyle.DotDash or OfficeTextDecorationStyle.DotDashHeavy or
+                OfficeTextDecorationStyle.DotDotDash or OfficeTextDecorationStyle.DotDotDashHeavy => OfficeTextDecorationStyle.Dashed,
+            OfficeTextDecorationStyle.Wavy or OfficeTextDecorationStyle.WavyHeavy => OfficeTextDecorationStyle.Wavy,
             _ => OfficeTextDecorationStyle.Single
         };
 
@@ -460,24 +460,12 @@ namespace OfficeIMO.PowerPoint {
             return ResolveTextBoxHighlightColor(run, paragraph, textBox);
         }
 
-        private static OfficeAlignment MapTextAlignment(PowerPointTextAlignment? alignment) {
-            if (alignment == PowerPointTextAlignment.Center) {
-                return OfficeAlignment.Center;
-            }
-
-            if (alignment == PowerPointTextAlignment.Right) {
-                return OfficeAlignment.Right;
-            }
-
-            if (alignment == PowerPointTextAlignment.Justified ||
-                alignment == PowerPointTextAlignment.Distributed ||
-                alignment == PowerPointTextAlignment.ThaiDistributed ||
-                alignment == PowerPointTextAlignment.JustifiedLow) {
-                return OfficeAlignment.Justify;
-            }
-
-            return OfficeAlignment.Left;
-        }
+        private static OfficeAlignment MapTextAlignment(OfficeAlignment? alignment) => alignment switch {
+            OfficeAlignment.Center => OfficeAlignment.Center,
+            OfficeAlignment.Right or OfficeAlignment.End => OfficeAlignment.Right,
+            OfficeAlignment.Justify or OfficeAlignment.Distribute => OfficeAlignment.Justify,
+            _ => OfficeAlignment.Left
+        };
 
         // DrawingML ST_PresetLineDashVal tokens.
         private static OfficeStrokeDashStyle MapDash(string? dash) => dash switch {

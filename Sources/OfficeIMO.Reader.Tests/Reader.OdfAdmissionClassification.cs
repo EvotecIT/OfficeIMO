@@ -19,8 +19,8 @@ public sealed class ReaderOdfAdmissionClassificationTests {
     [InlineData(true, "folder")]
     public async Task InlineAnnotationAdmissionRemainsTerminalAcrossFullReaderRoutes(bool annotationFirst, string route) {
         const int maximum = 16 * 1024 * 1024;
-        OdpPresentation document = OdpPresentation.Create();
-        document.AddSlide("Slide").AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3)).AddParagraph("a");
+        OdpDocument document = OdpDocument.Create();
+        document.AddSlide("Slide").AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(10), OfficeLength.Centimeters(3))).AddParagraph("a");
         XNamespace text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XElement paragraph = document.GetXml("content.xml").Descendants(text + "p").Single();
@@ -39,7 +39,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             string path = Path.Combine(directory, "source.odp"); File.WriteAllBytes(path, bytes);
             async Task Read() {
                 if (route == "direct") reader.ReadDocument(bytes, "source.odp", options);
-                else if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             }
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
@@ -93,7 +93,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
                 else if (route.Contains("zip")) reader.ReadDocument(route == "zip" ? Wrap(bytes, "source.odt") : Wrap(Wrap(bytes, "source.odt"), "nested.zip"), "source.zip", options);
                 else {
                     string path = Path.Combine(directory, "source.odt"); File.WriteAllBytes(path, bytes);
-                    if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                    if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                     else reader.EnumerateFolder(directory, options: options).ToArray();
                 }
             }
@@ -137,7 +137,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
         try {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }));
             Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.IsType<OfficeInvalidFileException>(outcome.Error).Owner); Assert.Null(outcome.Document);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }

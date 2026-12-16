@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 1).Value("NA");
                 sheet.Cell(2, 2).Value(100);
                 sheet.AddTable("A1:B2", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-                sheet.ProtectTableEditing();
+                sheet.Protect(ExcelSheetProtectionOptions.TableEditing());
                 document.Save();
             }
 
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Sales", Style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
-                sheet.ProtectTableEditing();
+                sheet.Protect(ExcelSheetProtectionOptions.TableEditing());
                 document.Save();
             }
 

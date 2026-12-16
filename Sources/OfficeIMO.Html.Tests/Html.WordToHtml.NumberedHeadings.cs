@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TableOfContentsLinksReachNumberedHeadings() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             AddNumberedHeadings(document);
 
             IDocument html = new HtmlParser().ParseDocument(document.ToHtml());
@@ -61,10 +61,10 @@ namespace OfficeIMO.Tests {
 
         private static void AddNumberedHeadings(WordDocument document) {
             WordList headings = document.AddList(WordListStyle.Headings111);
-            headings.AddItem("Introduction", 0).Style = WordParagraphStyles.Heading1;
-            headings.AddItem("Scope", 1).Style = WordParagraphStyles.Heading2;
+            headings.AddItem("Introduction", 0).Style = WordParagraphStyle.Heading1;
+            headings.AddItem("Scope", 1).Style = WordParagraphStyle.Heading2;
             document.AddParagraph("Body text.");
-            headings.AddItem("Design", 0).Style = WordParagraphStyles.Heading1;
+            headings.AddItem("Design", 0).Style = WordParagraphStyle.Heading1;
         }
     }
 }

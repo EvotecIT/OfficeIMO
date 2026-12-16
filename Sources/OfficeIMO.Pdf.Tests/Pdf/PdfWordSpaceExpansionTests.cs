@@ -64,13 +64,13 @@ public sealed class PdfWordSpaceExpansionTests {
             var style = new PdfParagraphStyle {
                 UseWordJustificationSpacing = true, JustificationMode = PdfJustificationMode.Words,
                 JustifyExplicitLineBreaks = true, JustifyLastLine = false,
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(anchored ? 0D : 36D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D)),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(anchored ? 0D : 36D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D)),
                 TextWhitespaceMode = PdfTextWhitespaceMode.Preserve
             };
             if (anchored) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(36D), PdfTabAlignment.Left);
             return PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(72D), Right = global::OfficeIMO.OfficeLength.Points(360D), Top = global::OfficeIMO.OfficeLength.Points(72D), Bottom = global::OfficeIMO.OfficeLength.Points(72D) }
                 }, DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), CompressContentStreams = false
@@ -117,7 +117,7 @@ public sealed class PdfWordSpaceExpansionTests {
 
     private static byte[] Render(PdfTextRun[] runs, double width, bool native, bool lastLine, PdfTextWhitespaceMode whitespace) =>
         PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width + 40D), global::OfficeIMO.OfficeLength.Points(300D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width + 40D), global::OfficeIMO.OfficeLength.Points(300D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
         },
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), CompressContentStreams = false })

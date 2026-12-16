@@ -6,17 +6,17 @@ schema: 2.0.0
 ---
 # Set-OfficePowerPointTableCell
 ## SYNOPSIS
-Sets text in an existing PowerPoint table cell.
+Sets the text, content or spans of a cell in an existing PowerPoint table.
 
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Set-OfficePowerPointTableCell [-InputObject] <Object> -Row <int> -Column <int> -Text <string> [-PassThru] [<CommonParameters>]
+Set-OfficePowerPointTableCell [-Table] <Object> -Row <int> -Column <int> [-Text <string>] [-ColumnSpan <Int32>] [-RowSpan <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Set-OfficePowerPointTableCell [-InputObject] <Object> -Row <int> -Column <int> -Content <scriptblock> [-PassThru] [<CommonParameters>]
+Set-OfficePowerPointTableCell [-Table] <Object> -Row <int> -Column <int> -Content <scriptblock> [-ColumnSpan <Int32>] [-RowSpan <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,7 +29,7 @@ cell inside a deck that already exists.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
+Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
                 Set-OfficePowerPointTableCell -Row 2 -Column 2 -Text 'Ready'
 ```
 
@@ -37,7 +37,7 @@ Accepts a PowerPoint table or table shape metadata and updates a one-based table
 
 ### EXAMPLE 2
 ```powershell
-PS> $table = Get-OfficePowerPointShape -Document $ppt -Text 'Risk' -Kind Table | Select-Object -First 1
+$table = Get-OfficePowerPointShape -Document $ppt -Text 'Risk' -Kind Table | Select-Object -First 1
 $table | Set-OfficePowerPointTableCell -Row 2 -Column 2 -Text 'Mitigating'
 ```
 
@@ -61,6 +61,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ColumnSpan
+Number of columns the cell spans, counting itself; the cells to its right merge into it.
+
+```yaml
+Type: Int32
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Content
 Replacement rich paragraphs and runs, using PowerPointParagraph and PowerPointText.
 
@@ -74,22 +90,6 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -InputObject
-PowerPoint table or table shape info returned by Get-OfficePowerPointShape.
-
-```yaml
-Type: Object
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
@@ -125,6 +125,38 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -RowSpan
+Number of rows the cell spans, counting itself; the cells below merge into it.
+
+```yaml
+Type: Int32
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Table
+PowerPoint table or table shape info returned by Get-OfficePowerPointShape.
+
+```yaml
+Type: Object
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
 ### -Text
 Replacement cell text. A null value clears the cell.
 
@@ -134,7 +166,7 @@ Parameter Sets: Text
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False

@@ -98,45 +98,6 @@ public sealed class OfficeConversionCapability {
             "Review the conversion report and package documentation before relying on unsupported constructs.") {
     }
 
-    /// <summary>Creates a conversion capability with an explicit evidence-based support assessment.</summary>
-    public OfficeConversionCapability(
-        string id,
-        string source,
-        string target,
-        OfficeConversionInputKind inputKind,
-        IEnumerable<string> sourceExtensions,
-        string targetExtension,
-        string packageId,
-        string api,
-        string description,
-        OfficeConversionFidelityKind fidelity,
-        string resultContract,
-        bool browserAvailable,
-        bool agentDiscoverable,
-        OfficeConversionSupportLevel supportLevel,
-        string supportEvidence,
-        string knownLimitations)
-        : this(
-            id,
-            source,
-            target,
-            inputKind,
-            sourceExtensions,
-            targetExtension,
-            packageId,
-            api,
-            description,
-            fidelity,
-            resultContract,
-            browserAvailable,
-            agentDiscoverable,
-            supportLevel,
-            supportEvidence,
-            knownLimitations,
-            OfficeConversionTextFormattingKind.Unspecified,
-            null) {
-    }
-
     /// <summary>Creates a conversion capability with an explicit evidence-based support and text-formatting assessment.</summary>
     public OfficeConversionCapability(
         string id,
@@ -453,7 +414,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("xlsx-pdf", "XLSX", "PDF", OfficeConversionInputKind.File, new[] { ".xlsx", ".xlsm", ".xltx", ".xltm", ".xlam" }, ".pdf", "OfficeIMO.Excel.Pdf", "ExcelDocument.Load(stream).SaveAsPdf(output, options)", "Render workbook sheets with layout and conversion diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
         Route("pptx-pdf", "PPTX", "PDF", OfficeConversionInputKind.File, new[] { ".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppam" }, ".pdf", "OfficeIMO.PowerPoint.Pdf", "PowerPointDocument.Load(stream).SaveAsPdf(output, options)", "Render presentation slides into a fixed-layout PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
         Route("html-pdf", "HTML", "PDF", OfficeConversionInputKind.Text, new[] { ".html", ".htm", ".txt" }, ".pdf", "OfficeIMO.Html.Pdf", "HtmlConversionDocument.Parse(html).SaveAsPdf(output, options)", "Render bounded HTML and CSS into a tagged PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
-        Route("book-project-epub", "Book project", "EPUB", OfficeConversionInputKind.File, new[] { ".oibook" }, ".epub", "OfficeIMO.Workflows", "BookProject.LoadProject(bytes).SaveAsEpub(output, options)", "Export a reviewed book project through the EPUB owner, retaining its publication and fidelity evidence.", OfficeConversionFidelityKind.Semantic, "EpubSaveReport"),
+        Route("book-project-epub", "Book project", "EPUB", OfficeConversionInputKind.File, new[] { ".oibook" }, ".epub", "OfficeIMO.Workflows", "BookProject.LoadProject(bytes).Save(output, options)", "Export a reviewed book project through the EPUB owner, retaining its publication and fidelity evidence.", OfficeConversionFidelityKind.Semantic, "EpubSaveReport"),
         Route("html-epub", "HTML", "EPUB", OfficeConversionInputKind.File, new[] { ".html", ".htm" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Package a static HTML manuscript and its bounded assets into a reflowable EPUB with chapter navigation.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         new OfficeConversionCapability(
             "web-articles-epub", "Web article list", "EPUB", OfficeConversionInputKind.File,
@@ -489,7 +450,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("ods-xlsx", "ODS", "XLSX", OfficeConversionInputKind.File, new[] { ".ods", ".fods" }, ".xlsx", "OfficeIMO.Excel.OpenDocument", "OdsDocument.Load(stream).SaveAsExcel(output, options)", "Convert OpenDocument Spreadsheet into an editable workbook.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
         Route("pptx-html", "PPTX", "HTML", OfficeConversionInputKind.File, new[] { ".pptx" }, ".html", "OfficeIMO.PowerPoint.Html", "PowerPointDocument.Load(stream).SaveAsHtml(output, options)", "Project presentation slides into reviewable HTML.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("pptx-odp", "PPTX", "ODP", OfficeConversionInputKind.File, new[] { ".pptx" }, ".odp", "OfficeIMO.PowerPoint.OpenDocument", "PowerPointDocument.Load(stream).SaveAsOdp(output, options)", "Convert an editable presentation to OpenDocument Presentation.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
-        Route("odp-pptx", "ODP", "PPTX", OfficeConversionInputKind.File, new[] { ".odp", ".fodp" }, ".pptx", "OfficeIMO.PowerPoint.OpenDocument", "OdpPresentation.Load(stream).SaveAsPowerPoint(output, options)", "Convert OpenDocument Presentation into an editable presentation.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
+        Route("odp-pptx", "ODP", "PPTX", OfficeConversionInputKind.File, new[] { ".odp", ".fodp" }, ".pptx", "OfficeIMO.PowerPoint.OpenDocument", "OdpDocument.Load(stream).SaveAsPowerPoint(output, options)", "Convert OpenDocument Presentation into an editable presentation.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
         Route("markdown-pdf", "Markdown", "PDF", OfficeConversionInputKind.Text, new[] { ".md", ".markdown", ".txt" }, ".pdf", "OfficeIMO.Markdown.Pdf", "MarkdownDocument.Parse(markdown).SaveAsPdf(output, options)", "Render Markdown into PDF with structured conversion warnings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("notebook-pdf", "Jupyter Notebook", "PDF", OfficeConversionInputKind.File, new[] { ".ipynb" }, ".pdf", "OfficeIMO.Jupyter.Pdf", "JupyterDocument.Load(stream).SaveAsPdf(output, options)", "Render notebook cells and saved outputs into a paginated PDF with fidelity diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
         Route("notebook-markdown", "Jupyter Notebook", "Markdown", OfficeConversionInputKind.File, new[] { ".ipynb" }, ".md", "OfficeIMO.Jupyter.Markdown", "JupyterDocument.Load(stream).ToMarkdown(options)", "Project notebook cells and supported saved outputs into typed Markdown.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
@@ -517,7 +478,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("onenote-pdf", "OneNote", "PDF", OfficeConversionInputKind.File, new[] { ".one", ".onepkg", ".onetoc2" }, ".pdf", "OfficeIMO.OneNote.Pdf", "section.SaveAsPdf(output, options)", "Render a OneNote section as semantic PDF, or as visual vector pages with Mode = VisualPages.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("odt-pdf", "ODT", "PDF", OfficeConversionInputKind.File, new[] { ".odt", ".fodt" }, ".pdf", "OfficeIMO.OpenDocument.Odt.Pdf", "OdtDocument.Load(stream).SaveAsPdf(output, options)", "Render OpenDocument Text into a fixed-layout PDF with source diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("ods-pdf", "ODS", "PDF", OfficeConversionInputKind.File, new[] { ".ods", ".fods" }, ".pdf", "OfficeIMO.OpenDocument.Ods.Pdf", "OdsDocument.Load(stream).SaveAsPdf(output, options)", "Render an OpenDocument spreadsheet into a fixed-layout PDF with source diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
-        Route("odp-pdf", "ODP", "PDF", OfficeConversionInputKind.File, new[] { ".odp", ".fodp" }, ".pdf", "OfficeIMO.OpenDocument.Odp.Pdf", "OdpPresentation.Load(stream).SaveAsPdf(output, options)", "Render an OpenDocument presentation into a fixed-layout PDF with source diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("odp-pdf", "ODP", "PDF", OfficeConversionInputKind.File, new[] { ".odp", ".fodp" }, ".pdf", "OfficeIMO.OpenDocument.Odp.Pdf", "OdpDocument.Load(stream).SaveAsPdf(output, options)", "Render an OpenDocument presentation into a fixed-layout PDF with source diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("pdf-docx", "PDF", "DOCX", OfficeConversionInputKind.File, new[] { ".pdf" }, ".docx", "OfficeIMO.Pdf.Word", "PdfDocument.Load(stream).SaveAsWord(output, options)", "Import PDF content as editable Word objects or rendered page images with diagnostics.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport", browser: true),
         Route("pdf-xlsx", "PDF", "XLSX", OfficeConversionInputKind.File, new[] { ".pdf" }, ".xlsx", "OfficeIMO.Pdf.Excel", "PdfDocument.Load(stream).SaveAsExcel(output, options)", "Import detected PDF tables into an editable workbook with diagnostics.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport", browser: true),
         Route("pdf-pptx", "PDF", "PPTX", OfficeConversionInputKind.File, new[] { ".pdf" }, ".pptx", "OfficeIMO.Pdf.PowerPoint", "PdfDocument.Load(stream).SaveAsPowerPoint(output, options)", "Reconstruct supported PDF content as native slide objects, or select explicit visual, hybrid, and tables-only projections with diagnostics.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport", browser: true),
@@ -598,7 +559,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("jsonl-tsv", "JSON Lines", "TSV", OfficeConversionInputKind.File, new[] { ".jsonl", ".ndjson" }, ".tsv", "OfficeIMO.Data.Conversions", "OfficeConverter.Convert(inputPath, outputPath)", "Write the rows of JSON Lines data as TSV: nested values become path columns such as address.city and tags[0].", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("yaml-tsv", "YAML", "TSV", OfficeConversionInputKind.File, new[] { ".yaml", ".yml" }, ".tsv", "OfficeIMO.Data.Conversions", "YamlDocument.Load(stream).SaveAsCsv(tsvPath, options)", "Write the rows of YAML data as TSV: nested values become path columns such as address.city and tags[0].", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("xml-tsv", "XML", "TSV", OfficeConversionInputKind.File, new[] { ".xml" }, ".tsv", "OfficeIMO.Data.Conversions", "XDocument.Load(stream).SaveAsCsv(tsvPath, options)", "Write the rows of XML data as TSV: nested values become path columns such as address.city and tags[0].", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
-        Route("dbf-csv", "DBF/xBase", "CSV", OfficeConversionInputKind.File, new[] { ".dbf" }, ".csv", "OfficeIMO.Csv", "DbfDataReader.Open(path), then CsvDocument.WriteDataReader(writer, reader, options)", "Export typed DBF rows and supported memos through DBAClientX.Dbf; binary values become Base64.", OfficeConversionFidelityKind.Semantic, "void"),
+        Route("dbf-csv", "DBF/xBase", "CSV", OfficeConversionInputKind.File, new[] { ".dbf" }, ".csv", "OfficeIMO.Csv", "DbfDataReader.Open(path), then new CsvRowWriter(writer, options).WriteDataReader(reader)", "Export typed DBF rows and supported memos through DBAClientX.Dbf; binary values become Base64.", OfficeConversionFidelityKind.Semantic, "void"),
         Route("dbf-xlsx", "DBF/xBase", "XLSX", OfficeConversionInputKind.File, new[] { ".dbf" }, ".xlsx", "OfficeIMO.Excel", "DbfDataReader.Open(path), then ExcelDocument.CreateWriter(stream, options).WriteTable(name, reader)", "Create a workbook from typed DBF rows and supported memos through DBAClientX.Dbf.", OfficeConversionFidelityKind.Editable, "ExcelDataSetImportResult"),
         Route("officemarkup-docx", "OfficeIMO Markup", "DOCX", OfficeConversionInputKind.Text, new[] { ".omd", ".office.md" }, ".docx", "OfficeIMO.Markup.Word", "OfficeMarkupParser.Parse(markup, options).Document.ToWord(exportOptions)", "Render document-profile OfficeIMO Markup into an editable Word document.", OfficeConversionFidelityKind.Editable, "WordDocument"),
         Route("officemarkup-xlsx", "OfficeIMO Markup", "XLSX", OfficeConversionInputKind.Text, new[] { ".omd", ".office.md" }, ".xlsx", "OfficeIMO.Markup.Excel", "OfficeMarkupParser.Parse(markup, options).Document.ToExcel(exportOptions)", "Render workbook-profile OfficeIMO Markup into an editable Excel workbook.", OfficeConversionFidelityKind.Editable, "ExcelDocument"),
@@ -624,17 +585,18 @@ public static partial class OfficeConversionCapabilityCatalog {
         AddEmailRoutes(routes);
         AddBibliographyRoutes(routes);
         AddIWorkRoutes(routes);
+        AddReportRoutes(routes);
         AddImageRoutes(routes, "docx", "DOCX", OfficeConversionInputKind.File, new[] { ".docx" }, "OfficeIMO.Word.Pdf", "WordDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })");
         AddImageRoutes(routes, "xlsx", "XLSX", OfficeConversionInputKind.File, new[] { ".xlsx" }, "OfficeIMO.Excel", "ExcelDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })");
         AddImageRoutes(routes, "pptx", "PPTX", OfficeConversionInputKind.File, new[] { ".pptx" }, "OfficeIMO.PowerPoint", "PowerPointDocument.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })");
         AddImageRoutes(routes, "html", "HTML", OfficeConversionInputKind.Text, new[] { ".html", ".htm", ".txt" }, "OfficeIMO.Html.Pdf", "HtmlConversionDocument.Parse(html).ToImages(new HtmlRenderOptions { Format = format })");
-        AddImageRoutes(routes, "onenote", "OneNote", OfficeConversionInputKind.File, new[] { ".one" }, "OfficeIMO.OneNote", "OneNoteSection.Load(stream).ToImages(new OneNotePageRenderingOptions { Format = format })");
+        AddImageRoutes(routes, "onenote", "OneNote", OfficeConversionInputKind.File, new[] { ".one" }, "OfficeIMO.OneNote", "OneNoteSection.Load(stream).ToImages(new OneNoteImageExportOptions { Format = format })");
         AddImageRoutes(routes, "visio", "Visio", OfficeConversionInputKind.File, new[] { ".vsdx" }, "OfficeIMO.Visio", "VisioDocument.Load(stream).ToImages(new VisioImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "email", "Email", OfficeConversionInputKind.File, new[] { ".eml" }, "OfficeIMO.Email.Image", "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "email", "Email", OfficeConversionInputKind.File, new[] { ".eml" }, "OfficeIMO.Email.Pdf", "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })");
         AddImageRoutes(routes, "epub", "EPUB", OfficeConversionInputKind.File, new[] { ".epub" }, "OfficeIMO.Epub.Image", "EpubDocument.Load(stream, readOptions).ToImages(new EpubImageExportOptions { Format = format })");
         AddImageRoutes(routes, "odt", "ODT", OfficeConversionInputKind.File, new[] { ".odt" }, "OfficeIMO.OpenDocument.Odt.Pdf", "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })");
         AddImageRoutes(routes, "ods", "ODS", OfficeConversionInputKind.File, new[] { ".ods" }, "OfficeIMO.Excel.OpenDocument", "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "odp", "ODP", OfficeConversionInputKind.File, new[] { ".odp" }, "OfficeIMO.PowerPoint.OpenDocument", "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "odp", "ODP", OfficeConversionInputKind.File, new[] { ".odp" }, "OfficeIMO.PowerPoint.OpenDocument", "OdpDocument.Load(stream).ToImages(new OdpImageExportOptions { Format = format })");
         AddImageRoutes(routes, "rtf", "RTF", OfficeConversionInputKind.File, new[] { ".rtf" }, "OfficeIMO.Rtf.Pdf", "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })");
         AddImageRoutes(routes, "mhtml", "MHTML", OfficeConversionInputKind.File, new[] { ".mhtml", ".mht" }, "OfficeIMO.Mhtml.Pdf", "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })");
         AddImageRoutes(routes, "odg", "ODG/FODG", OfficeConversionInputKind.File, new[] { ".odg" }, "OfficeIMO.OpenDocument", "OdgDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = format })");
@@ -703,17 +665,17 @@ public static partial class OfficeConversionCapabilityCatalog {
     private static void AddIWorkRoutes(ICollection<OfficeConversionCapability> routes) {
         routes.Add(Route(
             "pages-docx", "Pages", "DOCX", OfficeConversionInputKind.File, new[] { ".pages" }, ".docx",
-            "OfficeIMO.Word.IWork", "IWorkSourceDocument.Load(path, readOptions).SaveAsWord(output, options)",
+            "OfficeIMO.Word.IWork", "IWorkDocument.Load(path, readOptions).SaveAsWord(output, options)",
             "Reconstruct a bounded Pages source as an editable Word document with source and fallback evidence.",
             OfficeConversionFidelityKind.Editable, "OfficeConversionReport"));
         routes.Add(Route(
             "numbers-xlsx", "Numbers", "XLSX", OfficeConversionInputKind.File, new[] { ".numbers" }, ".xlsx",
-            "OfficeIMO.Excel.IWork", "IWorkSourceDocument.Load(path, readOptions).SaveAsExcel(output, options)",
+            "OfficeIMO.Excel.IWork", "IWorkDocument.Load(path, readOptions).SaveAsExcel(output, options)",
             "Reconstruct a bounded Numbers source as an editable Excel workbook with source and fallback evidence.",
             OfficeConversionFidelityKind.Editable, "OfficeConversionReport"));
         routes.Add(Route(
             "keynote-pptx", "Keynote", "PPTX", OfficeConversionInputKind.File, new[] { ".key" }, ".pptx",
-            "OfficeIMO.PowerPoint.IWork", "IWorkSourceDocument.Load(path, readOptions).SaveAsPowerPoint(output, options)",
+            "OfficeIMO.PowerPoint.IWork", "IWorkDocument.Load(path, readOptions).SaveAsPowerPoint(output, options)",
             "Reconstruct a bounded Keynote source as an editable PowerPoint presentation with source and fallback evidence.",
             OfficeConversionFidelityKind.Editable, "OfficeConversionReport"));
         AddPdf("pages-pdf", "Pages", ".pages");
@@ -725,6 +687,39 @@ public static partial class OfficeConversionCapabilityCatalog {
             "OfficeIMO.Workflows.IWork", "IWorkWorkflow.CreateRunner().RunAsync(request)",
             "Create a PDF when all supported source content can be reconstructed. Review reported font, layout, and rendering approximations.",
             OfficeConversionFidelityKind.FixedLayout, "OfficeWorkflowResult"));
+    }
+
+    private static void AddReportRoutes(ICollection<OfficeConversionCapability> routes) {
+        foreach (var (target, label, fidelity, formatting, contract) in new[] {
+            ("pdf", "PDF", OfficeConversionFidelityKind.FixedLayout, OfficeConversionTextFormattingKind.FixedLayoutAppearance,
+                "Places the report's fonts, sizes, colors and emphasis on fixed PDF pages. Layout differences are listed in the report."),
+            ("xlsx", "XLSX", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.GeneratedReport,
+                "The Data layout writes typed rows as worksheet tables. The Pages layout places report text in cells with its font, size and emphasis."),
+            ("docx", "DOCX", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.SemanticEquivalent,
+                "Writes report text as editable paragraphs and tables with its font, size, color and emphasis. Page positions become document flow."),
+            ("html", "HTML", OfficeConversionFidelityKind.FixedLayout, OfficeConversionTextFormattingKind.SemanticEquivalent,
+                "The Pages layout keeps page size and positions and lets the browser draw the text. The Responsive layout writes document flow with the report's text styling."),
+            ("rtf", "RTF", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.SemanticEquivalent,
+                "Writes report text as editable paragraphs and tables with its font, size, color and emphasis. Page positions become document flow."),
+            ("csv", "CSV", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.DataOnly,
+                "Writes the rows of one dataset. CSV has no font or layout model."),
+            ("json", "JSON", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.DataOnly,
+                "Writes the report's rows and parameter values. JSON has no font or layout model."),
+            ("xml", "XML", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.DataOnly,
+                "Writes the report's rows and parameter values. XML has no font or layout model.")
+        }) {
+            routes.Add(new OfficeConversionCapability(
+                "report-" + target, "Report definition", label, OfficeConversionInputKind.File,
+                new[] { ".rpt", ".rdl", ".rdlc" }, "." + target, "OfficeIMO.Workflows",
+                "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+                "Export a local Crystal Reports, RDL or RDLC file with supplied or saved rows. No query runs and no server is contacted.",
+                fidelity, "OfficeConversionReport",
+                browserAvailable: false, agentDiscoverable: false,
+                supportLevel: OfficeConversionSupportLevel.Targeted,
+                supportEvidence: "OfficeIMO.Reporting.Tests cover Crystal and RDL definitions, data binding, parameters and every output; Workflows and host tests convert through the registered route.",
+                knownLimitations: "Rows come from a JSON file, caller objects or the rows saved in a Crystal report. Queries, data sources and subreport connections are not run. Encrypted Crystal reports need the caller's format key. See OfficeIMO.Reporting/SUPPORT.md.",
+                textFormatting: formatting, textFormattingContract: contract));
+        }
     }
 
     private static void AddImageRoutes(

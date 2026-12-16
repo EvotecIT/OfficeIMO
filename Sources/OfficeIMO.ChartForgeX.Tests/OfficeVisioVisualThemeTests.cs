@@ -37,10 +37,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             envelope.Edges[0].Topology!.Waypoints.Clear();
         }
         string expectedFill = theme.Resolve(mode).Background.ToHex();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100,
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100,
             LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
 
         void Check(VisioPage page) {
             var fill = page.Shapes[0];
@@ -51,7 +51,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(page.Height.ToInches(), fill.Height.ToInches(), 6);
             Assert.Equal(page.Width.ToInches() / 2, fill.PinX.ToInches(), 6);
             Assert.Equal(page.Height.ToInches() / 2, fill.PinY.ToInches(), 6);
-            Assert.Equal(0, fill.LinePattern);
+            Assert.Equal(0, fill.NativeLinePattern);
             Assert.True(fill.Protection.LockSelect);
             foreach (var source in envelope.Nodes) {
                 var shape = page.Shapes.Single(item => item.Id == source.Id);
@@ -66,8 +66,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(expectedFill, connector.TextStyle!.BackgroundColor!.Value.ToString(), ignoreCase: true);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
             Assert.All(connector.Waypoints, point => {
-                Assert.InRange(point.X, 0D, page.Width.ToInches());
-                Assert.InRange(point.Y, 0D, page.Height.ToInches());
+                Assert.InRange(point.X.ToInches(), 0D, page.Width.ToInches());
+                Assert.InRange(point.Y.ToInches(), 0D, page.Height.ToInches());
             });
             XNamespace ns = "http://www.w3.org/2000/svg";
             var svg = XDocument.Parse(System.Text.Encoding.UTF8.GetString(page.ToImage(new VisioImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes));

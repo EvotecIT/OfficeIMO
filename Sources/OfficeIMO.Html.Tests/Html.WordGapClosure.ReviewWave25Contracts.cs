@@ -23,7 +23,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(OfficeColor.Parse("800080"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("800080"), paragraph.ParagraphFillColor);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(OfficeColor.Parse("FF80C0"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("FF80C0"), paragraph.ParagraphFillColor);
     }
 
     [Theory]

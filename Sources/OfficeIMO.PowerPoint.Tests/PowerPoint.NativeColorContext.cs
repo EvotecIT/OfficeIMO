@@ -29,12 +29,12 @@ public sealed class PowerPointNativeColorContextTests {
         cell.Runs[0].BackgroundColor = role;
         var box = slide.AddTextBox("Text");
         box.FillColor = role;
-        box.OutlineColor = role;
+        box.StrokeColor = role;
         box.Color(role);
         box.Paragraphs[0].Color(role);
         box.ApplyTextStyle(new PowerPointTextStyle(color: role, backgroundColor: role), applyToRuns: true);
-        box.Shadow(role, transparencyPercent: 0);
-        box.Glow(role, transparencyPercent: 0);
+        box.Shadow(role, opacity: 1);
+        box.Glow(role, opacity: 1);
         slide.BackgroundColor(role);
         var gradientSlide = document.AddSlide();
         gradientSlide.BackgroundGradient(role, OfficeColor.Accent3);
@@ -45,9 +45,9 @@ public sealed class PowerPointNativeColorContextTests {
             .SetSeriesFillColor(0, role).SetSeriesLineColor(0, role)
             .SetSeriesMarker(0, OfficeChartMarkerShape.Circle, fillColor: role, lineColor: role)
             .CategoryAxisLabelTextStyle(color: role).ValueAxisLabelTextStyle(color: role)
-            .ValueAxisGridlines(lineColor: role).SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, lineColor: role)
+            .ValueAxisGridlines(lineColor: role).SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: role))
             .DataLabelTextStyle(color: role).DataLabelShapeStyle(fillColor: role, lineColor: role)
-            .SetSeriesDataLabelTemplate(0, new PowerPointChartDataLabelTemplate { TextColor = role, FillColor = role, LineColor = role });
+            .SetSeriesDataLabelTemplate(0, new OfficeChartDataLabelTemplate { TextColor = role, FillColor = role, LineColor = role });
         document.SetLayoutPlaceholderTextStyle(0, 0, PowerPointPlaceholderType.Body,
             new PowerPointTextStyle(color: role, backgroundColor: role), createIfMissing: true);
         using var package = PresentationDocument.Open(new MemoryStream(document.ToBytes()), false);
@@ -103,9 +103,9 @@ public sealed class PowerPointNativeColorContextTests {
     public void ContrastUsesTheSavedNativeColorMapAndTextInheritance(string scope) {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
-        document.ThemeColor(PowerPointThemeColor.Dark1, "000000");
-        document.ThemeColor(PowerPointThemeColor.Accent1, "000000");
-        document.ThemeColor(PowerPointThemeColor.Accent2, "FFFFFF");
+        document.ThemeColor(OfficeColorRole.Text, OfficeColor.Parse("000000"));
+        document.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("000000"));
+        document.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("FFFFFF"));
         foreach (A.SchemeColorValues slot in new[] { A.SchemeColorValues.Accent1, A.SchemeColorValues.Text1, A.SchemeColorValues.Background1 }) {
             foreach (string source in new[] { "run", "paragraph", "font-reference" }) {
                 var box = slide.AddTextBox(slot + " " + source);
@@ -130,11 +130,12 @@ public sealed class PowerPointNativeColorContextTests {
         }
         var fieldBox = slide.AddTextBox(string.Empty);
         fieldBox.FillColor = OfficeColor.White;
-        fieldBox.Paragraphs[0].AddField("Field", "slidenum", null, run => {
+        {
+            PowerPointTextRun run = fieldBox.Paragraphs[0].AddField("slidenum", "Field");
             run.FontSize = OfficeLength.Points(12);
             run.EditFixtureRunProperties(properties =>
                 properties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }), true));
-        });
+        }
         var mappedBackground = slide.AddTextBox("Mapped background");
         mappedBackground.Color(OfficeColor.White).FontSize(OfficeLength.Points(12));
         var shapeMarkup = PowerPointPackageFixture.ReadShapeMarkup(mappedBackground);
@@ -156,7 +157,7 @@ public sealed class PowerPointNativeColorContextTests {
 
     [Fact]
     public void TypedDesignPaletteKeepsPresetsAndResolvesRolesInThePresentation() {
-        var design = PowerPointDesignTheme.FromBrand("#7A3E9D");
+        var design = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#7A3E9D"));
         Assert.Equal(OfficeColor.Parse("7A3E9D"), design.AccentColor);
         Assert.Equal(OfficeColor.Parse("FFFFFF"), design.BackgroundColor);
         design.PanelColor = OfficeColor.Parse("12345680");

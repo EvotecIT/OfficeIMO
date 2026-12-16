@@ -31,7 +31,7 @@ public class PowerPointClassicCommentSlideRemovalBenchmarks {
 
     private static void Validate(byte[] bytes, int expectedSlides, int expectedComments) {
         using var deck = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-        if (deck.Slides.Count != expectedSlides || deck.Slides.Sum(slide => deck.GetClassicComments(slide).Count) != expectedComments) {
+        if (deck.Slides.Count != expectedSlides || deck.Slides.Sum(slide => slide.ClassicComments.Count) != expectedComments) {
             throw new InvalidOperationException("Removing commented slides did not round trip.");
         }
     }

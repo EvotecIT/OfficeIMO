@@ -54,7 +54,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
     public void PDF_table_markers_retain_separate_font_and_point_size(bool characterBullet) {
         using var presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        var cell = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(150)).GetCell(0, 0);
+        var cell = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).GetCell(0, 0);
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         cell.FontFamily = "Arial";
         var paragraph = cell.Paragraphs[0];
@@ -100,7 +100,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
         presentation.PresentationPartRef.MarkEdited();
         master.MarkEdited();
         presentation.ClearThemeTextDefaults();
-        var table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(150));
+        var table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) });
         table.FirstRow = header;
         table.LastRow = footer;
         var paragraph = table.GetCell(0, 0).Paragraphs[0];
@@ -132,7 +132,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
 
     private static void AddNestedItems(PowerPointSlide slide, bool tableCell) {
         var box = tableCell ? null : slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(560),global::OfficeIMO.OfficeLength.Points(450));
-        var cell = tableCell ? slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(560),global::OfficeIMO.OfficeLength.Points(450)).GetCell(0, 0) : null;
+        var cell = tableCell ? slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(560), Height = global::OfficeIMO.OfficeLength.Points(450) }).GetCell(0, 0) : null;
         if (box != null) box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (cell != null) cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         int[] levels = { 0, 1, 2, 1, 2, 0, 1, 1, 0, 1 };

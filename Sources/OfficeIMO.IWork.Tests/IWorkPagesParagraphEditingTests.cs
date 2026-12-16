@@ -9,13 +9,13 @@ public sealed class IWorkPagesParagraphEditingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Apple_qualified_edits_and_native_resave_retain_selected_content_and_allow_another_edit(bool nativeResave) {
-        var original = IWorkSourceDocument.Load(Fixture("pages-created-layout-edited-v15.4.pages"));
+        var original = IWorkDocument.Load(Fixture("pages-created-layout-edited-v15.4.pages"));
         var edit = original.BeginEdit(); var id = original.ReadPages().Body.SourceIdentity!;
         edit.SetPagesBodyParagraphText(id, 1, "Edited paragraph layout");
         edit.SetPagesBodyParagraphText(id, 3, "Start\tLeft\tCenter\tRight\t234.56");
         edit.SetPagesBodyParagraphText(id, 7, "Updated reset Native layout edit.");
         Assert.Equal(File.ReadAllBytes(Fixture("pages-preserved-paragraphs-v15.4.pages")), edit.ToBytes(AcceptCaches()));
-        var source = IWorkSourceDocument.Load(Fixture("pages-preserved-paragraphs" + (nativeResave ? "-edited" : "") + "-v15.4.pages"));
+        var source = IWorkDocument.Load(Fixture("pages-preserved-paragraphs" + (nativeResave ? "-edited" : "") + "-v15.4.pages"));
         var pages = source.ReadPages();
         Assert.True(pages.HasEditableContent); Assert.True(pages.Body.IsComplete); Assert.Empty(pages.Diagnostics);
         Assert.Equal(8, pages.Body.Paragraphs.Count);
@@ -24,7 +24,7 @@ public sealed class IWorkPagesParagraphEditingTests {
         Assert.Equal(nativeResave ? "Native checked paragraph." : "Updated reset Native layout edit.", pages.Paragraphs[6]);
         Assert.Equal("Rich layout plain Zażółć 😀", pages.Paragraphs[5]);
         Assert.Equal(2, pages.Body.Paragraphs[5].Runs.Count);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes); bytes.Position = 0;
         using var saved = WordDocument.Load(bytes); Assert.Empty(saved.ValidateDocument());
@@ -35,7 +35,7 @@ public sealed class IWorkPagesParagraphEditingTests {
                     DocumentFormat.OpenXml.Wordprocessing.Text text => text.Text, _ => "" }))));
         var next = source.BeginEdit();
         next.SetPagesBodyParagraphText(pages.Body.SourceIdentity!, 1, "Native paragraph layout");
-        Assert.Equal("Native paragraph layout", IWorkSourceDocument.Load(next.ToBytes(AcceptCaches())).ReadPages().Paragraphs[0]);
+        Assert.Equal("Native paragraph layout", IWorkDocument.Load(next.ToBytes(AcceptCaches())).ReadPages().Paragraphs[0]);
         next.SetPagesBodyParagraphText(pages.Body.SourceIdentity!, 1, pages.Paragraphs[0]);
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: next.ToBytes(out var nativeReport1), Report: nativeReport1).Report.OutputPackageContentHash);
     }
@@ -44,10 +44,10 @@ public sealed class IWorkPagesParagraphEditingTests {
     public void A_source_with_nonempty_header_content_is_rejected_before_mutation() {
         var original = Source(); var header = original.ReadPages().HeaderContents.First();
         var record = original.Records.Single(item => item.Identifier == header.SourceIdentity!.RecordIdentifier && item.PayloadIndex == 0);
-        byte[] payload = record.GetPayload();
+        byte[] payload = record.ToBytes();
         IWorkPreservingWireEdit.ReplaceBytesRange(payload, new[] { (3, -1) }, 0, new byte[] { (byte)'x' }, new(), default);
         var populated = IWorkPreservationPackageWriter.Write(original, new Dictionary<IWorkArchiveRecord, byte[]> { [record] = payload }, AcceptCaches(), default);
-        var source = IWorkSourceDocument.Load(populated.Bytes); var pages = source.ReadPages();
+        var source = IWorkDocument.Load(populated.Bytes); var pages = source.ReadPages();
         Assert.True(pages.HasEditableContent);
         Assert.Contains(pages.HeaderContents.SelectMany(item => item.Paragraphs), item => item.Text == "x");
         var edit = source.BeginEdit();
@@ -60,7 +60,7 @@ public sealed class IWorkPagesParagraphEditingTests {
         var source = Source(); var body = source.ReadPages().Body; var edit = source.BeginEdit();
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 1, "Bravo café 😃");
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Edited text");
-        var result = (Bytes: edit.ToBytes(out var nativeReport3, AcceptCaches()), Report: nativeReport3); var saved = IWorkSourceDocument.Load(result.Bytes);
+        var result = (Bytes: edit.ToBytes(out var nativeReport3, AcceptCaches()), Report: nativeReport3); var saved = IWorkDocument.Load(result.Bytes);
         var projected = saved.ReadPages();
         Assert.True(projected.HasEditableContent); Assert.Empty(projected.Diagnostics);
         Assert.Equal("Bravo café 😃", projected.Paragraphs[0]); Assert.Equal("Edited text", projected.Paragraphs[1]);
@@ -72,16 +72,16 @@ public sealed class IWorkPagesParagraphEditingTests {
         Assert.Equal(source.Records.Count, saved.Records.Count);
         foreach (var record in source.Records) {
             var output = saved.Records.Single(item => item.Identifier == record.Identifier && item.PayloadIndex == record.PayloadIndex);
-            Assert.Equal(record.EntryPath, output.EntryPath); Assert.Equal(record.PayloadLength, output.PayloadLength);
+            Assert.Equal(record.EntryPath, output.EntryPath); Assert.Equal(record.Length, output.Length);
             Assert.Equal(record.Versions, output.Versions); Assert.Equal(record.ObjectReferences, output.ObjectReferences);
             Assert.Equal(record.DataReferences, output.DataReferences);
-            if (record.Identifier != body.SourceIdentity.RecordIdentifier) Assert.Equal(record.GetPayload(), output.GetPayload());
+            if (record.Identifier != body.SourceIdentity.RecordIdentifier) Assert.Equal(record.ToBytes(), output.ToBytes());
         }
         foreach (var entry in source.Entries.Where(item => !result.Report.UpdatedEntryPaths.Contains(item.Path)))
-            Assert.Equal(entry.GetBytes(), saved.Entries.Single(item => item.Path == entry.Path).GetBytes());
+            Assert.Equal(entry.ToBytes(), saved.Entries.Single(item => item.Path == entry.Path).ToBytes());
         Assert.Equal(body.Paragraphs[0].Runs[0].Style.FontName, projected.Body.Paragraphs[0].Runs[0].Style.FontName);
-        Assert.Equal(body.Paragraphs[0].Runs[0].Style.Color!.RgbHex, projected.Body.Paragraphs[0].Runs[0].Style.Color!.RgbHex);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        Assert.Equal(body.Paragraphs[0].Runs[0].Style.Color!.Value.ToRgbHex(), projected.Body.Paragraphs[0].Runs[0].Style.Color!.Value.ToRgbHex());
+        using var converted = IWorkDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
@@ -153,17 +153,17 @@ public sealed class IWorkPagesParagraphEditingTests {
         using var inner = new MemoryStream();
         using (var index = new ZipArchive(inner, ZipArchiveMode.Create, true))
             foreach (var entry in original.Entries.Where(item => item.Path.StartsWith("Index/", StringComparison.Ordinal)))
-                using (var stream = index.CreateEntry(entry.Path).Open()) { byte[] data = entry.GetBytes(); stream.Write(data); }
+                using (var stream = index.CreateEntry(entry.Path).Open()) { byte[] data = entry.ToBytes(); stream.Write(data); }
         using var outer = new MemoryStream();
         using (var package = new ZipArchive(outer, ZipArchiveMode.Create, true)) {
             using (var stream = package.CreateEntry("Index.zip").Open()) { stream.Write(inner.ToArray()); }
             foreach (var entry in original.Entries.Where(item => !item.Path.StartsWith("Index/", StringComparison.Ordinal)))
-                using (var stream = package.CreateEntry(entry.Path).Open()) { byte[] data = entry.GetBytes(); stream.Write(data); }
+                using (var stream = package.CreateEntry(entry.Path).Open()) { byte[] data = entry.ToBytes(); stream.Write(data); }
         }
-        var nested = IWorkSourceDocument.Load(outer.ToArray(), IWorkDocumentKind.Pages); var edit = nested.BeginEdit();
+        var nested = IWorkDocument.Load(outer.ToArray(), IWorkDocumentKind.Pages); var edit = nested.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetPagesBodyParagraphText(nested.ReadPages().Body.SourceIdentity!, 2, "Edited text"));
         Assert.Equal(nested.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport8), Report: nativeReport8).Report.OutputPackageContentHash);
-        var bounded = IWorkSourceDocument.Load(original.BeginEdit().ToBytes(), options: new() { MaxProjectedTextCharacters = 1 });
+        var bounded = IWorkDocument.Load(original.BeginEdit().ToBytes(), options: new() { MaxProjectedTextCharacters = 1 });
         edit = bounded.BeginEdit();
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Edited text"));
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
@@ -171,14 +171,14 @@ public sealed class IWorkPagesParagraphEditingTests {
     }
 
     private static void Reject(IWorkPagesDocument model, string text) {
-        var source = IWorkSourceDocument.Load(model.ToBytes()); var edit = source.BeginEdit();
+        var source = IWorkDocument.Load(model.ToBytes()); var edit = source.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetPagesBodyParagraphText(source.ReadPages().Body.SourceIdentity!, 1, text));
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport10), Report: nativeReport10).Report.OutputPackageContentHash);
     }
 
-    private static IWorkSourceDocument Source() {
-        var model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha café 😀", fontSize: OfficeLength.Points(14), color: "123456");
-        model.AddParagraph("Second body"); model.AddParagraph(""); return IWorkSourceDocument.Load(model.ToBytes());
+    private static IWorkDocument Source() {
+        var model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha café 😀", fontSize: OfficeLength.Points(14), color: OfficeColor.Parse("123456"));
+        model.AddParagraph("Second body"); model.AddParagraph(""); return IWorkDocument.Load(model.ToBytes());
     }
 
     private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };

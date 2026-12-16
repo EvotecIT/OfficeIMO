@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets cell alignment for all cells.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, OfficeTextVerticalAlignment? vertical) {
+        internal PowerPointTable SetCellAlignment(OfficeAlignment? horizontal, OfficeTextVerticalAlignment? vertical) {
             ApplyToCells(cell => {
                 cell.HorizontalAlignment = horizontal;
                 cell.VerticalAlignment = vertical;
@@ -121,7 +121,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets cell alignment for a range of cells.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, OfficeTextVerticalAlignment? vertical,
+        internal PowerPointTable SetCellAlignment(OfficeAlignment? horizontal, OfficeTextVerticalAlignment? vertical,
             int startRow, int endRow, int startColumn, int endColumn) {
             ApplyToCells(startRow, endRow, startColumn, endColumn, cell => {
                 cell.HorizontalAlignment = horizontal;
@@ -133,9 +133,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Applies borders to all cells, retaining the existing width or dash when omitted.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal void SetCellBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null,
-            PowerPointLineDashStyle? dash = null) {
+            OfficeStrokeDashStyle? dash = null) {
             PowerPointTableCell.ValidateBorderStyle(borders, color, width);
-            if (dash.HasValue) _ = dash.Value.ToOpenXmlToken();
+            if (dash.HasValue) _ = PowerPointStrokeDash.ToToken(dash.Value);
             ApplyToCells(cell => cell.SetBorders(borders, color, width, dash));
         }
 

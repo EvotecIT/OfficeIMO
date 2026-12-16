@@ -22,7 +22,7 @@ OfficeIMO.Csv treats CSV files as first-class documents rather than raw text. De
 ## Features
 
 - **Document-centric CSV model** — headers, rows, and metadata wrapped in a structured document object
-- **Schema definition & validation** — declare column names, types, and constraints, then validate loaded rows with `ValidateOrThrow` or `Validate(out errors)`
+- **Schema definition & validation** — declare column names, types, and constraints, then validate loaded rows with `ValidateOrThrow` or `Validate()`
 - **Typed mapping** — map headers automatically for ordinary DTOs or use explicit delegates for trimming and NativeAOT
 - **Forward-only reads for large files** — process rows through the standard `DbDataReader` contract
 - **Sort, filter & transform** — chain LINQ-style operations directly on the CSV document

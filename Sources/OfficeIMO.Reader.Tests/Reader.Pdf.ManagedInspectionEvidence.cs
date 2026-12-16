@@ -140,7 +140,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         try {
             string path = Path.Combine(folder, "bounded.pdf"); File.WriteAllBytes(path, bytes);
             Assert.Throws<OfficeLimitExceededException>(() => reader.ReadFolderDetailed(folder, options: options));
-            OfficeLimitExceededException batch = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
+            OfficeLimitExceededException batch = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadOutcomesAsync(new[] { path }, options));
             Assert.Equal(direct.LimitName, batch.LimitName);
             Assert.IsType<OfficeLimitExceededException>(batch.InnerException);
         } finally { Directory.Delete(folder, true); }
@@ -173,11 +173,11 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.source.link" && entry.Location?.Page == 2 && entry.Value == "https://example.test/failed-page");
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.text-decoding" && entry.Location?.Page == 1 && entry.Attributes["source"] == "FontEncoding");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "pdf-page-unmappable-text" && diagnostic.Location?.Page == 2);
-        string json = OfficeDocumentReadResultJson.Serialize(result);
+        string json = OfficeDocumentReadResultJson.ToJson(result);
         using JsonDocument parsed = JsonDocument.Parse(json);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, result.SchemaVersion);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, parsed.RootElement.GetProperty("schemaVersion").GetInt32());
-        OfficeDocumentReadResult roundTrip = OfficeDocumentReadResultJson.Deserialize(json);
+        OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(json);
         Assert.Contains(roundTrip.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Value == "UnmappableText");
         OfficeDocumentReadResult fallback = reader.ReadDocument(BuildMixedPdf(fallbackFont: true), "fallback.pdf", options);
         Assert.Contains(fallback.Diagnostics, diagnostic => diagnostic.Code == "pdf-text-decoding-fallback" && diagnostic.Location?.Page == 1);

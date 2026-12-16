@@ -21,7 +21,7 @@ public partial class WordTable {
         int columns = existing.Count > 0 ? WordTableXml.GridColumnCount(existing[0]) : values.Length;
         if (values.Length > columns) throw new ArgumentException("The inserted row has more values than the table has columns.", nameof(values));
 
-        WordTableRow row = AddRow(columns);
+        WordTableRow row = AddRowWithCells(columns);
         OfficeXmlNode rowNode = row.Node();
         if (index < existing.Count) {
             rowNode.Remove();

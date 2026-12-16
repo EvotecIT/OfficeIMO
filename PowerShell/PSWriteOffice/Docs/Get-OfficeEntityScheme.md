@@ -25,6 +25,13 @@ Get-OfficeEntityScheme -Country PL
 ```
 
 
+### EXAMPLE 2
+```powershell
+Get-OfficeEntityScheme -Scheme IBAN
+```
+
+Look up a scheme by identifier.
+
 ## PARAMETERS
 
 ### -Country

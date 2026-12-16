@@ -4,74 +4,48 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Selection, estimation, fidelity, and verification policy for a safe PST rewrite compaction.</summary>
 public sealed class EmailStorePstCompactionOptions {
-    /// <summary>Creates compaction options.</summary>
-    public EmailStorePstCompactionOptions(
-        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail,
-        bool continueOnItemError = false,
-        bool includeAssociatedItems = true,
-        bool includeOrphanedItems = true,
-        bool includeSearchFolders = false,
-        int maxItems = 1_000_000,
-        int maxNestedMessageDepth = 32,
-        long unknownItemEstimateBytes = 1L * 1024L * 1024L,
-        long perItemOverheadBytes = 16L * 1024L,
-        long fixedPstOverheadBytes = 1L * 1024L * 1024L,
-        string? displayName = null,
-        EmailSemanticComparisonOptions? verificationOptions = null,
-        int maxVerificationIssues = 1000) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxNestedMessageDepth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unknownItemEstimateBytes);
-        ArgumentOutOfRangeException.ThrowIfNegative(perItemOverheadBytes);
-        ArgumentOutOfRangeException.ThrowIfNegative(fixedPstOverheadBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxVerificationIssues);
-        if (fileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
-            throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "Use Fail or Replace; this output keeps the names it was given.");
-        FileConflict = fileConflict;
-        LossPolicy = lossPolicy;
-        ContinueOnItemError = continueOnItemError;
-        IncludeAssociatedItems = includeAssociatedItems;
-        IncludeOrphanedItems = includeOrphanedItems;
-        IncludeSearchFolders = includeSearchFolders;
-        MaxItems = maxItems;
-        MaxNestedMessageDepth = maxNestedMessageDepth;
-        UnknownItemEstimateBytes = unknownItemEstimateBytes;
-        PerItemOverheadBytes = perItemOverheadBytes;
-        FixedPstOverheadBytes = fixedPstOverheadBytes;
-        DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName;
-        VerificationOptions = verificationOptions;
-        MaxVerificationIssues = maxVerificationIssues;
-    }
+    private string? _displayName;
 
     /// <summary>Whether an existing distinct destination is atomically replaced after verification (<see cref="OfficeFileConflictPolicy.Replace"/>) or the call fails (<see cref="OfficeFileConflictPolicy.Fail"/>, the default).</summary>
-    public OfficeFileConflictPolicy FileConflict { get; }
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
 
     internal bool OverwriteExisting => FileConflict == OfficeFileConflictPolicy.Replace;
     /// <summary>What a fidelity warning or error does. <see cref="OfficeLossPolicy.Fail"/>, the default, leaves the destination untouched.</summary>
-    public OfficeLossPolicy LossPolicy { get; }
+    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
     /// <summary>Whether an unreadable item is reported and skipped.</summary>
-    public bool ContinueOnItemError { get; }
+    public bool ContinueOnItemError { get; set; }
     /// <summary>Whether folder-associated information items are retained.</summary>
-    public bool IncludeAssociatedItems { get; }
+    public bool IncludeAssociatedItems { get; set; } = true;
     /// <summary>Whether readable source-index orphans are recovered into the compacted output.</summary>
-    public bool IncludeOrphanedItems { get; }
+    public bool IncludeOrphanedItems { get; set; } = true;
     /// <summary>Whether search folders are retained as static folders.</summary>
-    public bool IncludeSearchFolders { get; }
+    public bool IncludeSearchFolders { get; set; }
     /// <summary>Maximum source references scanned and written.</summary>
-    public int MaxItems { get; }
+    public int MaxItems { get; set; } = 1_000_000;
     /// <summary>Maximum embedded-item depth read and written.</summary>
-    public int MaxNestedMessageDepth { get; }
+    public int MaxNestedMessageDepth { get; set; } = 32;
     /// <summary>Planning estimate for items without a declared source size.</summary>
-    public long UnknownItemEstimateBytes { get; }
+    public long UnknownItemEstimateBytes { get; set; } = 1L * 1024L * 1024L;
     /// <summary>Planning estimate for per-item PST rows, nodes, and indexes.</summary>
-    public long PerItemOverheadBytes { get; }
+    public long PerItemOverheadBytes { get; set; } = 16L * 1024L;
     /// <summary>Planning estimate for fixed PST structures and allocation maps.</summary>
-    public long FixedPstOverheadBytes { get; }
+    public long FixedPstOverheadBytes { get; set; } = 1L * 1024L * 1024L;
     /// <summary>Optional destination display name.</summary>
-    public string? DisplayName { get; }
+    public string? DisplayName { get => _displayName; set => _displayName = string.IsNullOrWhiteSpace(value) ? null : value; }
     /// <summary>Optional semantic verification policy.</summary>
-    public EmailSemanticComparisonOptions? VerificationOptions { get; }
+    public EmailSemanticComparisonOptions? VerificationOptions { get; set; }
     /// <summary>Maximum mismatch/failure details retained.</summary>
-    public int MaxVerificationIssues { get; }
+    public int MaxVerificationIssues { get; set; } = 1000;
+
+    internal EmailStorePstCompactionOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems);
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(UnknownItemEstimateBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(PerItemOverheadBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(FixedPstOverheadBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxVerificationIssues);
+        if (FileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
+            throw new ArgumentOutOfRangeException(nameof(FileConflict), FileConflict, "Use Fail or Replace; this output keeps the names it was given.");
+        return this;
+    }
 }

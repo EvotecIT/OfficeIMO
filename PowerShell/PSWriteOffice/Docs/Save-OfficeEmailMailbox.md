@@ -11,7 +11,7 @@ Saves a native mbox mailbox with output diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-SaveOptions <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmailMailbox [[-Path] <string>] -Document <EmailMailbox> [-SaveOptions <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,11 +21,20 @@ Saves a native mbox mailbox with output diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
 $report.NativeDiagnostics
 ```
 
+
+### EXAMPLE 2
+```powershell
+$mailbox = Open-OfficeEmailMailbox -Path .\Archive\support.mbox
+$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\support-mboxrd.mbox -SaveOptions $options -PassThru
+```
+
+Saves a copy that quotes From lines unambiguously for long-term storage.
 
 ## PARAMETERS
 
@@ -61,6 +70,22 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
@@ -78,7 +103,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Destination mbox path.
+Destination file. Defaults to the document's associated path.
 
 ```yaml
 Type: String
@@ -86,7 +111,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False

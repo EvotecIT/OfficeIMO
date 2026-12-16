@@ -55,14 +55,14 @@ public sealed class PdfMutationObjectMappingTests {
     public void PageReorderMapsDuplicateNamedAnnotationsToTheirNewPages() {
         var document = PdfDocument.Load(CreateSource());
         var original = document.Inspect().GetAnnotationsBySubtype("Text").ToArray();
-        var result = document.Pages.Reorder(2, 1);
+        var result = document.Pages.Reorder(OfficePageSelector.From(2, 1));
         var output = result.ToDocument().Inspect();
         foreach (var annotation in original) {
             var rewritten = Assert.Single(output.Annotations, item => item.ObjectNumber == result.ObjectNumberMap[annotation.ObjectNumber!.Value]);
             Assert.Equal(annotation.Contents, rewritten.Contents);
             Assert.Equal(annotation.PageNumber == 1 ? 2 : 1, rewritten.PageNumber);
         }
-        Assert.ThrowsAny<ArgumentException>(() => document.Pages.Reorder(1, 1));
+        Assert.ThrowsAny<ArgumentException>(() => document.Pages.Reorder(OfficePageSelector.From(1, 1)));
     }
 
     private static byte[] CreateSource() {

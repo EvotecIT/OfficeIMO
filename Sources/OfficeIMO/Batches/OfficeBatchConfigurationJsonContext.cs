@@ -64,10 +64,10 @@ internal sealed record OfficeBatchRendererSettings {
         LossPolicy = options.LossPolicy, CompressPdfOutput = options.CompressPdfOutput, CompatibilityMode = options.CompatibilityMode,
         EmbedSourceWhenLossy = options.EmbedSourceWhenLossy,
         VisualFallbackMaxColumns = options.VisualFallbackMaxColumns, VisualFallbackMaxRows = options.VisualFallbackMaxRows,
-        Word = options.Word, Excel = options.Excel, PowerPoint = options.PowerPoint, Html = options.Html,
-        Markdown = options.Markdown, JupyterPdf = options.JupyterPdf, PdfWord = options.PdfWord, PdfPowerPoint = options.PdfPowerPoint,
+        Word = options.WordPdf, Excel = options.ExcelPdf, PowerPoint = options.PowerPointPdf, Html = options.HtmlPdf,
+        Markdown = options.MarkdownPdf, JupyterPdf = options.JupyterPdf, PdfWord = options.PdfWord, PdfPowerPoint = options.PdfPowerPoint,
         JupyterHtml = options.JupyterHtml, JupyterWord = options.JupyterWord, JupyterMarkdown = options.JupyterMarkdown,
-        PdfLoad = options.PdfLoad, PdfHtml = options.PdfHtml, PlainText = options.PlainText
+        PdfLoad = options.PdfLoad, PdfHtml = options.PdfHtml, PlainText = options.PlainTextPdf
     };
 
     /// <summary>Every EPUB writer setting that can change the output; the batch owns the output limit, loss policy and file conflict.</summary>

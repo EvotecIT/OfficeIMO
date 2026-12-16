@@ -29,9 +29,9 @@ public partial class Excel {
         ExcelSheet source = document["Original"];
 
         ExcelSheet copied = copyFrom
-            ? document.CopyWorksheetFrom(document, "Original", "Copy:O'Brien", ExcelSheetNameValidationMode.Sanitize,
-                new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package })
-            : document.CopyWorksheet(source, "Copy:O'Brien");
+            ? document.ImportSheet(document.GetSheet("Original"), "Copy:O'Brien", ExcelSheetNameValidationMode.Sanitize,
+                new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package })
+            : document.DuplicateSheet(source, "Copy:O'Brien");
         Assert.Equal("Copy_O'Brien", copied.Name);
         copied.Cell(1, 1).Value(7);
         using var output = new MemoryStream();

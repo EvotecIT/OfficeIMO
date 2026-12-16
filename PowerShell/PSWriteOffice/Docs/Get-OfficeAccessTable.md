@@ -25,6 +25,21 @@ $database | Get-OfficeAccessTable | Select-Object Name, RowCount, Columns
 ```
 
 
+### EXAMPLE 2
+```powershell
+$database = Open-OfficeAccess -Path .\Data\Sales.accdb
+New-OfficeMarkdown -Path .\Docs\Sales-Schema.md -Force {
+    MarkdownHeading 'Sales database schema'
+    foreach ($table in Get-OfficeAccessTable -Document $database -Name Customers, Orders) {
+        MarkdownHeading $table.Name -Level 2
+        MarkdownTable -InputObject ($table.Columns | Select-Object Name, DataType, MaxLength)
+    }
+}
+Close-OfficeAccess -Document $database
+```
+
+Writes the fields of two tables to a Markdown page.
+
 ## PARAMETERS
 
 ### -Document

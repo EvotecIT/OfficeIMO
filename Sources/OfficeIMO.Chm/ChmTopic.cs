@@ -13,6 +13,6 @@ public sealed class ChmTopic {
     /// <summary>Decodes source HTML using BOM, charset, and help-book locale information.</summary>
     public string ReadHtml(CancellationToken cancellationToken = default) => _book.ReadHtml(Entry, cancellationToken);
     /// <summary>Creates the canonical inert HTML conversion document for this topic.</summary>
-    public HtmlConversionDocument ToHtmlDocument(CancellationToken cancellationToken = default) =>
+    public HtmlConversionDocument ToHtmlConversionDocument(CancellationToken cancellationToken = default) =>
         HtmlConversionDocument.Parse(ReadHtml(cancellationToken), _book.CreateHtmlOptions(Path), cancellationToken);
 }

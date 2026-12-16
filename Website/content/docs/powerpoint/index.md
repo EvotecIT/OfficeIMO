@@ -37,20 +37,20 @@ using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 using PowerPointDocument presentation = PowerPointDocument.Create("status-update.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
-PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
+OfficeRect content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddRectangle(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Centimeters(0.6), presentation.SlideSize.Height)
     .FillColor = OfficeTheme.Modern.Palette.Accent1;
 slide.AddTitle("Weekly status", content.TakeTop(OfficeLength.Centimeters(2))).FontSize = OfficeLength.Points(36);
 
-PowerPointLayoutBox[] halves = content
-    .Inset(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero)
+OfficeRect[] halves = content
+    .Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero))
     .SplitColumns(2, OfficeLength.Centimeters(1));
 PowerPointTextBox body = slide.AddTextBox(string.Empty, halves[0]);
-body.AddBullets(["Customer portal 2.4 is live", "Onboarding guide covers single sign-on", "Two open incidents, both with an owner", "Response time is down for a third week"]);
+body.AddList(["Customer portal 2.4 is live", "Onboarding guide covers single sign-on", "Two open incidents, both with an owner", "Response time is down for a third week"]);
 body.FontSize = OfficeLength.Points(24);
-body.ApplyAutoSpacing(lineSpacingMultiplier: 1.1, spaceAfter: OfficeLength.Points(14));
+body.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.1), spaceAfter: OfficeLength.Points(14));
 
 Week[] weeks = [new("Week 45", 310), new("Week 46", 270), new("Week 47", 240), new("Week 48", 190)];
 slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(weeks, nameof(Week.Name), nameof(Week.Milliseconds)), new PowerPointChartOptions {

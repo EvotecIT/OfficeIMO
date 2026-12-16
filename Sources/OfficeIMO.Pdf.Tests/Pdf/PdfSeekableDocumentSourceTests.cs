@@ -30,7 +30,7 @@ public sealed class PdfSeekableDocumentSourceTests {
             Assert.Equal(pdf.Length, input.BytesRead - bytesReadForPage);
             Assert.Equal(prefixLength, input.Position);
             evidence = Assert.IsType<PdfArtifactInfo>(document.Pipeline.Output);
-            Assert.Equal(pdf.Length, evidence.ByteCount);
+            Assert.Equal(pdf.Length, evidence.Length);
             Assert.Equal(pdf.Length, input.BytesRead - bytesReadForPage);
         }
 
@@ -187,7 +187,7 @@ public sealed class PdfSeekableDocumentSourceTests {
     private static byte[] CreatePdfWithAttachment() {
         byte[] attachment = new byte[2 * 1024 * 1024];
         new Random(1927).NextBytes(attachment);
-        var options = new PdfCreateOptions().AddEmbeddedFile("payload.bin", attachment);
+        var options = new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("payload.bin", attachment));
         using PdfDocument document = PdfDocument.Create(options);
         for (int page = 1; page <= 3; page++) {
             if (page > 1) document.Content.PageBreak();

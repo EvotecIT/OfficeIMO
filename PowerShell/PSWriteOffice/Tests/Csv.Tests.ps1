@@ -1320,7 +1320,7 @@ Describe 'CSV cmdlets' {
             Export-OfficeCsv -Path $path
 
         $document = ConvertFrom-OfficeCsv -As Document -InputObject "Name,Value`nBeta,2"
-        Export-OfficeCsv -Document $document -Path $path -Append
+        Export-OfficeCsv -InputObject $document -Path $path -Append
 
         Get-Content -LiteralPath $path | Should -Be @('Name,Value', 'Alpha,1', 'Beta,2')
     }

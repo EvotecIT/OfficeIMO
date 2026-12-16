@@ -131,7 +131,7 @@ public sealed class PdfRunSpacingRegressionTests {
     [InlineData(true, true)]
     public void WordAcrossFormattingRuns_MovesTogetherWhenItFitsANewLine(bool scaled, bool table) {
         PdfCreateOptions options = Options();
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100D), options.PageSetup.Size.Height); options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(20D);
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100D), options.PageSetup.Size.Height); options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(20D);
         var first = new PdfTextRun(scaled ? "XXXXXXXXXXX ALP" : "XXX ALP", fontSize: global::OfficeIMO.OfficeLength.Points(12D));
         var last = new PdfTextRun("HA", fontSize: global::OfficeIMO.OfficeLength.Points(12D), color: global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255));
         if (scaled) {
@@ -140,7 +140,7 @@ public sealed class PdfRunSpacingRegressionTests {
         }
         var document = PdfDocument.Create(options);
         if (table) document.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { first, last }) } },
-            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D) });
+            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D) });
         else document.Paragraph(p => p.AddRuns(new[] { first, last }));
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var lines = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))

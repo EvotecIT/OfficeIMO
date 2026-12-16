@@ -9,9 +9,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates styling on Word text.</summary>
 /// <example>
 ///   <summary>Style text inside a Word paragraph.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#C00000'</code>
 ///   <para>Applies bold red styling to the supplied paragraph or scoped run.</para>
+/// </example>
+/// <example>
+///   <summary>Highlight placeholders before review.</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Proposals\Managed-Backup.docx
+/// Get-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |
+///     Set-OfficeWordText -BackgroundColor Yellow -Bold
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Finds TBD and TODO markers and highlights them in yellow so reviewers see what is unfinished; a colour from the Word highlight palette becomes a highlight.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordText", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
@@ -27,7 +35,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
 
     /// <summary>Character style to apply.</summary>
     [Parameter]
-    public WordCharacterStyles? Style { get; set; }
+    public WordCharacterStyle? Style { get; set; }
 
     /// <summary>Character style id to apply.</summary>
     [Parameter]
@@ -43,7 +51,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
 
     /// <summary>Underline style to apply.</summary>
     [Parameter]
-    public WordUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
 
     /// <summary>Text color. Named colors and hexadecimal values are accepted; null clears the direct override.</summary>
     [Parameter]
@@ -59,9 +67,11 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
     [Parameter]
     public string? Font { get; set; }
 
-    /// <summary>Highlight color.</summary>
+    /// <summary>Background color: a Word highlight color becomes a highlight, any other color run shading; null clears both.</summary>
     [Parameter]
-    public WordHighlightColor? Highlight { get; set; }
+    [OfficeColorTransformation(AllowNull = true)]
+    [ArgumentCompleter(typeof(OfficeColorCompleter))]
+    public OfficeColor? BackgroundColor { get; set; }
 
     /// <summary>Set or clear strikethrough.</summary>
     [Parameter]
@@ -73,7 +83,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
 
     /// <summary>Capitalization style.</summary>
     [Parameter]
-    public WordCapsStyle? CapsStyle { get; set; }
+    public OfficeCapitalization? CapsStyle { get; set; }
 
     /// <summary>Character spacing in twentieths of a point.</summary>
     [Parameter]
@@ -109,15 +119,15 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
         if (!string.IsNullOrWhiteSpace(StyleId)) text.CharacterStyleId(StyleId!);
         if (BoundSwitch(nameof(Bold)) is bool bold) text.Bold = bold;
         if (BoundSwitch(nameof(Italic)) is bool italic) text.Italic = italic;
-        if (Underline.HasValue) text.Underline = Underline.Value;
+        if (Underline.HasValue) text.UnderlineStyle = Underline.Value;
         if (IsBound(nameof(Color))) { if (Color.HasValue) text.Color = Color; else text.Color = null; }
         if (IsBound(nameof(Size))) text.FontSize = Size;
         if (IsBound(nameof(Font))) text.FontFamily = Font;
-        if (Highlight.HasValue) text.Highlight = Highlight.Value;
+        if (IsBound(nameof(BackgroundColor))) WordTextRunService.ApplyBackground(text, BackgroundColor);
         if (BoundSwitch(nameof(Strikethrough)) is bool strikethrough) text.Strikethrough = strikethrough;
         if (BoundSwitch(nameof(DoubleStrikethrough)) is bool doublestrikethrough) text.DoubleStrikethrough = doublestrikethrough;
-        if (CapsStyle.HasValue) text.CapsStyle = CapsStyle.Value;
-        if (IsBound(nameof(Spacing))) text.Spacing = Spacing.HasValue ? OfficeIMO.OfficeLength.Emus((long)Spacing.Value * 635) : (OfficeIMO.OfficeLength?)null;
+        if (CapsStyle.HasValue) text.Capitalization = CapsStyle.Value;
+        if (IsBound(nameof(Spacing))) text.CharacterSpacing = Spacing.HasValue ? OfficeIMO.OfficeLength.Emus((long)Spacing.Value * 635) : (OfficeIMO.OfficeLength?)null;
         if (BoundSwitch(nameof(Outline)) is bool outline) text.Outline = outline;
         if (BoundSwitch(nameof(Shadow)) is bool shadow) text.Shadow = shadow;
         if (BoundSwitch(nameof(Emboss)) is bool emboss) text.Emboss = emboss;

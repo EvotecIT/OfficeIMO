@@ -73,8 +73,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.Equal(2, runs.Length);
         Assert.True(runs[0].Bold);
         Assert.True(runs[0].Italic);
-        Assert.Equal(PowerPointUnderlineStyle.Wavy, runs[0].UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, runs[0].StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, runs[0].UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, runs[0].StrikethroughStyle);
         Assert.Equal(PowerPointCapitalization.SmallCaps, runs[0].Capitalization);
         Assert.Equal(30D, runs[0].BaselinePercent);
         Assert.Equal(OfficeLength.Points(18), runs[0].FontSize);
@@ -83,8 +83,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.Equal("pl-PL", runs[0].Language);
         Assert.False(runs[1].Bold);
         Assert.False(runs[1].Italic);
-        Assert.Equal(PowerPointUnderlineStyle.None, runs[1].UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.None, runs[1].StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, runs[1].UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.None, runs[1].StrikethroughStyle);
         Assert.Equal(PowerPointCapitalization.None, runs[1].Capitalization);
         Assert.Equal(0D, runs[1].BaselinePercent);
     }
@@ -107,7 +107,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         PowerPointThemeScope theme = PowerPointThemeScope.For(slide.PartRef);
         theme.ColorMap.SetAttribute("tx1", "accent2");
         Assert.NotNull(theme.ColorScheme.Tree);
-        source.ThemeColor(PowerPointThemeColor.Accent2, "336699");
+        source.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
 
@@ -197,7 +197,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         PowerPointParagraph paragraph = source.AddSlide().AddTextBox("Before")
             .Paragraphs.Single();
         paragraph.AddLineBreak();
-        paragraph.AddField("27 August 2026", "datetime1", "{11111111-1111-1111-1111-111111111111}");
+        paragraph.AddField("datetime1", "27 August 2026", "{11111111-1111-1111-1111-111111111111}");
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
 
@@ -221,8 +221,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     public void PowerPointSemanticHtmlKeepsUnderlineStrikeAndEscapedFontFamilyIndependent() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointTextRun run = source.AddSlide().AddTextBox("Styled").Paragraphs.Single().Runs.Single();
-        run.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
-        run.StrikeStyle = PowerPointStrikeStyle.Double;
+        run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
+        run.StrikethroughStyle = PowerPointStrikeStyle.Double;
         run.FontFamily = "O'Brien Sans";
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
@@ -236,8 +236,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointTextRun actual = Assert.Single(Assert.Single(Assert.Single(imported.Slides).TextBoxes).Paragraphs).Runs.Single();
-        Assert.Equal(PowerPointUnderlineStyle.Wavy, actual.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
         Assert.Equal("O'Brien Sans", actual.FontFamily);
     }
 
@@ -298,7 +298,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             .ConvertToWordWithEvidence()
             .RequireValue();
         WordParagraph actual = Assert.Single(imported.Paragraphs);
-        Assert.Equal(WordUnderlineStyle.Wave, actual.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.UnderlineStyle);
         Assert.True(actual.DoubleStrikethrough);
     }
 
@@ -345,8 +345,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         paragraph.StyleId("ParagraphDecoratedScript");
         paragraph.AddText("Inherited");
         WordParagraph reset = paragraph.AddText("Reset")
-            .Underline(WordUnderlineStyle.None)
-            .VerticalTextAlignment(WordVerticalTextPosition.Baseline);
+            .UnderlineStyle(OfficeTextDecorationStyle.None)
+            .Baseline(OfficeTextBaseline.Normal);
         reset.EditRun(xml => xml.RunProperties!.Strike = new Strike { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
@@ -405,7 +405,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         string html = section.ConvertToHtmlWithEvidence(new OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions {
             AssetUriResolver = element => {
                 resolverCalls++;
-                return element.Payload!.Length.ToString();
+                return element.Bytes!.Length.ToString();
             }
         }).RequireValue();
 
@@ -420,7 +420,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         page.DirectContent.Add(new OneNoteImage {
             FileName = "blocked.png",
             AltText = "Blocked",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
 
         HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence(new OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions {
@@ -465,7 +465,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         var page = new OneNotePage { Title = "Review" };
         paragraph = new OneNoteParagraph();
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

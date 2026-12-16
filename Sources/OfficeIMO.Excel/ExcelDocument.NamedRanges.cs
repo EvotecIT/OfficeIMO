@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
         /// <returns>
         /// The range, or null when the name does not exist or does not refer to one rectangular cell range on an
         /// existing worksheet (for example a constant, a formula or a <c>#REF!</c> reference). Use
-        /// <see cref="ListNamedRanges"/> for the stored text of every name.
+        /// <see cref="GetNamedRanges"/> for the stored text of every name.
         /// </returns>
         public ExcelRange? GetNamedRange(string name, ExcelSheet? scope = null) {
             string? text = GetNamedRangeText(name, scope);
@@ -196,10 +196,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        /// <summary>
-        /// Returns all defined names with their A1 ranges, optionally limited to a sheet scope.
-        /// </summary>
-        public IReadOnlyDictionary<string, string> GetAllNamedRanges(ExcelSheet? scope = null) =>
+        internal IReadOnlyDictionary<string, string> GetNamedRangeMap(ExcelSheet? scope = null) =>
             ReadWorkbookMarkup(workbook => {
                 const int ns = OfficeXmlNamespaces.SpreadsheetML;
                 OfficeXmlNode names = workbook.Child(ns, "definedNames");

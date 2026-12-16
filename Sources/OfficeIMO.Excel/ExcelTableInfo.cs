@@ -87,6 +87,12 @@ namespace OfficeIMO.Excel {
             ShowRowStripes = showRowStripes;
             ShowColumnStripes = showColumnStripes;
             Columns = columns ?? System.Array.Empty<ExcelTableColumnInfo>();
+            if (ExcelA1.TryParseRange(Range, out int startRow, out int startColumn, out int endRow, out int endColumn)) {
+                StartRow = startRow;
+                StartColumn = startColumn;
+                EndRow = endRow;
+                EndColumn = endColumn;
+            }
         }
 
         /// <summary>Table name (or display name).</summary>
@@ -97,6 +103,18 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Table range in A1 notation.</summary>
         public string Range { get; }
+
+        /// <summary>1-based first row of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int StartRow { get; }
+
+        /// <summary>1-based last row of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int EndRow { get; }
+
+        /// <summary>1-based first column of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int StartColumn { get; }
+
+        /// <summary>1-based last column of <see cref="Range"/>, or 0 when the range cannot be read.</summary>
+        public int EndColumn { get; }
 
         /// <summary>Sheet name containing the table.</summary>
         public string SheetName { get; }

@@ -31,7 +31,7 @@ public static partial class WordOdtConverterExtensions {
         int tableFormatting = snapshot.Sections.SelectMany(section => section.Elements).OfType<WordTableInfo>().Count(HasUnsupportedTableFormatting);
         int imageLayout = convertedParagraphs.SelectMany(paragraph => paragraph.Runs)
             .SelectMany(run => run.PositionedImages).Count(positioned =>
-                !string.IsNullOrWhiteSpace(positioned.Image.AltText) || !string.IsNullOrWhiteSpace(positioned.Image.Title) ||
+                !string.IsNullOrWhiteSpace(positioned.Image.AltText) || !string.IsNullOrWhiteSpace(positioned.Image.AltTextTitle) ||
                 (!positioned.Image.IsInline && !string.IsNullOrWhiteSpace(positioned.Image.WrapText)));
         if (snapshot.Sections.Count > 0) ApplyWordPageLayout(snapshot.Sections[0], target.PageLayout);
         for (int sectionIndex = 0; sectionIndex < snapshot.Sections.Count; sectionIndex++) {
@@ -195,7 +195,7 @@ public static partial class WordOdtConverterExtensions {
             WordParagraph converted;
             if (block.IsListItem) {
                 converted = listState.AddParagraph(block,
-                    ordered => ordered ? target.AddListNumbered() : target.AddListBulleted(),
+                    ordered => ordered ? target.AddList(WordListStyle.Numbered) : target.AddList(WordListStyle.Bulleted),
                     () => target.AddParagraph(), paragraph => {
                         paragraph.ParagraphNode.Remove();
                         target.AddParagraph(paragraph);
@@ -331,16 +331,16 @@ public static partial class WordOdtConverterExtensions {
         HashSet<System.Xml.Linq.XElement> handledFieldElements, NoteMappingStats notes,
         bool allowNotes = true) {
         OdtInlineLeaf[] leaves = FlattenOdtInlineNodes(source.InlineNodes).ToArray();
-        OdfTextTransform?[] transforms = leaves.Select(leaf =>
-            leaf.Span?.TextTransform ?? leaf.StyleLink?.TextTransform ?? source.TextTransform).ToArray();
+        OfficeTextCase?[] transforms = leaves.Select(leaf =>
+            leaf.Span?.TextCase ?? leaf.StyleLink?.TextCase ?? source.TextCase).ToArray();
         string[] displayTexts = leaves.Select(leaf => leaf.Node.Text).ToArray();
         for (int start = 0; start < transforms.Length;) {
-            OdfTextTransform? transform = transforms[start];
+            OfficeTextCase? transform = transforms[start];
             int end = start + 1;
             while (end < transforms.Length && transforms[end] == transform) end++;
             OfficeTextCase? textCase = transform switch {
-                OdfTextTransform.Capitalize => OfficeTextCase.Capitalize,
-                OdfTextTransform.Lowercase => OfficeTextCase.Lowercase,
+                OfficeTextCase.Capitalize => OfficeTextCase.Capitalize,
+                OfficeTextCase.Lowercase => OfficeTextCase.Lowercase,
                 _ => null
             };
             if (textCase.HasValue) {
@@ -368,10 +368,10 @@ public static partial class WordOdtConverterExtensions {
                     OdtHyperlink? link = leaf.TargetLink;
                     if (link != null) {
                         if (OdfUriReference.TryDecodeFragment(link.Href, out string fragment)) {
-                            output = target.AddHyperlink(displayText, fragment, addStyle: true).Paragraph;
+                            output = target.AddBookmarkLink(displayText, fragment, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                         } else if (!link.Href.StartsWith("#", StringComparison.Ordinal)
                             && Uri.TryCreate(link.Href, UriKind.RelativeOrAbsolute, out Uri? uri)) {
-                            output = target.AddHyperlink(displayText, uri, addStyle: true).Paragraph;
+                            output = target.AddHyperlink(displayText, uri, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                         }
                         if (output != null && convertedLinks.Add(link)) {
                             hyperlinks++;
@@ -398,7 +398,7 @@ public static partial class WordOdtConverterExtensions {
                     int reservedImageBytes = 0;
                     try {
                         OdtImage image = node.Image!;
-                        byte[] bytes = image.GetImageBytes();
+                        byte[] bytes = image.ToBytes();
                         string fileName = Path.GetFileName(image.Path);
                         if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo imageInfo) &&
                             imageInfo.Format == OfficeImageFormat.Webp) {
@@ -412,7 +412,7 @@ public static partial class WordOdtConverterExtensions {
                         if (!notes.Images.TryReserve(bytes.Length)) break;
                         reservedImageBytes = bytes.Length;
                         using var stream = new MemoryStream(bytes, writable: false);
-                        target.AddImage(stream, fileName, OfficeIMO.OfficeLength.Points(image.Width.ToPoints()), OfficeIMO.OfficeLength.Points(image.Height.ToPoints()));
+                        target.AddImage(stream, OfficeIMO.OfficeLength.Points(image.WidthValue.ToPoints()), OfficeIMO.OfficeLength.Points(image.HeightValue.ToPoints()), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
                         images++;
                     } catch (Exception exception) when (exception is NotSupportedException || exception is InvalidDataException ||
                         exception is ArgumentException) {
@@ -460,17 +460,17 @@ public static partial class WordOdtConverterExtensions {
                         mappedFields++;
                         handledFieldElements.Add(field.Element);
                         if (leaf.Span != null || leaf.StyleLink != null) approximatedRuns++;
-                        if (transforms[nodeIndex] is OdfTextTransform.Lowercase or OdfTextTransform.Capitalize)
+                        if (transforms[nodeIndex] is OfficeTextCase.Lowercase or OfficeTextCase.Capitalize)
                             approximatedRuns++;
                     } else {
                         WordParagraph? result = null;
                         OdtHyperlink? fieldLink = leaf.TargetLink;
                         if (fieldLink != null) {
                             if (OdfUriReference.TryDecodeFragment(fieldLink.Href, out string fragment)) {
-                                result = target.AddHyperlink(displayText, fragment, addStyle: true).Paragraph;
+                                result = target.AddBookmarkLink(displayText, fragment, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                             } else if (!fieldLink.Href.StartsWith("#", StringComparison.Ordinal)
                                 && Uri.TryCreate(fieldLink.Href, UriKind.RelativeOrAbsolute, out Uri? uri)) {
-                                result = target.AddHyperlink(displayText, uri, addStyle: true).Paragraph;
+                                result = target.AddHyperlink(displayText, uri, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                             }
                             if (result != null && convertedLinks.Add(fieldLink)) {
                                 hyperlinks++;
@@ -544,34 +544,35 @@ public static partial class WordOdtConverterExtensions {
         target.Underline = source.Underline ? true : (bool?)null;
         target.Strikethrough = source.Strikethrough ? true : (bool?)null;
         ApplyWordDecoration(source, target);
-        if (source.FontSize.HasValue) target.FontSize = OdfLength.Points(source.FontSize.Value.ToPoints());
+        if (source.FontSize.HasValue) target.FontSize = source.FontSize.Value;
         if (!string.IsNullOrWhiteSpace(source.FontFamily)) target.FontFamily = source.FontFamily;
         if (OdfColor.TryParse(source.Color?.ToRgbHex(), out OdfColor color)) target.Color = color;
         if (OdfColor.TryParse(source.BackgroundColor?.ToRgbHex(), out OdfColor shading)) target.TextBackgroundColor = shading;
-        else if (TryMapWordHighlight(source.HighlightColor, out OdfColor highlight)) target.TextBackgroundColor = highlight;
+        else if (TryMapWordHighlight(source.Highlight?.ToString(), out OdfColor highlight)) target.TextBackgroundColor = highlight;
     }
 
-    private static bool TryMapWordAlignment(string value, out string alignment) {
-        switch (value.ToLowerInvariant()) {
-            case "left": alignment = "left"; return true;
-            case "start": alignment = "start"; return true;
-            case "center": alignment = "center"; return true;
-            case "right": alignment = "right"; return true;
-            case "end": alignment = "end"; return true;
-            case "both": alignment = "justify"; return true;
-            default: alignment = string.Empty; return false;
-        }
+    private static bool TryMapWordAlignment(WordParagraphInfo paragraph, out string alignment) {
+        alignment = paragraph.JustificationVariant != null ? string.Empty : paragraph.Alignment switch {
+            OfficeAlignment.Left => "left",
+            OfficeAlignment.Start => "start",
+            OfficeAlignment.Center => "center",
+            OfficeAlignment.Right => "right",
+            OfficeAlignment.End => "end",
+            OfficeAlignment.Justify => "justify",
+            _ => string.Empty
+        };
+        return alignment.Length > 0;
     }
 
     private static void ApplyWordDecoration(WordRunInfo source, OdfStyle target) {
-        (target.UnderlineStyle, target.UnderlineType) = MapWordUnderline(source.UnderlineStyle);
-        target.LineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
-        target.LineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
-        target.TextPosition = MapWordTextPosition(source.VerticalTextAlignment);
-        target.TextTransform = string.Equals(source.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase)
-            ? OdfTextTransform.Uppercase
-            : OdfTextTransform.None;
-        target.SmallCaps = string.Equals(source.CapsStyle, nameof(WordCapsStyle.SmallCaps), StringComparison.OrdinalIgnoreCase) ? true : (bool?)null;
+        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
+        target.NativeLineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
+        target.NativeLineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
+        target.Baseline = source.Baseline;
+        target.TextCase = source.Capitalization == OfficeCapitalization.AllCaps
+            ? OfficeTextCase.Uppercase
+            : OfficeTextCase.None;
+        target.SmallCaps = source.Capitalization == OfficeCapitalization.SmallCaps ? true : (bool?)null;
     }
 
     private static (OdfTextDecorationStyle? Style, OdfTextDecorationType? Type) MapWordUnderline(WordUnderlineStyle? style) => style switch {
@@ -586,13 +587,6 @@ public static partial class WordOdtConverterExtensions {
         WordUnderlineStyle.Wave or WordUnderlineStyle.WavyHeavy => (OdfTextDecorationStyle.Wave, OdfTextDecorationType.Single),
         _ => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Single)
     };
-
-    private static OdfTextPosition? MapWordTextPosition(string? value) {
-        if (string.Equals(value, nameof(WordVerticalTextPosition.Superscript), StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Superscript;
-        if (string.Equals(value, nameof(WordVerticalTextPosition.Subscript), StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Subscript;
-        if (string.Equals(value, nameof(WordVerticalTextPosition.Baseline), StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Normal;
-        return null;
-    }
 
     private static bool TryMapWordHighlight(string? value, out OdfColor color) {
         string? hex;
@@ -663,17 +657,17 @@ public static partial class WordOdtConverterExtensions {
         return WordBuiltInStyleNames.GetHeadingLevel(builtInId);
     }
 
-    private static WordParagraphStyles HeadingStyle(int level) {
+    private static WordParagraphStyle HeadingStyle(int level) {
         switch (Math.Max(1, Math.Min(9, level))) {
-            case 1: return WordParagraphStyles.Heading1;
-            case 2: return WordParagraphStyles.Heading2;
-            case 3: return WordParagraphStyles.Heading3;
-            case 4: return WordParagraphStyles.Heading4;
-            case 5: return WordParagraphStyles.Heading5;
-            case 6: return WordParagraphStyles.Heading6;
-            case 7: return WordParagraphStyles.Heading7;
-            case 8: return WordParagraphStyles.Heading8;
-            default: return WordParagraphStyles.Heading9;
+            case 1: return WordParagraphStyle.Heading1;
+            case 2: return WordParagraphStyle.Heading2;
+            case 3: return WordParagraphStyle.Heading3;
+            case 4: return WordParagraphStyle.Heading4;
+            case 5: return WordParagraphStyle.Heading5;
+            case 6: return WordParagraphStyle.Heading6;
+            case 7: return WordParagraphStyle.Heading7;
+            case 8: return WordParagraphStyle.Heading8;
+            default: return WordParagraphStyle.Heading9;
         }
     }
 
@@ -707,7 +701,7 @@ public static partial class WordOdtConverterExtensions {
             .SelectMany(item => item!.Paragraphs);
 
     private static bool HasUnsupportedParagraphFormatting(WordParagraphInfo paragraph) =>
-        (paragraph.Alignment != null && !TryMapWordAlignment(paragraph.Alignment, out _)) ||
+        (paragraph.Alignment != null && !TryMapWordAlignment(paragraph, out _)) ||
         HasUnsupportedWordLineHeight(paragraph) ||
         (paragraph.ShadingPattern.HasValue && paragraph.ShadingPattern.Value != WordShadingPattern.Nil &&
             paragraph.ShadingPattern.Value != WordShadingPattern.Clear) ||
@@ -716,21 +710,21 @@ public static partial class WordOdtConverterExtensions {
 
     private static bool HasUnsupportedWordLineHeight(WordParagraphInfo paragraph) {
         if (!paragraph.LineSpacingValue.HasValue && paragraph.LineSpacingRule == null) return false;
-        return !TryMapWordLineHeight(paragraph, out _);
+        return !TryMapWordLineSpacing(paragraph, out _);
     }
 
     private static bool HasUnsupportedRunFormatting(WordRunInfo run) =>
-        run.UnderlineStyle is WordUnderlineStyle.Words or WordUnderlineStyle.Thick or
-            WordUnderlineStyle.DottedHeavy or WordUnderlineStyle.DashedHeavy or
-            WordUnderlineStyle.DashLongHeavy or WordUnderlineStyle.DashDotHeavy or
-            WordUnderlineStyle.DashDotDotHeavy or WordUnderlineStyle.WavyHeavy ||
+        run.UnderlineStyle is OfficeTextDecorationStyle.Words or OfficeTextDecorationStyle.Thick or
+            OfficeTextDecorationStyle.DottedHeavy or OfficeTextDecorationStyle.DashedHeavy or
+            OfficeTextDecorationStyle.DashedLongHeavy or OfficeTextDecorationStyle.DotDashHeavy or
+            OfficeTextDecorationStyle.DotDotDashHeavy or OfficeTextDecorationStyle.WavyHeavy ||
         (run.RunShadingPattern.HasValue && run.RunShadingPattern.Value != WordShadingPattern.Nil &&
             run.RunShadingPattern.Value != WordShadingPattern.Clear) ||
-        (!string.IsNullOrWhiteSpace(run.BackgroundColor?.ToRgbHex()) && !string.IsNullOrWhiteSpace(run.HighlightColor));
+        (!string.IsNullOrWhiteSpace(run.BackgroundColor?.ToRgbHex()) && run.Highlight != null);
 
     private static bool HasUnsupportedTableFormatting(WordTableInfo table) => table.StyleName != null ||
         table.Description != null || table.RepeatHeaderRow || table.ColumnWidths.Count > 0 ||
-        table.Rows.SelectMany(row => row.Cells).Any(cell => cell.ShadingFillColor?.ToRgbHex() != null || cell.LeftBorder != null ||
+        table.Rows.SelectMany(row => row.Cells).Any(cell => cell.FillColor?.ToRgbHex() != null || cell.LeftBorder != null ||
             cell.RightBorder != null || cell.TopBorder != null || cell.BottomBorder != null);
 
     private static int CountHeaderFooterBlocks(WordSectionInfo section) =>
@@ -745,23 +739,28 @@ public static partial class WordOdtConverterExtensions {
         authoredHere ? part?.Elements.Count ?? 0 : 0;
 
     private static void ApplyWordPageLayout(WordSectionInfo source, OdtPageLayout target) {
-        if (source.PageWidth.HasValue) target.Width = OdfLength.Points(source.PageWidth.Value.ToPoints());
-        if (source.PageHeight.HasValue) target.Height = OdfLength.Points(source.PageHeight.Value.ToPoints());
-        if (source.MarginTop.HasValue) target.MarginTop = OdfLength.Points(source.MarginTop.Value.ToPoints());
-        if (source.MarginBottom.HasValue) target.MarginBottom = OdfLength.Points(source.MarginBottom.Value.ToPoints());
-        if (source.MarginLeft.HasValue) target.MarginLeft = OdfLength.Points(source.MarginLeft.Value.ToPoints());
-        if (source.MarginRight.HasValue) target.MarginRight = OdfLength.Points(source.MarginRight.Value.ToPoints());
+        if (source.PageWidth.HasValue) target.Width = source.PageWidth.Value;
+        if (source.PageHeight.HasValue) target.Height = source.PageHeight.Value;
+        if (source.MarginTop.HasValue) target.MarginTop = source.MarginTop.Value;
+        if (source.MarginBottom.HasValue) target.MarginBottom = source.MarginBottom.Value;
+        if (source.MarginLeft.HasValue) target.MarginLeft = source.MarginLeft.Value;
+        if (source.MarginRight.HasValue) target.MarginRight = source.MarginRight.Value;
     }
 
     private static int ApplyOdtPageLayout(OdtPageLayout source, WordSection target) {
         int unsupported = 0;
-        if (source.Width.TryToPoints(out double width)) target.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(width * 20D))) / 20D); else unsupported++;
-        if (source.Height.TryToPoints(out double height)) target.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(height * 20D))) / 20D); else unsupported++;
-        if (source.MarginTop.TryToPoints(out double top)) target.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(top * 20D))) / 20D); else unsupported++;
-        if (source.MarginBottom.TryToPoints(out double bottom)) target.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(bottom * 20D))) / 20D); else unsupported++;
-        if (source.MarginLeft.TryToPoints(out double left)) target.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(left * 20D))) / 20D); else unsupported++;
-        if (source.MarginRight.TryToPoints(out double right)) target.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(right * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.Width, out double width)) target.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(width * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.Height, out double height)) target.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(height * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginTop, out double top)) target.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(top * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginBottom, out double bottom)) target.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(bottom * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginLeft, out double left)) target.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(left * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginRight, out double right)) target.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(right * 20D))) / 20D); else unsupported++;
         return unsupported;
+    }
+
+    private static bool TryPoints(OfficeIMO.OfficeLength length, out double points) {
+        points = length.ToPoints();
+        return true;
     }
 
     private static void AddUnmappedWordFindings(WordFeatureReport features, OdfConversionReport report,

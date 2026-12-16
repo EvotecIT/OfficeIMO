@@ -8,10 +8,10 @@ public static class OfficeDocumentReaderBuilderOneNoteExtensions {
     /// <summary>Adds native offline <c>.one</c>, <c>.onetoc2</c>, and <c>.onepkg</c> ingestion to an isolated reader builder.</summary>
     public static OfficeDocumentReaderBuilder AddOneNoteHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderOneNoteOptions? oneNoteOptions = null,
+        ReaderOneNoteOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderOneNoteOptions? registered = ReaderOneNoteOptionsCloner.CloneNullable(oneNoteOptions);
+        ReaderOneNoteOptions? registered = ReaderOneNoteOptionsCloner.CloneNullable(options);
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

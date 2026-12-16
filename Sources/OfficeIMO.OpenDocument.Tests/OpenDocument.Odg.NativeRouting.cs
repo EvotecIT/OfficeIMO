@@ -13,7 +13,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         shape.Bounds = Rect(10, 20, 80, 20);
         AssertClose(new OfficePoint(50, 40), point.Position);
         string before = shape.ToXml().ToString();
-        Assert.Throws<NotSupportedException>(() => shape.AddGluePoint(OdgGluePointAlignment.Bottom, offsetX: OdfLength.Points(5)));
+        Assert.Throws<NotSupportedException>(() => shape.AddGluePoint(OdgGluePointAlignment.Bottom, offsetX: OfficeLength.Points(5)));
         Assert.Equal(before, shape.ToXml().ToString());
     }
 
@@ -39,7 +39,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var start = page.Shapes.AddRectangle(Rect(30, 80, 40, 40)); var end = page.Shapes.AddEllipse(Rect(340, 80, 40, 40));
         var a = start.AddGluePoint(OdgGluePointAlignment.Right); var b = end.AddGluePoint(OdgGluePointAlignment.Left);
-        var connector = page.Shapes.AddConnector(a, b); connector.StrokeColor = OdfColor.Parse("#BB2233");
+        var connector = page.Shapes.AddConnector(a, b); connector.StrokeColor = OfficeColor.Parse("#BB2233");
         var other = page.Shapes.AddConnector(a, b);
         string styleName = (string)connector.Element.Attribute(OdfNamespaces.Draw + "style-name")!;
         other.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", styleName);
@@ -81,7 +81,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var start = page.Shapes.AddRectangle(Rect(30, 80, 40, 40)); var end = page.Shapes.AddRectangle(Rect(340, 80, 40, 40));
         var connector = page.Shapes.AddConnector(new OfficePoint(50, 70), new OfficePoint(320, 70));
-        connector.Transform = transform;
+        connector.NativeTransform = transform;
         connector.AttachStartToShape(start); connector.AttachEndToShape(end);
         connector.RouteOrthogonal(orientation, 64);
         connector.UseNativeThreeSegmentRouting();
@@ -145,16 +145,16 @@ public class OpenDocumentOdgNativeRoutingTests {
                 connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(70, 100), OfficePathCommand.CubicBezierTo(70, 164, 340, 164, 340, 100) }); break;
             case "diagonal-departure": connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(80, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "zero-departure": connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 100), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
-            case "transformed-end": end.Transform = "translate(10pt 20pt)";
+            case "transformed-end": end.NativeTransform = "translate(10pt 20pt)";
                 connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(350, 164), new OfficePoint(350, 120))); break;
-            case "transformed-text": connector.Transform = "translate(20pt 30pt)"; connector.Text = "Connector label"; break;
+            case "transformed-text": connector.NativeTransform = "translate(20pt 30pt)"; connector.Text = "Connector label"; break;
             case "offset-overflow": start.Bounds = Rect(70, -1e9, 1e9, 2e9); connector.AttachStart(start.AddGluePoint(OdgGluePointAlignment.Left));
                 connector.ConnectorRoute(Route(new OfficePoint(70, 0), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "radial-circle": start.Element.Name = OdfNamespaces.Draw + "circle";
                 start.Element.Attribute(OdfNamespaces.Svg + "width")!.Remove(); start.Element.Attribute(OdfNamespaces.Svg + "height")!.Remove();
                 start.Element.SetAttributeValue(OdfNamespaces.Svg + "r", "20pt");
                 connector.ConnectorRoute(Route(new OfficePoint(30, 80), new OfficePoint(30, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
-            case "grid-zero-departure": connector.Transform = "scale(0.001 0.001)";
+            case "grid-zero-departure": connector.NativeTransform = "scale(0.001 0.001)";
                 connector.RouteOrthogonal(OdgConnectorRouteOrientation.VerticalFirst, offset: 0.05); break;
         }
         var before = Parts(document);
@@ -186,6 +186,6 @@ public class OpenDocumentOdgNativeRoutingTests {
         using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OfficePathCommand[] Route(params OfficePoint[] points) => points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToArray();
-    private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
+    private static OfficeRect Rect(double x, double y, double w, double h) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(w), OfficeLength.Points(h));
     private static void AssertClose(OfficePoint expected, OfficePoint actual) { Assert.InRange(Math.Abs(expected.X - actual.X), 0, 0.1); Assert.InRange(Math.Abs(expected.Y - actual.Y), 0, 0.1); }
 }

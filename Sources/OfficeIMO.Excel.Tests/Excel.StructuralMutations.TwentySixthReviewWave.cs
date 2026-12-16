@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_RemovePreservesSharedChartExRelationship() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Dashboard");
-            ExcelModernChart chart = createdSheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = createdSheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
                     new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }),
                 new ExcelChartOptions { Title = "Shared" });
@@ -178,11 +178,11 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document["Dashboard"];
 
-            ExcelModernChart[] wrappers = sheet.ModernCharts.ToArray();
+            ExcelChart[] wrappers = sheet.Charts.ToArray();
             Assert.Equal(2, wrappers.Length);
             wrappers[0].Remove();
 
-            ExcelModernChart remaining = Assert.Single(sheet.ModernCharts);
+            ExcelChart remaining = Assert.Single(sheet.Charts);
             Assert.Equal("Shared", remaining.Title);
             Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
             Assert.Equal("A", document[dataRange.SheetName]
@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.StructuralFindings());
 
             // Saving the snapshot re-reads the drawing, so take the wrapper again.
-            Assert.Single(sheet.ModernCharts).Remove();
+            Assert.Single(sheet.Charts).Remove();
             Assert.Null(sheet.SdkWorksheetPart().DrawingsPart);
             Assert.Empty(document.StructuralFindings());
         }

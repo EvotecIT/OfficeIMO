@@ -8,12 +8,11 @@ internal static class EmailToolkitSmoke {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-email-toolkit-smoke-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {
-            using EmailReadResult read = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(
+            using EmailDocument message = EmailDocument.Load(Encoding.UTF8.GetBytes(
                 "From: sender@example.test\r\nTo: me@example.test\r\n" +
                 "Message-ID: <source@example.test>\r\nSubject: Toolkit smoke\r\n" +
                 "Content-Type: text/html; charset=utf-8\r\n\r\n" +
                 "<p>Searchable toolkit body</p><script>blocked()</script>"));
-            EmailDocument message = read.Document;
             EmailIndexTextResult index = EmailIndexText.Create(message);
             Require(index.SelectedText.Contains("Searchable toolkit body", StringComparison.Ordinal), "HTML index text");
             Require(!index.SelectedText.Contains("blocked()", StringComparison.Ordinal), "active-content exclusion");
@@ -41,8 +40,8 @@ internal static class EmailToolkitSmoke {
             Require(inspection.Metadata.MessageInspected && inspection.HtmlInspectionStatus == "Completed", "data inspection");
             Require(inspection.BlockedElementCount == 1 && !inspection.Metadata.CryptographicallyVerified, "inspection evidence");
 
-            message.Attachments.Add(new EmailAttachment { FileName = "sample.bin", Content = new byte[] { 1, 2, 3 } });
-            EmailAttachmentExtractionResult extraction = EmailAttachmentExtractor.Extract(message, Path.Combine(root, "attachments"));
+            message.AddAttachment(new EmailAttachment { FileName = "sample.bin", Content = new byte[] { 1, 2, 3 } });
+            EmailAttachmentExtractionResult extraction = message.ExtractAttachments(Path.Combine(root, "attachments"));
             EmailAttachmentExtractionEntry extracted = extraction.Entries.Single();
             Require(extracted.Sha256?.Length == 64 && extracted.OutputPath != null &&
                 File.ReadAllBytes(extracted.OutputPath).SequenceEqual(new byte[] { 1, 2, 3 }), "attachment extraction manifest");

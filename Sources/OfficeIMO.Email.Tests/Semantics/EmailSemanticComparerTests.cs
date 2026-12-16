@@ -41,7 +41,7 @@ public sealed class EmailSemanticComparerTests {
         const string privatePropertyName = "private-property-name-do-not-disclose";
         EmailDocument source = CreateDocument(Array.Empty<byte>());
         EmailDocument destination = CreateDocument(Array.Empty<byte>());
-        source.MapiProperties.Add(new MapiProperty(0x8001, MapiPropertyType.Unicode, "source",
+        source.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Unicode, "source",
             name: new MapiNamedProperty(Guid.NewGuid(), privatePropertyName)));
 
         EmailSemanticComparisonReport report = EmailSemanticComparer.Compare(source, destination);
@@ -59,12 +59,12 @@ public sealed class EmailSemanticComparerTests {
         EmailDocument destination = CreateDocument(Array.Empty<byte>());
         source.Format = EmailFileFormat.OutlookMsg;
         destination.Format = EmailFileFormat.Tnef;
-        source.MapiProperties.Add(new MapiProperty(0x0FFF, MapiPropertyType.Binary, new byte[] { 1, 2, 3 }));
-        destination.MapiProperties.Add(new MapiProperty(0x0FFF, MapiPropertyType.Binary, new byte[] { 9, 8, 7 }));
+        source.AddMapiProperty(new MapiProperty(0x0FFF, MapiPropertyType.Binary, new byte[] { 1, 2, 3 }));
+        destination.AddMapiProperty(new MapiProperty(0x0FFF, MapiPropertyType.Binary, new byte[] { 9, 8, 7 }));
 
         EmailSemanticComparisonReport migration = EmailSemanticComparer.Compare(source, destination);
         EmailSemanticComparisonReport strict = EmailSemanticComparer.Compare(source, destination,
-            new EmailSemanticComparisonOptions(EmailSemanticComparisonProfile.Strict));
+            new EmailSemanticComparisonOptions { Profile = EmailSemanticComparisonProfile.Strict });
 
         Assert.True(migration.IsMatch);
         Assert.False(strict.IsMatch);
@@ -76,12 +76,12 @@ public sealed class EmailSemanticComparerTests {
     public void StrictProfileDetectsUnknownMapiLossAtMessageRecipientAndAttachmentScopes() {
         EmailDocument source = CreateDocument(Array.Empty<byte>());
         EmailDocument destination = CreateDocument(Array.Empty<byte>());
-        source.MapiProperties.Add(new MapiProperty(0x7A01, MapiPropertyType.Binary, new byte[] { 1 }));
+        source.AddMapiProperty(new MapiProperty(0x7A01, MapiPropertyType.Binary, new byte[] { 1 }));
         source.Recipients[0].MapiProperties.Add(new MapiProperty(0x7A02, MapiPropertyType.Integer32, 42));
-        source.Attachments[0].MapiProperties.Add(new MapiProperty(0x7A03, MapiPropertyType.Unicode, "unknown"));
+        source.Attachments[0].AddMapiProperty(new MapiProperty(0x7A03, MapiPropertyType.Unicode, "unknown"));
 
         EmailSemanticComparisonReport report = EmailSemanticComparer.Compare(source, destination,
-            new EmailSemanticComparisonOptions(EmailSemanticComparisonProfile.Strict));
+            new EmailSemanticComparisonOptions { Profile = EmailSemanticComparisonProfile.Strict });
 
         Assert.False(report.IsMatch);
         Assert.Contains(report.Differences, difference => difference.Path.Contains("p-7A01", StringComparison.Ordinal));
@@ -93,8 +93,8 @@ public sealed class EmailSemanticComparerTests {
     public void Fingerprints_tell_apart_zero_and_negative_zero() {
         EmailDocument source = CreateDocument(Array.Empty<byte>());
         EmailDocument destination = CreateDocument(Array.Empty<byte>());
-        source.MapiProperties.Add(new MapiProperty(0x7A04, MapiPropertyType.Floating64, 0.0));
-        destination.MapiProperties.Add(new MapiProperty(0x7A04, MapiPropertyType.Floating64, -0.0));
+        source.AddMapiProperty(new MapiProperty(0x7A04, MapiPropertyType.Floating64, 0.0));
+        destination.AddMapiProperty(new MapiProperty(0x7A04, MapiPropertyType.Floating64, -0.0));
 
         EmailSemanticComparisonReport report = EmailSemanticComparer.Compare(source, destination);
 
@@ -106,7 +106,7 @@ public sealed class EmailSemanticComparerTests {
     public void KeyedFingerprintsAreStableAndDistinctFromUnkeyedDigests() {
         EmailDocument document = CreateDocument(Encoding.UTF8.GetBytes("secret"));
         byte[] key = Enumerable.Range(1, 32).Select(value => checked((byte)value)).ToArray();
-        var options = new EmailSemanticComparisonOptions(digestKey: key);
+        var options = new EmailSemanticComparisonOptions { DigestKey = key };
 
         EmailSemanticFingerprint first = EmailSemanticComparer.CreateFingerprint(document, options);
         EmailSemanticFingerprint second = EmailSemanticComparer.CreateFingerprint(document, options);
@@ -160,7 +160,7 @@ public sealed class EmailSemanticComparerTests {
     [Fact]
     public void AttachmentDigestHonorsConfiguredLimit() {
         EmailDocument document = CreateDocument(new byte[17]);
-        var options = new EmailSemanticComparisonOptions(maxAttachmentBytes: 16);
+        var options = new EmailSemanticComparisonOptions { MaxAttachmentBytes = 16 };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailSemanticComparer.CreateFingerprint(document, options));
@@ -179,13 +179,13 @@ public sealed class EmailSemanticComparerTests {
             From = new EmailAddress("sender@example.test", "Sender")
         };
         document.Body.Text = "semantic body";
-        document.Headers.Add(new EmailHeader("X-Test", "value", "raw value"));
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        document.AddHeader(new EmailHeader("X-Test", "value", "raw value"));
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));
-        document.MapiProperties.Add(new MapiProperty(0x8000, MapiPropertyType.MultipleUnicode,
+        document.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.MultipleUnicode,
             new object[] { "one", "two" }, name: new MapiNamedProperty(
                 new Guid("00020329-0000-0000-C000-000000000046"), "CustomValues")));
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             ContentType = "application/octet-stream",
             Content = payload,

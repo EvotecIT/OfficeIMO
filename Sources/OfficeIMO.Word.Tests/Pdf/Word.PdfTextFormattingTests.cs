@@ -15,7 +15,7 @@ public sealed class WordPdfTextFormattingTests {
         WordParagraph authored = document.AddParagraph("Styled");
         authored.Bold = true;
         authored.Italic = true;
-        authored.Underline = WordUnderlineStyle.Dotted;
+        authored.UnderlineStyle = OfficeTextDecorationStyle.Dotted;
         authored.DoubleStrikethrough = true;
         authored.VerticalTextAlignment = WordVerticalTextPosition.Superscript;
         authored.CapsStyle = WordCapsStyle.Caps;
@@ -37,8 +37,8 @@ public sealed class WordPdfTextFormattingTests {
         Assert.True(run.Bold);
         Assert.True(run.Italic);
         Assert.Equal(OfficeTextDecorationStyle.Dotted, run.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikeStyle);
-        Assert.Equal(PdfTextBaseline.Superscript, run.Baseline);
+        Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
+        Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153), run.Color);
         Assert.Equal(PdfStandardFont.Helvetica, run.StandardFont);
         Assert.Null(run.FontFamily);
@@ -92,7 +92,7 @@ public sealed class WordPdfTextFormattingTests {
         object tableRunStyle = tableDefaults.GetType().GetProperty("RunStyle")!.GetValue(tableDefaults)!;
 
         Assert.Equal(OfficeTextDecorationStyle.Dashed, characterPdfRun.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Double, characterPdfRun.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, characterPdfRun.StrikethroughStyle);
         Assert.Equal(OfficeTextDecorationStyle.Wavy, tableRunStyle.GetType().GetProperty("UnderlineStyle")!.GetValue(tableRunStyle));
         Assert.Equal(OfficeTextDecorationStyle.Double, tableRunStyle.GetType().GetProperty("StrikeStyle")!.GetValue(tableRunStyle));
     }

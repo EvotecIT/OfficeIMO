@@ -5,8 +5,8 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    /// <summary>Specifies the type of watermark to insert.</summary>
-    public enum WordWatermarkStyle {
+    /// <summary>Selects the watermark building block.</summary>
+    internal enum WordWatermarkStyle {
         /// <summary>A text watermark.</summary>
         Text,
         /// <summary>An image watermark.</summary>
@@ -39,14 +39,14 @@ namespace OfficeIMO.Word {
             set => SetAttribute(TextPath, "string", value);
         }
 
-        /// <summary>Gets or sets rotation in degrees.</summary>
-        public int? Rotation {
-            get => RotationDegrees is double degrees ? (int)Math.Round(degrees, MidpointRounding.AwayFromZero) : null;
+        /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
+        public double? Rotation {
+            get => RotationDegrees;
             set {
                 OfficeXmlNode shape = Shape;
                 string? style = shape.Attribute("style");
                 string? segment = GetStyleSegment(style, "rotation");
-                if (segment != null) SetAttribute(shape, "style", style!.Replace(segment, "rotation:" + (value?.ToString() ?? string.Empty)));
+                if (segment != null) SetAttribute(shape, "style", style!.Replace(segment, "rotation:" + (value?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)));
             }
         }
 
@@ -224,22 +224,14 @@ namespace OfficeIMO.Word {
             SetAttribute(node, "style", string.Join(";", style.Select(pair => $"{pair.Key}:{pair.Value}")));
         }
 
-        /// <summary>Adds a watermark to the document body.</summary>
-        public WordWatermark(WordDocument wordDocument, WordSection wordSection, WordWatermarkStyle style, string textOrFilePath,
-            OfficeLength? horizontalOffset = null, OfficeLength? verticalOffset = null, double scale = 1.0)
-            : this(wordDocument, wordSection, null, style, textOrFilePath, horizontalOffset, verticalOffset, scale, useHeader: false) { }
-
-        /// <summary>Adds a watermark to the specified header.</summary>
-        public WordWatermark(WordDocument wordDocument, WordSection wordSection, WordHeader wordHeader, WordWatermarkStyle style,
-            string textOrFilePath, OfficeLength? horizontalOffset = null, OfficeLength? verticalOffset = null, double scale = 1.0)
-            : this(wordDocument, wordSection, wordHeader, style, textOrFilePath, horizontalOffset, verticalOffset, scale, useHeader: true) { }
-
-        private WordWatermark(WordDocument document, WordSection section, WordHeader? header, WordWatermarkStyle style,
-            string textOrFilePath, OfficeLength? horizontalOffset, OfficeLength? verticalOffset, double scale, bool useHeader) {
+        internal WordWatermark(WordDocument document, WordSection section, WordHeader? header, WordWatermarkOptions options) {
             ArgumentNullException.ThrowIfNull(section);
+            ArgumentNullException.ThrowIfNull(options);
+            int sources = (options.Text != null ? 1 : 0) + (options.ImagePath != null ? 1 : 0) + (options.ImageBytes != null ? 1 : 0);
+            if (sources != 1) throw new ArgumentException("Set exactly one of Text, ImagePath or ImageBytes.", nameof(options));
+            WordWatermarkStyle style = options.Text != null ? WordWatermarkStyle.Text : WordWatermarkStyle.Image;
             _document = document;
             WordInlineStyles.Ensure(document, "Header");
-            if (useHeader) header ??= document.PageSetup.Header;
             OfficeXmlNode owner = header == null ? WordPackageView.For(document).Main?.Root.WChild("body") ?? default : header.StoryRoot;
             if (owner.IsNone) throw new InvalidOperationException("The watermark story is missing.");
             if (header != null && owner.Tree is { } headerTree) header.TrackOwnedParagraphs(headerTree);
@@ -250,24 +242,34 @@ namespace OfficeIMO.Word {
             var block = new OfficeXmlNode(template, template.Root);
             document.AssignNewSdtIds(block);
             OfficeXmlNode finalSection = header == null ? owner.LastChild(WordXml.W, "sectPr") : default;
-            using Stream? imageStream = style == WordWatermarkStyle.Image ? File.OpenRead(textOrFilePath) : null;
+            using Stream? imageStream = options.ImagePath != null ? File.OpenRead(options.ImagePath)
+                : options.ImageBytes != null ? new MemoryStream(options.ImageBytes, writable: false) : null;
             _block = document.TrackRetainedNode(finalSection.IsNone ? WordParagraph.InsertBeforeTerminalExtension(owner, block) : owner.InsertBefore(block, finalSection));
             MarkChanged();
 
             if (style == WordWatermarkStyle.Text) {
-                Text = textOrFilePath;
+                Text = options.Text!;
             } else {
                 OfficeXmlNode paragraph = BlockNode.WChild("sdtContent").WChild("p");
                 if (paragraph.IsNone) throw new InvalidOperationException("Missing content block in watermark.");
-                SetImage(WordImage.AddImageToLocation(document, WordParagraph.Wrap(document, paragraph), imageStream!, Path.GetFileName(textOrFilePath)));
+                string fileName = options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(imageStream!, null);
+                SetImage(WordImage.AddImageToLocation(document, WordParagraph.Wrap(document, paragraph), imageStream!, fileName));
             }
 
-            if (horizontalOffset.HasValue) HorizontalOffset = horizontalOffset;
-            if (verticalOffset.HasValue) VerticalOffset = verticalOffset;
-            if (Math.Abs(scale - 1.0) > double.Epsilon) {
-                if (Width is OfficeLength width) Width = width * scale;
-                if (Height is OfficeLength height) Height = height * scale;
+            if (options.Width.HasValue) Width = options.Width;
+            if (options.Height.HasValue) Height = options.Height;
+            if (options.Scale <= 0D || double.IsNaN(options.Scale) || double.IsInfinity(options.Scale)) throw new ArgumentOutOfRangeException(nameof(options), "Scale must be a positive finite number.");
+            if (Math.Abs(options.Scale - 1.0) > double.Epsilon) {
+                if (Width is OfficeLength scaledWidth) Width = scaledWidth * options.Scale;
+                if (Height is OfficeLength scaledHeight) Height = scaledHeight * options.Scale;
             }
+            if (options.HorizontalOffset.HasValue) HorizontalOffset = options.HorizontalOffset;
+            if (options.VerticalOffset.HasValue) VerticalOffset = options.VerticalOffset;
+            if (options.Rotation.HasValue) Rotation = options.Rotation;
+            if (options.Opacity.HasValue) Opacity = options.Opacity;
+            if (options.Color.HasValue) Color = options.Color;
+            if (options.FontFamily != null) FontFamily = options.FontFamily;
+            if (options.FontSize.HasValue) FontSize = options.FontSize;
         }
 
         internal WordWatermark(WordDocument document, OfficeXmlNode block) {

@@ -20,9 +20,10 @@ internal readonly struct OfficePngContainerValidation {
     internal static bool TryCreate(
         byte[] bytes,
         CancellationToken cancellationToken,
-        out OfficePngContainerValidation validation) {
+        out OfficePngContainerValidation validation,
+        long retainedManagedBytes = 0L) {
         validation = default;
-        if (!OfficePngReader.TryGetFrameCount(bytes, cancellationToken, out int frameCount)) return false;
+        if (!OfficePngReader.TryGetFrameCount(bytes, cancellationToken, out int frameCount, retainedManagedBytes)) return false;
         validation = new OfficePngContainerValidation(bytes, frameCount);
         return true;
     }

@@ -9,13 +9,13 @@ namespace OfficeIMO.IWork;
 /// Numbers numeric/boolean cells and fixed-length plain Pages body or direct Keynote text-box paragraphs in bounded modern profiles. Nested-index mutations are rejected.
 /// Unchanged saves support all modern read profiles.</remarks>
 public sealed partial class IWorkNativeEditSession {
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly Dictionary<IWorkArchiveRecord, byte[]> _payloads = new();
 
-    internal IWorkNativeEditSession(IWorkSourceDocument source) => _source = source;
+    internal IWorkNativeEditSession(IWorkDocument source) => _source = source;
 
     /// <summary>Gets the immutable source snapshot used by this edit session.</summary>
-    public IWorkSourceDocument Source => _source;
+    public IWorkDocument Source => _source;
 
     /// <summary>Encodes a native ZIP package and returns its actual operation-level preservation evidence.</summary>
     internal byte[] ToBytes(out IWorkNativeSaveReport report, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
@@ -123,7 +123,7 @@ public sealed partial class IWorkNativeEditSession {
     }
 }
 
-public sealed partial class IWorkSourceDocument {
+public sealed partial class IWorkDocument {
     /// <summary>Starts a separate preservation-aware native edit session over this captured snapshot.</summary>
     public IWorkNativeEditSession BeginEdit() {
         if (LegacyXml != null)

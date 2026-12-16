@@ -184,8 +184,8 @@ public class PowerPointSlideOrderWithoutSdkTests {
             if (variant == "custom show") created.AddCustomShow("Short", new[] { created.Slides[0], created.Slides[2] });
             if (variant is "comment" or "shared comment author") {
                 var author = new PowerPointCommentAuthor("Reviewer", "RV");
-                if (variant == "shared comment author") created.AddClassicComment(created.Slides[2], author, "Keep this");
-                created.AddClassicComment(created.Slides[0], author, "Check this");
+                if (variant == "shared comment author") created.Slides[2].AddClassicComment("Keep this", author);
+                created.Slides[0].AddClassicComment("Check this", author);
             }
             if (variant == "link") created.Slides[1].TextBoxes.Single().Hyperlink(created.Slides[0]);
             source = created.ToBytes();

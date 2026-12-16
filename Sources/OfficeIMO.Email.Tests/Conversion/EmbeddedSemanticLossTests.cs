@@ -14,9 +14,9 @@ public sealed class EmbeddedSemanticLossTests {
     public async Task EmbeddedSemanticAndProtectionLossHonorPolicyBeforeWriting(OfficeLossPolicy policy, string kind) {
         EmailDocument child = Child(kind);
         var parent = new EmailDocument { Subject = "Parent" };
-        parent.Attachments.Add(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
+        parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
         var root = new EmailDocument { Subject = "Root" };
-        root.Attachments.Add(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
+        root.AddAttachment(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
         EmailFileFormat[] formats = kind == "Protected" || kind == "Incomplete"
             ? new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx, EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }
             : new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx };
@@ -48,7 +48,7 @@ public sealed class EmbeddedSemanticLossTests {
     [Fact]
     public void ExactRootSourceReuseAlignsAnalysisAndWritingDespiteIncompleteProjection() {
         byte[] source = IncompleteCalendar();
-        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source).Document;
+        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true }).ReadDocument(source).Document;
         Assert.True(document.MimeSemanticProjectionIsIncomplete);
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
@@ -59,7 +59,7 @@ public sealed class EmbeddedSemanticLossTests {
     }
 
     private static EmailDocument Child(string kind) {
-        if (kind == "Protected") return new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(Encoding.ASCII.GetBytes(
+        if (kind == "Protected") return new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true }).ReadDocument(Encoding.ASCII.GetBytes(
             "Subject: Signed\r\nMIME-Version: 1.0\r\nContent-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; boundary=\"s\"\r\n\r\n" +
             "--s\r\nContent-Type: text/plain\r\n\r\nbody\r\n--s\r\nContent-Type: application/pkcs7-signature\r\n\r\nsignature\r\n--s--\r\n")).Document;
         if (kind == "Incomplete") {

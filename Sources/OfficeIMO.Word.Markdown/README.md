@@ -105,11 +105,11 @@ using var source = OfficeIMO.Word.WordDocument.Load("report.docx");
 using var markdown = source.ToMarkdown();
 string html = markdown.ToHtml(new MarkdownHtmlExportOptions {
     DocumentOutput = { Shell = OfficeHtmlShell.Document },
-    Style = MarkdownHtmlStyle.Word
+    Style = OfficeHtmlStyle.WordLike
 });
 markdown.SaveAsHtml("report.html", new MarkdownHtmlExportOptions {
     DocumentOutput = { Shell = OfficeHtmlShell.Document },
-    Style = MarkdownHtmlStyle.GithubAuto
+    Style = OfficeHtmlStyle.GitHubLike
 });
 ```
 
@@ -117,7 +117,7 @@ For HTML input, add `OfficeIMO.Markdown.Html`, parse with `HtmlConversionDocumen
 
 ## Notes
 
-- Select `MarkdownHtmlStyle.Word` explicitly for document-like HTML styling.
+- Select `OfficeHtmlStyle.WordLike` explicitly for document-like HTML styling.
 - TOC markers: `[TOC]`, `[[TOC]]`, `{:toc}`, and `<!-- TOC -->` are recognized. Markdown -> Word creates a native Word table of contents, and Word -> Markdown exports native TOCs back as `[TOC ...]` markers.
   Parameterized form: `[TOC min=2 max=3 layout=sidebar-right sticky=true scrollspy=true title="On this page"]`.
 - Table cells: inline markdown (code/links/emphasis/images) is supported and `<br>` becomes a real line break in HTML.
@@ -183,7 +183,7 @@ using var doc = MarkdownDocument.Parse("# Report\n\nBody").ToWord(options);
 ```
 
 - `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)` is the explicit DOCX preset for IX transcript export.
-- That preset uses the same transcript reader contract as `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)`, including legacy IX visual JSON upgrades through document transforms.
+- That preset uses the same transcript reader contract as `IntelligenceXMarkdownRenderer.CreateTranscript(...)`, including legacy IX visual JSON upgrades through document transforms.
 - `MarkdownToWordCapabilities.PreservesNarrativeSingleLineDefinitionsAsSeparateParagraphs()` exposes the grouped `Label: value` capability probe as a reusable OfficeIMO contract instead of host-local reflection logic.
 
 ## Supported features (core)

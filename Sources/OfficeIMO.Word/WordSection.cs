@@ -168,15 +168,15 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of paragraphs that contain end notes.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsEndNotes {
-            get { return Paragraphs.Where(p => p.IsEndNote).ToList(); }
+        public IReadOnlyList<WordParagraph> ParagraphsEndnotes {
+            get { return Paragraphs.Where(p => p.IsEndnote).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain foot notes.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsFootNotes {
-            get { return Paragraphs.Where(p => p.IsFootNote).ToList(); }
+        public IReadOnlyList<WordParagraph> ParagraphsFootnotes {
+            get { return Paragraphs.Where(p => p.IsFootnote).ToList(); }
         }
 
         /// <summary>
@@ -291,11 +291,11 @@ namespace OfficeIMO.Word {
                 AddBookmarksFromHeaderFooter(Footers.First, list);
                 AddBookmarksFromHeaderFooter(Footers.Even, list);
 
-                foreach (var footnote in FootNotes) {
+                foreach (var footnote in Footnotes) {
                     AddBookmarksFromParagraphs(footnote.Paragraphs, list);
                 }
 
-                foreach (var endnote in EndNotes) {
+                foreach (var endnote in Endnotes) {
                     AddBookmarksFromParagraphs(endnote.Paragraphs, list);
                 }
 
@@ -366,11 +366,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets endnotes referenced in the section's body, including tables and content controls, in source order.
         /// </summary>
-        public IReadOnlyList<WordEndNote> EndNotes {
+        public IReadOnlyList<WordEndnote> Endnotes {
             get {
-                List<WordEndNote> list = new List<WordEndNote>();
+                List<WordEndnote> list = new List<WordEndnote>();
                 foreach (var note in EnumerateNoteReferences("endnoteReference")) {
-                    list.Add(new WordEndNote(_document, note.Paragraph, note.Run, note.Reference));
+                    list.Add(new WordEndnote(_document, note.Paragraph, note.Run, note.Reference));
                 }
                 return list;
             }
@@ -379,11 +379,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets footnotes referenced in the section's body, including tables and content controls, in source order.
         /// </summary>
-        public IReadOnlyList<WordFootNote> FootNotes {
+        public IReadOnlyList<WordFootnote> Footnotes {
             get {
-                List<WordFootNote> list = new List<WordFootNote>();
+                List<WordFootnote> list = new List<WordFootnote>();
                 foreach (var note in EnumerateNoteReferences("footnoteReference")) {
-                    list.Add(new WordFootNote(_document, note.Paragraph, note.Run, note.Reference));
+                    list.Add(new WordFootnote(_document, note.Paragraph, note.Run, note.Reference));
                 }
                 return list;
             }
@@ -513,7 +513,7 @@ namespace OfficeIMO.Word {
         public WordBorders Borders { get; internal set; } = null!;
 
         internal WordMargins _margins = null!;
-        internal WordPageSizes _pageSizes = null!;
+        internal WordPageSize _pageSizes = null!;
         private WordPageSetup? _pageSetup;
 
         /// <summary>

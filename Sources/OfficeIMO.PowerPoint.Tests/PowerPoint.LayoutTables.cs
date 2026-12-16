@@ -13,7 +13,7 @@ public sealed class PowerPointLayoutTableTests {
             Enumerable.Range(1, 7).Select(index => (IReadOnlyList<string>)new[] { "Service " + index, index.ToString() }).ToArray()) {
             IncludeHeaders = includeHeaders, MaxRows = 3
         };
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "table-content"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "table-content"));
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
@@ -40,7 +40,7 @@ public sealed class PowerPointLayoutTableTests {
         var table = new PowerPointLayoutTable(new[] { "Service\vOwner", "Detail" }, new IReadOnlyList<string>[] {
             new[] { "one\ntwo", "unix" }, new[] { "one\r\ntwo", "windows" }, new[] { "one\vtwo", "soft" }
         });
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "table-breaks"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "table-breaks"));
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
@@ -62,7 +62,7 @@ public sealed class PowerPointLayoutTableTests {
     [InlineData("One\rTwo")]
     public void WindowsLineEndingsInLayoutTextBreakOnce(string text) {
         using var document = PowerPointDocument.Create();
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "text-breaks"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "text-breaks"));
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Text", new[] { new PowerPointLayoutText(text) }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
@@ -81,7 +81,7 @@ public sealed class PowerPointLayoutTableTests {
         string wrapped = string.Join(" ", Enumerable.Repeat("wrapped cell text", 20));
         var table = new PowerPointLayoutTable(new[] { "Service", "Detail" },
             Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<string>)new[] { wrapped, wrapped }).ToArray());
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "table-tiny"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "table-tiny"));
         options.ApplyTheme = false;
         // Pagination stops at one row per slide at the latest, so this needs no wall-clock guard.
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
@@ -93,7 +93,7 @@ public sealed class PowerPointLayoutTableTests {
         using var document = PowerPointDocument.Create();
         var table = new PowerPointLayoutTable(new[] { "Service\vOwner", "Detail" },
             Enumerable.Range(0, 12).Select(index => (IReadOnlyList<string>)new[] { "Service " + index, "one\ntwo\nthree\nfour\nfive" }).ToArray());
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "table-tall"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "table-tall"));
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         var natives = document.Slides.SelectMany(slide => slide.Tables).ToArray();
@@ -112,7 +112,7 @@ public sealed class PowerPointLayoutTableTests {
         using var document = PowerPointDocument.Create();
         var table = new PowerPointLayoutTable(new[] { "Service", "Count" },
             new IReadOnlyList<string>[] { new[] { "Directory", "2" } }) { Caption = caption };
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "table-caption"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "table-caption"));
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Services", new[] { table }), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));

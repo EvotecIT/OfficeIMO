@@ -8,6 +8,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Epub;
 using OfficeIMO.Excel;
 using OfficeIMO.IWork;
+using OfficeIMO.Invoicing;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Latex;
 using OfficeIMO.Markdown;
@@ -38,28 +39,33 @@ public sealed class SaveCancellationContractTests {
         ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nReopened"),
         ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Reopened}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }),
         ["Csv"] = () => CsvDocument.Parse("Name,Value\nReopened,1\n"),
-        ["DocBook"] = () => With(DocBookDocument.CreateArticle(), article => article.AddParagraph("Reopened")),
+        ["DocBook"] = () => With(DocBookDocument.Create(), article => article.AddParagraph("Reopened")),
         ["Email"] = () => new EmailDocument { Subject = "Reopened" },
-        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument { Subject = "Reopened" }))),
-        ["Ics"] = () => With(new IcsDocument(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
-        ["VCard"] = () => With(new VCardDocument(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
-        ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),
+        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument { Subject = "Reopened" }))),
+        ["Ics"] = () => With(IcsDocument.Create(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
+        ["VCard"] = () => With(VCardDocument.Create(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
+        ["Epub"] = () => With(EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Title" }), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),
         // Data conversions read row 1 as the header, so the text is in a data row too.
         ["Excel"] = () => With(ExcelDocument.Create(), workbook => {
             ExcelSheet sheet = workbook.AddSheet("Data");
-            sheet.SetHyperlink(1, 1, "https://example.com", "Reopened");
+            sheet.SetHyperlink(1, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Reopened" });
             sheet.SetValues(new[] { (2, 1, (object)"Reopened") });
         }),
         ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide().AddText("Reopened", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(400), OfficeLength.Points(60))),
         ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "Reopened"))),
         ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Reopened")),
+        ["Invoice"] = () => InvoiceSourceDocument.Load(System.Text.Encoding.UTF8.GetBytes(
+            "<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\" " +
+            "xmlns:ram=\"urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100\">" +
+            "<rsm:ExchangedDocument><ram:ID>Reopened</ram:ID></rsm:ExchangedDocument></rsm:CrossIndustryInvoice>")),
         ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Reopened"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
         ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Reopened\\end{document}"),
         ["Markdown"] = () => MarkdownDocument.Parse("# Reopened"),
-        ["Mhtml"] = () => new MhtmlDocument("<p>Reopened</p>"),
-        ["OneNote"] = () => With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })),
+        ["Mhtml"] = () => MhtmlDocument.Create("<p>Reopened</p>"),
+        ["OneNote"] = () => With(OneNoteSection.Create(), section => section.AddPage(new OneNotePage { Title = "Reopened" })),
+        ["OneNoteNotebook"] = () => With(OneNoteNotebook.Create(), notebook => notebook.AddSection(With(OneNoteSection.Create(), section => section.AddPage(new OneNotePage { Title = "Reopened" })))),
         ["Odg"] = () => With(OdgDocument.Create(), drawing => drawing.AddPage("Reopened")),
-        ["Odp"] = () => With(OdpPresentation.Create(), deck => deck.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Reopened")),
+        ["Odp"] = () => With(OdpDocument.Create(), deck => deck.AddSlide().AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(8), OfficeLength.Centimeters(2)), "Reopened")),
         ["Ods"] = () => With(OdsDocument.Create(), workbook => workbook.AddSheet("Data").Cell(0, 0).Text("Reopened")),
         ["Odt"] = () => With(OdtDocument.Create(), document => document.AddParagraph("Reopened")),
         ["Opml"] = () => With(OpmlDocument.Create(), outline => outline.AddOutline("Reopened")),
@@ -83,6 +89,8 @@ public sealed class SaveCancellationContractTests {
 
     /// <summary>A save that runs other writing code than a new document in its default format: other options, or a document opened from a file.</summary>
     private sealed record Variant(Func<OfficeOutputOptions?> Options, Func<object>? Document = null);
+
+    private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     private static readonly Dictionary<string, Variant> Variants = new(StringComparer.Ordinal) {
         ["Access mdb"] = new(() => new AccessSaveOptions { Format = AccessFileFormat.Mdb }),
@@ -146,8 +154,6 @@ public sealed class SaveCancellationContractTests {
         ["Word opened"] = new(() => null, () => Opened("Word")),
         ["Word doc opened"] = new(() => new WordSaveOptions { Format = WordFileFormat.Doc }, () => Opened("Word", save: new WordSaveOptions { Format = WordFileFormat.Doc }))
     };
-
-    private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     private static object CreateFor(string name) =>
         Variants.TryGetValue(name, out Variant? variant) && variant.Document != null ? variant.Document() : Documents[name.Split(' ')[0]]();
@@ -277,7 +283,7 @@ public sealed class SaveCancellationContractTests {
         ["PowerPoint pot"] = ".pot", ["PowerPoint pps"] = ".pps", ["PowerPoint pptm"] = ".pptm", ["Project"] = ".xml", ["Project mpp14"] = ".mpp",
         ["Project opened"] = ".mpp", ["Project mpt12"] = ".mpt", ["Project mpp9"] = ".mpp", ["Project mpp8"] = ".mpp", ["Project mpx"] = ".mpx", ["Publisher"] = ".pub",
         ["Visio"] = ".vsdx", ["Visio template"] = ".vstx", ["Word"] = ".docx", ["Word doc"] = ".doc", ["Word docm"] = ".docm",
-        ["Word dotx"] = ".dotx", ["OneNote package"] = ".one"
+        ["Word dotx"] = ".dotx", ["OneNote package"] = ".one", ["OneNoteNotebook"] = ".onepkg"
     };
 
     internal static string ExtensionFor(string name) =>

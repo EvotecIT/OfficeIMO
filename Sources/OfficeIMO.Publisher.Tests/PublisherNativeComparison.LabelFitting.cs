@@ -18,7 +18,7 @@ public sealed partial class PublisherNativeComparisonTests {
         int checkedFrames = 0;
         for (int page = 0; page < contract.NativePages.Length; page++) {
             foreach (NativeShape native in contract.NativePages[page].Shapes.Where(s => profiles.Contains(s.Name))) {
-                PublisherTextFrame frame = document.Pages[page].TextFrames.Single(f => Near(f.X, native.Left) && Near(f.Y, native.Top));
+                PublisherTextFrame frame = document.Pages[page].TextFrames.Single(f => Near(f.XPoints, native.Left) && Near(f.YPoints, native.Top));
                 PublisherTextStory story = document.TextStories.Single(s => s.Id == frame.StoryId);
                 Assert.Equal(native.Text!.Replace("\r", "\n"), story.Text.Substring(frame.TextStart!.Value, frame.TextLength!.Value));
                 Assert.Equal("First gyjp\nSecond gyjp\nThird gyjp\n", story.Text);
@@ -32,7 +32,7 @@ public sealed partial class PublisherNativeComparisonTests {
         // Exact line allocations and overhang are portable under substitution;
         // native Arial baseline and pixel agreement are separate corpus evidence.
         PublisherTextFrame first = document.Pages[0].TextFrames[0];
-        Assert.Equal(6, first.Height);
+        Assert.Equal(6, first.HeightPoints);
         Assert.True(InkBelowFrame(OfficeDrawingRasterRenderer.Render(document.Pages[0].CreateDrawing()), first) > 0);
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document);
         Assert.True(InkBelowFrame(OfficeDrawingRasterRenderer.Render(pdf.Pages[0].ToDrawing()), first) > 0);

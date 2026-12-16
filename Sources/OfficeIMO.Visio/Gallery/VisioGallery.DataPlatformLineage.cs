@@ -2,12 +2,12 @@ using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
 
 namespace OfficeIMO.Visio {
-    public static partial class VisioGallery {
+    internal static partial class VisioGallerySamples {
         /// <summary>
         /// Creates a data-driven platform lineage graph that demonstrates lake, warehouse, quality, catalog, API, and analytics flows.
         /// </summary>
         /// <param name="path">Target VSDX file path.</param>
-        public static VisioDocument CreateDataPlatformLineageGraph(string path) {
+        internal static VisioDocument CreateDataPlatformLineageGraph(string path) {
             VisioGraphNodeRecord source = CreateNode("source-system", "Source System", VisioStencils.CollaborationBusiness, "system", "application");
             source.IsRoot = true;
             source.ShapeData.Add("Domain", "Orders");
@@ -113,10 +113,10 @@ namespace OfficeIMO.Visio {
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
-                    .PageSize(21.2, 9.2)
-                    .Margins(0.8, 0.9, 0.8, 0.8)
-                    .NodeSize(1.38, 0.76)
-                    .Spacing(1.18, 1.18)
+                    .PageSize(OfficeLength.Inches(21.2), OfficeLength.Inches(9.2))
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.9), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8))
+                    .NodeSize(OfficeLength.Inches(1.38), OfficeLength.Inches(0.76))
+                    .Spacing(OfficeLength.Inches(1.18), OfficeLength.Inches(1.18))
                     .Import(
                         new[] { source, stream, batch, quality, lake, warehouse, catalog, api, analytics },
                         new[] { capture, schedule, validate, streamToLake, batchToLake, model, publish, lineageLake, lineageWarehouse, consume },

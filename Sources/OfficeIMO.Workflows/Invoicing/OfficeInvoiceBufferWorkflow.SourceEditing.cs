@@ -18,10 +18,16 @@ public static partial class OfficeInvoiceBufferWorkflow {
         InvoiceValidationReport? standards = null;
         try {
             token.ThrowIfCancellationRequested();
-            var edit = InvoiceSourceEditor.Apply(InvoiceSourceDocument.Load(request.Xml), request.SourceEdits!);
-            diagnostics.AddRange(edit.Diagnostics);
-            if (!edit.Succeeded) return Result(false);
-            byte[] xml = edit.Document!.ToBytes();
+            InvoiceSourceDocument edited;
+            try {
+                edited = InvoiceSourceDocument.Load(request.Xml, cancellationToken: token).With(request.SourceEdits!);
+            } catch (InvoiceSourceEditException blocked) {
+                diagnostics.Add(new InvoiceDiagnostic("INV-SOURCE-EDIT-BLOCKED", blocked.Message, blocked.Location));
+                return Result(false);
+            }
+            diagnostics.Add(new InvoiceDiagnostic("INV-SOURCE-EDIT-VALIDATION-REQUIRED",
+                "Source XML content is retained. Validate the edited business data and exact XML against the intended standards release; related fields are changed only when explicitly requested.", "Source", OfficeDiagnosticSeverity.Information));
+            byte[] xml = edited.ToBytes();
             token.ThrowIfCancellationRequested();
             // Mapping is evidence only: a safe header edit must not discard extensions or require semantic rewriting.
             try {

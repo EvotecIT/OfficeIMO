@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             PowerPointParagraph paragraph;
             OfficeXmlNode listStyle;
             if (tableCell) {
-                var cell = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(130)).GetCell(0, 0);
+                var cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(280), Height = OfficeLength.Points(130) }).GetCell(0, 0);
                 cell.Text = "Bullet body";
                 cell.FontSize = OfficeLength.Points(18);
                 cell.Color = OfficeColor.Parse("111111");
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             paragraph.Bullet();
             var green = new A.BulletColor(new A.RgbColorModelHex { Val = "1DA155" });
             if (colorSource == "Theme") {
-                presentation.ThemeColor(PowerPointThemeColor.Accent1, "1DA155");
+                presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("1DA155"));
                 green = new A.BulletColor(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 });
             }
             if (colorSource is "Direct" or "Theme") paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(green));

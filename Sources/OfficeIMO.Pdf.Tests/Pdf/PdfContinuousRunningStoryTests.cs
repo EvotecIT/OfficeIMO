@@ -162,7 +162,7 @@ public sealed class PdfContinuousRunningStoryTests {
 
     private static PdfCreateOptions Presentation(string header) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(32), Bottom = global::OfficeIMO.OfficeLength.Points(32), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) },
             Header = { Show = true, Format = header, Offset = global::OfficeIMO.OfficeLength.Points(18) }
         },

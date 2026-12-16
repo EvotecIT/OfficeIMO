@@ -79,7 +79,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
     public void AllExplicitEmusAndSharedChartOptionsRemainExactAfterAnotherAutomaticObject() {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
-        var fixedBox = new PowerPointLayoutBox(OfficeLength.Emus(127001), OfficeLength.Emus(254003),
+        var fixedBox = new OfficeRect(OfficeLength.Emus(127001), OfficeLength.Emus(254003),
             OfficeLength.Emus(1270007), OfficeLength.Emus(1905001));
         var title = slide.AddTitle("Explicit", fixedBox);
         var chart = Chart(slide, new PowerPointChartOptions { Left = fixedBox.Left, Top = fixedBox.Top,
@@ -87,7 +87,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         var table = slide.AddTable(Rows, new[] {
             new PowerPointTableColumn<Revenue>("Period", row => row.Period),
             new PowerPointTableColumn<Revenue>("Amount", row => row.Amount)
-        }, fixedBox);
+        }, new PowerPointTableOptions { Left = fixedBox.Left, Top = fixedBox.Top, Width = fixedBox.Width, Height = fixedBox.Height });
         slide.AddTable(2, 2);
         AssertBox(fixedBox, title.Bounds);
         AssertBox(fixedBox, chart.Bounds);
@@ -169,7 +169,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         int layoutIndex = template.GetSlideLayouts().First().LayoutIndex;
         var authored = template.EnsureLayoutPlaceholderTextBox(0, layoutIndex, PowerPointPlaceholderType.Title);
         authored.Text = "Template heading";
-        authored.Bounds = new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(48),
+        authored.Bounds = new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(48),
             OfficeLength.Points(810), OfficeLength.Points(80));
         authored.FontSize = OfficeLength.Points(31);
         using var bytes = new MemoryStream();
@@ -191,9 +191,9 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         using var document = PowerPointDocument.CreateForImport();
         using var png = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZkAAAAASUVORK5CYII="));
         var slide = document.AddSlide(PowerPointSlideLayoutType.Blank);
-        var box = new PowerPointLayoutBox(OfficeLength.Emus(0), OfficeLength.Emus(0),
+        var box = new OfficeRect(OfficeLength.Emus(0), OfficeLength.Emus(0),
             OfficeLength.Emus(12192001), OfficeLength.Emus(6858001));
-        var image = slide.AddImage(png, OfficeIMO.OfficeImageFormat.Png, box);
+        var image = slide.AddImage(png, box);
         AssertBox(box, image.Bounds);
         Assert.False(document.OwnsLayoutTheme);
         using var output = new MemoryStream();
@@ -218,7 +218,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         Assert.Same(chart, slide.Charts.Single());
     }
 
-    private static void AssertBox(PowerPointLayoutBox expected, PowerPointLayoutBox actual) {
+    private static void AssertBox(OfficeRect expected, OfficeRect actual) {
         Assert.Equal(expected.Left, actual.Left); Assert.Equal(expected.Top, actual.Top);
         Assert.Equal(expected.Width, actual.Width); Assert.Equal(expected.Height, actual.Height);
     }

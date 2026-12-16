@@ -6,33 +6,40 @@ schema: 2.0.0
 ---
 # Set-OfficeWordTableCell
 ## SYNOPSIS
-Updates native Word cell text, physical geometry and layout flags.
+Updates a Word table cell's text, content, geometry, spans and layout flags.
 
 ## SYNTAX
-### Default (Default)
+### Context (Default)
 ```powershell
-Set-OfficeWordTableCell [-Cell] <WordTableCell> [-Text <string>] [-MarginTop <OfficeLength>] [-MarginBottom <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginRight <OfficeLength>] [-BackgroundColor <OfficeColor>] [-ShadingPattern <WordShadingPattern>] [-Width <OfficeLength>] [-TextDirection <WordTextDirection>] [-NoWrap] [-FitText] [-MergeRight <Int32>] [-MergeDown <Int32>] [-SplitHorizontal <Int32>] [-SplitVertical <Int32>] [-CopyParagraphs] [-PassThru] [<CommonParameters>]
+Set-OfficeWordTableCell [[-Content] <scriptblock>] -Row <int> -Column <int> [-Text <string>] [-MarginTop <OfficeLength>] [-MarginBottom <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginRight <OfficeLength>] [-BackgroundColor <OfficeColor>] [-ShadingPattern <WordShadingPattern>] [-Width <OfficeLength>] [-TextDirection <WordTextDirection>] [-NoWrap] [-FitText] [-ColumnSpan <Int32>] [-RowSpan <Int32>] [-SplitHorizontal <Int32>] [-SplitVertical <Int32>] [-CopyParagraphs] [-PassThru] [-WidthPercent <Double>] [<CommonParameters>]
 ```
 
-### WidthPercent
+### Cell
 ```powershell
-Set-OfficeWordTableCell [-Cell] <WordTableCell> -WidthPercent <Double> [-Text <string>] [-MarginTop <OfficeLength>] [-MarginBottom <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginRight <OfficeLength>] [-BackgroundColor <OfficeColor>] [-ShadingPattern <WordShadingPattern>] [-TextDirection <WordTextDirection>] [-NoWrap] [-FitText] [-MergeRight <Int32>] [-MergeDown <Int32>] [-SplitHorizontal <Int32>] [-SplitVertical <Int32>] [-CopyParagraphs] [-PassThru] [<CommonParameters>]
+Set-OfficeWordTableCell [[-Content] <scriptblock>] -Cell <WordTableCell> [-Text <string>] [-MarginTop <OfficeLength>] [-MarginBottom <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginRight <OfficeLength>] [-BackgroundColor <OfficeColor>] [-ShadingPattern <WordShadingPattern>] [-Width <OfficeLength>] [-TextDirection <WordTextDirection>] [-NoWrap] [-FitText] [-ColumnSpan <Int32>] [-RowSpan <Int32>] [-SplitHorizontal <Int32>] [-SplitVertical <Int32>] [-CopyParagraphs] [-PassThru] [-WidthPercent <Double>] [<CommonParameters>]
+```
+
+### Table
+```powershell
+Set-OfficeWordTableCell [[-Content] <scriptblock>] -Table <WordTable> -Row <int> -Column <int> [-Text <string>] [-MarginTop <OfficeLength>] [-MarginBottom <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginRight <OfficeLength>] [-BackgroundColor <OfficeColor>] [-ShadingPattern <WordShadingPattern>] [-Width <OfficeLength>] [-TextDirection <WordTextDirection>] [-NoWrap] [-FitText] [-ColumnSpan <Int32>] [-RowSpan <Int32>] [-SplitHorizontal <Int32>] [-SplitVertical <Int32>] [-CopyParagraphs] [-PassThru] [-WidthPercent <Double>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Updates native Word cell text, physical geometry and layout flags.
+Select the cell by passing it, by -Table with one-based -Row and -Column, or by -Row and -Column inside WordTable.
+A Content block runs inside the cell, so paragraphs, lists, images and nested tables are added to it.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficeWordTableCell -Cell 'Value'
+WordTable -InputObject $Rows { WordTableCell -Row 2 -Column 1 { WordParagraph { WordText 'Details' } } }
 ```
 
+Targets the cell in the second row and first column and writes text inside it.
 
 ### EXAMPLE 2
 ```powershell
-Set-OfficeWordTableCell -Cell 'Value' -WidthPercent 1
+Set-OfficeWordTableCell -Table $table -Row 1 -Column 1 -ColumnSpan 3 -Text 'Quarter totals' -BackgroundColor '#dbe8ff'
 ```
 
 
@@ -43,7 +50,7 @@ BackgroundColor for the native cell.
 
 ```yaml
 Type: OfficeColor
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -55,18 +62,66 @@ Accept wildcard characters: False
 ```
 
 ### -Cell
-Cell for the native cell.
+Cell to update.
 
 ```yaml
 Type: WordTableCell
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Cell
 Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -Column
+One-based column of the cell.
+
+```yaml
+Type: Int32
+Parameter Sets: Context, Table
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ColumnSpan
+Number of columns the cell spans, counting itself; following cells in the row merge into it.
+
+```yaml
+Type: Int32
+Parameter Sets: Context, Cell, Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Content
+DSL content executed inside the cell, after Text is written.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: Context, Cell, Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: 0
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -75,7 +130,7 @@ CopyParagraphs for the native cell.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -91,7 +146,7 @@ FitText for the native cell.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -107,7 +162,7 @@ MarginBottom for the native cell.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -123,7 +178,7 @@ MarginLeft for the native cell.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -139,7 +194,7 @@ MarginRight for the native cell.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -155,39 +210,7 @@ MarginTop for the native cell.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default, WidthPercent
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MergeDown
-MergeDown for the native cell.
-
-```yaml
-Type: Int32
-Parameter Sets: Default, WidthPercent
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MergeRight
-MergeRight for the native cell.
-
-```yaml
-Type: Int32
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -203,7 +226,7 @@ NoWrap for the native cell.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -219,7 +242,39 @@ PassThru for the native cell.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Row
+One-based row of the cell.
+
+```yaml
+Type: Int32
+Parameter Sets: Context, Table
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RowSpan
+Number of rows the cell spans, counting itself; the cells below merge into it.
+
+```yaml
+Type: Int32
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -235,7 +290,7 @@ ShadingPattern for the native cell.
 
 ```yaml
 Type: WordShadingPattern
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values: Nil, Clear, Solid, HorizontalStripe, VerticalStripe, ReverseDiagonalStripe, DiagonalStripe, HorizontalCross, DiagonalCross, ThinHorizontalStripe, ThinVerticalStripe, ThinReverseDiagonalStripe, ThinDiagonalStripe, ThinHorizontalCross, ThinDiagonalCross, Percent5, Percent10, Percent12, Percent15, Percent20, Percent25, Percent30, Percent35, Percent37, Percent40, Percent45, Percent50, Percent55, Percent60, Percent62, Percent65, Percent70, Percent75, Percent80, Percent85, Percent87, Percent90, Percent95
 
@@ -251,7 +306,7 @@ SplitHorizontal for the native cell.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -267,7 +322,7 @@ SplitVertical for the native cell.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -278,12 +333,28 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Table
+Table that holds the cell; omission inside WordTable uses the current table.
+
+```yaml
+Type: WordTable
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
 ### -Text
-Text for the native cell.
+Text that replaces the cell's paragraphs.
 
 ```yaml
 Type: String
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -299,7 +370,7 @@ TextDirection for the native cell.
 
 ```yaml
 Type: WordTextDirection
-Parameter Sets: Default, WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values: LeftToRightTopToBottom, LeftToRightTopToBottom2010, TopToBottomRightToLeft, TopToBottomRightToLeft2010, BottomToTopLeftToRight, BottomToTopLeftToRight2010, LeftToRightTopToBottomRotated, LeftToRightTopToBottomRotated2010, TopToBottomRightToLeftRotated, TopToBottomRightToLeftRotated2010, TopToBottomLeftToRightRotated, TopToBottomLeftToRightRotated2010
 
@@ -315,7 +386,7 @@ Width for the native cell.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
@@ -331,11 +402,11 @@ WidthPercent for the native cell.
 
 ```yaml
 Type: Double
-Parameter Sets: WidthPercent
+Parameter Sets: Context, Cell, Table
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False

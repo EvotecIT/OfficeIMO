@@ -57,10 +57,10 @@ New-OfficeWord -Path $docxPath {
         WordTableCondition -FilterScript { $_.Status -eq 'Watch' } -BackgroundColor '#fff4d6'
     }
     $table | Get-OfficeWordTableCell | ForEach-Object {
-        $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.12)
-        $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
-        $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16)
-        $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
+        $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.12)
+        $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
+        $_.PaddingLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16)
+        $_.PaddingRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
     }
     WordParagraph {
         Set-OfficeWordParagraph -SpacingBefore 14 -SpacingAfter 12

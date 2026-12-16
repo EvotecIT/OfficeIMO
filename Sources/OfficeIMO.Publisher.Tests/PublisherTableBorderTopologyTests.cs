@@ -24,8 +24,8 @@ public sealed class PublisherTableBorderTopologyTests {
         Assert.Equal(Coverage(expected), Coverage(actual));
         Assert.Equal(expected.Cells.Select(cell => cell.FillColor), actual.Cells.Select(cell => cell.FillColor));
         Assert.Equal(expected.Cells.Select(cell => cell.Text), actual.Cells.Select(cell => cell.Text));
-        Assert.Equal(original.ColumnWidths, actual.ColumnWidths);
-        Assert.Equal(original.RowHeights, actual.RowHeights);
+        Assert.Equal(original.ColumnWidthPoints, actual.ColumnWidthPoints);
+        Assert.Equal(original.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(savedBytes, PublisherDocument.Load(savedBytes).ToBytes());
         Assert.Contains(saveReport.Diagnostics, item => item.Code == "PUB_NATIVE_TABLE_BORDER_TOPOLOGY_UNQUALIFIED" && item.LossKind == OfficeConversionLossKind.Unassessed);
     }

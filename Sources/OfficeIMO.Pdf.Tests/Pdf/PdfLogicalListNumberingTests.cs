@@ -7,7 +7,7 @@ public class PdfLogicalListNumberingTests {
     [Fact]
     public void Read_NestsIndentedItemsAndClassifiesTheirMarkers() {
         var flat = new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
-        var nested = new PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
+        var nested = new PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
         var document = PdfDocument.Create();
         document.AddNumberedList(new[] { "Plan the release" }, style: flat);
         document.AddList(new[] { new PdfListItem("Draft notes", marker: "(a)"), new PdfListItem("Review notes", marker: "(b)") }, style: nested);
@@ -26,7 +26,7 @@ public class PdfLogicalListNumberingTests {
     [Fact]
     public void Read_KeepsFlatListsFlatAcrossMarkerWidthsAndInterveningParagraphs() {
         var flat = new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Zero };
-        var indented = new PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Zero };
+        var indented = new PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Zero };
         var numbers = new PdfListStyle {
             SpacingBefore = global::OfficeIMO.OfficeLength.Zero,
             MarkerAlignment = OfficeAlignment.Right,

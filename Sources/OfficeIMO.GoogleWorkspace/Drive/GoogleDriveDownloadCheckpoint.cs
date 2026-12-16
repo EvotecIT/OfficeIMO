@@ -65,7 +65,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     /// Indicates that the initial durable-download checkpoint could not be persisted. The newly
     /// created destination is retained and can be resumed with <see cref="Checkpoint"/>.
     /// </summary>
-    public sealed class GoogleDriveDownloadCheckpointPersistenceException : Exception {
+    public sealed class GoogleDriveDownloadCheckpointPersistenceException : System.IO.IOException {
         internal GoogleDriveDownloadCheckpointPersistenceException(
             GoogleDriveDownloadCheckpoint checkpoint, Exception innerException)
             : base("The initial Google Drive download checkpoint could not be persisted. "

@@ -2,7 +2,17 @@ BeforeAll {
     $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
     $moduleManifest = if ($env:PSWRITEOFFICE_MODULE_MANIFEST) { $env:PSWRITEOFFICE_MODULE_MANIFEST } else { Join-Path $PSScriptRoot '../PSWriteOffice.psd1' }
     $module = Import-Module $moduleManifest -Global -PassThru -ErrorAction Stop
+    function ShortTypeName([type] $Type) {
+        $underlying = [Nullable]::GetUnderlyingType($Type)
+        if ($underlying) { $Type = $underlying }
+        $Type.Name -replace '`.*$', ''
+    }
     $maps = @(Get-ChildItem -LiteralPath (Join-Path $repo 'Build/ApiMap/powershell') -Filter '*.json' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json })
+    $assembly = (Get-Command New-OfficeWord).ImplementingType.Assembly
+    $reader = [IO.StreamReader]::new($assembly.GetManifestResourceStream('PSWriteOffice.CommandHints.json'))
+    try { $data = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    $hints = @{}
+    foreach ($property in $data.PSObject.Properties) { $hints[$property.Name] = $property.Value }
 }
 Describe 'Command map foundations' {
     It 'validates map coverage and integrity against the built module metadata' {
@@ -16,14 +26,17 @@ Describe 'Command map foundations' {
         $LASTEXITCODE | Should -Be 0 -Because ($output -join [Environment]::NewLine)
     }
     It 'matches the compiled hint resource to every retired entry hint' {
-        $assembly = (Get-Command New-OfficeWord).ImplementingType.Assembly
-        $reader = [IO.StreamReader]::new($assembly.GetManifestResourceStream('PSWriteOffice.CommandHints.json'))
-        try { $data = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-        $hints = @{}
-        foreach ($property in $data.PSObject.Properties) { $hints[$property.Name] = $property.Value }
         $expected = @($maps.map | Where-Object { $_.action -ne 'keep' -and $_.hint })
         $hints.Count | Should -Be $expected.Count
         foreach ($entry in $expected) { $hints[$entry.old] | Should -Be $entry.hint }
+    }
+    It 'offers a migration hint for every command or alias removed since the published module' {
+        $published = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repo 'PowerShell/PSWriteOffice/WebsiteArtifacts/apidocs/powershell/command-metadata.json') | ConvertFrom-Json
+        $published.commands.Count | Should -BeGreaterThan 0
+        $names = @($published.commands.name) + @($published.commands | ForEach-Object { $_.aliases } | Where-Object { $_ })
+        $retired = $names | Where-Object { -not $module.ExportedCommands.ContainsKey($_) }
+        $missing = @($retired | Where-Object { [string]::IsNullOrWhiteSpace($hints[$_]) })
+        $missing | Should -BeNullOrEmpty -Because ('the module must provide a migration hint for ' + ($missing -join ', '))
     }
     It 'exports the exact target command and parameter-set surface' {
         $actual = @($module.ExportedCmdlets.Keys | Sort-Object)
@@ -49,6 +62,14 @@ Describe 'Command map foundations' {
             }
             Compare-Object @($command.ParameterSets.Name | Sort-Object) @($target.parameterSets.name | Sort-Object) |
                 Should -BeNullOrEmpty -Because $target.name
+            # Output types compare by short name; the map may spell a type in full or with its PowerShell accelerator.
+            $declaredOutput = @($command.OutputType | ForEach-Object { if ($_.Type) { ShortTypeName $_.Type } else { $_.Name -replace '^.*\.', '' } } | Sort-Object -Unique)
+            $declaredOutput.Count | Should -BeGreaterThan 0 -Because "$($target.name) declares [OutputType]"
+            $mapOutput = @(@($target.outputType) | ForEach-Object { $_ -split ',\s*' } | Where-Object { $_ } | ForEach-Object {
+                    $type = [System.Management.Automation.PSTypeName]::new($_).Type
+                    if ($type) { ShortTypeName $type } else { $_ -replace '`.*$', '' -replace '^.*\.', '' }
+                } | Sort-Object -Unique)
+            Compare-Object $declaredOutput $mapOutput | Should -BeNullOrEmpty -Because "$($target.name) outputType"
             if ($target.parameterSets.Count -gt 1) {
                 @($command.ParameterSets | Where-Object IsDefault).Count | Should -Be 1 -Because $target.name
             }

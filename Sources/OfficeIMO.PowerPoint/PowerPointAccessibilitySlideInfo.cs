@@ -8,8 +8,8 @@ namespace OfficeIMO.PowerPoint {
             ReadingOrder = readingOrder;
             ShapeId = shapeId;
             Name = name;
-            Title = title;
-            Description = description;
+            AltTextTitle = title;
+            AltText = description;
             Decorative = decorative;
             Language = language;
             ContentType = contentType;
@@ -22,9 +22,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Authored shape name.</summary>
         public string? Name { get; }
         /// <summary>Accessibility title.</summary>
-        public string? Title { get; }
-        /// <summary>Accessibility description.</summary>
-        public string? Description { get; }
+        public string? AltTextTitle { get; }
+        /// <summary>Alternative text.</summary>
+        public string? AltText { get; }
         /// <summary>Whether the shape is decorative.</summary>
         public bool Decorative { get; }
         /// <summary>First explicit text language.</summary>

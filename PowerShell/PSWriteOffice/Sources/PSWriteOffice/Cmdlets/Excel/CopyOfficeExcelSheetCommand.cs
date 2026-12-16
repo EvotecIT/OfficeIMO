@@ -36,7 +36,6 @@ public sealed class CopyOfficeExcelSheetCommand : OfficeCmdlet {
     /// <summary>Gets or sets target workbook paths with filesystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards, ValidateNotNullOrEmpty]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
     /// <summary>Gets or sets literal target paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
@@ -50,7 +49,6 @@ public sealed class CopyOfficeExcelSheetCommand : OfficeCmdlet {
     /// <summary>Gets or sets source worksheet names or patterns, one-based positions or native worksheets.</summary>
     [Parameter(Position = 1)]
     [OfficeSheetTransformation, SupportsWildcards, ValidateNotNullOrEmpty]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector[]? Sheet { get; set; }
     /// <summary>Gets or sets a new name when copying exactly one worksheet.</summary>
     [Parameter(Position = 2)]
@@ -129,8 +127,8 @@ public sealed class CopyOfficeExcelSheetCommand : OfficeCmdlet {
         if (sheets.Count == 0) throw new ArgumentException("No source worksheets matched Sheet.", nameof(Sheet));
         if (Name != null) {
             if (sheets.Count != 1) throw new ArgumentException("Name requires exactly one source worksheet. Use NamePrefix for several sheets.", nameof(Name));
-            return new[] { target.CopyWorksheetFrom(source.Document, sheets[0].Name, (NamePrefix ?? string.Empty) + Name,
-                ValidationMode, new ExcelWorksheetCopyOptions { CopyMode = CopyMode }) };
+            return new[] { target.ImportSheet(sheets[0], (NamePrefix ?? string.Empty) + Name,
+                ValidationMode, new ExcelSheetImportOptions { CopyMode = CopyMode }) };
         }
         ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(source.Document, new ExcelWorkbookMergeOptions {
             SheetNames = sheets.Select(sheet => sheet.Name).ToArray(),

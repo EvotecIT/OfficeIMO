@@ -179,7 +179,7 @@ internal static class PdfRtfConverter {
                     continue;
                 }
                 if (!PdfCore.PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out _) ||
-                    !TryResolveRtfPicture(bytes, mimeType, out RtfImageFormat format, out byte[] pictureBytes)) {
+                    !TryResolveRtfPicture(bytes, mimeType, out OfficeImageFormat format, out byte[] pictureBytes)) {
                     AddImageOmission(options, image, OfficeDiagnosticCodes.ImageDataUnavailable,
                         "The PDF image was not embedded because its data could not be written as a PNG or JPEG RTF picture.");
                     continue;
@@ -197,28 +197,28 @@ internal static class PdfRtfConverter {
         return images;
     }
 
-    private static bool TryResolveRtfPicture(byte[] bytes, string mimeType, out RtfImageFormat format, out byte[] pictureBytes) {
+    private static bool TryResolveRtfPicture(byte[] bytes, string mimeType, out OfficeImageFormat format, out byte[] pictureBytes) {
         pictureBytes = bytes;
         if (string.Equals(mimeType, "image/png", StringComparison.OrdinalIgnoreCase)) {
-            format = RtfImageFormat.Png;
+            format = OfficeImageFormat.Png;
             return true;
         }
         if (string.Equals(mimeType, "image/jpeg", StringComparison.OrdinalIgnoreCase)) {
-            format = RtfImageFormat.Jpeg;
+            format = OfficeImageFormat.Jpeg;
             return true;
         }
 
-        format = RtfImageFormat.Png;
+        format = OfficeImageFormat.Png;
         return global::OfficeIMO.Drawing.OfficeImagePngConverter.TryConvertToPng(bytes, out pictureBytes);
     }
 
     private static RtfParagraph AddImageParagraph(RtfDocument document, PageImage image) {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
-        RtfImage picture = paragraph.AddImage(image.Format, image.Bytes);
+        RtfImage picture = paragraph.AddImage(image.Bytes, options: new RtfImageOptions { Format = image.Format });
         picture.DesiredWidthTwips = Math.Max(1, PointsToTwips(image.Width));
         picture.DesiredHeightTwips = Math.Max(1, PointsToTwips(image.Height));
-        if (image.Description.Length > 0) picture.Description = image.Description;
+        if (image.Description.Length > 0) picture.AltText = image.Description;
         return paragraph;
     }
 
@@ -244,7 +244,7 @@ internal static class PdfRtfConverter {
     }
 
     private sealed class PageImage {
-        internal PageImage(RtfImageFormat format, byte[] bytes, double top, double width, double height, string description) {
+        internal PageImage(OfficeImageFormat format, byte[] bytes, double top, double width, double height, string description) {
             Format = format;
             Bytes = bytes;
             Top = top;
@@ -253,7 +253,7 @@ internal static class PdfRtfConverter {
             Description = description;
         }
 
-        internal RtfImageFormat Format { get; }
+        internal OfficeImageFormat Format { get; }
         internal byte[] Bytes { get; }
         internal double Top { get; }
         internal double Width { get; }

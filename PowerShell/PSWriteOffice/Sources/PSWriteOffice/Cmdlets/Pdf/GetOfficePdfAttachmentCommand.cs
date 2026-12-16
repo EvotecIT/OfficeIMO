@@ -1,77 +1,68 @@
 using System.Management.Automation;
 using System.Security;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Lists embedded files, or extracts them with -OutputDirectory.</summary>
-[Cmdlet(VerbsCommon.Get, "OfficePdfAttachment", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(PdfExtractedAttachment), typeof(FileInfo))]
+/// <summary>Lists the files embedded in a PDF. Use Export-OfficePdfAttachment to write them to files.</summary>
+/// <example><summary>List the attachments of an invoice.</summary>
+/// <code>Get-OfficePdfAttachment -Path ./invoice.pdf</code></example>
+/// <example>
+///   <summary>Extract the source data.</summary>
+///   <code>$pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
+/// try {
+///     Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length
+///     Export-OfficePdfAttachment -Document $pdf -Name 'q3-sales.json' -OutputDirectory .\Extracted -NoClobber
+/// } finally {
+///     Close-OfficePdf -Document $pdf
+/// }
+/// Get-Content -Path .\Extracted\q3-sales.json -Raw | ConvertFrom-Json</code>
+///   <para>Lists the files embedded in the report, saves the named data file to a folder and loads it back as objects.</para>
+/// </example>
+[Cmdlet(VerbsCommon.Get, "OfficePdfAttachment", DefaultParameterSetName = "Path")]
+[OutputType(typeof(PdfExtractedAttachment))]
 public sealed class GetOfficePdfAttachmentCommand : PSCmdlet {
-    /// <summary>Path for PDF inspection or extraction.</summary>
+    /// <summary>PDF file with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Name for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    public string? Name { get; set; }
-    /// <summary>OutputDirectory for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    public string? OutputDirectory { get; set; }
-    /// <summary>NoClobber for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    public SwitchParameter NoClobber { get; set; }
-    /// <summary>Password for PDF inspection or extraction.</summary>
+    /// <summary>Literal PDF file, including FileInfo.FullName and provider PSPath.</summary>
+    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Alias("PSPath", "FullName")]
+    public string[] LiteralPath { get; set; } = Array.Empty<string>();
+    /// <summary>Live PDF document.</summary>
+    [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
+    public PdfDocument? Document { get; set; }
+    /// <summary>Password that opens an encrypted file.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
-    /// <summary>IgnorePermissionRestrictions for PDF inspection or extraction.</summary>
+    /// <summary>Read a file whose permissions restrict content extraction.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for PDF inspection or extraction.</summary>
+    /// <summary>Load options or a hashtable of their properties.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>LiteralPath for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
-    [Alias("PSPath", "FullName")]
-    public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for PDF inspection or extraction.</summary>
-    [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
-    public PdfDocument? Document { get; set; }
+    /// <summary>Attachment name or file name to select. All attachments by default.</summary>
+    [Parameter]
+    public string? Name { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => PdfInspectionSource.Visit(this, ParameterSetName, Path, LiteralPath, Document, LoadOptions, Password, IgnorePermissionRestrictions, Inspect);
+    protected override void ProcessRecord() => PdfInspectionSource.Visit(this, ParameterSetName, Path, LiteralPath, Document, LoadOptions, Password, IgnorePermissionRestrictions, document => {
+        foreach (var attachment in document.Attachments.Extract())
+            if (PdfAttachmentSelection.Matches(attachment, Name)) WriteObject(attachment);
+    });
+}
 
-    private void Inspect(PdfDocument document) {
-        string? directory = OutputDirectory == null ? null : OfficePath.ResolveOutput(SessionState, OutputDirectory, directory: true);
-        if (directory != null && !ShouldProcess(directory, "Extract PDF attachments")) return;
-        foreach (var attachment in document.Attachments.Extract()) {
-            if (Name != null && !string.Equals(attachment.Name, Name, StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(attachment.FileName, Name, StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(attachment.UnicodeFileName, Name, StringComparison.OrdinalIgnoreCase)) continue;
-            if (directory == null) { WriteObject(attachment); continue; }
-            var name = string.IsNullOrWhiteSpace(attachment.UnicodeFileName) ? attachment.FileName : attachment.UnicodeFileName!;
-            WriteObject(new FileInfo(WriteExtraction(directory, name, attachment.Bytes)));
-        }
-    }
-
-    private string WriteExtraction(string directory, string name, byte[] bytes) {
-        if (!NoClobber) return OfficeFileOutput.WriteUnique(directory, name, bytes);
-        string path = System.IO.Path.Combine(directory, OfficeFileOutput.GetSafeFileName(name));
-        OfficeFileOutput.Write(path, bytes, overwrite: false);
-        return path;
-    }
+internal static class PdfAttachmentSelection {
+    internal static bool Matches(PdfExtractedAttachment attachment, string? name) => name == null
+        || string.Equals(attachment.Name, name, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(attachment.FileName, name, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(attachment.UnicodeFileName, name, StringComparison.OrdinalIgnoreCase);
 }

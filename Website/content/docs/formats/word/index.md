@@ -58,17 +58,17 @@ search_terms:
 | `OfficeIMO.Word.Html` | [OfficeIMO.Word.Html API](/api/word-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, HTML |
 | `OfficeIMO.Word.Markdown` | [OfficeIMO.Word.Markdown API](/api/word-markdown/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, Markdown |
 | `OfficeIMO.Word.Rtf` | [OfficeIMO.Word.Rtf API](/api/word-rtf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, RTF |
-| `OfficeIMO.Word.OpenDocument` | [OfficeIMO.Word.OpenDocument API](/api/word-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, JPEG, ODT, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Word.OpenDocument` | [OfficeIMO.Word.OpenDocument API](/api/word-open-document/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, ODT |
 
 Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/), [`WordParagraph`](/api/word/officeimo-word-wordparagraph/), [`WordTable`](/api/word/officeimo-word-wordtable/), [`WordSection`](/api/word/officeimo-word-wordsection/), [`WordTemplate`](/api/word/officeimo-word-wordtemplate/), [`WordDocumentComparer`](/api/word/officeimo-word-worddocumentcomparer/).
 
 ## PowerShell cmdlets
 
-79 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+78 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
-| Create, open and save | [`Close-OfficeWord`](/api/powershell/close-officeword/) | Closes one or more tracked Word documents, optionally saving them. |
+| Create, open and save | [`Close-OfficeWord`](/api/powershell/close-officeword/) | Closes one or more tracked Word documents without saving them. |
 | Create, open and save | [`New-OfficeWord`](/api/powershell/new-officeword/) | Creates a themed Word document, returning a live document or saving a completed content block. |
 | Create, open and save | [`New-OfficeWordTableCell`](/api/powershell/new-officewordtablecell/) | Creates a plain or recorded rich Word cell for explicit table rows. |
 | Create, open and save | [`Open-OfficeWord`](/api/powershell/open-officeword/) | Opens a Word document for explicit editing, or saves and closes a completed content block. |
@@ -100,7 +100,6 @@ Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/)
 | Add content | [`Add-OfficeWordSection`](/api/powershell/add-officewordsection/) | Adds or reuses a section inside the current Word document. |
 | Add content | [`Add-OfficeWordShape`](/api/powershell/add-officewordshape/) | Adds a basic OfficeIMO Word shape to the current paragraph. |
 | Add content | [`Add-OfficeWordTable`](/api/powershell/add-officewordtable/) | Creates a table from PowerShell objects. |
-| Add content | [`Add-OfficeWordTableCell`](/api/powershell/add-officewordtablecell/) | Enters a specific table cell and executes nested DSL content inside it. |
 | Add content | [`Add-OfficeWordTableCondition`](/api/powershell/add-officewordtablecondition/) | Attaches conditional formatting logic to the current table. |
 | Add content | [`Add-OfficeWordTableOfContents`](/api/powershell/add-officewordtableofcontents/) | Adds a table of contents to a Word document. |
 | Add content | [`Add-OfficeWordTableRow`](/api/powershell/add-officewordtablerow/) | Appends a row to an existing Word table. |
@@ -133,7 +132,7 @@ Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/)
 | Edit and organize | [`Set-OfficeWordPageSetup`](/api/powershell/set-officewordpagesetup/) | Sets page setup options on Word sections. |
 | Edit and organize | [`Set-OfficeWordParagraph`](/api/powershell/set-officewordparagraph/) | Updates paragraph style, spacing, indentation, and pagination hints. |
 | Edit and organize | [`Set-OfficeWordShape`](/api/powershell/set-officewordshape/) | Updates OfficeIMO Word shape metadata, sizing, and colors. |
-| Edit and organize | [`Set-OfficeWordTableCell`](/api/powershell/set-officewordtablecell/) | Updates native Word cell text, physical geometry and layout flags. |
+| Edit and organize | [`Set-OfficeWordTableCell`](/api/powershell/set-officewordtablecell/) | Updates a Word table cell's text, content, geometry, spans and layout flags. |
 | Edit and organize | [`Set-OfficeWordTableOfContents`](/api/powershell/set-officewordtableofcontents/) | Sets properties on a table of contents in a Word document. |
 | Edit and organize | [`Set-OfficeWordText`](/api/powershell/set-officewordtext/) | Updates styling on Word text. |
 | Edit and organize | [`Update-OfficeWordField`](/api/powershell/update-officewordfield/) | Updates fields in a Word document. |
@@ -142,9 +141,9 @@ Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/)
 | Convert, export and publish | [`Export-OfficeWord`](/api/powershell/export-officeword/) | Exports PowerShell objects to a Word document containing an editable table. |
 | Settings for other commands | [`New-OfficeWordComparisonOptions`](/api/powershell/new-officewordcomparisonoptions/) | Creates discoverable structural comparison settings for Compare-OfficeDocument. |
 | Settings for other commands | [`New-OfficeWordHtmlOptions`](/api/powershell/new-officewordhtmloptions/) | Creates native Word-to-HTML options for Convert-OfficeDocument. |
-| Settings for other commands | [`New-OfficeWordImageOptions`](/api/powershell/new-officewordimageoptions/) | Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents. |
+| Settings for other commands | [`New-OfficeWordImageExportOptions`](/api/powershell/new-officewordimageexportoptions/) | Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents. |
 | Settings for other commands | [`New-OfficeWordMarkdownOptions`](/api/powershell/new-officewordmarkdownoptions/) | Creates native Word-to-Markdown options for Convert-OfficeDocument. |
-| Settings for other commands | [`New-OfficeWordOpenDocumentOptions`](/api/powershell/new-officewordopendocumentoptions/) | Creates Word/OpenDocument conversion settings. |
+| Settings for other commands | [`New-OfficeWordOdtOptions`](/api/powershell/new-officewordodtoptions/) | Creates Word to ODT conversion settings. |
 | Settings for other commands | [`New-OfficeWordPdfOptions`](/api/powershell/new-officewordpdfoptions/) | Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficeWordRevisionFilter`](/api/powershell/new-officewordrevisionfilter/) | Creates a discoverable Word revision filter for Resolve-OfficeWordRevision. |
 

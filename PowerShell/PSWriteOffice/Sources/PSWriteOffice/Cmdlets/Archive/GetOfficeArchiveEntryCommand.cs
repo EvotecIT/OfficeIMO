@@ -11,6 +11,11 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <example><summary>List the PDF files in a TAR.</summary>
 /// <code>Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf'</code></example>
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
+/// <example>
+///   <summary>List matching files.</summary>
+///   <code>Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf' -Kind File</code>
+///   <para>Filter members by path pattern and kind.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeArchiveEntry")]
 [OutputType(typeof(ArchiveEntry))]
 public sealed class GetOfficeArchiveEntryCommand : OfficeCmdlet {

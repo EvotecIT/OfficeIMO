@@ -42,9 +42,10 @@ public sealed class MboxStoreReaderTests {
     [Fact]
     public void PerMessageLimitReportsTheStoreMaxMessageBytesOption() {
         using var stream = new MemoryStream(CreateMailboxBytes());
-        var options = new EmailStoreReaderOptions(
-            maxInputBytes: stream.Length + 1,
-            maxMessageBytes: 64);
+        var options = new EmailStoreReaderOptions {
+            MaxInputBytes = stream.Length + 1,
+            MaxMessageBytes = 64
+        };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(stream, "archive.mbox", options));
@@ -68,9 +69,10 @@ public sealed class MboxStoreReaderTests {
     [Fact]
     public void OpeningMboxEnforcesAggregateAttachmentBytesAcrossItems() {
         using var stream = new MemoryStream(CreateMailboxWithAttachments());
-        var options = new EmailStoreReaderOptions(
-            maxAttachmentBytes: 10,
-            maxTotalAttachmentBytes: 10);
+        var options = new EmailStoreReaderOptions {
+            MaxAttachmentBytes = 10,
+            MaxTotalAttachmentBytes = 10
+        };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(stream, "attachments.mbox", options));
@@ -84,11 +86,11 @@ public sealed class MboxStoreReaderTests {
         using var stream = new MemoryStream(CreateMailboxWithAttachments());
         using EmailStoreSession session = EmailStoreSession.Open(stream, "attachments.mbox");
         EmailStoreItemReference reference = session.EnumerateItems().First();
-        var metadataOnly = new EmailStoreItemReadOptions(EmailStoreItemReadParts.AttachmentMetadata);
+        var metadataOnly = new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata };
 
         EmailStoreItem metadataItem = session.ReadItem(reference, metadataOnly);
         EmailStoreItem contentItem = session.ReadItem(reference,
-            new EmailStoreItemReadOptions(EmailStoreItemReadParts.AttachmentContent));
+            new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentContent });
 
         Assert.Equal(EmailStoreItemReadParts.All & ~(EmailStoreItemReadParts.AttachmentContent | EmailStoreItemReadParts.EmbeddedItems),
             metadataItem.LoadedParts);
@@ -215,11 +217,11 @@ public sealed class MboxStoreReaderTests {
         string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mbox");
         try {
             var sourceMailbox = new EmailMailbox();
-            sourceMailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument {
+            sourceMailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
                 Subject = "Oversized",
                 Body = { Text = new string('x', 65_536) }
             }));
-            sourceMailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument {
+            sourceMailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
                 Subject = "Valid",
                 Body = { Text = "Small body" }
             }));
@@ -243,14 +245,14 @@ public sealed class MboxStoreReaderTests {
 
     private static byte[] CreateMailboxBytes() {
         var mailbox = new EmailMailbox();
-        mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument {
+        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
             Subject = "First message",
             From = new EmailAddress("sender@example.com")
         }) {
             EnvelopeSender = "first@example.com",
             EnvelopeDate = new DateTimeOffset(2026, 7, 17, 9, 0, 0, TimeSpan.Zero)
         });
-        mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument {
+        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
             Subject = "Second message",
             From = new EmailAddress("sender@example.com")
         }) {
@@ -267,7 +269,7 @@ public sealed class MboxStoreReaderTests {
                 Subject = "Large " + index.ToString(CultureInfo.InvariantCulture)
             };
             document.Body.Text = new string((char)('a' + index), 100_000);
-            mailbox.Messages.Add(new EmailMailboxEntry(document));
+            mailbox.AddMessage(new EmailMailboxEntry(document));
         }
         return mailbox.ToBytes();
     }

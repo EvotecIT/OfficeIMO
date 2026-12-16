@@ -116,7 +116,7 @@ public sealed class EpubNoteAuthoringContracts {
         ContainerId = "notes-container", NoteId = "note-1", BodyXhtml = "<p>A <em>reviewed</em> note.</p>", BacklinkText = "Return to text", Kind = kind
     };
     private static EpubPublication Book(bool sameDocument, EpubNoteKind kind) {
-        var book = EpubPublication.Create("Notes", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Notes", Language = "en" });
         string notes = kind == EpubNoteKind.Footnote ? "<div id='notes-container'/>" : "<section><h1>Notes</h1><ol id='notes-container'/></section>";
         book.AddChapter("source", "EPUB/text/source.xhtml", "Chapter", "<h1>Chapter</h1><p>A statement <a id='ref' class='retained'>1</a>.</p>" + (sameDocument ? notes : string.Empty));
         if (!sameDocument) book.AddChapter("notes", "EPUB/back/notes.xhtml", "Notes", notes);

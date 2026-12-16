@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("AnchorOverlay");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(24));
             sheet.Cell(1, 1).Value("Covered anchor text should not show fragments");
             sheet.AddImage(1, 1, CreateSolidOpaquePng(120, 32, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Strict");
             sheet.Cell(1, 1).Value("Reviewed");
-            sheet.SetComment("A1", "Needs design review", "Reviewer");
+            sheet.AddComment("A1", "Needs design review", "Reviewer");
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 sheet.Range("A1:B2").ToImage(
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Approximation");
             sheet.Cell(1, 1).Value("Reviewed");
-            sheet.SetComment("A1", "Needs design review", "Reviewer");
+            sheet.AddComment("A1", "Needs design review", "Reviewer");
 
             OfficeImageExportResult result = sheet.Range("A1:F8").ToImage(
                 new ExcelImageExportOptions {

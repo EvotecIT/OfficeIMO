@@ -67,25 +67,30 @@ public sealed class OdsCell {
     }
     /// <summary>Explicit or inherited underline state.</summary>
     public bool? Underline { get => Resolve(style => style.Underline); set => EnsureStyle().Underline = value; }
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline pattern.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
+    internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(style => style.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
     /// <summary>Explicit or inherited underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType { get => Resolve(style => style.UnderlineType); set => EnsureStyle().UnderlineType = value; }
+    internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Explicit or inherited strikethrough state.</summary>
     public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(style => style.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     /// <summary>Explicit or inherited native strikethrough pattern.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle { get => Resolve(style => style.LineThroughStyle); set => EnsureStyle().LineThroughStyle = value; }
+    internal OdfTextDecorationStyle? NativeLineThroughStyle { get => Resolve(style => style.NativeLineThroughStyle); set => EnsureStyle().NativeLineThroughStyle = value; }
     /// <summary>Explicit or inherited strikethrough line count.</summary>
-    public OdfTextDecorationType? LineThroughType { get => Resolve(style => style.LineThroughType); set => EnsureStyle().LineThroughType = value; }
+    internal OdfTextDecorationType? NativeLineThroughType { get => Resolve(style => style.NativeLineThroughType); set => EnsureStyle().NativeLineThroughType = value; }
     /// <summary>Explicit or inherited baseline placement.</summary>
-    public OdfTextPosition? TextPosition { get => Resolve(style => style.TextPosition); set => EnsureStyle().TextPosition = value; }
+    public OfficeTextBaseline? Baseline { get => Resolve(style => style.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform { get => Resolve(style => style.TextTransform); set => EnsureStyle().TextTransform = value; }
+    public OfficeTextCase? TextCase { get => Resolve(style => style.TextCase); set => EnsureStyle().TextCase = value; }
     /// <summary>Explicit or inherited small-cap display formatting.</summary>
     public bool? SmallCaps { get => Resolve(style => style.SmallCaps); set => EnsureStyle().SmallCaps = value; }
+    internal OdfLength? FontSizeValue => Resolve(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
-    public OdfLength? FontSize {
-        get => Resolve(style => style.FontSize);
+    public OfficeLength? FontSize {
+        get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue));
         set => EnsureStyle().FontSize = value;
     }
     /// <summary>Explicit or inherited font family.</summary>
@@ -94,12 +99,12 @@ public sealed class OdsCell {
         set => EnsureStyle().FontFamily = value;
     }
     /// <summary>Explicit or inherited text color.</summary>
-    public OdfColor? Color {
+    public OfficeColor? Color {
         get => Resolve(style => style.Color);
         set => EnsureStyle().Color = value;
     }
     /// <summary>Explicit or inherited cell background color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get {
             OdfStyle? style = ReferencedStyle;
             return _document.Styles.ResolveCellBackgroundColor(style);
@@ -450,30 +455,35 @@ public sealed class OdsCellRun {
     public bool? Italic => Cell.Italic;
     /// <summary>Explicit or inherited prototype underline state.</summary>
     public bool? Underline => Cell.Underline;
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle => Cell.UnderlineStyle;
     /// <summary>Explicit or inherited prototype underline pattern.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle => Cell.UnderlineStyle;
+    internal OdfTextDecorationStyle? NativeUnderlineStyle => Cell.NativeUnderlineStyle;
     /// <summary>Explicit or inherited prototype underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType => Cell.UnderlineType;
+    internal OdfTextDecorationType? NativeUnderlineType => Cell.NativeUnderlineType;
     /// <summary>Explicit or inherited prototype strikethrough state.</summary>
     public bool? Strikethrough => Cell.Strikethrough;
+    /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle => Cell.StrikethroughStyle;
     /// <summary>Explicit or inherited prototype strikethrough pattern.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle => Cell.LineThroughStyle;
+    internal OdfTextDecorationStyle? NativeLineThroughStyle => Cell.NativeLineThroughStyle;
     /// <summary>Explicit or inherited prototype strikethrough line count.</summary>
-    public OdfTextDecorationType? LineThroughType => Cell.LineThroughType;
+    internal OdfTextDecorationType? NativeLineThroughType => Cell.NativeLineThroughType;
     /// <summary>Explicit or inherited prototype baseline placement.</summary>
-    public OdfTextPosition? TextPosition => Cell.TextPosition;
+    public OfficeTextBaseline? Baseline => Cell.Baseline;
     /// <summary>Explicit or inherited prototype display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform => Cell.TextTransform;
+    public OfficeTextCase? TextCase => Cell.TextCase;
     /// <summary>Explicit or inherited prototype small-cap formatting.</summary>
     public bool? SmallCaps => Cell.SmallCaps;
     /// <summary>Explicit or inherited prototype font size.</summary>
-    public OdfLength? FontSize => Cell.FontSize;
+    public OfficeLength? FontSize => Cell.FontSize;
+    internal OdfLength? FontSizeValue => Cell.FontSizeValue;
     /// <summary>Explicit or inherited prototype font family.</summary>
     public string? FontFamily => Cell.FontFamily;
     /// <summary>Explicit or inherited prototype text color.</summary>
-    public OdfColor? Color => Cell.Color;
+    public OfficeColor? Color => Cell.Color;
     /// <summary>Explicit or inherited prototype cell background color.</summary>
-    public OdfColor? BackgroundColor => Cell.BackgroundColor;
+    public OfficeColor? BackgroundColor => Cell.BackgroundColor;
     /// <summary>Explicit or inherited prototype horizontal text alignment token.</summary>
     public string? TextAlign => Cell.TextAlign;
     /// <summary>Explicit or inherited prototype horizontal alignment source token.</summary>

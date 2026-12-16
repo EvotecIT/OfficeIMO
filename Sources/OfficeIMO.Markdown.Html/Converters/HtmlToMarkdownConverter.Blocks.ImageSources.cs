@@ -275,7 +275,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             fallbackImage.Path,
             HasAccessibleNameDeclaration(preferredElement)
                 ? GetAccessibleImageName(preferredElement)
-                : fallbackImage.Alt,
+                : fallbackImage.AltText,
             !string.IsNullOrWhiteSpace(preferredElement.GetAttribute("title")) ? preferredElement.GetAttribute("title") : fallbackImage.Title,
             fallbackImage.Width,
             fallbackImage.Height,

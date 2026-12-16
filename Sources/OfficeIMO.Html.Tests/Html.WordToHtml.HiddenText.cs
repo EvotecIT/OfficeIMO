@@ -1,4 +1,5 @@
 using AngleSharp.Html.Parser;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using OfficeIMO.Word.OpenXml;
@@ -158,7 +159,7 @@ public class HtmlWordToHtmlHiddenText {
     public void CommentReferenceDoesNotExposeHiddenText(bool includeComments) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Answer");
-        paragraph.AddComment("Author", "A", "Feedback");
+        paragraph.AddComment(text: "Feedback", author: "Author", initials: "A");
         foreach (var run in paragraph.Node().ModelDescendants("r").ToList()) {
             var properties = run.GetOrPrependChild(WordXml.W, "rPr");
             properties.Append(properties.CreateElement(WordXml.W, "vanish"));
@@ -200,7 +201,7 @@ public class HtmlWordToHtmlHiddenText {
     public void VisibleDrawingSurvivesAHiddenParagraphMark() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph();
-        var shape = paragraph.AddShapeDrawing(WordShapeType.Ellipse, OfficeLength.Points(80), OfficeLength.Points(40));
+        var shape = paragraph.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(80), OfficeLength.Points(40));
         shape.FillColor = OfficeColor.Parse("#00AA00");
         HideMark(paragraph);
         Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("img"));
@@ -209,13 +210,13 @@ public class HtmlWordToHtmlHiddenText {
     [Fact]
     public void NavigationAndTitleUseTheVisibleHeadingText() {
         using var document = WordDocument.Create();
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         var heading = document.AddParagraph("Private");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         heading.Hidden = true;
         heading.AddText("Public").Hidden = false;
         var omitted = document.AddParagraph("Removed");
-        omitted.Style = WordParagraphStyles.Heading1;
+        omitted.Style = WordParagraphStyle.Heading1;
         omitted.Hidden = true;
         HideMark(omitted);
 
@@ -230,7 +231,7 @@ public class HtmlWordToHtmlHiddenText {
     [Fact]
     public void CommentBodiesFilterHiddenRunsBeforeFlattening() {
         using var document = WordDocument.Create();
-        document.AddParagraph("Body").AddComment("Author", "A", "Feedback");
+        document.AddParagraph("Body").AddComment(text: "Feedback", author: "Author", initials: "A");
         var comment = Assert.Single(document.Comments);
         comment.Paragraphs.Last().AddText("Private").Hidden = true;
 
@@ -245,9 +246,9 @@ public class HtmlWordToHtmlHiddenText {
     [InlineData(false)]
     public void MixedControlKeepsOnlyVisibleRunsInHeadingTitleAndNavigation(bool hiddenFirst) {
         using var document = WordDocument.Create();
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         var heading = document.AddParagraph();
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         HideMark(heading);
         AddMixedRuns(heading, hiddenFirst, field: false);
 
@@ -266,7 +267,7 @@ public class HtmlWordToHtmlHiddenText {
     [InlineData(false)]
     public void CommentControlAndFieldResultsFilterIndividualRuns(bool field) {
         using var document = WordDocument.Create();
-        document.AddParagraph("Body").AddComment("Author", "A", "Feedback");
+        document.AddParagraph("Body").AddComment(text: "Feedback", author: "Author", initials: "A");
         var paragraph = Assert.Single(document.Comments).Paragraphs.Last();
         AddMixedRuns(paragraph, hiddenFirst: false, field: field);
 
@@ -315,7 +316,7 @@ public class HtmlWordToHtmlHiddenText {
     [Fact]
     public void NavigationTitleUsesVisibleRunsInItsOwnHeading() {
         using var document = WordDocument.Create();
-        var contents = document.AddTableOfContent();
+        var contents = document.AddTableOfContents();
         contents.Text = "Private";
         var title = contents.TitleParagraph!;
         title.Hidden = true;
@@ -338,7 +339,7 @@ public class HtmlWordToHtmlHiddenText {
     [Fact]
     public void AbbreviationTitlesOmitHiddenNoteRuns() {
         using var document = OfficeIMO.Html.HtmlConversionDocument.Parse("<abbr title='Public'>term</abbr>").ToWord();
-        Assert.Single(document.FootNotes!).Paragraphs![1].AddText("Private").Hidden = true;
+        Assert.Single(document.Footnotes!).Paragraphs![1].AddText("Private").Hidden = true;
         string output = document.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
         Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
         Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("abbr")?.GetAttribute("title"));
@@ -376,10 +377,10 @@ public class HtmlWordToHtmlHiddenText {
     [InlineData(false)]
     public void NestedNotesRequireAVisibleReference(bool footnote) {
         using var document = WordDocument.Create();
-        var parent = document.AddParagraph("Anchor").AddFootNote("Outer").Paragraphs![1];
-        var hidden = footnote ? parent.AddFootNote("Private").Paragraph : parent.AddEndNote("Private").Paragraph;
+        var parent = document.AddParagraph("Anchor").AddFootnote("Outer").Paragraphs![1];
+        var hidden = footnote ? parent.AddFootnote("Private").Paragraph : parent.AddEndnote("Private").Paragraph;
         hidden.Hidden = true;
-        if (footnote) parent.AddFootNote("Public"); else parent.AddEndNote("Public");
+        if (footnote) parent.AddFootnote("Public"); else parent.AddEndnote("Public");
         var output = document.ToHtml();
         Assert.Contains("Public", output, StringComparison.Ordinal);
         Assert.DoesNotContain("Private", output, StringComparison.Ordinal);

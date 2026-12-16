@@ -19,13 +19,13 @@ public sealed class PowerPointImageConversionTests {
         byte[] bytes = document.ToImage(options, out var report).Bytes;
         var converted = await document.ToImageAsync(options);
         Assert.Equal(expected, OfficeImageReader.Identify(bytes).Format);
-        Assert.Equal(bytes, converted.Bytes);
+        Assert.Equal(bytes, converted.Value.Bytes);
         Assert.Equal("PowerPoint", report.Source);
         Assert.Equal(encoding.ToString(), report.Target);
         Assert.Equal(1, report.ItemsWritten);
         Assert.Null(report.OutputPath);
         Assert.Equal(report.Diagnostics.Select(d => (d.Code, d.Severity, d.LossKind, d.Location, d.Format)),
-            converted.CreateReport().Diagnostics.Select(d => (d.Code, d.Severity, d.LossKind, d.Location, d.Format)));
+            converted.Report.Diagnostics.Select(d => (d.Code, d.Severity, d.LossKind, d.Location, d.Format)));
         Assert.Equal(.15D, options.Scale);
     }
 

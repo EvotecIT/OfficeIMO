@@ -16,13 +16,13 @@ namespace OfficeIMO.Tests {
                 new[] { "Bad\u0001Category" },
                 new[] { new OfficeSeries("Value", new[] { 2d }) });
 
-            Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, invalidData));
-            Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, validData,
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Funnel, invalidData));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Funnel, validData,
                 new ExcelChartOptions { Title = "Bad\u0001Title" }));
-            Assert.Empty(sheet.ModernCharts);
+            Assert.Empty(sheet.Charts);
             Assert.Single(document.Sheets);
 
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, validData,
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, validData,
                 new ExcelChartOptions { Title = "Original" });
             ExcelChartDataRange range = chart.DataRange!;
             double originalValue = document[range.SheetName]
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_FeatureReport_HandlesChartExWithMissingRelationship() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            source.AddSheet("Dashboard").AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
@@ -93,15 +93,16 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document["Dashboard"];
 
-            ExcelModernChart malformed = Assert.Single(sheet.ModernCharts);
-            Assert.Equal(ExcelModernChartType.Unsupported, malformed.ChartType);
+            ExcelChart malformed = Assert.Single(sheet.Charts);
+            Assert.True(malformed.IsExcel2016Chart);
+            Assert.Throws<NotSupportedException>(() => malformed.ChartType);
             ExcelFeatureReport report = document.InspectFeatures();
 
             ExcelFeatureFinding charts = Assert.Single(report.FindFeatures("Charts"));
             Assert.Equal(1, charts.Count);
             Assert.Contains(
                 report.GetCapabilityDiagnostics(ExcelPreflightCapability.ExportPdfReport),
-                diagnostic => diagnostic.Contains("Unsupported ChartEx", StringComparison.OrdinalIgnoreCase));
+                diagnostic => diagnostic.Contains("Excel 2016 ChartEx", StringComparison.OrdinalIgnoreCase));
         }
     }
 }

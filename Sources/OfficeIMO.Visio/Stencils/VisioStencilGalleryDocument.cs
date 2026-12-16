@@ -60,7 +60,7 @@ namespace OfficeIMO.Visio.Stencils {
             int pageIndex = 1;
             foreach (GalleryPageGroup group in groups) {
                 string pageName = MakePageName(group.Title, pageIndex);
-                VisioPage page = document.AddPageInches(pageName, effectiveOptions.PageWidth, effectiveOptions.PageHeight, effectiveOptions.PageUnit);
+                VisioPage page = document.AddPageInches(pageName, effectiveOptions.PageWidthInches, effectiveOptions.PageHeightInches, effectiveOptions.PageUnit);
                 VisioStencilCatalog pageCatalog = new(group.CatalogName, group.Shapes);
                 page.AddStencilGallery(pageCatalog, new VisioStencilGalleryOptions {
                     Title = group.Title,
@@ -82,7 +82,7 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         private static void AddOverviewPage(VisioDocument document, VisioStencilCatalog catalog, VisioStencilGalleryDocumentOptions options, string title) {
-            VisioPage page = document.AddPageInches("Stencil Gallery Overview", options.PageWidth, options.PageHeight, options.PageUnit);
+            VisioPage page = document.AddPageInches("Stencil Gallery Overview", options.PageWidthInches, options.PageHeightInches, options.PageUnit);
             HashSet<string> usedIds = new(StringComparer.OrdinalIgnoreCase);
             double contentWidth = Math.Max(1D, page.WidthInches - 1.2D);
             double centerX = page.WidthInches / 2D;
@@ -163,7 +163,7 @@ namespace OfficeIMO.Visio.Stencils {
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
         }
 
         private static void AddCatalogFooter(VisioPage page, VisioStencilCatalog catalog, GalleryPageGroup group, VisioStencilGalleryDocumentOptions options, int pageIndex, int pageCount) {
@@ -261,8 +261,8 @@ namespace OfficeIMO.Visio.Stencils {
             if (string.IsNullOrWhiteSpace(options.IdPrefix)) throw new ArgumentException("Gallery document id prefix cannot be null or whitespace.", nameof(options));
             if (options.ShapesPerPage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ShapesPerPage), "Shapes per page must be positive.");
             if (options.Columns <= 0) throw new ArgumentOutOfRangeException(nameof(options.Columns), "Column count must be positive.");
-            ValidatePositive(options.PageWidth, nameof(options.PageWidth));
-            ValidatePositive(options.PageHeight, nameof(options.PageHeight));
+            ValidatePositive(options.PageWidthInches, nameof(options.PageWidth));
+            ValidatePositive(options.PageHeightInches, nameof(options.PageHeight));
         }
 
         private static void ValidatePositive(double value, string name) {

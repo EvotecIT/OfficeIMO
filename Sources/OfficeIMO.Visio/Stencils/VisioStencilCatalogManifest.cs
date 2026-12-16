@@ -123,8 +123,8 @@ namespace OfficeIMO.Visio.Stencils {
                         new XAttribute("Name", shape.Name),
                         new XAttribute("MasterNameU", shape.MasterNameU),
                         new XAttribute("Category", shape.Category),
-                        new XAttribute("DefaultWidth", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(shape.DefaultWidth)),
-                        new XAttribute("DefaultHeight", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(shape.DefaultHeight)),
+                        new XAttribute("DefaultWidth", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(VisioStencilMetadata.ToRecordedUnit(shape.DefaultWidthInches, shape.DefaultUnit)!.Value)),
+                        new XAttribute("DefaultHeight", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(VisioStencilMetadata.ToRecordedUnit(shape.DefaultHeightInches, shape.DefaultUnit)!.Value)),
                         new XAttribute("IconNameU", shape.IconNameU),
                         !shape.IsSupported ? new XAttribute("Supported", false) : null,
                         string.IsNullOrWhiteSpace(shape.SourceLicense) ? null : new XAttribute("SourceLicense", shape.SourceLicense),
@@ -170,8 +170,8 @@ namespace OfficeIMO.Visio.Stencils {
                     Required(shape, "Name"),
                     Required(shape, "MasterNameU"),
                     Required(shape, "Category"),
-                    ReadPositiveDouble(shape, "DefaultWidth"),
-                    ReadPositiveDouble(shape, "DefaultHeight"),
+                    OfficeLength.Inches(ReadPositiveDouble(shape, "DefaultWidth").ToInches(ReadUnit(shape, "DefaultUnit") ?? VisioMeasurementUnit.Inches)),
+                    OfficeLength.Inches(ReadPositiveDouble(shape, "DefaultHeight").ToInches(ReadUnit(shape, "DefaultUnit") ?? VisioMeasurementUnit.Inches)),
                     ReadValues(shape, "Keywords"),
                     ReadValues(shape, "Aliases"),
                     ReadValues(shape, "Tags"),
@@ -283,7 +283,7 @@ namespace OfficeIMO.Visio.Stencils {
                 new XAttribute("Target", previewImage.Target),
                 string.IsNullOrWhiteSpace(previewImage.ContentType) ? null : new XAttribute("ContentType", previewImage.ContentType),
                 string.IsNullOrWhiteSpace(previewImage.Extension) ? null : new XAttribute("Extension", previewImage.Extension),
-                previewImage.ByteLength.HasValue ? new XAttribute("ByteLength", previewImage.ByteLength.Value) : null,
+                previewImage.Length.HasValue ? new XAttribute("ByteLength", previewImage.Length.Value) : null,
                 previewImage.IsExternal ? new XAttribute("External", true) : null);
         }
 
@@ -296,12 +296,12 @@ namespace OfficeIMO.Visio.Stencils {
                 points.Select(point =>
                     new XElement(Ns + "ConnectionPoint",
                         point.SectionIndex.HasValue ? new XAttribute("IX", point.SectionIndex.Value) : null,
-                        new XAttribute("X", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.X)),
-                        new XAttribute("Y", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.Y)),
+                        new XAttribute("X", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.XInches)),
+                        new XAttribute("Y", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.YInches)),
                         new XAttribute("DirX", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.DirX)),
                         new XAttribute("DirY", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.DirY)),
-                        point.SourceWidth.HasValue ? new XAttribute("SourceWidth", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.SourceWidth.Value)) : null,
-                        point.SourceHeight.HasValue ? new XAttribute("SourceHeight", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.SourceHeight.Value)) : null)));
+                        point.SourceWidthInches.HasValue ? new XAttribute("SourceWidth", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.SourceWidthInches.Value)) : null,
+                        point.SourceHeightInches.HasValue ? new XAttribute("SourceHeight", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(point.SourceHeightInches.Value)) : null)));
         }
 
         private static VisioStencilPreviewImage? ReadPreviewImage(XElement shape) {

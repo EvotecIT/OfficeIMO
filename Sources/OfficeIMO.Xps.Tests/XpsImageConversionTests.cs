@@ -16,8 +16,8 @@ public sealed class XpsImageConversionTests {
     [InlineData(OfficeImageExportFormat.Webp)]
     public async Task OrderedPageImagesAndAsyncSavesUseSharedOptionsAndReportMetadata(OfficeImageExportFormat format) {
         XpsDocument document = XpsDocument.Create();
-        document.AddPage(96, 48).AddPath("M0,0 H96 V48 H0 Z", "#FFFF0000");
-        document.AddPage(48, 96).AddPath("M0,0 H48 V96 H0 Z", "#FF0000FF");
+        document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(96), global::OfficeIMO.OfficeLength.Pixels(48))).AddPath("M0,0 H96 V48 H0 Z", OfficeColor.Parse("#FF0000"));
+        document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(48), global::OfficeIMO.OfficeLength.Pixels(96))).AddPath("M0,0 H48 V96 H0 Z", OfficeColor.Parse("#0000FF"));
         var options = new OfficeImageExportOptions { Format = format, PageSelector = OfficePageSelector.Parse("2,1,2"), Scale = 2D };
         var images = await document.ToImagesAsync(options);
         Assert.Equal(new[] { (96, 192), (192, 96), (96, 192) }, images.Select(image => (image.Width, image.Height)));

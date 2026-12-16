@@ -10,7 +10,7 @@ internal static partial class PowerPointObjectExport {
         OfficeTheme theme = input?.Theme ?? OfficeTheme.Modern;
         if (input?.TemplatePath == null) {
             if (accent.HasValue) {
-                var brand = PowerPointDesignTheme.FromBrand(accent.Value.Resolve(theme).ToRgbHex());
+                var brand = PowerPointDesignTheme.FromBrand(accent.Value.Resolve(theme));
                 var palette = theme.Palette.With(accent1: brand.AccentColor,
                     accent2: brand.Accent2Color, accent3: brand.Accent3Color);
                 var surfaces = OfficeThemeSurfaces.FromPalette(palette, theme.Surfaces.Surface, theme.Surfaces.Rule);
@@ -30,10 +30,10 @@ internal static partial class PowerPointObjectExport {
         try {
             if (accent.HasValue) {
                 OfficeColor color = accent.Value.Resolve(document.GetTheme());
-                var brand = PowerPointDesignTheme.FromBrand(color.ToRgbHex());
-                document.ThemeColorForAllMasters(PowerPointThemeColor.Accent1, brand.AccentColor.ToRgbHex());
-                document.ThemeColorForAllMasters(PowerPointThemeColor.Accent2, brand.Accent2Color.ToRgbHex());
-                document.ThemeColorForAllMasters(PowerPointThemeColor.Accent3, brand.Accent3Color.ToRgbHex());
+                var brand = PowerPointDesignTheme.FromBrand(color);
+                document.ThemeColorForAllMasters(OfficeColorRole.Accent1, brand.AccentColor);
+                document.ThemeColorForAllMasters(OfficeColorRole.Accent2, brand.Accent2Color);
+                document.ThemeColorForAllMasters(OfficeColorRole.Accent3, brand.Accent3Color);
             }
             // Create(template) copies content as well as its native masters. An object export supplies its own slides.
             for (int index = document.Slides.Count - 1; index >= 0; index--) document.RemoveSlide(index);

@@ -10,7 +10,7 @@ New-OfficeExcel -Path $path {
     }
 }
 
-Update-OfficeExcelText -Path $path -Sheet 'Readiness' -Pattern 'Draft' -Replacement 'Ready'
+$null = Update-OfficeExcelText -Path $path -Sheet 'Readiness' -Pattern 'Draft' -Replacement 'Ready'
 
 Edit-OfficeExcelRow -Path $path -Sheet 'Readiness' -ScriptBlock {
     param($row)

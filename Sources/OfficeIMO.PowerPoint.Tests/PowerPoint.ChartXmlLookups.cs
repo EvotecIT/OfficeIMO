@@ -115,13 +115,13 @@ public sealed class PowerPointChartXmlLookupTests {
     public void AFailedTrendlineEditKeepsTheCurrentTrendline() {
         byte[] trended;
         using (var source = PowerPointDocument.Load(new MemoryStream(LabelledDeck()))) {
-            source.Slides[0].Shapes.OfType<PowerPointChart>().Single().SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
+            source.Slides[0].Shapes.OfType<PowerPointChart>().Single().SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
             trended = source.ToBytes();
         }
         PowerPointChart chart = Chart(trended, out PowerPointDocument presentation);
         using (presentation) {
-            Assert.Throws<OverflowException>(() => chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Exponential,
-                lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(200_000)));
+            Assert.Throws<OverflowException>(() => chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Exponential,
+                color: OfficeColor.FromRgb(0x12, 0x34, 0x56), width: OfficeLength.Points(200_000))));
             string xml = ChartXml(presentation.ToBytes());
             Assert.Contains("trendlineType val=\"linear\"", xml, StringComparison.Ordinal);
             Assert.DoesNotContain("exp", xml, StringComparison.Ordinal);

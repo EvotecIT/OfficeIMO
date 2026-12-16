@@ -14,9 +14,9 @@ if ($Engine -like 'OfficeIMO*') {
     if ($Engine -eq 'OfficeIMOProcess') {
         $isolation.PowerShellPath = $PowerShellPath
     }
-    $report = PSWriteOffice\Invoke-OfficeNotebook -LiteralPath $InputPath -OutputPath $OutputPath @isolation -Confirm:$false
+    $report = PSWriteOffice\Invoke-OfficeJupyter -LiteralPath $InputPath -OutputPath $OutputPath @isolation -Confirm:$false
     if (-not $report.Succeeded) {
-        throw 'Invoke-OfficeNotebook reported an unsuccessful execution.'
+        throw 'Invoke-OfficeJupyter reported an unsuccessful execution.'
     }
 } else {
     PowerShellNotebook\Invoke-PowerShellNotebook -NoteBookFullName $InputPath -OutFile $OutputPath

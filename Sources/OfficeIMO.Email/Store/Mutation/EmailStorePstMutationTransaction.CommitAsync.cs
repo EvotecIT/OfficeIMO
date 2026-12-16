@@ -41,8 +41,10 @@ public sealed partial class EmailStorePstMutationTransaction {
                 }
                 BuildFolderMap(writer, folderMap, folderParentMap, cancellationToken);
                 FailOnFidelityDiagnostics();
-                var readOptions = new EmailStoreItemReadOptions(
-                    EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+                var readOptions = new EmailStoreItemReadOptions {
+                    Parts = EmailStoreItemReadParts.All,
+                    PreferStreamingAttachmentContent = true
+                };
                 foreach (ItemState item in _items!.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (item.Deleted) continue;

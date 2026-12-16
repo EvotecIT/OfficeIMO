@@ -50,14 +50,14 @@ public sealed class XpsReaderTests {
     public void LegacyNestedSchemaIsRetainedAndCannotHideAnXpsChild() {
         var parent = new OfficeDocumentReadResult { SchemaVersion = 9, Kind = ReaderInputKind.Zip,
             NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "child", Document = new OfficeDocumentReadResult { Kind = ReaderInputKind.Text } } } };
-        string serialized = OfficeDocumentReadResultJson.Serialize(parent);
+        string serialized = OfficeDocumentReadResultJson.ToJson(parent);
         using var json = System.Text.Json.JsonDocument.Parse(serialized);
         Assert.Equal(9, json.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.Equal(9, json.RootElement.GetProperty("nestedDocuments")[0].GetProperty("document").GetProperty("schemaVersion").GetInt32());
-        var restored = OfficeDocumentReadResultJson.Deserialize(serialized);
+        var restored = OfficeDocumentReadResult.Parse(serialized);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, restored.SchemaVersion);
         parent.NestedDocuments[0].Document.Kind = ReaderInputKind.Xps;
-        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.Serialize(parent));
+        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.ToJson(parent));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class XpsReaderTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "one", Paragraph(ns, "Alpha")));
         doc.Pages[1].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "two", Paragraph(ns, "Beta")));
         doc.Documents[0].ReplaceDocumentStructureMarkup(Story(doc, "body", (2, "two"), (1, "one")));
-        var native = doc.ToOfficeDocumentModel("ordered.oxps");
+        var native = doc.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = "ordered.oxps" });
         Assert.Equal(OfficeDocumentFormat.Xps, native.Format);
         Assert.Equal(new[] { "Beta", "Alpha", "Extra" }, native.Blocks.Select(b => b.Text));
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler().Build();
@@ -96,10 +96,10 @@ public sealed class XpsReaderTests {
         Assert.Equal(ReaderInputKind.Xps, result.Kind); Assert.Equal(OfficeDocumentPageProvenance.Native, result.GetPageProvenance());
         Assert.Equal(new int?[] { 2, 1, 1 }, result.Chunks.Select(c => c.Location.Page));
         Assert.Equal(new[] { "Beta", "Alpha", "Extra" }, result.EnumerateBlocks().Select(b => b.Text));
-        var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result));
+        var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result));
         Assert.Equal(new[] { "Beta", "Alpha", "Extra" }, restored.EnumerateBlocks().Select(b => b.Text));
         Assert.NotNull(result.Source.SourceHash); Assert.All(result.Chunks, c => Assert.Equal(result.Source.SourceHash, c.SourceHash));
-        result.SchemaVersion = 9; Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.Serialize(result));
+        result.SchemaVersion = 9; Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.ToJson(result));
     }
 
     [Fact]
@@ -109,8 +109,9 @@ public sealed class XpsReaderTests {
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler().Build();
         var result = reader.ReadDocument(stream, "input.xps");
         Assert.Equal(3, stream.Position); Assert.True(stream.CanRead);
-        Assert.Equal(bytes.LongLength, result.Source.LengthBytes);
-        Assert.Equal(OfficeDocumentAssetHash.ComputeSha256Hex(bytes), result.Source.SourceHash);
+        Assert.Equal(bytes.LongLength, result.Source.Length);
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        Assert.Equal(BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant(), result.Source.SourceHash);
         Assert.Equal("Text", Assert.Single(result.Chunks).Text);
         var loaded = doc.ReadDocument(); Assert.Null(loaded.Source.SourceHash); Assert.Null(Assert.Single(loaded.Chunks).SourceHash);
     }
@@ -126,9 +127,9 @@ public sealed class XpsReaderTests {
     [Fact]
     public void RegisteredLimitsAreSnapshottedAndCannotBeRaisedByReaderOptions() {
         var doc = Create(XpsFormat.OpenXps, new[] { "Text" });
-        var options = new ReaderXpsOptions { ReadOptions = new XpsLoadOptions { Limits = { MaxInputBytes = 8 } } };
+        var options = new ReaderXpsOptions { ReadOptions = new XpsLoadOptions { MaxInputBytes = 8 } };
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler(options).Build();
-        options.ReadOptions.Limits.MaxInputBytes = int.MaxValue;
+        options.ReadOptions.MaxInputBytes = int.MaxValue;
         Assert.Throws<IOException>(() => reader.ReadDocument(doc.ToBytes(), "input.oxps", new ReaderOptions { MaxInputBytes = int.MaxValue }));
     }
 
@@ -182,7 +183,7 @@ public sealed class XpsReaderTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, Table(Paragraph(ns, "Before"), Table(Paragraph(ns, "Inner")), Paragraph(ns, "After"))));
         var result = doc.ReadDocument();
         Assert.Equal(2, result.Tables.Count); Assert.Single(result.Pages[0].Tables);
-        foreach (var transport in new[] { result, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result)) }) {
+        foreach (var transport in new[] { result, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result)) }) {
             string markdown = Assert.Single(transport.GetPageMarkdown()).Markdown;
             foreach (string text in new[] { "Before", "Inner", "After" })
                 Assert.Equal(1, markdown.Split(new[] { text }, StringSplitOptions.None).Length - 1);

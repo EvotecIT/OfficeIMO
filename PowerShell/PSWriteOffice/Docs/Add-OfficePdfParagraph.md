@@ -40,6 +40,24 @@ New-OfficePdf ./Report.pdf { PdfParagraph { PdfText 'Status: '; PdfText 'Healthy
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Reports\Change-CHG0042.pdf {
+    PdfHeading 'Change CHG0042'
+    PdfParagraph {
+        PdfText 'Risk: '
+        PdfText 'Low' -Bold -Color Success
+        PdfText '. Rollback tested on '
+        PdfText '18 October' -Italic
+        PdfText '. Details in the '
+        PdfText 'change record' -Link 'https://servicedesk.example.com/change/CHG0042'
+        PdfText '.'
+    }
+}
+```
+
+Builds a paragraph from PdfText runs so status words stand out in theme colors and a link points to the change record.
+
 ## PARAMETERS
 
 ### -Alignment

@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var clone = document.Sections[0].CloneSection();
+                var clone = document.Sections[0].Duplicate();
                 Console.WriteLine("+ Sections: " + document.Sections.Count);
                 Console.WriteLine("Section 0 P0: " + document.Sections[0].Paragraphs[0].Text);
                 Console.WriteLine("Section 1 P0: " + document.Sections[1].Paragraphs[0].Text);

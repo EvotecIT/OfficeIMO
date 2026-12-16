@@ -51,21 +51,16 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Adds or replaces a trendline for a chart series by index.
+        ///     Adds, replaces or, with a null <paramref name="trendline" />, removes the trendline of a chart series.
         /// </summary>
-#pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
-        public PowerPointChart SetSeriesTrendline(int seriesIndex, OfficeChartTrendlineType type,
-            int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null,
-            bool displayEquation = false, bool displayRSquared = false, OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
+        /// <param name="seriesIndex">The zero-based series index in plot order.</param>
+        /// <param name="trendline">The trendline, or null to remove it.</param>
+#pragma warning disable RS0026 // The series is chosen by index or by name; the overloads take different first arguments.
+        public PowerPointChart SetSeriesTrendline(int seriesIndex, OfficeChartTrendline? trendline) {
 #pragma warning restore RS0026
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-            ValidateTrendline(type, order, period, forward, backward, lineColor, lineWidth);
-
-            bool applied = ApplySeriesByIndex(seriesIndex, series => {
-                ApplyTrendline(series, type, order, period, forward, backward, intercept, displayEquation, displayRSquared, lineColor, lineWidth);
-            });
-
-            if (!applied) {
+            Action<OfficeXmlNode> apply = TrendlineEdit(trendline);
+            if (!ApplySeriesByIndex(seriesIndex, apply)) {
                 throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             }
 
@@ -74,22 +69,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Adds or replaces a trendline for a chart series by name.
+        ///     Adds, replaces or, with a null <paramref name="trendline" />, removes the trendline of a chart series.
         /// </summary>
-#pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
-        public PowerPointChart SetSeriesTrendline(string seriesName, OfficeChartTrendlineType type,
-            int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null,
-            bool displayEquation = false, bool displayRSquared = false, OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
-            bool ignoreCase = true) {
+        /// <param name="seriesName">The series name.</param>
+        /// <param name="trendline">The trendline, or null to remove it.</param>
+        /// <param name="ignoreCase">Whether the series name is matched ignoring case.</param>
+#pragma warning disable RS0026 // The series is chosen by index or by name; the overloads take different first arguments.
+        public PowerPointChart SetSeriesTrendline(string seriesName, OfficeChartTrendline? trendline, bool ignoreCase = true) {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(seriesName);
-            ValidateTrendline(type, order, period, forward, backward, lineColor, lineWidth);
-
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, series => {
-                ApplyTrendline(series, type, order, period, forward, backward, intercept, displayEquation, displayRSquared, lineColor, lineWidth);
-            });
-
-            if (!applied) {
+            Action<OfficeXmlNode> apply = TrendlineEdit(trendline);
+            if (!ApplySeriesByName(seriesName, ignoreCase, apply)) {
                 throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             }
 
@@ -97,40 +87,14 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
-        /// <summary>
-        ///     Removes trendlines from a chart series by index.
-        /// </summary>
-        public PowerPointChart ClearSeriesTrendline(int seriesIndex) {
-            ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-
-            bool applied = ApplySeriesByIndex(seriesIndex, series => {
-                series.RemoveChildren(CNs, "trendline");
-            });
-
-            if (!applied) {
-                throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
-            }
-
-            MarkChartEdited();
-            return this;
-        }
-
-        /// <summary>
-        ///     Removes trendlines from a chart series by name.
-        /// </summary>
-        public PowerPointChart ClearSeriesTrendline(string seriesName, bool ignoreCase = true) {
-            ArgumentNullException.ThrowIfNull(seriesName);
-
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, series => {
-                series.RemoveChildren(CNs, "trendline");
-            });
-
-            if (!applied) {
-                throw new InvalidOperationException($"Series '{seriesName}' was not found.");
-            }
-
-            MarkChartEdited();
-            return this;
+        // Validates the trendline before any series changes.
+        private Action<OfficeXmlNode> TrendlineEdit(OfficeChartTrendline? trendline) {
+            if (trendline == null) return series => series.RemoveChildren(CNs, "trendline");
+            double? forward = trendline.Forward > 0D ? trendline.Forward : null;
+            double? backward = trendline.Backward > 0D ? trendline.Backward : null;
+            ValidateTrendline(trendline.Type, trendline.Order, trendline.Period, forward, backward, trendline.Color, trendline.Width);
+            return series => ApplyTrendline(series, trendline.Type, trendline.Order, trendline.Period, forward, backward,
+                trendline.Intercept, trendline.DisplayEquation, trendline.DisplayRSquared, trendline.Color, trendline.Width);
         }
 
         private PowerPointChart ClearValueAxisDisplayUnits(Func<OfficeXmlNode, bool>? predicate) {
@@ -163,8 +127,8 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets the category axis orientation (normal or reversed order).
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetCategoryAxisReverseOrder(bool reverseOrder = true) {
-            OfficeXmlNode axis = FindAxis(CategoryAxisName, null);
+        internal PowerPointChart SetCategoryAxisReverseOrder(bool reverseOrder = true, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            OfficeXmlNode axis = FindAxis(CategoryAxisName, AxisInGroup(CategoryAxisName, axisGroup));
             if (axis.IsNone) {
                 return this;
             }
@@ -181,15 +145,15 @@ namespace OfficeIMO.PowerPoint {
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetValueAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, double? logBase = null,
-            bool? reverseOrder = null, bool? logScale = null) {
-            ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
+            bool? reverseOrder = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, null, logBase);
 
-            OfficeXmlNode axis = FindAxis(ValueAxisName, null);
+            OfficeXmlNode axis = FindAxis(ValueAxisName, AxisInGroup(ValueAxisName, axisGroup));
             if (axis.IsNone) {
                 return this;
             }
 
-            ApplyAxisScale(axis, minimum, maximum, majorUnit, minorUnit, reverseOrder, logScale, logBase);
+            ApplyAxisScale(axis, minimum, maximum, majorUnit, minorUnit, reverseOrder, null, logBase);
             MarkChartEdited();
             return this;
         }
@@ -198,12 +162,12 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets where the category axis crosses the value axis.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
+        internal PowerPointChart SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
 
-            OfficeXmlNode axis = FindAxis(CategoryAxisName, null);
+            OfficeXmlNode axis = FindAxis(CategoryAxisName, AxisInGroup(CategoryAxisName, axisGroup));
             if (axis.IsNone) {
                 return this;
             }
@@ -217,12 +181,12 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets where the value axis crosses the category axis.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
+        internal PowerPointChart SetValueAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
 
-            OfficeXmlNode axis = FindAxis(ValueAxisName, null);
+            OfficeXmlNode axis = FindAxis(ValueAxisName, AxisInGroup(ValueAxisName, axisGroup));
             if (axis.IsNone) {
                 return this;
             }
@@ -239,8 +203,8 @@ namespace OfficeIMO.PowerPoint {
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetScatterXAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
-            bool? logScale = null, double? logBase = null) {
-            ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
+            double? logBase = null) {
+            ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, null, logBase);
 
             OfficeXmlNode plotArea = PlotAreaNode;
             if (plotArea.IsNone) {
@@ -252,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
                 return this;
             }
 
-            ApplyAxisScale(axis, minimum, maximum, majorUnit, minorUnit, reverseOrder, logScale, logBase);
+            ApplyAxisScale(axis, minimum, maximum, majorUnit, minorUnit, reverseOrder, null, logBase);
             MarkChartEdited();
             return this;
         }
@@ -263,8 +227,8 @@ namespace OfficeIMO.PowerPoint {
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetScatterYAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
-            bool? logScale = null, double? logBase = null) {
-            ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
+            double? logBase = null) {
+            ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, null, logBase);
 
             OfficeXmlNode plotArea = PlotAreaNode;
             if (plotArea.IsNone) {
@@ -276,7 +240,7 @@ namespace OfficeIMO.PowerPoint {
                 return this;
             }
 
-            ApplyAxisScale(axis, minimum, maximum, majorUnit, minorUnit, reverseOrder, logScale, logBase);
+            ApplyAxisScale(axis, minimum, maximum, majorUnit, minorUnit, reverseOrder, null, logBase);
             MarkChartEdited();
             return this;
         }

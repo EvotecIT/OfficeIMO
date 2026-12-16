@@ -6,12 +6,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_TocHtml_Tests {
         [Fact]
         public void Toc_Html_NestedLists_AreInsideParentLi() {
-            var md = MarkdownDocument.Create()
-                .H2("H2")
-                .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 6; })
-                .H3("H3");
+            var md = MarkdownDocument.Create();
+            md.AddHeading("H2", 2);
+            md.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false, MinLevel = 2, MaxLevel = 6 });
+            md.AddHeading("H3", 3);
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Clean });
             var normalized = Regex.Replace(html, "\\s+", "");
 
             // Correct structure: nested <ul> appears before closing the parent <li>
@@ -23,18 +23,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Toc_Html_Clamps_OutOfRange_Level_Settings() {
-            var md = MarkdownDocument.Create()
-                .TocHere(o => {
-                    o.IncludeTitle = true;
-                    o.Title = "Contents";
-                    o.MinLevel = 0;
-                    o.MaxLevel = 99;
-                    o.TitleLevel = 9;
-                })
-                .H1("Intro")
-                .H6("Deep");
+            var md = MarkdownDocument.Create();
+            md.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = true, Title = "Contents", MinLevel = 0, MaxLevel = 99, TitleLevel = 9 });
+            md.AddHeading("Intro", 1);
+            md.AddHeading("Deep", 6);
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Clean });
 
             Assert.Contains("<h6>Contents</h6>", html);
             Assert.DoesNotContain("<h9", html);
@@ -44,33 +38,33 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Toc_Html_Normalizes_OutOfRange_MinAndMaxLevels() {
-            var md = MarkdownDocument.Create()
-                .TocHere(o => {
-                    o.IncludeTitle = false;
-                    o.MinLevel = 8;
-                    o.MaxLevel = 9;
-                    o.RequireTopLevel = false;
-                })
-                .H6("Deep");
+            var md = MarkdownDocument.Create();
+            md.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false, MinLevel = 8, MaxLevel = 9, RequireTopLevel = false });
+            md.AddHeading("Deep", 6);
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Clean });
 
             Assert.Contains("href=\"#deep\">Deep</a>", html);
         }
 
         [Fact]
         public void Toc_Html_PreviousHeading_Scope_Matches_Markdown_Rendering() {
-            var md = MarkdownDocument.Create()
-                .H1("Doc")
-                .H2("Intro")
-                .H3("Intro Child")
-                .H2("Appendix")
-                .H3("Extra")
-                .TocForPreviousHeading("Appendix Contents", min: 3, max: 3);
+            var md = MarkdownDocument.Create();
+            md.AddHeading("Doc", 1);
+            md.AddHeading("Intro", 2);
+            md.AddHeading("Intro Child", 3);
+            md.AddHeading("Appendix", 2);
+            md.AddHeading("Extra", 3);
+            md.AddTableOfContents(new MarkdownTocOptions {
+                Title = "Appendix Contents",
+                MinLevel = 3,
+                TitleLevel = 3,
+                Scope = MarkdownTocScope.PreviousHeading
+            });
 
             var html = md.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Clean,
+                Style = OfficeHtmlStyle.Clean,
                 IncludeAnchorLinks = false,
                 ShowAnchorIcons = false
             });

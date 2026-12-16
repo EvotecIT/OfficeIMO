@@ -20,13 +20,13 @@ public sealed class OdgBackground {
 
     /// <summary>Resolved solid fill color, or null for another fill mode. Setting null selects native no-fill.</summary>
     /// <remarks>Native page no-fill retains master paint; master no-fill removes master paint.</remarks>
-    public OdfColor? FillColor {
+    public OfficeColor? FillColor {
         get => FillMode == "solid" ? OdfColor.Parse(ReadProperty(OdfNamespaces.Draw + "fill-color")
             ?? throw new InvalidDataException("A solid background requires a resolved fill color.")) : null;
         set {
             OdfStyle style = EnsureStyle();
             style.SetProperty(PropertiesName, OdfNamespaces.Draw + "fill", value.HasValue ? "solid" : "none");
-            style.SetProperty(PropertiesName, OdfNamespaces.Draw + "fill-color", value?.ToString());
+            style.SetProperty(PropertiesName, OdfNamespaces.Draw + "fill-color", OdfColor.Format(value));
         }
     }
 

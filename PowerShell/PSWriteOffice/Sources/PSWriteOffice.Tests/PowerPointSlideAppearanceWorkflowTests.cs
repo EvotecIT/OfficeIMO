@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using OfficeIMO.PowerPoint;
 
@@ -12,7 +13,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
         shell.AddScript("""
-            PowerPointSlide -Document $deck -Title 'Service details' -Layout TitleAndContent -Background Accent2 -Transition Fade -PassThru {
+            PowerPointSlide -Document $deck -Title 'Service details' -Layout TitleAndContent -BackgroundColor Accent2 -Transition Fade -PassThru {
                 PowerPointParagraph { PowerPointText ('Retained detail. ' * 40) -Size 72 }
             }
             """);
@@ -24,7 +25,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(saved.ValidateDocument());
         Assert.All(saved.Slides, slide => {
-            Assert.Equal(saved.GetThemeColor(PowerPointThemeColor.Accent2), slide.GetBackground().Color);
+            Assert.Equal(saved.GetThemeColor(OfficeColorRole.Accent2), slide.GetBackground().Color);
             Assert.Equal(PowerPointSlideTransition.Fade, slide.Transition);
         });
         Assert.Equal(40, saved.Slides.SelectMany(slide => slide.TextBoxes).Sum(box =>
@@ -48,7 +49,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Same(document.Slides[0], Assert.Single(result).BaseObject);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(saved.ValidateDocument());
-        Assert.Equal(bytes, saved.Slides[0].GetBackground().ImageBytes);
+        Assert.Equal(bytes, saved.Slides[0].GetBackground().ToBytes());
         Assert.Equal(PowerPointSlideTransition.Fade, saved.Slides[0].Transition);
     }
 

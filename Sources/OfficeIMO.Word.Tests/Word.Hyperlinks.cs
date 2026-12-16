@@ -27,11 +27,11 @@ namespace OfficeIMO.Tests {
 
                 document.AddParagraph("Test 1");
 
-                var hyperlink = document.AddParagraph("Hello users! Please visit ").AddHyperlink("bookmark below", "TestBookmark", true, "This is link to bookmark below shown within Tooltip").Paragraph;
+                var hyperlink = document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below", "TestBookmark", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is link to bookmark below shown within Tooltip" }).Paragraph;
                 var hyperlinkElement = hyperlink.Hyperlink;
                 Assert.NotNull(hyperlinkElement);
 
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Bold == false);
                 Assert.True(hyperlink.Italic == false);
                 Assert.True(hyperlink.Color == Color.Blue);
@@ -41,14 +41,14 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(hyperlink.Bold);
                 Assert.True(hyperlink.Italic);
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Color == Color.Blue);
 
                 hyperlink.Color = Color.Red;
-                hyperlink.Underline = WordUnderlineStyle.Dash;
+                hyperlink.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
 
                 Assert.True(hyperlink.Color == Color.Red);
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Dash);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Dashed);
 
                 Assert.True(hyperlinkElement!.Text == "bookmark below");
 
@@ -126,8 +126,8 @@ namespace OfficeIMO.Tests {
 
                 var section = document.AddSection(WordSectionBreakType.NextPage);
                 section.AddHyperlink("This is my website", new Uri("https://evotec.xyz"));
-                section.AddHyperlink("This is second website", new Uri("https://evotec.pl"), true, "This is tooltip for my website 1");
-                document.AddHyperlink("This is third website", new Uri("https://evotec.se"), true, "This is tooltip for my website 2");
+                section.AddHyperlink("This is second website", new Uri("https://evotec.pl"), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is tooltip for my website 1" });
+                document.AddHyperlink("This is third website", new Uri("https://evotec.se"), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is tooltip for my website 2" });
 
                 Assert.True(document.Paragraphs.Count == 17);
 
@@ -228,14 +228,14 @@ namespace OfficeIMO.Tests {
                 var paragraph = document.AddParagraph("Test 1");
                 Assert.True(paragraph.Bold == false);
 
-                var hyperlink = document.AddParagraph("Hello users! Please visit ").AddHyperlink("bookmark below",
-                    "TestBookmark", true, "This is link to bookmark below shown within Tooltip").Paragraph;
+                var hyperlink = document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below",
+                    "TestBookmark", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is link to bookmark below shown within Tooltip" }).Paragraph;
                 var hyperlinkElement = hyperlink.Hyperlink;
                 Assert.NotNull(hyperlinkElement);
 
                 Assert.Null(ReadHyperlinkProperties(hyperlinkElement!)?.Bold);
 
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Bold == false);
                 Assert.True(hyperlink.Italic == false);
                 Assert.True(hyperlink.Color == Color.Blue);
@@ -245,15 +245,15 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(hyperlink.Bold);
                 Assert.True(hyperlink.Italic);
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Color == Color.Blue);
 
                 hyperlink.Color = Color.Red;
-                hyperlink.Underline = WordUnderlineStyle.Dash;
+                hyperlink.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
 
 
-                var hyperlinkWithoutStyle = document.AddParagraph("Hello users! Please visit ").AddHyperlink("bookmark below",
-                    "TestBookmark", false, "This is link to bookmark below shown within Tooltip").Paragraph;
+                var hyperlinkWithoutStyle = document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below",
+                    "TestBookmark", new WordHyperlinkOptions { ApplyStyle = false, Tooltip = "This is link to bookmark below shown within Tooltip" }).Paragraph;
                 var hyperlinkWithoutStyleElement = hyperlinkWithoutStyle.Hyperlink;
                 Assert.NotNull(hyperlinkWithoutStyleElement);
 
@@ -278,8 +278,8 @@ namespace OfficeIMO.Tests {
                 hyperlinkWithoutStyle.Bold = true;
                 hyperlinkWithoutStyle.Italic = true;
                 hyperlinkWithoutStyle.Color = Color.Red;
-                hyperlinkWithoutStyle.Underline = WordUnderlineStyle.Dash;
-                hyperlinkWithoutStyle.Spacing = OfficeLength.Emus((long)(2) * 635);
+                hyperlinkWithoutStyle.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
+                hyperlinkWithoutStyle.CharacterSpacing = OfficeLength.Emus((long)(2) * 635);
                 hyperlinkWithoutStyle.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 hyperlinkWithoutStyle.FontFamily = "Arial";
                 hyperlinkWithoutStyle.Highlight = WordHighlightColor.Cyan;
@@ -289,9 +289,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(hyperlinkWithoutStyle.Bold);
                 Assert.True(hyperlinkWithoutStyle.Italic);
-                Assert.True(hyperlinkWithoutStyle.Underline == WordUnderlineStyle.Dash);
+                Assert.True(hyperlinkWithoutStyle.UnderlineStyle == OfficeTextDecorationStyle.Dashed);
                 Assert.True(hyperlinkWithoutStyle.Color == Color.Red);
-                Assert.True(hyperlinkWithoutStyle.Spacing == OfficeLength.Emus(2 * 635));
+                Assert.True(hyperlinkWithoutStyle.CharacterSpacing == OfficeLength.Emus(2 * 635));
                 Assert.True(hyperlinkWithoutStyle.FontSize?.ToPoints() == 12);
                 Assert.True(hyperlinkWithoutStyle.FontFamily == "Arial");
                 Assert.True(hyperlinkWithoutStyle.Highlight == WordHighlightColor.Cyan);
@@ -338,7 +338,7 @@ namespace OfficeIMO.Tests {
 
                 document.AddTable(3, 3);
 
-                document.Tables[0].Rows[0].Cells[0].Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                document.Tables[0].Rows[0].Cells[0].Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 var tableParagraph = document.Tables[0].Rows[0].Cells[0].Paragraphs[1];
                 Assert.True(tableParagraph.IsHyperlink == true);
@@ -384,7 +384,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FormattedHyperlink.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Link to ");
-                paragraph.AddHyperlink("Google", new Uri("https://google.com"), addStyle: true);
+                paragraph.AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 var reference = paragraph.Hyperlink;
                 Assert.NotNull(reference);
@@ -393,7 +393,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(ReadHyperlinkProperties(reference)!.Underline);
                 Assert.NotNull(ReadHyperlinkProperties(reference)!.RunStyle);
 
-                var created = WordHyperlink.CreateFormattedHyperlink(reference, "Bing", new Uri("https://bing.com"));
+                var created = reference.InsertFormattedHyperlinkAfter("Bing", new Uri("https://bing.com"));
 
                 Assert.Equal("Bing", created.Text);
                 Assert.Equal(new Uri("https://bing.com"), created.Uri);
@@ -422,7 +422,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DuplicateHyperlink.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Search using ");
-                paragraph.AddHyperlink("Google", new Uri("https://google.com"), addStyle: true);
+                paragraph.AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true });
                 var reference = paragraph.Hyperlink;
                 Assert.NotNull(reference);
 
@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FormattedBefore.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Link to ");
-                paragraph.AddHyperlink("Google", new Uri("https://google.com"), addStyle: true);
+                paragraph.AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 var reference = paragraph.Hyperlink;
                 Assert.NotNull(reference);
@@ -478,14 +478,14 @@ namespace OfficeIMO.Tests {
                 _ = document.PageSetup.Header;
                 var header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var paraHeader = header.AddParagraph("Search using ");
-                paraHeader.AddHyperlink("Google", new Uri("https://google.com"), addStyle: true);
+                paraHeader.AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true });
                 var refHeader = paraHeader.Hyperlink;
                 Assert.NotNull(refHeader);
                 refHeader!.InsertFormattedHyperlinkAfter("Bing", new Uri("https://bing.com"));
 
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
                 var paraFooter = footer.AddParagraph("Find us on ");
-                paraFooter.AddHyperlink("Yahoo", new Uri("https://yahoo.com"), addStyle: true);
+                paraFooter.AddHyperlink("Yahoo", new Uri("https://yahoo.com"), new WordHyperlinkOptions { ApplyStyle = true });
                 var refFooter = paraFooter.Hyperlink;
                 Assert.NotNull(refFooter);
                 refFooter!.InsertFormattedHyperlinkAfter("DuckDuckGo", new Uri("https://duckduckgo.com"));
@@ -511,7 +511,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CopyFormatting.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Go to ");
-                var refPara = paragraph.AddHyperlink("Google", new Uri("https://google.com"), addStyle: true).Paragraph;
+                var refPara = paragraph.AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 refPara.Bold = true;
                 var reference = refPara.Hyperlink;
                 Assert.NotNull(reference);
@@ -543,12 +543,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ListFormatting.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var first = document.AddList(WordListStyle.Bulleted);
-                var google = first.AddItem("").AddHyperlink("Google", new Uri("https://google.com"), addStyle: true).Paragraph;
+                var google = first.AddItem("").AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 google.Bold = true;
                 var googleRef = google.Hyperlink;
                 Assert.NotNull(googleRef);
 
-                var bing = first.AddItem("").AddHyperlink("Bing", new Uri("https://bing.com"), addStyle: true).Paragraph;
+                var bing = first.AddItem("").AddHyperlink("Bing", new Uri("https://bing.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 bing.Italic = true;
                 var bingRef = bing.Hyperlink;
                 Assert.NotNull(bingRef);

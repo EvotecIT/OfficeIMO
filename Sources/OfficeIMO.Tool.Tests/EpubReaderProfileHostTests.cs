@@ -39,7 +39,7 @@ public sealed class EpubReaderProfileHostTests {
             string source = Path.Combine(directory, projectInput ? "source.oibook" : "source.epub");
             string output = Path.Combine(directory, "kindle.epub");
             BookProject project = BookProject.Create("Weather", "en-GB");
-            byte[] expected = project.ToEpubBytes();
+            byte[] expected = project.ToBytes();
             await File.WriteAllBytesAsync(source, projectInput ? project.ToProjectBytes() : expected);
             var serverOptions = new StdioClientTransportOptions {
                 Name = "officeimo-kindle-profile-test",

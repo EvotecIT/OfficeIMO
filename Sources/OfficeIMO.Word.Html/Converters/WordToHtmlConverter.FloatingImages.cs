@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode anchor = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
             if (anchor.IsNone) return;
 
-            WordImageTextWrapping? wrap;
+            WordTextWrapping? wrap;
             try {
                 wrap = image.WrapText;
             } catch (InvalidOperationException) {
@@ -40,7 +40,7 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static List<string>? GetFloatingLayoutStyles(
             OfficeXmlNode anchor,
-            WordImageTextWrapping? wrap,
+            WordTextWrapping? wrap,
             double widthEmus,
             OfficeXmlNode occurrence,
             WordDocument document) {
@@ -50,9 +50,9 @@ namespace OfficeIMO.Word.Html {
             string top = FormatEmusAsPixels(Distance("distT"));
             string bottom = FormatEmusAsPixels(Distance("distB"));
             switch (wrap) {
-                case WordImageTextWrapping.Square:
-                case WordImageTextWrapping.Tight:
-                case WordImageTextWrapping.Through:
+                case WordTextWrapping.Square:
+                case WordTextWrapping.Tight:
+                case WordTextWrapping.Through:
                     string? side = GetFloatSide(anchor, wrapElement, widthEmus, occurrence, document);
                     if (side == null) {
                         AddBlockLayout(styles, "center", top, bottom);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Word.Html {
                         ? $"margin:{top} {facing} {bottom} 0"
                         : $"margin:{top} 0 {bottom} {facing}");
                     break;
-                case WordImageTextWrapping.TopAndBottom:
+                case WordTextWrapping.TopAndBottom:
                     AddBlockLayout(styles, GetHorizontalAlignment(anchor), top, bottom);
                     break;
                 default:

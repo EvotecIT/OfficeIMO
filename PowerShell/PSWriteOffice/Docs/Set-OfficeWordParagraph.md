@@ -11,7 +11,7 @@ Updates paragraph style, spacing, indentation, and pagination hints.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordParagraph [[-Paragraph] <WordParagraph>] [-Style <WordParagraphStyles>] [-StyleId <string>] [-Alignment <OfficeAlignment>] [-CharacterAlignment <WordVerticalCharacterAlignment>] [-IndentationBefore <OfficeLength>] [-IndentationAfter <OfficeLength>] [-IndentationFirstLine <OfficeLength>] [-IndentationHanging <OfficeLength>] [-LineSpacing <OfficeLength>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-LineSpacingRule <WordLineSpacingRule>] [-PageBreakBefore] [-KeepWithNext] [-KeepLinesTogether] [-AvoidWidowAndOrphan] [-TextDirection <WordTextDirection>] [-BiDi] [-PassThru] [<CommonParameters>]
+Set-OfficeWordParagraph [[-Paragraph] <WordParagraph>] [-Style <WordParagraphStyle>] [-StyleId <string>] [-Alignment <OfficeAlignment>] [-CharacterAlignment <WordVerticalCharacterAlignment>] [-IndentationBefore <OfficeLength>] [-IndentationAfter <OfficeLength>] [-IndentationFirstLine <OfficeLength>] [-IndentationHanging <OfficeLength>] [-LineSpacing <OfficeLength>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-LineSpacingRule <OfficeLineSpacingRule>] [-PageBreakBefore] [-KeepWithNext] [-KeepLinesTogether] [-AvoidWidowAndOrphan] [-TextDirection <WordTextDirection>] [-BiDi] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,10 +21,21 @@ Updates paragraph style, spacing, indentation, and pagination hints.
 
 ### EXAMPLE 1
 ```powershell
-PS> $p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext
+$p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext
 ```
 
 Applies a heading style and keeps it with the next paragraph.
+
+### EXAMPLE 2
+```powershell
+$doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
+Get-OfficeWordParagraph -Document $doc -Pattern '^Note:' |
+    Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Finds paragraphs that start with Note: and indents and spaces them consistently.
 
 ## PARAMETERS
 
@@ -208,10 +219,10 @@ Accept wildcard characters: False
 Line spacing calculation rule.
 
 ```yaml
-Type: WordLineSpacingRule
+Type: OfficeLineSpacingRule
 Parameter Sets: Default
 Aliases: None
-Possible values: Auto, Exact, AtLeast
+Possible values: Multiple, Exact, AtLeast
 
 Required: False
 Position: named
@@ -304,7 +315,7 @@ Accept wildcard characters: False
 Paragraph style to apply.
 
 ```yaml
-Type: WordParagraphStyles
+Type: WordParagraphStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Normal, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Heading7, Heading8, Heading9, ListParagraph, Custom, Title, Subtitle

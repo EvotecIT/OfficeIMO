@@ -51,8 +51,8 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             const string tooltip = "Read \"Guide\" \\l literal — zażółć";
             WordParagraph paragraph = internalLink
-                ? source.AddParagraph().AddHyperlink("Guide", "Destination", tooltip: tooltip).Paragraph
-                : source.AddParagraph().AddHyperlink("Guide", new Uri("https://example.test/guide"), tooltip: tooltip).Paragraph;
+                ? source.AddParagraph().AddBookmarkLink("Guide", "Destination", new WordHyperlinkOptions { Tooltip = tooltip }).Paragraph
+                : source.AddParagraph().AddHyperlink("Guide", new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = tooltip }).Paragraph;
             paragraph.Hyperlink!.TargetFrame = frame;
             source.AddParagraph("Destination").AddBookmark("Destination");
             string sourceXml = WordPartXml.Document(source).OuterXml;
@@ -90,9 +90,9 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void NativeDocHyperlinkMetadataKeepsAdjacentDifferentLinks(bool differentFrames) {
             using WordDocument source = WordDocument.Create();
-            WordParagraph first = source.AddParagraph().AddHyperlink("First", new Uri("https://example.test/guide"), tooltip: "First tip").Paragraph;
+            WordParagraph first = source.AddParagraph().AddHyperlink("First", new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = "First tip" }).Paragraph;
             first.Hyperlink!.TargetFrame = WordHyperlinkTargetFrame._self;
-            WordParagraph second = first.AddHyperlink("Second", new Uri("https://example.test/guide"), tooltip: differentFrames ? "First tip" : "Second tip").Paragraph;
+            WordParagraph second = first.AddHyperlink("Second", new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = differentFrames ? "First tip" : "Second tip" }).Paragraph;
             second.Hyperlink!.TargetFrame = differentFrames ? WordHyperlinkTargetFrame._blank : WordHyperlinkTargetFrame._self;
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
             WordHyperlink[] links = loaded.Hyperlinks.ToArray();
@@ -125,11 +125,11 @@ namespace OfficeIMO.Tests {
                 source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0],
                 source.PageSetup.Header.AddParagraph(),
                 source.PageSetup.Footer.AddParagraph(),
-                source.AddParagraph("Reference").AddFootNote("Footnote prefix").Paragraph.FootNote!.Paragraphs!.Single(p => p.Text == "Footnote prefix"),
-                source.AddParagraph("Reference").AddEndNote("Endnote prefix").Paragraph.EndNote!.Paragraphs!.Single(p => p.Text == "Endnote prefix")
+                source.AddParagraph("Reference").AddFootnote("Footnote prefix").Paragraph.Footnote!.Paragraphs!.Single(p => p.Text == "Footnote prefix"),
+                source.AddParagraph("Reference").AddEndnote("Endnote prefix").Paragraph.Endnote!.Paragraphs!.Single(p => p.Text == "Endnote prefix")
             };
             for (int index = 0; index < paragraphs.Length; index++) {
-                WordParagraph link = paragraphs[index].AddHyperlink("Guide " + index, new Uri("https://example.test/guide"), tooltip: "Tip " + index).Paragraph;
+                WordParagraph link = paragraphs[index].AddHyperlink("Guide " + index, new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = "Tip " + index }).Paragraph;
                 link.Hyperlink!.TargetFrame = WordHyperlinkTargetFrame._blank;
             }
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -138,8 +138,8 @@ namespace OfficeIMO.Tests {
                 loaded.Tables[0].Rows[0].Cells[0].Paragraphs,
                 loaded.Sections[0].PageSetup.Header.Paragraphs,
                 loaded.Sections[0].PageSetup.Footer.Paragraphs,
-                Assert.Single(loaded.FootNotes).Paragraphs!,
-                Assert.Single(loaded.EndNotes).Paragraphs!
+                Assert.Single(loaded.Footnotes).Paragraphs!,
+                Assert.Single(loaded.Endnotes).Paragraphs!
             };
             for (int index = 0; index < stories.Length; index++) {
                 WordHyperlink link = Assert.Single(DistinctHyperlinks(stories[index].SelectMany(p => p.GetRuns()).Select(p => p.Hyperlink)));

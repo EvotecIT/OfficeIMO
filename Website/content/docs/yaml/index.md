@@ -76,7 +76,7 @@ Close-OfficeYaml -Document $document
 Extract a YAML file as Markdown or Reader JSON, with one path and value per entry:
 
 ```sh
-officeimo read deployment.yaml --format json
+officeimo read deployment.yaml --target json
 ```
 
 ## Validate YAML files
@@ -109,9 +109,9 @@ By default the engine reads YAML the way real files use it: flow collections and
 ### PowerShell
 
 ```powershell
-Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |
-    Where-Object { -not $_.IsValid } |
-    Select-Object -Property Path, Line, Column, Code, Message
+Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml |
+    ForEach-Object Diagnostics | Where-Object Severity -eq Error |
+    Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, Location, Code, Message
 ```
 
 ## Choose a schema and limits

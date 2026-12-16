@@ -13,10 +13,10 @@ public sealed class OfficeIMODocumentExtractionOptions {
     public ReaderOptions? ReaderOptions { get; set; }
 
     /// <summary>
-    /// Includes image bytes as <c>DataContent</c> on image elements when the reader kept the payload. Defaults to true.
-    /// When false, image elements carry alternative text, OCR text and properties only.
+    /// Includes image bytes as <c>DataContent</c> on image elements when the reader kept the payload. Defaults to false,
+    /// so image elements carry alternative text, OCR text and properties only.
     /// </summary>
-    public bool IncludeImagePayloads { get; set; } = true;
+    public bool IncludeAssetPayloads { get; set; }
 
     /// <summary>
     /// Adds a source polygon to elements that have page geometry. OfficeIMO reports geometry for PDF, in points with a
@@ -37,7 +37,7 @@ public sealed class OfficeIMODocumentExtractionOptions {
 
     internal OfficeIMODocumentExtractionOptions Clone() => new OfficeIMODocumentExtractionOptions {
         ReaderOptions = ReaderOptions,
-        IncludeImagePayloads = IncludeImagePayloads,
+        IncludeAssetPayloads = IncludeAssetPayloads,
         IncludeRegions = IncludeRegions,
         MaxTableCells = MaxTableCells
     };

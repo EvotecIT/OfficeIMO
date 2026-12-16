@@ -61,7 +61,7 @@ internal static class MsgProjection {
             var parsedHeaders = new List<EmailHeader>();
             MimeHeaderParser.Parse(bytes, 0, bytes.Length, state.Options, parsedHeaders, state.Diagnostics,
                 string.Concat(location, "/transport-headers"));
-            foreach (EmailHeader header in parsedHeaders) document.Headers.Add(header);
+            foreach (EmailHeader header in parsedHeaders) document.HeaderList.Add(header);
             MimeMessageMetadataProjection.ApplyReceiptDestinations(document, parsedHeaders);
             document.From = document.From ?? MimeAddressParser.ParseOne(
                 MimeHeaderParser.GetRawValue(parsedHeaders, "From"), state.Diagnostics,
@@ -93,7 +93,7 @@ internal static class MsgProjection {
                 string.Equals(recipient.Address.Address, address.Address, StringComparison.OrdinalIgnoreCase))) {
                 continue;
             }
-            document.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, address));
+            document.RecipientList.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, address));
         }
     }
 
@@ -110,7 +110,7 @@ internal static class MsgProjection {
         foreach (string value in MimeHeaderParser.GetRawValues(document.Headers, headerName)) {
             foreach (EmailAddress address in MimeAddressParser.ParseMany(value, state.Diagnostics,
                 string.Concat(location, "/transport-headers/", headerName))) {
-                document.Recipients.Add(new EmailRecipient(kind, address));
+                document.RecipientList.Add(new EmailRecipient(kind, address));
             }
         }
     }

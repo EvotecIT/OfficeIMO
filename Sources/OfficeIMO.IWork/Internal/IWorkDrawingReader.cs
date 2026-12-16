@@ -7,7 +7,7 @@ internal static class IWorkDrawingReader {
     private const uint PackageMetadataArchive = 11006;
     private const uint ImageArchive = 3005;
     private const uint StandinCaptionArchive = 3097;
-    private static readonly ConditionalWeakTable<IWorkSourceDocument, ImageLookup> ImageLookups = new();
+    private static readonly ConditionalWeakTable<IWorkDocument, ImageLookup> ImageLookups = new();
 
     internal static IWorkGeometry? ReadGeometry(IWorkWireMessage drawable) {
         return ReadGeometry(drawable, out _);
@@ -123,7 +123,7 @@ internal static class IWorkDrawingReader {
         return current;
     }
 
-    internal static IWorkImageAsset? ReadImage(IWorkSourceDocument source,
+    internal static IWorkImageAsset? ReadImage(IWorkDocument source,
         IWorkArchiveRecord record, IWorkProjectionBudget projectionBudget, out bool complete,
         bool requirePlainLayoutImage = false) {
         complete = true;
@@ -213,16 +213,16 @@ internal static class IWorkDrawingReader {
             }
         }
         string? hyperlink = drawable.GetString(4, out bool hyperlinkComplete);
-        string? accessibilityDescription = drawable.GetString(8, out bool accessibilityComplete);
+        string? altText = drawable.GetString(8, out bool accessibilityComplete);
         if (!hyperlinkComplete || !accessibilityComplete) complete = false;
         projectionBudget.AddTextCharacters(data.PreferredFileName.Length);
         if (hyperlink != null) projectionBudget.AddTextCharacters(hyperlink.Length);
-        if (accessibilityDescription != null) {
-            projectionBudget.AddTextCharacters(accessibilityDescription.Length);
+        if (altText != null) {
+            projectionBudget.AddTextCharacters(altText.Length);
         }
         return new IWorkImageAsset(data.PreferredFileName, entry.Path, mediaType, entry.Bytes,
             pixelWidth, pixelHeight, geometry, hasMask,
-            hyperlink, accessibilityDescription, new IWorkObjectIdentity(record), sourceCrop);
+            hyperlink, altText, new IWorkObjectIdentity(record), sourceCrop);
     }
 
     internal static bool IsEditableOwnerImageMediaType(string mediaType) =>
@@ -237,9 +237,9 @@ internal static class IWorkDrawingReader {
         IWorkStrokeReader.ValidScalar(drawable, visibilityField, IWorkWireKind.Varint)
         && drawable.GetUnsigned(visibilityField).GetValueOrDefault() == 0
         && (!drawable.HasField(referenceField)
-            || index.Dereference(drawable, referenceField) is { MessageType: StandinCaptionArchive, PayloadLength: 0 });
+            || index.Dereference(drawable, referenceField) is { MessageType: StandinCaptionArchive, Length: 0 });
 
-    private static ImageLookup CreateImageLookup(IWorkSourceDocument source) {
+    private static ImageLookup CreateImageLookup(IWorkDocument source) {
         var entries = new Dictionary<string, IWorkPackageEntry>(StringComparer.Ordinal);
         foreach (IWorkPackageEntry entry in source.Entries) {
             if (!entries.ContainsKey(entry.Path)) entries.Add(entry.Path, entry);
@@ -249,7 +249,7 @@ internal static class IWorkDrawingReader {
         return new ImageLookup(dataEntries, entries, duplicateIdentifiers, metadataComplete);
     }
 
-    private static IReadOnlyDictionary<ulong, DataEntry> ReadDataEntries(IWorkSourceDocument source,
+    private static IReadOnlyDictionary<ulong, DataEntry> ReadDataEntries(IWorkDocument source,
         out ISet<ulong> duplicateIdentifiers, out bool metadataComplete) {
         IWorkArchiveRecord? metadata = source.Index.UniqueOfType(PackageMetadataArchive,
             out bool duplicateMetadata);

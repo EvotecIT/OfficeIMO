@@ -8,12 +8,12 @@ namespace OfficeIMO.Examples.Word {
 
             string documentPath = Path.Combine(folderPath, "ReviewReportWorkflow.docx");
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddParagraph("Service Agreement Review").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Service Agreement Review").Style = WordParagraphStyle.Heading1;
 
                 WordParagraph commentTarget = document.AddParagraph("The supplier must notify the customer within 48 hours.");
-                commentTarget.AddComment("Legal Reviewer", "LR", "Please align this notification period with the incident policy.");
-                WordComment comment = WordComment.GetAllComments(document)[^1];
-                comment.AddReply("Document Owner", "DO", "Updated in the tracked revision below.");
+                commentTarget.AddComment("Please align this notification period with the incident policy.", "Legal Reviewer", "LR");
+                WordComment comment = document.Comments[^1];
+                comment.AddReply("Updated in the tracked revision below.", "Document Owner", "DO");
                 comment.MarkResolved();
 
                 WordParagraph tracked = document.AddParagraph("Tracked clause: ");

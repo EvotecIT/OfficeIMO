@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown list.</summary>
 /// <example>
 ///   <summary>Add ordered and unordered lists to a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Plan.md {
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Priorities'
 ///     Add-OfficeMarkdownList -Items 'PDF examples', 'PowerPoint layout', 'Word report polish'
@@ -17,8 +16,23 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends bullet and ordered lists to the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>List failed services and the next steps.</summary>
+///   <code>$failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
+/// New-OfficeMarkdown -Path .\Reports\Service-Check.md {
+///     MarkdownHeading 'Automatic services that are not running'
+///     MarkdownList -Items $failed.DisplayName
+///     MarkdownHeading 'Next steps' -Level 2
+///     MarkdownList -Numbered {
+///         MarkdownListItem 'Check the System event log for each service'
+///         MarkdownListItem 'Restart the service and confirm it stays running'
+///         MarkdownListItem 'Open a ticket if it stops again'
+///     }
+/// }</code>
+///   <para>Adds a bulleted list from Get-Service and a numbered list built from list items.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownList", DefaultParameterSetName = "Items")]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownList") ]
 public sealed class AddOfficeMarkdownListCommand : PSCmdlet
 {
@@ -48,7 +62,7 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
     [Parameter]
     public int Start { get; set; } = 1;
 
-    /// <summary>Emit the Markdown document after appending the list.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -56,6 +70,7 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         var items = new List<ListItem>();
         if (Content != null) {
             using (OfficeDocumentContext.Push(items)) Content.InvokeReturnAsIs();
@@ -69,7 +84,7 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

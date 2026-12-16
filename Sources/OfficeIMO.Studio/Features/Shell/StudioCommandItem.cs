@@ -6,13 +6,15 @@ namespace OfficeIMO.Studio.Features.Shell;
 
 /// <summary>A discoverable presentation command that preserves its underlying operation's guard.</summary>
 public sealed class StudioCommandItem : ObservableObject, ICommand {
+    private readonly MainWindowViewModel _document;
     private readonly ICommand _operation;
     private readonly Func<string?> _unavailable;
     private readonly Action? _prepare;
 
-    internal StudioCommandItem(string id, string title, string description, string category,
+    internal StudioCommandItem(MainWindowViewModel document, string id, string title, string description, string category,
         string shortcut, bool isTool, ICommand operation, Func<string?> unavailable, Action? prepare = null, string? categoryId = null,
         IReadOnlyList<Avalonia.Input.KeyGesture>? gestures = null, bool runsInTextEntry = false, bool requiresDocument = false) {
+        _document = document;
         Id = id;
         RequiresDocument = requiresDocument;
         CategoryId = categoryId ?? category;
@@ -57,7 +59,7 @@ public sealed class StudioCommandItem : ObservableObject, ICommand {
 
     public bool CanExecute(object? parameter) => IsAvailable;
 
-    public async void Execute(object? parameter) => await ExecuteAsync();
+    public void Execute(object? parameter) => _ = _document.RunCommandAsync(ExecuteAsync);
 
     /// <summary>Rechecks availability at invocation; preparation never bypasses the operation guard.</summary>
     public async Task ExecuteAsync() {

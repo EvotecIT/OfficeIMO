@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
                 if (segment.InlineElement != null || segment.FormField != null || segment.LayoutAnchor != null ||
                     segment.BackgroundColor.HasValue || segment.Underline || segment.Strike ||
                     !string.IsNullOrEmpty(segment.Uri) || !string.IsNullOrEmpty(segment.DestinationName) ||
-                    segment.Baseline != PdfTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
+                    segment.Baseline != OfficeTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
                     HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing)) return false;
                 if (segment.LeadingSpace && (segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None ||
                     segment.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None)) return false;

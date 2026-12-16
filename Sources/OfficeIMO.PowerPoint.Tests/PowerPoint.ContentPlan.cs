@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public sealed class PowerPointContentPlanTests {
         private static PowerPointCompositionOptions Options() => PowerPointCompositionOptions.FromDesign(
-            PowerPointDeckDesign.FromBrand("#008C95", "content-plan", headingFontFamily: "Aptos", bodyFontFamily: "Aptos"));
+            PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "content-plan", headingFontFamily: "Aptos", bodyFontFamily: "Aptos"));
 
         [Fact]
         public void ImageCardsRetainThePictureAndBodyText() {
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
             using var document = PowerPointDocument.Create();
             var options = Options();
             document.Compose(new PowerPointDeckPlan(), options);
-            string hex = document.GetThemeColor(PowerPointThemeColor.Accent1)!;
+            string hex = document.GetThemeColor(OfficeColorRole.Accent1)!.Value.ToRgbHex();
             document.Compose(new PowerPointDeckPlan().AddContent("Results", new PowerPointLayoutBlock[] {
                 new PowerPointLayoutKpi("12", "Deliveries", "+2", OfficeColor.Parse(hex))
             }), options);
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LayoutTextMapsVerticalTabToLineBreakAndRejectsOtherControlCharacters() {
-            var design = PowerPointCompositionOptions.FromBrief(new PowerPointDesignBrief("#2F5597", "plan"));
+            var design = PowerPointCompositionOptions.FromBrief(new PowerPointDesignBrief(OfficeColor.Parse("#2F5597"), "plan"));
             using var document = PowerPointDocument.Create();
 
             document.Compose(new PowerPointDeckPlan().AddContent("One\vTwo",

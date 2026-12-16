@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape d = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500));
 
-                slide.ArrangeShapesInGrid(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(4000),OfficeIMO.OfficeLength.Emus(4000)), 2, 2);
+                slide.ArrangeShapesInGrid(slide.Shapes, 2, 2, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(4000),OfficeIMO.OfficeLength.Emus(4000)));
 
                 Assert.Equal(0, a.Left.ToEmus());
                 Assert.Equal(0, a.Top.ToEmus());
@@ -46,8 +46,8 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500));
 
-                slide.ArrangeShapesInGrid(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(4200),OfficeIMO.OfficeLength.Emus(4300)), 2, 2,
-                    gutterX: OfficeIMO.OfficeLength.Emus(200), gutterY: OfficeIMO.OfficeLength.Emus(300), flow: PowerPointShapeGridFlow.ColumnMajor);
+                slide.ArrangeShapesInGrid(slide.Shapes, 2, 2, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(4200),OfficeIMO.OfficeLength.Emus(4300)),
+                    new PowerPointShapeGridOptions { GutterX = OfficeIMO.OfficeLength.Emus(200), GutterY = OfficeIMO.OfficeLength.Emus(300), Flow = PowerPointShapeGridFlow.ColumnMajor });
 
                 Assert.Equal(0, a.Left.ToEmus());
                 Assert.Equal(0, a.Top.ToEmus());
@@ -66,9 +66,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void SplitGrid_ReturnsAlignedCellsWithIndependentGutters() {
-            PowerPointLayoutBox bounds = new(OfficeIMO.OfficeLength.Emus(100),OfficeIMO.OfficeLength.Emus(200),OfficeIMO.OfficeLength.Emus(6300),OfficeIMO.OfficeLength.Emus(4400));
+            OfficeRect bounds = new(OfficeIMO.OfficeLength.Emus(100),OfficeIMO.OfficeLength.Emus(200),OfficeIMO.OfficeLength.Emus(6300),OfficeIMO.OfficeLength.Emus(4400));
 
-            PowerPointLayoutBox[,] grid = bounds.SplitGrid(2,3,rowGutter: OfficeIMO.OfficeLength.Emus(400),columnGutter: OfficeIMO.OfficeLength.Emus(300));
+            OfficeRect[,] grid = bounds.SplitGrid(2,3,rowGutter: OfficeIMO.OfficeLength.Emus(400),columnGutter: OfficeIMO.OfficeLength.Emus(300));
 
             Assert.Equal(2, grid.GetLength(0));
             Assert.Equal(3, grid.GetLength(1));
@@ -95,8 +95,8 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1500));
 
-                slide.ArrangeShapesInGrid(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(4000),OfficeIMO.OfficeLength.Emus(4000)), 2, 2,
-                    resizeToCell: false);
+                slide.ArrangeShapesInGrid(slide.Shapes, 2, 2, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(4000),OfficeIMO.OfficeLength.Emus(4000)),
+                    new PowerPointShapeGridOptions { ResizeToCell = false });
 
                 Assert.Equal(1000, a.Width.ToEmus());
                 Assert.Equal(1500, a.Height.ToEmus());
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape d = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
                 PowerPointAutoShape e = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
 
-                slide.ArrangeShapesInGridAuto(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(4000)));
+                slide.ArrangeShapesInGridAuto(slide.Shapes, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(4000)));
 
                 Assert.Equal(0, a.Left.ToEmus());
                 Assert.Equal(0, a.Top.ToEmus());
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape d = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
                 PowerPointAutoShape e = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
 
-                slide.ArrangeShapesInGridAuto(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(4000)),
+                slide.ArrangeShapesInGridAuto(slide.Shapes, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(4000)),
                     new PowerPointShapeGridOptions { MinColumns = 2, MaxColumns = 2 });
 
                 Assert.Equal(0, a.Left.ToEmus());
@@ -194,7 +194,7 @@ namespace OfficeIMO.Tests {
                     slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
                 }
 
-                slide.ArrangeShapesInGridAuto(slide.Shapes, new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(2000)),
+                slide.ArrangeShapesInGridAuto(slide.Shapes, new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(2000)),
                     new PowerPointShapeGridOptions { TargetCellAspect = 1.0 });
 
                 PowerPointShape first = slide.Shapes[0];
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ArrangeShapesInGridToSlideContent_RespectsMargin() {
+        public void ArrangeShapesInGrid_ContentBoxRespectsMargin() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -224,10 +224,10 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500));
                 long margin = global::OfficeIMO.OfficeLength.Centimeters(1).ToEmus();
 
-                slide.ArrangeShapesInGridToSlideContent(slide.Shapes, columns: 2, rows: 1,
-                    margin: OfficeIMO.OfficeLength.Emus(margin));
+                slide.ArrangeShapesInGrid(slide.Shapes, columns: 2, rows: 1,
+                    slide.GetContentBox(OfficeIMO.OfficeLength.Emus(margin)));
 
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
                 long cellWidth = content.Width.ToEmus() / 2;
 
                 Assert.Equal(content.Left.ToEmus(), a.Left.ToEmus());
@@ -247,7 +247,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ArrangeShapesInGridAutoToSlideContent_RespectsMargin() {
+        public void ArrangeShapesInGridAuto_ContentBoxRespectsMargin() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -258,10 +258,10 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape d = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(100), OfficeIMO.OfficeLength.Emus(100));
                 long margin = global::OfficeIMO.OfficeLength.Centimeters(1).ToEmus();
 
-                slide.ArrangeShapesInGridAutoToSlideContent(slide.Shapes, OfficeIMO.OfficeLength.Emus(margin),
+                slide.ArrangeShapesInGridAuto(slide.Shapes, slide.GetContentBox(OfficeIMO.OfficeLength.Emus(margin)),
                     new PowerPointShapeGridOptions { MinColumns = 2, MaxColumns = 2 });
 
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
                 long cellWidth = content.Width.ToEmus() / 2;
                 long cellHeight = content.Height.ToEmus() / 2;
 
@@ -290,7 +290,7 @@ namespace OfficeIMO.Tests {
                 slide.AddRectangle(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
                     OfficeIMO.OfficeLength.Points(1), OfficeIMO.OfficeLength.Points(1));
             }
-            var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
+            var bounds = new OfficeRect(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000));
 
             slide.ArrangeShapesInGridAuto(slide.Shapes, bounds, new PowerPointShapeGridOptions {

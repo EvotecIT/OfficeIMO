@@ -32,25 +32,21 @@ public enum OfflineAddressBookIdentityMatchSource {
 
 /// <summary>Per-lookup policy for non-address fallbacks and returned ambiguity evidence.</summary>
 public sealed class OfflineAddressBookIdentityResolutionOptions {
-    /// <summary>Creates resolution options.</summary>
-    public OfflineAddressBookIdentityResolutionOptions(
-        bool allowAccountNameMatch = true,
-        bool allowDisplayNameMatch = false,
-        int maxCandidates = 32) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCandidates);
-        AllowAccountNameMatch = allowAccountNameMatch;
-        AllowDisplayNameMatch = allowDisplayNameMatch;
-        MaxCandidates = maxCandidates;
-    }
 
     /// <summary>Whether an untyped non-address value may match an exact directory account name.</summary>
-    public bool AllowAccountNameMatch { get; }
+    public bool AllowAccountNameMatch { get; set; } = true;
 
     /// <summary>Whether an untyped non-address value may match an exact display name.</summary>
-    public bool AllowDisplayNameMatch { get; }
+    public bool AllowDisplayNameMatch { get; set; }
 
     /// <summary>Maximum candidates retained when the result is ambiguous.</summary>
-    public int MaxCandidates { get; }
+    public int MaxCandidates { get; set; } = 32;
+
+    internal OfflineAddressBookIdentityResolutionOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCandidates);
+        return this;
+    }
+
 }
 
 /// <summary>One exact or heuristic directory match, with enough data to resolve EX/X.500 identities to SMTP.</summary>

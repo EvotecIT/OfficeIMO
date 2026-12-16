@@ -12,6 +12,17 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Assigns a project resource to a task by stable UID.</summary>
 ///   <code>$project | Add-OfficeProjectAssignment -Task 1 -Resource 1 -UnitsPercent 50</code>
 /// </example>
+/// <example>
+///   <summary>Share a resource across tasks.</summary>
+///   <code>New-OfficeProject -Path .\Plans\Upgrade.mpp -Name 'SQL upgrade' -StartDate '2026-11-16' {
+///     $dba = Add-OfficeProjectResource 'Database team' -StandardRate 85 -PassThru
+///     $test = Add-OfficeProjectTask 'Test upgrade on staging' -DurationDays 4 -PassThru
+///     $docs = Add-OfficeProjectTask 'Update runbooks' -DurationDays 4 -PassThru
+///     Add-OfficeProjectAssignment -Task $test -Resource $dba -UnitsPercent 50
+///     Add-OfficeProjectAssignment -Task $docs -Resource $dba -UnitsPercent 50
+/// }</code>
+///   <para>Assigns one engineer at 50% to two parallel tasks.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeProjectAssignment", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectAssignment))]
 [Alias("ProjectAssignment") ]

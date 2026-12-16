@@ -15,7 +15,13 @@ namespace OfficeIMO.Visio {
             PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
         };
 
-        /// <summary>Resource budgets applied while buffering and parsing Visio sources.</summary>
+        /// <summary>Default for <see cref="MaxInputBytes"/>: 512 MiB.</summary>
+        public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
+
+        /// <summary>Maximum source bytes a load buffers or reads. Default: 512 MiB. Must be positive.</summary>
+        public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+
+        /// <summary>Resource budgets applied while parsing Visio sources.</summary>
         public VisioLoadLimits Limits { get; set; } = new VisioLoadLimits();
 
         /// <summary>Optional Office package resource limits and active-content policies.</summary>
@@ -37,14 +43,6 @@ namespace OfficeIMO.Visio {
     /// <summary>Resource budgets applied while loading Visio documents. Limits must be positive; a nullable limit set to null is not enforced.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioLoadLimits {
-        /// <summary>Default maximum VSDX bytes buffered while loading: 512 MiB.</summary>
-        public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
-
-        /// <summary>
-        /// Maximum VSDX bytes buffered by stream and asynchronous load APIs. Default: 512 MiB. Set to null to disable this guard.
-        /// </summary>
-        public long? MaxInputBytes { get; set; } = DefaultMaxInputBytes;
-
         /// <summary>Maximum characters in a legacy XML document. Default: 30 million.</summary>
         public long MaxLegacyXmlCharacters { get; set; } = 30_000_000;
         /// <summary>Maximum characters in each VSDX content XML part. Default: 30 million.</summary>

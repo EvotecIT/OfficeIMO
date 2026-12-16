@@ -48,8 +48,8 @@ internal static partial class PdfWordConverter {
                     OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             int selectedOutlineCount = PdfCore.PdfPageRangeObjectFilter.CountOutlinesByPageNumbers(
-                sourceInfo.Outlines, selectedPageNumbers);
-            if (selectedOutlineCount > 0 || sourceInfo.Outlines.Count == 0 && sourceInfo.HasOutlines) {
+                sourceInfo.Bookmarks, selectedPageNumbers);
+            if (selectedOutlineCount > 0 || sourceInfo.Bookmarks.Count == 0 && sourceInfo.HasBookmarks) {
                 AddWarning(options, "pdf-outline-hierarchy-not-reconstructed", "Document/Outlines",
                     "PDF outline navigation is not copied into the visual Word document.",
                     OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
@@ -110,10 +110,10 @@ internal static partial class PdfWordConverter {
                 section.PageSetup.Margins.Top = section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Zero;
                 section.PageSetup.Margins.HeaderDistance = section.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Zero;
                 WordParagraph paragraph = target.AddParagraph();
-                paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1));
+                paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1));
                 using var stream = new MemoryStream(bytes, writable: false);
-                WordImage image = paragraph.AddImage(stream, "page-" + page.PageNumber + (page.Format == OfficeImageExportFormat.Jpeg ? ".jpg" : ".png"), OfficeIMO.OfficeLength.Pixels(width * 96D / 72D), OfficeIMO.OfficeLength.Pixels(height * 96D / 72D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText, AltText = "PDF page " + page.PageNumber });
+                WordImage image = paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(width * 96D / 72D), OfficeIMO.OfficeLength.Pixels(height * 96D / 72D), new OfficeIMO.Word.WordImageOptions { FileName = "page-" + page.PageNumber + (page.Format == OfficeImageExportFormat.Jpeg ? ".jpg" : ".png"), Wrapping = WordTextWrapping.InFrontOfText, AltText = "PDF page " + page.PageNumber });
                 image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
                 image.HorizontalPositionOffset = image.VerticalPositionOffset = OfficeLength.Zero;

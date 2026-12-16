@@ -567,8 +567,8 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+                    PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
                     PdfOptions = { FontFamily = "Helvetica" }
                 });
             }

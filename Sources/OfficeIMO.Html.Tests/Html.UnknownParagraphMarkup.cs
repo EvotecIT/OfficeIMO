@@ -42,11 +42,11 @@ public sealed class HtmlUnknownParagraphMarkupTests {
     private static string ExportHtml(string? wrappedStory) {
         using var document = WordDocument.Create();
         WordParagraph header = document.PageSetup.Header.AddParagraph("Header text");
-        WordParagraph heading = document.AddParagraph("Heading text").Style(WordParagraphStyles.Heading1);
+        WordParagraph heading = document.AddParagraph("Heading text").Style(WordParagraphStyle.Heading1);
         WordParagraph code = document.AddParagraph("Code text");
         code.StyleId("HTMLPreformatted");
         WordParagraph body = document.AddParagraph("Body text");
-        WordFootNote note = body.AddFootNote("Note text");
+        WordFootnote note = body.AddFootnote("Note text");
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
         WordTextBox box = document.AddTextBox("Box text");

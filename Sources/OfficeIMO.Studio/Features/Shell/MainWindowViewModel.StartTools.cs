@@ -1,6 +1,17 @@
 namespace OfficeIMO.Studio.Features.Shell;
 
 public sealed partial class MainWindowViewModel {
+    /// <summary>Observes failures for ICommand bindings. Awaiting callers use the command task directly.</summary>
+    internal async Task RunCommandAsync(Func<Task> execute) {
+        try {
+            await execute().ConfigureAwait(true);
+        } catch (OperationCanceledException error) when (error.CancellationToken.IsCancellationRequested) {
+            // The caller cancelled a dialog or operation.
+        } catch (Exception error) {
+            ErrorMessage = Infrastructure.StudioMessages.Describe(error);
+        }
+    }
+
     /// <summary>The document the window shows; a document can open in another tab, so a start tool continues there.</summary>
     internal Func<MainWindowViewModel>? PresentedDocument { get; set; }
 

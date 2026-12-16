@@ -74,7 +74,7 @@ public class TomlReaderInputTests {
         packet[0] = 0xff;
         bytes.CopyTo(packet, 1);
         packet[packet.Length - 1] = 0xac;
-        var direct = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(new ReadOnlyMemory<byte>(packet, 1, bytes.Length)));
+        var direct = Assert.Throws<TomlException>(() => TomlDocument.Load(new ReadOnlyMemory<byte>(packet, 1, bytes.Length)));
         Assert.Equal(TomlErrorCodes.InvalidEncoding, direct.Code);
         Assert.Equal((line, column), (direct.Line, direct.Column));
     }

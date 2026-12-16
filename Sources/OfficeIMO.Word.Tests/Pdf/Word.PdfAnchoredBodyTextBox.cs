@@ -26,7 +26,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         if (scenario == "columnInColumns") document.Sections[0].ColumnCount = 2;
         WordParagraph paragraph = document.AddParagraph("BODYTEXT");
-        WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = scenario == "columnInColumns" ? WordHorizontalRelativePosition.Column : WordHorizontalRelativePosition.Page;
         box.VerticalPositionRelativeFrom = scenario == "lineAfterText" ? WordVerticalRelativePosition.Line : WordVerticalRelativePosition.Page;
         box.HorizontalPositionOffset = OfficeLength.Points(300D);
@@ -34,8 +34,7 @@ public partial class Word {
         if (scenario == "pictureBeside") {
             using var source = new MemoryStream(OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
                 new OfficeIMO.Drawing.OfficeRasterImage(4, 4, OfficeIMO.OfficeColor.Red), OfficeIMO.OfficeImageExportFormat.Png));
-            WordImage picture = paragraph.AddImage(source, "logo.png", OfficeLength.Points(40D), OfficeLength.Points(40D),
-                options: new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            WordImage picture = paragraph.AddImage(source, OfficeLength.Points(40D), OfficeLength.Points(40D), new WordImageOptions { FileName = "logo.png", Wrapping = WordTextWrapping.InFrontOfText });
             picture.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             picture.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             picture.HorizontalPositionOffset = OfficeLength.Points(100D);
@@ -44,9 +43,9 @@ public partial class Word {
         document.AddParagraph("AFTER");
         // A fixed-size peer that wraps text; one that grows with its text keeps the bounded flow.
         if (scenario == "wrappingPeer")
-            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square).AutoFit = WordTextBoxAutoFitType.NoAutoFit;
+            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).AutoFit = WordTextBoxAutoFitType.NoAutoFit;
         if (scenario == "disallowedOverlapPeer") {
-            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.InFrontOfText);
+            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
             box.AnchorNode().SetAttribute("allowOverlap", "0");
         }
 
@@ -55,7 +54,7 @@ public partial class Word {
         var page = pdf.GetPage(1);
         double pageHeight = page.Height;
         if (scenario == "pictureBeside") {
-            var placement = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.Placements());
+            var placement = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.GetPlacements());
             Assert.Equal(100D, placement.X, 1);
             Assert.Equal(500D, pageHeight - placement.Y - placement.Height, 1);
         }
@@ -81,9 +80,9 @@ public partial class Word {
         static double TitleTop(bool withBox) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("TITLE");
-            paragraph.LineSpacingBefore = OfficeLength.Points(24D);
+            paragraph.SpacingBefore = OfficeLength.Points(24D);
             if (withBox) {
-                WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+                WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
                 box.HorizontalPositionOffset = OfficeLength.Points(300D);
@@ -104,7 +103,7 @@ public partial class Word {
     public void SaveAsPdf_BodyTextBoxThatFitsItsTextKeepsTheOverflowingLines(double storedHeight) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("BODYTEXT");
-        WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("LINE1", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("LINE1", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
         box.Width = OfficeLength.Points(100D);
@@ -134,7 +133,7 @@ public partial class Word {
         static (double Left, double Top) MeasureBoxText(bool rounded) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("BODYTEXT");
-            WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+            WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
             box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             box.HorizontalPositionOffset = OfficeLength.Points(300D);
@@ -171,7 +170,7 @@ public partial class Word {
     [InlineData("*/ 50000 1 2", false)]
     public void SaveAsPdf_RoundedBodyTextBoxWithAnyCornerGuideConverts(string formula, bool floats) {
         using WordDocument document = WordDocument.Create();
-        WordTextBox box = document.AddParagraph("BODYTEXT").AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = document.AddParagraph("BODYTEXT").AddText(string.Empty).AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         box.HorizontalPositionOffset = OfficeLength.Points(300D);

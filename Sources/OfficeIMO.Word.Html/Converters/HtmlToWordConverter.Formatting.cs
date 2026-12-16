@@ -277,7 +277,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (TryConvertToTwipAllowNegative(GetInlinePropertyRawValue(declaration, styleAttribute, "letter-spacing"), out int lsParagraph)) {
-                paragraph.Spacing(OfficeLength.Emus((long)lsParagraph * 635));
+                paragraph.CharacterSpacing(OfficeLength.Emus((long)lsParagraph * 635));
             }
 
             if (StyleRequestsPageBreakBefore(declaration, styleAttribute) || StyleTextRequestsPageBreak(styleAttribute, "break-before", "page-break-before")) {
@@ -336,19 +336,19 @@ namespace OfficeIMO.Word.Html {
 
             if (TryConvertToTwipAllowNegative(GetInlinePropertyRawValue(declaration, styleAttribute, "text-indent"), out int indent)) {
                 if (indent > 0) {
-                    paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points((indent) / 20D);
-                    paragraph.IndentationHanging= null;
+                    paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points((indent) / 20D);
+                    paragraph.HangingIndent= null;
                 } else if (indent < 0) {
-                    paragraph.IndentationHanging = global::OfficeIMO.OfficeLength.Points((-indent) / 20D);
-                    paragraph.IndentationFirstLine= null;
+                    paragraph.HangingIndent = global::OfficeIMO.OfficeLength.Points((-indent) / 20D);
+                    paragraph.FirstLineIndent= null;
                 } else {
-                    paragraph.IndentationFirstLine= null;
-                    paragraph.IndentationHanging= null;
+                    paragraph.FirstLineIndent= null;
+                    paragraph.HangingIndent= null;
                 }
             }
 
             if (alignment.HasValue) {
-                paragraph.Alignment = alignment.Value;
+                paragraph.Justification = alignment.Value;
             }
             // Padding beside a border is the border's w:space; Word draws a side border outside the
             // text, so the indent keeps the border's width as well as the padding. Without vertical box
@@ -364,21 +364,21 @@ namespace OfficeIMO.Word.Html {
             if (applyVerticalBoxSpacing) {
                 int before = (marginTop ?? 0) + (borderBox.HasTop ? 0 : paddingTop ?? 0);
                 if (before > 0) {
-                    paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points((before) / 20D);
+                    paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points((before) / 20D);
                 }
                 int after = (marginBottom ?? 0) + (borderBox.HasBottom ? 0 : paddingBottom ?? 0);
                 if (after > 0) {
-                    paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points((after) / 20D);
+                    paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points((after) / 20D);
                 }
             }
             // Parts that cancel out still give an explicit zero indent, which overrides a style's indent.
             int left = (marginLeft ?? 0) + (paddingLeft ?? 0) + borderBox.LeftWidthTwips;
             if (left != 0 || (marginLeft ?? 0) != 0 || (paddingLeft ?? 0) != 0 || borderBox.LeftWidthTwips != 0) {
-                paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((left) / 20D);
+                paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points((left) / 20D);
             }
             int right = (marginRight ?? 0) + (paddingRight ?? 0) + borderBox.RightWidthTwips;
             if (right != 0 || (marginRight ?? 0) != 0 || (paddingRight ?? 0) != 0 || borderBox.RightWidthTwips != 0) {
-                paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points((right) / 20D);
+                paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points((right) / 20D);
             }
             return parsed;
         }
@@ -456,7 +456,7 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
             foreach (WordParagraph paragraph in paragraphs) {
-                if (!_ownAlignmentParagraphs.Contains(paragraph.Node())) paragraph.Alignment ??= alignment;
+                if (!_ownAlignmentParagraphs.Contains(paragraph.Node())) paragraph.Justification ??= alignment;
             }
         }
 
@@ -655,7 +655,7 @@ namespace OfficeIMO.Word.Html {
         private void ApplyFormatting(WordParagraph run, TextFormatting formatting, HtmlWordExportOptions options) {
             if (formatting.Bold.HasValue) run.Bold(formatting.Bold.Value);
             if (formatting.Italic.HasValue) run.Italic(formatting.Italic.Value);
-            if (formatting.Underline.HasValue) run.Underline((formatting.Underline.Value
+            if (formatting.Underline.HasValue) run.SetUnderline((formatting.Underline.Value
                 ? GetUnderlineValue(formatting) ?? WordUnderlineStyle.Single : WordUnderlineStyle.None));
             if (formatting.Strike.HasValue) {
                 run.Strikethrough(formatting.Strike.Value);
@@ -671,8 +671,8 @@ namespace OfficeIMO.Word.Html {
             if (formatting.Highlight.HasValue) run.Highlight(formatting.Highlight.Value);
             ApplyTextBackground(run, formatting, options);
             if (formatting.FontSize.HasValue) SetRunFontSizePoints(run, formatting.FontSize.Value);
-            if (formatting.Caps.HasValue) run.CapsStyle(formatting.Caps.Value);
-            if (formatting.LetterSpacing.HasValue) run.Spacing(OfficeLength.Emus((long)formatting.LetterSpacing.Value * 635));
+            if (formatting.Caps.HasValue) run.SetCapsStyle(formatting.Caps.Value);
+            if (formatting.LetterSpacing.HasValue) run.CharacterSpacing(OfficeLength.Emus((long)formatting.LetterSpacing.Value * 635));
             if (!string.IsNullOrWhiteSpace(formatting.Language)) run.Language(formatting.Language!);
             if (!string.IsNullOrEmpty(formatting.FontFamily)) {
                 var font = ResolveFontFamily(formatting.FontFamily);

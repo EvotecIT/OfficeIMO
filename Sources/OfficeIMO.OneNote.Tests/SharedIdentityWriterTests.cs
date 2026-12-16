@@ -8,7 +8,7 @@ public sealed class SharedIdentityWriterTests {
         var page = new OneNotePage { Title = "Shared tags" };
         page.DirectContent.Add(TaggedParagraph("First", definitionId));
         page.DirectContent.Add(TaggedParagraph("Second", definitionId));
-        section.Pages.Add(page);
+        section.AddPage(page);
         var options = new OneNoteSaveOptions { PreserveUnknownData = false };
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes(options)));
@@ -32,20 +32,20 @@ public sealed class SharedIdentityWriterTests {
         var page = new OneNotePage { Title = "Shared assets" };
         page.DirectContent.Add(Image("first.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
         page.DirectContent.Add(Image("second.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
-        section.Pages.Add(page);
+        section.AddPage(page);
         var options = new OneNoteSaveOptions { PreserveUnknownData = false };
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes(options)));
         OneNoteImage[] loadedImages = BodyElements<OneNoteImage>(loaded);
         Assert.Equal(loadedImages[0].PayloadObjectId, loadedImages[1].PayloadObjectId);
         Assert.Equal(loadedImages[0].PayloadFileDataId, loadedImages[1].PayloadFileDataId);
-        loadedImages[1].Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 });
+        loadedImages[1].Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 });
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(loaded.ToBytes(options)));
         OneNoteImage[] result = BodyElements<OneNoteImage>(roundTrip);
 
-        Assert.Equal(new byte[] { 1, 2, 3 }, result[0].Payload!.ToArray(16));
-        Assert.Equal(new byte[] { 4, 5, 6 }, result[1].Payload!.ToArray(16));
+        Assert.Equal(new byte[] { 1, 2, 3 }, result[0].Bytes!.ToArray(16));
+        Assert.Equal(new byte[] { 4, 5, 6 }, result[1].Bytes!.ToArray(16));
         Assert.NotEqual(result[0].PayloadObjectId, result[1].PayloadObjectId);
         Assert.NotEqual(result[0].PayloadFileDataId, result[1].PayloadFileDataId);
     }
@@ -69,7 +69,7 @@ public sealed class SharedIdentityWriterTests {
         Guid fileDataId,
         byte[] payload) => new OneNoteImage {
             FileName = fileName,
-            Payload = OneNoteBinaryPayload.FromBytes(payload),
+            Bytes = OneNoteBinaryPayload.FromBytes(payload),
             PayloadObjectId = payloadObjectId,
             PayloadFileDataId = fileDataId,
             PayloadFileExtension = ".png"

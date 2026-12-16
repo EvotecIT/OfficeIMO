@@ -11,7 +11,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.CreateCompatibilityProfile());
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101");
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Before Display after", paragraph.ToPlainText());
@@ -33,12 +33,12 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.CreateCompatibilityProfile());
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Before Caption after", paragraph.ToPlainText());
         RtfObject rtfObject = Assert.IsType<RtfObject>(paragraph.Inlines[1]);
         Assert.NotNull(rtfObject.ResultImage);
-        Assert.Equal(RtfImageFormat.Png, rtfObject.ResultImage!.Format);
+        Assert.Equal(OfficeImageFormat.Png, rtfObject.ResultImage!.Format);
         Assert.Equal(new byte[] { (byte)'a', (byte)'b', (byte)'c' }, rtfObject.ResultImage.Data);
         Assert.Equal("Caption", rtfObject.Result.ToPlainText());
     }
@@ -48,7 +48,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Before ");
         RtfObject rtfObject = paragraph.AddObject(RtfObjectKind.Embedded, new byte[] { 1, 2 });
-        rtfObject.ResultImage = new RtfImage(RtfImageFormat.Png, new byte[] { 0x01, 0x02, 0x03 });
+        rtfObject.ResultImage = new RtfImage(OfficeImageFormat.Png, new byte[] { 0x01, 0x02, 0x03 });
         rtfObject.Result.AddText("Caption").Bold();
         paragraph.AddText(" after");
 
@@ -70,7 +70,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Visible Hidden shown", paragraph.ToPlainText());
         Assert.Contains(paragraph.Runs, run => run.Text == "Hidden" && run.Hidden);
@@ -145,7 +145,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Bookmarked text", paragraph.ToPlainText());
         Assert.Collection(paragraph.Inlines,
@@ -190,7 +190,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Collection(paragraph.Inlines,
             inline => Assert.Equal("Page ", Assert.IsType<RtfRun>(inline).Text),
@@ -213,7 +213,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Page 1 done", paragraph.ToPlainText());
         Assert.Collection(paragraph.Inlines,
@@ -233,7 +233,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("See Link now", paragraph.ToPlainText());
         Assert.Collection(paragraph.Inlines,
@@ -295,7 +295,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, result.ToRtfLossless());
+        Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfField field = Assert.IsType<RtfField>(Assert.Single(result.Paragraphs).Inlines[1]);
         Assert.Equal("FORMTEXT", field.Instruction);
         Assert.Equal("Value", field.ToPlainText());

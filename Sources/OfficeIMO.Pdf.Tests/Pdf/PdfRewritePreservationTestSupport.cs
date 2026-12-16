@@ -11,10 +11,10 @@ internal static class PdfRewritePreservationTestSupport {
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B)
             .CatalogView(PdfCatalogPageMode.UseThumbs, PdfCatalogPageLayout.SinglePage)
             .Language("en-US")
-            .AddEmbeddedFile("preservation.txt", Encoding.UTF8.GetBytes("Preservation attachment"), "text/plain", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("preservation.txt", Encoding.UTF8.GetBytes("Preservation attachment"), "text/plain", PdfAssociatedFileRelationship.Data));
 
         return PdfDocument.Create(options)
-            .Meta(
+            .WithInfo(
                 title: "Original preservation title",
                 author: "OfficeIMO",
                 subject: "Rewrite preservation proof",

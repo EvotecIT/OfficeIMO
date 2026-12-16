@@ -8,10 +8,11 @@ namespace OfficeIMO.Examples.Showcase.Workflows;
 internal static class BrandedInvoice {
     internal static void Create(string folder) {
         Invoice invoice = CreateInvoice();
-        var contract = new InvoiceXmlOptions(
-            InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii,
-            InvoiceProfile.En16931);
+        var contract = new InvoiceXmlOptions {
+            Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+            Syntax = InvoiceSyntax.Cii,
+            Profile = InvoiceProfile.En16931
+        };
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
         layout.LogoBytes = File.ReadAllBytes(Path.Combine(
@@ -20,7 +21,7 @@ internal static class BrandedInvoice {
             "Brand",
             "Evotec",
             "evotec-logo-horizontal-gradient-2400.png"));
-        layout.LogoAlternativeText = "Evotec";
+        layout.LogoAltText = "Evotec";
         layout.Approvals.Add(new InvoicePdfApproval("Prepared by", "Marta Nowak", "Finance", invoice.IssueDate));
         layout.Approvals.Add(new InvoicePdfApproval("Approved by", "Daniel Reed", "Delivery lead", invoice.IssueDate));
 

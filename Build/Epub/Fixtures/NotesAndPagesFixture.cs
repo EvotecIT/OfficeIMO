@@ -2,7 +2,7 @@ using OfficeIMO.Epub;
 
 internal static class NotesAndPagesFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Notes and print-page qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:notes-and-pages" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Notes and print-page qualification", Language = "en", Identifier = "urn:officeimo:fixture:notes-and-pages" });
         book.AddStylesheet("style", "EPUB/style.css", EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
         book.AddChapter("preface", "EPUB/front/preface.xhtml", "Preface",
             "<h1>Preface</h1><p><span id='page-iv'/>This synthetic edition exercises front matter, notes and source-page navigation.</p>", ["style"]);

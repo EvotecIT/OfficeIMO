@@ -61,7 +61,7 @@ public sealed class EpubMergeLanguageContracts {
 
     [Fact]
     public void WrappingKeepsSecondContainerIdentityAndRepairsItsReferences() {
-        var book = EpubPublication.Create("Container merge", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Container merge", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<section id='part'><h1>First</h1></section>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<section id='part'><h1>Second</h1><p aria-labelledby='part'>Text</p><a href='#part'>Back</a></section>");
         var options = Options();
@@ -78,7 +78,7 @@ public sealed class EpubMergeLanguageContracts {
 
     private static EpubChapterMergeOptions Options() => new() { PreserveSecondChapterLanguageAndDirection = true };
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Multilingual merge", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Multilingual merge", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1 id='first'>First</h1>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1 id='second'>الثاني</h1><p><span lang='fr' xml:lang='fr'>Bonjour</span> <a href='#second'>Back</a></p>");
         return book;

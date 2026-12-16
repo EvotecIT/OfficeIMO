@@ -40,7 +40,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
             if (operation != OfficeInvoiceWorkflowOperation.EditSource && edits != null)
                 throw new ArgumentException("Source replacements require EditSource.");
             if (!OfficeRuntimeCompatibility.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
-            if (maximumInput <= 0 || maximumInput > InvoiceProfileDeclaration.MaxXmlBytes || maximumOutput <= 0)
+            if (maximumInput <= 0 || maximumInput > new InvoiceLoadOptions().MaxInputBytes || maximumOutput <= 0)
                 throw new ArgumentException("Invoice input must be bounded to 16 MiB and output requires a positive byte limit.");
             bool writes = operation is OfficeInvoiceWorkflowOperation.Convert or OfficeInvoiceWorkflowOperation.EditSource or
                 OfficeInvoiceWorkflowOperation.RenderPresentationPdf or OfficeInvoiceWorkflowOperation.RenderHybridPdf;

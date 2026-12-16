@@ -15,26 +15,28 @@ namespace OfficeIMO.Tests {
 
             PowerPointParagraph textBoxParagraph = slide.AddTextBox("seed",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(135),global::OfficeIMO.OfficeLength.Points(60)).Paragraphs[0];
             textBoxParagraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
-            textBoxParagraph.AddField("text field", "custom", null, run => {
+            {
+                PowerPointTextRun run = textBoxParagraph.AddField("custom", "text field");
                 run.Bold = true;
                 run.Italic = true;
                 run.FontFamily = "Arial";
                 run.FontSize = global::OfficeIMO.OfficeLength.Points(15);
-                run.UnderlineStyle = PowerPointUnderlineStyle.Double;
+                run.UnderlineStyle = OfficeTextDecorationStyle.Double;
                 run.Capitalization = PowerPointCapitalization.AllCaps;
-            });
+            }
 
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(55)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(175), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(140), Height = global::OfficeIMO.OfficeLength.Points(55) }).GetCell(0, 0);
             cell.Text = "seed";
             PowerPointParagraph cellParagraph = cell.Paragraphs[0];
             cellParagraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
-            cellParagraph.AddField("table field", "custom", null, run => {
+            {
+                PowerPointTextRun run = cellParagraph.AddField("custom", "table field");
                 run.Bold = true;
                 run.FontFamily = "Consolas";
                 run.FontSize = global::OfficeIMO.OfficeLength.Points(13);
-                run.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
+                run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
                 run.Capitalization = PowerPointCapitalization.SmallCaps;
-            });
+            }
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
@@ -65,12 +67,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
                     PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("Before").Paragraphs.Single();
-                    paragraph.AddField("Field", "custom");
+                    paragraph.AddField("custom", "Field");
                     PowerPointParagraphInline authoredField = Assert.Single(paragraph.InlineNodes,
                         node => node.Kind == PowerPointParagraphInlineKind.Field);
                     authoredField.Run!.Text = "Changed";
                     authoredField.Run.Bold = true;
-                    authoredField.Run.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
+                    authoredField.Run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
                     Assert.Equal("Changed", authoredField.Text);
                     presentation.Save();
                 }
@@ -80,7 +82,7 @@ namespace OfficeIMO.Tests {
                     .Paragraphs.Single().InlineNodes, node => node.Kind == PowerPointParagraphInlineKind.Field);
                 Assert.Equal("Changed", reloadedField.Text);
                 Assert.True(reloadedField.Run!.Bold);
-                Assert.Equal(PowerPointUnderlineStyle.Wavy, reloadedField.Run.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.Wavy, reloadedField.Run.UnderlineStyle);
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }
@@ -97,12 +99,12 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun textBoxRun = textBoxParagraph.Runs[0];
             textBoxRun.Language = "tr-TR";
             textBoxRun.Capitalization = PowerPointCapitalization.AllCaps;
-            textBoxParagraph.AddLineBreak().AddField("TextBoxField", "custom");
+            textBoxParagraph.AddLineBreak().AddField("custom", "TextBoxField");
 
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(170),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(170), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0);
             cell.Text = "small caps";
             cell.Runs[0].Capitalization = PowerPointCapitalization.SmallCaps;
-            cell.Paragraphs[0].AddLineBreak().AddField("CellField", "custom");
+            cell.Paragraphs[0].AddLineBreak().AddField("custom", "CellField");
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             OfficeImageExportResult png = slide.ToImage();
@@ -130,7 +132,7 @@ namespace OfficeIMO.Tests {
                 new A.DefaultRunProperties { Capital = A.TextCapsValues.All, Language = "tr-TR" }));
             textParagraph.Runs[0].BaselinePercent = 5D;
 
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(50)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(140), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0);
             cell.Text = "small caps";
             PowerPointParagraph cellParagraph = cell.Paragraphs[0];
             cellParagraph.SetFixtureParagraphProperties(new A.ParagraphProperties(

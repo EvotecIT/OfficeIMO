@@ -159,7 +159,7 @@ public sealed partial class PdfTableCellViewportTests {
 
     private static byte[] Render(string mode, PdfTableCell cell, OfficeTextVerticalAlignment alignment, Action<PdfTableStyle>? configure = null, PdfTableCell? adjacentCell = null) {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         },
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) };
@@ -170,8 +170,10 @@ public sealed partial class PdfTableCellViewportTests {
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(24) };
         style.VerticalAlignments = new List<OfficeTextVerticalAlignment> { alignment };
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
@@ -180,7 +182,7 @@ public sealed partial class PdfTableCellViewportTests {
         return mode switch {
             "flow" => PdfDocument.Create(options).Table(cells, style: style).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             "column" => PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
+                content.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style })))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             "canvas" => PdfDocument.Create(options).Canvas(canvas => canvas.Table(cells, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), style)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             _ => throw new ArgumentOutOfRangeException(nameof(mode))
         };

@@ -31,9 +31,9 @@ public partial class Word {
         using var input = CreateCaseDistinctStyleDocument(child, parent, body, authoredToc);
         using WordDocument document = WordDocument.Load(input);
         document.AddParagraph("Authored lowercase body").StyleId("heading1");
-        WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
+        WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
 
-        WordTableOfContentRefreshReport report = toc.RefreshEntries();
+        WordTableOfContentsRefreshReport report = toc.Refresh();
 
         Assert.Equal("Minimal document", Assert.Single(report.Entries).Text);
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);

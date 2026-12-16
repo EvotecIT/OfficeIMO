@@ -230,7 +230,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             List<WordTableWidth?> GetGridColumnWidths(WordTable table) {
-                var gridWidths = table.GridColumnWidth;
+                var gridWidths = table.GridColumnWidths;
                 return gridWidths.Count > 0
                     ? gridWidths.Select(width => (WordTableWidth?)WordTableWidth.Length(width)).ToList()
                     : new List<WordTableWidth?>();
@@ -280,8 +280,8 @@ namespace OfficeIMO.Word.Html {
                         continue;
                     }
                     if (align == null) {
-                        align = p.Alignment;
-                    } else if (align != p.Alignment) {
+                        align = p.Justification;
+                    } else if (align != p.Justification) {
                         return null;
                     }
                 }

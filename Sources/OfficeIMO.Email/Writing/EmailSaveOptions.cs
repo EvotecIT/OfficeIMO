@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Settings for writing one message as EML, MSG, OFT or TNEF.</summary>
+/// <summary>Settings for writing one message as EML, MSG, OFT, TNEF or Apple Mail EMLX.</summary>
 /// <remarks>
 /// Known semantic loss blocks the output by default. With <see cref="OfficeLossPolicy.Report"/> the message is written and each
 /// loss is a warning in the result. Writers that return an <see cref="EmailSaveReport"/> report a blocked message there instead
@@ -13,7 +13,6 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Gets or sets the format to write, or null to take it from the file extension and write EML to streams and bytes.
-    /// <see cref="EmailDocumentWriter"/> takes the format as an argument and ignores this value.
     /// </summary>
     public EmailFileFormat? Format { get; set; }
 
@@ -35,6 +34,15 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     /// </summary>
     public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; set; } = OfficeSignatureMutationPolicy.BlockSave;
 
+    /// <summary>Whether an EMLX file gets its Apple property-list metadata trailer. Defaults to true. Other formats ignore it.</summary>
+    public bool IncludeEmlxMetadata { get; set; } = true;
+
+    /// <summary>Maximum nesting depth of the EMLX metadata trailer, counted from its root dictionary. Defaults to 32.</summary>
+    public int MaxEmlxMetadataDepth { get; set; } = 32;
+
+    /// <summary>Maximum dictionary entries and array elements in the EMLX metadata trailer. Defaults to 16,384.</summary>
+    public int MaxEmlxMetadataProperties { get; set; } = 16_384;
+
     // Archive migration can keep readable content when an envelope field has no SMTP representation.
     internal bool RequirePortableMailboxAddresses { get; set; }
 
@@ -50,6 +58,9 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
             Base64LineLength = Base64LineLength,
             MaxNestedMessageDepth = MaxNestedMessageDepth,
             SignatureMutationPolicy = SignatureMutationPolicy,
+            IncludeEmlxMetadata = IncludeEmlxMetadata,
+            MaxEmlxMetadataDepth = MaxEmlxMetadataDepth,
+            MaxEmlxMetadataProperties = MaxEmlxMetadataProperties,
             RequirePortableMailboxAddresses = RequirePortableMailboxAddresses
         };
         CopyOutputOptionsTo(copy);
@@ -59,13 +70,15 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override void ValidateCore() {
         RejectCulture("Email");
-        if (Format is not null and not (EmailFileFormat.Eml or EmailFileFormat.OutlookMsg or EmailFileFormat.OutlookTemplate or EmailFileFormat.Tnef))
-            throw new ArgumentOutOfRangeException(nameof(Format), Format, "A message can be saved as EML, MSG, OFT or TNEF.");
+        if (Format is not null and not (EmailFileFormat.Eml or EmailFileFormat.OutlookMsg or EmailFileFormat.OutlookTemplate or EmailFileFormat.Tnef or EmailFileFormat.Emlx))
+            throw new ArgumentOutOfRangeException(nameof(Format), Format, "A message can be saved as EML, MSG, OFT, TNEF or EMLX.");
         if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy))
             throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
         if (Base64LineLength < 4 || Base64LineLength > 996 || Base64LineLength % 4 != 0)
             throw new ArgumentOutOfRangeException(nameof(Base64LineLength), "Base64 line length must be a multiple of four from 4 through 996.");
         ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEmlxMetadataDepth, nameof(MaxEmlxMetadataDepth));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEmlxMetadataProperties, nameof(MaxEmlxMetadataProperties));
     }
 
     /// <summary>The validated copy one writer works with.</summary>

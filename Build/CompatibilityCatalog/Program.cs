@@ -219,7 +219,7 @@ static void GenerateConverterPowerPointSample(string outputPath) {
     AddMetric(overview, "100%", "local processing", 244, 126, "E9F8F0", "07875B");
     AddMetric(overview, "0", "server uploads", 446, 126, "FFF2E8", "C2410C");
 
-    PowerPointTable table = overview.AddTable(4,3,global::OfficeIMO.OfficeLength.Points(42),global::OfficeIMO.OfficeLength.Points(252),global::OfficeIMO.OfficeLength.Points(646),global::OfficeIMO.OfficeLength.Points(190));
+    PowerPointTable table = overview.AddTable(4, 3, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(42), Top = global::OfficeIMO.OfficeLength.Points(252), Width = global::OfficeIMO.OfficeLength.Points(646), Height = global::OfficeIMO.OfficeLength.Points(190) });
     table.GetCell(0, 0).Text = "Workstream";
     table.GetCell(0, 1).Text = "Owner";
     table.GetCell(0, 2).Text = "Status";
@@ -242,11 +242,8 @@ static void GenerateConverterPowerPointSample(string outputPath) {
             new OfficeSeries("Documents", new[] { 120D, 185D, 240D, 318D }),
             new OfficeSeries("Reports", new[] { 42D, 68D, 96D, 132D })
         });
-    PowerPointChart chart = chartSlide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(66), Top = global::OfficeIMO.OfficeLength.Points(128), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(310), Accessibility = new PowerPointChartAccessibilityOptions {
-            Name = "Quarterly conversion volume",
-            AlternativeText = "Document and report conversion volume increases from Q1 through Q4.",
-            IncludeDataSummaryInAlternativeText = true
-        } });
+    PowerPointChart chart = chartSlide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(66), Top = global::OfficeIMO.OfficeLength.Points(128), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(310), AltText = "Document and report conversion volume increases from Q1 through Q4.", IncludeDataSummary = true });
+    chart.Name = "Quarterly conversion volume";
     chart.Title("Completed conversions");
     chart.Legend(OfficeChartLegendPosition.Bottom);
 
@@ -312,8 +309,8 @@ static void AddMetric(
     string accent) {
     PowerPointAutoShape card = slide.AddRectangle(OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(92), label);
     card.FillColor = OfficeColor.Parse(fill);
-    card.OutlineColor = OfficeColor.Parse(accent);
-    card.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.25);
+    card.StrokeColor = OfficeColor.Parse(accent);
+    card.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.25);
     AddText(slide, value, left + 14, top + 12, 150, 34, 24, bold: true, color: accent);
     AddText(slide, label, left + 14, top + 52, 150, 24, 12, color: "52657A");
 }

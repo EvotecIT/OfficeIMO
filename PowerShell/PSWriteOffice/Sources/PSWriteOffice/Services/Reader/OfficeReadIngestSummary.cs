@@ -18,7 +18,7 @@ internal sealed class OfficeReadIngestSummary {
         _files.Add(new ReaderIngestFileResult {
             Path = source?.Path ?? string.Empty, Parsed = true,
             SourceId = source?.SourceId, SourceHash = source?.SourceHash,
-            SourceLastWriteUtc = source?.LastWriteUtc, SourceLengthBytes = source?.LengthBytes,
+            SourceLastWriteUtc = source?.LastWriteUtc, SourceLength = source?.Length,
             ChunksProduced = document.Chunks.Count,
             Warnings = document.Diagnostics.Select(item => item.Message).Distinct().ToArray()
         });
@@ -29,7 +29,7 @@ internal sealed class OfficeReadIngestSummary {
         return new ReaderIngestResult {
             Files = files, Chunks = _chunks.OrderBy(chunk => chunk.Location?.Path, StringComparer.Ordinal).ThenBy(chunk => chunk.Location?.BlockIndex).ToArray(),
             FilesScanned = files.Length, FilesParsed = files.Count(file => file.Parsed), FilesSkipped = files.Count(file => !file.Parsed),
-            BytesRead = files.Where(file => file.Parsed).Sum(file => file.SourceLengthBytes ?? 0), ChunksProduced = files.Sum(file => file.ChunksProduced),
+            BytesRead = files.Where(file => file.Parsed).Sum(file => file.SourceLength ?? 0), ChunksProduced = files.Sum(file => file.ChunksProduced),
             Warnings = files.SelectMany(file => file.Warnings ?? Array.Empty<string>()).Distinct().ToArray()
         };
     }

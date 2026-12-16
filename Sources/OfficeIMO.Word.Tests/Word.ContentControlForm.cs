@@ -61,13 +61,13 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Logo Alias", values.Keys);
                 Assert.DoesNotContain("Items Alias", values.Keys);
 
-                Assert.Equal("Northwind", document.GetStructuredDocumentTagByTag("ClientName")!.Text);
-                Assert.True(document.GetCheckBoxByTag("Accepted")!.IsChecked);
-                Assert.Equal(new DateTime(2026, 5, 29), document.GetDatePickerByTag("DueDate")!.Date!.Value.Date);
-                Assert.Equal("High", document.GetDropDownListByTag("Priority")!.SelectedValue);
-                Assert.Equal("Phone", document.GetComboBoxByTag("ContactMethod")!.SelectedValue);
-                Assert.NotNull(document.GetPictureControlByTag("Logo")!.Image);
-                Assert.Equal(new[] { "First", "Second", "Third" }, document.GetRepeatingSectionByTag("Items")!.TextItems);
+                Assert.Equal("Northwind", document.GetContentControl<WordStructuredDocumentTag>("ClientName", WordContentControlFormKey.Tag)!.Text);
+                Assert.True(document.GetContentControl<WordCheckBox>("Accepted", WordContentControlFormKey.Tag)!.IsChecked);
+                Assert.Equal(new DateTime(2026, 5, 29), document.GetContentControl<WordDatePicker>("DueDate", WordContentControlFormKey.Tag)!.Date!.Value.Date);
+                Assert.Equal("High", document.GetContentControl<WordDropDownList>("Priority", WordContentControlFormKey.Tag)!.SelectedValue);
+                Assert.Equal("Phone", document.GetContentControl<WordComboBox>("ContactMethod", WordContentControlFormKey.Tag)!.SelectedValue);
+                Assert.NotNull(document.GetContentControl<WordPictureControl>("Logo", WordContentControlFormKey.Tag)!.Image);
+                Assert.Equal(new[] { "First", "Second", "Third" }, document.GetContentControl<WordRepeatingSection>("Items", WordContentControlFormKey.Tag)!.TextItems);
             }
 
             using (WordprocessingDocument wordDocument = WordprocessingDocument.Open(filePath, false)) {
@@ -142,12 +142,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("EvotecLogo.png", logo.FileName);
                 Assert.Equal(File.ReadAllBytes(replacementImagePath), logo.Bytes);
                 Assert.Equal("REF-2026-001", values["ReferenceCode"]);
-                Assert.True(document.GetCheckBoxByTag("Accepted")!.IsChecked);
-                Assert.Equal("High", document.GetDropDownListByTag("Priority")!.SelectedValue);
-                Assert.Equal("Teams", document.GetComboBoxByTag("ContactMethod")!.SelectedValue);
-                Assert.Equal("Imported rich-text notes", document.GetStructuredDocumentTagByTag("Notes")!.Text);
-                Assert.Equal(File.ReadAllBytes(replacementImagePath), document.GetPictureControlByTag("Logo")!.Image!.ToBytes());
-                Assert.Equal("REF-2026-001", document.GetStructuredDocumentTagByTag("ReferenceCode")!.Text);
+                Assert.True(document.GetContentControl<WordCheckBox>("Accepted", WordContentControlFormKey.Tag)!.IsChecked);
+                Assert.Equal("High", document.GetContentControl<WordDropDownList>("Priority", WordContentControlFormKey.Tag)!.SelectedValue);
+                Assert.Equal("Teams", document.GetContentControl<WordComboBox>("ContactMethod", WordContentControlFormKey.Tag)!.SelectedValue);
+                Assert.Equal("Imported rich-text notes", document.GetContentControl<WordStructuredDocumentTag>("Notes", WordContentControlFormKey.Tag)!.Text);
+                Assert.Equal(File.ReadAllBytes(replacementImagePath), document.GetContentControl<WordPictureControl>("Logo", WordContentControlFormKey.Tag)!.Image!.ToBytes());
+                Assert.Equal("REF-2026-001", document.GetContentControl<WordStructuredDocumentTag>("ReferenceCode", WordContentControlFormKey.Tag)!.Text);
             }
 
             using (WordprocessingDocument wordDocument = WordprocessingDocument.Open(filePath, false)) {
@@ -307,7 +307,7 @@ namespace OfficeIMO.Tests {
                 };
                 Assert.True(document.ValidateContentControlValues(validValues).IsValid);
                 Assert.Equal(1, document.FillContentControlValues(validValues));
-                Assert.Equal(originalBytes, document.GetPictureControlByTag("Logo")!.Image!.ToBytes());
+                Assert.Equal(originalBytes, document.GetContentControl<WordPictureControl>("Logo", WordContentControlFormKey.Tag)!.Image!.ToBytes());
             } finally {
                 File.Delete(invalidImagePath);
             }
@@ -322,7 +322,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Logo:").AddPictureControl(originalImagePath, OfficeLength.Pixels(24), OfficeLength.Pixels(24), "Logo Alias", "Logo");
-                originalBytes = document.GetPictureControlByTag("Logo")!.Image!.ToBytes();
+                originalBytes = document.GetContentControl<WordPictureControl>("Logo", WordContentControlFormKey.Tag)!.Image!.ToBytes();
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(new Dictionary<string, object?> {
                     ["Logo"] = replacementImagePath
@@ -336,14 +336,14 @@ namespace OfficeIMO.Tests {
                 });
 
                 Assert.Equal(0, updated);
-                Assert.Equal(originalBytes, document.GetPictureControlByTag("Logo")!.Image!.ToBytes());
+                Assert.Equal(originalBytes, document.GetContentControl<WordPictureControl>("Logo", WordContentControlFormKey.Tag)!.Image!.ToBytes());
 
                 int trustedUpdated = document.FillContentControlValues(new Dictionary<string, object?> {
                     ["Logo"] = WordContentControlPictureValue.FromFile(replacementImagePath)
                 });
 
                 Assert.Equal(1, trustedUpdated);
-                Assert.Equal(File.ReadAllBytes(replacementImagePath), document.GetPictureControlByTag("Logo")!.Image!.ToBytes());
+                Assert.Equal(File.ReadAllBytes(replacementImagePath), document.GetContentControl<WordPictureControl>("Logo", WordContentControlFormKey.Tag)!.Image!.ToBytes());
             }
         }
 
@@ -392,7 +392,7 @@ namespace OfficeIMO.Tests {
                     WordContentControlFormKey.Alias);
 
                 Assert.Equal(1, updated);
-                Assert.False(document.GetCheckBoxByTag("Accepted")!.IsChecked);
+                Assert.False(document.GetContentControl<WordCheckBox>("Accepted", WordContentControlFormKey.Tag)!.IsChecked);
                 Assert.Equal("Plain value", plain.Text);
             }
         }

@@ -5,6 +5,20 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Reports comments, threads, tracked revisions and unsupported review metadata.</summary>
+/// <example>
+///   <summary>Report comments and tracked changes</summary>
+///   <code>Get-OfficeWordReview -Path .\Drafts\Remote-Access-Policy.docx</code>
+///   <para>Returns the comments, threads and revisions of a draft without changing it.</para>
+/// </example>
+/// <example>
+///   <summary>Summarize review activity by author</summary>
+///   <code>$review = Get-OfficeWordReview -Path .\Drafts\Remote-Access-Policy.docx
+/// $review.Revisions |
+///     Group-Object -Property Author |
+///     Sort-Object -Property Count -Descending |
+///     Select-Object -Property Name, Count</code>
+///   <para>Counts the tracked revisions per reviewer before the policy goes to sign-off.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordReview", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordReviewReport))]
 public sealed class GetOfficeWordReviewCommand : PSCmdlet {

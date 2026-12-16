@@ -11,11 +11,11 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [InlineData(OdfGradientStyle.Radial)]
     public void GradientBackgroundPreservesItsBindingOpacityAndBorderAreaAcrossContainers(OdfGradientStyle style) {
         var document = Drawing(); var page = document.Pages[0];
-        document.Styles.CreateGradient("Paint", new OdfGradientPattern(style, OdfColor.Parse("#dc3020"), OdfColor.Parse("#2040e0"), 40, .2, .6, .8, .7, .6));
+        document.Styles.CreateGradient("Paint", new OdfGradientPattern(style, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), 40, .2, .6, .8, .7, .6));
         var properties = Bind(document, page.Master!, "styles.xml", "Background", "gradient");
         properties.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Paint");
         properties.SetAttributeValue(OdfNamespaces.Draw + "opacity", "50%"); SetMargins(page, "10pt", "20pt", "15pt", "5pt");
-        page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20))).FillColor = OdfColor.Parse("#00ff00");
+        page.Shapes.AddRectangle(new OfficeRect(P(20), P(20), P(20), P(20))).FillColor = OfficeColor.Parse("#00ff00");
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read); var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var background = Assert.IsType<OfficeDrawingShape>(result.Value.Elements.First());
@@ -32,7 +32,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [Fact]
     public void PageGradientOverridesMasterColorWithoutResolvingItsInactiveGradientReference() {
         var document = Drawing(); var page = document.Pages[0];
-        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("#dc3020"), OdfColor.Parse("#2040e0"), 90));
+        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), 90));
         var master = Bind(document, page.Master!, "styles.xml", "Shared", "solid", "#00ff00");
         master.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Missing"); master.SetAttributeValue(OdfNamespaces.Draw + "background-size", "full");
         var selected = Bind(document, page.Element, "content.xml", "Shared", "gradient"); selected.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Paint");
@@ -47,7 +47,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [Fact]
     public void OneHundredPercentLinearBorderUsesTheIntensityAdjustedStartColor() {
         var document = Drawing(); var page = document.Pages[0];
-        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("#dc3020"), OdfColor.Parse("#2040e0"), border: 1, startIntensity: .5));
+        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), border: 1, startIntensity: .5));
         var properties = Bind(document, page.Master!, "styles.xml", "Background", "gradient"); properties.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Paint");
         var paint = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(OfficeColor.Parse("#6e1810"), paint.Shape.FillColor); Assert.Null(paint.Shape.FillGradient);
@@ -67,7 +67,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [InlineData("OpacityGradient")]
     public void UnsupportedBackgroundGradientsPreserveTheirSourceAndKeepPageArtwork(string kind) {
         var document = Drawing(); var page = document.Pages[0];
-        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("#dc3020"), OdfColor.Parse("#2040e0")));
+        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0")));
         var properties = Bind(document, page.Master!, "styles.xml", "Background", "gradient"); properties.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Paint");
         var raw = document.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "gradient").Single();
         switch (kind) {
@@ -79,11 +79,11 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             case "NegativeBands": properties.SetAttributeValue(OdfNamespaces.Draw + "gradient-step-count", "-1"); break;
             case "Square": raw.SetAttributeValue(OdfNamespaces.Draw + "style", "square"); break;
             case "ExtendedStops": raw.Add(new XElement(XNamespace.Get("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0") + "gradient-stop")); break;
-            case "OffAreaRadial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Radial, OdfColor.Parse("#dc3020"), OdfColor.Parse("#2040e0"), centerX: -.1); break;
-            case "SingularAxial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Axial, OdfColor.Parse("#dc3020"), OdfColor.Parse("#2040e0"), border: 1); break;
+            case "OffAreaRadial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Radial, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), centerX: -.1); break;
+            case "SingularAxial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Axial, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), border: 1); break;
             case "OpacityGradient": properties.SetAttributeValue(OdfNamespaces.Draw + "opacity-name", "Opacity"); break;
         }
-        document.MarkPartDirty("styles.xml"); page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20)));
+        document.MarkPartDirty("styles.xml"); page.Shapes.AddRectangle(new OfficeRect(P(20), P(20), P(20), P(20)));
         foreach (var read in RoundTrips(document)) AssertOmittedBackground(read);
     }
 }

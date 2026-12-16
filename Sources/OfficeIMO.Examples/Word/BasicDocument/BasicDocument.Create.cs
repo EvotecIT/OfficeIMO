@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "BasicDocumentWithParagraphs.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Adding paragraph with some text");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 Console.WriteLine(OfficeIMO.OfficeColor.Blue.ToRgbHex());
                 Console.WriteLine(OfficeIMO.OfficeColor.Crimson.ToRgbHex());
                 Console.WriteLine(OfficeIMO.OfficeColor.Aquamarine.ToRgbHex());
@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraph = document.AddParagraph("Adding another paragraph with some more text");
                 paragraph.Bold = true;
                 paragraph = paragraph.AddText(" , but now we also decided to add more text to this paragraph using different style");
-                paragraph.Underline = WordUnderlineStyle.DashLong;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DashedLong;
                 paragraph = paragraph.AddText(" , and we still continue adding more text to existing paragraph.");
                 paragraph.Color = OfficeIMO.OfficeColor.CornflowerBlue;
 

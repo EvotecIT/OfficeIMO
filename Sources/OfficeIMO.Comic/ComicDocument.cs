@@ -1,11 +1,12 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Comic;
 
 /// <summary>A CBZ, CBT, CB7 or CBR comic read as ordered raster pages with optional ComicInfo metadata, ready to convert to EPUB.</summary>
-public sealed class ComicDocument {
-    /// <summary>Maximum compressed comic archive input size.</summary>
-    public const long MaxInputBytes = 128L * 1024 * 1024;
+/// <remarks>Archives are read up to 128 MiB of compressed input unless <see cref="ComicLoadOptions.MaxInputBytes"/> allows more.</remarks>
+public sealed class ComicDocument : IDisposable {
+    internal const long MaxInputBytes = 128L * 1024 * 1024;
 
     private readonly ComicReader.Book _book;
 
@@ -39,20 +40,59 @@ public sealed class ComicDocument {
     /// are restored.</summary>
     /// <exception cref="OfficeInvalidFileException">The volumes are not a complete supported RAR5 comic or exceed a reader limit.</exception>
     public static ComicDocument LoadRar5Volumes(IReadOnlyList<Stream> volumes, ComicLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(volumes);
-        return new ComicDocument(ComicReader.ReadRar5Volumes(volumes, options?.SourceName ?? "comic.cbr",
-            options?.MaxInputBytes ?? MaxInputBytes, cancellationToken));
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Comic, options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(volumes);
+            return new ComicDocument(ComicReader.ReadRar5Volumes(volumes, options?.SourceName ?? "comic.cbr",
+                options?.MaxInputBytes ?? MaxInputBytes, cancellationToken));
+        });
 
     /// <summary>Converts the comic into a writable fixed-layout EPUB publication, one page per image.</summary>
     /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the pages and metadata the publication could not keep.</remarks>
     public EpubPublication ToEpub(EpubConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         EpubConversionOptions.Run(options, () => ComicReader.Project(_book, cancellationToken));
 
-    private static ComicDocument Read(Stream stream, string sourceName, ComicLoadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(stream);
-        return new ComicDocument(ComicReader.Read(stream, sourceName, options?.MaxInputBytes ?? MaxInputBytes, options?.Password,
-            cancellationToken));
+    /// <summary>Writes the comic as a stored CBZ with its page paths, original page bytes and ComicInfo metadata.</summary>
+    /// <returns>The report, which lists files that were not carried over.</returns>
+    /// <exception cref="OfficeConversionException">A reported omission is refused by <see cref="OfficeOutputOptions.LossPolicy"/>.</exception>
+    public OfficeConversionReport SaveAsCbz(string path, ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
+        byte[] bytes = ComicWriter.WriteCbz(_book, effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
+
+    /// <summary>Writes the comic as a stored CBZ to a caller-owned stream, which stays open.</summary>
+    /// <inheritdoc cref="SaveAsCbz(string, ComicCbzExportOptions?, CancellationToken)"/>
+    public OfficeConversionReport SaveAsCbz(Stream stream, ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
+        byte[] bytes = ComicWriter.WriteCbz(_book, effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
+    }
+
+    /// <inheritdoc cref="SaveAsCbz(string, ComicCbzExportOptions?, CancellationToken)"/>
+    public Task<OfficeConversionReport> SaveAsCbzAsync(string path, ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
+        byte[] bytes = ComicWriter.WriteCbz(_book, effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken);
+    }
+
+    /// <inheritdoc cref="SaveAsCbz(Stream, ComicCbzExportOptions?, CancellationToken)"/>
+    public Task<OfficeConversionReport> SaveAsCbzAsync(Stream stream, ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
+        byte[] bytes = ComicWriter.WriteCbz(_book, effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken);
+    }
+
+    /// <summary>Releases the document. A loaded comic holds no external resources, so this does nothing.</summary>
+    public void Dispose() {
+    }
+
+    private static ComicDocument Read(Stream stream, string sourceName, ComicLoadOptions? options, CancellationToken cancellationToken) =>
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Comic, options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            return new ComicDocument(ComicReader.Read(stream, sourceName, options?.MaxInputBytes ?? MaxInputBytes, options?.Password,
+                cancellationToken));
+        });
 }

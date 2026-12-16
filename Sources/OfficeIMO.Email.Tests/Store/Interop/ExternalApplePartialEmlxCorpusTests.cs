@@ -19,7 +19,7 @@ public sealed class ExternalApplePartialEmlxCorpusTests {
         string[] expected = files.Where(file => file.Key.StartsWith("Attachments/", StringComparison.Ordinal)).Select(file => file.Value).ToArray();
         using (EmailStoreSession session = EmailStoreSession.Open(root)) {
             EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()),
-                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             Assert.Equal(4, item.Document.Properties["Emlx:RecoveredPartCount"]);
             Assert.Equal(0, item.Document.Properties["Emlx:UnresolvedPartCount"]);
             var payloads = new HashSet<string>(StringComparer.Ordinal);

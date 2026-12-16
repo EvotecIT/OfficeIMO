@@ -14,10 +14,21 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <para>Builds a table from data rows or creates a blank grid with a fixed size.</para>
 /// <example>
 ///   <summary>Create a table from objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = @([pscustomobject]@{ Item='Alpha'; Qty=2 }, [pscustomobject]@{ Item='Beta'; Qty=4 })
-///   Add-OfficePowerPointTable -Slide $slide -InputObject $rows -X 60 -Y 140 -Width 420 -Height 200</code>
+///   Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 60 -Top 140 -Width 420 -Height 200</code>
 ///   <para>Creates a table with headers and two data rows.</para>
+/// </example>
+/// <example>
+///   <summary>Show patch compliance per server.</summary>
+///   <code>$patches = Import-Csv -Path .\Data\Patch-Compliance.csv
+/// New-OfficePowerPoint -Path .\Reports\Patch-Compliance.pptx {
+///     PowerPointSlide -Title 'Patch compliance' -Subtitle 'October maintenance window'
+///     PowerPointSlide -Title 'Servers missing updates' {
+///         PowerPointTable -InputObject ($patches | Where-Object Missing -gt 0) -Property Server, Role, Missing, LastPatched
+///         Set-OfficePowerPointNotes 'Domain controllers are patched first in the next window.'
+///     }
+/// }</code>
+///   <para>Imports patch results and shows selected columns; a long table splits across slides with the header repeated.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointTable", DefaultParameterSetName = ParameterSetInputObject)]
 [OutputType(typeof(PowerPointTable))]
@@ -89,11 +100,11 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
 
     /// <summary>Left offset from the slide origin; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength X { get; set; }
+    public OfficeLength Left { get; set; }
 
     /// <summary>Top offset from the slide origin; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength Y { get; set; }
+    public OfficeLength Top { get; set; }
 
     /// <summary>Table width; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
@@ -111,7 +122,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
     [Parameter(ParameterSetName = ParameterSetInputObject), ValidateNotNull]
     public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
 
-    /// <summary>One-based start column in the native twelve-column grid; explicit X overrides it.</summary>
+    /// <summary>One-based start column in the native twelve-column grid; explicit Left overrides it.</summary>
     [Parameter, ValidateRange(1, 12)]
     public int? Column { get; set; }
 
@@ -137,9 +148,9 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             ValidateDimensions();
             slide = PowerPointManualPlacement.Resolve(Slide).Slide;
             var horizontal = PowerPointManualPlacement.Horizontal(slide,
-                MyInvocation.BoundParameters.ContainsKey(nameof(X)) ? X : null,
+                MyInvocation.BoundParameters.ContainsKey(nameof(Left)) ? Left : null,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Width)) ? Width : null, Column, Span);
-            _left = horizontal.X ?? X;
+            _left = horizontal.X ?? Left;
             _width = horizontal.Width ?? Width;
             bool explicitBounds = PowerPointManualPlacement.HasExplicitBounds(MyInvocation.BoundParameters.Keys) || Column.HasValue || Span.HasValue;
             if (Slide == null && !explicitBounds && PowerPointContentScope.Current != null && ParameterSetName == ParameterSetInputObject) {
@@ -183,7 +194,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
     private void ApplyStyle(PowerPointTable table) {
         if (string.IsNullOrWhiteSpace(Style)) return;
         if (Guid.TryParse(Style, out Guid id)) table.StyleId = id.ToString("B").ToUpperInvariant();
-        else table.ApplyStyleByName(Style!, ignoreCase: true);
+        else table.ApplyStyle(Style!);
     }
 
     private PowerPointTable CreateSizedTable(PowerPointSlide slide) {
@@ -195,7 +206,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             throw new ArgumentOutOfRangeException(nameof(Columns), "Columns must be greater than 0.");
         }
 
-        return slide.AddTable(Rows, Columns, _left, Y, _width, Height);
+        return slide.AddTable(Rows, Columns, new PowerPointTableOptions { Left = _left, Top = Top, Width = _width, Height = Height });
     }
 
     private PowerPointTable CreateDataTable(PowerPointSlide slide) {
@@ -235,7 +246,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
                 row => row.TryGetValue(header, out var value) ? value : null))
             .ToList();
 
-        return slide.AddTable(rows, columns, includeHeaders: !NoHeader.IsPresent, _left, Y, _width, Height);
+        return slide.AddTable(rows, columns, new PowerPointTableOptions { IncludeHeaders = !NoHeader.IsPresent, Left = _left, Top = Top, Width = _width, Height = Height });
     }
 
     private PowerPointTable CreateStructuredTable(PowerPointSlide slide, OfficeTableSpec spec) {
@@ -243,12 +254,13 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             PowerPointTableCellSpecService.Validate(placement.Cell);
         }
 
-        var table = slide.AddTable(spec.RowCount, spec.ColumnCount, _left, Y, _width, Height);
+        var table = slide.AddTable(spec.RowCount, spec.ColumnCount, new PowerPointTableOptions { Left = _left, Top = Top, Width = _width, Height = Height });
         foreach (var placement in spec.Placements) {
             var cell = table.GetCell(placement.RowIndex, placement.ColumnIndex);
             PowerPointTableCellSpecService.Apply(cell, placement.Cell);
             if (placement.Cell.HasSpan) {
-                cell.Merge = (placement.Cell.RowSpan, placement.Cell.ColumnSpan);
+                table.MergeCells(placement.RowIndex, placement.ColumnIndex,
+                    placement.RowIndex + placement.Cell.RowSpan - 1, placement.ColumnIndex + placement.Cell.ColumnSpan - 1, clearMergedContent: false);
             }
         }
 

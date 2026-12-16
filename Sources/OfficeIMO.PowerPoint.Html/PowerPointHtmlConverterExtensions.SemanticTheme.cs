@@ -8,7 +8,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendSemanticSlideStyle(StringBuilder body, PptCore.PowerPointSlide slide, PowerPointHtmlExportOptions options) {
         OfficeTheme theme = slide.AuthoringTheme;
         var background = slide.GetBackgroundColors();
-        if (background.Kind == PptCore.PowerPointSlideBackgroundKind.SolidColor && OfficeColor.TryParse(background.Color, out var color))
+        if (background.Kind == PptCore.PowerPointSlideBackgroundKind.SolidColor && background.Color is { } color)
             theme = theme.WithPalette(theme.Palette.With(background: color));
         body.Append(" style=\"")
             .Append(OfficeHtmlText.EscapeAttribute(OfficeHtmlDocumentShell.GetThemeProperties(theme)))

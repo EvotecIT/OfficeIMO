@@ -286,7 +286,7 @@ internal static partial class PdfComplianceAnalyzer {
         }
 
         string diagnostic = string.IsNullOrWhiteSpace(documentTitle)
-            ? "Set a non-empty PdfDocument.Meta(title: ...) value before claiming accessibility-oriented profiles."
+            ? "Set a non-empty title with PdfCreateOptions.Metadata or PdfDocument.UpdateProperties before claiming accessibility-oriented profiles."
             : "Enable XMP metadata emission with PdfOptions.IncludeXmpMetadata or profile identification metadata so the document title is emitted as dc:title.";
         return new PdfComplianceRequirement(
             "document-title",

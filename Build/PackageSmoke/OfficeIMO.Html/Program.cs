@@ -135,7 +135,8 @@ HtmlPdfRenderRequestResult explicitPdf = conversion.RenderPdf(HtmlRenderRequest.
     HtmlRenderIntentProfile.ScreenMediaPaged,
     HtmlRenderEncoder.Pdf,
     new HtmlPdfExportOptions()));
-byte[] explicitPdfBytes = explicitPdf.ToBytes();
+using var explicitDocument = explicitPdf.Value;
+byte[] explicitPdfBytes = explicitDocument.ToBytes();
 if (explicitPdf.RenderResult.Request.CssMedia != HtmlCssMediaContext.Screen ||
     explicitPdfBytes.Length < 4 || System.Text.Encoding.ASCII.GetString(explicitPdfBytes, 0, 4) != "%PDF")
     throw new InvalidOperationException("Packed explicit HTML-to-PDF request contract failed.");

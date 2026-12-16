@@ -11,7 +11,7 @@ Saves a native EPUB publication, rejecting loss unless explicitly allowed.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-AllowLoss] [-RemoveInvalidatedSignatures] [-MaxOutputBytes <long>] [-ReaderProfile <EpubReaderProfile>] [-GrayscaleImages] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-SaveOptions <EpubSaveOptions>] [-AllowLoss] [-RemoveInvalidatedSignatures] [-MaxOutputBytes <Int64>] [-ReaderProfile <EpubReaderProfile>] [-GrayscaleImages] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,6 +27,15 @@ $book | Save-OfficeEpub -ReportVariable report
             $report.Diagnostics
 ```
 
+
+### EXAMPLE 2
+```powershell
+$book = Open-OfficeEpub -Path .\Library\Policies.epub
+Set-OfficeEpubDocumentProperty -Document $book -Title 'Policies 2026'
+Save-OfficeEpub -Document $book -Path .\Library\Policies-2026.epub -RemoveInvalidatedSignatures -PassThru
+```
+
+Removes signatures that the edit invalidated and returns the write report.
 
 ## PARAMETERS
 
@@ -79,10 +88,26 @@ Accept wildcard characters: False
 ```
 
 ### -MaxOutputBytes
-Maximum compressed output size.
+Maximum compressed output size. Defaults to 128 MiB.
 
 ```yaml
 Type: Int64
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Document
 Aliases: None
 Possible values:
@@ -165,6 +190,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options, or a hashtable of their properties. Parameters given explicitly override them.
+
+```yaml
+Type: EpubSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

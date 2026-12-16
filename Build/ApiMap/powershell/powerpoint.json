@@ -6,7 +6,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates a themed presentation; with a content block, builds, saves and closes it.",
-      "outputType": "PowerPointDocument (Live set), System.IO.FileInfo (Content set with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointDocument, System.IO.FileInfo",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -64,7 +64,7 @@
             },
             {
               "name": "Style",
-              "type": "PowerPointDeckStyle",
+              "type": "OfficeIMO.PowerPoint.PowerPointCreativeDirectionPack",
               "mandatory": false,
               "pipeline": "none",
               "notes": "Advanced native design-brief tuning: Auto (default, follows Theme), FieldProof, EditorialCaseStudy, TechnicalMap, QuietAppendix. Density adjusts body typography and spacing; the chosen theme retains its palette and fonts."
@@ -148,6 +148,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -200,7 +206,7 @@
             },
             {
               "name": "Style",
-              "type": "PowerPointDeckStyle",
+              "type": "OfficeIMO.PowerPoint.PowerPointCreativeDirectionPack",
               "mandatory": false,
               "pipeline": "none",
               "notes": "Advanced native design-brief tuning: Auto (default, follows Theme), FieldProof, EditorialCaseStudy, TechnicalMap, QuietAppendix. Density adjusts body typography and spacing; the chosen theme retains its palette and fonts."
@@ -287,7 +293,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Opens an existing presentation; with a content block, edits, saves and closes it.",
-      "outputType": "PowerPointDocument (no block), System.IO.FileInfo (block with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointDocument, System.IO.FileInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -302,32 +308,25 @@
               "wildcards": true
             },
             {
-              "name": "Content",
-              "type": "scriptblock",
-              "mandatory": false,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
               "name": "Password",
               "type": "SecureString",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "AllowLoss",
+              "name": "ReadOnly",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Show",
-              "type": "switch",
+              "name": "LoadOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -349,15 +348,45 @@
               ]
             },
             {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ReadOnly",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "PathContent",
+          "default": false,
+          "parameters": [
+            {
               "name": "Content",
               "type": "scriptblock",
-              "mandatory": false,
+              "mandatory": true,
               "position": 1,
               "pipeline": "none"
             },
             {
-              "name": "Password",
-              "type": "SecureString",
+              "name": "PassThru",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -374,7 +403,98 @@
               "pipeline": "none"
             },
             {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue",
+              "wildcards": true
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPathContent",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Content",
+              "type": "scriptblock",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "property",
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -392,7 +512,7 @@
         {
           "title": "Update the fiscal year in every deck in a folder",
           "description": "Opens each presentation by its literal path and replaces the old fiscal year in slides and speaker notes.",
-          "code": "Get-ChildItem -Path .\\Decks -Filter *.pptx | ForEach-Object {\n    Open-OfficePowerPoint -LiteralPath $_.FullName {\n        Update-OfficePowerPointText -OldValue 'FY2025' -NewValue 'FY2026' -IncludeNotes\n    }\n}"
+          "code": "Get-ChildItem -Path .\\Decks -Filter *.pptx | ForEach-Object {\n    Open-OfficePowerPoint -LiteralPath $_.FullName {\n        Update-OfficePowerPointText -Pattern 'FY2025' -Replacement 'FY2026' -SimpleMatch -IncludeNotes\n    }\n}"
         },
         {
           "title": "Open a protected deck for reading",
@@ -458,6 +578,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.PowerPoint.PowerPointSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -471,7 +603,7 @@
         {
           "title": "Fill a template and save it under a new name",
           "description": "Opens a monthly template, replaces its placeholder token, saves the result as this month's deck and opens it.",
-          "code": "$deck = Open-OfficePowerPoint -Path .\\Templates\\Monthly-Ops.pptx\nUpdate-OfficePowerPointText -Document $deck -OldValue '{{Month}}' -NewValue (Get-Date -Format 'MMMM yyyy')\nSave-OfficePowerPoint -Document $deck -Path .\\Reports\\Ops-October.pptx -Show\nClose-OfficePowerPoint -Document $deck"
+          "code": "$deck = Open-OfficePowerPoint -Path .\\Templates\\Monthly-Ops.pptx\nUpdate-OfficePowerPointText -Document $deck -Pattern '{{Month}}' -Replacement (Get-Date -Format 'MMMM yyyy') -SimpleMatch\nSave-OfficePowerPoint -Document $deck -Path .\\Reports\\Ops-October.pptx -Show\nClose-OfficePowerPoint -Document $deck"
         },
         {
           "title": "Save an encrypted copy",
@@ -485,7 +617,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Releases a live presentation without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Document",
@@ -520,7 +652,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Turns pipeline objects into a designed deck: title slide, table slides with repeated headers and optional chart slides.",
-      "outputType": "System.IO.FileInfo (with -PassThru)",
+      "outputType": "System.IO.FileInfo",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -678,7 +810,7 @@
       "alias": "PowerPointSlide",
       "status": "existing",
       "synopsis": "Adds a designed slide; the layout is chosen from its content unless -Layout is given.",
-      "outputType": "PowerPointSlide (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlide",
       "parameterSets": [
         {
           "name": "Content",
@@ -745,12 +877,6 @@
               "notes": "1-based master position for -TemplateLayout; default 1."
             },
             {
-              "name": "Background",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "BackgroundImage",
               "type": "string",
               "mandatory": false,
@@ -788,6 +914,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -816,7 +948,7 @@
       "alias": "PowerPointText",
       "status": "new",
       "synopsis": "Adds a styled text run to the enclosing paragraph, list item, text box, cell or placeholder.",
-      "outputType": "PowerPointTextRun (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTextRun",
       "parameterSets": [
         {
           "name": "Text",
@@ -849,18 +981,12 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.PowerPoint.PowerPointUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "Color",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Highlight",
               "type": "OfficeColor",
               "mandatory": false,
               "pipeline": "none"
@@ -903,6 +1029,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Retains the native capability of the retired rich-run or table-cell factory through this canonical content command."
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -926,7 +1058,7 @@
       "alias": "PowerPointParagraph",
       "status": "new",
       "synopsis": "Adds a paragraph of plain or styled text to the slide content area or an enclosing text box.",
-      "outputType": "PowerPointParagraph (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointParagraph",
       "parameterSets": [
         {
           "name": "Text",
@@ -984,18 +1116,12 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.PowerPoint.PowerPointUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "Color",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Highlight",
               "type": "OfficeColor",
               "mandatory": false,
               "pipeline": "none"
@@ -1012,18 +1138,6 @@
               "mandatory": false,
               "pipeline": "none",
               "notes": "Font size; a bare number means points."
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
             },
             {
               "name": "Width",
@@ -1054,6 +1168,24 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1096,18 +1228,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1138,6 +1258,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1161,7 +1293,7 @@
       "alias": "PowerPointList",
       "status": "new",
       "synopsis": "Adds a bulleted or numbered list.",
-      "outputType": "PowerPointTextBox (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTextBox",
       "parameterSets": [
         {
           "name": "Items",
@@ -1207,18 +1339,6 @@
               "notes": "1-based starting level for -Items."
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1247,6 +1367,18 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1289,18 +1421,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1331,6 +1451,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1359,7 +1491,7 @@
       "alias": "PowerPointListItem",
       "status": "new",
       "synopsis": "Adds one list item, with plain text or styled runs, to the enclosing list.",
-      "outputType": "PowerPointParagraph (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointParagraph",
       "parameterSets": [
         {
           "name": "Text",
@@ -1399,18 +1531,12 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.PowerPoint.PowerPointUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "Color",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Highlight",
               "type": "OfficeColor",
               "mandatory": false,
               "pipeline": "none"
@@ -1431,6 +1557,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1480,7 +1612,7 @@
       "alias": "PowerPointTable",
       "status": "existing",
       "synopsis": "Adds a theme-styled table from objects or an empty grid.",
-      "outputType": "PowerPointTable (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTable",
       "parameterSets": [
         {
           "name": "InputObject",
@@ -1575,18 +1707,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1615,6 +1735,18 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1650,18 +1782,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1692,6 +1812,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1710,7 +1842,7 @@
         {
           "title": "Add an empty grid and fill it",
           "description": "Creates a table of a given size and sets its cells, for content that is not a list of objects.",
-          "code": "PowerPointSlide -Title 'RACI' {\n    $raci = PowerPointTable -Rows 3 -Columns 3 -PassThru\n    Set-OfficePowerPointTableCell -InputObject $raci -Row 1 -Column 1 -Text 'Task'\n    Set-OfficePowerPointTableCell -InputObject $raci -Row 1 -Column 2 -Text 'Responsible'\n    Set-OfficePowerPointTableCell -InputObject $raci -Row 1 -Column 3 -Text 'Accountable'\n    Set-OfficePowerPointTableCell -InputObject $raci -Row 2 -Column 1 -Text 'Cut-over'\n    Set-OfficePowerPointTableCell -InputObject $raci -Row 2 -Column 2 -Text 'Infrastructure'\n    Set-OfficePowerPointTableCell -InputObject $raci -Row 2 -Column 3 -Text 'CIO'\n}"
+          "code": "PowerPointSlide -Title 'RACI' {\n    $raci = PowerPointTable -Rows 3 -Columns 3 -PassThru\n    Set-OfficePowerPointTableCell -Table $raci -Row 1 -Column 1 -Text 'Task'\n    Set-OfficePowerPointTableCell -Table $raci -Row 1 -Column 2 -Text 'Responsible'\n    Set-OfficePowerPointTableCell -Table $raci -Row 1 -Column 3 -Text 'Accountable'\n    Set-OfficePowerPointTableCell -Table $raci -Row 2 -Column 1 -Text 'Cut-over'\n    Set-OfficePowerPointTableCell -Table $raci -Row 2 -Column 2 -Text 'Infrastructure'\n    Set-OfficePowerPointTableCell -Table $raci -Row 2 -Column 3 -Text 'CIO'\n}"
         }
       ]
     },
@@ -1719,7 +1851,7 @@
       "alias": "PowerPointChart",
       "status": "existing",
       "synopsis": "Adds a theme-styled chart from objects.",
-      "outputType": "PowerPointChart (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointChart",
       "parameterSets": [
         {
           "name": "InputObject",
@@ -1764,18 +1896,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1804,6 +1924,18 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1833,18 +1965,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1873,6 +1993,18 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1903,7 +2035,7 @@
       "alias": "PowerPointImage",
       "status": "existing",
       "synopsis": "Adds a picture; fitted to the layout's image area unless placed explicitly.",
-      "outputType": "PowerPointPicture (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointImage",
       "parameterSets": [
         {
           "name": "Path",
@@ -1926,24 +2058,6 @@
             {
               "name": "Title",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1985,6 +2099,24 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -2005,18 +2137,6 @@
               "mandatory": false,
               "pipeline": "none",
               "notes": "A slide object, or a 1-based slide number in the enclosing document. Optional inside a slide block, where the current slide is used."
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
             },
             {
               "name": "Width",
@@ -2087,12 +2207,6 @@
               "pipeline": "none"
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "FocalPoint",
               "type": "PowerPointFocalPoint",
               "mandatory": false,
@@ -2104,6 +2218,24 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2113,17 +2245,17 @@
         {
           "title": "Add a picture",
           "description": "Adds an image fitted to the layout's image area, with alternative text for screen readers.",
-          "code": "PowerPointSlide -Title 'Network topology' {\n    PowerPointImage .\\Diagrams\\Topology.png -AlternativeText 'Two data centers linked to three branch offices'\n}"
+          "code": "PowerPointSlide -Title 'Network topology' {\n    PowerPointImage .\\Diagrams\\Topology.png -AltText 'Two data centers linked to three branch offices'\n}"
         },
         {
           "title": "Put a diagram next to its key points",
           "description": "Places a diagram and a list side by side without coordinates; the image and the list give the TwoContent layout.",
-          "code": "New-OfficePowerPoint -Path .\\Projects\\Target-Architecture.pptx {\n    PowerPointSlide -Title 'Target architecture' -Subtitle 'Northwind migration'\n    PowerPointSlide -Title 'Hub and spoke network' {\n        PowerPointImage .\\Diagrams\\Hub-Spoke.png -AlternativeText 'Hub network with three spoke networks for production, test and shared services'\n        PowerPointList 'One firewall in the hub', 'Private endpoints for data services', 'No public IPs in spokes'\n    }\n}"
+          "code": "New-OfficePowerPoint -Path .\\Projects\\Target-Architecture.pptx {\n    PowerPointSlide -Title 'Target architecture' -Subtitle 'Northwind migration'\n    PowerPointSlide -Title 'Hub and spoke network' {\n        PowerPointImage .\\Diagrams\\Hub-Spoke.png -AltText 'Hub network with three spoke networks for production, test and shared services'\n        PowerPointList 'One firewall in the hub', 'Private endpoints for data services', 'No public IPs in spokes'\n    }\n}"
         },
         {
           "title": "Add an SVG chart as a visual",
           "description": "Converts an SVG chart into an Office visual and adds it to the slide.",
-          "code": "$visual = ConvertTo-OfficeVisual -InputObject .\\Charts\\Latency-P95.svg -Title 'P95 latency'\nPowerPointSlide -Title 'Latency trend' {\n    PowerPointImage -InputObject $visual -AlternativeText 'P95 latency fell from 240 ms to 180 ms over six weeks'\n}"
+          "code": "$visual = ConvertTo-OfficeVisual -InputObject .\\Charts\\Latency-P95.svg -Title 'P95 latency'\nPowerPointSlide -Title 'Latency trend' {\n    PowerPointImage -InputObject $visual -AltText 'P95 latency fell from 240 ms to 180 ms over six weeks'\n}"
         }
       ]
     },
@@ -2132,7 +2264,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets the speaker notes of the current or given slide.",
-      "outputType": "PowerPointSlide (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlide",
       "parameterSets": [
         {
           "name": "Text",
@@ -2184,7 +2316,7 @@
       "alias": "PowerPointKpi",
       "status": "new",
       "synopsis": "Adds a metric to a Kpi or CaseStudy slide.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Value",
@@ -2307,7 +2439,7 @@
       "alias": "PowerPointCard",
       "status": "new",
       "synopsis": "Adds a card to a Cards, Logos or CaseStudy slide.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Card",
@@ -2374,7 +2506,7 @@
       "alias": "PowerPointStep",
       "status": "new",
       "synopsis": "Adds a step to a Process slide.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Step",
@@ -2422,7 +2554,7 @@
       "alias": "PowerPointLocation",
       "status": "new",
       "synopsis": "Adds a pinned location to a Coverage slide.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Location",
@@ -2477,7 +2609,7 @@
       "alias": "PowerPointQuote",
       "status": "new",
       "synopsis": "Adds a quotation with its attribution; the slide gets the Quote layout.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Text",
@@ -2520,7 +2652,7 @@
       "alias": "PowerPointColumn",
       "status": "new",
       "synopsis": "Groups content into one side of a TwoContent or Comparison slide.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Content",
@@ -2562,7 +2694,7 @@
       "alias": "PowerPointFooter",
       "status": "new",
       "synopsis": "Sets footer text for the deck (in the New-/Open- block) or for one slide (inside PowerPointSlide).",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Text",
@@ -2623,7 +2755,7 @@
       "alias": "PowerPointSlideNumber",
       "status": "new",
       "synopsis": "Inserts the slide-number field into a footer.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Default",
@@ -2658,7 +2790,7 @@
       "alias": "PowerPointTextBox",
       "status": "existing",
       "synopsis": "Adds a free-placed text box (advanced; layouts place text without one).",
-      "outputType": "PowerPointTextBox (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTextBox",
       "parameterSets": [
         {
           "name": "Text",
@@ -2681,18 +2813,6 @@
             {
               "name": "Name",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2725,6 +2845,18 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -2755,18 +2887,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -2797,6 +2917,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2806,12 +2938,12 @@
         {
           "title": "Place a text box at an exact position",
           "description": "Adds a free-placed label in the top-right corner of the slide.",
-          "code": "PowerPointTextBox 'DRAFT' -X 28cm -Y 0.6cm -Width 4cm -Height 1cm"
+          "code": "PowerPointTextBox 'DRAFT' -Left 28cm -Top 0.6cm -Width 4cm -Height 1cm"
         },
         {
           "title": "Add a named callout over a chart",
           "description": "Places a styled callout over the chart and names it, so a later script can find and update it.",
-          "code": "$trend = Import-OfficeExcel -Path .\\Reports\\FY2026-Monthly.xlsx -Sheet 'Summary'\nNew-OfficePowerPoint -Path .\\Reports\\Revenue-Trend.pptx {\n    PowerPointSlide -Title 'Revenue trend' {\n        PowerPointChart -InputObject $trend -Category Month -Value Revenue -Type Line\n        PowerPointTextBox -Name 'Callout' -X 18cm -Y 5cm -Width 8cm -Height 2.5cm {\n            PowerPointParagraph {\n                PowerPointText 'Record month: ' -Bold\n                PowerPointText 'March, after the spring campaign'\n            }\n        }\n    }\n}"
+          "code": "$trend = Import-OfficeExcel -Path .\\Reports\\FY2026-Monthly.xlsx -Sheet 'Summary'\nNew-OfficePowerPoint -Path .\\Reports\\Revenue-Trend.pptx {\n    PowerPointSlide -Title 'Revenue trend' {\n        PowerPointChart -InputObject $trend -Category Month -Value Revenue -Type Line\n        PowerPointTextBox -Name 'Callout' -Left 18cm -Top 5cm -Width 8cm -Height 2.5cm {\n            PowerPointParagraph {\n                PowerPointText 'Record month: ' -Bold\n                PowerPointText 'March, after the spring campaign'\n            }\n        }\n    }\n}"
         }
       ]
     },
@@ -2820,7 +2952,7 @@
       "alias": "PowerPointShape",
       "status": "existing",
       "synopsis": "Adds a preset shape (advanced placement).",
-      "outputType": "PowerPointAutoShape (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointAutoShape",
       "parameterSets": [
         {
           "name": "Shape",
@@ -2852,30 +2984,6 @@
               "pipeline": "none"
             },
             {
-              "name": "OutlineColor",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutlineWidth",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -2906,6 +3014,48 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2914,12 +3064,12 @@
         {
           "title": "Draw a rectangle",
           "description": "Adds a preset shape at an exact position and size.",
-          "code": "PowerPointShape -Type Rectangle -X 2cm -Y 4cm -Width 6cm -Height 3cm"
+          "code": "PowerPointShape -Type Rectangle -Left 2cm -Top 4cm -Width 6cm -Height 3cm"
         },
         {
           "title": "Draw status lights for each service",
           "description": "Adds one named circle per service in its status color and spaces them evenly across the slide.",
-          "code": "$services = Import-OfficeExcel -Path .\\Reports\\Ops-October.xlsx -Sheet 'Status'\nNew-OfficePowerPoint -Path .\\Reports\\Status-Board.pptx {\n    PowerPointSlide -Title 'Service status board' {\n        $lights = foreach ($service in $services) {\n            $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }\n            PowerPointShape -Type Ellipse -Name \"Status-$($service.Name)\" -FillColor $color -X 2cm -Y 8cm -Width 2cm -Height 2cm -PassThru\n        }\n        $lights | Set-OfficePowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm\n    }\n}"
+          "code": "$services = Import-OfficeExcel -Path .\\Reports\\Ops-October.xlsx -Sheet 'Status'\nNew-OfficePowerPoint -Path .\\Reports\\Status-Board.pptx {\n    PowerPointSlide -Title 'Service status board' {\n        $lights = foreach ($service in $services) {\n            $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }\n            PowerPointShape -Type Ellipse -Name \"Status-$($service.Name)\" -FillColor $color -Left 2cm -Top 8cm -Width 2cm -Height 2cm -PassThru\n        }\n        $lights | Set-OfficePowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm\n    }\n}"
         }
       ]
     },
@@ -2928,7 +3078,7 @@
       "alias": "PowerPointSection",
       "status": "existing",
       "synopsis": "Starts a named section at the current or given slide.",
-      "outputType": "PowerPointSectionInfo (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSectionInfo",
       "parameterSets": [
         {
           "name": "Name",
@@ -2987,7 +3137,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets the slide size from a preset or explicit lengths.",
-      "outputType": "PowerPointSlideSize (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlideSize",
       "parameterSets": [
         {
           "name": "Preset",
@@ -3075,7 +3225,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Aligns, distributes or grids shapes.",
-      "outputType": "PowerPointShape (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointShape",
       "parameterSets": [
         {
           "name": "Alignment",
@@ -3293,7 +3443,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Changes an existing slide's title, template layout, background or transition.",
-      "outputType": "PowerPointSlide (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlide",
       "parameterSets": [
         {
           "name": "Default",
@@ -3331,12 +3481,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Background",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Transition",
               "type": "PowerPointSlideTransition",
               "mandatory": false,
@@ -3345,6 +3489,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3485,7 +3635,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets slides, or slide summaries with -Summary.",
-      "outputType": "PowerPointSlide, PowerPointSlideSummaryInfo (-Summary)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlide, PSWriteOffice.Services.PowerPoint.PowerPointSlideSummaryInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -3501,7 +3651,7 @@
             },
             {
               "name": "Slide",
-              "type": "int[]",
+              "type": "PSWriteOffice.Foundation.PowerPointSlideSelector[]",
               "mandatory": false,
               "pipeline": "none",
               "notes": "1-based slide numbers; default all."
@@ -3532,7 +3682,7 @@
             },
             {
               "name": "Slide",
-              "type": "int[]",
+              "type": "PSWriteOffice.Foundation.PowerPointSlideSelector[]",
               "mandatory": false,
               "pipeline": "none",
               "notes": "1-based slide numbers; default all."
@@ -3559,7 +3709,7 @@
             },
             {
               "name": "Slide",
-              "type": "int[]",
+              "type": "PSWriteOffice.Foundation.PowerPointSlideSelector[]",
               "mandatory": false,
               "pipeline": "none",
               "notes": "1-based slide numbers; default all."
@@ -3598,7 +3748,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Duplicates a slide within the presentation.",
-      "outputType": "PowerPointSlide (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlide",
       "parameterSets": [
         {
           "name": "Slide",
@@ -3642,7 +3792,7 @@
         {
           "title": "Make one slide per region from a template slide",
           "description": "Copies a template slide for each region, fills its tokens and removes the template slide.",
-          "code": "$regions = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'By region'\n$deck = Open-OfficePowerPoint -Path .\\Templates\\Region-Template.pptx\nforeach ($region in $regions) {\n    $slide = Copy-OfficePowerPointSlide -Document $deck -Slide 2 -PassThru\n    Update-OfficePowerPointText -Slide $slide -OldValue '{{Region}}' -NewValue $region.Region\n    Update-OfficePowerPointText -Slide $slide -OldValue '{{Revenue}}' -NewValue $region.Revenue\n}\nRemove-OfficePowerPointSlide -Document $deck -Slide 2\nSave-OfficePowerPoint -Document $deck -Path .\\Reports\\Q3-Regions.pptx\nClose-OfficePowerPoint -Document $deck"
+          "code": "$regions = Import-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -Sheet 'By region'\n$deck = Open-OfficePowerPoint -Path .\\Templates\\Region-Template.pptx\nforeach ($region in $regions) {\n    $slide = Copy-OfficePowerPointSlide -Document $deck -Slide 2 -PassThru\n    Update-OfficePowerPointText -Slide $slide -Pattern '{{Region}}' -Replacement $region.Region -SimpleMatch\n    Update-OfficePowerPointText -Slide $slide -Pattern '{{Revenue}}' -Replacement $region.Revenue -SimpleMatch\n}\nRemove-OfficePowerPointSlide -Document $deck -Slide 2\nSave-OfficePowerPoint -Document $deck -Path .\\Reports\\Q3-Regions.pptx\nClose-OfficePowerPoint -Document $deck"
         }
       ],
       "notes": "Slides come from -Slide or the pipeline; -Document is never bound from the pipeline."
@@ -3652,7 +3802,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Imports slides from another presentation file or live presentation.",
-      "outputType": "PowerPointSlide (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSlide",
       "parameterSets": [
         {
           "name": "Path",
@@ -3801,7 +3951,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Removes slides.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -3891,7 +4041,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Renames a section.",
-      "outputType": "PowerPointSectionInfo (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSectionInfo",
       "parameterSets": [
         {
           "name": "Document",
@@ -3956,7 +4106,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Moves a section, with its slides, to a new position.",
-      "outputType": "PowerPointSectionInfo (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointSectionInfo",
       "parameterSets": [
         {
           "name": "Document",
@@ -4016,7 +4166,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Removes a section, keeping its slides in the neighbouring section or deleting them with -RemoveSlides.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -4283,7 +4433,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Replaces the text of an existing text box or shape.",
-      "outputType": "PowerPointTextBox (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTextBox",
       "parameterSets": [
         {
           "name": "Text",
@@ -4439,10 +4589,10 @@
     },
     {
       "name": "Add-OfficePowerPointTableRow",
-      "alias": null,
+      "alias": "PowerPointTableRow",
       "status": "existing",
       "synopsis": "Appends or inserts a row in an existing table.",
-      "outputType": "PowerPointTableRow (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTableRow",
       "parameterSets": [
         {
           "name": "Table",
@@ -4450,13 +4600,6 @@
           "parameters": [
             {
               "name": "InputObject",
-              "type": "object",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "value"
-            },
-            {
-              "name": "Value",
               "type": "object",
               "mandatory": false,
               "position": 1,
@@ -4481,6 +4624,13 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Table",
+              "type": "object",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue"
             }
           ]
         }
@@ -4489,12 +4639,12 @@
         {
           "title": "Append a row to a table",
           "description": "Adds a row with one value per column to a table found on the slide.",
-          "code": "$table | Add-OfficePowerPointTableRow -Value 'Latency', 'Investigating'"
+          "code": "$table | Add-OfficePowerPointTableRow -InputObject 'Latency', 'Investigating'"
         },
         {
           "title": "Insert a risk into an existing register",
           "description": "Finds the risk table by its header text and inserts a row formatted like the first data row.",
-          "code": "$deck = Open-OfficePowerPoint -Path .\\Projects\\Northwind-Steering.pptx\n$register = Get-OfficePowerPointShape -Document $deck -Text 'Risk' -Kind Table | Select-Object -First 1\n$risk = [ordered]@{\n    Risk   = 'Vendor delivery delay'\n    Impact = 'High'\n    Owner  = 'Procurement'\n}\n$register | Add-OfficePowerPointTableRow -Value $risk -TemplateRow 2 -Position 2\nSave-OfficePowerPoint -Document $deck\nClose-OfficePowerPoint -Document $deck"
+          "code": "$deck = Open-OfficePowerPoint -Path .\\Projects\\Northwind-Steering.pptx\n$register = Get-OfficePowerPointShape -Document $deck -Text 'Risk' -Kind Table | Select-Object -First 1\n$risk = [ordered]@{\n    Risk   = 'Vendor delivery delay'\n    Impact = 'High'\n    Owner  = 'Procurement'\n}\n$register | Add-OfficePowerPointTableRow -InputObject $risk -TemplateRow 2 -Position 2\nSave-OfficePowerPoint -Document $deck\nClose-OfficePowerPoint -Document $deck"
         }
       ]
     },
@@ -4503,19 +4653,12 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Sets the text of an existing table cell.",
-      "outputType": "PowerPointTableCell (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTableCell",
       "parameterSets": [
         {
           "name": "Text",
           "default": true,
           "parameters": [
-            {
-              "name": "InputObject",
-              "type": "object",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "value"
-            },
             {
               "name": "Row",
               "type": "int",
@@ -4533,12 +4676,31 @@
             {
               "name": "Text",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Table",
+              "type": "object",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "ColumnSpan",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RowSpan",
+              "type": "int",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4548,13 +4710,6 @@
           "name": "Content",
           "default": false,
           "parameters": [
-            {
-              "name": "InputObject",
-              "type": "object",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "value"
-            },
             {
               "name": "Row",
               "type": "int",
@@ -4578,6 +4733,25 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Table",
+              "type": "object",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "ColumnSpan",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RowSpan",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -4586,12 +4760,12 @@
         {
           "title": "Set the text of a cell",
           "description": "Writes a value into row 2, column 3 of a table.",
-          "code": "Set-OfficePowerPointTableCell -InputObject $table -Row 2 -Column 3 -Text 'Done'"
+          "code": "Set-OfficePowerPointTableCell -Table $table -Row 2 -Column 3 -Text 'Done'"
         },
         {
           "title": "Mark a milestone as late",
           "description": "Finds the milestone table and replaces one status cell with styled text in the danger color.",
-          "code": "$deck = Open-OfficePowerPoint -Path .\\Projects\\Northwind-Plan.pptx\n$milestones = Get-OfficePowerPointShape -Document $deck -Text 'Milestone' -Kind Table | Select-Object -First 1\nSet-OfficePowerPointTableCell -InputObject $milestones -Row 4 -Column 3 -Content {\n    PowerPointParagraph {\n        PowerPointText 'Late: ' -Bold -Color Danger\n        PowerPointText 'moved to 28 November'\n    }\n}\nSave-OfficePowerPoint -Document $deck\nClose-OfficePowerPoint -Document $deck"
+          "code": "$deck = Open-OfficePowerPoint -Path .\\Projects\\Northwind-Plan.pptx\n$milestones = Get-OfficePowerPointShape -Document $deck -Text 'Milestone' -Kind Table | Select-Object -First 1\nSet-OfficePowerPointTableCell -Table $milestones -Row 4 -Column 3 -Content {\n    PowerPointParagraph {\n        PowerPointText 'Late: ' -Bold -Color Danger\n        PowerPointText 'moved to 28 November'\n    }\n}\nSave-OfficePowerPoint -Document $deck\nClose-OfficePowerPoint -Document $deck"
         }
       ]
     },
@@ -4600,7 +4774,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Replaces text across a slide or presentation.",
-      "outputType": "int (with -PassThru)",
+      "outputType": "System.Int32",
       "parameterSets": [
         {
           "name": "Document",
@@ -4620,20 +4794,6 @@
               "notes": "A slide object, or a 1-based slide number in the enclosing document. Optional inside a slide block, where the current slide is used."
             },
             {
-              "name": "OldValue",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "NewValue",
-              "type": "string",
-              "mandatory": true,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
               "name": "NoTables",
               "type": "switch",
               "mandatory": false,
@@ -4646,7 +4806,27 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CaseSensitive",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4659,12 +4839,12 @@
         {
           "title": "Replace text across a deck",
           "description": "Replaces every occurrence of the old product name on all slides.",
-          "code": "Update-OfficePowerPointText -Document $deck -OldValue 'Contoso Desk' -NewValue 'Contoso Service Hub'"
+          "code": "Update-OfficePowerPointText -Document $deck -Pattern 'Contoso Desk' -Replacement 'Contoso Service Hub' -SimpleMatch"
         },
         {
           "title": "Fill template tokens from data",
           "description": "Opens a template, replaces each token in slides and notes with its value and reports how many replacements were made.",
-          "code": "$values = @{\n    '{{Customer}}' = 'Northwind Traders'\n    '{{Quarter}}'  = 'Q3 2026'\n    '{{Manager}}'  = 'Alex Johnson'\n}\nOpen-OfficePowerPoint -Path .\\Templates\\Account-Review.pptx {\n    foreach ($token in $values.Keys) {\n        $count = Update-OfficePowerPointText -OldValue $token -NewValue $values[$token] -IncludeNotes -PassThru\n        Write-Verbose \"$token replaced $count times\"\n    }\n}"
+          "code": "$values = @{\n    '{{Customer}}' = 'Northwind Traders'\n    '{{Quarter}}'  = 'Q3 2026'\n    '{{Manager}}'  = 'Alex Johnson'\n}\nOpen-OfficePowerPoint -Path .\\Templates\\Account-Review.pptx {\n    foreach ($token in $values.Keys) {\n        $count = Update-OfficePowerPointText -Pattern $token -Replacement $values[$token] -SimpleMatch -IncludeNotes\n        Write-Verbose \"$token replaced $count times\"\n    }\n}"
         }
       ]
     },
@@ -4673,7 +4853,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets a slide's placeholders, or its layout's placeholder metadata with -FromLayout.",
-      "outputType": "PowerPointTextBox, PowerPointLayoutPlaceholderInfo (-FromLayout)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTextBox, OfficeIMO.PowerPoint.PowerPointLayoutPlaceholderInfo",
       "parameterSets": [
         {
           "name": "Slide",
@@ -4804,7 +4984,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Applies a theme to an existing deck or customizes its colors, fonts and name.",
-      "outputType": "PowerPointDocument (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointDocument",
       "parameterSets": [
         {
           "name": "Document",
@@ -4918,7 +5098,7 @@
           "code": "Open-OfficePowerPoint -Path .\\Sales\\Managed-Services.pptx {\n    Set-OfficePowerPointTheme -Colors @{ Accent1 = '#0F766E'; Accent2 = '#F59E0B' } -HeadingFont 'Segoe UI Semibold' -BodyFont 'Segoe UI' -Name 'Contoso Services'\n}"
         }
       ],
-      "shouldProcess": true
+      "shouldProcess": false
     },
     {
       "name": "Get-OfficePowerPointLayout",
@@ -4967,7 +5147,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Computes the content box, or equal columns or rows, from the slide size for manual placement.",
-      "outputType": "PowerPointLayoutBox",
+      "outputType": "OfficeIMO.OfficeRect",
       "parameterSets": [
         {
           "name": "Content",
@@ -5058,7 +5238,7 @@
         {
           "title": "Place shapes in equal columns",
           "description": "Computes three columns and places one labelled shape exactly in each.",
-          "code": "$deck = New-OfficePowerPoint -Path .\\Reports\\Pillars.pptx\n$columns = Get-OfficePowerPointLayoutBox -Document $deck -Columns 3 -Margin 1.5cm -Gutter 1cm\n$pillars = 'Secure', 'Reliable', 'Affordable'\nPowerPointSlide -Document $deck -Title 'Our pillars' {\n    for ($i = 0; $i -lt $columns.Count; $i++) {\n        $box = $columns[$i]\n        PowerPointShape -Type RoundRectangle -Name $pillars[$i] -X $box.Left -Y $box.Top -Width $box.Width -Height $box.Height\n        PowerPointTextBox $pillars[$i] -X $box.Left -Y $box.Top -Width $box.Width -Height 2cm\n    }\n}\nSave-OfficePowerPoint -Document $deck\nClose-OfficePowerPoint -Document $deck"
+          "code": "$deck = New-OfficePowerPoint -Path .\\Reports\\Pillars.pptx\n$columns = Get-OfficePowerPointLayoutBox -Document $deck -Columns 3 -Margin 1.5cm -Gutter 1cm\n$pillars = 'Secure', 'Reliable', 'Affordable'\nPowerPointSlide -Document $deck -Title 'Our pillars' {\n    for ($i = 0; $i -lt $columns.Count; $i++) {\n        $box = $columns[$i]\n        PowerPointShape -Type RoundRectangle -Name $pillars[$i] -Left $box.Left -Top $box.Top -Width $box.Width -Height $box.Height\n        PowerPointTextBox $pillars[$i] -Left $box.Left -Top $box.Top -Width $box.Width -Height 2cm\n    }\n}\nSave-OfficePowerPoint -Document $deck\nClose-OfficePowerPoint -Document $deck"
         }
       ]
     },
@@ -5067,18 +5247,12 @@
       "alias": null,
       "status": "new",
       "synopsis": "Customizes a master layout placeholder's bounds, text margins and text style.",
-      "outputType": "PowerPointTextBox (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointTextBox",
       "parameterSets": [
         {
-          "name": "Document",
+          "name": "Default",
           "default": true,
           "parameters": [
-            {
-              "name": "Document",
-              "type": "PowerPointDocument",
-              "mandatory": false,
-              "pipeline": "value"
-            },
             {
               "name": "TemplateLayout",
               "type": "PowerPointLayoutSelector",
@@ -5104,14 +5278,14 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Y",
-              "type": "OfficeLength",
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5159,8 +5333,8 @@
               "pipeline": "none"
             },
             {
-              "name": "Highlight",
-              "type": "OfficeColor",
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5178,7 +5352,140 @@
             },
             {
               "name": "Underline",
-              "type": "PowerPointUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Level",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CreateIfMissing",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Document",
+              "type": "PowerPointDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            }
+          ]
+        },
+        {
+          "name": "Bullet",
+          "default": false,
+          "parameters": [
+            {
+              "name": "TemplateLayout",
+              "type": "PowerPointLayoutSelector",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Master",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "PowerPointPlaceholderType",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Index",
+              "type": "System.UInt32",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Height",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextMargin",
+              "type": "OfficeLength[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "1, 2 or 4 values: all; vertical, horizontal; top, right, bottom, left."
+            },
+            {
+              "name": "Style",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Size",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Font",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Color",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Bold",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Italic",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Underline",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5191,6 +5498,139 @@
             {
               "name": "BulletChar",
               "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CreateIfMissing",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Document",
+              "type": "PowerPointDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            }
+          ]
+        },
+        {
+          "name": "Numbering",
+          "default": false,
+          "parameters": [
+            {
+              "name": "TemplateLayout",
+              "type": "PowerPointLayoutSelector",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Master",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "PowerPointPlaceholderType",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Index",
+              "type": "System.UInt32",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Height",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextMargin",
+              "type": "OfficeLength[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "1, 2 or 4 values: all; vertical, horizontal; top, right, bottom, left."
+            },
+            {
+              "name": "Style",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Size",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Font",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Color",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Bold",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Italic",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Underline",
+              "type": "OfficeTextDecorationStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Level",
+              "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5211,6 +5651,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Document",
+              "type": "PowerPointDocument",
+              "mandatory": false,
+              "pipeline": "value"
             }
           ]
         }
@@ -5323,7 +5769,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates PowerPoint-to-PDF settings for Convert-OfficeDocument -To Pdf -Options.",
-      "outputType": "PowerPointToPdfOptions",
+      "outputType": "OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -5425,11 +5871,11 @@
       ]
     },
     {
-      "name": "New-OfficePowerPointImageOptions",
+      "name": "New-OfficePowerPointImageExportOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates slide rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage -Options.",
-      "outputType": "PowerPointDocumentImageExportOptions",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointImageExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -5508,8 +5954,8 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -5521,12 +5967,12 @@
         {
           "title": "Render selected slides without backgrounds",
           "description": "Export-OfficeDocumentImage selects slides 1 and 2; the options leave out the slide backgrounds.",
-          "code": "$options = New-OfficePowerPointImageOptions -Content Shapes\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Review.pptx -Page 1-2 -OutputDirectory .\\Reports\\Images -Options $options"
+          "code": "$options = New-OfficePowerPointImageExportOptions -Content Shapes\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Review.pptx -Page 1-2 -OutputDirectory .\\Reports\\Images -Options $options"
         },
         {
           "title": "Make intranet thumbnails",
           "description": "Caps every slide image at 1280 pixels wide on a white background, including hidden appendix slides.",
-          "code": "$options = New-OfficePowerPointImageOptions -MaxOutputWidth 1280 -Content Visible, HiddenSlides\nExport-OfficeDocumentImage -Path .\\Reports\\All-Hands.pptx -OutputDirectory .\\Intranet\\All-Hands -Format Png -BackgroundColor White -Options $options"
+          "code": "$options = New-OfficePowerPointImageExportOptions -MaxOutputWidth 1280 -Content Visible, HiddenSlides\nExport-OfficeDocumentImage -Path .\\Reports\\All-Hands.pptx -OutputDirectory .\\Intranet\\All-Hands -Format Png -BackgroundColor White -Options $options"
         }
       ]
     },
@@ -5542,13 +5988,6 @@
           "default": true,
           "parameters": [
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Report, the default, lists lost or approximated content; Fail stops the conversion."
-            },
-            {
               "name": "NoImages",
               "type": "switch",
               "mandatory": false,
@@ -5575,6 +6014,12 @@
             {
               "name": "MaxTableColumns",
               "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -5590,7 +6035,7 @@
         {
           "title": "Archive decks only when nothing is lost",
           "description": "Converts a folder of decks to ODP for the archive and stops on any deck whose conversion would drop content.",
-          "code": "$options = New-OfficePowerPointOdpOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025-Odp -Options $options -NoClobber"
+          "code": "$options = New-OfficePowerPointOdpOptions -FailOnLoss\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025-Odp -Options $options -NoClobber"
         }
       ]
     },
@@ -5605,13 +6050,6 @@
           "name": "Default",
           "default": true,
           "parameters": [
-            {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Report, the default, lists lost or approximated content; Fail stops the conversion."
-            },
             {
               "name": "NoImages",
               "type": "switch",
@@ -5641,6 +6079,12 @@
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -5654,7 +6098,7 @@
         {
           "title": "Import decks only when nothing is lost",
           "description": "Converts a folder of ODP decks to PowerPoint and stops on any deck whose conversion would drop content.",
-          "code": "$options = New-OfficeOdpPowerPointOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\\Decks -Options $options"
+          "code": "$options = New-OfficeOdpPowerPointOptions -FailOnLoss\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\\Decks -Options $options"
         }
       ]
     },
@@ -5788,7 +6232,7 @@
       "alias": "PowerPointBarcode",
       "status": "new",
       "synopsis": "Adds a QR code or any CodeGlyphX barcode to a slide; flows through the layout unless placed explicitly.",
-      "outputType": "PowerPointImage (with -PassThru)",
+      "outputType": "OfficeIMO.PowerPoint.PowerPointImage",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -5858,13 +6302,6 @@
               "notes": "Linear barcodes print their text under the bars unless this is set."
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Defaults to the symbology and the encoded text."
-            },
-            {
               "name": "Slide",
               "type": "PowerPointSlideSelector",
               "mandatory": false,
@@ -5872,20 +6309,26 @@
               "notes": "A slide object, or a 1-based slide number in the enclosing document. Optional inside a slide block."
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -5898,6 +6341,11 @@
           "title": "Link to the slides",
           "description": "Ends a talk with a QR code placed by the slide layout.",
           "code": "New-OfficePowerPoint -Path .\\Talk.pptx {\n    PowerPointSlide -Title 'Thank you' {\n        PowerPointBarcode 'https://evotec.xyz/talks/officeimo'\n    }\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficePowerPoint -Path ./Label.pptx { PowerPointSlide -Title 'Stock' { PowerPointBarcode 'A-153' } }"
         }
       ]
     }
@@ -6441,8 +6889,8 @@
     {
       "old": "New-OfficePowerPointImageOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficePowerPointImageOptions",
+      "action": "rename",
+      "new": "New-OfficePowerPointImageExportOptions",
       "parameterSet": "Default",
       "parameters": {
         "SlideNumber": "Export-OfficeDocumentImage -Page",
@@ -6459,7 +6907,8 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "reason": "What the slide image draws is chosen with -Content; slide selection, scale, background color and DPI are -Page, -Scale, -BackgroundColor and -Dpi on Export-/ConvertTo-OfficeDocumentImage; pixel-count limits are named ...PixelCount so they are not read as lengths."
+      "reason": "The options configure image export, like the engine type they create.",
+      "hint": "Use New-OfficePowerPointImageExportOptions."
     },
     {
       "old": "New-OfficePowerPointOpenDocumentOptions",
@@ -6537,27 +6986,25 @@
       "new": "Set-OfficePowerPointSlide",
       "parameterSet": "Default",
       "parameters": {
-        "Color": "Background",
+        "Color": "BackgroundColor",
         "ImagePath": "BackgroundImage",
         "Clear": "ClearBackground"
       },
-      "hint": "Set-OfficePowerPointSlide -Slide $slide -Background '#F3F4F6'",
-      "reason": "Background is a slide property: PptSlide -Background/-BackgroundImage when creating, Set-OfficePowerPointSlide for existing slides."
+      "hint": "Set-OfficePowerPointSlide -Slide $slide -BackgroundColor '#F3F4F6'",
+      "reason": "Background is a slide property: PowerPointSlide -BackgroundColor/-BackgroundImage when creating, Set-OfficePowerPointSlide for existing slides."
     },
     {
       "old": "Set-OfficePowerPointLayoutPlaceholderBounds",
       "kind": "cmdlet",
       "action": "merge",
       "new": "Set-OfficePowerPointLayoutPlaceholder",
-      "parameterSet": "Document",
+      "parameterSet": "Default",
       "parameters": {
         "Presentation": "Document",
         "Layout": "TemplateLayout",
-        "PlaceholderType": "Type",
-        "Left": "X",
-        "Top": "Y"
+        "PlaceholderType": "Type"
       },
-      "hint": "Set-OfficePowerPointLayoutPlaceholder -Document $ppt -TemplateLayout 2 -Type Title -X 2cm -Y 1cm -Width 20cm -Height 3cm",
+      "hint": "Set-OfficePowerPointLayoutPlaceholder -Document $ppt -TemplateLayout 2 -Type Title -Left 2cm -Top 1cm -Width 20cm -Height 3cm",
       "reason": "Bounds, text margins and text style of a layout placeholder are properties of one object; one Set- command takes any combination. Layout positions are 1-based through -TemplateLayout. Point doubles become OfficeLength."
     },
     {
@@ -6565,7 +7012,7 @@
       "kind": "cmdlet",
       "action": "merge",
       "new": "Set-OfficePowerPointLayoutPlaceholder",
-      "parameterSet": "Document",
+      "parameterSet": "Default",
       "parameters": {
         "Presentation": "Document",
         "Layout": "TemplateLayout",
@@ -6583,14 +7030,14 @@
       "kind": "cmdlet",
       "action": "merge",
       "new": "Set-OfficePowerPointLayoutPlaceholder",
-      "parameterSet": "Document",
+      "parameterSet": "Default",
       "parameters": {
         "Presentation": "Document",
         "Layout": "TemplateLayout",
         "PlaceholderType": "Type",
         "FontSize": "Size",
         "FontName": "Font",
-        "HighlightColor": "Highlight"
+        "HighlightColor": "BackgroundColor"
       },
       "hint": "Set-OfficePowerPointLayoutPlaceholder -Document $ppt -TemplateLayout 2 -Type Title -Size 36 -Bold",
       "reason": "Bounds, text margins and text style of a layout placeholder are properties of one object; one Set- command takes any combination. Layout positions are 1-based through -TemplateLayout. bool? formatting becomes switches (-Bold:$false turns it off); font parameters use the shared run names."
@@ -6832,7 +7279,7 @@
       "action": "rename",
       "new": "PowerPointChart",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointChart replaces PptChart."
+      "hint": "Use PowerPointChart."
     },
     {
       "old": "PptDeckPlan",
@@ -6856,7 +7303,7 @@
       "action": "rename",
       "new": "PowerPointImage",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointImage replaces PptImage."
+      "hint": "Use PowerPointImage."
     },
     {
       "old": "PptLayoutBox",
@@ -6904,7 +7351,7 @@
       "action": "rename",
       "new": "Set-OfficePowerPointNotes",
       "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
-      "hint": "Set-OfficePowerPointNotes replaces PptNotes."
+      "hint": "Use Set-OfficePowerPointNotes."
     },
     {
       "old": "PptPlaceholderText",
@@ -6976,7 +7423,7 @@
       "action": "rename",
       "new": "PowerPointSection",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointSection replaces PptSection."
+      "hint": "Use PowerPointSection."
     },
     {
       "old": "PptShape",
@@ -6984,7 +7431,7 @@
       "action": "rename",
       "new": "PowerPointShape",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointShape replaces PptShape."
+      "hint": "Use PowerPointShape."
     },
     {
       "old": "PptShapeLayout",
@@ -6992,7 +7439,7 @@
       "action": "rename",
       "new": "Set-OfficePowerPointShapeLayout",
       "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
-      "hint": "Set-OfficePowerPointShapeLayout replaces PptShapeLayout."
+      "hint": "Use Set-OfficePowerPointShapeLayout."
     },
     {
       "old": "PptSlide",
@@ -7000,7 +7447,7 @@
       "action": "rename",
       "new": "PowerPointSlide",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointSlide replaces PptSlide."
+      "hint": "Use PowerPointSlide."
     },
     {
       "old": "PptSlideLayout",
@@ -7024,7 +7471,7 @@
       "action": "rename",
       "new": "PowerPointTable",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointTable replaces PptTable."
+      "hint": "Use PowerPointTable."
     },
     {
       "old": "PptTextBox",
@@ -7032,7 +7479,7 @@
       "action": "rename",
       "new": "PowerPointTextBox",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointTextBox replaces PptTextBox."
+      "hint": "Use PowerPointTextBox."
     },
     {
       "old": "PptTheme",

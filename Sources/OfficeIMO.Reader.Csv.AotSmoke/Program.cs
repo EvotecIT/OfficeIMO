@@ -27,7 +27,7 @@ var child = textReader.ReadDocument(textStream, "child.txt", ReaderOptions.Creat
 var container = new OfficeDocumentReadResult {
     NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "container::child.txt", Document = child } }
 };
-var restored = OfficeDocumentReadResultJson.Deserialize(container.ToJson());
+var restored = OfficeDocumentReadResult.Parse(container.ToJson());
 if (restored.NestedDocuments.Count != 1 || restored.NestedDocuments[0].Document.Chunks[0].Text != "Unicode 漢字 🙂")
     throw new InvalidOperationException("NativeAOT nested result transport lost content.");
 if (!textReader.GetCapabilityManifestJson().Contains("formatQualifications", StringComparison.Ordinal))

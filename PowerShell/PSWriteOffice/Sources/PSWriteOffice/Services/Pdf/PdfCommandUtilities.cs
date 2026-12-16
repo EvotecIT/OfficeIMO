@@ -1,4 +1,3 @@
-using OfficeIMO.Core.Internal;
 using System.Collections;
 using System.Globalization;
 using System.Management.Automation;
@@ -77,31 +76,29 @@ internal static class PdfCommandUtilities
         }
     }
 
-    internal static string GetSafeFileName(string fileName)
+    /// <summary>Turns a name taken from the document into a portable file name, using the fallback when nothing usable remains.</summary>
+    internal static string GetSafeFileName(string fileName, string fallback)
     {
-        return OfficeFileOutput.GetSafeFileName(fileName, "attachment.bin");
+        string name = fileName.Substring(fileName.Replace('\\', '/').LastIndexOf('/') + 1);
+        string safe = OfficeFile.ToSafeFileName(name);
+        return safe.Length == 0 ? fallback : safe;
     }
 
-    internal static string GetUniquePath(string directory, string fileName)
+    /// <summary>Copies the public settable properties of an options object, so the command can change its copy and leave the caller's object as it was.</summary>
+    internal static T CopyOptions<T>(T source) where T : class, new()
     {
-        var safeName = GetSafeFileName(fileName);
-        var path = Path.Combine(directory, safeName);
-        if (!File.Exists(path))
+        var copy = new T();
+        foreach (var property in typeof(T).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
         {
-            return path;
+            if (property.CanRead && property.SetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0)
+                property.SetValue(copy, property.GetValue(source));
         }
-
-        var extension = Path.GetExtension(safeName);
-        var stem = Path.GetFileNameWithoutExtension(safeName);
-        for (var index = 2; ; index++)
-        {
-            path = Path.Combine(directory, OfficeFileOutput.CreateCollisionCandidateName(stem, extension, index));
-            if (!File.Exists(path))
-            {
-                return path;
-            }
-        }
+        return copy;
     }
+
+    /// <summary>Numbers a file name, as in "report-2.pdf".</summary>
+    internal static string NumberedName(string stem, string extension, int number) =>
+        stem + "-" + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
 
     internal static PdfDocument? ComposeContent(
         PSCmdlet cmdlet,
@@ -183,10 +180,19 @@ internal static class PdfCommandUtilities
             return null;
         }
 
-        return (readOptions ?? new PdfLoadOptions()).Snapshot(
-            maximumInputBytes: null,
-            passwordOverride: string.IsNullOrEmpty(password) ? null : password,
-            permissionPolicyOverride: ignorePermissionRestrictions ? PdfPermissionPolicy.IgnoreRestrictions : (PdfPermissionPolicy?)null);
+        PdfLoadOptions copy = (readOptions ?? new PdfLoadOptions()).Clone(null, string.IsNullOrEmpty(password) ? null : password);
+        if (ignorePermissionRestrictions) copy.PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions;
+        copy.InputMode = PdfInputMode.Buffered;
+        return copy;
+    }
+
+    /// <summary>Copies the caller's load options (or the defaults) with the given permission policy, leaving the caller's object unchanged.</summary>
+    internal static PdfLoadOptions WithPermissionPolicy(PdfLoadOptions? readOptions, PdfPermissionPolicy policy)
+    {
+        PdfLoadOptions copy = (readOptions ?? new PdfLoadOptions()).Clone();
+        copy.PermissionPolicy = policy;
+        copy.InputMode = PdfInputMode.Buffered;
+        return copy;
     }
 
     /// <summary>Loads a fluent PDF through OfficeIMO's bounded, single-snapshot path API.</summary>
@@ -220,10 +226,10 @@ internal static class PdfCommandUtilities
     internal static FileStream OpenBoundedReadStream(string path, PdfLoadOptions? readOptions = null)
     {
         var fullPath = Path.GetFullPath(path);
-        var maxInputBytes = (readOptions?.Limits ?? new PdfReadLimits()).MaxInputBytes;
+        var maxInputBytes = (readOptions ?? new PdfLoadOptions()).MaxInputBytes;
         if (maxInputBytes <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(PdfReadLimits.MaxInputBytes), maxInputBytes, "Maximum input bytes must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(PdfLoadOptions.MaxInputBytes), maxInputBytes, "Maximum input bytes must be positive.");
         }
 
         var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -284,15 +290,15 @@ internal static class PdfCommandUtilities
     internal static global::OfficeIMO.OfficeColor? ParseColor(string? color)
         => OfficeColorUtilities.ToPdfColor(color);
 
-    internal static PdfPageSize ResolvePageSize(string? pageSize, double? width, double? height, bool landscape)
+    internal static OfficePageSize ResolvePageSize(string? pageSize, double? width, double? height, bool landscape)
     {
         var pageSizeName = (pageSize ?? "Letter").Trim();
-        PdfPageSize size = pageSizeName.ToUpperInvariant() switch
+        OfficePageSize size = pageSizeName.ToUpperInvariant() switch
         {
             "CUSTOM" => width.HasValue && height.HasValue
-                ? new PdfPageSize(OfficeIMO.OfficeLength.Points(width.Value),OfficeIMO.OfficeLength.Points(height.Value))
+                ? new OfficePageSize(OfficeIMO.OfficeLength.Points(width.Value),OfficeIMO.OfficeLength.Points(height.Value))
                 : throw new PSArgumentException("Custom page size requires -Width and -Height."),
-            _ => PdfPageSizes.TryGet(pageSizeName, out var resolved)
+            _ => OfficePageSizes.TryGet(pageSizeName, out var resolved)
                 ? resolved
                 : throw new PSArgumentException("PageSize must be a known OfficeIMO page size name or Custom.", nameof(pageSize))
         };

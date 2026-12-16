@@ -6,6 +6,9 @@ namespace OfficeIMO.Pdf;
 /// Options for controlling PDF reading/decoding behavior.
 /// </summary>
 public sealed partial class PdfLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Creates default read settings with an independent limits graph.</summary>
     internal static PdfLoadOptions Default => new PdfLoadOptions();
 
@@ -30,57 +33,85 @@ public sealed partial class PdfLoadOptions {
     };
 
     /// <summary>Structural parsing policy. Lenient recovery is the compatibility default and always produces a repair report.</summary>
-    public PdfParsingMode ParsingMode { get; init; } = PdfParsingMode.Lenient;
+    public PdfParsingMode ParsingMode { get; set; } = PdfParsingMode.Lenient;
 
     /// <summary>Resource budgets for object scanning and raw stream allocation.</summary>
-    public PdfReadLimits Limits { get; init; } = new PdfReadLimits();
+    public PdfReadLimits Limits {
+        get => _limits;
+        set {
+            if (value != null && _maxInputBytes is long maxInputBytes && value.MaxInputBytes != maxInputBytes) {
+                value = value.Clone();
+                value.MaxInputBytes = maxInputBytes;
+            }
+            _limits = value!;
+        }
+    }
+
+    /// <summary>
+    /// Maximum input size in bytes accepted before any parsing. Default: 512 MiB; <see cref="UntrustedDefaults"/> uses 64 MiB.
+    /// A value set here also applies to limits assigned to <see cref="Limits"/> later.
+    /// </summary>
+    public long MaxInputBytes {
+        get => _limits.MaxInputBytes;
+        set {
+            _maxInputBytes = value;
+            if (_limits.MaxInputBytes != value) {
+                PdfReadLimits limits = _limits.Clone();
+                limits.MaxInputBytes = value;
+                _limits = limits;
+            }
+        }
+    }
+
+    private PdfReadLimits _limits = new PdfReadLimits();
+    private long? _maxInputBytes;
 
     /// <summary>
     /// Password used to open encrypted PDFs. The same value is tried as user and owner password for Standard security handler files.
     /// For Standard security revisions 5 and 6, passwords longer than 4096 UTF-16 characters are rejected before normalization.
     /// </summary>
-    public string? Password { get; init; }
+    public string? Password { get; set; }
 
     /// <summary>
     /// Optional synchronous AES provider used to open Standard-security PDFs when platform AES-CBC is unavailable.
     /// </summary>
-    public IOfficeAesCryptographyProvider? AesCryptographyProvider { get; init; }
+    public IOfficeAesCryptographyProvider? AesCryptographyProvider { get; set; }
 
     /// <summary>
     /// Recipient certificates and the security provider used to open PDFs encrypted with the public-key
     /// security handler (/Filter /Adobe.PubSec, /SubFilter adbe.pkcs7.s3, s4 or s5).
     /// </summary>
-    public PdfPublicKeyDecryptionOptions? PublicKeyDecryption { get; init; }
+    public PdfPublicKeyDecryptionOptions? PublicKeyDecryption { get; set; }
 
     /// <summary>
     /// Controls whether authenticated user-password permission restrictions are enforced.
     /// Ignoring restrictions still requires the PDF to be successfully decrypted with a valid password.
     /// </summary>
-    public PdfPermissionPolicy PermissionPolicy { get; init; } = PdfPermissionPolicy.Enforce;
+    public PdfPermissionPolicy PermissionPolicy { get; set; } = PdfPermissionPolicy.Enforce;
     /// <summary>Prefer decoding via ToUnicode CMap when available. Default: true.</summary>
-    public bool PreferToUnicode { get; init; } = true;
+    public bool PreferToUnicode { get; set; } = true;
     /// <summary>Fallback to WinAnsi (Windows-1252) when no ToUnicode is present. Default: true.</summary>
-    public bool UseWinAnsiFallback { get; init; } = true;
+    public bool UseWinAnsiFallback { get; set; } = true;
     /// <summary>Adjust X position using TJ kerning values (thousandths of font size). Default: true.</summary>
-    public bool AdjustKerningFromTJ { get; init; } = true;
+    public bool AdjustKerningFromTJ { get; set; } = true;
     /// <summary>
     /// Includes text inside PDF artifact marked-content sequences, such as page headers, footers,
     /// and chart decorations. Default: false, which returns logical document text.
     /// </summary>
-    public bool IncludeArtifactText { get; init; }
+    public bool IncludeArtifactText { get; set; }
 
     /// <summary>
     /// How a path or stream input is read. <see cref="PdfInputMode.Buffered"/> (the default) reads it into a buffer the
     /// document owns; <see cref="PdfInputMode.Seekable"/> reads it in place for large files and needs the input kept
     /// open and unchanged until the document is disposed. Byte array and memory inputs are always read in place.
     /// </summary>
-    public PdfInputMode InputMode { get; init; } = PdfInputMode.Buffered;
+    public PdfInputMode InputMode { get; set; } = PdfInputMode.Buffered;
 
     /// <summary>
     /// The length in bytes of a PDF embedded in a larger stream, read from the stream's current position. Only valid
     /// with <see cref="PdfInputMode.Seekable"/> and a stream input; <c>null</c> reads to the end of the stream.
     /// </summary>
-    public long? InputLength { get; init; }
+    public long? InputLength { get; set; }
 
     /// <summary>
     /// The most pages that whole-document text extraction and the structured page extractors read at the same time. <c>null</c> (the default) reads up to
@@ -88,7 +119,7 @@ public sealed partial class PdfLoadOptions {
     /// suits callers that already process several documents in parallel. Documents with fewer than four pages are always
     /// read on the calling thread. The extracted text is the same for every value.
     /// </summary>
-    public int? MaxDegreeOfParallelism { get; init; }
+    public int? MaxDegreeOfParallelism { get; set; }
 
     internal static PdfLoadOptions Resolve(PdfLoadOptions? options) {
         PdfLoadOptions effective = options ?? Default;

@@ -29,12 +29,13 @@ public sealed partial class EmailStoreSession {
         EmailStoreQuery? filter = query.MetadataFilter;
         int enumerationMaximum = checked((int)Math.Min(
             int.MaxValue, startOffset + query.MaxItemsScanned + 1L));
-        var enumeration = new EmailStoreEnumerationOptions(
-            filter?.FolderId,
-            filter?.IncludeDescendants ?? false,
-            filter?.IncludeAssociatedItems ?? false,
-            filter?.IncludeOrphanedItems ?? false,
-            enumerationMaximum);
+        var enumeration = new EmailStoreEnumerationOptions {
+            FolderId = filter?.FolderId,
+            IncludeDescendants = filter?.IncludeDescendants ?? false,
+            IncludeAssociatedItems = filter?.IncludeAssociatedItems ?? false,
+            IncludeOrphanedItems = filter?.IncludeOrphanedItems ?? false,
+            MaxItems = enumerationMaximum
+        };
 
         using (IEnumerator<EmailStoreItemReference> references =
             EnumerateItems(enumeration, cancellationToken).GetEnumerator()) {
@@ -138,7 +139,7 @@ public sealed partial class EmailStoreSession {
             parts |= EmailStoreItemReadParts.AttachmentMetadata;
         }
         EmailStoreItem item = ReadItem(reference,
-            new EmailStoreItemReadOptions(parts, query.MaxDecodedPropertyBytesPerItem),
+            new EmailStoreItemReadOptions { Parts = parts, MaxDecodedPropertyBytes = query.MaxDecodedPropertyBytesPerItem },
             cancellationToken);
         EmailDocument document = item.Document;
 

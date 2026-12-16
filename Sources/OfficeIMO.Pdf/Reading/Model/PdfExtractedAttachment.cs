@@ -25,7 +25,7 @@ public sealed class PdfExtractedAttachment {
         FileName = fileName;
         UnicodeFileName = unicodeFileName;
         Description = description;
-        MimeType = mimeType;
+        ContentType = mimeType;
         Relationship = relationship;
         Filter = filter;
         FileSpecObjectNumber = fileSpecObjectNumber;
@@ -49,7 +49,7 @@ public sealed class PdfExtractedAttachment {
     public string? Description { get; }
 
     /// <summary>MIME type decoded from the embedded file stream /Subtype name, when present.</summary>
-    public string? MimeType { get; }
+    public string? ContentType { get; }
 
     /// <summary>Associated-file relationship from /AFRelationship, or Unspecified when absent.</summary>
     public PdfAssociatedFileRelationship Relationship { get; }

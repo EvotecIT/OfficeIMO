@@ -20,7 +20,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220));
         var slide = presentation.AddSlide();
         if (table) {
-            var cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            var cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             cell.Text = "VISIBLE"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(32);
             cell.AddParagraph("");
             if (followingText) cell.AddParagraph("OVERFLOW");
@@ -54,7 +54,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         var box = presentation.AddSlide().AddTextBox("gypsy\nplaying\nquickly",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(40));
         box.FontSize = global::OfficeIMO.OfficeLength.Points(24); box.FontFamily = "Helvetica";
         box.TextMarginLeft = box.TextMarginRight = box.TextMarginTop = box.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(0);
-        box.Paragraphs[0].LineSpacingMultiplier = 0.75D;
+        box.Paragraphs[0].LineSpacing = OfficeLineSpacing.Multiple(0.75D);
         box.Paragraphs[0].Runs[0].Bold = rich;
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
@@ -81,7 +81,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         var slide = presentation.AddSlide();
         PowerPointParagraph paragraph;
         if (table) {
-            var cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(160)).GetCell(0, 0);
+            var cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(160) }).GetCell(0, 0);
             cell.Text = "FIRST\nSECOND\nTHIRD"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             paragraph = cell.Paragraphs[0];
             if (trailingParagraph) cell.AddParagraph("END");
@@ -89,9 +89,9 @@ public sealed class PowerPointParagraphFlowContractTests {
             var box = slide.AddTextBox("FIRST\nSECOND\nTHIRD",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(160));
             box.FontFamily = "Helvetica"; box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             paragraph = box.Paragraphs[0];
-            if (trailingParagraph) box.AddParagraph("END").Alignment = PowerPointTextAlignment.Right;
+            if (trailingParagraph) box.AddParagraph("END").Alignment = OfficeAlignment.Right;
         }
-        paragraph.LineSpacingMultiplier = 0.75D;
+        paragraph.LineSpacing = OfficeLineSpacing.Multiple(0.75D);
         if (rich) paragraph.Runs[0].Bold = true;
         var page = Read(presentation).Pages[0];
         Assert.InRange(Span(page, "FIRST").Y - Span(page, "SECOND").Y, 8.9D, 9.1D);
@@ -122,7 +122,7 @@ public sealed class PowerPointParagraphFlowContractTests {
                 else SetDefaults(box, empty, source, new A.DefaultRunProperties { FontSize = 3000 });
             }
             var second = box.AddParagraph("SECOND");
-            if (differentAlignment) second.Alignment = PowerPointTextAlignment.Right;
+            if (differentAlignment) second.Alignment = OfficeAlignment.Right;
         }
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.InRange(BaselineFromTop(pdf, 2, "SECOND") - BaselineFromTop(pdf, 1, "SECOND"), 35D, 37D);
@@ -133,7 +133,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220));
         foreach (bool spacer in new[] { false, true }) {
-            var cell = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(160)).GetCell(0, 0);
+            var cell = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(160) }).GetCell(0, 0);
             cell.Text = "FIRST"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             if (spacer) cell.AddParagraph("").SpaceBefore(global::OfficeIMO.OfficeLength.Points(7)).SpaceAfter(global::OfficeIMO.OfficeLength.Points(11));
             cell.AddParagraph("SECOND");
@@ -151,7 +151,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220));
         foreach (bool spacer in new[] { false, true }) {
-            var cell = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(160)).GetCell(0, 0);
+            var cell = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(160) }).GetCell(0, 0);
             cell.Text = "FIRST"; cell.FontFamily = "Helvetica"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             if (spacer) {
                 var empty = cell.AddParagraph("");
@@ -180,7 +180,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var box = presentation.AddSlide().AddTextBox("mixed case",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(120));
         box.FontFamily = "Helvetica"; box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        if (flow) box.AddParagraph("SECOND").Alignment = PowerPointTextAlignment.Right;
+        if (flow) box.AddParagraph("SECOND").Alignment = OfficeAlignment.Right;
         SetDefaults(box, box.Paragraphs[0], source, new A.DefaultRunProperties { Capital = A.TextCapsValues.All });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Contains("MIXED CASE", pdf.GetPage(1).Text, StringComparison.Ordinal);
@@ -216,7 +216,7 @@ public sealed class PowerPointParagraphFlowContractTests {
                 empty.SpaceBefore(global::OfficeIMO.OfficeLength.Points(7));
                 empty.SpaceAfter(global::OfficeIMO.OfficeLength.Points(11));
             }
-            box.AddParagraph("SECOND").Alignment = PowerPointTextAlignment.Right;
+            box.AddParagraph("SECOND").Alignment = OfficeAlignment.Right;
             if (bullet) box.Paragraphs[0].Bullet('*');
         }
         var pdf = Read(presentation);
@@ -233,7 +233,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         var box = slide.AddTextBox("INHERITED",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(100));
         box.FontFamily = "Helvetica";
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        box.AddParagraph("SECOND").Alignment = PowerPointTextAlignment.Right;
+        box.AddParagraph("SECOND").Alignment = OfficeAlignment.Right;
         var paragraph = box.Paragraphs[0];
         paragraph.Runs.Single().SetFixtureRunProperties(new A.RunProperties());
         var defaults = new A.DefaultRunProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "C02060" }));

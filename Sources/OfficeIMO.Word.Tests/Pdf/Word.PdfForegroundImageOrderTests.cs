@@ -22,14 +22,14 @@ public sealed class PdfForegroundImageOrderTests {
             var paragraph = word.AddParagraph("Anchor text");
             if (!controlFirst) AddImage(paragraph.AddText("red"), OfficeColor.Red, 10, 10);
             var image = paragraph.AddPictureControl(path, OfficeLength.Pixels(72), OfficeLength.Pixels(72)).Image!;
-            image.WrapText = WordImageTextWrapping.InFrontOfText;
+            image.WrapText = WordTextWrapping.InFrontOfText;
             image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(28 * 12700); image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(28 * 12700);
             image.ZOrder = 10;
             if (controlFirst) AddImage(paragraph.AddText("red"), OfficeColor.Red, 10, 10);
             var pdf = PdfCore.PdfDocument.Load(word.ToPdf().ToBytes());
-            Assert.Equal(2, pdf.Images.Placements().Count);
+            Assert.Equal(2, pdf.Images.GetPlacements().Count);
             byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(1) })[0].Bytes!;
             Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
             byte[] pixels = bitmap!.GetPixels();
@@ -59,9 +59,9 @@ public sealed class PdfForegroundImageOrderTests {
         AddImage(first, OfficeColor.Red, firstOrder, 10);
         var second = sameParagraph ? first.AddText("Second anchor") : word.AddParagraph("Second anchor");
         AddImage(second, OfficeColor.Blue, secondOrder, 28);
-        var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)) });
+        var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)) });
         var pdf = PdfCore.PdfDocument.Load(result.Value.ToBytes());
-        Assert.Equal(2, pdf.Images.Placements().Count);
+        Assert.Equal(2, pdf.Images.GetPlacements().Count);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(1) })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
@@ -79,7 +79,7 @@ public sealed class PdfForegroundImageOrderTests {
 
     private static void AddImage(WordParagraph paragraph, OfficeColor color, uint order, int position) {
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, color), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(stream, "layer.png", OfficeIMO.OfficeLength.Pixels(72), OfficeIMO.OfficeLength.Pixels(72), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(72), OfficeIMO.OfficeLength.Pixels(72), new OfficeIMO.Word.WordImageOptions { FileName = "layer.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(position * 12700);

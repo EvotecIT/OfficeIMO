@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Rich Escapement");
                     sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Raised") {
                         FontFamily = "Arial",
-                        VerticalTextAlignment = ExcelVerticalTextAlignment.Superscript
+                        VerticalTextAlignment = OfficeTextBaseline.Superscript
                     });
 
                     document.Save(xlsOutputPath);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(LegacyXlsFontEscapement.Superscript, font.Escapement);
 
                 ExcelRichTextRun projectedRun = Assert.Single(result.Document.Sheets[0].Cell(1, 1).GetRichText());
-                Assert.Equal(ExcelVerticalTextAlignment.Superscript, projectedRun.VerticalTextAlignment);
+                Assert.Equal(OfficeTextBaseline.Superscript, projectedRun.VerticalTextAlignment);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Rich Underline");
                     sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Accounting") {
                         FontFamily = "Arial",
-                        UnderlineStyle = ExcelUnderlineStyle.SingleAccounting
+                        UnderlineStyle = OfficeTextDecorationStyle.SingleAccounting
                     });
 
                     document.Save(xlsOutputPath);
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)0x21, font.UnderlineStyle);
 
                 ExcelRichTextRun projectedRun = Assert.Single(result.Document.Sheets[0].Cell(1, 1).GetRichText());
-                Assert.Equal(ExcelUnderlineStyle.SingleAccounting, projectedRun.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.SingleAccounting, projectedRun.UnderlineStyle);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);

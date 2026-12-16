@@ -80,11 +80,11 @@ public sealed class PublisherMultiParagraphWritingTests {
         PublisherTextFrame[] before = Chain(expected), after = Chain(actual);
         var expectedPages = expected.Pages.Select((page, index) => (page.Id, index)).ToDictionary(item => item.Id, item => item.index);
         var actualPages = actual.Pages.Select((page, index) => (page.Id, index)).ToDictionary(item => item.Id, item => item.index);
-        Assert.Equal(expected.Pages.Select(page => (page.Width, page.Height)), actual.Pages.Select(page => (page.Width, page.Height)));
+        Assert.Equal(expected.Pages.Select(page => (page.WidthPoints, page.HeightPoints)), actual.Pages.Select(page => (page.WidthPoints, page.HeightPoints)));
         for (int index = 0; index < before.Length; index++) {
             PublisherTextFrame a = before[index], b = after[index];
             Assert.Equal((expectedPages[a.PageId], a.Order), (actualPages[b.PageId], b.Order));
-            Assert.Equal((a.X, a.Y, a.Width, a.Height, a.PageTransform), (b.X, b.Y, b.Width, b.Height, b.PageTransform));
+            Assert.Equal((a.XPoints, a.YPoints, a.WidthPoints, a.HeightPoints, a.PageTransform), (b.XPoints, b.YPoints, b.WidthPoints, b.HeightPoints, b.PageTransform));
             Assert.Equal((a.ColumnCount, a.ColumnSpacing, a.Padding, a.VerticalAlignment),
                 (b.ColumnCount, b.ColumnSpacing, b.Padding, b.VerticalAlignment));
             Assert.Equal((a.TextStart, a.TextLength, a.HasOverflow, a.CanEditLayout, a.LayoutEditLimitation),

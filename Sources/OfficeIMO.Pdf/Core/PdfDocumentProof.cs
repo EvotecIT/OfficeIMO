@@ -84,26 +84,26 @@ public sealed class PdfDocumentProof {
         _document.AssertRewritePreserved(rewrittenPath, options);
 
     /// <summary>Assesses one rewrite scenario using the default rewrite-safe expectation.</summary>
-    public PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options = null) =>
+    internal PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options = null) =>
         _document.AssessRewritePreservationMatrix(id, operation, rewrite, options);
 
     /// <summary>Assesses one rewrite scenario with source feature labels.</summary>
-    public PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options, IEnumerable<string>? sourceFeatures) =>
+    internal PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options, IEnumerable<string>? sourceFeatures) =>
         _document.AssessRewritePreservationMatrix(id, operation, rewrite, options, sourceFeatures);
 
     /// <summary>Assesses one rewrite scenario against an explicit expected classification.</summary>
-    public PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationMatrixClassification expectedClassification, PdfRewritePreservationOptions? options = null, IEnumerable<string>? sourceFeatures = null) =>
+    internal PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationMatrixClassification expectedClassification, PdfRewritePreservationOptions? options = null, IEnumerable<string>? sourceFeatures = null) =>
         _document.AssessRewritePreservationMatrix(id, operation, rewrite, expectedClassification, options, sourceFeatures);
 
     /// <summary>Asserts one rewrite scenario using the default rewrite-safe expectation.</summary>
-    public PdfRewritePreservationMatrixReport AssertRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options = null) =>
+    internal PdfRewritePreservationMatrixReport AssertRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options = null) =>
         _document.AssertRewritePreservationMatrix(id, operation, rewrite, options);
 
     /// <summary>Asserts one rewrite scenario with source feature labels.</summary>
-    public PdfRewritePreservationMatrixReport AssertRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options, IEnumerable<string>? sourceFeatures) =>
+    internal PdfRewritePreservationMatrixReport AssertRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options, IEnumerable<string>? sourceFeatures) =>
         _document.AssertRewritePreservationMatrix(id, operation, rewrite, options, sourceFeatures);
 
     /// <summary>Asserts one rewrite scenario against an explicit expected classification.</summary>
-    public PdfRewritePreservationMatrixReport AssertRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationMatrixClassification expectedClassification, PdfRewritePreservationOptions? options = null, IEnumerable<string>? sourceFeatures = null) =>
+    internal PdfRewritePreservationMatrixReport AssertRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationMatrixClassification expectedClassification, PdfRewritePreservationOptions? options = null, IEnumerable<string>? sourceFeatures = null) =>
         _document.AssertRewritePreservationMatrix(id, operation, rewrite, expectedClassification, options, sourceFeatures);
 }

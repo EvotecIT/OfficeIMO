@@ -133,10 +133,11 @@ public sealed partial class OfficeImageMetadata {
         ReadExifResolution(metadata);
         return metadata;
     }
-    private void SetExifProfile(byte[]? profile, CancellationToken token) {
+    private void SetExifProfile(byte[]? profile, CancellationToken token, long retainedBytes = 0L) {
         token.ThrowIfCancellationRequested();
-        var parsed = new OfficeImageMetadata { _exif = profile == null || profile.Length == 0 ? null : OfficeExifProfileCodec.Parse(profile, cancellationToken: token) };
-        ReadExifResolution(parsed);
+        OfficeImageMetadata parsed = profile == null || profile.Length == 0
+            ? new OfficeImageMetadata()
+            : ParseExifProfile(profile, retainedBytes, token);
         token.ThrowIfCancellationRequested();
         _exif = parsed._exif;
         _changes.Clear(); _removed.Clear(); _tiffOpaqueOffsets.Clear();
@@ -158,24 +159,28 @@ public sealed partial class OfficeImageMetadata {
         if (!OfficeRasterGuards.IsEncodedPayloadWithinLimits(encodedBytes.Length)) throw new FormatException("Image bytes exceed the metadata-read limit.");
         cancellationToken.ThrowIfCancellationRequested();
         if (!OfficeImageReader.TryIdentifyByContent(encodedBytes, null, cancellationToken, out OfficeImageInfo info)) throw new FormatException("The image container is malformed or unsupported.");
-        OfficeImageMetadataSnapshot snapshot = OfficeImageMetadataInspector.Inspect(encodedBytes, info.Format, 0L, cancellationToken);
+        return ReadIdentified(encodedBytes, info.Format, 0L, cancellationToken);
+    }
+
+    internal static OfficeImageMetadata ReadIdentified(byte[] encodedBytes, OfficeImageFormat format, long retainedBytes, CancellationToken cancellationToken) {
+        OfficeImageMetadataSnapshot snapshot = OfficeImageMetadataInspector.Inspect(encodedBytes, format, retainedBytes, cancellationToken);
         var metadata = new OfficeImageMetadata();
         if (snapshot.Exif != null) metadata.SetExifProfile(snapshot.Exif, cancellationToken);
         metadata.IccProfile = snapshot.Icc;
         if (snapshot.Xmp != null) {
-            int skip = info.Format == OfficeImageFormat.Jpeg && StartsWith(snapshot.Xmp, JpegXmpPrefix) ? JpegXmpPrefix.Length : 0;
+            int skip = format == OfficeImageFormat.Jpeg && StartsWith(snapshot.Xmp, JpegXmpPrefix) ? JpegXmpPrefix.Length : 0;
             var xmp = new byte[snapshot.Xmp.Length - skip]; Buffer.BlockCopy(snapshot.Xmp, skip, xmp, 0, xmp.Length); metadata.XmpProfile = xmp;
             // Extended XMP is joined back only when its GUID, MD5 digest, length and chunk offsets all agree.
-            if (info.Format == OfficeImageFormat.Jpeg && snapshot.HasExtendedJpegXmp && !snapshot.HasDuplicateStandardJpegXmp) metadata._xmp = OfficeJpegExtendedXmp.ReadJoined(encodedBytes, cancellationToken) ?? metadata._xmp;
+            if (format == OfficeImageFormat.Jpeg && snapshot.HasExtendedJpegXmp && !snapshot.HasDuplicateStandardJpegXmp) metadata._xmp = OfficeJpegExtendedXmp.ReadJoined(encodedBytes, cancellationToken) ?? metadata._xmp;
         }
         if (snapshot.PhysicalDpiX.HasValue && snapshot.PhysicalDpiY.HasValue) metadata._resolution = new OfficeImageResolution(snapshot.PhysicalDpiX.Value, snapshot.PhysicalDpiY.Value);
-        if (info.Format == OfficeImageFormat.Jpeg) metadata.IptcProfile = ReadJpegIptc(encodedBytes, cancellationToken);
-        if (info.Format == OfficeImageFormat.Png) ReadPngProfiles(encodedBytes, metadata, cancellationToken);
-        if (info.Format == OfficeImageFormat.Webp) ReadWebpProfiles(encodedBytes, metadata, cancellationToken);
-        if (info.Format == OfficeImageFormat.Tiff) ReadTiffProfiles(encodedBytes, metadata, cancellationToken);
-        if (info.Format == OfficeImageFormat.Bmp) ReadBmpProfiles(encodedBytes, metadata, cancellationToken);
-        if (info.Format == OfficeImageFormat.Gif) ReadGifProfiles(encodedBytes, metadata, cancellationToken);
-        ReadNativeResolution(encodedBytes, info.Format, metadata, cancellationToken);
+        if (format == OfficeImageFormat.Jpeg) metadata.IptcProfile = ReadJpegIptc(encodedBytes, cancellationToken);
+        if (format == OfficeImageFormat.Png) ReadPngProfiles(encodedBytes, metadata, cancellationToken, retainedBytes: retainedBytes);
+        if (format == OfficeImageFormat.Webp) ReadWebpProfiles(encodedBytes, metadata, cancellationToken);
+        if (format == OfficeImageFormat.Tiff) ReadTiffProfiles(encodedBytes, metadata, cancellationToken, retainedBytes);
+        if (format == OfficeImageFormat.Bmp) ReadBmpProfiles(encodedBytes, metadata, cancellationToken);
+        if (format == OfficeImageFormat.Gif) ReadGifProfiles(encodedBytes, metadata, cancellationToken);
+        ReadNativeResolution(encodedBytes, format, metadata, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return metadata;
     }

@@ -20,8 +20,8 @@ public partial class Word {
         WordParagraph paragraph = context == "table"
             ? source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text("BODY")
             : source.AddParagraph("BODY");
-        paragraph.AddFootNote("FOOTNOTEALPHA");
-        paragraph.AddFootNote("FOOTNOTEBETA");
+        paragraph.AddFootnote("FOOTNOTEALPHA");
+        paragraph.AddFootnote("FOOTNOTEBETA");
         if (context == "control") {
             WordPartXml.EditBody(source, body => {
                 W.Paragraph target = body.Elements<W.Paragraph>().Single(item => item.InnerText == "BODY");
@@ -60,7 +60,7 @@ public partial class Word {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         WordParagraph paragraph = source.AddParagraph("BODY");
         if (storedOrdinaryNote) {
-            paragraph.AddFootNote("STOREDONLYNOTE");
+            paragraph.AddFootnote("STOREDONLYNOTE");
             paragraph.Edit(p => Assert.Single(p.Descendants<W.FootnoteReference>()).Parent!.Remove());
         }
 
@@ -84,7 +84,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_EndnoteOnlyDoesNotReportAFootnotePlacementApproximation() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        source.AddParagraph("BODY").AddEndNote("ENDNOTEBODY");
+        source.AddParagraph("BODY").AddEndnote("ENDNOTEBODY");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
         W.Document root = WordPartXml.Document(document);

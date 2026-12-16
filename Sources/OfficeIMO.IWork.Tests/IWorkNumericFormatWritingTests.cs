@@ -17,7 +17,7 @@ public sealed class IWorkNumericFormatWritingTests {
             data.SetNumber(row, 2, 0.5, formats[row - 1]);
         }
         byte[] bytes = Save(kind, data); Assert.Equal(bytes, Save(kind, data));
-        var source = IWorkSourceDocument.Load(bytes);
+        var source = IWorkDocument.Load(bytes);
         IWorkTable table;
         if (kind == IWorkDocumentKind.Numbers) {
             var projection = source.ReadNumbers(); Assert.Empty(projection.SourceDeclarationIssues);
@@ -44,7 +44,7 @@ public sealed class IWorkNumericFormatWritingTests {
         var data = IWorkTableData.Create(3, 1).SetNumber(1, 1, -1234.5, IWorkNumberFormat.CreateNumber(2, true, IWorkNegativeNumberStyle.Parentheses))
             .SetNumber(2, 1, -0.125, IWorkNumberFormat.CreatePercentage(1, negativeStyle: IWorkNegativeNumberStyle.RedAndParentheses))
             .SetNumber(3, 1, 1234.5, IWorkNumberFormat.CreateScientific(4));
-        using var result = IWorkSourceDocument.Load(Save(IWorkDocumentKind.Numbers, data)).ConvertToExcel(
+        using var result = IWorkDocument.Load(Save(IWorkDocumentKind.Numbers, data)).ConvertToExcel(
             new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
@@ -76,7 +76,7 @@ public sealed class IWorkNumericFormatWritingTests {
         Assert.Throws<ArgumentNullException>(() => data.SetNumber(1, 1, 99, null!));
         Assert.Throws<ArgumentOutOfRangeException>(() => data.SetNumber(1, 1, double.NaN, format));
         Assert.Throws<ArgumentOutOfRangeException>(() => data.SetNumber(2, 1, 99, format));
-        var unsupported = IWorkSourceDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "numbers-parser",
+        var unsupported = IWorkDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "numbers-parser",
             "currency-formats.numbers")).ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables)
             .SelectMany(table => table.Cells).Select(cell => cell.NumberFormat).First(item => item?.UseAccountingStyle == true)!;
         Assert.Throws<ArgumentException>(() => data.SetNumber(1, 1, 99, unsupported));

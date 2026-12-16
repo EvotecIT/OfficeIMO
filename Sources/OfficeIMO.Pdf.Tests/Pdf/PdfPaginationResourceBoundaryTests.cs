@@ -12,7 +12,7 @@ public sealed class PdfPaginationResourceBoundaryTests {
     public void ALineAtThePageHeightBoundaryMakesProgressOrIsRejected(bool list, double height) {
         var document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(400)),
+                Size = new OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(400)),
                 Margins = { Top = OfficeLength.Points(40), Bottom = OfficeLength.Points(40), Left = OfficeLength.Points(40), Right = OfficeLength.Points(40) }
             }, MaxGeneratedPages = 3
         });

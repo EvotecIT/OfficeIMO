@@ -44,7 +44,7 @@ New-OfficePdf -Path .\Review.pdf { Add-OfficePdfHeading -Text 'Service review' }
 New-OfficePdf -Path .\Appendix.pdf { Add-OfficePdfHeading -Text 'Appendix' }
 
 Merge-OfficeDocument -Path .\Review.pdf, .\Appendix.pdf -OutputPath .\Review-pack.pdf
-Move-OfficePdfPage -Path .\Review-pack.pdf -Page 2 -BeforePage 1 -OutputPath .\Review-pack-reordered.pdf
+Move-OfficePdfPage -Path .\Review-pack.pdf -Page 2 -Position 1 -OutputPath .\Review-pack-reordered.pdf
 Split-OfficeDocument -Path .\Review-pack.pdf -OutputDirectory .\Pages -PageCount 1
 ```
 
@@ -53,13 +53,14 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Merge-SplitPdf.ps1](https://git
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("Service-review.pdf")
-    .Append("Appendix.pdf")
-    .Pages.Rotate(90, 2)
-    .Save("Review-pack.pdf");
+PdfDocument reviewPack = PdfDocument.Load("Service-review.pdf");
+reviewPack.Append("Appendix.pdf");
+reviewPack.Pages.Rotate(90, OfficePageSelector.From(2));
+reviewPack.Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");

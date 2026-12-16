@@ -34,7 +34,7 @@ internal static partial class RtfHtmlWriter {
         AddNullableBool(values, "hyphenateCaps", settings.HyphenateCaps);
         AddNullableInt(values, "consecutiveHyphenLimit", settings.ConsecutiveHyphenLimit);
         AddNullableInt(values, "hyphenationZone", settings.HyphenationZoneTwips);
-        AddNullableBool(values, "facingPages", settings.FacingPages);
+        AddNullableBool(values, "facingPages", settings.DifferentOddAndEvenPages);
         AddNullableBool(values, "mirrorMargins", settings.MirrorMargins);
         AddNullableBool(values, "formProtection", settings.FormProtection);
         AddNullableBool(values, "revisionProtection", settings.RevisionProtection);

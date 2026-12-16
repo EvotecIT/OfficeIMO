@@ -11,10 +11,10 @@ public sealed class PublisherPictureEditingTests {
         PublisherPage oldPage = Assert.Single(document.Pages);
         PublisherPicture original = Assert.Single(oldPage.Pictures);
         Assert.True(original.CanEdit, original.EditLimitation);
-        Assert.Equal(72, original.X, 5); Assert.Equal(72, original.Y, 5);
-        Assert.Equal(96, original.Width, 5); Assert.Equal(96, original.Height, 5);
-        PublisherImage originalAsset = Assert.Single(document.Images);
-        byte[] originalBytes = originalAsset.GetBytes();
+        Assert.Equal(72, original.XPoints, 5); Assert.Equal(72, original.YPoints, 5);
+        Assert.Equal(96, original.WidthPoints, 5); Assert.Equal(96, original.HeightPoints, 5);
+        PublisherImage originalAsset = Assert.Single(document.ImageAssets);
+        byte[] originalBytes = originalAsset.ToBytes();
         var sourceReport = document.SourceReadReport;
         byte[] replacement = PublisherPictureEditingFixture.Image(OfficeColor.FromRgb(0, 255, 0));
         byte[] expected = (byte[])replacement.Clone();
@@ -26,13 +26,13 @@ public sealed class PublisherPictureEditingTests {
         PublisherPicture current = Assert.Single(document.Pages[0].Pictures);
         Assert.Equal(original.Id, current.Id); Assert.Equal(original.PageId, current.PageId);
         Assert.Equal(original.Crop, current.Crop);
-        Assert.Equal(36, current.X); Assert.Equal(48, current.Y);
-        Assert.Equal(120, current.Width); Assert.Equal(84, current.Height);
+        Assert.Equal(36, current.XPoints); Assert.Equal(48, current.YPoints);
+        Assert.Equal(120, current.WidthPoints); Assert.Equal(84, current.HeightPoints);
         Assert.Equal(new OfficePoint(36, 48), current.PageTransform.TransformPoint(new OfficePoint(0, 0)));
         Assert.NotEqual(original.ImageId, current.ImageId);
-        Assert.Equal(expected, document.Images.Single(image => image.Id == current.ImageId).GetBytes());
-        Assert.Equal(originalBytes, originalAsset.GetBytes());
-        Assert.Equal(72, original.X, 5); Assert.Equal(originalAsset.Id, original.ImageId);
+        Assert.Equal(expected, document.ImageAssets.Single(image => image.Id == current.ImageId).ToBytes());
+        Assert.Equal(originalBytes, originalAsset.ToBytes());
+        Assert.Equal(72, original.XPoints, 5); Assert.Equal(originalAsset.Id, original.ImageId);
         Assert.Equal(oldDrawing, OfficeDrawingSvgExporter.ToSvg(oldPage.CreateDrawing()));
         Assert.Contains(Convert.ToBase64String(expected), document.ToSvg());
         Assert.NotEqual(before, document.ToSvg());
@@ -40,7 +40,7 @@ public sealed class PublisherPictureEditingTests {
         using PdfDocument readPdf = PublisherNativeTests.ExportAndReloadPdf(document);
         PdfImagePlacement placement = Assert.Single(Assert.Single(readPdf.Pages).GetImagePlacements());
         Assert.Equal(36, placement.X, 4); Assert.Equal(120, placement.Width, 4); Assert.Equal(84, placement.Height, 4);
-        Assert.Single(readPdf.ExtractImages());
+        Assert.Single(readPdf.Images.Extract());
         OfficeDrawing copy = document.Pages[0].CreateDrawing();
         copy.AddShape(OfficeShape.Rectangle(10, 10), 0, 0);
         Assert.DoesNotContain(PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingShape>(), shape => shape.Shape.Width == 10);
@@ -79,7 +79,7 @@ public sealed class PublisherPictureEditingTests {
         });
         Assert.Equal(1, oldMaster.Pictures[0].ImageId);
         Assert.All(oldPictures, picture => Assert.Equal(1, picture.ImageId));
-        Assert.Equal(300, document.Pages[0].Width); Assert.Equal(300, document.MasterPages[0].Height);
+        Assert.Equal(300, document.Pages[0].WidthPoints); Assert.Equal(300, document.MasterPages[0].HeightPoints);
         Assert.Contains(Convert.ToBase64String(blue), document.ToSvg(0));
         Assert.Contains(Convert.ToBase64String(blue), document.ToSvg(1));
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document);
@@ -103,18 +103,18 @@ public sealed class PublisherPictureEditingTests {
         Assert.False(picture.CanEdit); Assert.False(string.IsNullOrEmpty(picture.EditLimitation));
         Assert.Contains(document.ReadReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_PICTURE_EDIT_UNSUPPORTED"
             && diagnostic.Location == "Contents/object/101" && diagnostic.Message == picture.EditLimitation);
-        var pages = document.Pages; var images = document.Images; string before = document.ToSvg();
+        var pages = document.Pages; var images = document.ImageAssets; string before = document.ToSvg();
         Assert.Throws<NotSupportedException>(() => document.SetPictureBounds(101, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(50), OfficeLength.Points(50)));
         Assert.Throws<NotSupportedException>(() => document.SetPictureCrop(101, default));
         Assert.Throws<NotSupportedException>(() => document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.Black)));
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images); Assert.Equal(before, document.ToSvg());
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets); Assert.Equal(before, document.ToSvg());
         Assert.NotNull(Painted(document.Pages[0], 102));
     }
 
     [Fact]
     public void Invalid_content_geometry_unknown_identity_and_cancellation_leave_current_picture_state_usable() {
         PublisherDocument document = PublisherPictureEditingFixture.Create();
-        var pages = document.Pages; var images = document.Images; var report = document.ReadReport;
+        var pages = document.Pages; var images = document.ImageAssets; var report = document.ReadReport;
         string before = document.ToSvg();
         Assert.Throws<ArgumentNullException>(() => document.ReplacePictureImage(101, null!));
         Assert.Throws<ArgumentException>(() => document.ReplacePictureImage(101, new byte[] { 1, 2, 3 }));
@@ -127,10 +127,10 @@ public sealed class PublisherPictureEditingTests {
         using var source = new CancellationTokenSource(); source.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.SetPictureBounds(101, OfficeLength.Points(1), OfficeLength.Points(1), OfficeLength.Points(20), OfficeLength.Points(20), source.Token));
         Assert.Throws<OperationCanceledException>(() => document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.Black), source.Token));
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images); Assert.Same(report, document.ReadReport);
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets); Assert.Same(report, document.ReadReport);
         Assert.Equal(before, document.ToSvg());
         document.SetPictureBounds(101, OfficeLength.Points(-12), OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(60));
-        Assert.Equal(-12, document.Pages[0].Pictures[0].X);
+        Assert.Equal(-12, document.Pages[0].Pictures[0].XPoints);
         Assert.Contains(document.ReadReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_PAGE_BLEED_CLIPPED"
             && diagnostic.Location == "Contents/object/101");
     }
@@ -167,7 +167,7 @@ public sealed class PublisherPictureEditingTests {
         Assert.Equal(story, string.Concat(after.Select(PublisherNativeTests.Text)));
         Assert.Equal(story, Assert.Single(document.TextStories).Text);
         Assert.Equal(new uint[] { 101 }, Assert.Single(document.Pages[0].TextFrames).WrapObjectIds);
-        Assert.Equal(280, document.Pages[0].Pictures[0].X);
+        Assert.Equal(280, document.Pages[0].Pictures[0].XPoints);
     }
 
     [Fact]
@@ -179,9 +179,9 @@ public sealed class PublisherPictureEditingTests {
         document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.Black));
         int oldEditId = document.Pages[0].Pictures[0].ImageId!.Value;
         document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.White));
-        Assert.DoesNotContain(document.Images, image => image.Id == oldEditId);
-        Assert.Contains(document.Images, image => image.Id == 1);
-        Assert.Equal(2, document.Images.Count);
+        Assert.DoesNotContain(document.ImageAssets, image => image.Id == oldEditId);
+        Assert.Contains(document.ImageAssets, image => image.Id == 1);
+        Assert.Equal(2, document.ImageAssets.Count);
         Assert.Equal(1, document.Pages[0].Pictures[1].ImageId);
 
         int sourceBytes = PublisherPictureEditingFixture.Image(OfficeColor.FromRgb(255, 0, 0)).Length;
@@ -192,10 +192,10 @@ public sealed class PublisherPictureEditingTests {
         Assert.Same(boundedPages, bounded.Pages); Assert.Equal(before, bounded.ToSvg());
 
         PublisherDocument projectionBounded = PublisherPictureEditingFixture.Create(new PublisherLoadOptions { MaxTotalImageBytes = sourceBytes * 9 });
-        var projectionPages = projectionBounded.Pages; var projectionImages = projectionBounded.Images;
+        var projectionPages = projectionBounded.Pages; var projectionImages = projectionBounded.ImageAssets;
         string projectionBefore = projectionBounded.ToSvg();
         PublisherLimitAssert.Throws("MaxTotalImageBytes", () => projectionBounded.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.White)));
-        Assert.Same(projectionPages, projectionBounded.Pages); Assert.Same(projectionImages, projectionBounded.Images);
+        Assert.Same(projectionPages, projectionBounded.Pages); Assert.Same(projectionImages, projectionBounded.ImageAssets);
         Assert.Equal(projectionBefore, projectionBounded.ToSvg());
     }
 

@@ -32,7 +32,26 @@ namespace OfficeIMO.Word {
         /// If this element is omitted on a given paragraph, its value is determined by the setting previously set at any level of the style hierarchy (i.e.that previous setting remains unchanged). If this setting is never specified in the style hierarchy, then no alignment is applied to the paragraph.
         /// Setting this property to <see langword="null"/> removes direct alignment and restores style inheritance.
         /// </summary>
-        public WordParagraphAlignment? Alignment {
+        public OfficeAlignment? Alignment {
+            get => Justification is { } justification ? WordTextFormattingMaps.ToOffice(justification) : null;
+            set => Justification = value == null ? null : WordTextFormattingMaps.ToWord(value.Value, null);
+        }
+
+        /// <summary>
+        /// Gets or sets the Word-specific way a justified or distributed line is filled, such as kashida elongation.
+        /// Setting a variant keeps <see cref="Alignment"/> unless no alignment is set, when it becomes justified.
+        /// Setting <see langword="null"/> keeps the alignment and drops the variant.
+        /// </summary>
+        public WordJustificationVariant? JustificationVariant {
+            get => Justification is { } justification ? WordTextFormattingMaps.Variant(justification) : null;
+            set {
+                OfficeAlignment alignment = Alignment ?? OfficeAlignment.Justify;
+                if (value == null && Justification == null) return;
+                Justification = WordTextFormattingMaps.ToWord(alignment, value);
+            }
+        }
+
+        internal WordParagraphAlignment? Justification {
             get => ParagraphTokenValue<WordParagraphAlignment>("jc", WordParagraphAlignmentTokens.TryParse);
             set => SetParagraphToken("jc", value == null ? null : WordParagraphAlignmentTokens.ToToken(value.Value));
         }
@@ -51,7 +70,7 @@ namespace OfficeIMO.Word {
         /// Gets or sets the indentation before the paragraph as a physical length. Reading accepts the
         /// <c>w:start</c> spelling when <c>w:left</c> is absent; setting writes <c>w:left</c> and removes <c>w:start</c>.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? IndentationBefore {
+        public global::OfficeIMO.OfficeLength? IndentStart {
             get => GetParagraphTwips("ind", "left") ?? GetParagraphTwips("ind", "start");
             set => SetParagraphIndentation("left", "start", IndentationText(value));
         }
@@ -60,7 +79,7 @@ namespace OfficeIMO.Word {
         /// Gets or sets the indentation after the paragraph as a physical length. Reading accepts the
         /// <c>w:end</c> spelling when <c>w:right</c> is absent; setting writes <c>w:right</c> and removes <c>w:end</c>.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? IndentationAfter {
+        public global::OfficeIMO.OfficeLength? IndentEnd {
             get => GetParagraphTwips("ind", "right") ?? GetParagraphTwips("ind", "end");
             set => SetParagraphIndentation("right", "end", IndentationText(value));
         }
@@ -98,7 +117,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the first line indentation as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? IndentationFirstLine {
+        public global::OfficeIMO.OfficeLength? FirstLineIndent {
             get => GetParagraphTwips("ind", "firstLine");
             set => SetParagraphTwips("ind", "firstLine", IndentationText(value));
         }
@@ -106,7 +125,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the hanging indentation as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? IndentationHanging {
+        public global::OfficeIMO.OfficeLength? HangingIndent {
             get => GetParagraphTwips("ind", "hanging");
             set => SetParagraphTwips("ind", "hanging", IndentationText(value));
         }
@@ -126,7 +145,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets directly authored right-to-left layout without resolving paragraph styles.
         /// </summary>
-        public bool BiDi {
+        public bool RightToLeft {
             get => ReadOnOff(ParagraphPropertiesNode.Child(W, "bidi"));
             set => SetBiDi(value);
         }
@@ -140,7 +159,7 @@ namespace OfficeIMO.Word {
         /// unsupported native declarations return null and remain unchanged until explicitly replaced.
         /// An omitted rule with a numeric line value uses automatic line multiples.
         /// </remarks>
-        public WordLineSpacing? LineSpacing {
+        public OfficeLineSpacing? LineSpacing {
             get {
                 GetLineAttributes(out string? line, out string? rule);
                 return WordLineSpacing.Read(line, rule);
@@ -181,7 +200,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the spacing before the paragraph as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? LineSpacingBefore {
+        public global::OfficeIMO.OfficeLength? SpacingBefore {
             get => GetParagraphTwips("spacing", "before");
             set => SetParagraphTwips("spacing", "before", SpacingText(value));
         }
@@ -189,15 +208,21 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the spacing after the paragraph as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? LineSpacingAfter {
+        public global::OfficeIMO.OfficeLength? SpacingAfter {
             get => GetParagraphTwips("spacing", "after");
             set => SetParagraphTwips("spacing", "after", SpacingText(value));
         }
 
         /// <summary>
-        /// Gets or sets the vertical text alignment - the alignment of the text in the paragraph with respect to the line height.
+        /// Gets or sets whether the text is raised as superscript, lowered as subscript, or sits on the normal baseline.
+        /// Setting <see langword="null"/> removes the direct value.
         /// </summary>
-        public WordVerticalTextPosition? VerticalTextAlignment {
+        public OfficeTextBaseline? Baseline {
+            get => VerticalTextAlignment is { } position ? WordTextFormattingMaps.ToOffice(position) : null;
+            set => VerticalTextAlignment = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+        }
+
+        internal WordVerticalTextPosition? VerticalTextAlignment {
             get {
                 string? token = ChildValue(RunPropertiesNode, "vertAlign");
                 return token == null ? null : Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordVerticalTextPosition parsed), parsed, token);

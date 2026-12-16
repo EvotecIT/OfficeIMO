@@ -15,7 +15,7 @@ public sealed class StudioLocalDocumentFontTests {
             _ => Task.FromResult<IReadOnlyList<string>>([]), _ => Task.FromResult<string?>(null));
         var job = new ConversionJobViewModel("local-document", workbench.Routes.Single(route => route.Route.Id == routeId));
         OfficeConversionOptions conversion = job.CreateConversionOptions();
-        PdfResourcePolicy policy = conversion.Word?.PdfOptions.ResourcePolicy ?? conversion.Excel?.PdfOptions.ResourcePolicy ?? conversion.PowerPoint!.PdfOptions.ResourcePolicy;
+        PdfResourcePolicy policy = conversion.WordPdf?.PdfOptions.ResourcePolicy ?? conversion.ExcelPdf?.PdfOptions.ResourcePolicy ?? conversion.PowerPointPdf!.PdfOptions.ResourcePolicy;
         Assert.True(policy.AllowSystemFontEmbedding);
         Assert.True(policy.AllowDocumentFontEmbedding);
         Assert.False(policy.AllowLocalFileAccess);
@@ -24,7 +24,7 @@ public sealed class StudioLocalDocumentFontTests {
         policy.AllowDocumentFontEmbedding = false;
         Assert.True(PdfResourcePolicy.CreateDefault().AllowDocumentFontEmbedding);
         OfficeConversionOptions another = job.CreateConversionOptions();
-        Assert.True((another.Word?.PdfOptions.ResourcePolicy ?? another.Excel?.PdfOptions.ResourcePolicy ?? another.PowerPoint!.PdfOptions.ResourcePolicy).AllowDocumentFontEmbedding);
+        Assert.True((another.WordPdf?.PdfOptions.ResourcePolicy ?? another.ExcelPdf?.PdfOptions.ResourcePolicy ?? another.PowerPointPdf!.PdfOptions.ResourcePolicy).AllowDocumentFontEmbedding);
     }
 
     [Theory]
@@ -38,7 +38,7 @@ public sealed class StudioLocalDocumentFontTests {
         var job = new ConversionJobViewModel("local.docx", workbench.Routes.Single(route => route.Route.Id == "docx-pdf")) {
             OutputProfile = profile
         };
-        var options = job.CreateConversionOptions().Word!;
+        var options = job.CreateConversionOptions().WordPdf!;
         Assert.Equal(borders, options.DefaultTableBorders);
         Assert.False(options.IncludePageNumbers);
         Assert.True(options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);

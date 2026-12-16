@@ -17,7 +17,7 @@ internal static class BudgetScenarios {
         ExcelSheet sheet = document.AddSheet("Scenarios");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Budget scenarios, next quarter").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Change units, price or fixed cost. Revenue and contribution follow.");
 
         ExcelTable table = sheet.AddTable(scenarios, [

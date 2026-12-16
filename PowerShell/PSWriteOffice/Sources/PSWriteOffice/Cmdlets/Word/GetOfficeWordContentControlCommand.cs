@@ -6,6 +6,30 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets typed native content controls filtered by family, alias, tag, rendered text or checkbox state.</summary>
+/// <example>
+///   <summary>List the content controls of a form</summary>
+///   <code>Get-OfficeWordContentControl -Path .\Forms\Access-Request.docx</code>
+///   <para>Returns every content control of any kind.</para>
+/// </example>
+/// <example>
+///   <summary>Collect answers from returned forms</summary>
+///   <code>foreach ($file in Get-ChildItem -Path .\Forms\Returned -Filter *.docx) {
+///     $controls = Get-OfficeWordContentControl -LiteralPath $file.FullName -Tag EmployeeName, System, Reason
+///     [pscustomobject]@{
+///         File     = $file.Name
+///         Employee = ($controls | Where-Object Tag -eq 'EmployeeName').Text
+///         System   = ($controls | Where-Object Tag -eq 'System').Text
+///         Reason   = ($controls | Where-Object Tag -eq 'Reason').Text
+///     }
+/// }</code>
+///   <para>Reads the tagged answers from each returned access request into one object per form.</para>
+/// </example>
+/// <example>
+///   <summary>Find unchecked checklist items</summary>
+///   <code>Get-OfficeWordContentControl -Path .\Projects\Go-Live-Checklist.docx -State Unchecked |
+///     Select-Object -Property Alias, Tag</code>
+///   <para>Uses -State to return only the check boxes that are still empty.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordContentControl", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordStructuredDocumentTag), typeof(WordCheckBox), typeof(WordComboBox), typeof(WordDatePicker),
     typeof(WordDropDownList), typeof(WordPictureControl), typeof(WordRepeatingSection))]

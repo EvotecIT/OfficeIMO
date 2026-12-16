@@ -17,18 +17,18 @@ public sealed class PdfInlineFormTests {
         PdfFormWidget widget = Assert.Single(initial.Widgets);
         Assert.Equal("OLD", initial.Value);
 
-        byte[] initialPaint = PdfDocument.Load(source).Forms.Flatten().ToBytes();
+        byte[] initialPaint = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         Assert.Contains(cached, VisibleText(initialPaint));
         Assert.True(OldGlyphRegionInk(initialPaint, widget) > 0,
             "The sampled widget region must contain the original glyphs before filling.");
 
-        PdfDocument filled = PdfDocument.Load(source).Forms.Fill(new Dictionary<string, string> { ["Entry"] = "NEW" });
+        PdfDocument filled = PdfDocument.Load(source).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["Entry"] = "NEW" }));
         PdfFormField updated = Assert.Single(filled.Inspect().FormFields);
         Assert.Equal("NEW", updated.Value);
         Assert.Equal(WidgetGeometry(initial), WidgetGeometry(updated));
         Assert.DoesNotContain("OBSOLETE", VisibleText(filled.ToBytes()));
 
-        byte[] flattened = filled.Forms.Flatten().ToBytes();
+        byte[] flattened = filled.Edited(copy => copy.Forms.Flatten()).ToBytes();
         Assert.Empty(PdfInspector.Inspect(flattened).FormFields);
         string visible = VisibleText(flattened);
         Assert.Contains(choice ? "OK" : "NEW", visible);
@@ -65,10 +65,10 @@ public sealed class PdfInlineFormTests {
             Assert.Equal(1, initialInfo.PageCount);
             Assert.Equal(new[] { 1 }, initial.PageNumbers);
         }
-        string initialVisible = VisibleText(PdfDocument.Load(source).Forms.Flatten().ToBytes());
+        string initialVisible = VisibleText(PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes());
         foreach (string token in tokens) Assert.Contains(token, initialVisible);
 
-        PdfDocument filled = PdfDocument.Load(source).Forms.Fill(new Dictionary<string, string> { ["Wrapped"] = "NEW" });
+        PdfDocument filled = PdfDocument.Load(source).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["Wrapped"] = "NEW" }));
         PdfDocumentInfo filledInfo = filled.Inspect();
         PdfFormField updated = Assert.Single(filledInfo.FormFields);
         Assert.Equal("Wrapped", updated.Name);
@@ -77,7 +77,7 @@ public sealed class PdfInlineFormTests {
         Assert.Equal(WidgetGeometry(initial), WidgetGeometry(updated));
         Assert.DoesNotContain("OBSOLETE", VisibleText(filled.ToBytes()));
 
-        byte[] flattened = filled.Forms.Flatten().ToBytes();
+        byte[] flattened = filled.Edited(copy => copy.Forms.Flatten()).ToBytes();
         PdfDocumentInfo flattenedInfo = PdfInspector.Inspect(flattened);
         Assert.Empty(flattenedInfo.FormFields);
         Assert.Equal(initialInfo.PageCount, flattenedInfo.PageCount);
@@ -100,7 +100,7 @@ public sealed class PdfInlineFormTests {
         } };
         byte[] source = PdfDocument.Create(Options(400, 160)).Table(rows, style: new PdfTableStyle {
             HeaderRowCount = 0, HeaderBold = false, FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1.2D,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderColor = null,
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), BorderColor = null,
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(110), global::OfficeIMO.OfficeLength.Points(110), global::OfficeIMO.OfficeLength.Points(110) }, MaxWidth = global::OfficeIMO.OfficeLength.Points(330), PreserveWidth = true
         }).ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(source);
@@ -110,12 +110,12 @@ public sealed class PdfInlineFormTests {
         Assert.Single(info.FormFieldsByName["First"].Widgets);
         Assert.Single(info.FormFieldsByName["Second"].Widgets);
 
-        PdfDocument filled = PdfDocument.Load(source).Forms.Fill(new Dictionary<string, string> {
+        PdfDocument filled = PdfDocument.Load(source).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
             ["First"] = "ONE", ["Second"] = "TWO"
-        });
+        }));
         Assert.Equal("ONE", filled.Inspect().FormFieldsByName["First"].Value);
         Assert.Equal("TWO", filled.Inspect().FormFieldsByName["Second"].Value);
-        string visible = VisibleText(filled.Forms.Flatten().ToBytes());
+        string visible = VisibleText(filled.Edited(copy => copy.Forms.Flatten()).ToBytes());
         Assert.Contains("ONE", visible);
         Assert.Contains("TWO", visible);
         Assert.Equal(1, visible.Split(new[] { cached }, StringSplitOptions.None).Length - 1);
@@ -167,7 +167,7 @@ public sealed class PdfInlineFormTests {
 
     private static PdfCreateOptions Options(double width, double height) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(18), Right = global::OfficeIMO.OfficeLength.Points(18), Top = global::OfficeIMO.OfficeLength.Points(18), Bottom = global::OfficeIMO.OfficeLength.Points(18) }
         }, DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
     };

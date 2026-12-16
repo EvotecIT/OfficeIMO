@@ -116,7 +116,7 @@ public class Markdown_Reader_Profile_Tests {
         const string markdown = "x^2^ and a ++b++ and ==mark== and H~2~O";
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
@@ -137,7 +137,7 @@ public class Markdown_Reader_Profile_Tests {
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse("Use ~this~", MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile());
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -160,7 +160,7 @@ public class Markdown_Reader_Profile_Tests {
             "<p>&amp;copy; stays literal</p>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -175,7 +175,7 @@ public class Markdown_Reader_Profile_Tests {
             "<p>&amp;#x0000041;</p>",
             document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             }));
@@ -214,7 +214,7 @@ Beta
         const string markdown = "これは**強調？**です";
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -279,7 +279,7 @@ beta
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -314,7 +314,7 @@ beta
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options)
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -361,7 +361,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -380,7 +380,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -399,7 +399,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -414,7 +414,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -434,7 +434,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -452,7 +452,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -471,7 +471,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -490,7 +490,7 @@ Lead[^1]
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -507,7 +507,7 @@ Lead ![foo *bar*](train.jpg "train & tracks")
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -524,7 +524,7 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -540,7 +540,7 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
 
         var paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(document.Blocks));
         var image = Assert.Single(paragraph.Inlines.Nodes, node => node is ImageInline);
-        Assert.Equal("foo", Assert.IsType<ImageInline>(image).Alt);
+        Assert.Equal("foo", Assert.IsType<ImageInline>(image).AltText);
     }
 
     [Fact]
@@ -550,7 +550,7 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateOfficeIMOProfile());
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
-        Assert.Equal("foo", image.Alt);
+        Assert.Equal("foo", image.AltText);
     }
 
     [Fact]
@@ -565,7 +565,7 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -585,7 +585,7 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -619,7 +619,7 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -642,7 +642,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -663,7 +663,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -685,7 +685,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -706,7 +706,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -724,7 +724,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -744,7 +744,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -763,7 +763,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -783,7 +783,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -802,7 +802,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -821,7 +821,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -842,7 +842,7 @@ foo
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -913,7 +913,7 @@ Lead[^1]
         var syntax = Assert.Single(result.SyntaxTree.Children);
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -936,14 +936,14 @@ Lead[^1]
         var gfmHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
         var commonMarkHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null
             });
@@ -958,7 +958,7 @@ Lead[^1]
 
         var html = doc.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             GitHubTaskListHtml = true
@@ -985,7 +985,7 @@ Missing[^nope].
 
         var html = doc.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             GitHubFootnoteHtml = true

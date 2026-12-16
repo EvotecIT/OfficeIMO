@@ -80,7 +80,7 @@ public class PdfImportedMixedPercentageTests {
     private static PdfTableStyle MixedStyle(double minimum) => new() {
         HeaderRowCount = 0, PreferredWidth = global::OfficeIMO.OfficeLength.Points(300D), PreserveWidth = true,
         ColumnMinWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(minimum), global::OfficeIMO.OfficeLength.Points(minimum), global::OfficeIMO.OfficeLength.Points(minimum) },
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
     };
 
     [Fact]
@@ -98,7 +98,7 @@ public class PdfImportedMixedPercentageTests {
     private static (double First, double Second) RenderWidths(PdfTableStyle style) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(340D), global::OfficeIMO.OfficeLength.Points(200D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(340D), global::OfficeIMO.OfficeLength.Points(200D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };

@@ -26,11 +26,27 @@ Exports preview artwork from a Visio stencil package into a browsable HTML galle
 
 ### EXAMPLE 1
 ```powershell
-PS> $gallery = Export-OfficeVisioStencilPreviewGallery -Path .\MyShapes.vssx -OutputDirectory .\StencilGallery -Title 'Custom stencil previews' -PassThru
+$gallery = Export-OfficeVisioStencilPreviewGallery -Path .\MyShapes.vssx -OutputDirectory .\StencilGallery -Title 'Custom stencil previews' -PassThru
 $gallery | Select-Object PackagePath, IndexPath, BrowserRenderableCount, ThumbnailCount
 ```
 
 Extracts preview artwork from package-backed masters and writes preview files plus an HTML index.
+
+### EXAMPLE 2
+```powershell
+Get-ChildItem -Path .\Stencils -Filter *.vssx | ForEach-Object {
+                $gallery = @{
+                    LiteralPath = $_.FullName
+                    OutputDirectory = Join-Path .\StencilPreview $_.BaseName
+                    Title = "$($_.BaseName) stencils"
+                    ThumbnailWidth = 240
+                    ThumbnailHeight = 180
+                }
+                Export-OfficeVisioStencilPreviewGallery @gallery -PassThru
+            }
+```
+
+Builds one titled gallery per package with larger thumbnails for the design team.
 
 ## PARAMETERS
 
@@ -216,7 +232,7 @@ Visio package path, such as .vsdx, .vssx, or .vstx.
 ```yaml
 Type: String
 Parameter Sets: Path
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True

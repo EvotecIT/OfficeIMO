@@ -21,12 +21,12 @@ public sealed class WriterLimitsTests {
     public void WritesAPagePlainWhenItsDeltaEncodingWouldPassThePageLimit(long[] values, int maxPageBytes) {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64, false) };
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema,
+        using (var writer = ParquetFile.CreateColumns(file, schema,
                    new ParquetWriteOptions { DictionaryEncoding = false, MaxPageBytes = maxPageBytes, Compression = ParquetCompression.Uncompressed }))
             writer.WriteColumn(values);
 
         file.Position = 0;
-        using var reader = ParquetDocument.OpenColumns(file);
+        using var reader = ParquetFile.OpenColumns(file);
         Assert.Equal(values, reader.ReadColumn<long>(0, 0).Values.ToArray());
     }
 
@@ -41,7 +41,7 @@ public sealed class WriterLimitsTests {
         sbyte[] i8 = { -1, sbyte.MinValue, sbyte.MaxValue };
         short[] i16 = { -1, short.MinValue, short.MaxValue };
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema)) {
+        using (var writer = ParquetFile.CreateColumns(file, schema)) {
             writer.WriteColumn(u8);
             writer.WriteColumn(u16);
             writer.WriteColumn(i8);
@@ -49,7 +49,7 @@ public sealed class WriterLimitsTests {
         }
 
         file.Position = 0;
-        using var reader = ParquetDocument.OpenColumns(file);
+        using var reader = ParquetFile.OpenColumns(file);
         Assert.Equal(u8, reader.ReadColumn<byte>(0, 0).Values.ToArray());
         Assert.Equal(u16, reader.ReadColumn<ushort>(0, 1).Values.ToArray());
         Assert.Equal(i8, reader.ReadColumn<sbyte>(0, 2).Values.ToArray());
@@ -63,12 +63,12 @@ public sealed class WriterLimitsTests {
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "ids.parquet");
         try {
-            using (var writer = ParquetDocument.CreateColumns(path, schema)) writer.WriteColumn(new[] { 1, 2 });
+            using (var writer = ParquetFile.CreateColumns(path, schema)) writer.WriteColumn(new[] { 1, 2 });
             byte[] earlier = File.ReadAllBytes(path);
 
-            using (var writer = ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { MaxOutputBytes = 32 }))
+            using (var writer = ParquetFile.CreateColumns(path, schema, new ParquetWriteOptions { MaxOutputBytes = 32 }))
                 Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => writer.WriteColumn(Enumerable.Range(0, 10_000).ToArray())).LimitName);
-            Assert.Throws<IOException>(() => ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Throws<IOException>(() => ParquetFile.CreateColumns(path, schema, new ParquetWriteOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
 
             Assert.Equal(earlier, File.ReadAllBytes(path));
             Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
@@ -81,13 +81,13 @@ public sealed class WriterLimitsTests {
     public void RejectsAColumnLongerThanTheRowGroupBeforeWritingIt() {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int32, false) };
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema, new ParquetWriteOptions { RowsPerGroup = 10 })) {
+        using (var writer = ParquetFile.CreateColumns(file, schema, new ParquetWriteOptions { RowsPerGroup = 10 })) {
             Assert.Throws<ArgumentException>(() => writer.WriteColumn(Enumerable.Range(0, 11).ToArray()));
             writer.WriteColumn(Enumerable.Range(0, 10).ToArray());
         }
 
         file.Position = 0;
-        using var reader = ParquetDocument.OpenColumns(file, new ParquetReadOptions { MaxRowsPerGroup = 10 });
+        using var reader = ParquetFile.OpenColumns(file, new ParquetReadOptions { MaxRowsPerGroup = 10 });
         Assert.Equal(Enumerable.Range(0, 10), reader.ReadColumn<int>(0, 0).Values.ToArray());
     }
 
@@ -97,15 +97,15 @@ public sealed class WriterLimitsTests {
         var options = new ParquetWriteOptions { MaxBufferedBytes = 100, RowGroupBytes = 100 };
         var rows = new[] { new byte[55], Enumerable.Repeat((byte)7, 55).ToArray() };
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, rows, schema, row => new object?[] { row }, options);
+        ParquetFile.Write(file, rows, schema, row => new object?[] { row }, options);
 
         file.Position = 0;
-        using var reader = ParquetDocument.OpenColumns(file);
+        using var reader = ParquetFile.OpenColumns(file);
         Assert.Equal(2, reader.RowGroupCount);
         Assert.Equal(rows[0], reader.ReadColumn<byte[]>(0, 0).Values.Span[0]);
         Assert.Equal(rows[1], reader.ReadColumn<byte[]>(1, 0).Values.Span[0]);
 
-        Assert.Throws<InvalidOperationException>(() => ParquetDocument.Write(new MemoryStream(), new[] { new byte[150] }, schema,
+        Assert.Throws<InvalidOperationException>(() => ParquetFile.Write(new MemoryStream(), new[] { new byte[150] }, schema,
             row => new object?[] { row }, options));
     }
 
@@ -118,11 +118,11 @@ public sealed class WriterLimitsTests {
         var options = new ParquetWriteOptions { MaxBufferedBytes = 200, RowGroupBytes = 200 };
         using var file = new MemoryStream();
         // Each row's list yields its items only on the first enumeration, like a sequence read from a stream.
-        ParquetDocument.Write(file, new[] { 1, 2 }, schema, row => new object?[] { new byte[100], new SinglePass(row) }, options);
+        ParquetFile.Write(file, new[] { 1, 2 }, schema, row => new object?[] { new byte[100], new SinglePass(row) }, options);
 
         file.Position = 0;
-        using (var columns = ParquetDocument.OpenColumns(new MemoryStream(file.ToArray()))) Assert.Equal(2, columns.RowGroupCount);
-        using var reader = ParquetDocument.Open(file);
+        using (var columns = ParquetFile.OpenColumns(new MemoryStream(file.ToArray()))) Assert.Equal(2, columns.RowGroupCount);
+        using var reader = ParquetFile.Open(file);
         var lists = new List<object?>();
         while (reader.Read()) lists.Add(reader.GetValue(1));
         Assert.Equal(new object[] { new object[] { 1 }, new object[] { 2 } }, lists.Select(list => ((IEnumerable<object?>)list!).ToArray()));
@@ -137,10 +137,10 @@ public sealed class WriterLimitsTests {
         table.Rows.Add(2, Enumerable.Repeat((byte)7, 55).ToArray());
         using var file = new MemoryStream();
         using (var source = new SequentialReader(table.CreateDataReader()))
-            ParquetDocument.Write(file, source, options: new ParquetWriteOptions { MaxBufferedBytes = 100, RowGroupBytes = 100 });
+            ParquetFile.Write(file, source, options: new ParquetWriteOptions { MaxBufferedBytes = 100, RowGroupBytes = 100 });
 
         file.Position = 0;
-        using var reader = ParquetDocument.OpenColumns(file);
+        using var reader = ParquetFile.OpenColumns(file);
         Assert.Equal(2, reader.RowGroupCount);
         Assert.Equal(2, reader.ReadColumn<int>(1, 0).Values.Span[0]);
         Assert.Equal(table.Rows[1][1], reader.ReadColumn<byte[]>(1, 1).Values.Span[0]);
@@ -152,11 +152,11 @@ public sealed class WriterLimitsTests {
         var options = new ParquetWriteOptions { MaxBufferedBytes = 1024, RowGroupBytes = 1024 };
         var rows = new[] { new byte[600], Enumerable.Repeat((byte)7, 600).ToArray() };
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, rows, schema, row => new object?[] { new[] { row } }, options);
+        ParquetFile.Write(file, rows, schema, row => new object?[] { new[] { row } }, options);
 
         file.Position = 0;
-        using (var columns = ParquetDocument.OpenColumns(new MemoryStream(file.ToArray()))) Assert.Equal(2, columns.RowGroupCount);
-        using var reader = ParquetDocument.Open(file);
+        using (var columns = ParquetFile.OpenColumns(new MemoryStream(file.ToArray()))) Assert.Equal(2, columns.RowGroupCount);
+        using var reader = ParquetFile.Open(file);
         var read = new List<byte[]>();
         while (reader.Read()) read.Add((byte[])((IEnumerable<object?>)reader.GetValue(0)).Single()!);
         Assert.Equal(rows, read);
@@ -167,10 +167,10 @@ public sealed class WriterLimitsTests {
         var schema = new[] { ParquetField.Primitive("count", ParquetType.Int32) };
         int?[] rows = { null, null, 5, 6 };
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, rows, schema, row => new object?[] { row }, new ParquetWriteOptions { RowsPerGroup = 2 });
+        ParquetFile.Write(file, rows, schema, row => new object?[] { row }, new ParquetWriteOptions { RowsPerGroup = 2 });
 
         file.Position = 0;
-        using var reader = ParquetDocument.Open(file);
+        using var reader = ParquetFile.Open(file);
         var read = new List<int?>();
         while (reader.Read()) read.Add(reader.IsDBNull(0) ? null : reader.GetInt32(0));
         Assert.Equal(rows, read);
@@ -180,7 +180,7 @@ public sealed class WriterLimitsTests {
     public void ChecksTheBufferLimitWhileConvertingAColumn() {
         var schema = new[] { ParquetField.Primitive("label", ParquetType.String, false) };
         using var file = new MemoryStream();
-        using var writer = ParquetDocument.CreateColumns(file, schema, new ParquetWriteOptions { MaxBufferedBytes = 64 * 1024 });
+        using var writer = ParquetFile.CreateColumns(file, schema, new ParquetWriteOptions { MaxBufferedBytes = 64 * 1024 });
         Assert.Throws<InvalidOperationException>(() => writer.WriteColumn(Enumerable.Repeat(new string('x', 1024), 100).ToArray()));
         // Nothing was written, so the file can still take a column that fits.
         writer.WriteColumn(new[] { "fits" });
@@ -191,7 +191,7 @@ public sealed class WriterLimitsTests {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64, false) };
         using var cancellation = new CancellationTokenSource();
         using var file = new CancellingStream(cancellation);
-        using var writer = ParquetDocument.CreateColumns(file, schema);
+        using var writer = ParquetFile.CreateColumns(file, schema);
         file.Armed = true;
         Assert.Throws<OperationCanceledException>(() =>
             writer.WriteColumn(Enumerable.Range(0, 1000).Select(i => (long)i * 31).ToArray(), null, cancellation.Token));

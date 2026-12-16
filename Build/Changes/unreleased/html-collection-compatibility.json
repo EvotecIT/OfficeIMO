@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Mobi"
+  ],
+  "description": "The .NET Standard libraries can import HTML tables into Word and write AZW3 books when the application loads the .NET 10 build of AngleSharp."
+}

@@ -174,9 +174,8 @@ File.WriteAllText("README.md", "# MyProject\n\nA data processing library.\n");
 
 MarkdownDocument document = MarkdownDocument.Load("README.md");
 if (!document.HasHeading("Install")) {
-    document
-        .H2("Install")
-        .Code("sh", "dotnet add package MyProject");
+    document.AddHeading("Install", 2);
+    document.AddCode("sh", "dotnet add package MyProject");
 }
 
 document.Save("README.md");
@@ -200,5 +199,5 @@ The Reader turns a Markdown file into normalized Markdown or JSON chunks for sea
 ### CLI
 
 ```sh
-officeimo reader read README.md --format json --output README.json
+officeimo reader read README.md --target json --output README.json
 ```

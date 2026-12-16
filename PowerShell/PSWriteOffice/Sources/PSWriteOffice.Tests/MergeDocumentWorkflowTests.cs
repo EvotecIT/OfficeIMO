@@ -199,7 +199,7 @@ public sealed partial class MergeDocumentWorkflowTests {
         string output = files.PathFor("normalized.pdf");
         var sources = files.Snapshot();
         var options = new PdfMergeOptions {
-            ResizePages = new PdfPageResizeOptions(PdfPageSizes.A4),
+            ResizePages = new PdfPageResizeOptions(OfficePageSizes.A4),
             Policy = new PdfMergePolicy { Outlines = PdfMergeStructureMode.Combine }
         };
         using var runspace = OpenRunspace();

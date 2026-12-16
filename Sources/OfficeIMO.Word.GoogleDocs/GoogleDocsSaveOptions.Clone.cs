@@ -45,7 +45,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
         /// <summary>
         /// Rejects the local output settings: <see cref="Location"/> and the replace options pick the target, and
-        /// <see cref="FidelityPolicy"/> decides what happens to unsupported content.
+        /// <see cref="OfficeOutputOptions.LossPolicy"/>, <see cref="UnsupportedFeatures"/> and <see cref="FidelityPolicy"/> decide what happens to unsupported content.
         /// </summary>
         protected override void ValidateCore() {
             RejectLocalOutputSettings("Google Docs export");

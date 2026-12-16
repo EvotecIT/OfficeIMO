@@ -29,7 +29,7 @@ public partial class Excel {
             sheet.ColumnWidth(3, ExcelColumnWidth.Characters(40));
             for (int row = 1; row <= 24; row++) {
                 for (int column = 1; column <= 3; column++) sheet.Cell(row, column).Value("Cell");
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(24));
             }
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
             workbook.Save(path);

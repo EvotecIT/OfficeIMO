@@ -11,10 +11,10 @@ public static class OfficeDocumentReaderBuilderSubtitleExtensions {
     /// <summary>Adds bounded `.srt` and `.vtt` ingestion to an isolated reader builder.</summary>
     public static OfficeDocumentReaderBuilder AddSubtitleHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderSubtitleOptions? subtitleOptions = null,
+        ReaderSubtitleOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderSubtitleOptions registered = (subtitleOptions ?? new ReaderSubtitleOptions()).CloneValidated();
+        ReaderSubtitleOptions registered = (options ?? new ReaderSubtitleOptions()).CloneValidated();
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

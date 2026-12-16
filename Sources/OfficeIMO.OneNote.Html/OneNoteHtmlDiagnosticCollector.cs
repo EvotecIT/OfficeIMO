@@ -98,7 +98,7 @@ internal static class OneNoteHtmlDiagnosticCollector {
         int depth) {
         if (depth >= options.MaxContentDepth) yield break;
         if (element is OneNoteBinaryElement binary
-            && (binary.Payload != null || binary is OneNoteInk)
+            && (binary.Bytes != null || binary is OneNoteInk)
             && options.AssetUriResolver != null) {
             string? candidate = options.AssetUriResolver(binary);
             if (!string.IsNullOrWhiteSpace(candidate)

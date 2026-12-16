@@ -30,47 +30,71 @@ namespace OfficeIMO.Visio {
         /// <summary>Whether page fitting should resize the page.</summary>
         public bool ResizePage { get; set; } = true;
 
-        /// <summary>Horizontal content margin used by page fitting, in inches.</summary>
-        public double FitHorizontalMargin { get; set; } = 0.6D;
+        /// <summary>Horizontal content margin used by page fitting.</summary>
+        public OfficeLength FitHorizontalMargin { get => OfficeLength.Inches(FitHorizontalMarginInches); set => FitHorizontalMarginInches = value.ToInches(); }
 
-        /// <summary>Vertical content margin used by page fitting, in inches.</summary>
-        public double FitVerticalMargin { get; set; } = 0.45D;
+        internal double FitHorizontalMarginInches { get; set; } = 0.6D;
+
+        /// <summary>Vertical content margin used by page fitting.</summary>
+        public OfficeLength FitVerticalMargin { get => OfficeLength.Inches(FitVerticalMarginInches); set => FitVerticalMarginInches = value.ToInches(); }
+
+        internal double FitVerticalMarginInches { get; set; } = 0.45D;
 
         /// <summary>Optional font used when resizing shape text boxes.</summary>
         public OfficeFontInfo? ShapeFontInfo { get; set; }
 
-        /// <summary>Horizontal padding used when resizing shape text boxes, in inches.</summary>
-        public double ShapeHorizontalPadding { get; set; } = 0.25D;
+        /// <summary>Horizontal padding used when resizing shape text boxes.</summary>
+        public OfficeLength ShapeHorizontalPadding { get => OfficeLength.Inches(ShapeHorizontalPaddingInches); set => ShapeHorizontalPaddingInches = value.ToInches(); }
 
-        /// <summary>Vertical padding used when resizing shape text boxes, in inches.</summary>
-        public double ShapeVerticalPadding { get; set; } = 0.14D;
+        internal double ShapeHorizontalPaddingInches { get; set; } = 0.25D;
 
-        /// <summary>Minimum shape width used when resizing shape text boxes, in inches.</summary>
-        public double MinimumShapeWidth { get; set; } = 0.5D;
+        /// <summary>Vertical padding used when resizing shape text boxes.</summary>
+        public OfficeLength ShapeVerticalPadding { get => OfficeLength.Inches(ShapeVerticalPaddingInches); set => ShapeVerticalPaddingInches = value.ToInches(); }
 
-        /// <summary>Minimum shape height used when resizing shape text boxes, in inches.</summary>
-        public double MinimumShapeHeight { get; set; } = 0.3D;
+        internal double ShapeVerticalPaddingInches { get; set; } = 0.14D;
+
+        /// <summary>Minimum shape width used when resizing shape text boxes.</summary>
+        public OfficeLength MinShapeWidth { get => OfficeLength.Inches(MinShapeWidthInches); set => MinShapeWidthInches = value.ToInches(); }
+
+        internal double MinShapeWidthInches { get; set; } = 0.5D;
+
+        /// <summary>Minimum shape height used when resizing shape text boxes.</summary>
+        public OfficeLength MinShapeHeight { get => OfficeLength.Inches(MinShapeHeightInches); set => MinShapeHeightInches = value.ToInches(); }
+
+        internal double MinShapeHeightInches { get; set; } = 0.3D;
 
         /// <summary>Optional font used when resizing connector label boxes.</summary>
         public OfficeFontInfo? ConnectorLabelFontInfo { get; set; }
 
-        /// <summary>Horizontal padding used when resizing connector label boxes, in inches.</summary>
-        public double ConnectorLabelHorizontalPadding { get; set; } = 0.12D;
+        /// <summary>Horizontal padding used when resizing connector label boxes.</summary>
+        public OfficeLength ConnectorLabelHorizontalPadding { get => OfficeLength.Inches(ConnectorLabelHorizontalPaddingInches); set => ConnectorLabelHorizontalPaddingInches = value.ToInches(); }
 
-        /// <summary>Vertical padding used when resizing connector label boxes, in inches.</summary>
-        public double ConnectorLabelVerticalPadding { get; set; } = 0.06D;
+        internal double ConnectorLabelHorizontalPaddingInches { get; set; } = 0.12D;
 
-        /// <summary>Minimum connector label width, in inches.</summary>
-        public double MinimumConnectorLabelWidth { get; set; } = 0.45D;
+        /// <summary>Vertical padding used when resizing connector label boxes.</summary>
+        public OfficeLength ConnectorLabelVerticalPadding { get => OfficeLength.Inches(ConnectorLabelVerticalPaddingInches); set => ConnectorLabelVerticalPaddingInches = value.ToInches(); }
 
-        /// <summary>Minimum connector label height, in inches.</summary>
-        public double MinimumConnectorLabelHeight { get; set; } = 0.22D;
+        internal double ConnectorLabelVerticalPaddingInches { get; set; } = 0.06D;
 
-        /// <summary>Maximum connector label width used for word wrapping, in inches.</summary>
-        public double? MaximumConnectorLabelWidth { get; set; } = 1.6D;
+        /// <summary>Minimum connector label width.</summary>
+        public OfficeLength MinConnectorLabelWidth { get => OfficeLength.Inches(MinConnectorLabelWidthInches); set => MinConnectorLabelWidthInches = value.ToInches(); }
 
-        /// <summary>Search step used when moving connector labels, in inches.</summary>
-        public double ConnectorLabelStep { get; set; } = 0.18D;
+        internal double MinConnectorLabelWidthInches { get; set; } = 0.45D;
+
+        /// <summary>Minimum connector label height.</summary>
+        public OfficeLength MinConnectorLabelHeight { get => OfficeLength.Inches(MinConnectorLabelHeightInches); set => MinConnectorLabelHeightInches = value.ToInches(); }
+
+        internal double MinConnectorLabelHeightInches { get; set; } = 0.22D;
+
+        /// <summary>Maximum connector label width used for word wrapping.</summary>
+        public OfficeLength? MaxConnectorLabelWidth { get => MaxConnectorLabelWidthInches.HasValue ? OfficeLength.Inches(MaxConnectorLabelWidthInches.Value) : (OfficeLength?)null; set => MaxConnectorLabelWidthInches = value?.ToInches(); }
+
+        internal double? MaxConnectorLabelWidthInches { get; set; } = 1.6D;
+
+        /// <summary>Search step used when moving connector labels.</summary>
+        public OfficeLength ConnectorLabelStep { get => OfficeLength.Inches(ConnectorLabelStepInches); set => ConnectorLabelStepInches = value.ToInches(); }
+
+        internal double ConnectorLabelStepInches { get; set; } = 0.18D;
 
         /// <summary>Number of search rings to try when moving connector labels.</summary>
         public int ConnectorLabelMaxAttempts { get; set; } = 12;
@@ -84,8 +108,10 @@ namespace OfficeIMO.Visio {
         /// <summary>Number of deterministic whole-page connector label optimization passes.</summary>
         public int ConnectorLabelOptimizationPasses { get; set; } = 1;
 
-        /// <summary>Padding added around obstacle shapes when rerouting connectors, in inches.</summary>
-        public double ConnectorRoutingObstaclePadding { get; set; } = 0.15D;
+        /// <summary>Padding added around obstacle shapes when rerouting connectors.</summary>
+        public OfficeLength ConnectorRoutingObstaclePadding { get => OfficeLength.Inches(ConnectorRoutingObstaclePaddingInches); set => ConnectorRoutingObstaclePaddingInches = value.ToInches(); }
+
+        internal double ConnectorRoutingObstaclePaddingInches { get; set; } = 0.15D;
 
         /// <summary>Number of positive and negative connector routing lanes to try on each axis.</summary>
         public int ConnectorRoutingMaxLanes { get; set; } = 12;
@@ -108,8 +134,10 @@ namespace OfficeIMO.Visio {
         /// <summary>Whether connector routing should prefer lanes that reduce connector-to-connector crossings.</summary>
         public bool ConnectorRoutingAvoidConnectorCrossings { get; set; }
 
-        /// <summary>Search step used when moving overlapping shapes, in inches.</summary>
-        public double ShapeOverlapStep { get; set; } = 0.25D;
+        /// <summary>Search step used when moving overlapping shapes.</summary>
+        public OfficeLength ShapeOverlapStep { get => OfficeLength.Inches(ShapeOverlapStepInches); set => ShapeOverlapStepInches = value.ToInches(); }
+
+        internal double ShapeOverlapStepInches { get; set; } = 0.25D;
 
         /// <summary>Number of search rings to try when moving overlapping shapes.</summary>
         public int ShapeOverlapMaxAttempts { get; set; } = 24;

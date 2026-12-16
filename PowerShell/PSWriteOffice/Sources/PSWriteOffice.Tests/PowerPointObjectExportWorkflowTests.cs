@@ -67,7 +67,7 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
         Assert.Equal(new[] { "Revenue", "Deals" }, snapshot.Data.Series.Select(series => series.Name));
         Assert.Equal(Enumerable.Range(1, 7).Select(index => index * 10D), snapshot.Data.Series[0].Values);
         Assert.Equal(Enumerable.Range(1, 7).Select(index => (double)index), snapshot.Data.Series[1].Values);
-        Assert.Equal(OfficeTheme.Boardroom.Palette.Accent1.ToRgbHex(), saved.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal(OfficeTheme.Boardroom.Palette.Accent1.ToRgbHex(), saved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.Equal(OfficeTheme.Boardroom.Fonts.Heading.Family, saved.GetThemeLatinFonts().MajorLatin);
     }
 
@@ -174,8 +174,8 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
         Assert.Empty(shell.Invoke());
         Assert.False(shell.HadErrors, Errors(shell));
         using var saved = PowerPointDocument.Load(path);
-        Assert.Equal("A43158", saved.GetThemeColor(PowerPointThemeColor.Accent1));
-        Assert.Equal(source.Palette.Background.ToRgbHex(), saved.GetThemeColor(PowerPointThemeColor.Light1));
+        Assert.Equal("A43158", saved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
+        Assert.Equal(source.Palette.Background.ToRgbHex(), saved.GetThemeColor(OfficeColorRole.Background)?.ToRgbHex());
         Assert.Equal(source.Fonts.Body.Family, saved.GetThemeLatinFonts().MinorLatin);
         Assert.Equal(originalAccent, source.Palette.Accent1.ToRgbHex());
         Assert.Equal(originalAccent, OfficeTheme.Dark.Palette.Accent1.ToRgbHex());
@@ -189,9 +189,9 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
     public void TemplateRetainsNativeMastersFontsAndPaletteWhileReplacingItsSampleSlides(string templateExtension, bool useAccentRole) {
         string templatePath = Path.Combine(_root, "template" + templateExtension), path = Path.Combine(_root, "from-template.pptx");
         using (var template = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Classic })) {
-            template.ThemeColorForAllMasters(PowerPointThemeColor.Accent2, "987654");
+            template.ThemeColorForAllMasters(OfficeColorRole.Accent2, OfficeColor.Parse("987654"));
             template.ThemeLatinFontsForAllMasters("Georgia", "Verdana");
-            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("123456", "template"));
+            var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("123456"), "template"));
             options.ApplyTheme = false;
             template.Compose(new PowerPointDeckPlan().AddContent("Template sample", Array.Empty<PowerPointLayoutBlock>(), PowerPointLayout.Title), options);
             template.Save(templatePath);
@@ -214,7 +214,7 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
         Assert.Equal("Georgia", saved.GetThemeLatinFonts().MajorLatin);
         Assert.Equal("Verdana", saved.GetThemeLatinFonts().MinorLatin);
         Assert.Equal(useAccentRole ? "987654" : OfficeTheme.Classic.Palette.Accent1.ToRgbHex(),
-            saved.GetThemeColor(PowerPointThemeColor.Accent1));
+            saved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.DoesNotContain("Template sample", string.Join("\n", saved.Slides.Select(Text)));
         using var source = PowerPointDocument.Load(templatePath);
         Assert.Equal(source.SlideMasters.Count, saved.SlideMasters.Count);

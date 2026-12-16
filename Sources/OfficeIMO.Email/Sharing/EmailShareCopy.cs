@@ -40,7 +40,7 @@ public static class EmailShareCopy {
                 continue;
             }
             var address = CopyAddress(recipient.Address, path);
-            if (address != null) copy.Recipients.Add(new EmailRecipient(recipient.Kind, address));
+            if (address != null) copy.RecipientList.Add(new EmailRecipient(recipient.Kind, address));
         }
         var names = new HashSet<string>(effective.RetainedHeaderNames, StringComparer.OrdinalIgnoreCase);
         bool integrity = source.Protection.IsProtected;
@@ -52,7 +52,7 @@ public static class EmailShareCopy {
             if (!names.Contains(header.Name)) continue;
             bool retain = !sensitiveIntegrity && !IsOwnedHeader(header.Name);
             changes.Add(new EmailShareFieldChange("headers/" + index.ToString(CultureInfo.InvariantCulture), retain ? "copied" : "omitted"));
-            if (retain) { CheckText(header.Value); copy.Headers.Add(new EmailHeader(header.Name, header.Value)); }
+            if (retain) { CheckText(header.Value); copy.HeaderList.Add(new EmailHeader(header.Name, header.Value)); }
         }
         changes.Add(new EmailShareFieldChange("headers/unselected", "omitted"));
         if (integrity) diagnostics.Add(new EmailDiagnostic("EMAIL_SHARE_INTEGRITY_REMOVED", "Original signatures, payload digests and protected wrappers were not inherited. The new artifact has no original integrity assurance."));
@@ -73,7 +73,7 @@ public static class EmailShareCopy {
                 : effective.KeepAttachmentNames ? attachment.FileName : "attachment-" + index.ToString("D4", CultureInfo.InvariantCulture) + ".bin";
             CheckText(name);
             CheckText(attachment.ContentType);
-            copy.Attachments.Add(new EmailAttachment { FileName = name, ContentType = attachment.ContentType ?? "application/octet-stream",
+            copy.AttachmentList.Add(new EmailAttachment { FileName = name, ContentType = attachment.ContentType ?? "application/octet-stream",
                 Content = ReferenceEquals(content, attachment.Content) ? (byte[])content.Clone() : content, Length = content.LongLength });
             changes.Add(new EmailShareFieldChange("attachments/" + index.ToString(CultureInfo.InvariantCulture), "copied"));
             changes.Add(new EmailShareFieldChange("attachments/" + index.ToString(CultureInfo.InvariantCulture) + "/name",

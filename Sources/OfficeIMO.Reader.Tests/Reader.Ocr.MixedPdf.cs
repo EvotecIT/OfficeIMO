@@ -67,7 +67,7 @@ public sealed class ReaderMixedPdfOcrTests {
     [Fact]
     public void MixedPageThresholdUsesTheVisibleCropBoxInSourceCoordinates() {
         var pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220))
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220))
         } });
         pdf.Content.Canvas(canvas => canvas
             .Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), global::OfficeIMO.OfficeLength.Points(150),
@@ -75,7 +75,9 @@ public sealed class ReaderMixedPdfOcrTests {
                 global::OfficeIMO.OfficeLength.Points(115))
             .Text("Footer 1", global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(150),
                 global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(30)));
-        byte[] cropped = PdfDocument.Load(pdf.ToBytes()).Pages.SetCropBox(120, 30, 290, 210, 1).ToBytes();
+        using PdfDocument croppedDocument = PdfDocument.Load(pdf.ToBytes());
+        croppedDocument.Pages.SetCropBox(120, 30, 290, 210, OfficePageSelector.From(1));
+        byte[] cropped = croppedDocument.ToBytes();
         var reader = new OfficeDocumentReaderBuilder()
             .AddPdfHandler(new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true }).Build();
 
@@ -101,7 +103,7 @@ public sealed class ReaderMixedPdfOcrTests {
 
     private static byte[] BuildRasterPage(int width, int height, bool includeFooter) {
         var pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
         } });
         pdf.Content.Image(PdfPngTestImages.CreateRgbPng(230, 230, 230),

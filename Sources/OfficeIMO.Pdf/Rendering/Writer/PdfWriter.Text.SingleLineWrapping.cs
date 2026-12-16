@@ -54,9 +54,9 @@ internal static partial class PdfWriter {
         if (!IsSingleLineCandidate(run, double.MaxValue, fontSize)) return false;
         string text = run.Text!;
 
-        bool bold = run.Bold, italic = run.Italic, underline = run.Underline, strike = run.Strike;
+        bool bold = run.Bold, italic = run.Italic, underline = run.Underline, strike = run.Strikethrough;
         var underlineStyle = run.UnderlineStyle;
-        var strikeStyle = run.StrikeStyle;
+        var strikethroughStyle = run.StrikethroughStyle;
         var color = run.Color;
         var baseline = run.Baseline;
         var featureSettings = run.FeatureSettings;
@@ -107,7 +107,7 @@ internal static partial class PdfWriter {
             double leadingAdvance = first ? 0D : spaceWidth;
             line.Add(new RichSeg(token, bold, italic, underline, strike, color, run.BackgroundColor, run.LinkUri, run.LinkDestinationName, run.LinkContents,
                 font, runFontSize, baseline, tokenWidth, !first, leadingAdvance, true, PdfTabLeaderStyle.None,
-                namedFont: namedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: run.DecorationColor,
+                namedFont: namedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: run.DecorationColor,
                 featureSettings: featureSettings, horizontalTextScaling: horizontalTextScaling, characterSpacing: characterSpacing,
                 contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize,
                 footnoteReference: null, leadingTabStop: null,

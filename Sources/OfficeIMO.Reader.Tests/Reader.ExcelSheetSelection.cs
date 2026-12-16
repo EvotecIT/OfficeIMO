@@ -91,7 +91,7 @@ public sealed class ReaderExcelSheetSelectionTests {
             sheet.Cell(1, 1).Value(1);
             sheet.Cell(2, 1).Formula("A1*2");
             sheet.SetHyperlink(3, 1, "https://example.test/" + name, display: name);
-            sheet.SetComment(4, 1, name + " note");
+            sheet.AddComment(4, 1, name + " note");
         }
         var format = selection == "name" ? new ReaderExcelOptions { SheetName = "Evidence" } : new ReaderExcelOptions { SheetNumber = 2 };
         var reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).Build();

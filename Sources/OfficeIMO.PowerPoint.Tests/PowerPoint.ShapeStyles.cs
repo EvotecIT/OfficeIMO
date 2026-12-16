@@ -11,9 +11,9 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape rect = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(2000000), OfficeIMO.OfficeLength.Emus(1000000), "Styled Rect");
                 rect.FillColor = OfficeColor.Parse("E7F7FF");
-                rect.OutlineColor = OfficeColor.Parse("007ACC");
-                rect.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2);
-                rect.FillTransparency = 25;
+                rect.StrokeColor = OfficeColor.Parse("007ACC");
+                rect.StrokeWidth = global::OfficeIMO.OfficeLength.Points(2);
+                rect.FillOpacity = 0.75D;
                 rect.Rotation = 15;
                 rect.HorizontalFlip = true;
                 rect.VerticalFlip = true;
@@ -32,9 +32,9 @@ namespace OfficeIMO.Tests {
 
                 PowerPointAutoShape rect = shapes.Single(s => s.Name == "Styled Rect");
                 Assert.Equal(OfficeColor.Parse("E7F7FFBF"), rect.FillColor);
-                Assert.Equal(OfficeColor.Parse("007ACC"), rect.OutlineColor);
-                Assert.Equal(2, rect.OutlineWidth?.ToPoints() ?? 0, 2);
-                Assert.Equal(25, rect.FillTransparency);
+                Assert.Equal(OfficeColor.Parse("007ACC"), rect.StrokeColor);
+                Assert.Equal(2, rect.StrokeWidth?.ToPoints() ?? 0, 2);
+                Assert.Equal(0.75D, rect.FillOpacity!.Value, 3);
                 Assert.Equal(15, rect.Rotation ?? 0, 2);
                 Assert.True(rect.HorizontalFlip);
                 Assert.True(rect.VerticalFlip);

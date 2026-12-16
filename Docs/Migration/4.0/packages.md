@@ -49,7 +49,7 @@ The archive adapter for OfficeIMO.Reader is renamed and also reads 7z, Cabinet a
 | `ReaderZipOptions` | `ReaderArchiveOptions` |  |
 | `ReaderZipOptions.ReadNestedZipEntries` | `ReaderArchiveOptions.ReadNestedArchives` | Nested archives are no longer limited to `.zip`: 7z, Cabinet, TAR and single compressed files inside an archive are read too, within the same `MaxNestedDepth` and `MaxNestedArchiveBytes`. Set `ReadNestedArchives = false` to keep the top level only. |
 | `OfficeDocumentReaderBuilderZipExtensions.HandlerId` | `OfficeDocumentReaderBuilderArchiveExtensions.HandlerId` | The value changes from `officeimo.reader.zip` to `officeimo.reader.archives`. |
-| `ReaderAllOptions.ZipTraversal` | `ReaderAllOptions.ArchiveTraversal` |  |
+| `ReaderAllOptions.ZipTraversal` | `ReaderAllOptions.Archives` |  |
 | `ReaderAllOptions.Zip` | `ReaderAllOptions.Archives` |  |
 
 ```csharp
@@ -64,13 +64,13 @@ var reader = new OfficeDocumentReaderBuilder()
 using OfficeIMO.Reader.Archives;
 
 var reader = new OfficeDocumentReaderBuilder()
-    .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false })
+    .AddArchiveHandler(options: new ReaderArchiveOptions { ReadNestedArchives = false })
     .Build();
 ```
 
 ### ODT page images move to `OfficeIMO.OpenDocument.Odt.Pdf`
 
-`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. The methods and their options are unchanged.
+`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. Use `OdtImageExportOptions` for page images.
 
 ```csharp
 // Before
@@ -81,7 +81,7 @@ var images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExpor
 // After
 using OfficeIMO.OpenDocument.Odt.Pdf;
 
-var images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });
+var images = odt.ToImages(new OdtImageExportOptions { Format = OfficeImageExportFormat.Png });
 ```
 
 ### Google Docs export takes a page renderer
@@ -153,7 +153,7 @@ ExcelPackagePartInfo part = workbook.Parts.Add(workbook.Parts.WorkbookUri, relat
 
 ### `ExcelDocument.OpenXmlSdkFallbacks`
 
-Read `ExcelDocument.DeferredPackageOpenings` instead. It lists the same reasons, one per time the workbook opened its full package after a deferred load.
+Remove reads of `ExcelDocument.OpenXmlSdkFallbacks`. The library tracks deferred package openings internally. There is no public replacement.
 
 ### PowerPoint package access
 

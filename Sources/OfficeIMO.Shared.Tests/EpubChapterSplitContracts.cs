@@ -132,7 +132,7 @@ public sealed class EpubChapterSplitContracts {
     [InlineData("<p><input list='choices'/></p><div id='cut'><datalist id='choices'><option value='One'/></datalist></div>")]
     [InlineData("<p><img src='data:image/png;base64,iVBORw0KGgo=' alt='Map' usemap='#map'/></p><div id='cut'><map id='map' name='map'><area href='#cut' alt='Section'/></map></div>")]
     public void DocumentLocalHtmlRelationshipsCannotBeSeparated(string content) {
-        var book = EpubPublication.Create("Local references", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Local references", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", content);
         byte[] before = book.Write().Bytes;
         Assert.Throws<InvalidDataException>(() => book.SplitChapter("one", "cut", "second", "EPUB/second.xhtml", "Second"));
@@ -143,7 +143,7 @@ public sealed class EpubChapterSplitContracts {
     [InlineData(false)]
     [InlineData(true)]
     public void ImageMapNameRemainsLocalUnderARebasedHtmlBase(bool rename) {
-        var book = EpubPublication.Create("Map", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Map", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<h1>First</h1><div id='cut'><img src='data:image/png;base64,iVBORw0KGgo=' alt='Map' usemap='#map'/><map id='map' name='map'><area href='#cut' alt='Section'/></map></div>");
         var xml = book.GetContentXml("one");
         xml.Root!.Element(Html + "head")!.Add(new XElement(Html + "base", new XAttribute("href", "one.xhtml")));
@@ -160,7 +160,7 @@ public sealed class EpubChapterSplitContracts {
     [InlineData("#")]
     [InlineData("one.xhtml")]
     public void WholeDocumentLinksMovedIntoSecondChapterRetainOriginalDestination(string href) {
-        var book = EpubPublication.Create("Links", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Links", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>First</p><div id='cut'><a href='" + href + "'>Chapter start</a></div>");
         book.SplitChapter("one", "cut", "second", "EPUB/parts/second.xhtml", "Second");
         var reopened = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
@@ -174,7 +174,7 @@ public sealed class EpubChapterSplitContracts {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void EmptySvgAndImageMapLinksRetainDestinationWithOrWithoutHtmlBase(bool svg, bool withBase) {
-        var book = EpubPublication.Create("Links", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Links", Language = "en" });
         string link = svg ? "<svg xmlns='http://www.w3.org/2000/svg'><a href=''><text>Start</text></a></svg>" :
             "<map name='map' id='map'><area href='' alt='Start'/></map>";
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>First</p><div id='cut' style=\"background-image:url('')\">" + link + "</div>");
@@ -195,7 +195,7 @@ public sealed class EpubChapterSplitContracts {
     private static string Link(XDocument document, string id) => document.Descendants(Html + "a").Single(node => (string?)node.Attribute("id") == id).Attribute("href")!.Value;
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Split", "en", new EpubPublicationCreateOptions { Version = version });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Split", Language = "en", Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<section id='shell' class='chapter'><p id='before'>Before <a id='forward' href='#cut'>next</a></p><h2 id='cut'>Second</h2><p>After <a id='back' href='#before'>back</a><a id='local' href='#shell'>local</a></p></section>");
         book.AddChapter("other", "EPUB/other.xhtml", "Other", "<p><a id='incoming' href='one.xhtml?mode=1#cut'>Incoming</a><a id='whole' href='one.xhtml'>Whole</a></p>");
         return book;

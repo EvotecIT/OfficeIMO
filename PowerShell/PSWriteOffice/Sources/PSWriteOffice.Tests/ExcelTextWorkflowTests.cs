@@ -56,14 +56,14 @@ public sealed class ExcelTextWorkflowTests {
         Assert.True(runs[0].Bold);
         Assert.True(runs[0].Italic);
         Assert.True(runs[0].Strikethrough);
-        Assert.Equal(ExcelUnderlineStyle.Double, runs[0].UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, runs[0].UnderlineStyle);
         Assert.Equal(OfficeColor.Red, runs[0].Color);
         Assert.Equal("Arial", runs[0].FontFamily);
         Assert.Equal(14, runs[0].FontSize!.Value.ToPoints());
         Assert.False(runs[1].Bold);
         Assert.False(runs[1].Italic);
         Assert.False(runs[1].Strikethrough);
-        Assert.Equal(ExcelUnderlineStyle.None, runs[1].UnderlineStyle);
-        Assert.Equal(ExcelVerticalTextAlignment.Superscript, runs[1].VerticalTextAlignment);
+        Assert.Equal(OfficeTextDecorationStyle.None, runs[1].UnderlineStyle);
+        Assert.Equal(OfficeTextBaseline.Superscript, runs[1].VerticalTextAlignment);
     }
 }

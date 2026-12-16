@@ -59,12 +59,12 @@ public sealed class PublisherTableTests {
         Assert.Equal(new[] { 0, 0, 1, 1, 2, 2 }, table.Cells.Select(cell => cell.RowIndex));
         Assert.Equal(new[] { 0, 1, 0, 1, 0, 1 }, table.Cells.Select(cell => cell.ColumnIndex));
         Assert.All(table.Cells, cell => { Assert.Equal(1, cell.RowSpan); Assert.Equal(1, cell.ColumnSpan); Assert.NotEmpty(cell.Paragraphs); });
-        Assert.Equal(table.ColumnWidths[0], table.Cells[0].Width, 6);
-        Assert.Equal(table.RowHeights[0], table.Cells[0].Height, 6);
-        Assert.Equal(table.Cells[0].Width, table.Cells[1].X, 6);
-        Assert.Equal(table.Cells[0].Height, table.Cells[2].Y, 6);
+        Assert.Equal(table.ColumnWidthPoints[0], table.Cells[0].WidthPoints, 6);
+        Assert.Equal(table.RowHeightPoints[0], table.Cells[0].HeightPoints, 6);
+        Assert.Equal(table.Cells[0].WidthPoints, table.Cells[1].XPoints, 6);
+        Assert.Equal(table.Cells[0].HeightPoints, table.Cells[2].YPoints, 6);
         OfficePoint origin = table.PageTransform.TransformPoint(new OfficePoint(0, 0));
-        Assert.Equal(table.X, origin.X, 6); Assert.Equal(table.Y, origin.Y, 6);
+        Assert.Equal(table.XPoints, origin.X, 6); Assert.Equal(table.YPoints, origin.Y, 6);
         Assert.Empty(document.Pages[0].Tables); Assert.All(document.MasterPages, page => Assert.Empty(page.Tables));
     }
 
@@ -77,7 +77,7 @@ public sealed class PublisherTableTests {
         Assert.Equal(5, table.Cells.Count); Assert.True(table.HasTextMapping);
         Assert.Equal(0, merged.RowIndex); Assert.Equal(0, merged.ColumnIndex);
         Assert.Equal(1, merged.RowSpan); Assert.Equal(2, merged.ColumnSpan);
-        Assert.Equal(table.ColumnWidths.Sum(), merged.Width, 6);
+        Assert.Equal(table.ColumnWidthPoints.Sum(), merged.WidthPoints, 6);
         Assert.Equal("Table on page 2\nTop right", merged.Text);
         Assert.Equal(PublisherDocument.Load(original).TextStories.Select(story => story.Text), document.TextStories.Select(story => story.Text));
     }

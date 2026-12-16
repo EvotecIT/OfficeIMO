@@ -63,7 +63,7 @@ public sealed class EpubMetadataLinkPreflightContracts {
     }
 
     private static byte[] Package(string relation, string? refines, string? mediaType, bool collection) {
-        var book = EpubPublication.Create("Metadata links", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Metadata links", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Chapter", "<h1>Chapter</h1>");
         XDocument package = book.GetPackageXml();
         package.Root!.SetAttributeValue("prefix", "custom: https://example.org/vocabulary/");

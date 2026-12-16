@@ -1,36 +1,29 @@
 # OfficeIMO.Email
 
-## Read local messages without retaining source handles
+## Load a message
 
-`EmailMessageReader` provides a body and attachment metadata view over local email files and offline archives:
+`EmailDocument.Load` reads one EML, EMLX, MSG, OFT or TNEF artifact; an Apple Mail `.emlx` file must hold exactly one message.
+Limits, content storage and the report callback live on `EmailLoadOptions`:
 
 ```csharp
-using OfficeIMO;
 using OfficeIMO.Email;
 
-EmailMessageReadResult result = EmailMessageReader.Read("Archive.pst",
-    new EmailMessageQuery { SubjectContains = "invoice", First = 25 });
-foreach (OfficeIMO.Email.EmailMessage message in result.Messages) {
-    Console.WriteLine(message.TextBody);
-    EmailAttachmentExtractionResult files = message.SaveAttachments("attachments/" + message.ExportName,
-        message.Attachments.Where(a => a.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true)
-            .Select(a => a.Index));
-    message.Save("copies/" + message.ExportName + ".eml",
-        options: new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-}
+using EmailDocument message = EmailDocument.Load("message.msg", new EmailLoadOptions {
+    MaxAttachmentBytes = 32L * 1024L * 1024L,
+    OnReport = report => Console.WriteLine(((EmailLoadReport)report).BytesRead)
+});
+Console.WriteLine(message.Subject);
 ```
 
-The reader closes before returning. Payload operations reopen the unchanged source for their duration and remain cancellable through serialization or extraction. Keep the source file available and unchanged; views are local locators, not persisted checkpoints. Raw HTML bodies remain untrusted; the optional HTML bridge supplies sanitized local copies. `ContentAvailability` reports offline store cache limitations.
-
-`Folder` accepts an exact path or unique folder name, `Recurse` includes descendants, and date bounds use received date with sent-date fallback. `First` defaults to 1,000 matches in source order; `StoppedAtScanLimit` explicitly reports a bounded search. Use `EmailMessageStore.Open(path)` in a `using` scope to reuse one reader for several queries; returned views remain usable after that scope closes. Directory-backed stores remain available through the lower-level data APIs.
+Offline archives (PST, OST, OLM, DBX, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
 
 ## Attachment extraction and draft composition
 
 Extract decoded attachments into a directory controlled by the application:
 
 ```csharp
-EmailAttachmentExtractionResult extraction = EmailAttachmentExtractor.Extract(message, "attachments",
-    new EmailAttachmentExtractionOptions(recurseEmbeddedMessages: true));
+EmailAttachmentExtractionResult extraction = message.ExtractAttachments("attachments",
+    new EmailAttachmentExtractionOptions { RecurseEmbeddedMessages = true });
 
 foreach (EmailAttachmentExtractionEntry entry in extraction.Entries) {
     Console.WriteLine($"{entry.SourcePath}: {entry.OutputPath} {entry.Sha256}");
@@ -46,7 +39,7 @@ The defaults visit at most 1,000 entries, allow 64 MiB per file and 256 MiB per 
 levels of nested attachment traversal when enabled. A rejected streaming payload may consume one sentinel
 byte beyond its limit. The aggregate budget counts decoded source reads, including failed attempts, and
 generated embedded EML bytes. Embedded source content is staged once through the shared writer staging
-owner; it is not reopened during serialization. `ExtractAsync` stages and copies source streams asynchronously.
+owner; it is not reopened during serialization. `ExtractAttachmentsAsync` stages and copies source streams asynchronously.
 Earlier committed files remain available if a later attachment fails or the operation
 is cancelled. Keep the destination directory under application control while extraction runs.
 
@@ -196,46 +189,43 @@ await message.SaveAsync(
     cancellationToken);
 ```
 
-Use `EmailDocumentReader` when the host needs custom limits, raw-source preservation, or structured diagnostics:
+The load report carries the structured diagnostics and the number of bytes read. It is delivered once per load, before a
+failed read throws:
 
 ```csharp
-var options = new EmailLoadOptions(
-    maxInputBytes: 64L * 1024L * 1024L,
-    maxAttachmentBytes: 32L * 1024L * 1024L,
-    includeAttachmentContent: true);
+var options = new EmailLoadOptions {
+    MaxInputBytes = 64L * 1024L * 1024L,
+    MaxAttachmentBytes = 32L * 1024L * 1024L,
+    OnReport = report => {
+        foreach (EmailDiagnostic diagnostic in ((EmailLoadReport)report).NativeDiagnostics) {
+            Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
+        }
+    }
+};
 
-EmailReadResult result = await new EmailDocumentReader(options).ReadDocumentAsync("message.msg");
-
-foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
-    Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
-}
-
-if (result.HasErrors) {
-    // The advanced API leaves recovery policy to the host.
-}
+using EmailDocument message = await EmailDocument.LoadAsync("message.msg", options);
 ```
 
-When attachment payloads should not be retained in managed arrays, use the streaming reader. Ordinary MIME,
-MSG/OFT, and TNEF attachments become reopenable temporary-file sources while headers, bodies, recipients, and typed
-Outlook fields keep the same model:
+When attachment payloads should not be retained in managed arrays, load with `EmailReadContentStorage.TemporaryFiles`.
+Ordinary MIME, MSG/OFT, and TNEF attachments become reopenable temporary-file sources while headers, bodies, recipients,
+and typed Outlook fields keep the same model:
 
 ```csharp
-using EmailReadResult result = await new EmailDocumentReader(options)
-    .ReadDocumentAsync("large-message.msg", EmailReadContentStorage.TemporaryFiles, cancellationToken);
+using EmailDocument message = await EmailDocument.LoadAsync("large-message.msg",
+    new EmailLoadOptions { ContentStorage = EmailReadContentStorage.TemporaryFiles }, cancellationToken);
 
-foreach (EmailAttachment attachment in result.Document.Attachments) {
+foreach (EmailAttachment attachment in message.Attachments) {
     using Stream content = await attachment.OpenContentStreamAsync(cancellationToken);
     await content.CopyToAsync(destination, 81920, cancellationToken);
 }
 ```
 
-Dispose the `EmailReadResult` after consuming its file-backed content. Its temporary files and attachment sources
-belong to that result and become unavailable after disposal. `Save`, `SaveAsync`, `Write`, and `WriteAsync` consume
-`ContentSource` attachments through the same bounded writer pipelines instead of first materializing the complete
-artifact. The async path uses asynchronous source and destination I/O rather than wrapping the synchronous writer
-in a task.
+Dispose the document after consuming its file-backed content. Its temporary files belong to the document and become
+unavailable after disposal. `Save` and `SaveAsync` consume `ContentSource` attachments through the same bounded writer
+pipelines instead of first materializing the complete artifact. The async path uses asynchronous source and destination
+I/O rather than wrapping the synchronous writer in a task.
 
-The same model can be written as EML, MSG, OFT, or TNEF. Conversion is a load followed by a save:
+The same model can be written as EML, EMLX, MSG, OFT, or TNEF. Conversion is a load followed by a save:
 
 ```csharp
 EmailDocument.Load("source.eml").Save("converted.msg");
@@ -247,15 +237,15 @@ on an opaque entry identifier, and writing journal or sticky-note semantics as E
 opening a destination when the host needs to present those choices:
 
 ```csharp
-var writer = new EmailDocumentWriter();
-EmailConversionReport report = writer.AnalyzeConversion(message, EmailFileFormat.Eml);
+var target = new EmailSaveOptions { Format = EmailFileFormat.Eml };
+EmailConversionReport report = message.AnalyzeConversion(target);
 
 foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
 }
 
 if (report.CanWrite) {
-    EmailSaveReport result = writer.Write(message, "converted.eml");
+    EmailSaveReport result = message.Save("converted.eml", target);
     result.ThrowIfLoss();
 }
 ```
@@ -271,7 +261,7 @@ another message or artifact model.
 ### Edit an EML subject while preserving the original message
 
 ```csharp
-EmailDocument message = EmailDocument.Load("archive.eml", new EmailLoadOptions(preserveRawSource: true));
+EmailDocument message = EmailDocument.Load("archive.eml", new EmailLoadOptions { PreserveRawSource = true });
 message.Subject = "Revised archive summary";
 EmailSaveReport edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
 ```
@@ -330,15 +320,14 @@ fingerprints cannot be correlated without that caller-owned key.
 An mbox file is an aggregate, so it has a dedicated reader rather than pretending to be one message:
 
 ```csharp
-var mailboxReader = new EmailMailboxReader();
-EmailMailboxReadResult result = mailboxReader.Read("archive.mbox");
+using EmailMailbox mailbox = EmailMailbox.Load("archive.mbox");
 
-foreach (EmailMailboxEntry entry in result.Mailbox.Messages) {
+foreach (EmailMailboxEntry entry in mailbox.Messages) {
     Console.WriteLine($"{entry.EnvelopeSender}: {entry.Document.Subject}");
 }
 ```
 
-`EmailMailboxWriter` writes mboxo or mboxrd with deterministic envelope and escaping behavior.
+`EmailMailbox.Save` writes mboxo or mboxrd with deterministic envelope and escaping behavior.
 
 For a large mailbox, enumerate or write one entry at a time:
 
@@ -603,7 +592,7 @@ a document without its original bytes is reported as not verifiable.
 ```csharp
 using OfficeIMO.Security;
 
-EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions(preserveRawSource: true));
+EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
 var keys = new EmailDkimStaticKeyResolver()
     .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq...");
 
@@ -670,7 +659,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
 EmailStoreItemReference firstReference = session.EnumerateItems(
-    new EmailStoreEnumerationOptions(maxItems: 1)).Single();
+    new EmailStoreEnumerationOptions { MaxItems = 1 }).Single();
 EmailDocument firstMessage = session.ReadItem(firstReference).Document;
 ```
 
@@ -681,7 +670,7 @@ unloaded properties, so the report does not establish duplicate equality or sele
 
 ```csharp
 EmailArchiveAnalysisReport analysis = session.AnalyzeArchive(
-    new EmailArchiveAnalysisOptions(maxItems: 10_000, maxLargeAttachments: 25));
+    new EmailArchiveAnalysisOptions { MaxItems = 10_000, MaxLargeAttachments = 25 });
 Console.WriteLine($"Scanned {analysis.ItemsScanned}; exhausted references: {analysis.ExhaustedSelectedReferences}");
 Console.WriteLine($"Candidate groups: {analysis.DuplicateCandidateGroupCount}");
 ```
@@ -888,7 +877,7 @@ entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
-`new EmailStoreSalvageOptions(writerOptions: new EmailSaveOptions())`.
+`new EmailStoreSalvageOptions { WriterOptions = new EmailSaveOptions() }`.
 
 ### Apple Mail and Outlook for Mac
 
@@ -951,7 +940,7 @@ metadata that has no target representation. OLM creation and rewriting are outsi
 using EmailStoreSession session = EmailStoreSession.Open("Mail Export");
 EmailStoreItemReference reference = session.EnumerateItems().First();
 EmailStoreItem selected = session.ReadItem(reference,
-    new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+    new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
 ```
 
 EMLX, Mbox, mailbox-directory, and OLM selected reads honor the streaming preference. Decoded attachment
@@ -981,7 +970,7 @@ instances while keeping source lifetime and property-stream access in the owning
 Install the optional `OfficeIMO.Email.Html` bridge when a consumer needs one shared body-selection, RTF-fallback,
 sanitization, and resource-resolution contract. It chooses HTML, RTF, or plain text under an explicit policy, blocks
 remote resources by default, resolves CID/content-location/filename references, and exposes bounded operation-scoped
-resources plus a prepared `HtmlConversionDocument`. `OfficeIMO.Email.Image` and `OfficeIMO.Reader.Email` consume this
+resources plus a prepared `HtmlConversionDocument`. `OfficeIMO.Email.Pdf` and `OfficeIMO.Reader.Email` consume this
 same bridge; Reader can then project the prepared safe document to text or Markdown. The core `OfficeIMO.Email` package
 does not reference AngleSharp or another HTML engine.
 
@@ -993,7 +982,7 @@ does not reference AngleSharp or another HTML engine.
 using OfficeIMO.Email.Data;
 
 EmailDataInspectionReport report = EmailDataInspector.Inspect("message.eml",
-    new EmailDataInspectionOptions(maxSamples: 32));
+    new EmailDataInspectionOptions { MaxSamples = 32 });
 foreach (EmailDataBodyAlternative body in report.Bodies)
     Console.WriteLine($"{body.Kind}: {body.CharacterCount} UTF-16 units; charset {body.DeclaredCharset}");
 ```
@@ -1042,7 +1031,7 @@ OfficeDocumentReadResult result = reader.ReadDocument("message.msg");
 
 Console.WriteLine(result.Source.Title);
 foreach (OfficeDocumentAsset attachment in result.Assets) {
-    Console.WriteLine($"{attachment.FileName}: {attachment.LengthBytes}");
+    Console.WriteLine($"{attachment.FileName}: {attachment.Length}");
 }
 ```
 

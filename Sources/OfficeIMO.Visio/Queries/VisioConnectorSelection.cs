@@ -13,7 +13,7 @@ namespace OfficeIMO.Visio {
         /// Initializes a new connector selection.
         /// </summary>
         /// <param name="connectors">Connectors included in the selection.</param>
-        public VisioConnectorSelection(IEnumerable<VisioConnector> connectors) {
+        internal VisioConnectorSelection(IEnumerable<VisioConnector> connectors) {
             ArgumentNullException.ThrowIfNull(connectors);
 
             _connectors = connectors.ToList();
@@ -35,13 +35,33 @@ namespace OfficeIMO.Visio {
             return GetEnumerator();
         }
 
-        /// <summary>
-        /// Sets connector kind on every selected connector.
-        /// </summary>
-        /// <param name="kind">Connector kind.</param>
-        public VisioConnectorSelection Kind(ConnectorKind kind) {
+        /// <summary>Sets the line geometry of every selected connector and turns off dynamic routing.</summary>
+        /// <param name="kind">Line geometry.</param>
+        public VisioConnectorSelection Kind(OfficeIMO.Drawing.OfficeConnectorKind kind) {
             foreach (VisioConnector connector in _connectors) {
                 connector.Kind = kind;
+            }
+
+            return this;
+        }
+
+        /// <summary>Turns Visio's dynamic routing on or off for every selected connector.</summary>
+        /// <param name="enabled">Whether the connectors route dynamically.</param>
+        public VisioConnectorSelection DynamicRouting(bool enabled = true) {
+            foreach (VisioConnector connector in _connectors) {
+                connector.DynamicRouting = enabled;
+            }
+
+            return this;
+        }
+
+        /// <summary>Sets the arrowheads of every selected connector.</summary>
+        /// <param name="startArrow">Arrowhead at the start, or null to leave it unchanged.</param>
+        /// <param name="endArrow">Arrowhead at the end, or null to leave it unchanged.</param>
+        public VisioConnectorSelection Arrows(OfficeIMO.Drawing.OfficeLineMarkerKind? startArrow, OfficeIMO.Drawing.OfficeLineMarkerKind? endArrow) {
+            foreach (VisioConnector connector in _connectors) {
+                if (startArrow.HasValue) connector.StartArrow = startArrow;
+                if (endArrow.HasValue) connector.EndArrow = endArrow;
             }
 
             return this;
@@ -63,11 +83,11 @@ namespace OfficeIMO.Visio {
         /// Places connector labels along every selected connector.
         /// </summary>
         /// <param name="position">Position along each connector path, from 0.0 to 1.0.</param>
-        /// <param name="offsetX">Horizontal page-coordinate offset.</param>
-        /// <param name="offsetY">Vertical page-coordinate offset.</param>
-        /// <param name="width">Label text box width in page units.</param>
-        /// <param name="height">Label text box height in page units.</param>
-        public VisioConnectorSelection LabelPosition(double position = 0.5D, double offsetX = 0D, double offsetY = 0D, double width = 1.25D, double height = 0.3D) {
+        /// <param name="offsetX">Horizontal page-coordinate offset. Defaults to zero.</param>
+        /// <param name="offsetY">Vertical page-coordinate offset. Defaults to zero.</param>
+        /// <param name="width">Label text box width. Defaults to 1.25 inches.</param>
+        /// <param name="height">Label text box height. Defaults to 0.3 inch.</param>
+        public VisioConnectorSelection LabelPosition(double position = 0.5D, OfficeLength? offsetX = null, OfficeLength? offsetY = null, OfficeLength? width = null, OfficeLength? height = null) {
             foreach (VisioConnector connector in _connectors) {
                 connector.PlaceLabel(position, offsetX, offsetY, width, height);
             }
@@ -75,17 +95,15 @@ namespace OfficeIMO.Visio {
             return this;
         }
 
-        /// <summary>
-        /// Sets line color, weight, and pattern on every selected connector.
-        /// </summary>
+        /// <summary>Sets the line of every selected connector.</summary>
         /// <param name="color">Line color.</param>
-        /// <param name="weight">Line weight in inches.</param>
-        /// <param name="pattern">Line pattern index.</param>
-        public VisioConnectorSelection Stroke(Color color, double weight = VisioShape.DefaultLineWeight, int pattern = 1) {
-            foreach (VisioConnector connector in _connectors) {
-                connector.LineColor = color;
-                connector.LineWeight = weight;
-                connector.LinePattern = pattern;
+        /// <param name="width">Line width, or null to keep each connector's width.</param>
+        /// <param name="dashStyle">Dash style, or null for no line.</param>
+        public VisioConnectorSelection Stroke(Color color, OfficeLength? width = null, OfficeIMO.Drawing.OfficeStrokeDashStyle? dashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) {
+            foreach (var connector in _connectors) {
+                connector.StrokeColor = color;
+                if (width.HasValue) connector.StrokeWidth = width.Value;
+                connector.StrokeDashStyle = dashStyle;
             }
 
             return this;
@@ -99,65 +117,10 @@ namespace OfficeIMO.Visio {
             return this.ApplyStyle(style);
         }
 
-        /// <summary>
-        /// Sets line color on every selected connector.
-        /// </summary>
-        /// <param name="color">Line color.</param>
-        public VisioConnectorSelection LineColor(Color color) {
-            foreach (VisioConnector connector in _connectors) {
-                connector.LineColor = color;
-            }
 
-            return this;
-        }
 
-        /// <summary>
-        /// Sets line weight on every selected connector.
-        /// </summary>
-        /// <param name="weight">Line weight in inches.</param>
-        public VisioConnectorSelection LineWeight(double weight) {
-            foreach (VisioConnector connector in _connectors) {
-                connector.LineWeight = weight;
-            }
 
-            return this;
-        }
 
-        /// <summary>
-        /// Sets line pattern on every selected connector.
-        /// </summary>
-        /// <param name="pattern">Line pattern index.</param>
-        public VisioConnectorSelection LinePattern(int pattern) {
-            foreach (VisioConnector connector in _connectors) {
-                connector.LinePattern = pattern;
-            }
-
-            return this;
-        }
-
-        /// <summary>
-        /// Sets begin arrow on every selected connector.
-        /// </summary>
-        /// <param name="arrow">Begin arrow style.</param>
-        public VisioConnectorSelection BeginArrow(EndArrow? arrow) {
-            foreach (VisioConnector connector in _connectors) {
-                connector.BeginArrow = arrow;
-            }
-
-            return this;
-        }
-
-        /// <summary>
-        /// Sets end arrow on every selected connector.
-        /// </summary>
-        /// <param name="arrow">End arrow style.</param>
-        public VisioConnectorSelection EndArrow(EndArrow? arrow) {
-            foreach (VisioConnector connector in _connectors) {
-                connector.EndArrow = arrow;
-            }
-
-            return this;
-        }
 
         /// <summary>
         /// Adds a hyperlink to every selected connector.

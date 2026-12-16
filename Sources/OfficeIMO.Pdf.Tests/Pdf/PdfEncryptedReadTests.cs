@@ -170,15 +170,15 @@ public class PdfEncryptedReadTests {
                 ["Name"] = "Blocked"
             }));
 
-        PdfDocument ownerFilled = PdfDocument.Load(pdf, new PdfLoadOptions { Password = "owner" }).Forms.Fill(new Dictionary<string, string> {
+        PdfDocument ownerFilled = PdfDocument.Load(pdf, new PdfLoadOptions { Password = "owner" }).Edited(editedPdf => editedPdf.Forms.Fill(new Dictionary<string, string> {
             ["Name"] = "Grace"
-        });
+        }));
         PdfDocument explicitlyAuthorized = PdfDocument.Load(pdf, new PdfLoadOptions {
             Password = "open",
             PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
-        }).Forms.Fill(new Dictionary<string, string> {
+        }).Edited(editedCopy => editedCopy.Forms.Fill(new Dictionary<string, string> {
             ["Name"] = "Ada"
-        });
+        }));
 
         Assert.False(userPreflight.CanFillSimpleFormFields);
         Assert.False(userPreflight.Can(PdfPreflightCapability.FillSimpleFormFields));

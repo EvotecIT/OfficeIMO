@@ -20,7 +20,7 @@ public sealed class PdfLogicalPageCoordinateTests {
     [Fact]
     public void MapVisualRectangleToUserSpace_AccountsForCropBoxOrigin() {
         byte[] source = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600D), global::OfficeIMO.OfficeLength.Points(800D)))).ToBytes();
-        byte[] cropped = PdfDocument.Load(source).Pages.SetCropBox(100D, 100D, 500D, 700D, 1).ToBytes();
+        byte[] cropped = PdfDocument.Load(source).Edited(copy => copy.Pages.SetCropBox(100D, 100D, 500D, 700D, OfficePageSelector.From(1))).ToBytes();
         PdfLogicalPage page = Assert.Single(PdfDocument.Load(cropped).Read().Pages);
 
         PdfPageRectangle rectangle = page.MapVisualRectangleToUserSpace(40D, 50D, 180D, 100D);
@@ -34,7 +34,7 @@ public sealed class PdfLogicalPageCoordinateTests {
     [Fact]
     public void MapVisualRectangleToUserSpace_AccountsForInheritedPageRotation() {
         byte[] source = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600D), global::OfficeIMO.OfficeLength.Points(800D)))).ToBytes();
-        byte[] rotated = PdfDocument.Load(source).Pages.Rotate(90, 1).ToBytes();
+        byte[] rotated = PdfDocument.Load(source).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1))).ToBytes();
         PdfLogicalPage page = Assert.Single(PdfDocument.Load(rotated).Read().Pages);
 
         PdfPageRectangle rectangle = page.MapVisualRectangleToUserSpace(40D, 50D, 180D, 100D);
@@ -48,7 +48,7 @@ public sealed class PdfLogicalPageCoordinateTests {
     [Fact]
     public void MapVisualPointToUserSpace_UsesTheSameRotatedCoordinateContract() {
         byte[] source = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600D), global::OfficeIMO.OfficeLength.Points(800D)))).ToBytes();
-        byte[] rotated = PdfDocument.Load(source).Pages.Rotate(90, 1).ToBytes();
+        byte[] rotated = PdfDocument.Load(source).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1))).ToBytes();
         PdfLogicalPage page = Assert.Single(PdfDocument.Load(rotated).Read().Pages);
 
         PdfPagePoint point = page.MapVisualPointToUserSpace(40D, 50D);

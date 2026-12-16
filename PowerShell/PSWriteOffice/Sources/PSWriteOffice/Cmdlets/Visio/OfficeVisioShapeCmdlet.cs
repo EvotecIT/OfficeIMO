@@ -1,12 +1,13 @@
 using System.Management.Automation;
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Visio;
 
 namespace PSWriteOffice.Cmdlets.Visio;
 
-/// <summary>Shared physical geometry and styling for the four basic Visio shape commands.</summary>
+/// <summary>Shared placement and drawing parameters for the Visio shape commands.</summary>
 public abstract class OfficeVisioShapeCmdlet : OfficeVisioTextCmdlet {
     /// <summary>Target page; the current page is used inside a Visio content block.</summary>
     [Parameter(ValueFromPipeline = true)]
@@ -16,21 +17,21 @@ public abstract class OfficeVisioShapeCmdlet : OfficeVisioTextCmdlet {
     [Parameter]
     public string? Key { get; set; }
 
-    /// <summary>Shape pin's X coordinate. A number means points.</summary>
+    /// <summary>Distance from the page's left edge to the shape's left edge. A number means points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength X { get; set; } = OfficeLength.Inches(1);
+    public OfficeLength Left { get; set; } = OfficeLength.Inches(1);
 
-    /// <summary>Shape pin's Y coordinate. A number means points.</summary>
+    /// <summary>Distance from the page's top edge to the shape's top edge. A number means points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength Y { get; set; } = OfficeLength.Inches(1);
+    public OfficeLength Top { get; set; } = OfficeLength.Inches(1);
 
-    /// <summary>Physical shape width.</summary>
+    /// <summary>Shape width. A number means points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength Width { get; set; } = OfficeLength.Inches(2);
+    public OfficeLength? Width { get; set; }
 
-    /// <summary>Physical shape height.</summary>
+    /// <summary>Shape height. A number means points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength Height { get; set; } = OfficeLength.Inches(1);
+    public OfficeLength? Height { get; set; }
 
     /// <summary>Optional shape name; otherwise Key is used.</summary>
     [Parameter]
@@ -44,38 +45,49 @@ public abstract class OfficeVisioShapeCmdlet : OfficeVisioTextCmdlet {
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? FillColor { get; set; }
 
-    /// <summary>Line color or semantic role resolved through the default Office theme.</summary>
-    [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? LineColor { get; set; }
-
-    /// <summary>Physical outline weight.</summary>
-    [Parameter, OfficeLengthTransformation]
-    public OfficeLength? LineWeight { get; set; }
-
-    /// <summary>Native line pattern: 0 hides the line, 1 is solid, and 2 through 23 select built-in patterns.</summary>
-    [Parameter, ValidateRange(0, 23)]
-    public int? LinePattern { get; set; }
-
     /// <summary>Native fill pattern: 0 has no fill, 1 is solid, and 2 through 40 select built-in patterns.</summary>
     [Parameter, ValidateRange(0, 40)]
     public int? FillPattern { get; set; }
 
-    /// <summary>Rotation in degrees.</summary>
-    [Parameter]
-    public double? Angle { get; set; }
+    /// <summary>Outline color or semantic role resolved through the default Office theme.</summary>
+    [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
+    public OfficeColor? StrokeColor { get; set; }
 
-    /// <summary>Creates the native shape using the bound physical geometry.</summary>
-    protected abstract VisioShape CreateShape(VisioPage page);
+    /// <summary>Outline width. A number means points.</summary>
+    [Parameter, OfficeLengthTransformation]
+    public OfficeLength? StrokeWidth { get; set; }
+
+    /// <summary>Outline dash style.</summary>
+    [Parameter]
+    public OfficeStrokeDashStyle? StrokeDashStyle { get; set; }
+
+    /// <summary>Clockwise rotation in degrees.</summary>
+    [Parameter]
+    public double? Rotation { get; set; }
+
+    /// <summary>Width used when -Width is omitted.</summary>
+    protected virtual OfficeLength DefaultWidth => OfficeLength.Inches(2);
+
+    /// <summary>Height used when -Height is omitted.</summary>
+    protected virtual OfficeLength DefaultHeight => OfficeLength.Inches(1);
+
+    /// <summary>Creates the native shape at the bound placement.</summary>
+    private protected abstract VisioShape CreateShape(VisioPage page, VisioDslContext? context);
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         VisioDslContext? context = VisioDslContext.Current;
         VisioPage page = Page ?? VisioDslContext.Require(this).RequirePage();
-        VisioShape shape = CreateShape(page);
+        VisioShape shape = CreateShape(page, context);
+        if (!string.IsNullOrWhiteSpace(Name ?? Key)) shape.Name = Name ?? Key;
+        if (!string.IsNullOrWhiteSpace(NameU)) shape.NameU = NameU;
+        if (FillColor.HasValue) shape.FillColor = FillColor.Value.Resolve(OfficeTheme.Default);
+        if (FillPattern.HasValue) shape.FillPattern = FillPattern.Value;
+        if (StrokeColor.HasValue) shape.StrokeColor = StrokeColor.Value.Resolve(OfficeTheme.Default);
+        if (StrokeWidth.HasValue) shape.StrokeWidth = StrokeWidth.Value;
+        if (StrokeDashStyle.HasValue) shape.StrokeDashStyle = StrokeDashStyle.Value;
+        if (Rotation.HasValue) shape.Rotation = Rotation.Value;
         ApplyTextStyle(shape);
-        VisioShapeCommandUtilities.ApplyShapeStyle(shape, Name ?? Key, NameU,
-            FillColor?.Resolve(OfficeTheme.Default).ToString(), LineColor?.Resolve(OfficeTheme.Default).ToString(),
-            LineWeight?.ToInches(), LinePattern, FillPattern, Angle.HasValue ? Angle.Value * Math.PI / 180D : null);
         context?.RegisterShape(page, Key, shape);
         WritePassThru(shape);
     }

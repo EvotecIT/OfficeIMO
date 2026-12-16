@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void RowColumnSeparator_RendersBetweenColumns() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -253,7 +253,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void RowGap_RejectsWhenGapsExceedContentWidthDuringRender() {
             var doc = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(160)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(160)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             }).Compose(compose =>
@@ -298,7 +298,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void MixedColumnSizing_RendersFixedAutoAndRelativeColumns() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -373,7 +373,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void CommittedColumnWidths_RejectOverflowDuringLayout() {
             PdfDocument doc = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(160)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(160)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             }).Compose(document => document.Content(content => content.Row(row => row
@@ -389,7 +389,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void RelativeColumnRejectsAZeroWidthRemainder() {
             PdfDocument doc = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(160)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(160)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             }).Compose(document => document.Content(content => content.Row(row => row
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void AutomaticColumnMeasuresPanelContentAndPadding() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -414,7 +414,7 @@ namespace OfficeIMO.Tests.Pdf {
                     .Gap(global::OfficeIMO.OfficeLength.Points(10))
                     .AutoColumn(column => column.PanelParagraph(
                         paragraph => paragraph.AddText("LongPanelMarker"),
-                        new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(18), PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }))
+                        new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(2)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }))
                     .RelativeColumn(column => column.Paragraph("RelativeMarker")))))
                 .ToBytes();
 
@@ -486,7 +486,7 @@ namespace OfficeIMO.Tests.Pdf {
             var doc = PdfDocument.Create();
             var style = new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(12),
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(10),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(10),
                 Color = global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81)
             };
 
@@ -499,7 +499,7 @@ namespace OfficeIMO.Tests.Pdf {
                         }))));
 
             style.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-            style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
 
             var page = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
             var row = Assert.IsType<RowBlock>(Assert.Single(page.Blocks));
@@ -510,7 +510,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(new[] { "First step", "Second step" }, numbered.Items);
             Assert.Equal(3, numbered.StartNumber);
             Assert.Equal(12, bullets.Style!.FontSize?.ToPoints());
-            Assert.Equal(10, numbered.Style!.LeftIndent.ToPoints());
+            Assert.Equal(10, numbered.Style!.IndentStart.ToPoints());
         }
 
         [Fact]
@@ -526,8 +526,7 @@ namespace OfficeIMO.Tests.Pdf {
                                 new PdfPanelStyle {
                                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                                    PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-                                    PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
                                     KeepTogether = true
                                 }))))));
 
@@ -575,7 +574,7 @@ namespace OfficeIMO.Tests.Pdf {
                             row.PercentColumn(100, column => column.Table(new[] {
                                 new[] { "Metric", "Value" },
                                 new[] { "Score", "98" }
-                            }, style: style))))));
+                            }, new PdfTableOptions { Style = style }))))));
 
             var page = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
             var row = Assert.IsType<RowBlock>(Assert.Single(page.Blocks));
@@ -583,7 +582,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             Assert.NotNull(table.Style);
             Assert.Equal(style.BorderColor, table.Style!.BorderColor);
-            Assert.Equal(style.CellPaddingX.ToPoints(), table.Style.CellPaddingX.ToPoints());
+            Assert.Equal(style.EffectiveCellPaddingLeft, table.Style.EffectiveCellPaddingLeft);
             Assert.Equal(2, table.Rows.Count);
             Assert.Equal(new[] { "Metric", "Value" }, table.Rows[0]);
             Assert.Equal(new[] { "Score", "98" }, table.Rows[1]);
@@ -610,7 +609,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void RowColumn_PreservesDecoratedContent() {
             var document = PdfDocument.Create(document => document.Content(content => content.Row(row =>
                 row.RelativeColumn(column => column.Element(element => element
-                    .Padding(global::OfficeIMO.OfficeLength.Points(4))
+                    .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(4)))
                     .Content(container => container.Paragraph("Nested")))))));
             Assert.Contains("Nested", PdfReadDocument.Open(document.ToBytes()).ExtractText());
         }

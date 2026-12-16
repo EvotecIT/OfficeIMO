@@ -27,7 +27,7 @@ internal static class ReaderToolOutput {
 
     internal static string FormatDocument(OfficeDocumentReadResult document, ReaderToolOutputFormat format) {
         if (format == ReaderToolOutputFormat.Json) {
-            return OfficeDocumentReadResultJson.Serialize(document, indented: true);
+            return OfficeDocumentReadResultJson.ToJson(document, indented: true);
         }
 
         if (!string.IsNullOrEmpty(document.Markdown)) {
@@ -303,12 +303,7 @@ internal static class ReaderToolOutput {
                 continue;
             }
 
-            string fileName = string.IsNullOrWhiteSpace(asset.FileName)
-                ? OfficeDocumentAssetNaming.BuildFileName(asset.Id, asset.Extension)
-                : Path.GetFileName(asset.FileName!);
-            if (string.IsNullOrWhiteSpace(fileName)) {
-                fileName = OfficeDocumentAssetNaming.BuildFileName(asset.Id, asset.Extension);
-            }
+            string fileName = OfficeDocumentAssetMaterializer.GetFileName(asset);
             outputPaths.Add(Path.Combine(assetsPath, fileName));
         }
         return outputPaths;

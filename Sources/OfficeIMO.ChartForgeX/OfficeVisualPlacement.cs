@@ -20,9 +20,6 @@ internal static class OfficeVisualPlacement {
         return placed;
     }
 
-    internal static string ResolveTitle(OfficeVisualConversionResult conversion) =>
-        string.IsNullOrWhiteSpace(conversion.Title) ? conversion.Id : conversion.Title;
-
     internal static string ResolveFileName(string id, string extension) {
         string name = string.IsNullOrWhiteSpace(id) ? "chartforgex-visual" : id;
         foreach (char invalid in Path.GetInvalidFileNameChars()) name = name.Replace(invalid, '-');

@@ -114,7 +114,7 @@ internal static class MhtmlReaderAdapter {
     }
 
     private static MhtmlLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
-        return new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options)) };
+        return new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions { MaxInputBytes = GetMaxInputBytes(options) } };
     }
 
     private static long GetMaxInputBytes(ReaderOptions options) =>
@@ -169,7 +169,7 @@ internal static class MhtmlReaderAdapter {
                 asset.MediaType = resource.ContentType;
                 asset.Extension ??= ResolveExtension(resource);
                 asset.FileName ??= ResolveFileName(resource);
-                asset.LengthBytes = content.LongLength;
+                asset.Length = content.LongLength;
                 asset.PayloadHash = HtmlReaderAdapter.ComputeHtmlHash(content);
                 asset.PayloadBytes = (byte[])content.Clone();
                 asset.SourceObjectId = ResolveSourceId(resource);

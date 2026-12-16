@@ -158,7 +158,8 @@ public sealed class PdfSearchableOcrReview {
                 Ocr, Array.Empty<int>(), writtenWords);
         }
         OfficePageSelector pageSelector = OfficePageSelector.From(modifiedPages.ToArray());
-        PdfDocument searchable = _source.Stamp.Content((canvas, context) => {
+        PdfDocument searchable = PdfDocument.LoadSnapshot(_source.GetBytesForOperation(cancellationToken), _source.ReadOptions);
+        searchable.Stamp.Content((canvas, context) => {
             cancellationToken.ThrowIfCancellationRequested();
             var canonicalPage = Ocr.Document.Pages.First(page => page.PageNumber == context.PageNumber);
             var logicalWords = PdfOcrLogicalDocumentBuilder.OrderWordsForLogicalReading(wordsByPage[context.PageNumber],
@@ -167,7 +168,7 @@ public sealed class PdfSearchableOcrReview {
                 cancellationToken.ThrowIfCancellationRequested();
                 canvas.SearchableText(replacementWords[word].Text, word.Geometry);
             }
-        }, new PdfCanvasStampOptions { TargetPages = pageSelector }, _source.ReadOptions);
+        }, new PdfCanvasStampOptions { TargetPages = pageSelector }, cancellationToken);
         return new PdfSearchableOcrResult(searchable, Ocr, Array.AsReadOnly(modifiedPages), writtenWords, correctedCount);
     }
 }

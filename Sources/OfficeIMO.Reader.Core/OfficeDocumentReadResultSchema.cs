@@ -69,7 +69,7 @@ public static partial class OfficeDocumentReadResultSchema {
 /// <summary>
 /// Describes an unsupported or invalid OfficeIMO document read result schema header.
 /// </summary>
-public sealed class OfficeDocumentReadResultSchemaException : Exception {
+public sealed class OfficeDocumentReadResultSchemaException : NotSupportedException {
     /// <summary>
     /// Creates a schema compatibility exception.
     /// </summary>

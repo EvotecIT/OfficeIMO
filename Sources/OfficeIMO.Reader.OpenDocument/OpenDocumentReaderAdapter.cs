@@ -154,7 +154,7 @@ internal static partial class OpenDocumentReaderAdapter {
             foreach (ReaderChunk chunk in ReadTextDocument(text, sourceName, options, budget, cancellationToken)) yield return chunk;
         } else if (document is OdsDocument spreadsheet) {
             foreach (ReaderChunk chunk in ReadSpreadsheet(spreadsheet, sourceName, options, formatOptions, budget, cancellationToken)) yield return chunk;
-        } else if (document is OdpPresentation presentation) {
+        } else if (document is OdpDocument presentation) {
             foreach (ReaderChunk chunk in ReadPresentation(presentation, sourceName, options, formatOptions, budget, cancellationToken)) yield return chunk;
         } else if (document is OdgDocument drawing) {
             foreach (ReaderChunk chunk in ReadDrawing(drawing, sourceName, options, formatOptions.MaxDrawingPages, budget, cancellationToken)) yield return chunk;
@@ -164,7 +164,7 @@ internal static partial class OpenDocumentReaderAdapter {
     private static OdfLoadOptions CreateOpenOptions(ReaderOptions options, ReaderOpenDocumentOptions formatOptions) {
         var result = new OdfLoadOptions { Password = options.OpenPassword,
             DeferBinaryPayloads = options.Projection == ReaderProjection.TextAndMetadata };
-        if (options.MaxInputBytes.HasValue) result.MaxPackageBytes = options.MaxInputBytes.Value;
+        if (options.MaxInputBytes.HasValue) result.MaxInputBytes = options.MaxInputBytes.Value;
         if (formatOptions.MaxXmlCharacters.HasValue) result.MaxXmlCharacters = formatOptions.MaxXmlCharacters.Value;
         return result;
     }

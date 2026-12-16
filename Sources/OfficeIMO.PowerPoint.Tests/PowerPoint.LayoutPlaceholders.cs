@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(title.Value.Bounds.HasValue);
                 Assert.True(title.Value.Bounds.Value.Width.ToEmus() > 0);
 
-                PowerPointLayoutBox? bodyBounds = slide.GetLayoutPlaceholderBounds(PowerPointPlaceholderType.Body);
+                OfficeRect? bodyBounds = slide.GetLayoutPlaceholderBounds(PowerPointPlaceholderType.Body);
                 Assert.NotNull(bodyBounds);
                 Assert.True(bodyBounds!.Value.Height.ToEmus() > 0);
             } finally {

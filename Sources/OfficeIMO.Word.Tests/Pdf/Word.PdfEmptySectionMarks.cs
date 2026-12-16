@@ -37,8 +37,8 @@ public partial class Word {
             final.AddChild(new W.SectionType { Val = nextPage ? W.SectionMarkValues.NextPage : W.SectionMarkValues.Continuous }, true);
         });
         source.AddParagraph("BODY");
-        source.AddHyperlink("Go to target", "EmptySectionTarget");
-        source.AddHyperlink("Go to second target", "SecondEmptyTarget");
+        source.AddBookmarkLink("Go to target", "EmptySectionTarget");
+        source.AddBookmarkLink("Go to second target", "SecondEmptyTarget");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(document).OuterXml;
         using PdfDocument model = document.ToPdf(new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }, out OfficeConversionReport report);
@@ -46,12 +46,13 @@ public partial class Word {
         byte[] bytes = model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         var logical = PdfDocumentReadResult.Load(bytes);
-        var destination = Assert.Single(logical.NamedDestinations, d => d.Name == "EmptySectionTarget");
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
+        var destination = Assert.Single(logicalInfo.NamedDestinations, d => d.Name == "EmptySectionTarget");
         Assert.Equal(1, destination.PageNumber);
         // Native Word targets the empty paragraph's start, before its line is consumed.
         Assert.Equal(pdf.GetPage(1).Height - 72D, destination.DestinationTop!.Value, 3);
         Assert.Single(logical.GetLinksByDestinationName("EmptySectionTarget"));
-        var second = Assert.Single(logical.NamedDestinations, d => d.Name == "SecondEmptyTarget");
+        var second = Assert.Single(logicalInfo.NamedDestinations, d => d.Name == "SecondEmptyTarget");
         Assert.Single(logical.GetLinksByDestinationName("SecondEmptyTarget"));
         Assert.Equal(destination.PageNumber, second.PageNumber);
         Assert.Equal(destination.DestinationTop, second.DestinationTop);
@@ -114,8 +115,8 @@ public partial class Word {
         }
         static WordParagraph AddLine(WordDocument target, string text) {
             WordParagraph paragraph = target.AddParagraph(text);
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
-            paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
+            paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             return paragraph;
         }
     }

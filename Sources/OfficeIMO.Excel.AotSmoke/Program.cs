@@ -85,7 +85,7 @@ try
 
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
         sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Centimeters(3)));
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+        sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(24));
         document.Save();
     }
 
@@ -101,7 +101,7 @@ try
     }
 
     if ((reopened.Sheets[0].GetColumnDefinitions().First().Width?.CharacterCount) != 20
-        || (reopened.Sheets[0].GetRowDefinitions().First().Height?.PhysicalLength?.ToPoints()) != 24)
+        || (reopened.Sheets[0].GetRowDefinitions().First().Height?.ToPoints()) != 24)
     {
         throw new InvalidOperationException("Typed worksheet dimensions did not survive NativeAOT saving.");
     }

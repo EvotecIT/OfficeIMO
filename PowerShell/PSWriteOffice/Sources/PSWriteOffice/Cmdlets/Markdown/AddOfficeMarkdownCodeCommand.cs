@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown code block.</summary>
 /// <example>
 ///   <summary>Add a PowerShell command block to documentation.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$script = @(
 ///     'Import-Module PSWriteOffice'
 ///     'Get-OfficeExcelSummary -Path .\report.xlsx'
@@ -18,8 +17,19 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends a fenced code block with a language identifier.</para>
 /// </example>
+/// <example>
+///   <summary>Document a scheduled task.</summary>
+///   <code>New-OfficeMarkdown -Path .\Docs\Log-Cleanup.md {
+///     MarkdownHeading 'Log cleanup task'
+///     MarkdownParagraph 'The scheduled task runs this script every night at 02:00.'
+///     MarkdownCode -Language powershell -Text (Get-Content -Path .\Scripts\Remove-OldLogs.ps1 -Raw)
+///     MarkdownHeading 'Configuration' -Level 2
+///     MarkdownCode -Language json -Text (Get-Content -Path .\Scripts\cleanup.json -Raw)
+/// }</code>
+///   <para>Embeds the script and its configuration file in a runbook page.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownCode", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownCode") ]
 public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
 {
@@ -38,7 +48,7 @@ public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 1)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the code block.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -46,11 +56,12 @@ public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Code(Language ?? string.Empty, Text ?? string.Empty);
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        doc.AddCode(Language ?? string.Empty, Text ?? string.Empty);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

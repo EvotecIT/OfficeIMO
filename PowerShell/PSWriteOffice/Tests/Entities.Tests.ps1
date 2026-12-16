@@ -12,6 +12,8 @@ Describe 'Entity commands' {
         ($checked | ConvertTo-Json -Depth 8) | Should -Not -Match '44051401359'
         (Test-OfficeEntity -Scheme PL.PESEL -Value '44051401358').IsValid | Should -BeFalse
         (Test-OfficeEntity -Scheme PL.PESEL -Value '44051401359' -IncludeValue).Normalized | Should -Be '44051401359'
+        Test-OfficeEntity -Scheme PL.PESEL -Value '44051401358' -Quiet | Should -BeExactly $false
+        { Test-OfficeEntity -Scheme PL.PESEL -Value '44051401359' -Quiet -IncludeValue } | Should -Throw -ErrorId 'AmbiguousParameterSet,*'
     }
 
     It 'finds document and text matches and discloses a value only on request' {

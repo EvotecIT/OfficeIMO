@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel {
 
             if (run.BoldSpecified) Flag("b", run.Bold);
             if (run.ItalicSpecified) Flag("i", run.Italic);
-            if (run.UnderlineStyle is ExcelUnderlineStyle underline) Value("u", underline.ToOpenXmlToken());
+            if (run.UnderlineStyle is OfficeTextDecorationStyle underline) Value("u", underline.ToOpenXmlToken());
             else if (run.UnderlineSpecified) Value("u", run.Underline ? "single" : "none");
             if (run.StrikethroughSpecified) Flag("strike", run.Strikethrough);
             if (run.Color is OfficeColor color) {
@@ -248,7 +248,7 @@ namespace OfficeIMO.Excel {
             }
             if (!string.IsNullOrWhiteSpace(run.FontFamily)) Value("rFont", run.FontFamily);
             if (run.FontSize is OfficeLength size) Add("sz").SetDoubleAttribute("val", size.ToPoints());
-            if (run.VerticalTextAlignment is ExcelVerticalTextAlignment alignment) Value("vertAlign", alignment.ToOpenXmlToken());
+            if (run.VerticalTextAlignment is OfficeTextBaseline alignment) Value("vertAlign", alignment.ToOpenXmlToken());
             if (run.Outline) Add("outline");
             if (run.Shadow) Add("shadow");
             if (run.Condense) Add("condense");

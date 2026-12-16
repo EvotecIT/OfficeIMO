@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 /// <example>
 /// <summary>Start a migration with explicit settings and reuse them to resume from a checkpoint.</summary>
-/// <code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Report'; MaxItems = 5000 }
+/// <code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; AllowLoss = $true; MaxItems = 5000 }
 /// Convert-OfficeEmailStore @migration
 /// # After interruption, if the checkpoint exists:
 /// Convert-OfficeEmailStore @migration -Resume</code>

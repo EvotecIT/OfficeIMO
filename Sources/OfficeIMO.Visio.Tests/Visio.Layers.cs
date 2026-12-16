@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests {
             annotations.Visible = false;
             annotations.Print = false;
 
-            VisioShape server = page.AddStencilShape(VisioStencils.Network.Get("server"), "server", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Server");
-            VisioShape note = page.AddStencilShape(VisioStencils.BasicShapes.Get("rectangle"), "note", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Note");
+            VisioShape server = page.AddStencilShapeAtPin(VisioStencils.Network.Get("server"), "server", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Server");
+            VisioShape note = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "note", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Note");
             VisioConnector connector = page.AddConnector(server, note, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             connector.Label = "documents";
 
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             server.LayerNames.Add("Shared");
             connector.LayerNames.Add("Infrastructure");
 
-            page.SelectLayer("Infrastructure").Stroke(Color.DodgerBlue, 0.02);
+            page.SelectLayer("Infrastructure").Stroke(Color.DodgerBlue, OfficeLength.Inches(0.02));
             Assert.Single(page.ShapesInLayer("Annotations"));
             Assert.Single(page.ConnectorsInLayer("Infrastructure"));
             Assert.Equal(Color.DodgerBlue, server.LineColor);
@@ -44,8 +44,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, loadedPage.Layers.Count);
             Assert.False(loadedPage.FindLayer("Annotations")!.Visible);
             Assert.False(loadedPage.FindLayer("Annotations")!.Print);
-            Assert.Contains("Infrastructure", loadedPage.FindShapeById("server")!.LayerNames);
-            Assert.Contains("Shared", loadedPage.FindShapeById("server")!.LayerNames);
+            Assert.Contains("Infrastructure", loadedPage.GetShape("server")!.LayerNames);
+            Assert.Contains("Shared", loadedPage.GetShape("server")!.LayerNames);
             Assert.Contains("Infrastructure", loadedPage.Connectors.Single().LayerNames);
             Assert.Equal(2, loadedPage.ShapesInLayer("Infrastructure").Count + loadedPage.ShapesInLayer("Annotations").Count);
         }
@@ -53,8 +53,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AddToLayerKeepsExistingMembership() {
             VisioPage page = VisioDocument.Create(new MemoryStream()).AddPage("Layers");
-            VisioShape shape = page.AddRectangle("node", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Node");
-            VisioShape other = page.AddRectangle("other", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Other");
+            VisioShape shape = page.AddRectangleAtPin("node", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Node");
+            VisioShape other = page.AddRectangleAtPin("other", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Other");
             VisioConnector connector = page.AddConnector(shape, other, ConnectorKind.Straight);
 
             shape.AddToLayer("Network").AddToLayer("Review").AddToLayer("network");
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Native Layers", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             page.AddLayer("Infrastructure");
             page.AddLayer("Annotations");
-            VisioShape note = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.75, page.DefaultUnit)), "Note");
+            VisioShape note = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.75, page.DefaultUnit)), "Note");
             page.AddToLayer("Annotations", note);
             document.Save();
 
@@ -133,9 +133,9 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage first = document.AddPage("First");
             VisioPage second = document.AddPage("Second");
-            VisioShape firstShape = first.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), "First");
-            VisioShape secondShape = second.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), "Second");
-            VisioConnector secondConnector = second.AddConnector(secondShape, second.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), "Other"));
+            VisioShape firstShape = first.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), "First");
+            VisioShape secondShape = second.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), "Second");
+            VisioConnector secondConnector = second.AddConnector(secondShape, second.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, second.DefaultUnit)), "Other"));
 
             Assert.Throws<InvalidOperationException>(() => first.AddToLayer("Invalid", secondShape));
             Assert.Throws<InvalidOperationException>(() => first.AddToLayer("Invalid", secondConnector));

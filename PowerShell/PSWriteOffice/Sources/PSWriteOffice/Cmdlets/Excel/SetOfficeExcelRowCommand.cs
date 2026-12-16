@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Excel;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
@@ -36,6 +37,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Adds a totals row whose cells are formulas; without -Formula the same strings would be stored as text.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRow", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Workbook to modify. Accepts pipeline input; select its worksheet with Sheet.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
@@ -60,8 +62,8 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
 
     /// <summary>Explicit row height in points.</summary>
     [Parameter(ParameterSetName = "Default")]
-    [ExcelColumnWidthTransformation(RowHeight = true)]
-    public ExcelColumnWidth? Height { get; set; }
+    [OfficeLengthTransformation]
+    public OfficeLength? Height { get; set; }
 
     /// <summary>Clear any custom row height.</summary>
     [Parameter(ParameterSetName = "Default")]

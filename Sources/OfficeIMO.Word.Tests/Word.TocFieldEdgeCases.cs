@@ -10,11 +10,11 @@ public partial class Word {
     [Fact]
     public void RefreshListOfFigures_MatchesTheWholeSequenceInstructionSplitOverRuns() {
         using WordDocument document = WordDocument.Create();
-        WordTableOfContent list = document.AddTableOfContent();
+        WordTableOfContents list = document.AddTableOfContents();
         document.AddParagraphFromXml(CaptionXml("Figure 1 Network diagram", " SEQ Figure \\* ARABIC "));
         document.AddParagraphFromXml(CaptionXml("Figures 1 Other sequence", " SEQ Figure", "s \\* ARABIC "));
 
-        WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+        WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
         WordCaptionListEntry entry = Assert.Single(report.Entries);
         Assert.Contains("Network diagram", entry.Text);
@@ -35,7 +35,7 @@ public partial class Word {
                 "<w:r><w:t>After</w:t></w:r></w:p>");
             document.AddParagraph("Body");
 
-            Assert.NotNull(document.TableOfContent);
+            Assert.NotNull(document.TableOfContents);
             bytes = document.ToBytes();
         }
 

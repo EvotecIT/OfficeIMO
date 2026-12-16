@@ -395,7 +395,7 @@ namespace OfficeIMO.Tests {
             ExcelCellStyleInfo heading = sheet.Cell(1, 1).GetStyle();
             Assert.Equal(1U, heading.StyleIndex);
             Assert.True(heading.Bold);
-            Assert.Equal("solid", heading.FillPatternType);
+            Assert.Equal("solid", heading.FillPatternToken);
             Assert.NotNull(heading.Border);
 
             ExcelCellStyleInfo percent = sheet.Cell(3, 1).GetStyle();
@@ -408,8 +408,8 @@ namespace OfficeIMO.Tests {
 
             ExcelCellStyleInfo decorated = sheet.Cell(5, 1).GetStyle();
             Assert.Equal(5U, decorated.StyleIndex);
-            Assert.Equal("solid", decorated.FillPatternType);
-            Assert.Equal("center", decorated.HorizontalAlignment);
+            Assert.Equal("solid", decorated.FillPatternToken);
+            Assert.Equal("center", decorated.HorizontalAlignmentToken);
             Assert.Equal(15, decorated.TextRotation);
             Assert.True(decorated.WrapText);
             Assert.NotNull(decorated.Border);
@@ -461,7 +461,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(ExcelDateSystem.NineteenFour, converted.DateSystem);
             Assert.Equal(new DateTime(2024, 2, 29), AssertCellValue(sheet, 2, 1).DateTimeValue);
             Assert.True(sheet.Cell(1, 1).GetStyle().Bold);
-            Assert.Equal("solid", sheet.Cell(5, 1).GetStyle().FillPatternType);
+            Assert.Equal("solid", sheet.Cell(5, 1).GetStyle().FillPatternToken);
             Assert.Equal(15, sheet.Cell(5, 1).GetStyle().TextRotation);
             Assert.Equal("SUM(A3,A4)", sheet.Cell(2, 2).GetValue().Formula);
         }
@@ -491,7 +491,7 @@ namespace OfficeIMO.Tests {
 
             IReadOnlyDictionary<int, ExcelRowInfo> rows = sheet.GetRowDefinitions().ToDictionary(row => row.Index);
             Assert.Equal(3, rows.Count);
-            Assert.Equal(30D, (rows[1].Height?.PhysicalLength?.ToPoints()));
+            Assert.Equal(30D, (rows[1].Height?.ToPoints()));
             Assert.True(rows[1].CustomHeight);
             Assert.True(rows[3].Hidden);
             Assert.Equal((byte)2, rows[4].OutlineLevel);
@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Edited", value);
             Assert.Equal("A1:D5", sheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
             Assert.Equal("A1:C1", Assert.Single(sheet.GetMergedRanges()).A1Range);
-            Assert.Equal(30D, (sheet.GetRowDefinitions().Single(row => row.Index == 1).Height?.PhysicalLength?.ToPoints()));
+            Assert.Equal(30D, (sheet.GetRowDefinitions().Single(row => row.Index == 1).Height?.ToPoints()));
             Assert.True(sheet.GetColumnDefinitions().Single(column => column.StartIndex == 4).Hidden);
             Assert.Equal(PaneStateValues.FrozenSplit, sheet.SdkWorksheetPart().Worksheet
                 .GetFirstChild<SheetViews>()?.GetFirstChild<SheetView>()?.GetFirstChild<Pane>()?.State?.Value);
@@ -541,9 +541,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = Assert.Single(converted.Sheets);
             Assert.Equal("A1:D5", sheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
             Assert.Equal(ExcelColumnWidth.Characters(9D), sheet.DefaultColumnWidth);
-            Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)), sheet.DefaultRowHeight);
+            Assert.Equal(OfficeIMO.OfficeLength.Points(18D), sheet.DefaultRowHeight);
             Assert.Equal("A1:C1", Assert.Single(sheet.GetMergedRanges()).A1Range);
-            Assert.Equal(30D, (sheet.GetRowDefinitions().Single(row => row.Index == 1).Height?.PhysicalLength?.ToPoints()));
+            Assert.Equal(30D, (sheet.GetRowDefinitions().Single(row => row.Index == 1).Height?.ToPoints()));
             Assert.True(sheet.GetRowDefinitions().Single(row => row.Index == 3).Hidden);
             Assert.True(sheet.GetColumnDefinitions().Single(column => column.StartIndex == 4).Hidden);
             Pane pane = Assert.IsType<Pane>(sheet.SdkWorksheetPart().Worksheet
@@ -1358,7 +1358,7 @@ namespace OfficeIMO.Tests {
             ExcelCellStyleInfo heading = reloadedSheet.Cell(1, 1).GetStyle();
             Assert.True(heading.Bold);
             Assert.True(heading.WrapText);
-            Assert.Equal("solid", heading.FillPatternType);
+            Assert.Equal("solid", heading.FillPatternToken);
             Assert.Equal(date, AssertCellValue(reloadedSheet, 2, 1).DateTimeValue);
             Assert.Equal("0.0000", reloadedSheet.Cell(3, 1).GetStyle().NumberFormatCode);
             Assert.Contains(reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
@@ -1400,11 +1400,11 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Merged heading");
             sheet.Cell(5, 4).Value("Extent");
             sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(9D));
-            sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
+            sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18D));
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20D));
             sheet.ColumnHidden(4, true);
             sheet.ColumnOutline(3, 2, collapsed: true);
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30D)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30D));
             sheet.RowHidden(3, true);
             sheet.RowOutline(4, 2, collapsed: true);
             sheet.View.Freeze(topRows: 1, leftColumns: 1);
@@ -1415,8 +1415,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet result = Assert.Single(reloaded.Sheets);
             Assert.Equal("A1:D5", result.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()?.Reference?.Value);
             Assert.Equal(ExcelColumnWidth.Characters(9D), result.DefaultColumnWidth);
-            Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)), result.DefaultRowHeight);
-            Assert.Equal(30D, (result.GetRowDefinitions().Single(row => row.Index == 1).Height?.PhysicalLength?.ToPoints()));
+            Assert.Equal(OfficeIMO.OfficeLength.Points(18D), result.DefaultRowHeight);
+            Assert.Equal(30D, (result.GetRowDefinitions().Single(row => row.Index == 1).Height?.ToPoints()));
             Assert.True(result.GetRowDefinitions().Single(row => row.Index == 3).Hidden);
             Assert.Equal((byte)2, result.GetRowDefinitions().Single(row => row.Index == 4).OutlineLevel);
             Assert.True(result.GetRowDefinitions().Single(row => row.Index == 4).Collapsed);

@@ -56,7 +56,7 @@ internal static class WordTextRunService
 
         if (!string.IsNullOrWhiteSpace(spec.LinkDestinationName))
         {
-            paragraph.AddHyperlink(text, spec.LinkDestinationName!, true, spec.LinkContents ?? string.Empty, true);
+            paragraph.AddBookmarkLink(text, spec.LinkDestinationName!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents ?? string.Empty });
             return;
         }
 
@@ -65,16 +65,16 @@ internal static class WordTextRunService
             throw new PSArgumentException("Provide an absolute URL such as https://example.org or mailto:user@example.org.", nameof(spec.LinkUri));
         }
 
-        paragraph.AddHyperlink(text, uri, true, spec.LinkContents ?? string.Empty, true);
+        paragraph.AddHyperlink(text, uri, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents ?? string.Empty });
     }
 
-    private static void ApplyHyperlinkStyle(WordHyperlink? hyperlink, OfficeTextRunSpec spec, WordUnderlineStyle? underline)
+    private static void ApplyHyperlinkStyle(WordHyperlink? hyperlink, OfficeTextRunSpec spec, OfficeTextDecorationStyle? underline)
     {
         if (hyperlink == null) return;
         foreach (var run in hyperlink.Runs) {
             if (spec.Bold) run.Bold();
             if (spec.Italic) run.Italic();
-            if (underline.HasValue) run.Underline = underline;
+            if (underline.HasValue) run.UnderlineStyle = underline;
             ApplyAdditionalStyle(run, spec.Strike, spec.Color, spec.BackgroundColor, spec.FontSize, spec.FontName);
             ApplyBaseline(run, spec.Baseline);
         }
@@ -111,11 +111,11 @@ internal static class WordTextRunService
         var value = ResolveBaseline(baseline);
         if (value.HasValue)
         {
-            run.VerticalTextAlignment = value;
+            run.Baseline = value;
         }
     }
 
-    private static WordVerticalTextPosition? ResolveBaseline(string? baseline)
+    private static OfficeTextBaseline? ResolveBaseline(string? baseline)
     {
         if (string.IsNullOrWhiteSpace(baseline))
         {
@@ -130,13 +130,24 @@ internal static class WordTextRunService
             case "superscript":
             case "super":
             case "sup":
-                return WordVerticalTextPosition.Superscript;
+                return OfficeTextBaseline.Superscript;
             case "subscript":
             case "sub":
-                return WordVerticalTextPosition.Subscript;
+                return OfficeTextBaseline.Subscript;
             default:
                 throw new PSArgumentException($"Unsupported Word baseline '{baseline}'.", nameof(baseline));
         }
+    }
+
+    /// <summary>
+    /// Applies a background colour: a colour from Word's highlight palette becomes a highlight, any other colour (theme
+    /// roles included) becomes run shading, and null clears both.
+    /// </summary>
+    internal static void ApplyBackground(WordParagraph run, global::OfficeIMO.OfficeColor? backgroundColor)
+    {
+        if (!backgroundColor.HasValue) { run.Highlight = null; run.BackgroundColor = null; }
+        else if (backgroundColor.Value.IsThemeRole) run.BackgroundColor = backgroundColor.Value;
+        else ApplyBackground(run, backgroundColor.Value.ToString());
     }
 
     internal static void ApplyBackground(WordParagraph run, string? backgroundColor)
@@ -194,7 +205,7 @@ internal static class WordTextRunService
         };
     }
 
-    private static WordUnderlineStyle? ResolveUnderline(bool underline, string? underlineStyle)
+    private static OfficeTextDecorationStyle? ResolveUnderline(bool underline, string? underlineStyle)
     {
         if (!underline)
         {
@@ -203,10 +214,10 @@ internal static class WordTextRunService
 
         if (string.IsNullOrWhiteSpace(underlineStyle))
         {
-            return WordUnderlineStyle.Single;
+            return OfficeTextDecorationStyle.Single;
         }
 
-        return OpenXmlValueParser.TryParse<WordUnderlineStyle>(underlineStyle, out var parsed)
+        return OpenXmlValueParser.TryParse<OfficeTextDecorationStyle>(underlineStyle, out var parsed)
             ? parsed
             : throw new PSArgumentException($"Unsupported Word underline style '{underlineStyle}'.", nameof(underlineStyle));
     }

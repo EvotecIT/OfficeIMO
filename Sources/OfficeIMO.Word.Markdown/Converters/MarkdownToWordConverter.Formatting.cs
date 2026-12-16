@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.Markdown {
         private static void AppendValueChild(OfficeXmlNode parent, string localName, string value) =>
             parent.Append(parent.CreateElement(WordXml.W, localName)).SetAttribute(WordXml.W, "val", value);
 
-        private static void ApplyBlockParagraphFormatting(WordParagraph paragraph, int quoteDepth, Omd.MarkdownColumnAlignment alignment, MarkdownWordExportOptions options) {
+        private static void ApplyBlockParagraphFormatting(WordParagraph paragraph, int quoteDepth, OfficeIMO.OfficeAlignment? alignment, MarkdownWordExportOptions options) {
             if (quoteDepth > 0) {
                 // The document's quote style owns the first level's indent. Deeper levels step in from it: a direct
                 // indent replaces the style's, so it adds the nesting to the style's own indent.
@@ -103,7 +103,7 @@ namespace OfficeIMO.Word.Markdown {
                 int levels = quoteStyled ? quoteDepth - 1 : quoteDepth;
                 if (levels > 0) {
                     int styleIndent = paragraph._document?.GetStyleIndentationBeforeTwips(paragraph.StyleId) ?? 0;
-                    paragraph.IndentationBefore = OfficeLength.Points((styleIndent + IndentTwipsPerLevel * levels) / 20D);
+                    paragraph.IndentStart = OfficeLength.Points((styleIndent + IndentTwipsPerLevel * levels) / 20D);
                 }
                 if (ResolveTheme(options) is { } theme) {
                     paragraph.Borders.LeftStyle = WordBorderStyle.Single;
@@ -176,8 +176,8 @@ namespace OfficeIMO.Word.Markdown {
             paragraph.Borders.LeftSize = OfficeLength.Points(0.5D);
             // Keep the rule off the code and give the block room above and below.
             paragraph.Borders.LeftSpace = OfficeLength.Points(6);
-            paragraph.LineSpacingBefore ??= OfficeLength.Points(6);
-            paragraph.LineSpacingAfter ??= OfficeLength.Points(6);
+            paragraph.SpacingBefore ??= OfficeLength.Points(6);
+            paragraph.SpacingAfter ??= OfficeLength.Points(6);
             foreach (var run in paragraph.GetRuns()) {
                 run.Color(palette.Text);
             }
@@ -228,8 +228,8 @@ namespace OfficeIMO.Word.Markdown {
                 // Markdown's independent horizontal padding is more specific than the native edge-padding token.
                 if (theme.TableSnapshot.CellPaddingX != OfficeLength.Points(source.TableStyle.CellPadding.ToPoints() * 1.4D)) {
                     foreach (var cell in table.Rows.SelectMany(row => row.Cells)) {
-                        cell.MarginLeft = theme.TableSnapshot.CellPaddingX;
-                        cell.MarginRight = theme.TableSnapshot.CellPaddingX;
+                        cell.PaddingLeft = theme.TableSnapshot.CellPaddingX;
+                        cell.PaddingRight = theme.TableSnapshot.CellPaddingX;
                     }
                 }
                 return;
@@ -246,12 +246,12 @@ namespace OfficeIMO.Word.Markdown {
 
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                 bool header = hasHeaderRow && rowIndex == 0;
-                bool stripe = !header && tableStyle.UseRowStripes && rowIndex % 2 == 0;
+                bool stripe = !header && tableStyle.BandedRows && rowIndex % 2 == 0;
                 foreach (var cell in table.Rows[rowIndex].Cells) {
-                    cell.MarginLeft = OfficeLength.Points(horizontalPadding / 20D);
-                    cell.MarginRight = OfficeLength.Points(horizontalPadding / 20D);
-                    cell.MarginTop = OfficeLength.Points(verticalPadding / 20D);
-                    cell.MarginBottom = OfficeLength.Points(verticalPadding / 20D);
+                    cell.PaddingLeft = OfficeLength.Points(horizontalPadding / 20D);
+                    cell.PaddingRight = OfficeLength.Points(horizontalPadding / 20D);
+                    cell.PaddingTop = OfficeLength.Points(verticalPadding / 20D);
+                    cell.PaddingBottom = OfficeLength.Points(verticalPadding / 20D);
                     // Horizontal rules only: vertical grid lines make a document table look like a spreadsheet.
                     cell.Borders.TopStyle = borderStyle;
                     cell.Borders.BottomStyle = borderStyle;
@@ -264,7 +264,7 @@ namespace OfficeIMO.Word.Markdown {
                     cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     foreach (var cellParagraph in cell.Paragraphs) {
                         // Body spacing after would make every row tall with the text at the top.
-                        cellParagraph.LineSpacingAfter ??= OfficeLength.Zero;
+                        cellParagraph.SpacingAfter ??= OfficeLength.Zero;
                     }
 
                     if (header && tableStyle.EmphasizeHeader) {
@@ -313,11 +313,11 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        private static void ApplyAlignment(Omd.MarkdownColumnAlignment align, WordParagraph para) {
+        private static void ApplyAlignment(OfficeIMO.OfficeAlignment? align, WordParagraph para) {
             switch (align) {
-                case Omd.MarkdownColumnAlignment.Left: para.Alignment = WordParagraphAlignment.Left; break;
-                case Omd.MarkdownColumnAlignment.Center: para.Alignment = WordParagraphAlignment.Center; break;
-                case Omd.MarkdownColumnAlignment.Right: para.Alignment = WordParagraphAlignment.Right; break;
+                case OfficeIMO.OfficeAlignment.Left: para.Alignment = OfficeAlignment.Left; break;
+                case OfficeIMO.OfficeAlignment.Center: para.Alignment = OfficeAlignment.Center; break;
+                case OfficeIMO.OfficeAlignment.Right: para.Alignment = OfficeAlignment.Right; break;
             }
         }
     }

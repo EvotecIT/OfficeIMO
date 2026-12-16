@@ -28,7 +28,7 @@ internal sealed class ProjectMpxRecords {
             "" or "ANSI" => 1252, "437" => 437, "850" => 850, "MAC" => 10000,
             _ => throw new NotSupportedException("Unknown MPX code page declaration.")
         };
-        if (bytes.Length > options.MaxCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxCharacters", options.MaxCharacters, message: "MPX exceeds MaxCharacters.");
+        if (bytes.Length > options.MaxXmlCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxXmlCharacters", options.MaxXmlCharacters, message: "MPX exceeds MaxXmlCharacters.");
         string text = OfficeLegacySingleByteEncoding.Decode(bytes, 0, bytes.Length, codePage);
         var result = new ProjectMpxRecords { Separator = separator, CodePage = codePage };
         result.Records.AddRange(Split(text, separator, options, token));

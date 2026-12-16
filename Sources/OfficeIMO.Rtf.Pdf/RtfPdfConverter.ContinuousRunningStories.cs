@@ -26,7 +26,7 @@ internal static partial class RtfPdfConverter {
     // route. Notes can cross earlier boundaries, so inspect body ownership
     // once for the document rather than only the adjacent section pair.
     private static bool SupportsContinuousRunningStoryDocument(RtfDocument document) =>
-        document.Settings.FacingPages != true && document.Settings.MirrorMargins != true &&
+        document.Settings.DifferentOddAndEvenPages != true && document.Settings.MirrorMargins != true &&
         document.Settings.Direction != RtfTextDirection.RightToLeft &&
         document.Sections.All(section =>
             (section.ColumnCount ?? Math.Max(1, section.Columns.Count)) == 1 &&

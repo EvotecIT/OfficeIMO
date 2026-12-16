@@ -26,7 +26,7 @@ public sealed class ReaderImageMetadataAdmissionTests {
             async Task Read() {
                 if (route == "direct") reader.ReadDocument(bytes, "source.png", options);
                 else if (route == "lazy") reader.Enumerate(bytes, "source.png", options).ToArray();
-                else if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
+                else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             }
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);

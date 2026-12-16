@@ -39,7 +39,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
         Assert.Contains("officeimo.reader.projection.text-and-metadata", lean.CapabilitiesUsed);
         Assert.Equal("archive!/current-model", lean.Source.Path);
         Assert.Null(lean.Source.SourceHash);
-        Assert.Null(lean.Source.LengthBytes);
+        Assert.Null(lean.Source.Length);
         Assert.All(lean.Chunks, chunk => Assert.Equal("archive!/current-model", chunk.Location.Path));
 
         using OfficeEmbeddedPayloadInspection payloads = fixture.Inspect();
@@ -118,7 +118,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
             WordDocument document;
             using (WordDocument created = WordDocument.Create()) {
                 using var picture = new MemoryStream(Pixel, writable: false);
-                created.AddParagraph("Current model evidence").AddImage(picture, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
+                created.AddParagraph("Current model evidence").AddImage(picture, OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" });
                 document = WordPackageXml.EditSavedAndLoad(created, package => AddPayload(package.MainDocumentPart!));
             }
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
@@ -150,7 +150,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
         var slide = presentation.Slides[0];
         slide.AddTextBox("Current model evidence", OfficeLength.Emus(100000), OfficeLength.Emus(100000),
             OfficeLength.Emus(2000000), OfficeLength.Emus(500000));
-        using (var picture = new MemoryStream(Pixel, writable: false)) slide.AddImage(picture, OfficeImageFormat.Png);
+        using (var picture = new MemoryStream(Pixel, writable: false)) slide.AddImage(picture);
         return new Fixture(presentation, (options, token) => presentation.ReadDocument("archive!/current-model", options, cancellationToken: token), () => presentation.InspectEmbeddedPayloads());
     }
 

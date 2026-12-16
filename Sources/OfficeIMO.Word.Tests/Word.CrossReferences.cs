@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CrossRefHeading.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var heading = document.AddParagraph("Header");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
                 heading.AddBookmark("H1");
 
                 document.AddParagraph("See heading ").AddCrossReference("H1", WordCrossReferenceType.Heading).Paragraph.AddText(".");

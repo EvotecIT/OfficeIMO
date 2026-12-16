@@ -10,7 +10,7 @@ public sealed class IWorkKeynoteImageWritingTests {
     public void Image_creation_matches_the_Apple_qualified_graph_and_exported_PowerPoint() {
         byte[] expected = File.ReadAllBytes(Fixture("keynote-created-images-v15.4.key"));
         Assert.Equal(expected, ImageExample().ToBytes());
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(expected), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(expected), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); converted.Value.Save(output); output.Position = 0;
         using var saved = PowerPointDocument.Load(output);
@@ -21,7 +21,7 @@ public sealed class IWorkKeynoteImageWritingTests {
                 saved.Slides[i].Shapes.Select(shape => shape.GetType()));
             PowerPointImage actual = Assert.Single(saved.Slides[i].Images);
             PowerPointImage oracle = Assert.Single(apple.Slides[i].Images);
-            Assert.Equal(oracle.GetImageBytes(), actual.GetImageBytes());
+            Assert.Equal(oracle.ToBytes(), actual.ToBytes());
             Assert.Equal(oracle.AltText, actual.AltText);
             Assert.Equal(oracle.Left.ToEmus(), actual.Left.ToEmus()); Assert.Equal(oracle.Top.ToEmus(), actual.Top.ToEmus());
             Assert.Equal(oracle.Width.ToEmus(), actual.Width.ToEmus()); Assert.Equal(oracle.Height.ToEmus(), actual.Height.ToEmus());
@@ -30,23 +30,23 @@ public sealed class IWorkKeynoteImageWritingTests {
 
     [Fact]
     public void Apple_saved_image_edit_keeps_pixels_stacking_and_description_after_reopen() {
-        IWorkKeynoteProjection original = IWorkSourceDocument.Load(Fixture("keynote-created-images-v15.4.key")).ReadKeynote();
+        IWorkKeynoteProjection original = IWorkDocument.Load(Fixture("keynote-created-images-v15.4.key")).ReadKeynote();
         string editedPath = Fixture("keynote-created-images-edited-v15.4.key");
-        IWorkKeynoteProjection edited = IWorkSourceDocument.Load(editedPath).ReadKeynote();
+        IWorkKeynoteProjection edited = IWorkDocument.Load(editedPath).ReadKeynote();
         Assert.Equal(3, edited.Slides.Count);
         for (int i = 0; i < 3; i++) {
             Assert.Equal(original.Slides[i].Drawables.Select(drawable => drawable.Kind),
                 edited.Slides[i].Drawables.Select(drawable => drawable.Kind));
             IWorkImageAsset expected = Assert.Single(original.Slides[i].Images);
             IWorkImageAsset actual = Assert.Single(edited.Slides[i].Images);
-            Assert.Equal(expected.GetBytes(), actual.GetBytes());
-            Assert.Equal(expected.AccessibilityDescription, actual.AccessibilityDescription);
+            Assert.Equal(expected.ToBytes(), actual.ToBytes());
+            Assert.Equal(expected.AltText, actual.AltText);
             Assert.Equal(i == 2 ? 80 : 60, actual.Geometry!.LeftPoints);
             Assert.Equal(expected.Geometry!.TopPoints, actual.Geometry.TopPoints);
             Assert.Equal(expected.Geometry.WidthPoints, actual.Geometry.WidthPoints);
             Assert.Equal(expected.Geometry.HeightPoints, actual.Geometry.HeightPoints);
         }
-        using var converted = IWorkSourceDocument.Load(editedPath, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(editedPath, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); converted.Value.Save(output); output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
@@ -59,19 +59,19 @@ public sealed class IWorkKeynoteImageWritingTests {
     [InlineData(true)]
     public void Native_images_keep_payload_geometry_description_and_mixed_stacking_in_saved_PowerPoint(bool jpeg) {
         byte[] imageBytes = ImageBytes(jpeg);
-        var document = IWorkKeynoteDocument.Create(OfficeLength.Points(320), OfficeLength.Points(240));
+        var document = IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions { Width = OfficeLength.Points(320), Height = OfficeLength.Points(240) });
         IWorkKeynoteSlideBuilder slide = document.AddSlide();
         slide.AddText("BEHIND", OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(280), OfficeLength.Points(60));
-        IWorkKeynoteImage added = slide.AddImage(imageBytes, OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(80), "Native image 😀");
+        IWorkKeynoteImage added = slide.AddImage(imageBytes, new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(80)), new IWorkImageOptions { AltText = "Native image 😀" });
         slide.AddText("IN FRONT", OfficeLength.Points(30), OfficeLength.Points(50), OfficeLength.Points(240), OfficeLength.Points(60));
-        slide.AddImage(imageBytes, OfficeLength.Points(160), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(120));
+        slide.AddImage(imageBytes, new OfficeRect(OfficeLength.Points(160), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(120)));
         byte[] package = document.ToBytes();
         Assert.Equal(package, document.ToBytes());
-        Assert.Equal(jpeg ? "image/jpeg" : "image/png", added.MediaType);
+        Assert.Equal(jpeg ? "image/jpeg" : "image/png", added.ContentType);
         Assert.Equal(24, added.PixelWidth); Assert.Equal(16, added.PixelHeight);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(package));
+        IWorkDocument source = IWorkDocument.Load(new MemoryStream(package));
         IWorkWireMessage metadata = IWorkProtobuf.Parse(Assert.Single(source.Records,
-            record => record.MessageType == 11006).GetPayload(), new IWorkLoadOptions());
+            record => record.MessageType == 11006).ToBytes(), new IWorkLoadOptions());
         IWorkWireMessage resource = Assert.Single(metadata.GetRepeatedMessages(4));
         // A single native resource must register the image attributes and every placement.
         IWorkWireMessage? imageAttributes = resource.GetMessage(10)?.GetMessage(100);
@@ -91,12 +91,12 @@ public sealed class IWorkKeynoteImageWritingTests {
         Assert.Equal(sourceSlide.Images.Select(item => item.SourceIdentity!.RecordIdentifier),
             reference.GetRepeatedMessages(2).Select(item => item.GetUnsigned(1)!.Value));
         IWorkImageAsset image = sourceSlide.Images[0];
-        Assert.Equal(imageBytes, image.GetBytes());
-        Assert.Equal("Native image 😀", image.AccessibilityDescription);
+        Assert.Equal(imageBytes, image.ToBytes());
+        Assert.Equal("Native image 😀", image.AltText);
         Assert.Equal(20, image.Geometry!.LeftPoints); Assert.Equal(40, image.Geometry.TopPoints);
         Assert.Equal(120, image.Geometry.WidthPoints); Assert.Equal(80, image.Geometry.HeightPoints);
         Assert.False(image.HasMask);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
@@ -115,29 +115,29 @@ public sealed class IWorkKeynoteImageWritingTests {
     public void Added_image_bytes_are_snapshots_and_invalid_images_do_not_mutate_the_slide() {
         var document = IWorkKeynoteDocument.Create(); IWorkKeynoteSlideBuilder slide = document.AddSlide();
         byte[] input = ImageBytes(false), expected = (byte[])input.Clone();
-        IWorkKeynoteImage image = slide.AddImage(input, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
-        Array.Clear(input); Array.Clear(image.GetBytes());
-        Assert.Equal(expected, image.GetBytes());
-        Assert.Throws<ArgumentException>(() => slide.AddImage(expected.Take(expected.Length - 5).ToArray(), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
-        Assert.Throws<ArgumentException>(() => slide.AddImage(new byte[] { 71, 73, 70, 56, 57, 97 }, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddImage(expected, OfficeLength.Points(950), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddImage(expected, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(float.NaN), OfficeLength.Points(100)));
+        IWorkKeynoteImage image = slide.AddImage(input, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
+        Array.Clear(input); Array.Clear(image.ToBytes());
+        Assert.Equal(expected, image.ToBytes());
+        Assert.Throws<ArgumentException>(() => slide.AddImage(expected.Take(expected.Length - 5).ToArray(), new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100))));
+        Assert.Throws<ArgumentException>(() => slide.AddImage(new byte[] { 71, 73, 70, 56, 57, 97 }, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddImage(expected, new OfficeRect(OfficeLength.Points(950), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddImage(expected, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(float.NaN), OfficeLength.Points(100))));
         Assert.Single(slide.Images);
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkKeynoteImage>)slide.Images).Clear());
-        Assert.Equal(expected, Assert.Single(IWorkSourceDocument.Load(new MemoryStream(document.ToBytes()))
-            .ReadKeynote().Slides[0].Images).GetBytes());
+        Assert.Equal(expected, Assert.Single(IWorkDocument.Load(new MemoryStream(document.ToBytes()))
+            .ReadKeynote().Slides[0].Images).ToBytes());
     }
 
     [Fact]
     public void Image_descriptions_enforce_normalized_limits_without_mutating_on_rejection() {
         var slide = IWorkKeynoteDocument.Create().AddSlide();
         byte[] bytes = ImageBytes(false);
-        Assert.Throws<ArgumentException>(() => slide.AddImage(bytes, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100), new string('x', 4097)));
-        Assert.Throws<ArgumentException>(() => slide.AddImage(bytes, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100), new string('x', 8193)));
-        Assert.Throws<System.Text.EncoderFallbackException>(() => slide.AddImage(bytes, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100), "invalid\uD800"));
+        Assert.Throws<ArgumentException>(() => slide.AddImage(bytes, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)), new IWorkImageOptions { AltText = new string('x', 4097) }));
+        Assert.Throws<ArgumentException>(() => slide.AddImage(bytes, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)), new IWorkImageOptions { AltText = new string('x', 8193) }));
+        Assert.Throws<System.Text.EncoderFallbackException>(() => slide.AddImage(bytes, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)), new IWorkImageOptions { AltText = "invalid\uD800" }));
         Assert.Empty(slide.Images);
         string maximumCrLf = string.Concat(Enumerable.Repeat("\r\n", 4096));
-        Assert.Equal(new string('\n', 4096), slide.AddImage(bytes, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100), maximumCrLf).AccessibilityDescription);
+        Assert.Equal(new string('\n', 4096), slide.AddImage(bytes, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)), new IWorkImageOptions { AltText = maximumCrLf }).AltText);
     }
 
     [Theory]
@@ -148,7 +148,7 @@ public sealed class IWorkKeynoteImageWritingTests {
     public void Aggregate_image_limits_reject_before_stream_or_existing_file_mutation(string boundary) {
         byte[] payload = ImageBytes(false);
         var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
-        slide.AddImage(payload, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)); slide.AddImage(payload, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
+        slide.AddImage(payload, new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100))); slide.AddImage(payload, new OfficeRect(OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
         var limits = new IWorkKeynoteSaveOptions();
         switch (boundary) {
             case "count": limits.MaxImages = 1; break;
@@ -172,10 +172,9 @@ public sealed class IWorkKeynoteImageWritingTests {
     public void Precancelled_image_validation_leaves_the_builder_and_destination_untouched() {
         var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
-        Assert.Throws<OperationCanceledException>(() => slide.AddImage(ImageBytes(false), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100),
-            cancellationToken: cancel.Token));
+        Assert.Throws<OperationCanceledException>(() => slide.AddImage(ImageBytes(false), new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)), null, cancellationToken: cancel.Token));
         Assert.Empty(slide.Images);
-        slide.AddImage(ImageBytes(false), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
+        slide.AddImage(ImageBytes(false), new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
         using var output = new MemoryStream();
         Assert.Throws<OperationCanceledException>(() => document.Save(output, cancellationToken: cancel.Token));
         Assert.Empty(output.ToArray());
@@ -186,7 +185,7 @@ public sealed class IWorkKeynoteImageWritingTests {
         IWorkKeynoteDocument Make(bool changed, bool front) {
             var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
             if (!front) slide.AddText("LABEL", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
-            slide.AddImage(ImageBytes(false, changed), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
+            slide.AddImage(ImageBytes(false, changed), new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
             if (front) slide.AddText("LABEL", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
             return document;
         }
@@ -215,19 +214,19 @@ public sealed class IWorkKeynoteImageWritingTests {
         byte[] alpha = File.ReadAllBytes(Fixture("keynote-created-images-alpha.png"));
         byte[] jpeg = File.ReadAllBytes(Fixture("keynote-created-images-jpeg.jpg"));
         var document = IWorkKeynoteDocument.Create();
-        var first = document.AddSlide("F3F7FC");
-        first.AddText("Native PNG — image behind text", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Helvetica Neue", OfficeLength.Points(32), "003366");
+        var first = document.AddSlide(OfficeColor.Parse("F3F7FC"));
+        first.AddText("Native PNG — image behind text", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Helvetica Neue", OfficeLength.Points(32), OfficeColor.Parse("003366"));
         first.AddText("Covered source label", OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(500), OfficeLength.Points(60), "Arial", OfficeLength.Points(28));
-        first.AddImage(png, OfficeLength.Points(60), OfficeLength.Points(110), OfficeLength.Points(480), OfficeLength.Points(320), "Opaque four-color PNG 😀");
-        first.AddText("TEXT IN FRONT", OfficeLength.Points(100), OfficeLength.Points(220), OfficeLength.Points(400), OfficeLength.Points(60), "Arial", OfficeLength.Points(32), "FFFFFF");
-        var second = document.AddSlide("003366");
-        second.AddText("Native alpha PNG", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Helvetica Neue", OfficeLength.Points(32), "FFFFFF");
-        second.AddImage(alpha, OfficeLength.Points(60), OfficeLength.Points(120), OfficeLength.Points(480), OfficeLength.Points(320), "Transparent, half-alpha, opaque purple");
-        second.AddRichText(new[] { new IWorkTextRunData("0% / 50% / ", "Arial", OfficeLength.Points(28), "FFFFFF"),
-            new IWorkTextRunData("100% alpha", "Arial", OfficeLength.Points(28), "FFD700", bold: true) }, OfficeLength.Points(60), OfficeLength.Points(450), OfficeLength.Points(840), OfficeLength.Points(60));
+        first.AddImage(png, new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(110), OfficeLength.Points(480), OfficeLength.Points(320)), new IWorkImageOptions { AltText = "Opaque four-color PNG 😀" });
+        first.AddText("TEXT IN FRONT", OfficeLength.Points(100), OfficeLength.Points(220), OfficeLength.Points(400), OfficeLength.Points(60), "Arial", OfficeLength.Points(32), OfficeColor.Parse("FFFFFF"));
+        var second = document.AddSlide(OfficeColor.Parse("003366"));
+        second.AddText("Native alpha PNG", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Helvetica Neue", OfficeLength.Points(32), OfficeColor.Parse("FFFFFF"));
+        second.AddImage(alpha, new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(120), OfficeLength.Points(480), OfficeLength.Points(320)), new IWorkImageOptions { AltText = "Transparent, half-alpha, opaque purple" });
+        second.AddRichText(new[] { new IWorkTextRunData("0% / 50% / ", "Arial", OfficeLength.Points(28), OfficeColor.Parse("FFFFFF")),
+            new IWorkTextRunData("100% alpha", "Arial", OfficeLength.Points(28), OfficeColor.Parse("FFD700"), bold: true) }, OfficeLength.Points(60), OfficeLength.Points(450), OfficeLength.Points(840), OfficeLength.Points(60));
         var third = document.AddSlide();
-        third.AddText("Native JPEG", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Helvetica Neue", OfficeLength.Points(32), "003366");
-        third.AddImage(jpeg, OfficeLength.Points(60), OfficeLength.Points(120), OfficeLength.Points(600), OfficeLength.Points(240), "Four-color JPEG, intentionally stretched frame");
+        third.AddText("Native JPEG", OfficeLength.Points(60), OfficeLength.Points(30), OfficeLength.Points(840), OfficeLength.Points(60), "Helvetica Neue", OfficeLength.Points(32), OfficeColor.Parse("003366"));
+        third.AddImage(jpeg, new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(120), OfficeLength.Points(600), OfficeLength.Points(240)), new IWorkImageOptions { AltText = "Four-color JPEG, intentionally stretched frame" });
         third.AddText("JPEG / stretched frame", OfficeLength.Points(60), OfficeLength.Points(400), OfficeLength.Points(840), OfficeLength.Points(60), "Times New Roman", OfficeLength.Points(28));
         return document;
     }

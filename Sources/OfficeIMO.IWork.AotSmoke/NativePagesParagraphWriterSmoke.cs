@@ -31,7 +31,7 @@ internal static class NativePagesParagraphWriterSmoke {
         Require(bytes.Length == 8450 && Convert.ToHexString(SHA256.HashData(bytes)) == AcceptedSha256,
             "Native Pages paragraph layout differs from the Apple-qualified encoding.");
         Require(bytes.SequenceEqual(Example().ToBytes()), "Pages paragraph layout encoding is not deterministic.");
-        var projection = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages();
+        var projection = IWorkDocument.Load(new MemoryStream(bytes)).ReadPages();
         Require(projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0
             && projection.Diagnostics.Count == 0 && projection.Paragraphs.Count == 8,
             "Native Pages paragraph layout has incomplete source evidence.");
@@ -43,15 +43,15 @@ internal static class NativePagesParagraphWriterSmoke {
             && paragraphs[4].Style.TextStyle.FontSize?.ToPoints() == 18 && paragraphs[5].Style.LineSpacingMultiplier == 1.25
             && paragraphs[6].Style.LineSpacingMultiplier == 1 && paragraphs[6].Style.TabStops!.Count == 0,
             "Native Pages spacing, tabs or paragraph resets differ.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); converted.Value.Save(output); output.Position = 0;
         using var reopened = WordDocument.Load(output);
         Require(reopened.Settings.DecimalSymbol == "."
             && string.Concat(reopened.Paragraphs.Select(p => p.Text)) == string.Concat(projection.Paragraphs)
-            && reopened.Paragraphs.Any(p => p.Text.StartsWith("Relative spacing 1.5:", StringComparison.Ordinal) && p.LineSpacing == global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5))
-            && reopened.Paragraphs.Any(p => p.Text.StartsWith("Double spacing:", StringComparison.Ordinal) && p.LineSpacing == global::OfficeIMO.Word.WordLineSpacing.Multiple(2))
-            && reopened.Paragraphs.Any(p => p.Text == "Rich layout" && p.LineSpacing == global::OfficeIMO.Word.WordLineSpacing.Multiple(1.25))
+            && reopened.Paragraphs.Any(p => p.Text.StartsWith("Relative spacing 1.5:", StringComparison.Ordinal) && p.LineSpacing == global::OfficeIMO.OfficeLineSpacing.Multiple(1.5))
+            && reopened.Paragraphs.Any(p => p.Text.StartsWith("Double spacing:", StringComparison.Ordinal) && p.LineSpacing == global::OfficeIMO.OfficeLineSpacing.Multiple(2))
+            && reopened.Paragraphs.Any(p => p.Text == "Rich layout" && p.LineSpacing == global::OfficeIMO.OfficeLineSpacing.Multiple(1.25))
             && reopened.Paragraphs.Any(p => p.Text == "Start\tLeft\tCenter\tRight\t123.45" && p.TabStops.Count == 4),
             "Saved/reopened Pages DOCX lost relative line spacing.");
         using var destination = new MemoryStream(); destination.WriteByte(9);

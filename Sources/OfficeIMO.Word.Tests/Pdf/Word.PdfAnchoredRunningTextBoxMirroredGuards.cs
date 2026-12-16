@@ -13,10 +13,10 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_ExplicitMarginsKeepAsymmetricMirroredRunningTextBoxQualified() =>
-        AssertStableMirroredRunningTextBoxAdmission(2880, PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D)));
+        AssertStableMirroredRunningTextBoxAdmission(2880, global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72D)));
 
     private static void AssertStableMirroredRunningTextBoxAdmission(uint authoredRightMargin,
-        PdfCore.PdfPageMargins? exportMargins) {
+        global::OfficeIMO.OfficeInsets? exportMargins) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
         foreach (WordDocument source in new[] { document, control }) {

@@ -15,7 +15,7 @@ public class InvoiceXmlBoundaryTests {
             MeansCode = invoice.Payments[0].MeansCode,
             Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" }
         });
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         Assert.InRange(xml.Length, 1, 256 * 1024);
         InvoiceReadResult read = InvoiceParser.Read(xml);
         Assert.True(read.HasCompleteMapping);
@@ -31,14 +31,14 @@ public class InvoiceXmlBoundaryTests {
     public void TextOnlyPaymentContainersCannotBeSilentlyDiscarded(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceFixture.Create();
         invoice.PaymentTerms = "Original terms";
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax))));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax))));
         document.Descendants().Single(e => e.Name.LocalName == (syntax == InvoiceSyntax.Cii ? "SpecifiedTradePaymentTerms" : "PaymentTerms"))
             .Value = "Important payment instructions";
         byte[] source = Encoding.UTF8.GetBytes(document.ToString());
         InvoiceReadResult read = InvoiceParser.Read(source);
         Assert.False(read.HasCompleteMapping);
         Assert.Contains(read.UnmappedData, d => d.Message.Contains("Text in an invoice container"));
-        Assert.Throws<InvalidDataException>(() => read.Write(InvoiceTestContracts.En16931(syntax)));
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931(syntax)));
         Assert.False(InvoiceConverter.Convert(source, InvoiceTestContracts.En16931(syntax == InvoiceSyntax.Cii ? InvoiceSyntax.Ubl : InvoiceSyntax.Cii)).Succeeded);
     }
 
@@ -56,7 +56,7 @@ public class InvoiceXmlBoundaryTests {
         Assert.False(validation.IsValid);
         Assert.Contains(validation.Diagnostics, d => d.Message.Contains("XML cannot represent"));
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     [Fact]
@@ -64,16 +64,16 @@ public class InvoiceXmlBoundaryTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Lines[0].Description = "Service \U0001F600";
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Equal(invoice.Lines[0].Description, InvoiceParser.Read(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax))).Invoice.Lines[0].Description);
+            Assert.Equal(invoice.Lines[0].Description, InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax))).Invoice.Lines[0].Description);
     }
 
     [Fact]
     public void XmlOutputBudgetStopsWritesBeforeBufferGrowth() {
         using var output = new InvoiceXmlOutputStream();
         byte[] block = new byte[65536];
-        for (int index = 0; index < InvoiceProfileDeclaration.MaxXmlBytes / block.Length; index++) output.Write(block, 0, block.Length);
+        for (int index = 0; index < InvoiceLoadOptions.MaxInputBytesCeiling / block.Length; index++) output.Write(block, 0, block.Length);
         Assert.Throws<InvalidDataException>(() => output.Write(block, 0, block.Length));
         Assert.Throws<InvalidDataException>(() => output.WriteByte(1));
-        Assert.Equal(InvoiceProfileDeclaration.MaxXmlBytes, output.Length);
+        Assert.Equal(InvoiceLoadOptions.MaxInputBytesCeiling, output.Length);
     }
 }

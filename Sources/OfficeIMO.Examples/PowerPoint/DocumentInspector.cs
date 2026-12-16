@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 PowerPointSlide slide = presentation.AddSlide();
                 slide.AddTextBox("Pricing proposal", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(400), OfficeLength.Points(50));
                 slide.Notes.Text = "Our floor price is 20% lower.";
-                presentation.AddModernComment(slide, new PowerPointCommentAuthor("Jane Doe", "JD"), "Approved by sales.");
+                slide.AddComment("Approved by sales.", new PowerPointCommentAuthor("Jane Doe", "JD"));
                 presentation.Properties.Author = "Jane Doe";
                 presentation.Save();
             }

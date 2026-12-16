@@ -7,7 +7,8 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class MarkdownPdfAsyncContractTests {
     [Fact]
     public async Task PdfAsyncSavesPerformIoAndDoNotTurnCancellationIntoFailureResults() {
-        MarkdownDocument document = MarkdownDocument.Create().H1("Async Markdown PDF");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHeading("Async Markdown PDF", 1);
         using var output = new MemoryStream();
 
         await document.SaveAsPdfAsync(output);

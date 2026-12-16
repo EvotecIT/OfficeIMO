@@ -9,7 +9,7 @@ public sealed class PdfPageResizeOptions : IPdfOperationCancellation {
     /// Creates resize options for the supplied target page size.
     /// </summary>
     /// <param name="pageSize">Target page size in PDF points.</param>
-    public PdfPageResizeOptions(PdfPageSize pageSize) {
+    public PdfPageResizeOptions(OfficePageSize pageSize) {
         Guard.Positive(pageSize.Width.ToPoints(), nameof(pageSize));
         Guard.Positive(pageSize.Height.ToPoints(), nameof(pageSize));
         PageSize = pageSize;
@@ -23,7 +23,7 @@ public sealed class PdfPageResizeOptions : IPdfOperationCancellation {
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Target page size in PDF points.</summary>
-    public PdfPageSize PageSize { get; set; }
+    public OfficePageSize PageSize { get; set; }
 
     /// <summary>Margin in PDF points kept around fitted content.</summary>
     public OfficeLength Margin { get; set; }

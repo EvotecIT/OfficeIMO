@@ -25,7 +25,7 @@ public sealed class PdfReverseAttachmentLossTests {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Null(selected.TaggedContent);
+        Assert.Null(selected.Catalog.TaggedContent);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
             ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
@@ -71,7 +71,8 @@ public sealed class PdfReverseAttachmentLossTests {
             .AttachFile("invoice.xml", Encoding.UTF8.GetBytes("<invoice />"), "application/xml")
             .ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
-        Assert.Single(logical.Attachments);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(source).Inspect();
+        Assert.Single(logicalInfo.Attachments);
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using (word.Value) {
@@ -116,7 +117,7 @@ public sealed class PdfReverseAttachmentLossTests {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Empty(selected.Attachments);
+        Assert.Empty(selected.Catalog.Attachments);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.AttachmentCount);
 
@@ -289,8 +290,7 @@ public sealed class PdfReverseAttachmentLossTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Invoice"))
             .ToBytes();
-        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source)).UpdateProperties(
-            title: "Invoice title", author: "Invoice author", subject: "Invoice subject", keywords: "invoice");
+        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Invoice title", Author = "Invoice author", Subject = "Invoice subject", Keywords = "invoice" }));
         var options = new PdfHtmlExportOptions {
             Profile = profile,
             IncludeMetadata = includeMetadata,
@@ -316,8 +316,7 @@ public sealed class PdfReverseAttachmentLossTests {
     public void HtmlRequireNoLossRejectsDisabledMetadata(PdfHtmlProfile profile) {
         PdfDocument source = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
                 .Paragraph(paragraph => paragraph.AddText("Invoice"))
-                .ToBytes()))
-            .UpdateProperties(author: "Invoice author");
+                .ToBytes())).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Author = "Invoice author" }));
         PdfHtmlConversionResult retained = source.ToHtmlResult(new PdfHtmlExportOptions {
             Profile = profile,
             IncludeMetadata = true

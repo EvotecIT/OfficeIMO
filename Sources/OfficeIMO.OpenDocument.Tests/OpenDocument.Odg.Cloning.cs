@@ -11,14 +11,14 @@ public class OpenDocumentOdgCloningTests {
         page.Layers.Add("Content");
         var group = page.Shapes.AddGroup("Group");
         var start = group.Children.AddRectangle(Rect(20, 30, 40, 30), "Start");
-        start.Text = "Original"; start.Layer = "Content"; start.FillColor = OdfColor.Parse("123456");
+        start.Text = "Original"; start.Layer = "Content"; start.FillColor = OfficeColor.Parse("123456");
         var end = page.Shapes.AddRectangle(Rect(200, 30, 40, 30), "End");
         var connector = page.Shapes.AddConnector(start.AddGluePoint(OdgGluePointAlignment.Right), end.AddGluePoint(OdgGluePointAlignment.Left), "Link");
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(60, 45), OfficePathCommand.LineTo(200, 45) });
         byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        page.Shapes.AddImage(image, "pixel.png", Rect(20, 100, 20, 20), "Image");
+        page.Shapes.AddImage(image, Rect(20, 100, 20, 20), new OdfImageOptions { FileName = "pixel.png", Name = "Image" });
         string[] entries = document.PackageEntries.ToArray();
-        OdgPage copy = document.ClonePage(0, "Copy");
+        OdgPage copy = document.DuplicatePage(0, "Copy");
         Assert.Equal(entries, document.PackageEntries);
         Assert.Equal(page.MasterPageName, copy.MasterPageName);
         Assert.Equal(connector.ConnectorRouteCommands, copy.Shapes[2].ConnectorRouteCommands);
@@ -26,16 +26,16 @@ public class OpenDocumentOdgCloningTests {
         Assert.NotEqual(start.XmlId, copiedStart.XmlId);
         Assert.Equal(copiedStart.XmlId, copy.Shapes[2].StartShapeId);
         Assert.Equal(start.GluePoints[0].Id, copiedStart.GluePoints[0].Id);
-        copiedStart.Text = "Changed"; copiedStart.FillColor = OdfColor.Parse("ABCDEF");
+        copiedStart.Text = "Changed"; copiedStart.FillColor = OfficeColor.Parse("ABCDEF");
         copiedStart.Bounds = Rect(30, 40, 50, 30);
         copy.Shapes[2].ConnectorRoute(new[] { OfficePathCommand.MoveTo(80, 55), OfficePathCommand.LineTo(200, 45) });
         copy.Layers.Find("Content")!.IsProtected = true;
         foreach (var read in RoundTrips(document)) {
             var original = read.Pages[0]; var cloned = read.Pages[1];
             Assert.Equal("Original", original.Shapes[0].Children[0].Text);
-            Assert.Equal(OdfColor.Parse("123456"), original.Shapes[0].Children[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("123456"), original.Shapes[0].Children[0].FillColor);
             Assert.Equal("Changed", cloned.Shapes[0].Children[0].Text);
-            Assert.Equal(OdfColor.Parse("ABCDEF"), cloned.Shapes[0].Children[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("ABCDEF"), cloned.Shapes[0].Children[0].FillColor);
             Assert.Equal(60, original.Shapes[2].X1.ToPoints(), 3);
             Assert.Equal(80, cloned.Shapes[2].X1.ToPoints(), 3);
             Assert.False(original.Layers.Find("Content")!.IsProtected);
@@ -60,7 +60,7 @@ public class OpenDocumentOdgCloningTests {
         page.Element.SetAttributeValue(OdfNamespaces.Draw + "nav-order", "first second");
         document.MarkPartDirty("content.xml");
         string before = page.Element.ToString();
-        var clone = document.ClonePage(0, "Copied");
+        var clone = document.DuplicatePage(0, "Copied");
         Assert.Equal(before, page.Element.ToString());
         foreach (var read in RoundTrips(document)) {
             var copied = read.Pages[1]; var a = copied.Shapes[0]; var b = copied.Shapes[1];
@@ -80,7 +80,7 @@ public class OpenDocumentOdgCloningTests {
         frame.Element.Element(OdfNamespaces.Draw + "text-box")!.Element(OdfNamespaces.Text + "p")!.Add(
             new XElement(OdfNamespaces.Text + "a", new XAttribute(OdfNamespaces.XLink + "href", "#Source%20page"), "Page"),
             new XElement(OdfNamespaces.Text + "a", new XAttribute(OdfNamespaces.XLink + "href", "#Named%20frame"), "Frame"));
-        document.MarkPartDirty("content.xml"); document.ClonePage(0, "Copied page");
+        document.MarkPartDirty("content.xml"); document.DuplicatePage(0, "Copied page");
         foreach (var read in RoundTrips(document)) {
             var copied = read.Pages[1].Shapes[0];
             Assert.Equal(new[] { "#Copied%20page", "#" + Uri.EscapeDataString(copied.Name) },
@@ -103,7 +103,7 @@ public class OpenDocumentOdgCloningTests {
             new XElement(OdfNamespaces.Text + "note-ref", new XAttribute(OdfNamespaces.Text + "ref-name", "note"), "1"),
             new XElement(OdfNamespaces.Text + "note-ref", new XAttribute(OdfNamespaces.Text + "ref-name", "outside"), "2"),
             new XElement(OdfNamespaces.Text + "bookmark-ref", new XAttribute(OdfNamespaces.Text + "ref-name", "note"), "External bookmark"));
-        document.MarkPartDirty("content.xml"); document.ClonePage(0);
+        document.MarkPartDirty("content.xml"); document.DuplicatePage(0);
         foreach (var read in RoundTrips(document)) {
             XElement copy = read.Pages[1].Shapes[0].Element;
             var lists = copy.Descendants(OdfNamespaces.Text + "list").ToArray();
@@ -124,7 +124,7 @@ public class OpenDocumentOdgCloningTests {
         foreach (var item in new[] { ("ListA", "First"), ("ListA", "Second"), ("ListB", "Other") })
             text.Add(new XElement(OdfNamespaces.Text + "numbered-paragraph", new XAttribute(OdfNamespaces.Text + "list-id", item.Item1),
                 new XElement(OdfNamespaces.Text + "p", item.Item2)));
-        document.MarkPartDirty("content.xml"); document.ClonePage(0);
+        document.MarkPartDirty("content.xml"); document.DuplicatePage(0);
         foreach (var read in RoundTrips(document)) {
             var original = read.Pages[0].Element.Descendants(OdfNamespaces.Text + "numbered-paragraph").Attributes(OdfNamespaces.Text + "list-id").Select(attribute => attribute.Value).ToArray();
             var copied = read.Pages[1].Element.Descendants(OdfNamespaces.Text + "numbered-paragraph").Attributes(OdfNamespaces.Text + "list-id").Select(attribute => attribute.Value).ToArray();
@@ -145,7 +145,7 @@ public class OpenDocumentOdgCloningTests {
             new XElement(OdfNamespaces.Text + "note", new XAttribute(OdfNamespaces.Text + "id", "outside"),
                 new XAttribute(OdfNamespaces.Text + "note-class", "footnote"), new XElement(OdfNamespaces.Text + "note-citation", "1"),
                 new XElement(OdfNamespaces.Text + "note-body", new XElement(OdfNamespaces.Text + "p", "External detail"))));
-        document.MarkPartDirty("content.xml"); document.ClonePage(0);
+        document.MarkPartDirty("content.xml"); document.DuplicatePage(0);
         foreach (var read in RoundTrips(document)) {
             var copied = read.Pages[2].Shapes[0];
             Assert.NotEqual("outside", copied.XmlId);
@@ -155,7 +155,7 @@ public class OpenDocumentOdgCloningTests {
 
     [Fact]
     public void ClonedMasterRetainsArtworkAndReferencesWithIndependentLayoutAndLayers() {
-        var document = OdgDocument.Create(); var source = document.AddPage("Source", OdfLength.Points(300), OdfLength.Points(200));
+        var document = OdgDocument.Create(); var source = document.AddPage("Source", OfficeLength.Points(300), OfficeLength.Points(200));
         source.MasterLayers.Add("Art", OdgLayerDisplay.Screen);
         var master = source.Master!;
         master.SetAttributeValue(OdfNamespaces.Style + "next-style-name", source.MasterPageName);
@@ -165,8 +165,8 @@ public class OpenDocumentOdgCloningTests {
             new XAttribute(OdfNamespaces.Svg + "width", "1cm"), new XAttribute(OdfNamespaces.Svg + "height", "1cm"),
             new XElement(OdfNamespaces.Text + "p", new XElement(OdfNamespaces.Text + "a", new XAttribute(OdfNamespaces.XLink + "href", "#masterArt"), "Logo"))));
         document.MarkPartDirty("styles.xml");
-        var copied = document.ClonePage(0, "Copy"); copied.MasterPageName = document.CloneMasterPage(source.MasterPageName, "Independent");
-        copied.Width = OdfLength.Points(450); copied.MasterLayers.Find("Art")!.Display = OdgLayerDisplay.None;
+        var copied = document.DuplicatePage(0, "Copy"); copied.MasterPageName = document.DuplicateMasterPage(source.MasterPageName, "Independent");
+        copied.Width = OfficeLength.Points(450); copied.MasterLayers.Find("Art")!.Display = OdgLayerDisplay.None;
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(300, read.Pages[0].Width.ToPoints(), 3);
             Assert.Equal(450, read.Pages[1].Width.ToPoints(), 3);
@@ -190,7 +190,7 @@ public class OpenDocumentOdgCloningTests {
         var source = document.Pages[0];
         string sourceXml = source.Element.ToString();
         string before = OfficeDrawingSvgExporter.ToSvg(source.ProjectDrawing().Value);
-        var clone = document.ClonePage(0);
+        var clone = document.DuplicatePage(0);
         Assert.Equal(sourceXml, source.Element.ToString());
         Assert.Equal(before, OfficeDrawingSvgExporter.ToSvg(clone.ProjectDrawing().Value));
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource })));
@@ -225,8 +225,8 @@ public class OpenDocumentOdgCloningTests {
         }
         document.MarkPartDirty("content.xml");
         string[] before = Parts(document);
-        if (invalid is "object" or "forms" or "bookmark" or "animation" or "indexRange") Assert.Throws<NotSupportedException>(() => document.ClonePage(0));
-        else Assert.Throws<InvalidDataException>(() => document.ClonePage(0));
+        if (invalid is "object" or "forms" or "bookmark" or "animation" or "indexRange") Assert.Throws<NotSupportedException>(() => document.DuplicatePage(0));
+        else Assert.Throws<InvalidDataException>(() => document.DuplicatePage(0));
         Assert.Equal(before, Parts(document));
     }
 
@@ -234,19 +234,19 @@ public class OpenDocumentOdgCloningTests {
     public void MissingMasterLayoutAndDuplicatePageNamesAreRejectedBeforeMutation() {
         var document = OdgDocument.Create(); var page = document.AddPage("Original");
         string[] before = Parts(document);
-        Assert.Throws<ArgumentException>(() => document.ClonePage(0, "Original"));
+        Assert.Throws<ArgumentException>(() => document.DuplicatePage(0, "Original"));
         Assert.Equal(before, Parts(document));
-        Assert.Throws<ArgumentException>(() => document.CloneMasterPage(page.MasterPageName, "Review Master"));
-        Assert.Throws<ArgumentException>(() => document.CloneMasterPage(page.MasterPageName, "1Master"));
+        Assert.Throws<ArgumentException>(() => document.DuplicateMasterPage(page.MasterPageName, "Review Master"));
+        Assert.Throws<ArgumentException>(() => document.DuplicateMasterPage(page.MasterPageName, "1Master"));
         Assert.Equal(before, Parts(document));
         page.Master!.SetAttributeValue(OdfNamespaces.Style + "page-layout-name", "missing");
         document.MarkPartDirty("styles.xml"); before = Parts(document);
-        Assert.Throws<InvalidDataException>(() => document.CloneMasterPage(page.MasterPageName));
+        Assert.Throws<InvalidDataException>(() => document.DuplicateMasterPage(page.MasterPageName));
         Assert.Equal(before, Parts(document));
     }
 
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
-    private static OdfRect Rect(double x, double y, double width, double height) => new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Rect(double x, double y, double width, double height) => new OfficeRect(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
         return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };

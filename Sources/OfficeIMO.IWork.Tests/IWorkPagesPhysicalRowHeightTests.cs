@@ -6,7 +6,7 @@ namespace OfficeIMO.IWork.Tests;
 public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Native_Pages_physical_row_heights_exclude_Word_added_bottom_padding() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkTable source = Assert.Single(result.Projection.Tables);
         Assert.Equal(new double?[] { 32, 31, 32, 32 }, Enumerable.Range(1, 4).Select(source.GetRowHeightPoints));
         result.Report.RequireCompleteEditableReconstruction();
@@ -17,7 +17,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(new[] { 560, 540, 560, 560 }, table.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
         for (int row = 0; row < table.Rows.Count; row++) {
             var cells = table.Rows[row].Cells;
-            Assert.All(cells, cell => Assert.Equal((short)80, checked((short?)(cell.MarginBottom?.ToTwips()))));
+            Assert.All(cells, cell => Assert.Equal((short)80, checked((short?)(cell.PaddingBottom?.ToTwips()))));
             Assert.Equal(source.GetRowHeightPoints(row + 1), (checked((int?)(table.Rows[row].Height?.ToTwips()))!.Value + 80) / 20d);
         }
         Assert.Empty(reopened.ValidateDocument());
@@ -31,7 +31,7 @@ public sealed partial class IWorkBoundaryTests {
         // The second cell is genuinely blank. Its selected padding still affects an ordinary row,
         // but a covered horizontal cell has no independent Word layout box.
         using var package = PhysicalRowPackage(20, 2, 8, merge, rowCount);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Equal(IWorkCellKind.Empty, result.Projection.Tables[0].GetCell(1, 2)!.Kind);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -39,39 +39,39 @@ public sealed partial class IWorkBoundaryTests {
         var table = Assert.Single(reopened.Tables);
         Assert.Equal(OfficeIMO.OfficeLength.Points(expected / 20D), table.Rows[0].Height);
         if (rowCount == 2) Assert.Equal(OfficeIMO.OfficeLength.Points(20), table.Rows[1].Height);
-        Assert.Equal((short)140, checked((short?)(table.Rows[0].Cells[0].MarginTop?.ToTwips())));
+        Assert.Equal((short)140, checked((short?)(table.Rows[0].Cells[0].PaddingTop?.ToTwips())));
         Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
     public void Pages_partial_row_height_subtracts_serialized_rounded_padding() {
         using var package = PhysicalRowPackage(.125, .0625f, .0625f);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_DOCX_PRECISION");
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
         var row = Assert.Single(reopened.Tables).Rows[0];
         Assert.Equal(OfficeIMO.OfficeLength.Points(0.1), row.Height); // Physical 3 twips, less the serialized 1-twip bottom padding.
-        Assert.All(row.Cells, cell => Assert.Equal((short)1, checked((short?)(cell.MarginBottom?.ToTwips()))));
+        Assert.All(row.Cells, cell => Assert.Equal((short)1, checked((short?)(cell.PaddingBottom?.ToTwips()))));
     }
 
     [Fact]
     public void Pages_exact_rows_retain_vertical_merge_continuation_bottom_padding() {
         using var package = PhysicalRowPackage(20, 2, 8, "vertical-styled", 2);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         Assert.Equal(8, result.Projection.Tables[0].GetCell(2, 1)!.Padding!.BottomPoints);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
         Assert.Equal(new[] { 240, 240 }, Assert.Single(reopened.Tables).RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
         Assert.Equal(WordCellMerge.Continue, reopened.Tables[0].Rows[1].Cells[0].VerticalMerge);
-        Assert.Equal((short)160, checked((short?)(reopened.Tables[0].Rows[1].Cells[0].MarginBottom?.ToTwips())));
+        Assert.Equal((short)160, checked((short?)(reopened.Tables[0].Rows[1].Cells[0].PaddingBottom?.ToTwips())));
         Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]
     public void Pages_physical_row_box_can_reach_Word_declaration_limit_plus_padding() {
         using var package = PhysicalRowPackage(1588, 4, 4);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
         Assert.Equal(OfficeIMO.OfficeLength.Points(1584), Assert.Single(reopened.Tables).Rows[0].Height);
@@ -86,7 +86,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_unrepresentable_exact_row_box_is_rejected_before_DOCX_creation(double height, float padding, bool partial) {
         using var package = PhysicalRowPackage(height, padding, padding);
         Assert.Contains("row height", Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions {
+            IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions {
                     Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = partial
                 })).Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -97,7 +97,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_minimum_row_constraint_also_respects_Word_declaration_range(bool partial) {
         using var package = PhysicalRowPackage(2000, 4, 4, automatic: true);
         Assert.Contains("row height", Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions {
+            IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions {
                     Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = partial
                 })).Message, StringComparison.OrdinalIgnoreCase);
     }

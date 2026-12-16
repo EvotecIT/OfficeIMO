@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
 
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Center, paragraph.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Center, paragraph.Alignment);
         }
 
         [Fact]
@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
 
-            Assert.Equal(30d, paragraph.IndentationBefore?.ToPoints());
+            Assert.Equal(30d, paragraph.IndentStart?.ToPoints());
         }
     }
 }

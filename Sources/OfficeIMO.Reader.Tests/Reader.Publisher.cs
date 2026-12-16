@@ -28,12 +28,12 @@ public sealed class ReaderPublisherTests {
         Assert.Equal(string.Concat(result.Blocks.Select(block => block.Text)), string.Concat(result.Chunks.Select(chunk => chunk.Text)));
         Assert.Equal(result.Blocks.Select(block => block.Id), result.EnumerateBlocks().Select(block => block.Id));
         Assert.Equal(result.Blocks.Select(block => block.Id), result.EnumerateContent().Where(item => item.Block != null).Select(item => item.Block!.Id));
-        OfficeDocumentReadResult transported = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result));
+        OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result));
         Assert.Equal(result.Blocks.Select(block => block.Id), transported.EnumerateBlocks().Select(block => block.Id));
         Assert.All(native.ReadReport.Diagnostics, finding => Assert.Contains(result.Diagnostics,
             retained => retained.Code == finding.Code && retained.Attributes["lossKind"] == finding.LossKind.ToString()));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_LAYOUT_OMITTED");
-        Assert.Equal(native.Images.Count, result.Assets.Count); Assert.All(result.Assets, asset => Assert.Null(asset.PayloadBytes));
+        Assert.Equal(native.ImageAssets.Count, result.Assets.Count); Assert.All(result.Assets, asset => Assert.Null(asset.PayloadBytes));
         if (fixture == "SampleNewsletter.pub") {
             Assert.Contains(result.Blocks, block => block.Kind == "list-item" && block.Marker == "•");
             Assert.Contains("- Jay Adams", result.Markdown);
@@ -54,7 +54,7 @@ public sealed class ReaderPublisherTests {
         OfficeDocumentReadResult result = reader.ReadDocument(bytes, name);
         Assert.Equal(ReaderInputKind.Publisher, result.Kind);
         Assert.Equal(ReaderInputKind.Publisher,
-            OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result)).Kind);
+            OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result)).Kind);
         ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item => item.Id == "officeimo.reader.publisher");
         Assert.Equal(ReaderFormatSupport.ReadConvert, Assert.Single(capability.FormatQualifications).Support);
     }
@@ -65,7 +65,7 @@ public sealed class ReaderPublisherTests {
         using var stream = new MemoryStream(bytes); stream.Position = 7;
         var result = CreateReader().ReadDocument(stream, "source.pub", new ReaderOptions { ComputeHashes = true });
         Assert.Equal(7, stream.Position); Assert.True(stream.CanRead);
-        Assert.Equal(bytes.LongLength, result.Source.LengthBytes);
+        Assert.Equal(bytes.LongLength, result.Source.Length);
         using var hash = SHA256.Create();
         Assert.Equal(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(), result.Source.SourceHash);
         Assert.All(result.Chunks, chunk => { Assert.Equal(result.Source.SourceHash, chunk.SourceHash); Assert.NotNull(chunk.ChunkHash); });
@@ -73,14 +73,14 @@ public sealed class ReaderPublisherTests {
 
     [Fact]
     public void PresetAndDetachedOptionsUseTheNativeOwnerAndOptionalImageCopies() {
-        var options = new ReaderPublisherOptions { ReadOptions = new() { MaxPages = 8 }, IncludeImagePayloads = true };
+        var options = new ReaderPublisherOptions { ReadOptions = new() { MaxPages = 8 }, IncludeAssetPayloads = true };
         OfficeDocumentReader reader = CreateReader(options);
-        options.ReadOptions.MaxPages = 1; options.IncludeImagePayloads = false;
+        options.ReadOptions.MaxPages = 1; options.IncludeAssetPayloads = false;
         byte[] input = Fixture("SampleNewsletter.pub");
         var result = reader.ReadDocument(input, "source.pub");
         PublisherDocument native = PublisherDocument.Load(input);
         Assert.NotEmpty(result.Assets);
-        for (int index = 0; index < native.Images.Count; index++) Assert.Equal(native.Images[index].GetBytes(), result.Assets[index].PayloadBytes);
+        for (int index = 0; index < native.ImageAssets.Count; index++) Assert.Equal(native.ImageAssets[index].ToBytes(), result.Assets[index].PayloadBytes);
         var preset = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build().ReadDocument(input, "source.pub");
         Assert.Equal(ReaderInputKind.Publisher, preset.Kind); Assert.NotEmpty(preset.Blocks);
     }

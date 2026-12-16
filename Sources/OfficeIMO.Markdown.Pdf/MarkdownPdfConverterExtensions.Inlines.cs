@@ -36,10 +36,10 @@ public static partial class MarkdownPdfConverterExtensions {
                 ApplyStyle(builder, style.With(underline: true)).AddText(inserted.Text);
                 break;
             case SuperscriptInline superscript:
-                ApplyStyle(builder, style.With(baseline: PdfCore.PdfTextBaseline.Superscript)).AddText(superscript.Text);
+                ApplyStyle(builder, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript)).AddText(superscript.Text);
                 break;
             case SubscriptInline subscript:
-                ApplyStyle(builder, style.With(baseline: PdfCore.PdfTextBaseline.Subscript)).AddText(subscript.Text);
+                ApplyStyle(builder, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript)).AddText(subscript.Text);
                 break;
             case StrikethroughInline strike:
                 ApplyStyle(builder, style.With(strike: true)).AddText(strike.Text);
@@ -57,7 +57,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 ApplyStyle(builder, style.With(font: PdfCore.PdfStandardFont.Courier, background: global::OfficeIMO.OfficeColor.FromRgb(241, 245, 249), color: global::OfficeIMO.OfficeColor.FromRgb(30, 41, 59))).AddText(code.Text);
                 break;
             case FootnoteRefInline reference:
-                AppendLinkInline(builder, new LinkInline(reference.Label, "#fn:" + reference.Label, null), style.With(baseline: PdfCore.PdfTextBaseline.Superscript));
+                AppendLinkInline(builder, new LinkInline(reference.Label, "#fn:" + reference.Label, null), style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript));
                 break;
             case LinkInline link:
                 AppendLinkInline(builder, link, style);
@@ -81,23 +81,23 @@ public static partial class MarkdownPdfConverterExtensions {
                 AppendInlines(builder, insertedSequence.Inlines, style.With(underline: true));
                 break;
             case SuperscriptSequenceInline superscriptSequence:
-                AppendInlines(builder, superscriptSequence.Inlines, style.With(baseline: PdfCore.PdfTextBaseline.Superscript));
+                AppendInlines(builder, superscriptSequence.Inlines, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript));
                 break;
             case SubscriptSequenceInline subscriptSequence:
-                AppendInlines(builder, subscriptSequence.Inlines, style.With(baseline: PdfCore.PdfTextBaseline.Subscript));
+                AppendInlines(builder, subscriptSequence.Inlines, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript));
                 break;
-            case ImageInline image when TryAppendInlineImage(builder, image.Src, image.PlainAlt, linkUrl: null, style):
+            case ImageInline image when TryAppendInlineImage(builder, image.Src, image.PlainAltText, linkUrl: null, style):
                 break;
-            case ImageLinkInline imageLink when TryAppendInlineImage(builder, imageLink.ImageUrl, imageLink.PlainAlt, imageLink.LinkUrl, style):
+            case ImageLinkInline imageLink when TryAppendInlineImage(builder, imageLink.ImageUrl, imageLink.PlainAltText, imageLink.LinkUrl, style):
                 break;
             case ImageInline image:
                 style.Anchors?.ReportInlineImageAsText(image.Src);
-                ApplyStyle(builder, style.With(italic: true)).AddText("[Image: " + (image.PlainAlt.Length == 0 ? image.Src : image.PlainAlt) + "]");
+                ApplyStyle(builder, style.With(italic: true)).AddText("[Image: " + (image.PlainAltText.Length == 0 ? image.Src : image.PlainAltText) + "]");
                 break;
             case ImageLinkInline imageLink:
                 // A linked inline image, such as a status badge, keeps its link and reads as its alternative text.
                 style.Anchors?.ReportInlineImageAsText(imageLink.ImageUrl);
-                AppendLinkInline(builder, new LinkInline(imageLink.PlainAlt.Length == 0 ? imageLink.LinkUrl : imageLink.PlainAlt,
+                AppendLinkInline(builder, new LinkInline(imageLink.PlainAltText.Length == 0 ? imageLink.LinkUrl : imageLink.PlainAltText,
                     imageLink.LinkUrl, imageLink.LinkTitle), style);
                 break;
             case HardBreakInline:
@@ -175,8 +175,8 @@ public static partial class MarkdownPdfConverterExtensions {
             "em" or "i" => style.With(italic: true),
             "u" or "ins" => style.With(underline: true),
             "del" or "s" => style.With(strike: true),
-            "sup" => style.With(baseline: PdfCore.PdfTextBaseline.Superscript),
-            "sub" => style.With(baseline: PdfCore.PdfTextBaseline.Subscript),
+            "sup" => style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript),
+            "sub" => style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript),
             "mark" => style.With(background: global::OfficeIMO.OfficeColor.FromRgb(254, 243, 199)),
             _ => style
         };
@@ -213,10 +213,10 @@ public static partial class MarkdownPdfConverterExtensions {
                 runs.Add(CreateRun(inserted.Text, style.With(underline: true)));
                 break;
             case SuperscriptInline superscript:
-                runs.Add(CreateRun(superscript.Text, style.With(baseline: PdfCore.PdfTextBaseline.Superscript)));
+                runs.Add(CreateRun(superscript.Text, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript)));
                 break;
             case SubscriptInline subscript:
-                runs.Add(CreateRun(subscript.Text, style.With(baseline: PdfCore.PdfTextBaseline.Subscript)));
+                runs.Add(CreateRun(subscript.Text, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript)));
                 break;
             case StrikethroughInline strike:
                 runs.Add(CreateRun(strike.Text, style.With(strike: true)));
@@ -231,7 +231,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 runs.Add(CreateRun(code.Text, style.With(font: PdfCore.PdfStandardFont.Courier, background: global::OfficeIMO.OfficeColor.FromRgb(241, 245, 249), color: global::OfficeIMO.OfficeColor.FromRgb(30, 41, 59))));
                 break;
             case FootnoteRefInline reference:
-                AddLinkRun(runs, new LinkInline(reference.Label, "#fn:" + reference.Label, null), style.With(baseline: PdfCore.PdfTextBaseline.Superscript));
+                AddLinkRun(runs, new LinkInline(reference.Label, "#fn:" + reference.Label, null), style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript));
                 break;
             case LinkInline link:
                 AddLinkRun(runs, link, style);
@@ -268,12 +268,12 @@ public static partial class MarkdownPdfConverterExtensions {
                 break;
             case SuperscriptSequenceInline superscriptSequence:
                 foreach (IMarkdownInline nested in superscriptSequence.Inlines.Nodes) {
-                    AddTextRuns(runs, nested, style.With(baseline: PdfCore.PdfTextBaseline.Superscript));
+                    AddTextRuns(runs, nested, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript));
                 }
                 break;
             case SubscriptSequenceInline subscriptSequence:
                 foreach (IMarkdownInline nested in subscriptSequence.Inlines.Nodes) {
-                    AddTextRuns(runs, nested, style.With(baseline: PdfCore.PdfTextBaseline.Subscript));
+                    AddTextRuns(runs, nested, style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript));
                 }
                 break;
             case HardBreakInline:
@@ -289,8 +289,8 @@ public static partial class MarkdownPdfConverterExtensions {
                     "em" or "i" => style.With(italic: true),
                     "u" or "ins" => style.With(underline: true),
                     "del" or "s" => style.With(strike: true),
-                    "sup" => style.With(baseline: PdfCore.PdfTextBaseline.Superscript),
-                    "sub" => style.With(baseline: PdfCore.PdfTextBaseline.Subscript),
+                    "sup" => style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Superscript),
+                    "sub" => style.With(baseline: global::OfficeIMO.OfficeTextBaseline.Subscript),
                     "mark" => style.With(background: global::OfficeIMO.OfficeColor.FromRgb(254, 243, 199)),
                     _ => style
                 };
@@ -340,7 +340,7 @@ public static partial class MarkdownPdfConverterExtensions {
             underline: underline,
             color: color,
             italic: style.Italic,
-            strike: style.Strike,
+            strikethrough: style.Strike,
             fontSize: ((double?)(style.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
             standardFont: style.Font,
             linkUri: uri,
@@ -357,7 +357,7 @@ public static partial class MarkdownPdfConverterExtensions {
             underline: style.Underline,
             color: style.Color,
             italic: style.Italic,
-            strike: style.Strike,
+            strikethrough: style.Strike,
             fontSize: ((double?)(style.FontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
             standardFont: style.Font,
             baseline: style.Baseline,
@@ -369,7 +369,7 @@ public static partial class MarkdownPdfConverterExtensions {
         builder.RunDefaults.Bold = style.Bold;
         builder.RunDefaults.Italic = style.Italic;
         builder.RunDefaults.UnderlineStyle = (style.Underline) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
-        builder.RunDefaults.StrikeStyle = (style.Strike) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
+        builder.RunDefaults.StrikethroughStyle = (style.Strike) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
         builder.RunDefaults.Baseline = style.Baseline;
 
         if (style.FontSize.HasValue) {
@@ -434,7 +434,7 @@ public static partial class MarkdownPdfConverterExtensions {
             bool italic,
             bool underline,
             bool strike,
-            PdfCore.PdfTextBaseline baseline,
+            global::OfficeIMO.OfficeTextBaseline baseline,
             global::OfficeIMO.OfficeColor? color,
             global::OfficeIMO.OfficeColor? background,
             double? fontSize,
@@ -456,7 +456,7 @@ public static partial class MarkdownPdfConverterExtensions {
             Anchors = anchors;
         }
 
-        public static InlineStyle Default { get; } = new InlineStyle(false, false, false, false, PdfCore.PdfTextBaseline.Normal, null, null, null, null, null, null);
+        public static InlineStyle Default { get; } = new InlineStyle(false, false, false, false, global::OfficeIMO.OfficeTextBaseline.Normal, null, null, null, null, null, null);
 
         public bool Bold { get; }
 
@@ -466,7 +466,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         public bool Strike { get; }
 
-        public PdfCore.PdfTextBaseline Baseline { get; }
+        public global::OfficeIMO.OfficeTextBaseline Baseline { get; }
 
         public global::OfficeIMO.OfficeColor? Color { get; }
 
@@ -489,7 +489,7 @@ public static partial class MarkdownPdfConverterExtensions {
             bool? italic = null,
             bool? underline = null,
             bool? strike = null,
-            PdfCore.PdfTextBaseline? baseline = null,
+            global::OfficeIMO.OfficeTextBaseline? baseline = null,
             global::OfficeIMO.OfficeColor? color = null,
             global::OfficeIMO.OfficeColor? background = null,
             double? fontSize = null,

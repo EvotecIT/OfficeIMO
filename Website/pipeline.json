@@ -325,7 +325,7 @@
         "../Sources/OfficeIMO.Html/OfficeIMO.Html.csproj",
         "../Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj",
         "../Sources/OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj",
-        "../Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj",
+        "../Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj",
         "../Sources/OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj",
         "../Sources/OfficeIMO.Email/OfficeIMO.Email.csproj",
         "../Sources/OfficeIMO.OneNote/OfficeIMO.OneNote.csproj",
@@ -1224,17 +1224,17 @@
     },
     {
       "task": "apidocs",
-      "id": "build-apidocs-email-image",
+      "id": "build-apidocs-email-pdf",
       "dependsOn": [
         "build-api-net10-0-optional",
         "build-site"
       ],
       "config": "./site.json",
-      "xml": "../Sources/OfficeIMO.Email.Image/bin/Release/net10.0/OfficeIMO.Email.Image.xml",
-      "assembly": "../Sources/OfficeIMO.Email.Image/bin/Release/net10.0/OfficeIMO.Email.Image.dll",
-      "out": "./_site/api/email-image",
-      "title": "OfficeIMO.Email.Image API Reference",
-      "baseUrl": "/api/email-image",
+      "xml": "../Sources/OfficeIMO.Email.Pdf/bin/Release/net10.0/OfficeIMO.Email.Pdf.xml",
+      "assembly": "../Sources/OfficeIMO.Email.Pdf/bin/Release/net10.0/OfficeIMO.Email.Pdf.dll",
+      "out": "./_site/api/email-pdf",
+      "title": "OfficeIMO.Email.Pdf API Reference",
+      "baseUrl": "/api/email-pdf",
       "docsHome": "/docs/email/",
       "format": "both",
       "legacyAliasMode": "omit",
@@ -1249,9 +1249,9 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/{revision}/{path}#L{line}",
       "includeNamespace": "OfficeIMO.Email",
       "injectCriticalCss": true,
-      "packageId": "OfficeIMO.Email.Image",
+      "packageId": "OfficeIMO.Email.Pdf",
       "relatedContentManifests": [
-        "./data/apidocs/related/email-image.json"
+        "./data/apidocs/related/email-pdf.json"
       ]
     },
     {
@@ -3516,7 +3516,7 @@
         "build-apidocs-html",
         "build-apidocs-html-rtf",
         "build-apidocs-mhtml",
-        "build-apidocs-email-image",
+        "build-apidocs-email-pdf",
         "build-apidocs-mhtml-pdf",
         "build-apidocs-email",
         "build-apidocs-onenote",
@@ -3544,7 +3544,7 @@
         "./_site/api/html/xrefmap.json",
         "./_site/api/html-rtf/xrefmap.json",
         "./_site/api/mhtml/xrefmap.json",
-        "./_site/api/email-image/xrefmap.json",
+        "./_site/api/email-pdf/xrefmap.json",
         "./_site/api/mhtml-pdf/xrefmap.json",
         "./_site/api/email/xrefmap.json",
         "./_site/api/onenote/xrefmap.json",
@@ -3907,7 +3907,7 @@
         "./_site/api/html/index.json",
         "./_site/api/html-rtf/index.json",
         "./_site/api/mhtml/index.json",
-        "./_site/api/email-image/index.json",
+        "./_site/api/email-pdf/index.json",
         "./_site/api/mhtml-pdf/index.json",
         "./_site/api/email/index.json",
         "./_site/api/onenote/index.json",
@@ -4100,7 +4100,7 @@
         "../Sources/OfficeIMO.CodeGlyphX/OfficeIMO.CodeGlyphX.csproj",
         "../Sources/OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj",
         "../Sources/OfficeIMO.Email/OfficeIMO.Email.csproj",
-        "../Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj",
+        "../Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj",
         "../Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj",
         "../Sources/OfficeIMO.Epub.Image/OfficeIMO.Epub.Image.csproj",
         "../Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
@@ -4495,7 +4495,7 @@
       "navCanonicalPath": "index.html",
       "navCanonicalRequired": true,
       "ignoreNav": "apps/officeimo-converter/**,sitemap/index.html,downloads/showcase/**,downloads/integrations/**",
-      "requiredRoutes": "/,/docs/,/404.html,/licensing/,/api/,/api/powershell/,/api/powerpoint/,/api/csv/,/api/visio/,/api/pdf/,/api/html/,/api/html-rtf/,/api/mhtml/,/api/email-image/,/api/mhtml-pdf/,/api/email/,/api/onenote/,/api/open-document/,/api/reader/,/api/google-workspace/,/api/google-workspace-auth/,/blog/,/showcase/,/compatibility/,/convert/,/convert/guides/,/convert/doc-docx/,/convert/xls-xlsx/,/convert/ppt-pptx/,/solutions/,/solutions/legacy-office-modernization/,/solutions/document-publishing/,/solutions/template-driven-document-generation/,/solutions/outlook-mailbox-migration/,/solutions/offline-onenote-automation/,/solutions/mixed-document-search-rag/,/comparisons/,/comparisons/officeimo-vs-open-xml-sdk/,/comparisons/officeimo-vs-closedxml-epplus/,/comparisons/officeimo-vs-questpdf/,/comparisons/officeimo-vs-syncfusion/,/comparisons/officeimo-vs-gembox/,/comparisons/officeimo-vs-iron-software/,/comparisons/officeimo-vs-office-interop/,/comparisons/officeimo-vs-libreoffice/,/comparisons/officeimo-email-vs-mimekit/,/comparisons/officeimo-onenote-vs-microsoft-graph/,/comparisons/officeimo-reader-vs-document-ingestion-tools/,/products/word/,/products/excel/,/products/powerpoint/,/products/pdf/,/products/email/,/products/onenote/,/products/open-document/,/products/google-workspace/,/products/html/",
+      "requiredRoutes": "/,/docs/,/404.html,/licensing/,/api/,/api/powershell/,/api/powerpoint/,/api/csv/,/api/visio/,/api/pdf/,/api/html/,/api/html-rtf/,/api/mhtml/,/api/email-pdf/,/api/mhtml-pdf/,/api/email/,/api/onenote/,/api/open-document/,/api/reader/,/api/google-workspace/,/api/google-workspace-auth/,/blog/,/showcase/,/compatibility/,/convert/,/convert/guides/,/convert/doc-docx/,/convert/xls-xlsx/,/convert/ppt-pptx/,/solutions/,/solutions/legacy-office-modernization/,/solutions/document-publishing/,/solutions/template-driven-document-generation/,/solutions/outlook-mailbox-migration/,/solutions/offline-onenote-automation/,/solutions/mixed-document-search-rag/,/comparisons/,/comparisons/officeimo-vs-open-xml-sdk/,/comparisons/officeimo-vs-closedxml-epplus/,/comparisons/officeimo-vs-questpdf/,/comparisons/officeimo-vs-syncfusion/,/comparisons/officeimo-vs-gembox/,/comparisons/officeimo-vs-iron-software/,/comparisons/officeimo-vs-office-interop/,/comparisons/officeimo-vs-libreoffice/,/comparisons/officeimo-email-vs-mimekit/,/comparisons/officeimo-onenote-vs-microsoft-graph/,/comparisons/officeimo-reader-vs-document-ingestion-tools/,/products/word/,/products/excel/,/products/powerpoint/,/products/pdf/,/products/email/,/products/onenote/,/products/open-document/,/products/google-workspace/,/products/html/",
       "rendered": true,
       "renderedEnsureInstalled": true,
       "renderedServe": true,
@@ -4543,7 +4543,7 @@
       "navCanonicalPath": "index.html",
       "navCanonicalRequired": true,
       "ignoreNav": "apps/officeimo-converter/**,sitemap/index.html,downloads/showcase/**,downloads/integrations/**",
-      "requiredRoutes": "/,/docs/,/404.html,/licensing/,/api/,/api/powershell/,/api/powerpoint/,/api/csv/,/api/visio/,/api/pdf/,/api/html/,/api/html-rtf/,/api/mhtml/,/api/email-image/,/api/mhtml-pdf/,/api/email/,/api/onenote/,/api/open-document/,/api/reader/,/api/google-workspace/,/api/google-workspace-auth/,/blog/,/showcase/,/convert/,/convert/guides/,/solutions/template-driven-document-generation/,/solutions/outlook-mailbox-migration/,/solutions/offline-onenote-automation/,/solutions/mixed-document-search-rag/,/comparisons/,/comparisons/officeimo-vs-open-xml-sdk/,/comparisons/officeimo-vs-closedxml-epplus/,/comparisons/officeimo-vs-questpdf/,/comparisons/officeimo-vs-syncfusion/,/comparisons/officeimo-vs-gembox/,/comparisons/officeimo-vs-iron-software/,/comparisons/officeimo-vs-office-interop/,/comparisons/officeimo-vs-libreoffice/,/comparisons/officeimo-email-vs-mimekit/,/comparisons/officeimo-onenote-vs-microsoft-graph/,/comparisons/officeimo-reader-vs-document-ingestion-tools/,/products/word/,/products/pdf/,/products/email/,/products/onenote/,/products/open-document/,/products/google-workspace/,/products/html/"
+      "requiredRoutes": "/,/docs/,/404.html,/licensing/,/api/,/api/powershell/,/api/powerpoint/,/api/csv/,/api/visio/,/api/pdf/,/api/html/,/api/html-rtf/,/api/mhtml/,/api/email-pdf/,/api/mhtml-pdf/,/api/email/,/api/onenote/,/api/open-document/,/api/reader/,/api/google-workspace/,/api/google-workspace-auth/,/blog/,/showcase/,/convert/,/convert/guides/,/solutions/template-driven-document-generation/,/solutions/outlook-mailbox-migration/,/solutions/offline-onenote-automation/,/solutions/mixed-document-search-rag/,/comparisons/,/comparisons/officeimo-vs-open-xml-sdk/,/comparisons/officeimo-vs-closedxml-epplus/,/comparisons/officeimo-vs-questpdf/,/comparisons/officeimo-vs-syncfusion/,/comparisons/officeimo-vs-gembox/,/comparisons/officeimo-vs-iron-software/,/comparisons/officeimo-vs-office-interop/,/comparisons/officeimo-vs-libreoffice/,/comparisons/officeimo-email-vs-mimekit/,/comparisons/officeimo-onenote-vs-microsoft-graph/,/comparisons/officeimo-reader-vs-document-ingestion-tools/,/products/word/,/products/pdf/,/products/email/,/products/onenote/,/products/open-document/,/products/google-workspace/,/products/html/"
     }
   ]
 }

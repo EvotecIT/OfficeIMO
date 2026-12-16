@@ -26,13 +26,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Empty(edge.Topology!.Waypoints);
         Assert.True(edge.ResolvedRoute.Count >= 2);
         Assert.NotNull(edge.ResolvedLabelBounds);
-        var options = new OfficeVisioVisualOptions { PixelsPerInch = 144, LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
-        var result = jsonIngress ? artifact.ToInterchangeUtf8Json().ToOfficeVisio(options) : artifact.ToOfficeVisio(options);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed ||
-            item.Feature == "computedRoute" || item.Feature == "selfRoute");
+        var options = new OfficeVisioVisualOptions { Dpi = 144, LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
+        var result = jsonIngress ? artifact.ToInterchangeUtf8Json().ToVisio(options) : artifact.ToVisio(options);
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed ||
+            item.Feature() == "computedRoute" || item.Feature() == "selfRoute");
 
         void Check(VisioPage page) {
-            double ppi = options.PixelsPerInch;
+            double ppi = options.Dpi;
             Assert.Equal(envelope.Width!.Value / ppi, page.Width.ToInches(), 6);
             Assert.Equal(envelope.Height!.Value / ppi, page.Height.ToInches(), 6);
             foreach (var source in envelope.Nodes) {
@@ -43,19 +43,19 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
                 Assert.Equal(source.Height.Value / ppi, shape.Height.ToInches(), 6);
             }
             var connector = Assert.Single(page.Connectors);
-            Assert.NotNull(connector.From);
-            Assert.NotNull(connector.To);
+            Assert.NotNull(connector.StartShape);
+            Assert.NotNull(connector.EndShape);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
             Assert.Equal(edge.ResolvedRoute.Count - 2, connector.Waypoints.Count);
             var first = edge.ResolvedRoute[0];
-            Assert.Equal(first.X / ppi - connector.From.PinX.ToInches() + connector.From.Width.ToInches() / 2, connector.FromConnectionPoint!.X, 6);
-            Assert.Equal((envelope.Height.Value - first.Y) / ppi - connector.From.PinY.ToInches() + connector.From.Height.ToInches() / 2, connector.FromConnectionPoint.Y, 6);
+            Assert.Equal(first.X / ppi - connector.StartShape.PinX.ToInches() + connector.StartShape.Width.ToInches() / 2, connector.StartConnectionPoint!.X.ToInches(), 6);
+            Assert.Equal((envelope.Height.Value - first.Y) / ppi - connector.StartShape.PinY.ToInches() + connector.StartShape.Height.ToInches() / 2, connector.StartConnectionPoint.Y.ToInches(), 6);
             var last = edge.ResolvedRoute[edge.ResolvedRoute.Count - 1];
-            Assert.Equal(last.X / ppi - connector.To.PinX.ToInches() + connector.To.Width.ToInches() / 2, connector.ToConnectionPoint!.X, 6);
-            Assert.Equal((envelope.Height.Value - last.Y) / ppi - connector.To.PinY.ToInches() + connector.To.Height.ToInches() / 2, connector.ToConnectionPoint.Y, 6);
+            Assert.Equal(last.X / ppi - connector.EndShape.PinX.ToInches() + connector.EndShape.Width.ToInches() / 2, connector.EndConnectionPoint!.X.ToInches(), 6);
+            Assert.Equal((envelope.Height.Value - last.Y) / ppi - connector.EndShape.PinY.ToInches() + connector.EndShape.Height.ToInches() / 2, connector.EndConnectionPoint.Y.ToInches(), 6);
             for (int index = 0; index < connector.Waypoints.Count; index++) {
-                Assert.Equal(edge.ResolvedRoute[index + 1].X / ppi, connector.Waypoints[index].X, 6);
-                Assert.Equal((envelope.Height.Value - edge.ResolvedRoute[index + 1].Y) / ppi, connector.Waypoints[index].Y, 6);
+                Assert.Equal(edge.ResolvedRoute[index + 1].X / ppi, connector.Waypoints[index].X.ToInches(), 6);
+                Assert.Equal((envelope.Height.Value - edge.ResolvedRoute[index + 1].Y) / ppi, connector.Waypoints[index].Y.ToInches(), 6);
             }
             var label = edge.ResolvedLabelBounds!.Value;
             var bounds = connector.GetLabelBounds();
@@ -93,10 +93,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         }
         var artifact = prepared.ToArtifact(sequence ? "prepared-sequence" : "prepared-flow",
             sequence ? VisualArtifactKind.Sequence : VisualArtifactKind.Flow);
-        var result = artifact.ToInterchangeUtf8Json().ToOfficeVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true });
+        var result = artifact.ToInterchangeUtf8Json().ToVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true });
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
-        Assert.Throws<NotSupportedException>(() => artifact.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
+        Assert.Throws<NotSupportedException>(() => artifact.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
         try {
             result.Document.Save(path);

@@ -118,7 +118,7 @@ public sealed class PstAllocationMapRegistrationTests {
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions(retainAttachmentContent: true));
+                new EmailStoreReaderOptions { RetainAttachmentContent = true });
             EmailDocument[] documents = session.EnumerateItems().Select(item => session.ReadItem(item).Document).ToArray();
             Assert.Equal(41, documents.Length);
             for (int index = 0; index < 41; index++) {
@@ -147,7 +147,7 @@ public sealed class PstAllocationMapRegistrationTests {
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
                 folder = writer.AddFolder("Free Map");
                 var message = new EmailDocument { Subject = subject, MessageClass = "IPM.Note" };
-                message.Attachments.Add(new EmailAttachment {
+                message.AddAttachment(new EmailAttachment {
                     FileName = "crossing.bin", Content = payload, Length = payload.Length
                 });
                 writer.AddItem(folder, message);
@@ -174,10 +174,12 @@ public sealed class PstAllocationMapRegistrationTests {
                 Assert.Equal((ulong)FirstFmapOffset, PstBinary.UInt64(map, 504));
             }
 
-            var validation = new EmailStoreValidationOptions(
-                mode: EmailStoreValidationMode.Shallow, verifyStructuralIntegrity: true);
+            var validation = new EmailStoreValidationOptions {
+                Mode = EmailStoreValidationMode.Shallow,
+                VerifyStructuralIntegrity = true
+            };
             using (EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions(retainAttachmentContent: false))) {
+                new EmailStoreReaderOptions { RetainAttachmentContent = false })) {
                 EmailStoreItemReference[] items = session.EnumerateItems().ToArray();
                 Assert.Equal(2, items.Length);
                 EmailStoreItemReference original = Assert.Single(items,
@@ -205,7 +207,7 @@ public sealed class PstAllocationMapRegistrationTests {
     private static EmailDocument CreateMessage(int index) {
         var document = new EmailDocument { Subject = "Synthetic " + index, MessageClass = "IPM.Note" };
         document.Body.Text = "Body " + index;
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin", Content = Enumerable.Repeat((byte)index, 64 * 1024).ToArray(), Length = 64 * 1024
         });
         return document;

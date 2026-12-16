@@ -26,7 +26,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         if (layout) {
             var info = Assert.IsType<PowerPointLayoutPlaceholderInfo>(value);
             Assert.Equal(PowerPointPlaceholderType.Title, info.PlaceholderType);
-            var bounds = Assert.IsType<PowerPointLayoutBox>(info.Bounds);
+            var bounds = Assert.IsType<OfficeRect>(info.Bounds);
             Assert.True(bounds.Width.ToEmus() > 0);
         } else {
             Assert.Same(title, value);

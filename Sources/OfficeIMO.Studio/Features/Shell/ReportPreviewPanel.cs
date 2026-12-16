@@ -4,6 +4,8 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using OfficeIMO.Internal;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Rdl;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Studio.Infrastructure;
@@ -103,7 +105,10 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var options = OfficeReportExportOptions.UntrustedDefaults;
         options.DataPath = path;
         var (report, pages) = await Task.Run(() => {
-            var loaded = OfficeReportExport.Load(_definition, options, token);
+            var loaded = string.Equals(System.IO.Path.GetExtension(_definition), ".rpt", StringComparison.OrdinalIgnoreCase)
+                ? CrystalReport.Load(_definition, options.Crystal, token)
+                : RdlReport.Load(_definition, RdlReportLoadOptions.UntrustedDefaults, token);
+            loaded = loaded.WithData(options.ReadData(loaded, token));
             return (loaded, loaded.CountPages(cancellationToken: token));
         }, token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
@@ -137,7 +142,6 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     }
 
     private async Task SaveAsync(string extension, CancellationToken token) {
-        var snapshot = _report!;
         string? file = await _dialogs.PickSaveFileAsync(_localizer.Get("Export.Title"),
             System.IO.Path.GetFileNameWithoutExtension(_definition) + "." + extension,
             new StudioFileType(extension.ToUpperInvariant(), [extension]), token).ConfigureAwait(true);
@@ -145,15 +149,27 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
             throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
-        var options = new OfficeReportExportOptions {
-            ExcelLayout = ReportExcelLayout.Pages, FileConflict = OfficeFileConflictPolicy.Rename, PublicationGuard = _publicationGuard
-        };
-        var saved = await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, options, token), token).ConfigureAwait(true);
+        // Saves the previewed snapshot, so a data file changed or removed after the preview does not change the output.
+        var snapshot = _report!;
+        var saved = await Task.Run(async () => {
+            string temporary = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, System.IO.Path.GetRandomFileName());
+            try {
+                OfficeConversionReport conversion = await (extension switch {
+                    "xlsx" => snapshot.SaveAsExcelAsync(temporary, new ReportExcelExportOptions { Layout = ReportExcelLayout.Pages }, token),
+                    _ => snapshot.SaveAsPdfAsync(temporary, new ReportPdfExportOptions(), token)
+                }).ConfigureAwait(false);
+                string published = await OfficeFilePublisher.PublishAsync(temporary, path, OfficeFileConflictPolicy.Rename, _publicationGuard,
+                    token).ConfigureAwait(false);
+                return (Report: conversion, Path: published);
+            } finally {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+        }, token).ConfigureAwait(true);
         if (_disposed) return;
-        _status.Text = System.IO.Path.GetFileName(saved.OutputPath);
-        if (saved.Diagnostics.Count != 0) {
+        _status.Text = System.IO.Path.GetFileName(saved.Path);
+        if (saved.Report.Diagnostics.Count != 0) {
             _status.Text += "\n" + _localizer.Get("Conversion.Job.CompletedWithWarnings") + ": "
-                + string.Join(", ", saved.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal));
+                + string.Join(", ", saved.Report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal));
         }
     }
 

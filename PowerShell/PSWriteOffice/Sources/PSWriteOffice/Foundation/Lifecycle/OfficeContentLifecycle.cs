@@ -1,6 +1,4 @@
 using OfficeIMO;
-using OfficeIMO.Core.Internal;
-using OfficeIMO.Drawing;
 
 namespace PSWriteOffice.Foundation;
 
@@ -41,10 +39,8 @@ internal static class OfficeContentLifecycle {
             }
             cancellationToken.ThrowIfCancellationRequested();
             OfficePath.ValidateDestination(path, refuseExisting);
-            if (conflict == OfficeFileConflictPolicy.Rename) path = OfficeImageExportPath.CommitRenamed(path, stage, cancellationToken);
-            else OfficeFileCommit.CommitTemporaryFileAtomically(stage, path,
-                refuseExisting ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace);
-            return new OfficeContentSave(new FileInfo(path), report == null ? null : OfficeConversionOutput.WithPath(report, path));
+            path = OfficeFile.Publish(stage, path, conflict);
+            return new OfficeContentSave(new FileInfo(path), report?.WithOutputPath(path));
         } finally {
             if (File.Exists(stage)) File.Delete(stage);
         }

@@ -120,7 +120,7 @@ public class PdfTransformedPageEditTests {
         Box before = Find(rendered, Ink.Red);
         Box beforeStrip = Find(rendered, Ink.Green);
 
-        byte[] flattened = PdfDocument.Load(pdf).Forms.Flatten().ToBytes();
+        byte[] flattened = PdfDocument.Load(pdf).Edited(copy => copy.Forms.Flatten()).ToBytes();
 
         OfficeRasterImage after = Render(flattened);
         AssertSameBox(before, Find(after, Ink.Red));
@@ -261,7 +261,7 @@ public class PdfTransformedPageEditTests {
     public void AddedTextWithAnExplicitRotationStaysInsideItsRegionOnRotatedPages() {
         var fixture = new Fixture(ContentShape.Balanced, 180, BoxShape.Origin);
 
-        byte[] edited = PdfDocument.Load(fixture.Bytes).Text.Add(new PdfPageRegion(1, 200, 100, 160, 40), "EDITMARK",
+        byte[] edited = PdfDocument.Load(fixture.Bytes).TextEditor.Add(new PdfPageRegion(1, 200, 100, 160, 40), "EDITMARK",
             new PdfTextEditOptions { Color = Red, FontSize = 12, RotationDegrees = 0 }).Document.ToBytes();
 
         // User region [200 100 360 140] is displayed at x 40..200, y 100..140 on the half-turned page.
@@ -281,7 +281,7 @@ public class PdfTransformedPageEditTests {
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] >>"
         });
 
-        byte[] edited = PdfDocument.Load(pdf).Text.Add(new PdfPageRegion(1, 100, 100, 200, 200), "MMMM",
+        byte[] edited = PdfDocument.Load(pdf).TextEditor.Add(new PdfPageRegion(1, 100, 100, 200, 200), "MMMM",
             new PdfTextEditOptions { Font = PdfStandardFont.Courier, FontSize = 12, RotationDegrees = -60 }).Document.ToBytes();
 
         PdfTextSpan span = Assert.Single(PdfReadDocument.Open(edited).Pages[0].GetTextSpans(), item => item.Text.Contains("MM"));

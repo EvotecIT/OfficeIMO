@@ -11,7 +11,7 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void CurrencyPropertiesGivenAsDoublesKeepTheirDecimalValue() {
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Currency" };
-        source.MapiProperties.Add(new MapiProperty(0x66AB, MapiPropertyType.Currency, 0.29d));
+        source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.Currency, 0.29d));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailReadResult result = new EmailDocumentReader().ReadDocument(bytes);
@@ -39,20 +39,20 @@ public sealed class EmailMsgRoundTripTests {
         };
         source.Body.Text = "plain body";
         source.Body.Html = "<p>html body</p>";
-        source.Headers.Add(new EmailHeader("X-Test", "value"));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "To")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("cc@example.com", "Cc")));
-        source.MapiProperties.Add(new MapiProperty(0x66AA, MapiPropertyType.MultipleUnicode,
+        source.AddHeader(new EmailHeader("X-Test", "value"));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "To")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("cc@example.com", "Cc")));
+        source.AddMapiProperty(new MapiProperty(0x66AA, MapiPropertyType.MultipleUnicode,
             new object[] { "one", "dwa" }));
-        source.MapiProperties.Add(new MapiProperty(0x8000, MapiPropertyType.Unicode, "named value",
+        source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "named value",
             name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "data.bin",
             ContentType = "application/octet-stream",
             Content = new byte[] { 1, 2, 3, 4 },
             Length = 4
         });
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "child.msg",
             ContentType = "application/vnd.ms-outlook",
             EmbeddedDocument = child
@@ -60,7 +60,7 @@ public sealed class EmailMsgRoundTripTests {
         var structured = new EmailAttachment { FileName = "object.ole", MapiAttachMethod = 6 };
         structured.StructuredStorageStreams["Contents"] = new byte[] { 9, 8, 7 };
         structured.StructuredStorageStreams["Nested/Metadata"] = Encoding.UTF8.GetBytes("meta");
-        source.Attachments.Add(structured);
+        source.AddAttachment(structured);
 
         byte[] first = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         byte[] second = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
@@ -92,8 +92,8 @@ public sealed class EmailMsgRoundTripTests {
             From = new EmailAddress("sender@example.com", "Sender")
         };
         source.Body.Text = "Oracle body";
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("receiver@example.com", "Receiver")));
-        source.Attachments.Add(new EmailAttachment {
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("receiver@example.com", "Receiver")));
+        source.AddAttachment(new EmailAttachment {
             FileName = "a.txt",
             ContentType = "text/plain",
             Content = Encoding.UTF8.GetBytes("attachment"),
@@ -192,9 +192,9 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void NamedPropertyLookupStreamsGroupHashCollisions() {
         EmailDocument source = new EmailDocument { Subject = "NameID collisions" };
-        source.MapiProperties.Add(new MapiProperty(0x8000, MapiPropertyType.Integer32, 1,
+        source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Integer32, 1,
             name: new MapiNamedProperty(MsgProjection.PsetidTask, 0x8006)));
-        source.MapiProperties.Add(new MapiProperty(0x8001, MapiPropertyType.Integer32, 2,
+        source.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Integer32, 2,
             name: new MapiNamedProperty(MsgProjection.PsetidTask, 0x8019)));
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
@@ -215,10 +215,10 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void ReaderCanSkipMsgAttachmentBytes() {
         EmailDocument source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "skip" };
-        source.Attachments.Add(new EmailAttachment { FileName = "a.bin", Content = new byte[] { 1, 2, 3 }, Length = 3 });
+        source.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = new byte[] { 1, 2, 3 }, Length = 3 });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailDocument parsed = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
+        EmailDocument parsed = new EmailDocumentReader(new EmailLoadOptions { IncludeAttachmentContent = false }).ReadDocument(bytes).Document;
 
         EmailAttachment attachment = Assert.Single(parsed.Attachments);
         Assert.Equal(3, attachment.Length);
@@ -231,11 +231,11 @@ public sealed class EmailMsgRoundTripTests {
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "skip OLE" };
         var attachment = new EmailAttachment { FileName = "object.bin", MapiAttachMethod = 6 };
         attachment.StructuredStorageStreams["Contents"] = new byte[] { 1, 2, 3, 4 };
-        source.Attachments.Add(attachment);
+        source.AddAttachment(attachment);
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         EmailDocument parsed = new EmailDocumentReader(
-            new EmailLoadOptions(includeAttachmentContent: false)).ReadDocument(bytes).Document;
+            new EmailLoadOptions { IncludeAttachmentContent = false }).ReadDocument(bytes).Document;
 
         EmailAttachment result = Assert.Single(parsed.Attachments);
         Assert.Equal(4, result.Length);
@@ -246,7 +246,7 @@ public sealed class EmailMsgRoundTripTests {
     public void WriterRetainsOpaqueMethodSixContentInsideObjectStorage() {
         byte[] opaque = Encoding.ASCII.GetBytes("not-a-readable-compound-payload");
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "opaque OLE" };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "object.ole",
             MapiAttachMethod = 6,
             Content = opaque,
@@ -269,7 +269,7 @@ public sealed class EmailMsgRoundTripTests {
     public void WriterRetainsOpaqueMethodFiveContentInsideObjectStorage() {
         byte[] opaque = Encoding.ASCII.GetBytes("not-a-readable-embedded-message");
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "opaque embedded" };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "embedded.msg",
             MapiAttachMethod = 5,
             Content = opaque,
@@ -308,7 +308,7 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void MissingStructuredAttachmentStreamsProduceDataLossDiagnostics() {
         var source = new EmailDocument { Subject = "missing structured payload" };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "object.ole",
             MapiAttachMethod = 6,
             Length = 10
@@ -324,7 +324,7 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void MissingEmbeddedMsgDocumentProducesDataLossDiagnostics() {
         var source = new EmailDocument { Subject = "missing embedded payload" };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "embedded.msg",
             MapiAttachMethod = 5
         });
@@ -341,10 +341,10 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void NestedMsgChildrenAreNotProjectedAsParentFallbackAttachments() {
         var embedded = new EmailDocument { Subject = "embedded" };
-        embedded.Attachments.Add(new EmailAttachment { FileName = "one.bin", Content = new byte[] { 1 }, Length = 1 });
-        embedded.Attachments.Add(new EmailAttachment { FileName = "two.bin", Content = new byte[] { 2 }, Length = 1 });
+        embedded.AddAttachment(new EmailAttachment { FileName = "one.bin", Content = new byte[] { 1 }, Length = 1 });
+        embedded.AddAttachment(new EmailAttachment { FileName = "two.bin", Content = new byte[] { 2 }, Length = 1 });
         var source = new EmailDocument { Subject = "parent" };
-        source.Attachments.Add(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
+        source.AddAttachment(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
@@ -359,10 +359,10 @@ public sealed class EmailMsgRoundTripTests {
         var child = new EmailDocument { Subject = "depth-limited child" };
         child.Body.Text = "inside";
         var parent = new EmailDocument { Subject = "parent" };
-        parent.Attachments.Add(new EmailAttachment { FileName = "child.msg", EmbeddedDocument = child });
+        parent.AddAttachment(new EmailAttachment { FileName = "child.msg", EmbeddedDocument = child });
         byte[] source = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.OutlookMsg);
 
-        EmailReadResult limited = new EmailDocumentReader(new EmailLoadOptions(maxNestedMessageDepth: 0)).ReadDocument(source);
+        EmailReadResult limited = new EmailDocumentReader(new EmailLoadOptions { MaxNestedMessageDepth = 0 }).ReadDocument(source);
         EmailAttachment opaque = Assert.Single(limited.Document.Attachments);
         Assert.Null(opaque.EmbeddedDocument);
         Assert.NotEmpty(opaque.StructuredStorageStreams);

@@ -42,7 +42,7 @@ public sealed class PdfMirroredMarginResourceTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(70), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             MirrorMargins = true
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -59,7 +59,7 @@ public sealed class PdfMirroredMarginResourceTests {
             }
         }
         return PdfDocument.Create(builder => builder.Content(content => {
-            if (nested) content.Element(element => element.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5)).Content(AddPages));
+            if (nested) content.Element(element => element.Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2))).Content(AddPages));
             else AddPages(content);
         }), options).ToBytes();
     }

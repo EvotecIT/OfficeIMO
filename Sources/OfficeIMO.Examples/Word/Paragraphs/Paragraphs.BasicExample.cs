@@ -10,11 +10,11 @@ internal static partial class Paragraphs {
         string filePath = System.IO.Path.Combine(folderPath, "Basic Document with some paragraphs.docx");
         using (WordDocument document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraph.Color = OfficeIMO.OfficeColor.Blue;
             paragraph.AddText(" This is continutation in the same line");
             paragraph.AddBreak(WordBreakType.TextWrapping);
-            paragraph.AddText(" This is continuation, in another line").Underline(WordUnderlineStyle.Double).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow).Highlight(WordHighlightColor.DarkGreen);
+            paragraph.AddText(" This is continuation, in another line").UnderlineStyle(OfficeTextDecorationStyle.Double).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow).Highlight(WordHighlightColor.DarkGreen);
 
             var paragraph1 = document.AddParagraph("Here's another paragraph ").AddText(" which continues here, but will continue in another line ").AddBreak(WordBreakType.TextWrapping).AddText("to confirm that breaks with TextWrapping is working properly");
 

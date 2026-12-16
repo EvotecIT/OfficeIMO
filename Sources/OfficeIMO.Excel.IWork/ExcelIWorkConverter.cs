@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.IWork;
 
 /// <summary>Projects Apple Numbers sources into editable OfficeIMO Excel workbooks.</summary>
 public static partial class ExcelIWorkConverter {
-    private static NumbersExcelConversion ProjectNumbers(IWorkSourceDocument source,
+    private static NumbersExcelConversion ProjectNumbers(IWorkDocument source,
         IWorkConversionOptions? options = null, bool renderSourcePadding = false) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
@@ -192,7 +192,7 @@ public static partial class ExcelIWorkConverter {
                             };
                             ExcelCell targetCell = sheet.Cell(cell.Row, cell.Column);
                             // Reconstructed worksheets start unfilled; explicit no-fill keeps that state.
-                            if (cell.Fill?.Color is { } fillColor) targetCell.FillColor(OfficeColor.FromRgba(fillColor.Red, fillColor.Green, fillColor.Blue, fillColor.Alpha));
+                            if (cell.Fill?.Color is { } fillColor) targetCell.FillColor(fillColor);
                             bool formulaWritten = false;
                             bool hasErrorValue = cell.Kind == IWorkCellKind.Error
                                 || cell.Kind == IWorkCellKind.Formula
@@ -285,12 +285,12 @@ public static partial class ExcelIWorkConverter {
                 ExcelSheet sheet = document.AddSheet("Preview");
                 IWorkPreviewAsset visualPreview = preview!;
                 (int width, int height) = PreviewSize(visualPreview);
-                sheet.AddImage(1, 1, visualPreview.GetBytes(), new OfficeIMO.Excel.ExcelImageOptions {
-                    ContentType = visualPreview.MediaType,
+                sheet.AddImage(1, 1, visualPreview.ToBytes(), new OfficeIMO.Excel.ExcelImageOptions {
+                    ContentType = visualPreview.ContentType,
                     Width = OfficeIMO.OfficeLength.Pixels(width),
                     Height = OfficeIMO.OfficeLength.Pixels(height),
                     Name = "Numbers visual fallback",
-                    Description = "Visual fallback from the source Numbers package"
+                    AltText = "Visual fallback from the source Numbers package"
                 });
             }
 

@@ -3,7 +3,7 @@ namespace OfficeIMO.Bibliography.Tests;
 public sealed class BibliographyReviewWave28RegressionTests {
     [Fact]
     public void EndNote_writer_honors_precanceled_tokens() {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -20,7 +20,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
     [InlineData(BibliographyFormat.Nbib, "collection-title")]
     [InlineData(BibliographyFormat.Ris, "collection-title")]
     public void Empty_unsupported_tagged_properties_are_diagnosed_before_strict_output(BibliographyFormat format, string field) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book };
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         switch (field) {

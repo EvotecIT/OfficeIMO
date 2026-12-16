@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     .Handoff("plan", "details").Handoff("details", "equipment")
                     .Handoff("equipment", "welcome").Handoff("welcome", "access")
                     .Handoff("access", "review"));
-            document.Pages[0].FitToContent(0.4, 0.4);
+            document.Pages[0].FitToContent(OfficeLength.Inches(0.4), OfficeLength.Inches(0.4));
             document.Save();
         }
     }

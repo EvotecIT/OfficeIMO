@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterFilters {
+internal static partial class OfficeRasterFilters {
     /// <summary>Multiplies encoded RGB brightness; one leaves the color unchanged.</summary>
     public static OfficeRasterImage Brightness(OfficeRasterImage source, double amount = 1D, CancellationToken cancellationToken = default) {
         ValidateAmount(amount, nameof(amount));

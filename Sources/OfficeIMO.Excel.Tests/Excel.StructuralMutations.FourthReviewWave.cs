@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralColumns_RemapsCommentsAndVmlAnchors() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment(1, 2, "Shift me", author: "Tester");
+            sheet.AddComment(1, 2, "Shift me", author: "Tester");
             int[] before = ReadCommentVmlAnchor(Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts));
 
             sheet.InsertColumnsTransactional(2);
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Data").SetComment(1, 2, "Keep", author: "Tester");
+                created.AddSheet("Data").AddComment(1, 2, "Keep", author: "Tester");
                 using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
                     SetCommentVmlAnchor(package.WorkbookPart!.WorksheetParts.Single().VmlDrawingParts.Single(),
                         "16383, 15, 0, 2, 16384, 15, 3, 4"));

@@ -14,10 +14,10 @@ public static class OfficeDocumentReaderBuilderRtfExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddRtfHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderRtfOptions? rtfOptions = null,
-        bool replaceExisting = true) {
+        ReaderRtfOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        return builder.AddHandler(CreateRegistration(rtfOptions), replaceExisting);
+        return builder.AddHandler(CreateRegistration(options), replaceExisting);
     }
 
     private static ReaderHandlerRegistration CreateRegistration(ReaderRtfOptions? rtfOptions) {

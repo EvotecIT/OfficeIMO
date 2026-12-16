@@ -12,7 +12,7 @@ namespace OfficeIMO.Visio {
         internal const string ContainerStyle = "msvSDContainerStyle";
         internal const string HeadingStyle = "msvSDHeadingStyle";
 
-        internal static void Apply(VisioShape container, VisioContainerOptions options, VisioMeasurementUnit unit) {
+        internal static void Apply(VisioShape container, VisioContainerOptions options) {
             ArgumentNullException.ThrowIfNull(container);
 
             Validate(options);
@@ -33,17 +33,17 @@ namespace OfficeIMO.Visio {
 
             container.SetUserCell(ShapeCategories, "ContainerStyleDefaults", "STR", prompt: string.Empty);
             container.SetUserCell(StructureType, "Container", "STR", prompt: string.Empty);
-            container.SetUserCell(Margin, options.Margin.ToInches(unit).ToString(CultureInfo.InvariantCulture), "IN", prompt: string.Empty);
+            container.SetUserCell(Margin, options.MarginInches.ToString(CultureInfo.InvariantCulture), "IN", prompt: string.Empty);
             container.SetUserCell(Resize, options.AutoResize ? "1" : "0", prompt: string.Empty);
             container.SetUserCell(Locked, options.Locked ? "1" : "0", "BOOL", prompt: string.Empty);
             container.SetUserCell(NoHighlight, options.NoHighlight ? "1" : "0", "BOOL", prompt: string.Empty);
             container.SetUserCell(NoRibbon, options.NoRibbon ? "1" : "0", "BOOL", prompt: string.Empty);
             container.SetUserCell(ContainerStyle, options.ContainerStyle.ToString(CultureInfo.InvariantCulture), prompt: string.Empty);
             container.SetUserCell(HeadingStyle, options.HeadingStyle.ToString(CultureInfo.InvariantCulture), prompt: string.Empty);
-            container.SetUserCell(VisioSemanticUserCells.ContainerHeadingHeight, options.HeadingHeight.ToInches(unit).ToString(CultureInfo.InvariantCulture), "IN", prompt: "OfficeIMO container heading height");
+            container.SetUserCell(VisioSemanticUserCells.ContainerHeadingHeight, options.HeadingHeightInches.ToString(CultureInfo.InvariantCulture), "IN", prompt: "OfficeIMO container heading height");
         }
 
-        internal static VisioContainerOptions CreateOptionsFrom(VisioShape container, VisioMeasurementUnit unit) {
+        internal static VisioContainerOptions CreateOptionsFrom(VisioShape container) {
             ArgumentNullException.ThrowIfNull(container);
 
             VisioContainerOptions options = new() {
@@ -54,11 +54,11 @@ namespace OfficeIMO.Visio {
             };
 
             if (TryGetStoredInches(container, Margin, out double margin)) {
-                options.Margin = margin.FromInches(unit);
+                options.MarginInches = margin;
             }
 
             if (TryGetStoredInches(container, VisioSemanticUserCells.ContainerHeadingHeight, out double headingHeight)) {
-                options.HeadingHeight = headingHeight.FromInches(unit);
+                options.HeadingHeightInches = headingHeight;
             }
 
             options.AutoResize = !IsFalse(container.GetUserCellValue(Resize));
@@ -73,11 +73,11 @@ namespace OfficeIMO.Visio {
         internal static void Validate(VisioContainerOptions options) {
             ArgumentNullException.ThrowIfNull(options);
 
-            if (!IsFiniteNonNegative(options.Margin)) {
+            if (!IsFiniteNonNegative(options.MarginInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options.Margin), "Container margin must be a finite non-negative number.");
             }
 
-            if (!IsFiniteNonNegative(options.HeadingHeight)) {
+            if (!IsFiniteNonNegative(options.HeadingHeightInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options.HeadingHeight), "Container heading height must be a finite non-negative number.");
             }
 

@@ -6,7 +6,7 @@ namespace OfficeIMO.OpenDocument.Tests;
 public class OpenDocumentFlatXmlSettingsTests {
     [Fact]
     public void MissingFlatSettingsRemainAbsentInsteadOfBecomingAnInvalidEmptyContainer() {
-        OdfDocument[] documents = { OdtDocument.Create(), OdsDocument.Create(), OdpPresentation.Create(), OdgDocument.Create() };
+        OdfDocument[] documents = { OdtDocument.Create(), OdsDocument.Create(), OdpDocument.Create(), OdgDocument.Create() };
         foreach (OdfDocument document in documents) {
             using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
             var imported = OdfDocument.Load(flat);

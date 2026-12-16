@@ -70,7 +70,7 @@ public sealed class EmailContactConsolidationTests {
         using var stream = new MemoryStream(new OabV4Fixture().Build());
         using var session = OfflineAddressBookSession.Open(stream, "contacts.oab");
         Assert.Equal(2, EmailContactConsolidation.Review(sources, directory: session.BuildIdentityIndex()).Groups.Count);
-        var incomplete = EmailContactConsolidation.Review(sources, directory: session.BuildIdentityIndex(new OfflineAddressBookIdentityIndexOptions(maxEntries: 1)));
+        var incomplete = EmailContactConsolidation.Review(sources, directory: session.BuildIdentityIndex(new OfflineAddressBookIdentityIndexOptions { MaxEntries = 1 }));
         Assert.Equal(3, incomplete.Groups.Count);
         Assert.Contains(incomplete.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_CONTACT_IDENTITY_UNRESOLVED");
         using var duplicateStream = new MemoryStream(new OabV4Fixture().AddPerson("Duplicate", "ada@example.test", "dup", "Ada", "Duplicate", "Research").Build());
@@ -91,9 +91,9 @@ public sealed class EmailContactConsolidationTests {
         Assert.Single(EmailContactConsolidation.Consolidate(review, 0).Cards);
         Assert.Throws<ArgumentException>(() => EmailContactConsolidation.Review(new[] { source, source }));
         var other = new EmailContactSource("other", EmailPortableContentExportTests.Contact("Other", "other@example.com"));
-        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source, other }, new EmailContactReviewOptions(maxContacts: 1)));
-        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions(maxPropertiesPerCard: 1)));
-        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions(maxTotalBytes: 10, maxContactBytes: 10)));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source, other }, new EmailContactReviewOptions { MaxContacts = 1 }));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions { MaxPropertiesPerCard = 1 }));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions { MaxTotalBytes = 10, MaxContactBytes = 10 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => EmailContactConsolidation.Review(new[] { source }, cancellationToken: cancellation.Token));
     }

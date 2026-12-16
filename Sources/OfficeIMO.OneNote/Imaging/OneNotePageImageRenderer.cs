@@ -5,7 +5,7 @@ namespace OfficeIMO.OneNote;
 internal static class OneNotePageImageRenderer {
     internal static OfficeImageExportResult Render(
         OneNotePage page,
-        OneNotePageRenderingOptions effective,
+        OneNoteImageExportOptions effective,
         string? name = null,
         string? source = null,
         CancellationToken cancellationToken = default,
@@ -20,7 +20,7 @@ internal static class OneNotePageImageRenderer {
 
     private static OfficeImageExportResult RenderCore(
         OneNotePage page,
-        OneNotePageRenderingOptions effective,
+        OneNoteImageExportOptions effective,
         string? name,
         string? source,
         CancellationToken cancellationToken,
@@ -112,9 +112,9 @@ internal static class OneNotePageImageRenderer {
         double width,
         double height,
         OfficeImageExportFormat format,
-        OneNotePageRenderingOptions options) {
+        OneNoteImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(options);
-        OneNotePageRenderingOptions effective = options.CreateEffectiveImageExportOptions<OneNotePageRenderingOptions>();
+        OneNoteImageExportOptions effective = options.CreateEffectiveImageExportOptions<OneNoteImageExportOptions>();
         return OfficeRasterExportPlanner.Resolve(width, height, format, effective).Limit;
     }
 

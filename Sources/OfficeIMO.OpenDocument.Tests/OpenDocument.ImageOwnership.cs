@@ -12,17 +12,17 @@ public sealed class OpenDocumentImageOwnershipTests {
     public void EmbeddingSnapshotsCallerBytesForClonedAndDeduplicatedImages(string consumer) {
         byte[] expected = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         byte[] caller = (byte[])expected.Clone(); OdfDocument document;
-        var bounds = new OdfRect(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(10), OdfLength.Points(10));
+        var bounds = new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(10), OfficeLength.Points(10));
         if (consumer == "writer") {
-            var writer = OdtDocument.Create(); writer.AddParagraph().AddImage(caller, "pixel.png", bounds.Width, bounds.Height); document = writer;
+            var writer = OdtDocument.Create(); writer.AddParagraph().AddImage(caller, bounds.Width, bounds.Height, new OdtImageOptions { FileName = "pixel.png" }); document = writer;
         } else if (consumer == "impress") {
-            var presentation = OdpPresentation.Create(); presentation.AddSlide().AddImage(caller, "pixel.png", bounds); document = presentation;
+            var presentation = OdpDocument.Create(); presentation.AddSlide().AddImage(caller, bounds, new OdfImageOptions { FileName = "pixel.png" }); document = presentation;
         } else {
             var drawing = OdgDocument.Create(); var page = drawing.AddPage();
             if (consumer == "page") page.Background.Bitmap(caller);
             else if (consumer == "master") page.MasterBackground.Bitmap(caller);
-            else page.Shapes.AddImage(caller, "pixel.png", bounds);
-            var clone = drawing.ClonePage(0);
+            else page.Shapes.AddImage(caller, bounds, new OdfImageOptions { FileName = "pixel.png" });
+            var clone = drawing.DuplicatePage(0);
             if (consumer == "page") clone.Background.Bitmap(caller);
             document = drawing;
         }

@@ -5,6 +5,18 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets footnotes of a document or section.</summary>
+/// <example>
+///   <summary>List footnotes</summary>
+///   <code>Get-OfficeWordFootnote -Path .\Reports\Q3-Summary.docx</code>
+///   <para>Returns the footnotes of the document.</para>
+/// </example>
+/// <example>
+///   <summary>Export footnotes as a source list</summary>
+///   <code>Get-OfficeWordFootnote -Path .\Reports\Q3-Summary.docx |
+///     Select-Object -Property ReferenceId, Text |
+///     Export-Csv -Path .\Reports\Q3-Sources.csv -NoTypeInformation</code>
+///   <para>Collects footnote numbers and text into a CSV for the editor.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordFootnote", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordNoteInfo))]
 public sealed class GetOfficeWordFootnoteCommand : PSCmdlet {
@@ -25,12 +37,12 @@ public sealed class GetOfficeWordFootnoteCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ParameterSetName == "Section") { WriteObject(Section!.FootNotes.Select(ToInfo), true); return; }
+        if (ParameterSetName == "Section") { WriteObject(Section!.Footnotes.Select(ToInfo), true); return; }
         WordQuerySource.Visit(this, ParameterSetName, Path, LiteralPath, Document, Inspect);
     }
 
-    private void Inspect(WordDocument document) => WriteObject(document.Sections.SelectMany(section => section.FootNotes).Select(ToInfo), true);
-    private static WordNoteInfo ToInfo(WordFootNote note) {
+    private void Inspect(WordDocument document) => WriteObject(document.Sections.SelectMany(section => section.Footnotes).Select(ToInfo), true);
+    private static WordNoteInfo ToInfo(WordFootnote note) {
         return new WordNoteInfo("Footnote", note.ReferenceId,
             string.Concat(note.Paragraph.GetRuns().Select(run => run.Text)),
             note.TextParagraphs ?? Array.Empty<string>());

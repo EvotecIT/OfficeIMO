@@ -14,7 +14,7 @@ public sealed class XpsImageDefaultsTests {
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source" + Path.GetExtension(group.Key), File.ReadAllBytes(Path.Combine(fixtures, group.Key)),
                 group.Key.EndsWith(".tif", StringComparison.Ordinal) ? "image/tiff" : "image/jpeg");
-            document.AddPage(16, 8).AddImage(source, 0, 0, 16, 8);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(16), global::OfficeIMO.OfficeLength.Pixels(8))).PlaceImageResource(source, 0, 0, 16, 8);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];
             if (group.Key.Contains("oriented"))
                 Assert.Equal("0,0,16,8", (string?)page.GetMarkup().Descendants().Single(e => e.Name.LocalName == "ImageBrush").Attribute("Viewbox"));

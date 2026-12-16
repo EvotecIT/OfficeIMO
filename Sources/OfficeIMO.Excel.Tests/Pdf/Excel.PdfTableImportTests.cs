@@ -82,7 +82,7 @@ logical,            workbook,
     public void PdfTables_Export_ImportsDetectedTablesAsWorkbookTables() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -94,8 +94,8 @@ logical,            workbook,
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -141,7 +141,7 @@ logical,            workbook,
     public void PdfTables_Export_ReportsDocumentActionsOutsideTableScope() {
         var pdfOptions = new PdfCore.PdfCreateOptions {
             PageSetup = {
-                Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
             },
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -175,7 +175,7 @@ LoadTables(pdf),            workbook,
     public void PdfTables_Export_SupportsNonSeekableDestinationStreams() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -187,8 +187,8 @@ LoadTables(pdf),            workbook,
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(80) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var workbook = new NonSeekableReadWriteBuffer(Array.Empty<byte>());
@@ -211,7 +211,7 @@ LoadTables(pdf),            workbook,
     public void PdfTables_Export_WritesDetectedNumericColumnsAsNumberCells() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -223,8 +223,8 @@ LoadTables(pdf),            workbook,
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -290,12 +290,12 @@ ExportTableFixture(
             HeaderRowCount = 2,
             RepeatHeaderRowCount = 2,
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120) },
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
         };
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -342,9 +342,9 @@ logical,            workbook,
     [Fact]
     public void PdfTables_ContinuationGroupingUsesTheVisibleCropOrigin() {
         byte[] pdf = BuildContinuationTablePdf(120D, 120D);
-        byte[] cropped = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf))
-            .Pages.SetCropBox(10, 10, 310, 210)
-            .ToBytes();
+        using PdfCore.PdfDocument document = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
+        document.Pages.SetCropBox(10, 10, 310, 210);
+        byte[] cropped = document.ToBytes();
         PdfCore.PdfDocumentReadResult logical = LoadTables(cropped);
 
         PdfCore.PdfLogicalTableContinuationGroup group = Assert.Single(
@@ -357,9 +357,9 @@ logical,            workbook,
     [Fact]
     public void PdfTables_ContinuationGroupingDoesNotMergeSidewaysRotatedTables() {
         byte[] pdf = BuildContinuationTablePdf(45D, 45D);
-        byte[] rotated = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf))
-            .Pages.Rotate(90)
-            .ToBytes();
+        using PdfCore.PdfDocument document = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
+        document.Pages.Rotate(90);
+        byte[] rotated = document.ToBytes();
         PdfCore.PdfDocumentReadResult logical = LoadTables(rotated);
         Assert.True(logical.Pages.Count > 1);
 
@@ -382,7 +382,7 @@ logical,            workbook,
 
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -391,8 +391,8 @@ logical,            workbook,
                 HeaderRowCount = 1,
                 RepeatHeaderRowCount = 0,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
 
@@ -429,7 +429,7 @@ logical,            workbook,
 
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -438,8 +438,8 @@ logical,            workbook,
                 HeaderRowCount = 1,
                 RepeatHeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
 
@@ -469,7 +469,7 @@ LoadTables(pdf),            workbook,
     public void PdfTables_Export_WritesBooleanPercentageDateAndNumericColumnsAsTypedCells() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -750,7 +750,7 @@ LoadTables(pdf),            dateWorkbook,
     public void PdfTables_Export_KeepsPositionedCellRecoveryBoundedAndTableOnly() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(280)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(280)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -1548,7 +1548,7 @@ logical,            workbook,
     public void PdfTables_Export_AppliesRowCapsAndKeepsWorkbookValidWhenEmpty() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1559,8 +1559,8 @@ logical,            workbook,
                 PdfCore.PdfKeyValueRow.Text("Due", "2026-06-30")
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .PageBreak()
             .Paragraph(p => p.AddText("No table on this page."))
@@ -1621,7 +1621,7 @@ logical,            workbook,
         }
         return PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -1630,8 +1630,8 @@ logical,            workbook,
                 HeaderRowCount = 1,
                 RepeatHeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(firstColumnWidth), global::OfficeIMO.OfficeLength.Points(secondColumnWidth) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
     }

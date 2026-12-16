@@ -15,12 +15,12 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         var connector = page.Shapes.AddConnector(new OfficePoint(140, 54), new OfficePoint(300, 42));
         var target = page.Shapes.AddTextBox(Rect(20, 30, 120, 48), profile == "grown" ?
             string.Join(" ", Enumerable.Repeat("Alpha beta gamma delta", 12)) : "", "Sized target");
-        target.FillColor = OdfColor.Parse("#e0f0ff"); target.StrokeColor = OdfColor.Parse("#204060");
+        target.FillColor = OfficeColor.Parse("#e0f0ff"); target.StrokeColor = OfficeColor.Parse("#204060");
         target.AutoGrowWidth = false; target.AutoGrowHeight = profile == "grown";
         if (profile != "grown") {
-            target.TextBoxMinimumWidth = OdfLength.Points(60); target.TextBoxMinimumHeight = OdfLength.Points(24);
+            target.TextBoxMinimumWidth = OfficeLength.Points(60); target.TextBoxMinimumHeight = OfficeLength.Points(24);
         } else {
-            target.Paragraphs[0].FontSize = OdfLength.Points(12); target.WrapText = true;
+            target.Paragraphs[0].FontSize = OfficeLength.Points(12); target.WrapText = true;
             target.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
         }
         var other = page.Shapes.AddRectangle(Rect(300, 30, 40, 24), "Other");
@@ -49,15 +49,15 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         var connector = page.Shapes.AddConnector(new OfficePoint(140, 54), new OfficePoint(300, 42));
         var group = page.Shapes.AddGroup();
         var target = group.Children.AddTextBox(Rect(20, 30, 120, 48), "", "Child");
-        target.Transform = "translate(1cm 0cm)";
+        target.NativeTransform = "translate(1cm 0cm)";
         target.AutoGrowHeight = false; target.AutoGrowWidth = false;
-        target.TextBoxMinimumWidth = OdfLength.Points(60); target.TextBoxMinimumHeight = OdfLength.Points(24);
+        target.TextBoxMinimumWidth = OfficeLength.Points(60); target.TextBoxMinimumHeight = OfficeLength.Points(24);
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
         string[] before = XmlState(document); var result = page.ProjectDrawing().RequireSupported();
         var route = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Line);
         // Connector coordinates use the existing three-decimal point lexical
         // codec; the leaf transform retains its full unit-conversion precision.
-        Assert.InRange(Math.Abs(80 + OdfLength.Centimeters(1).ToPoints() - route.X - route.Shape.Points[0].X), 0, .001);
+        Assert.InRange(Math.Abs(80 + (1 * 72D / 2.54D) - route.X - route.Shape.Points[0].X), 0, .001);
         Assert.Equal(42, route.Y + route.Shape.Points[0].Y, 8);
         Assert.Equal(before, XmlState(document));
     }
@@ -67,7 +67,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var target = page.Shapes.AddTextBox(Rect(20, 30, 120, 48), "", "Target");
         target.AutoGrowHeight = false; target.AutoGrowWidth = false;
-        target.TextBoxMinimumWidth = OdfLength.Points(60); target.TextBoxMinimumHeight = OdfLength.Points(24);
+        target.TextBoxMinimumWidth = OfficeLength.Points(60); target.TextBoxMinimumHeight = OfficeLength.Points(24);
         var connector = page.Shapes.AddConnector(new OfficePoint(140, 54), new OfficePoint(300, 42));
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(140, 54), OfficePathCommand.LineTo(300, 42) });
@@ -78,7 +78,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         Assert.Equal(before, XmlState(document));
     }
 
-    private static OdfRect Rect(double x, double y, double width, double height) => new OdfRect(
-        OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Rect(double x, double y, double width, double height) => new OfficeRect(
+        OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height));
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
 }

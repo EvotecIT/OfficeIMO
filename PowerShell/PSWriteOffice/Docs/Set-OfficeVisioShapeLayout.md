@@ -11,7 +11,7 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 ## SYNTAX
 ### Alignment (Default)
 ```powershell
-Set-OfficeVisioShapeLayout [[-InputObject] <Object>] [-Page <VisioPage>] [-ShapeId <string[]>] [-Layer <string>] [-HorizontalAlignment <VisioHorizontalAlignment>] [-VerticalAlignment <VisioVerticalAlignment>] [-Distribute <VisioDistributionAxis>] [-PassThru] [<CommonParameters>]
+Set-OfficeVisioShapeLayout [[-InputObject] <Object>] [-Page <VisioPage>] [-ShapeId <string[]>] [-Layer <string>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <VisioVerticalAlignment>] [-Distribute <VisioDistributionAxis>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Grid
@@ -36,14 +36,27 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\Layout.vsdx {
-    VisioRectangle -Key one -Text 'One'
-    VisioRectangle -Key two -Text 'Two'
+New-OfficeVisio -Path .\Layout.vsdx {
+    VisioShape -Key one -Text 'One'
+    VisioShape -Key two -Text 'Two'
     Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
 }
 ```
 
 Resolves keyed shapes and applies a reusable OfficeIMO Visio layout operation.
+
+### EXAMPLE 2
+```powershell
+$servers = Import-OfficeCsv -Path .\Data\Servers.csv
+New-OfficeVisio -Path .\Diagrams\Server-Grid.vsdx {
+    foreach ($server in $servers) {
+        VisioShape -Key $server.Name -Text $server.Name
+    }
+    Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in
+}
+```
+
+Places one shape per server, then lays them out in a three-column grid.
 
 ## PARAMETERS
 
@@ -99,10 +112,10 @@ Accept wildcard characters: False
 Horizontal alignment inside the selected shapes' bounds.
 
 ```yaml
-Type: VisioHorizontalAlignment
+Type: OfficeAlignment
 Parameter Sets: Alignment
 Aliases: None
-Possible values: Left, Center, Right
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

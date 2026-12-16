@@ -72,7 +72,7 @@ public sealed class ProtectDocumentWorkflowTests {
         Assert.Equal(equivalent, shell.Streams.Warning.Any(warning => warning.Message.Contains("owner authorization")));
         using var opened = PdfDocument.Load(output, new PdfLoadOptions { Password = userText });
         Assert.Equal(equivalent ? PdfPasswordAuthenticationRole.Owner : PdfPasswordAuthenticationRole.User,
-            opened.InspectGeometryForViewing().Security.PasswordAuthenticationRole);
+            opened.InspectForViewing().Security.PasswordAuthenticationRole);
     }
 
     [Theory]
@@ -216,7 +216,7 @@ public sealed class ProtectDocumentWorkflowTests {
             (explicitOwner ? "-RestrictionPassword $owner " : "") +
             "-Options $options, @{ EncryptMetadata = $false } -OutputPath $output -ErrorAction Stop"));
         using var userDocument = PdfDocument.Load(output, new PdfLoadOptions { Password = "open-secret" });
-        var security = userDocument.InspectGeometryForViewing().Security;
+        var security = userDocument.InspectForViewing().Security;
         Assert.Equal(PdfPasswordAuthenticationRole.User, security.PasswordAuthenticationRole);
         Assert.Equal(4, security.EncryptionRevision);
         Assert.False(security.EncryptMetadata);
@@ -257,7 +257,7 @@ public sealed class ProtectDocumentWorkflowTests {
 
         // Anonymous opening must succeed; no invented open password or owner authorization is involved.
         using var reader = PdfDocument.Load(output);
-        var security = reader.InspectGeometryForViewing().Security;
+        var security = reader.InspectForViewing().Security;
         Assert.True(security.HasEncryption);
         Assert.False(security.HasOwnerAuthorization);
         Assert.Equal(typedOptions ? 4 : 6, security.EncryptionRevision);
@@ -268,7 +268,7 @@ public sealed class ProtectDocumentWorkflowTests {
         Assert.Equal(expected, security.AllowedStandardPermissions);
         Assert.Throws<PdfPermissionDeniedException>(() => reader.Read());
         using var authorized = PdfDocument.Load(output, new PdfLoadOptions { Password = "owner-secret" });
-        Assert.True(authorized.InspectGeometryForViewing().Security.HasOwnerAuthorization);
+        Assert.True(authorized.InspectForViewing().Security.HasOwnerAuthorization);
         Assert.Contains("MARKER", authorized.Read().Text);
         Assert.Equal(before, File.ReadAllBytes(source));
         Assert.Equal("typed-open-password", options.UserPassword);
@@ -298,15 +298,15 @@ public sealed class ProtectDocumentWorkflowTests {
         var result = Invoke(runspace, command + " -PassThru -ErrorAction Stop");
         using var protectedPdf = Assert.IsType<PdfDocument>(Assert.Single(result).BaseObject);
         Assert.NotSame(live, protectedPdf);
-        Assert.True(protectedPdf.InspectGeometryForViewing().Security.HasEncryption);
-        Assert.False(protectedPdf.InspectGeometryForViewing().Security.AllowsPrinting);
-        Assert.False(live.InspectGeometryForViewing().Security.HasEncryption);
+        Assert.True(protectedPdf.InspectForViewing().Security.HasEncryption);
+        Assert.False(protectedPdf.InspectForViewing().Security.AllowsPrinting);
+        Assert.False(live.InspectForViewing().Security.HasEncryption);
         Assert.Empty(Directory.GetFileSystemEntries(files.Root));
         string output = files.PathFor("restricted.pdf");
         protectedPdf.Save(output);
         using var anonymous = PdfDocument.Load(output);
-        Assert.False(anonymous.InspectGeometryForViewing().Security.HasOwnerAuthorization);
-        Assert.False(anonymous.InspectGeometryForViewing().Security.AllowsPrinting);
+        Assert.False(anonymous.InspectForViewing().Security.HasOwnerAuthorization);
+        Assert.False(anonymous.InspectForViewing().Security.AllowsPrinting);
         Assert.Contains("MARKER", anonymous.Read().Text);
     }
 
@@ -323,8 +323,9 @@ public sealed class ProtectDocumentWorkflowTests {
         Assert.Contains(shell.Streams.Warning, warning => warning.Message.Contains("plain-text"));
         Assert.DoesNotContain(shell.Streams.Warning, warning => warning.Message.Contains("owner-secret"));
         using var saved = PdfDocument.Load(output, new PdfLoadOptions { Password = "owner-secret" });
-        Assert.True(saved.Inspect().Security.HasOwnerAuthorization);
-        Assert.False(saved.Inspect().Security.AllowsCopying);
+        var savedInfo = saved.Inspect();
+        Assert.True(savedInfo.Security.HasOwnerAuthorization);
+        Assert.False(savedInfo.Security.AllowsCopying);
         Assert.Contains("MARKER", saved.Read().Text);
     }
 

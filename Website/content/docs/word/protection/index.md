@@ -30,12 +30,14 @@ Word has two kinds of protection, and they solve different problems. **Editing r
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("policy.docx");
-document.AddParagraph("Acceptable use policy").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Acceptable use policy").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("This policy applies to every employee.");
 
-document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
-document.Settings.ProtectionPassword = Environment.GetEnvironmentVariable("POLICY_EDIT_PASSWORD")
-    ?? throw new InvalidOperationException("Set POLICY_EDIT_PASSWORD.");
+document.Settings.Protect(new WordProtectionOptions {
+    Type = WordDocumentProtectionType.ReadOnly,
+    Password = Environment.GetEnvironmentVariable("POLICY_EDIT_PASSWORD")
+        ?? throw new InvalidOperationException("Set POLICY_EDIT_PASSWORD.")
+});
 document.Save();
 ```
 
@@ -55,7 +57,7 @@ Reviewers can still edit, but every change is tracked, or they can only add comm
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("contract.docx");
-document.Settings.ProtectionType = WordDocumentProtectionType.TrackedChanges;
+document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.TrackedChanges });
 document.Save("contract-for-review.docx");
 ```
 

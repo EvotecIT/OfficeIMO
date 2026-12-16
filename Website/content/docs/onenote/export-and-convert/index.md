@@ -70,7 +70,7 @@ Read-OfficeDocument -Path .\Planning.one -As Markdown
 ### CLI
 
 ```sh
-officeimo reader read Planning.one --format markdown --output Planning.md
+officeimo reader read Planning.one --target markdown --output Planning.md
 ```
 
 ## Convert a section to PDF
@@ -131,13 +131,13 @@ using OfficeIMO.OneNote;
 
 using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
-section.Pages[0].SaveAsImage("page-1.png", new OneNotePageRenderingOptions {
+section.Pages[0].SaveAsImage("page-1.png", new OneNoteImageExportOptions {
     Scale = 1.5,
     Format = OfficeImageExportFormat.Png
 });
 
-OneNoteNotebook notebook = OneNoteNotebookReader.Read(Path.Combine("Notebook", "Open Notebook.onetoc2"));
-notebook.SaveAsImages("Notebook pages", new OneNotePageRenderingOptions {
+using OneNoteNotebook notebook = OneNoteNotebook.Load(Path.Combine("Notebook", "Open Notebook.onetoc2"));
+notebook.SaveAsImages("Notebook pages", new OneNoteImageExportOptions {
     Scale = 1.5,
     MaxOutputWidth = 1600,
     Format = OfficeImageExportFormat.Tiff
@@ -169,5 +169,5 @@ foreach (ReaderChunk chunk in reader.Enumerate("Planning.one")) {
 ### CLI
 
 ```sh
-officeimo reader folder ./Notebooks --output-directory ./Notebooks-md --format markdown
+officeimo reader folder ./Notebooks --output-directory ./Notebooks-md --target markdown
 ```

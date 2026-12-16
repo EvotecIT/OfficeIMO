@@ -122,7 +122,7 @@ internal static class IppPdfPrinter {
         return printer.MediaSizes.Any(media => media.LeftMargin is not null) ? false : null;
     }
 
-    private static PdfPageSize SizeOf(int width, int height) => new(OfficeLength.Points(width / 2540D * 72D), OfficeLength.Points(height / 2540D * 72D));
+    private static OfficePageSize SizeOf(int width, int height) => new(OfficeLength.Points(width / 2540D * 72D), OfficeLength.Points(height / 2540D * 72D));
 
     internal static async Task<PrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, PrintJob job, PrintDeliveryOptions options,
         PrinterCapabilityCache cache, CancellationToken token, bool refuseIgnored = false) {
@@ -162,7 +162,7 @@ internal static class IppPdfPrinter {
         } else if (plan.Kind == IppDocumentKind.RasterPdf) {
             byte[] rasterPdf;
             try {
-                rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+                rasterPdf = job.RasterizeToPdf(options.MaxRasterDpi, token);
             } catch (InvalidOperationException error) {
                 throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The raster PDF could not be prepared for this printer.", error);
             }
@@ -258,7 +258,7 @@ internal static class IppPdfPrinter {
                 return width <= RasterPage.MaxDimension && height <= RasterPage.MaxDimension && width * height <= maximumPixels;
             });
         }
-        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;
+        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaxRasterDpi, Fits) is not null;
         RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))
             ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(Renders) ?? rasterFormats.FirstOrDefault());
 
@@ -316,14 +316,14 @@ internal static class IppPdfPrinter {
             else plan.Ignored.Add(PrintSettingKind.Quality);
         }
 
-        PdfPageSize first = sheets.Sheets[0].PaperSize;
+        OfficePageSize first = sheets.Sheets[0].PaperSize;
         bool uniform = sheets.Sheets.All(sheet => PdfPrinterMediaNames.SameSize(sheet.PaperSize, first));
         PrinterMedia?[] matches = sheets.Sheets.Select(sheet => PdfPrinterMediaNames.Match(mapped.Media, mapped.DefaultMedia, sheet.PaperSize)).ToArray();
         plan.MediaNames = matches.Select(match => match?.Id).ToArray();
         if (mapped.CustomMediaRanges.Count > 0) {
             // A size the printer neither lists nor accepts as a custom or roll size would be substituted or refused by the printer.
             for (int index = 0; index < matches.Length; index++) {
-                PdfPageSize paper = sheets.Sheets[index].PaperSize;
+                OfficePageSize paper = sheets.Sheets[index].PaperSize;
                 if (matches[index] is null && !mapped.CustomMediaRanges.Any(range => range.Contains(paper)))
                     plan.Ignored.Add(PrintSettingKind.Paper, IgnoredPrintSettings.Describe(paper));
             }
@@ -350,7 +350,7 @@ internal static class IppPdfPrinter {
 
         if (plan.IsRaster) {
             RasterFormat format = raster!;
-            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits)
+            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaxRasterDpi, Fits)
                 ?? throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The printer's raster resolutions cannot be rendered within the job's pixel budget and resolution limit.");
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;
@@ -427,7 +427,7 @@ internal static class IppPdfPrinter {
     private static bool Accepts(IppPrinterCapabilities printer, string format) => printer.DocumentFormats.Contains(format, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A media-col for the paper, using the printer's own dimensions for a matched size so they compare equal to its media database.</summary>
-    private static IppMedia MediaCol(PdfPageSize paper, PrinterMedia? match, IReadOnlyList<PrinterCustomMediaRange> ranges) {
+    private static IppMedia MediaCol(OfficePageSize paper, PrinterMedia? match, IReadOnlyList<PrinterCustomMediaRange> ranges) {
         if (match?.Size is { } size) paper = size;
         string? sizeName = match?.Id;
         double shortSide = Math.Min(paper.Width.ToPoints(), paper.Height.ToPoints()), longSide = Math.Max(paper.Width.ToPoints(), paper.Height.ToPoints());
@@ -439,7 +439,7 @@ internal static class IppPdfPrinter {
 
     private static int Hundredths(double points) => (int)Math.Round(points / 72D * 2540D, MidpointRounding.AwayFromZero);
 
-    private static PdfPageSize Size(IppMedia media) => PdfPrinterMediaNames.Portrait(media.Width / 2540D * 72D, media.Height / 2540D * 72D);
+    private static OfficePageSize Size(IppMedia media) => PdfPrinterMediaNames.Portrait(media.Width / 2540D * 72D, media.Height / 2540D * 72D);
 
     private static PrinterDpi Dpi(IppResolution resolution) => resolution.Units == IppResolutionUnits.DotsPerInch
         ? new(resolution.CrossFeed, resolution.Feed)

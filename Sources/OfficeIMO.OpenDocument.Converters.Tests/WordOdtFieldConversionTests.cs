@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenDocument;
@@ -70,7 +71,7 @@ public sealed class WordOdtFieldConversionTests {
     [Fact]
     public void WordNoteFieldResultRetainsItsVisibleCachedText() {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Anchor").AddFootNote("Before ");
+        source.AddParagraph("Anchor").AddFootnote("Before ");
         WordPartXml.EditFootnotes(source, footnotesXml => {
             Footnote note = footnotesXml
                 .Elements<Footnote>().Single(item => item.Type == null);
@@ -225,7 +226,7 @@ public sealed class WordOdtFieldConversionTests {
     public void OdtFieldUsesTransformedCachedTextAndReportsDynamicTransformLoss() {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
-        paragraph.TextTransform = OdfTextTransform.Lowercase;
+        paragraph.TextCase = OfficeTextCase.Lowercase;
         paragraph.AddField(OdtFieldKind.Date, "TODAY");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -242,8 +243,8 @@ public sealed class WordOdtFieldConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
         paragraph.Bold = true;
-        paragraph.Color = OdfColor.Parse("#336699");
-        paragraph.FontSize = OdfLength.Points(14);
+        paragraph.Color = OfficeColor.Parse("#336699");
+        paragraph.FontSize = OfficeLength.Points(14);
         paragraph.AddField(OdtFieldKind.PageNumber, "3");
 
         using WordDocument word = source.ConvertToWordWithEvidence(
@@ -274,7 +275,7 @@ public sealed class WordOdtFieldConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
         paragraph.Bold = true;
-        paragraph.Color = OdfColor.Parse("#336699");
+        paragraph.Color = OfficeColor.Parse("#336699");
         paragraph.AddField(OdtFieldKind.PageNumber, "7");
         var text = (System.Xml.Linq.XNamespace)"urn:oasis:names:tc:opendocument:xmlns:text:1.0";
         source.Package.GetXml("content.xml").Descendants(text + "page-number").Single()

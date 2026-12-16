@@ -135,7 +135,7 @@ public sealed partial class OpmlDocument {
         bool sourceVersionIsSupported = sourceVersion == null || sourceVersion == "1.0" || sourceVersion == "1.1" || sourceVersion == "2.0";
         OpmlVersion inferredVersion = sourceVersion == "1.0" || sourceVersion == "1.1" ? OpmlVersion.Opml10 : OpmlVersion.Opml20;
         OpmlVersion selectedVersion = version ?? inferredVersion;
-        OpmlDocument document = Create(selectedVersion);
+        OpmlDocument document = Create(new OpmlCreateOptions { Version = selectedVersion });
         int emittedOutlineCount = 0;
         if (version == null && sourceVersion == "1.1") document.DeclaredVersion = "1.1";
         if (!sourceVersionIsSupported) {

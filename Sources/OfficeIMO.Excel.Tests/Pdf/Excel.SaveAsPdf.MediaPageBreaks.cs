@@ -31,7 +31,7 @@ public partial class Excel {
             ? loaded.Sheets[0].GetManualColumnPageBreaks() : loaded.Sheets[0].GetManualRowPageBreaks());
         using PdfCore.PdfDocument converted = loaded.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(2000), OfficeLength.Points(800)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(2000), OfficeLength.Points(800)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
         });
         using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
@@ -54,7 +54,7 @@ public partial class Excel {
         sheet.PageSetup.FitToWidth = fit ? 1U : 0U; sheet.PageSetup.FitToHeight = fit ? 1U : 0U;
         using PdfCore.PdfDocument converted = workbook.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(2000), OfficeLength.Points(800)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(2000), OfficeLength.Points(800)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
         });
         using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
@@ -82,7 +82,7 @@ public partial class Excel {
         sheet.PageSetup.FitToWidth = 0U; sheet.PageSetup.FitToHeight = 0U; sheet.PageSetup.PageOrder = order;
         using PdfCore.PdfDocument converted = workbook.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(titles ? 2000 : 500), OfficeLength.Points(800)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(titles ? 2000 : 500), OfficeLength.Points(800)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
         });
         using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string[] expected = order == ExcelPageOrder.OverThenDown

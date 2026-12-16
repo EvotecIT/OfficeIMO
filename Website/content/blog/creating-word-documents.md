@@ -24,6 +24,7 @@ That is it. No COM references, no Office PIA assemblies, no registry hacks.
 ## Creating Your First Document
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using var doc = WordDocument.Create("Report.docx");
@@ -31,7 +32,7 @@ using var doc = WordDocument.Create("Report.docx");
 // Title
 var title = doc.AddParagraph("Quarterly Sales Report");
 title.Bold = true;
-title.FontSize = 24;
+title.FontSize = OfficeLength.Points(24);
 title.FontFamily = "Calibri";
 
 // Body text
@@ -71,7 +72,7 @@ Adding a logo or chart image is similarly direct:
 
 ```csharp
 var paragraph = doc.AddParagraph();
-paragraph.AddImage("chart.png", width: 400, height: 250);
+paragraph.AddImage("chart.png", width: OfficeLength.Pixels(400), height: OfficeLength.Pixels(250));
 ```
 
 OfficeIMO embeds the image directly inside the DOCX archive, so the file is fully self-contained.
@@ -98,13 +99,14 @@ If you need a `Stream` instead of a file, use `Save(stream)` to write directly t
 ## Full Example
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using var doc = WordDocument.Create("Report.docx");
 
 var title = doc.AddParagraph("Quarterly Sales Report");
 title.Bold = true;
-title.FontSize = 24;
+title.FontSize = OfficeLength.Points(24);
 
 doc.AddParagraph("Generated automatically by OfficeIMO.");
 

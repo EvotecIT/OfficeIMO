@@ -97,12 +97,12 @@ public static partial class ExcelOdsConverterExtensions {
         bool? underline = appliedStyles[0].Underline;
         bool? strike = appliedStyles[0].Strikethrough;
         if (strike == true && (appliedStyles[0].UsesNonSolidLineThroughStyle == true
-            || appliedStyles[0].LineThroughType == OdfTextDecorationType.Double)) strike = null;
+            || appliedStyles[0].NativeLineThroughType == OdfTextDecorationType.Double)) strike = null;
         string? fontName = OdfFontFamilySyntax.TryParse(appliedStyles[0].FontFamily, out OdfFontFamilySyntax? family)
             && !family!.HasFallbacks ? family.PrimaryFamily : null;
         double? fontSizePoints = null;
         try {
-            OdfLength? fontSize = appliedStyles[0].FontSize;
+            OdfLength? fontSize = appliedStyles[0].FontSizeValue;
             if (fontSize.HasValue && fontSize.Value.TryToPoints(out double points)
                 && points >= 1D && points <= 409D) fontSizePoints = points;
         } catch (FormatException) {

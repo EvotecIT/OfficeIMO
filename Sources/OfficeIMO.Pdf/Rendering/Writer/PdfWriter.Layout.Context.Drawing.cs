@@ -304,15 +304,11 @@ internal static partial class PdfWriter {
             PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageBytes(image.EncodedBytes);
             var imageStyle = new PdfImageStyle {
                 Fit = OfficeImageFit.Stretch,
-                RotationAngle = -projection.RotationDegrees,
+                Rotation = -projection.RotationDegrees,
                 AltText = image.AltText
             };
             if (projection.HasCrop) {
-                imageStyle.SourceCrop = new PdfImageSourceCrop(
-                    projection.SourceCrop.Left,
-                    projection.SourceCrop.Top,
-                    projection.SourceCrop.Right,
-                    projection.SourceCrop.Bottom);
+                imageStyle.Crop = projection.SourceCrop;
             }
 
             double targetX = originX + projection.X;
@@ -353,7 +349,7 @@ internal static partial class PdfWriter {
         }
 
         private static bool ChildImagesOwnDrawingAccessibility(OfficeDrawing drawing, PdfDrawingStyle style) {
-            if (style.Decorative || !string.IsNullOrWhiteSpace(style.AlternativeText) || drawing.Elements.Count == 0) return false;
+            if (style.Decorative || !string.IsNullOrWhiteSpace(style.AltText) || drawing.Elements.Count == 0) return false;
             for (int i = 0; i < drawing.Elements.Count; i++) {
                 OfficeDrawingElement element = drawing.Elements[i];
                 if (element is OfficeDrawingImage image) {
@@ -380,7 +376,7 @@ internal static partial class PdfWriter {
             }
 
             if (recordDrawingEvidence) {
-                currentPage!.Drawings.Add(new PdfGeneratedDrawingAccessibilityEvidence(!string.IsNullOrWhiteSpace(style.AlternativeText), style.Decorative));
+                currentPage!.Drawings.Add(new PdfGeneratedDrawingAccessibilityEvidence(!string.IsNullOrWhiteSpace(style.AltText), style.Decorative));
             }
 
             if (style.Decorative) {
@@ -389,15 +385,15 @@ internal static partial class PdfWriter {
                 return null;
             }
 
-            if (string.IsNullOrWhiteSpace(style.AlternativeText)) {
+            if (string.IsNullOrWhiteSpace(style.AltText)) {
                 markedContent = false;
                 return null;
             }
 
-            int? markedContentId = RegisterFigureStructureElement(style.AlternativeText!, _canvasStructureParentElement, logicalOrder);
+            int? markedContentId = RegisterFigureStructureElement(style.AltText!, _canvasStructureParentElement, logicalOrder);
             int? structElementIndex = FindStructElementIndex(currentPage, markedContentId, "Figure");
             sb.Append("/Figure << /Alt ")
-                .Append(PdfSyntaxEscaper.TextString(style.AlternativeText!));
+                .Append(PdfSyntaxEscaper.TextString(style.AltText!));
             if (markedContentId.HasValue) {
                 sb.Append(" /MCID ")
                     .Append(markedContentId.Value.ToString(CultureInfo.InvariantCulture));

@@ -11,7 +11,7 @@ Stores the current schedule as a baseline, so later progress can be compared wit
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Set-OfficeProjectBaseline [[-Number] <int>] [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-Force] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeProjectBaseline [[-Number] <int>] [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-Force] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,6 +25,17 @@ $project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
             $project | Set-OfficeProjectBaseline
 ```
 
+
+### EXAMPLE 2
+```powershell
+$project = Open-OfficeProject -Path .\Plans\Website.mpp
+Invoke-OfficeProjectSchedule -Document $project -CalculateAssignments -Apply | Out-Null
+Set-OfficeProjectBaseline -Document $project -Number 1 -Force
+Save-OfficeProject -Document $project
+Close-OfficeProject -Document $project
+```
+
+Recalculates the plan, stores baseline 1 and saves the file.
 
 ## PARAMETERS
 

@@ -26,6 +26,13 @@ Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.
 ```
 
 
+### EXAMPLE 2
+```powershell
+Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf
+```
+
+Show what would change without writing the archive.
+
 ## PARAMETERS
 
 ### -CompressionLevel
@@ -101,7 +108,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

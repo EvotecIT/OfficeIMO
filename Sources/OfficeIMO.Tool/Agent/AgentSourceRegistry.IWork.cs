@@ -1,5 +1,4 @@
 using OfficeIMO.IWork;
-using OfficeIMO.IWork.Internal;
 using OfficeIMO.Tool.Commands.Reader;
 using System.Security.Cryptography;
 
@@ -52,12 +51,12 @@ internal sealed partial class AgentSourceRegistry {
         token.ThrowIfCancellationRequested();
         long maximum = maxPackageBytes ?? ReaderToolArguments.DefaultMaxInputBytes;
         if (directoryPackage) {
-            using var source = IWorkSourceDocument.Load(path, new IWorkLoadOptions {
-                MaxPackageBytes = maximum, PreserveSourceRecords = false
+            using var source = IWorkDocument.Load(path, new IWorkLoadOptions {
+                MaxInputBytes = maximum, PreserveSourceRecords = false
             }, token);
             return source.ComputePackageContentHash();
         }
-        using var input = IWorkContainerReader.OpenPackageFileForRead(path);
+        using var input = OfficeImoToolPathSafety.OpenRegularFileForRead(path);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[64 * 1024]; long total = 0;
         while (true) {

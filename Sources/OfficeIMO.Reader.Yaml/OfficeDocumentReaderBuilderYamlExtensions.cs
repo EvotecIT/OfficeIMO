@@ -14,15 +14,15 @@ public static class OfficeDocumentReaderBuilderYamlExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddYamlHandler(
         this OfficeDocumentReaderBuilder builder,
-        YamlReadOptions? yamlOptions = null,
-        bool replaceExisting = true) {
+        ReaderYamlOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(yamlOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options);
         return builder.AddHandler(registration, replaceExisting);
     }
 
-    private static ReaderHandlerRegistration CreateRegistration(YamlReadOptions? yamlOptions) {
-        YamlReadOptions? registered = Clone(yamlOptions);
+    private static ReaderHandlerRegistration CreateRegistration(ReaderYamlOptions? yamlOptions) {
+        ReaderYamlOptions? registered = Clone(yamlOptions);
         long? limit = registered?.LoadOptions?.MaxInputBytes;
         return new ReaderHandlerRegistration {
             MaxInputBytesCeiling = limit,
@@ -47,10 +47,10 @@ public static class OfficeDocumentReaderBuilderYamlExtensions {
         };
     }
 
-    private static YamlReadOptions? Clone(YamlReadOptions? options) {
+    private static ReaderYamlOptions? Clone(ReaderYamlOptions? options) {
         if (options == null) return null;
 
-        return new YamlReadOptions {
+        return new ReaderYamlOptions {
             ChunkRows = options.ChunkRows,
             IncludeMarkdown = options.IncludeMarkdown,
             LoadOptions = YamlReaderAdapter.CopyLoadOptions(options.LoadOptions)

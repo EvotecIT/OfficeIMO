@@ -5,7 +5,7 @@ public static class EmailDataInspector {
     /// <summary>Opens an artifact under the supplied read policy, snapshots bounded metadata and closes owned resources.</summary>
     public static EmailDataInspectionReport Inspect(string path, EmailDataInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        var policy = options ?? new EmailDataInspectionOptions();
+        var policy = (options ?? new EmailDataInspectionOptions()).Validated();
         using var opened = EmailDataArtifact.Open(path, policy.OpenOptions, cancellationToken);
         return Inspect(opened, policy, cancellationToken);
     }
@@ -15,7 +15,7 @@ public static class EmailDataInspector {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(opened);
         cancellationToken.ThrowIfCancellationRequested();
-        var policy = options ?? new EmailDataInspectionOptions();
+        var policy = (options ?? new EmailDataInspectionOptions()).Validated();
         string format = opened.EmailDocument?.Format.ToString() ?? opened.Store?.Format.ToString() ??
             (opened.Calendar != null ? "iCalendar" : opened.Contact != null ? "vCard" : "OAB");
         var report = new EmailDataInspectionReport(opened.Kind, format);

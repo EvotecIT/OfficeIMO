@@ -70,7 +70,7 @@ public partial class Word {
     public void SaveAsPdf_FitTextCellReplacesAuthoredCharacterSpacing() {
         const string text = "TrackedFitTextCellContent";
         using var pdf = PdfPigDocument.Open(RenderFitTextCell(WordFileFormat.Docx, text, fitText: true,
-            paragraph => paragraph.Spacing = global::OfficeIMO.OfficeLength.Points(4D)));
+            paragraph => paragraph.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(4D)));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         double edge = letters.Single(letter => letter.Value == "Z").EndBaseLine.X;
         var fitted = letters.TakeWhile(letter => letter.Value != "Z").ToArray();
@@ -164,7 +164,7 @@ public partial class Word {
         // A right-aligned reference in an identical cell marks the inner right edge.
         WordParagraph edge = table.Rows[1].Cells[0].Paragraphs[0];
         edge.Text = "Z";
-        edge.Alignment = WordParagraphAlignment.Right;
+        edge.Alignment = OfficeAlignment.Right;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         return loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });

@@ -5,8 +5,8 @@ namespace OfficeIMO.ChartForgeX;
 
 /// <summary>Configures conversion from a ChartForgeX visual artifact to OfficeIMO document surfaces.</summary>
 /// <remarks>
-/// <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Fail"/> throws when the report lists an
-/// approximation or omission. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the SVG and placement payloads
+/// <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Fail"/> throws <see cref="OfficeConversionException"/>
+/// when the report lists an approximation or omission, such as a PNG fallback or an SVG feature the drawing cannot keep. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the SVG and placement payloads
 /// together. The conversion writes no files and no culture-dependent values, so
 /// <see cref="OfficeOutputOptions.FileConflict"/> does not apply and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
@@ -30,8 +30,8 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
     /// <remarks>Contain keeps the whole visual visible. Stretch explicitly permits distortion. Cover is unsupported because document placement does not clip the source.</remarks>
     public OfficeImageFit Fit { get; set; } = OfficeImageFit.Contain;
 
-    /// <summary>Gets or sets the conversion factor from ChartForgeX pixels to Office points. Defaults to 0.75.</summary>
-    public double PointsPerPixel { get; set; } = 0.75D;
+    /// <summary>Gets or sets the pixels per inch that size a visual without an explicit width or height. Defaults to 96, so one ChartForgeX pixel is 0.75 point.</summary>
+    public double Dpi { get; set; } = 96D;
 
     /// <summary>Gets or sets an optional output width. Together with height this defines the fit bounds; alone it preserves proportions.</summary>
     public OfficeLength? Width { get; set; }
@@ -63,7 +63,7 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
             RenderOptions = RenderOptions,
             SvgPolicy = SvgPolicy,
             Fit = Fit,
-            PointsPerPixel = PointsPerPixel,
+            Dpi = Dpi,
             Width = Width,
             Height = Height,
             MaxSvgElements = MaxSvgElements,
@@ -81,7 +81,7 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
         if (!Enum.IsDefined(typeof(OfficeVisualSvgPolicy), SvgPolicy)) throw new ArgumentOutOfRangeException(nameof(SvgPolicy), SvgPolicy, "Unknown SVG fidelity policy.");
         if (Fit != OfficeImageFit.Contain && Fit != OfficeImageFit.Stretch)
             throw new ArgumentOutOfRangeException(nameof(Fit), Fit, "Visuals support Contain or Stretch; cropping is not supported.");
-        ValidatePositiveFinite(PointsPerPixel, nameof(PointsPerPixel));
+        ValidatePositiveFinite(Dpi, nameof(Dpi));
         if (Width is { } width) ValidatePositiveFinite(width.ToPoints(), nameof(Width));
         if (Height is { } height) ValidatePositiveFinite(height.ToPoints(), nameof(Height));
         if (MaxSvgElements <= 0 || MaxSvgElements > OfficeSvgDrawingReaderOptions.MaxAllowedElements) {
@@ -109,7 +109,8 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
         }
         if (width.HasValue) return (width.Value, width.Value * sourceHeight / sourceWidth);
         if (height.HasValue) return (height.Value * sourceWidth / sourceHeight, height.Value);
-        return (sourceWidth * PointsPerPixel, sourceHeight * PointsPerPixel);
+        double pointsPerPixel = 72D / Dpi;
+        return (sourceWidth * pointsPerPixel, sourceHeight * pointsPerPixel);
     }
 
     private static void ValidatePositiveFinite(double value, string parameterName) {

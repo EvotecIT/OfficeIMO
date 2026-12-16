@@ -7,7 +7,8 @@ public sealed class WordSmartArtNodeTests {
     [Theory]
     [InlineData(WordSmartArtType.BasicProcess)]
     [InlineData(WordSmartArtType.Cycle)]
-    public void AddedNodeRemainsEditableAfterReorderingAndReloading(WordSmartArtType layout) {
+    public void AddedNodeRemainsEditableAfterReorderingAndReloading(object layoutValue) {
+        var layout = (WordSmartArtType)layoutValue;
         using var document = WordDocument.Create();
         WordSmartArt diagram = document.AddSmartArt(layout);
         diagram.ClearNodes();

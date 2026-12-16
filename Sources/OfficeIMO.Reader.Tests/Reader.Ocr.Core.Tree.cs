@@ -39,7 +39,7 @@ public sealed partial class ReaderOcrCoreTests {
         Assert.Equal("Scanned amount 42", Assert.Single(result.Document.Chunks).Text);
         Assert.Single(result.Document.EnumerateContent(), item => item.Block?.Text == "Scanned amount 42" || item.Chunk?.Text == "Scanned amount 42");
         Assert.Equal("Native body\n\nScanned amount 42", result.Document.Markdown);
-        var restored = OfficeDocumentReadResultJson.Deserialize(result.Document.ToJson());
+        var restored = OfficeDocumentReadResult.Parse(result.Document.ToJson());
         var scan = Assert.Single(Assert.Single(restored.NestedDocuments).Document.NestedDocuments).Document;
         Assert.Empty(scan.OcrCandidates);
         Assert.Single(scan.Links);
@@ -119,7 +119,7 @@ public sealed partial class ReaderOcrCoreTests {
         source.Assets = Array.Empty<OfficeDocumentAsset>();
         source.OcrCandidates = Array.Empty<OfficeDocumentOcrCandidate>();
         byte[] payload = source.Pages[0].Assets[0].PayloadBytes!;
-        source = OfficeDocumentReadResultJson.Deserialize(source.ToJson());
+        source = OfficeDocumentReadResult.Parse(source.ToJson());
         source.Pages[0].Assets[0].PayloadBytes = payload; // Binary payloads are deliberately not part of Reader JSON.
         var engine = new DelegateOcrEngine("page", (_, _) => Task.FromResult(new OcrResult { Text = "page text" }));
         var result = await source.ApplyOcrAsync(engine);
@@ -148,7 +148,7 @@ public sealed partial class ReaderOcrCoreTests {
                 + Convert.ToBase64String(sourceBytes, Base64FormattingOptions.InsertLineBreaks) + "\r\n--probe--\r\n";
             sourceBytes = System.Text.Encoding.UTF8.GetBytes(mime); name = "mail.eml";
         }
-        var reader = new OfficeDocumentReaderBuilder().AddImageHandler().AddArchiveHandler().AddEmailHandler().Build();
+        var reader = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true }).AddArchiveHandler().AddEmailHandler().Build();
         var source = reader.ReadDocument(new MemoryStream(sourceBytes), name);
         string expectedPath = emailContainer ? "mail.eml!/attachment.zip::scan.png" : "attachment.zip::scan.png";
         var engine = new DelegateOcrEngine("tree", (request, _) => {

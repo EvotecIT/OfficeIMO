@@ -30,7 +30,7 @@ public sealed class ReaderEpubIntegrityTests {
             MaxChapters = budget == "count" ? 1 : 500,
             MaxTotalTextCharacters = budget == "text" ? 3 : 1000
         };
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEpubHandler(options).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEpubHandler(new ReaderEpubOptions { LoadOptions = options }).Build();
         OfficeDocumentReadResult result = reader.ReadDocument(new MemoryStream(package), "book.epub");
         Assert.Single(result.Pages);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.Category == OfficeDocumentDiagnosticCategory.Limit);

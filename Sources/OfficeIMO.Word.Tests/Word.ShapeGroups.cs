@@ -8,6 +8,7 @@ using Wpg = DocumentFormat.OpenXml.Office2010.Word.DrawingGroup;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -17,11 +18,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph paragraph = document.AddParagraph();
                 WordShapeGroup group = paragraph.AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(72), OfficeLength.Points(36)) {
+                    new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(72), OfficeLength.Points(36)) {
                         FillColor = OfficeColor.Parse("#336699"),
                         StrokeColor = OfficeColor.Parse("112233")
                     },
-                    new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(90), OfficeLength.Points(18), OfficeLength.Points(54), OfficeLength.Points(54)) {
+                    new WordShapeGroupItem(OfficePresetShapeType.Ellipse, OfficeLength.Points(90), OfficeLength.Points(18), OfficeLength.Points(54), OfficeLength.Points(54)) {
                         FillColor = OfficeColor.Parse("F0A000")
                     }
                 });
@@ -57,16 +58,16 @@ namespace OfficeIMO.Tests {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "ShapeGroup.Anchored.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(72), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(144), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40))
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(72), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(144), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40))
                 }, OfficeLength.Points(24), OfficeLength.Points(48));
                 Assert.True(group.TryGetLayoutSnapshot(out WordDrawingLayoutInfo? layout));
                 Assert.NotNull(layout);
                 Assert.Equal(WordDrawingPlacementKind.Anchored, layout.Placement);
                 Assert.Equal(24D, layout.HorizontalOffset!.Value.ToPoints(), 6);
                 Assert.Equal(48D, layout.VerticalOffset!.Value.ToPoints(), 6);
-                Assert.Equal(WordDrawingWrapKind.Square, layout.Wrap);
+                Assert.Equal(WordTextWrapping.Square, layout.Wrap);
                 Assert.True(layout.IsGroup);
                 document.Save();
             }
@@ -87,28 +88,28 @@ namespace OfficeIMO.Tests {
         public void DrawingShapes_AllocateIdsAboveExistingPackageIdsAfterReload() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "ShapeGroup.DocumentScopedIds.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordShape existing = WordShape.AddDrawingShape(document.AddParagraph(), WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20));
+                WordShape existing = WordShape.AddDrawingShape(document.AddParagraph(), OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20));
                 existing.ShapeDrawingNode.Child(OfficeIMO.Word.OpenXml.WordXml.Wp, "inline").Child(OfficeIMO.Word.OpenXml.WordXml.Wp, "docPr").SetUInt32Attribute("id", 100U);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AddParagraph().AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(20)),
-                    new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(30), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(20)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(20)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Ellipse, OfficeLength.Points(30), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(20)),
                 });
-                WordShape.AddDrawingShape(document.AddParagraph(), WordShapeType.Diamond, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(30));
-                WordShape.AddDrawingShapeAnchored(document.AddParagraph(), WordShapeType.Chevron, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10));
-                WordChart chart = document.AddEmptyChart("ID allocation");
-                chart.AddCategories(new List<string> { "A" });
-                chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
+                WordShape.AddDrawingShape(document.AddParagraph(), OfficePresetShapeType.Diamond, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(30));
+                WordShape.AddDrawingShape(document.AddParagraph(), OfficePresetShapeType.Chevron, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10));
+                WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                    new OfficeIMO.OfficeChartData(new[] { "A" }, new[] { new OfficeIMO.OfficeSeries("Series", new[] { 1D }) { Color = OfficeIMO.OfficeColor.Blue } }),
+                    new WordChartOptions { Title = "ID allocation" });
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
                 document.AddParagraph().AddImage(System.IO.Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
                 document.AddParagraph().AddImage(System.IO.Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
                 document.AddTextBox("Allocated text box");
                 _ = document.PageSetup.Header;
                 RequireSectionHeader(document, 0, DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default)
-                    .AddPageNumber(WordPageNumberStyle.VerticalOutline2);
+                    .AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.VerticalOutline2 });
 
                 IEnumerable<OpenXmlElement> roots = new[] { (OpenXmlElement)WordPartXml.Document(document) }
                     .Concat(WordPartXml.Headers(document))

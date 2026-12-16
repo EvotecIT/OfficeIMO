@@ -16,11 +16,11 @@ namespace OfficeIMO.Examples.Word
             var paragraph1Image = paragraph1.AddImage(System.IO.Path.Combine(imagePaths, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
             paragraph1Image.FillMode = WordImageFillMode.Tile;
             paragraph1Image.UseLocalDpi = true;
-            paragraph1Image.Title = "Sample image";
+            paragraph1Image.AltTextTitle = "Sample image";
             paragraph1Image.Hidden = false;
             paragraph1Image.PreferRelativeResize = true;
             paragraph1Image.NoChangeAspect = true;
-            paragraph1Image.FixedOpacity = 80;
+            paragraph1Image.Opacity = 0.8;
             paragraph1Image.AlphaInversionColor = Color.Red;
             paragraph1Image.BlackWhiteThreshold = 60;
             paragraph1Image.BlurRadius = OfficeIMO.OfficeLength.Emus(5000);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Examples.Word
             var paragraph3 = document.AddParagraph("Centered image");
             paragraph3.AddImage(System.IO.Path.Combine(imagePaths, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(50)).FillMode = WordImageFillMode.Center;
             var paragraph4 = document.AddParagraph("Linked image from web");
-            paragraph4.AddImage(new Uri("http://example.com/logo.png"), OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
+            paragraph4.AddLinkedImage(new Uri("http://example.com/logo.png"), OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
             document.Save();
             if (openWord)
                 document.OpenInApplication();

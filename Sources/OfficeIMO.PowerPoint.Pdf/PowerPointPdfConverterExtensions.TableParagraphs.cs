@@ -34,9 +34,9 @@ public static partial class PowerPointPdfConverterExtensions {
                 runs.Clear();
                 runs.Add(new PdfCore.PdfTextRun(string.Empty, fontSize: global::OfficeIMO.OfficeLength.Points(fontSize), standardFont: MapFont(family), fontFamily: family));
             }
-            PdfCore.PdfLineSpacing lineSpacing = wrapped.LineSpacing?.ToPoints() is double points
+            PdfCore.PdfLineSpacing lineSpacing = wrapped.ExactLineSpacing?.ToPoints() is double points
                 ? PdfCore.PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(Math.Max(1D, points)))
-                : PdfCore.PdfLineSpacing.Multiple(Math.Max(.01D, wrapped.LineSpacingMultiplier ?? fallbackLineHeight));
+                : PdfCore.PdfLineSpacing.Multiple(Math.Max(.01D, wrapped.LineSpacingMultiple ?? fallbackLineHeight));
             paragraphs.Add(new PdfCore.PdfTableCellParagraph(runs,
                 spacingBefore: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpaceBefore?.ToPoints() ?? 0D)),
                 spacingAfter: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpaceAfter?.ToPoints() ?? 0D)),

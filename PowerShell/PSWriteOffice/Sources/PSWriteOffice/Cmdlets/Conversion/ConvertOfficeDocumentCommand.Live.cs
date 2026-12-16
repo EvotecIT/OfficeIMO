@@ -36,7 +36,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         options.TargetName = outputPath == null ? "output" + target.Extension : System.IO.Path.GetFileName(outputPath);
         if (source.Path != null) options.ResourceDirectory = System.IO.Path.GetDirectoryName(source.Path);
         if (outputPath != null && !AutoRename) {
-            if (_liveInput != null) throw new PSArgumentException(OfficeOutputClaims.Conflict(_liveInput, source.Name, outputPath,
+            if (_liveInput != null) throw new PSArgumentException(OfficeOutputNameClaims.Conflict(_liveInput, source.Name, outputPath,
                 "Use AutoRename to number them, or give each document its own OutputPath."));
             _liveInput = source.Name;
         }
@@ -47,12 +47,12 @@ public sealed partial class ConvertOfficeDocumentCommand {
         OfficeConversionReport report;
         if (outputText) {
             using var output = new MemoryStream();
-            report = await OfficeConverter.ConvertAsync(input, OfficeConverter.FormatForExtension(source.Extension), output,
-                OfficeConverter.FormatForExtension(target.Extension), options, CancelToken);
+            report = await OfficeConverter.ConvertAsync(input, OfficeConverter.GetFormat(source.Extension), output,
+                OfficeConverter.GetFormat(target.Extension), options, CancelToken);
             SetSummary(report);
             WriteObject(TextEncoding.GetString(output.ToArray()));
         } else {
-            report = await ConvertFileOutputAsync(outputPath!, () => OfficeConverter.ConvertAsync(input, OfficeConverter.FormatForExtension(source.Extension), outputPath!, options, CancelToken));
+            report = await ConvertFileOutputAsync(outputPath!, () => OfficeConverter.ConvertAsync(input, OfficeConverter.GetFormat(source.Extension), outputPath!, options, CancelToken));
             SetSummary(report);
             WriteObject(report);
             OpenPublishedOutput(report);

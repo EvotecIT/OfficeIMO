@@ -60,10 +60,8 @@ public sealed class PdfInvoiceTaxProfileTests {
         Assert.Throws<InvalidOperationException>(() => RawDocument(Encoding.UTF8.GetBytes(xml.ToString())).ToBytes());
     }
 
-    private static InvoiceXmlOptions Contract(InvoiceProfile profile) => new(
-        InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, profile,
-        profile == InvoiceProfile.En16931 ? InvoiceProjectionPolicy.RejectDataLoss
-            : InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+    private static InvoiceXmlOptions Contract(InvoiceProfile profile) => new() { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = profile == InvoiceProfile.En16931 ? OfficeLossPolicy.Fail
+            : OfficeLossPolicy.Report };
 
     private static XDocument DualCurrencyXml(InvoiceProfile profile, bool accountingCurrencyFirst = false) {
         XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(

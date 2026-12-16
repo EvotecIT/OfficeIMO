@@ -128,9 +128,9 @@ public partial class Word {
             .KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(0D);
         document.PageSetup.Header.AddParagraph("Header").KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(1.5D);
         document.PageSetup.Footer.AddParagraph("Footer").KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(13D);
-        document.AddParagraph("Reference").AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs!
+        document.AddParagraph("Reference").AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs!
             .Single(item => item.Text == "Footnote").KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(7.5D);
-        document.AddParagraph("Reference").AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs!
+        document.AddParagraph("Reference").AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs!
             .Single(item => item.Text == "Endnote").KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(9D);
 
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(nativeDoc
@@ -141,9 +141,9 @@ public partial class Word {
             .KerningMinimumFontSize?.ToPoints());
         Assert.Equal(13D, reloaded.Sections[0].PageSetup.Footer.Paragraphs.Single(item => item.Text == "Footer")
             .KerningMinimumFontSize?.ToPoints());
-        Assert.Equal(7.5D, Assert.Single(reloaded.FootNotes).Paragraphs!.Single(item => item.Text == "Footnote")
+        Assert.Equal(7.5D, Assert.Single(reloaded.Footnotes).Paragraphs!.Single(item => item.Text == "Footnote")
             .KerningMinimumFontSize?.ToPoints());
-        Assert.Equal(9D, Assert.Single(reloaded.EndNotes).Paragraphs!.Single(item => item.Text == "Endnote")
+        Assert.Equal(9D, Assert.Single(reloaded.Endnotes).Paragraphs!.Single(item => item.Text == "Endnote")
             .KerningMinimumFontSize?.ToPoints());
     }
 }

@@ -12,11 +12,11 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeVisio -DisplayUnit Centimeters
         try {
             $page = $document.Pages[0]
-            $member = Add-OfficeVisioRectangle -Page $page -X 2in -Y 2in -Width 1in -Height 0.5in -Text Member -PassThru
-            $container = Add-OfficeVisioContainer -Page $page -InputObject $member -Key group -Margin 0.25in -HeadingHeight 0pt -LineWeight 1pt -FillColor rebeccapurple -LineColor '#123456' -Text Group -Font Aptos -Size 12pt -Bold:$false -Italic -Underline Double -Strikethrough -Color Navy -Alignment Center -PassThru
+            $member = Add-OfficeVisioShape -Page $page -Left 1.5in -Top 9.443in -Width 1in -Height 0.5in -Text Member -PassThru
+            $container = Add-OfficeVisioContainer -Page $page -InputObject $member -Key group -Margin 0.25in -HeadingHeight 0pt -StrokeWidth 1pt -FillColor rebeccapurple -StrokeColor '#123456' -Text Group -Font Aptos -Size 12pt -Bold:$false -Italic -Underline Double -Strikethrough -Color Navy -Alignment Center -PassThru
             $container.Width.ToInches() | Should -Be 1.5
             $container.Height.ToInches() | Should -Be 1
-            $container.LineWeight | Should -Be (1 / 72)
+            [Math]::Round($container.StrokeWidth.ToPoints(), 6) | Should -Be 1
             $container.FillColor.ToString() | Should -Be '#663399'
             $container.TextStyle.FontFamily | Should -Be Aptos
             $container.TextStyle.FontSize.ToPoints() | Should -Be 12
@@ -50,8 +50,8 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeVisio
         try {
             $page = $document.Pages[0]
-            $one = Add-OfficeVisioRectangle -Page $page -Text One -X 1in -Y 2in -Width 1in -Height 1in -PassThru
-            $two = Add-OfficeVisioRectangle -Page $page -Text Two -X 4in -Y 2in -Width 1in -Height 1in -PassThru
+            $one = Add-OfficeVisioShape -Page $page -Text One -Left 0.5in -Top 9.193in -Width 1in -Height 1in -PassThru
+            $two = Add-OfficeVisioShape -Page $page -Text Two -Left 3.5in -Top 9.193in -Width 1in -Height 1in -PassThru
             { Set-OfficeVisioShapeLayout -InputObject $one, $two -Grid -HorizontalStack -ErrorAction Stop } |
                 Should -Throw -ErrorId 'AmbiguousParameterSet,*'
             @($one, $two) | Set-OfficeVisioShapeLayout -Page $page -HorizontalStack -HorizontalSpacing 18pt -NoRouteInternalConnectors
@@ -63,9 +63,9 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeOpenDocument -Kind Presentation
         try {
             $slide = Add-OfficeOpenDocumentSlide -Document $document -Name Review -PassThru
-            $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -X 72 -Y 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wave -Strikethrough -Color Navy -Alignment Center -PassThru
-            $box.Bounds.X.ToCentimeters() | Should -Be 2.54
-            $box.Bounds.Y.ToCentimeters() | Should -Be 2.54
+            $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -Left 72 -Top 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wavy -Strikethrough -Color Navy -Alignment Center -PassThru
+            $box.Bounds.Left.ToCentimeters() | Should -Be 2.54
+            $box.Bounds.Top.ToCentimeters() | Should -Be 2.54
             $box.Bounds.Width.ToCentimeters() | Should -Be 5.08
             $box.Bounds.Height.ToCentimeters() | Should -Be 1.27
             $paragraph = $box.Paragraphs[0]
@@ -73,7 +73,7 @@ Describe 'Secondary format native binding and authoring' {
             $paragraph.FontSize.ToPoints() | Should -Be 12
             $paragraph.Bold | Should -BeTrue
             $paragraph.Italic | Should -BeFalse
-            $paragraph.UnderlineStyle.ToString() | Should -Be Wave
+            $paragraph.UnderlineStyle.ToString() | Should -Be Wavy
             $paragraph.Strikethrough | Should -BeTrue
             $paragraph.Color.ToString() | Should -Be '#000080'
             $paragraph.Alignment.ToString() | Should -Be Center
@@ -87,7 +87,7 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeOpenDocument -Kind Text
         try {
             $heading = Add-OfficeOpenDocumentHeading -Document $document -Text Results -Level 2 -Font Aptos -Size 14pt -Bold -PassThru
-            $paragraph = Add-OfficeOpenDocumentParagraph -Document $document -Text Approved -Font Calibri -Size 12pt -Bold:$false -Italic -Underline Dash -Strikethrough -Color '#123456' -Alignment Justify -PassThru
+            $paragraph = Add-OfficeOpenDocumentParagraph -Document $document -Text Approved -Font Calibri -Size 12pt -Bold:$false -Italic -Underline Dashed -Strikethrough -Color '#123456' -Alignment Justify -PassThru
             $heading.FontFamily | Should -Be Aptos
             $heading.FontSize.ToPoints() | Should -Be 14
             $heading.Bold | Should -BeTrue
@@ -95,7 +95,7 @@ Describe 'Secondary format native binding and authoring' {
             $paragraph.FontSize.ToPoints() | Should -Be 12
             $paragraph.Bold | Should -BeFalse
             $paragraph.Italic | Should -BeTrue
-            $paragraph.UnderlineStyle.ToString() | Should -Be Dash
+            $paragraph.UnderlineStyle.ToString() | Should -Be Dashed
             $paragraph.Strikethrough | Should -BeTrue
             $paragraph.Color.ToString() | Should -Be '#123456'
             $paragraph.Alignment.ToString() | Should -Be Justify
@@ -116,7 +116,7 @@ Describe 'Secondary format native binding and authoring' {
             $run.Italic | Should -BeTrue
             $run.Strikethrough | Should -BeTrue
             $run.UnderlineStyle.ToString() | Should -Be Double
-            $run.ForegroundColorIndex | Should -BeGreaterThan 0
+            $run.ForegroundColor | Should -Not -BeNullOrEmpty
             $run.Hyperlink.AbsoluteUri | Should -Be 'https://example.invalid/review'
             $path = Join-Path $TestDrive 'styled.rtf'
             Save-OfficeRtf -Document $document -Path $path
@@ -170,7 +170,7 @@ Describe 'Secondary format native binding and authoring' {
                 Should -Be ResourceUsage
             $one.Start | Should -BeNullOrEmpty
             { Get-OfficeProjectView -Document $document -Kind Gantt -Options @{ Kind = 'Gantt' } -ErrorAction Stop } |
-                Should -Throw -ErrorId 'AmbiguousParameterSet,*'
+                Should -Throw -ErrorId 'Argument,*GetOfficeProjectViewCommand'
         } finally { $document.Dispose() }
     }
 }

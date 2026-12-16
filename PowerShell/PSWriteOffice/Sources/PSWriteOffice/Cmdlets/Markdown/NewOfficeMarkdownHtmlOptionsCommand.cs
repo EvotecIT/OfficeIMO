@@ -6,6 +6,17 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.Markdown;
 
 /// <summary>Creates native Markdown HTML document, styling and resource-link settings.</summary>
+/// <example>
+///   <summary>Convert Markdown to a standalone HTML page.</summary>
+///   <code>Convert-OfficeDocument -Path .\README.md -To Html -OutputPath .\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)</code>
+///   <para>Renders README.md as a complete HTML document with head and styles.</para>
+/// </example>
+/// <example>
+///   <summary>Build an offline documentation site.</summary>
+///   <code>$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
+/// Get-ChildItem .\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\Site -Options $html</code>
+///   <para>Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownHtmlOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownHtmlExportOptions))]
 public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
@@ -20,7 +31,7 @@ public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
     public OfficeHtmlShell Shell { get; set; }
     /// <summary>Native Style setting.</summary>
     [Parameter]
-    public MarkdownHtmlStyle? Style { get; set; }
+    public OfficeHtmlStyle? Style { get; set; }
     /// <summary>How the built-in styles reach the page: Inline, the default, ExternalFile, Link with -StylesheetHref, or None.</summary>
     [Parameter]
     public OfficeHtmlStyleDelivery DefaultStyles { get; set; }

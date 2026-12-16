@@ -11,7 +11,7 @@ public partial class Word {
     public void ParagraphShadingExplicitFillOverridesLoadedThemeSelectors(string fill, bool tint) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Themed");
-        paragraph.ShadingFillColor = OfficeColor.Parse("112233");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("112233");
         paragraph.Edit(markup => {
             Shading themed = markup.ParagraphProperties!.Shading!;
             themed.ThemeFill = ThemeColorValues.Accent2;
@@ -23,7 +23,7 @@ public partial class Word {
         Assert.NotNull(actual.Xml().ParagraphProperties!.Shading!.ThemeFill);
 
         if (fill == "auto") actual.ShadingFillValue = fill;
-        else actual.ShadingFillColor = OfficeColor.Parse(fill);
+        else actual.ParagraphFillColor = OfficeColor.Parse(fill);
 
         Shading shading = actual.Xml().ParagraphProperties!.Shading!;
         Assert.Null(shading.ThemeFill);
@@ -52,7 +52,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = format })));
         WordParagraph clear = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "ClearsRed");
         Assert.Equal("auto", clear.Xml().ParagraphProperties!.Shading!.Fill!.Value);
-        Assert.Null(clear.ShadingFillColor);
+        Assert.Null(clear.ParagraphFillColor);
         Assert.Empty(loaded.ValidateDocument());
     }
 
@@ -71,19 +71,19 @@ public partial class Word {
         } else if (route == "header") {
             target = source.PageSetup.Header.AddParagraph("RgbShaded");
         } else if (route == "footnote") {
-            target = source.AddParagraph("Note").AddFootNote("RgbShaded").Paragraphs!.Last();
+            target = source.AddParagraph("Note").AddFootnote("RgbShaded").Paragraphs!.Last();
         } else target = source.AddParagraph("RgbShaded");
-        target.ShadingFillColor = OfficeColor.Parse("336699");
+        target.ParagraphFillColor = OfficeColor.Parse("336699");
 
         // An exact RGB record carries the fill, so no palette approximation is reported.
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph actual = route switch {
             "table-paragraph" => loaded.Tables.Single().Rows[0].Cells[0].Paragraphs.Single(),
             "header" => Assert.Single(loaded.PageSetup.GetHeader(OfficeHeaderFooterKind.Default).Paragraphs, paragraph => paragraph.Text == "RgbShaded"),
-            "footnote" => Assert.Single(loaded.FootNotes.SelectMany(note => note.Paragraphs!), paragraph => paragraph.Text.Contains("RgbShaded")),
+            "footnote" => Assert.Single(loaded.Footnotes.SelectMany(note => note.Paragraphs!), paragraph => paragraph.Text.Contains("RgbShaded")),
             _ => Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "RgbShaded")
         };
-        Assert.Equal(OfficeColor.Parse("336699"), actual.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("336699"), actual.ParagraphFillColor);
         Assert.Equal(WordShadingPattern.Clear, actual.ShadingPattern);
     }
 
@@ -121,11 +121,11 @@ public partial class Word {
     public void LegacyDoc_ImportsRgbParagraphShadingFromMicrosoftWord() {
         using WordDocument source = WordDocument.Load(GetFixtureDoc(Path.Combine("ParagraphShading", "word-rgb-paragraph.doc")));
         WordParagraph shaded = Assert.Single(source.Paragraphs, paragraph => paragraph.Text.StartsWith("Nested001", StringComparison.Ordinal));
-        Assert.Equal(OfficeColor.Parse("E5EFF7"), shaded.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E5EFF7"), shaded.ParagraphFillColor);
         Assert.Equal(WordShadingPattern.Clear, shaded.ShadingPattern);
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(OfficeColor.Parse("E5EFF7"), Assert.Single(loaded.Paragraphs,
-            paragraph => paragraph.Text.StartsWith("Nested001", StringComparison.Ordinal)).ShadingFillColor);
+            paragraph => paragraph.Text.StartsWith("Nested001", StringComparison.Ordinal)).ParagraphFillColor);
     }
 }

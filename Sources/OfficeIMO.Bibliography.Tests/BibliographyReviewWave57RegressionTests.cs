@@ -24,7 +24,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Structured_names_with_a_suffix_and_missing_given_name_are_lossy(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "one", Type = BibliographyItemType.Book, Title = "Title" };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author,
             new BibliographyName { Family = "Doe", Suffix = "Jr" }));
@@ -91,7 +91,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
     public void Bib_key_validation_and_normalization_observe_cancellation(string shape) {
         string key = new string(shape == "valid" ? 'a' : ' ', 64 * 1024 * 1024);
         if (shape == "invalid") key = "a" + key;
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         document.Items.Add(new BibliographyItem { Key = key, Type = BibliographyItemType.Book, Title = "Title" });
 
         BibliographyCancellationTest.AssertObserved(token =>

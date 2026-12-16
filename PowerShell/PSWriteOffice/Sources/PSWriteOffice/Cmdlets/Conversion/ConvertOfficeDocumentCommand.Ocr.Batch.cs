@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using OfficeIMO;
-using OfficeIMO.Internal;
 using OfficeIMO.Reader;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
@@ -18,10 +17,10 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (directories.Length > 1 || directories.Length == 1 && _inputs.Count != 1)
             throw new PSArgumentException("Select one directory or a set of files for an OCR batch.");
         string? sourceDirectory = directories.SingleOrDefault();
-        if (sourceDirectory != null && (OfficePathIdentity.IsSameOrDescendant(outputDirectory, sourceDirectory) ||
-            OfficePathIdentity.IsSameOrDescendant(sourceDirectory, outputDirectory)))
+        if (sourceDirectory != null && (OfficeFile.IsSameOrInside(outputDirectory, sourceDirectory) ||
+            OfficeFile.IsSameOrInside(sourceDirectory, outputDirectory)))
             throw new PSArgumentException("OCR input and output directory trees must not overlap.");
-        OfficeBatchExecutor.EnsureNoLinks(outputDirectory);
+        OfficeBatchOutputSelection.EnsureNoLinks(outputDirectory);
         int maximum = MaxFiles == 0 ? int.MaxValue - 1 : MaxFiles;
         var folder = new ReaderFolderOptions {
             Recurse = Recurse.IsPresent, MaxFiles = maximum + 1,
@@ -32,19 +31,19 @@ public sealed partial class ConvertOfficeDocumentCommand {
             .Take(maximum + 1).Distinct(StringComparer.Ordinal).ToArray();
         if (paths.Length > maximum) throw new PSArgumentException("The input selection exceeds MaxFiles.");
         var items = new List<(string Input, string Output)>();
-        var claims = new OfficeOutputClaims(AutoRename);
+        var claims = new OfficeOutputNameClaims(AutoRename);
         foreach (string input in paths) {
             CancelToken.ThrowIfCancellationRequested();
             if (Directory.Exists(input)) throw new PSArgumentException("OCR requires original image or PDF files, not directory packages.");
-            string name = sourceDirectory == null ? System.IO.Path.GetFileName(input) : OfficeRuntimeCompatibility.GetRelativePath(sourceDirectory, input);
+            string name = sourceDirectory == null ? System.IO.Path.GetFileName(input) : OfficePath.GetRelativePath(sourceDirectory, input);
             string output = System.IO.Path.Combine(outputDirectory, System.IO.Path.ChangeExtension(name, target));
-            OfficeBatchExecutor.EnsureNoLinks(input);
-            OfficeBatchExecutor.EnsureNoLinks(output);
+            OfficeBatchOutputSelection.EnsureNoLinks(input);
+            OfficeBatchOutputSelection.EnsureNoLinks(output);
             if (paths.Any(source => OfficePath.AreEquivalent(source, output)))
                 throw new PSArgumentException("An OCR destination must not replace any selected source.");
             string claimed = claims.Claim(input, output, out string? owner,
-                path => OfficeBatchExecutor.BlocksName(input, path, NoClobber.IsPresent, SkipUpToDate.IsPresent));
-            if (owner != null && !AutoRename) throw new PSArgumentException(OfficeOutputClaims.Conflict(owner, input, output,
+                path => BlocksName(input, path));
+            if (owner != null && !AutoRename) throw new PSArgumentException(OfficeOutputNameClaims.Conflict(owner, input, output,
                 "Nothing was converted. Use AutoRename to number them, or convert them to separate folders."));
             output = claimed;
             items.Add((input, output));
@@ -69,5 +68,14 @@ public sealed partial class ConvertOfficeDocumentCommand {
         } finally {
             SetSummary(new OfficeBatchSummary(items.Count, completed, 0, failed, CancelToken.IsCancellationRequested, skipped));
         }
+    }
+
+    // An output the run would skip keeps its name, so running the same batch again finds it. A linked path keeps its name too:
+    // the conversion refuses it.
+    private bool BlocksName(string input, string path) {
+        if (!File.Exists(path) && !Directory.Exists(path)) return false;
+        try {
+            return OfficeBatchOutputSelection.ObserveSkip(input, path, NoClobber.IsPresent, SkipUpToDate.IsPresent) == null;
+        } catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
     }
 }

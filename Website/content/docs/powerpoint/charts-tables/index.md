@@ -44,14 +44,12 @@ using PowerPointDocument presentation = PowerPointDocument.Create("sales.pptx", 
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddTitle("Sales by product");
 
-PowerPointTable table = slide.AddTable(rows,
-    options => {
-        options.HeaderCase = HeaderCase.Title;
-        options.PinFirst(nameof(ProductSales.Product));
-    },
-    includeHeaders: true,
-    left: OfficeLength.Centimeters(2), top: OfficeLength.Centimeters(4.5),
-    width: OfficeLength.Centimeters(29.8), height: OfficeLength.Centimeters(8));
+PowerPointTable table = slide.AddTable(rows, new PowerPointTableOptions {
+    Order = { nameof(ProductSales.Product) },
+    IncludeHeaders = true,
+    Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(4.5),
+    Width = OfficeLength.Centimeters(29.8), Height = OfficeLength.Centimeters(8)
+});
 table.ColumnWidthsEvenly();
 foreach (PowerPointTableCell cell in table.Rows.SelectMany(row => row.Cells)) cell.FontSize = OfficeLength.Points(20);
 foreach (PowerPointTableCell cell in table.Rows[0].Cells) cell.Color = OfficeColor.White;
@@ -67,7 +65,7 @@ record ProductSales(string Product, int Q1, int Q2, int Q3, int Q4);
 $rows = Import-Csv .\product-sales.csv
 New-OfficePowerPoint -Path .\sales.pptx {
     Add-OfficePowerPointSlide -Title 'Sales by product' {
-        Add-OfficePowerPointTable -InputObject $rows -X 2cm -Y 4cm -Width 22cm -Height 5cm
+        Add-OfficePowerPointTable -InputObject $rows -Left 2cm -Top 4cm -Width 22cm -Height 5cm
     }
 }
 ```
@@ -85,8 +83,10 @@ using OfficeIMO.PowerPoint;
 using PowerPointDocument presentation = PowerPointDocument.Create("merged.pptx");
 PowerPointSlide slide = presentation.AddSlide();
 
-PowerPointTable table = slide.AddTable(3, 4, OfficeLength.Centimeters(2), OfficeLength.Centimeters(3),
-    OfficeLength.Centimeters(20), OfficeLength.Centimeters(4));
+PowerPointTable table = slide.AddTable(3, 4, new PowerPointTableOptions {
+    Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(3),
+    Width = OfficeLength.Centimeters(20), Height = OfficeLength.Centimeters(4)
+});
 table.GetCell(0, 0).Text = "2026 sales";
 table.MergeCells(0, 0, 0, 3);
 
@@ -95,7 +95,7 @@ for (int c = 0; c < quarters.Length; c++) {
     PowerPointTableCell header = table.GetCell(1, c);
     header.Text = quarters[c];
     header.Bold = true;
-    header.HorizontalAlignment = PowerPointTextAlignment.Center;
+    header.HorizontalAlignment = OfficeAlignment.Center;
     table.GetCell(2, c).Text = (100 + c * 20).ToString();
 }
 
@@ -109,7 +109,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\quarters.pptx {
     $slide = Add-OfficePowerPointSlide -Title '2026 sales' -PassThru
-    $table = Add-OfficePowerPointTable -Slide $slide -Rows 2 -Columns 4 -X 2cm -Y 4cm -Width 20cm -Height 3cm -PassThru
+    $table = Add-OfficePowerPointTable -Slide $slide -Rows 2 -Columns 4 -Left 2cm -Top 4cm -Width 20cm -Height 3cm -PassThru
     $quarters = 'Q1', 'Q2', 'Q3', 'Q4'
     for ($c = 1; $c -le 4; $c++) {
         $table | Set-OfficePowerPointTableCell -Row 1 -Column $c -Text $quarters[$c - 1]

@@ -11,15 +11,15 @@ public class CoverPageTests {
     [Fact]
     public async Task AddingCoverPage() {
         using var document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A4;
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Cover Page Templates";
         document.Properties.Subject = "How to use Cover Pages with TOC";
         document.ApplicationProperties.Company = "Evotec Services";
         document.Settings.UpdateFieldsOnOpen = true;
 
         document.AddCoverPage(WordCoverPageTemplate.IonDark);
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         document.AddPageBreak();
 
         var wordListToc = document.AddTableOfContentList(WordListStyle.Numbered);
@@ -44,7 +44,7 @@ public class CoverPageTests {
 
         document.AddCoverPage(WordCoverPageTemplate.Austin);
 
-        document.AddTableOfContent();
+        document.AddTableOfContents();
 
         document.AddPageBreak();
 
@@ -62,7 +62,7 @@ public class CoverPageTests {
 
         wordListToc.AddItem("More on the next page");
 
-        document.TableOfContent!.Update();
+        document.TableOfContents!.Refresh();
 
         await Verifier.Verify(document);
     }

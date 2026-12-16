@@ -13,83 +13,46 @@ namespace OfficeIMO.Excel {
         };
 
         /// <summary>
-        /// Adds or replaces the error bars of a chart series by index.
+        /// Adds or replaces the error bars of a chart series by index, or removes all of its error bars when
+        /// <paramref name="errorBars"/> is <see langword="null"/>.
         /// </summary>
         /// <param name="seriesIndex">Zero-based series index.</param>
-        /// <param name="valueType">How the bar length is calculated.</param>
-        /// <param name="value">The fixed amount, percentage or number of standard deviations; ignored for standard error and custom bars.</param>
-        /// <param name="type">Which side of each value the bars extend to.</param>
-        /// <param name="direction">The axis the bars run along; <see cref="OfficeChartErrorBarDirection.X"/> needs a scatter or bubble series.</param>
-        /// <param name="plusRange">For custom bars, the worksheet range of the plus amounts, one cell per point.</param>
-        /// <param name="minusRange">For custom bars, the worksheet range of the minus amounts, one cell per point.</param>
-        /// <param name="endCap">Whether the bars end in caps.</param>
-        /// <param name="lineColor">Optional line colour.</param>
-        /// <param name="lineWidth">Optional line width.</param>
+        /// <param name="errorBars">The error bars to set; null removes the series' error bars.</param>
         /// <remarks>
         /// Bar, line, area, scatter and bubble series take error bars. A series keeps one set per direction, so setting
-        /// the same direction again replaces it. Ranges without a sheet name refer to the chart's worksheet; for a chart
-        /// sheet, to the worksheet its data ranges use, or the first visible worksheet when the chart holds its own data.
+        /// the same direction again replaces it. Custom ranges without a sheet name refer to the chart's worksheet; for a
+        /// chart sheet, to the worksheet its data ranges use, or the first visible worksheet when the chart holds its own data.
         /// </remarks>
-        public ExcelChart SetSeriesErrorBars(int seriesIndex, OfficeChartErrorBarValueType valueType, double value = 1D,
-            OfficeChartErrorBarType type = OfficeChartErrorBarType.Both, OfficeChartErrorBarDirection direction = OfficeChartErrorBarDirection.Y,
-            string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
+        public ExcelChart SetSeriesErrorBars(int seriesIndex, OfficeChartErrorBars? errorBars) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-            ErrorBarSources sources = PrepareErrorBars(valueType, value, type, direction, plusRange, minusRange, lineWidth);
-            bool applied = ApplySeriesByIndex(seriesIndex, series =>
-                ApplyErrorBars(series, valueType, value, type, direction, sources, endCap, lineColor, lineWidth));
+            ErrorBarSources? sources = errorBars == null ? null : PrepareErrorBars(errorBars);
+            bool applied = ApplySeriesByIndex(seriesIndex, series => ApplyOrRemoveErrorBars(series, errorBars, sources));
             if (!applied) throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             Save();
             return this;
         }
 
         /// <summary>
-        /// Adds or replaces the error bars of a chart series by name.
+        /// Adds or replaces the error bars of a chart series by name, or removes all of its error bars when
+        /// <paramref name="errorBars"/> is <see langword="null"/>.
         /// </summary>
         /// <param name="seriesName">Series name.</param>
-        /// <param name="valueType">How the bar length is calculated.</param>
-        /// <param name="value">The fixed amount, percentage or number of standard deviations; ignored for standard error and custom bars.</param>
-        /// <param name="type">Which side of each value the bars extend to.</param>
-        /// <param name="direction">The axis the bars run along; <see cref="OfficeChartErrorBarDirection.X"/> needs a scatter or bubble series.</param>
-        /// <param name="plusRange">For custom bars, the worksheet range of the plus amounts, one cell per point.</param>
-        /// <param name="minusRange">For custom bars, the worksheet range of the minus amounts, one cell per point.</param>
-        /// <param name="endCap">Whether the bars end in caps.</param>
-        /// <param name="lineColor">Optional line colour.</param>
-        /// <param name="lineWidth">Optional line width.</param>
+        /// <param name="errorBars">The error bars to set; null removes the series' error bars.</param>
         /// <param name="ignoreCase">Whether the series name is matched without regard to case.</param>
-        /// <remarks>See <see cref="SetSeriesErrorBars(int, OfficeChartErrorBarValueType, double, OfficeChartErrorBarType, OfficeChartErrorBarDirection, string?, string?, bool, OfficeColor?, OfficeLength?)"/>.</remarks>
-        public ExcelChart SetSeriesErrorBars(string seriesName, OfficeChartErrorBarValueType valueType, double value = 1D,
-            OfficeChartErrorBarType type = OfficeChartErrorBarType.Both, OfficeChartErrorBarDirection direction = OfficeChartErrorBarDirection.Y,
-            string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
-            bool ignoreCase = true) {
+        /// <remarks>See <see cref="SetSeriesErrorBars(int, OfficeChartErrorBars?)"/>.</remarks>
+        public ExcelChart SetSeriesErrorBars(string seriesName, OfficeChartErrorBars? errorBars, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
-            ErrorBarSources sources = PrepareErrorBars(valueType, value, type, direction, plusRange, minusRange, lineWidth);
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, series =>
-                ApplyErrorBars(series, valueType, value, type, direction, sources, endCap, lineColor, lineWidth));
+            ErrorBarSources? sources = errorBars == null ? null : PrepareErrorBars(errorBars);
+            bool applied = ApplySeriesByName(seriesName, ignoreCase, series => ApplyOrRemoveErrorBars(series, errorBars, sources));
             if (!applied) throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             Save();
             return this;
         }
 
-        /// <summary>
-        /// Removes the error bars of a chart series by index, in one direction or, when <paramref name="direction"/> is null, all of them.
-        /// </summary>
-        public ExcelChart ClearSeriesErrorBars(int seriesIndex, OfficeChartErrorBarDirection? direction = null) {
-            ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-            bool applied = ApplySeriesByIndex(seriesIndex, series => RemoveErrorBars(series, direction));
-            if (!applied) throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
-            Save();
-            return this;
-        }
-
-        /// <summary>
-        /// Removes the error bars of a chart series by name, in one direction or, when <paramref name="direction"/> is null, all of them.
-        /// </summary>
-        public ExcelChart ClearSeriesErrorBars(string seriesName, OfficeChartErrorBarDirection? direction = null, bool ignoreCase = true) {
-            ArgumentNullException.ThrowIfNull(seriesName);
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, series => RemoveErrorBars(series, direction));
-            if (!applied) throw new InvalidOperationException($"Series '{seriesName}' was not found.");
-            Save();
-            return this;
+        private static void ApplyOrRemoveErrorBars(OfficeXmlNode series, OfficeChartErrorBars? errorBars, ErrorBarSources? sources) {
+            if (errorBars == null) RemoveErrorBars(series, null);
+            else ApplyErrorBars(series, errorBars.ValueType, errorBars.Value, errorBars.Type, errorBars.Direction, sources!,
+                errorBars.EndCap, errorBars.Color, errorBars.Width);
         }
 
         /// <summary>Reads the error bars of a chart series by index, as the chart stores them; empty when it has none.</summary>
@@ -129,32 +92,41 @@ namespace OfficeIMO.Excel {
         }
 
         // Validates the request and resolves custom ranges, with their cached amounts, before any part changes.
-        private ErrorBarSources PrepareErrorBars(OfficeChartErrorBarValueType valueType, double value, OfficeChartErrorBarType type,
-            OfficeChartErrorBarDirection direction, string? plusRange, string? minusRange, OfficeLength? lineWidth) {
-            if (!Enum.IsDefined(typeof(OfficeChartErrorBarValueType), valueType)) throw new ArgumentOutOfRangeException(nameof(valueType));
-            if (!Enum.IsDefined(typeof(OfficeChartErrorBarType), type)) throw new ArgumentOutOfRangeException(nameof(type));
-            if (!Enum.IsDefined(typeof(OfficeChartErrorBarDirection), direction)) throw new ArgumentOutOfRangeException(nameof(direction));
-            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth), allowZero: true);
+        private ErrorBarSources PrepareErrorBars(OfficeChartErrorBars errorBars) {
+            OfficeChartErrorBarValueType valueType = errorBars.ValueType;
+            double value = errorBars.Value;
+            OfficeChartErrorBarType type = errorBars.Type;
+            OfficeChartErrorBarDirection direction = errorBars.Direction;
+            string? plusRange = errorBars.PlusReference;
+            string? minusRange = errorBars.MinusReference;
+            OfficeLength? lineWidth = errorBars.Width;
+            if (!Enum.IsDefined(typeof(OfficeChartErrorBarValueType), valueType)) throw new ArgumentOutOfRangeException(nameof(errorBars));
+            if (!Enum.IsDefined(typeof(OfficeChartErrorBarType), type)) throw new ArgumentOutOfRangeException(nameof(errorBars));
+            if (!Enum.IsDefined(typeof(OfficeChartErrorBarDirection), direction)) throw new ArgumentOutOfRangeException(nameof(errorBars));
+            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(errorBars), allowZero: true);
             if (valueType is OfficeChartErrorBarValueType.Fixed or OfficeChartErrorBarValueType.Percentage or OfficeChartErrorBarValueType.StandardDeviation
                 && (double.IsNaN(value) || double.IsInfinity(value) || value < 0D)) {
-                throw new ArgumentOutOfRangeException(nameof(value), "The error amount must be finite and not negative.");
+                throw new ArgumentOutOfRangeException(nameof(errorBars), "The error amount must be finite and not negative.");
             }
             if (valueType != OfficeChartErrorBarValueType.Custom) {
                 if (plusRange != null || minusRange != null) {
-                    throw new ArgumentException("Plus and minus ranges apply only to custom error bars.", plusRange != null ? nameof(plusRange) : nameof(minusRange));
+                    throw new ArgumentException("Plus and minus ranges apply only to custom error bars.", nameof(errorBars));
                 }
                 return new ErrorBarSources(null, null, null, null);
             }
-            if (string.IsNullOrWhiteSpace(plusRange) && string.IsNullOrWhiteSpace(minusRange)) {
-                throw new ArgumentException("Custom error bars need a plus or a minus range.", nameof(plusRange));
+            // Bars read back from a chart may carry literal amounts instead of ranges; they are written back as literals.
+            IReadOnlyList<double>? plusLiteral = string.IsNullOrWhiteSpace(plusRange) && errorBars.PlusValues is { Count: > 0 } ? errorBars.PlusValues : null;
+            IReadOnlyList<double>? minusLiteral = string.IsNullOrWhiteSpace(minusRange) && errorBars.MinusValues is { Count: > 0 } ? errorBars.MinusValues : null;
+            if (string.IsNullOrWhiteSpace(plusRange) && string.IsNullOrWhiteSpace(minusRange) && plusLiteral == null && minusLiteral == null) {
+                throw new ArgumentException("Custom error bars need a plus or a minus range.", nameof(errorBars));
             }
 
-            ExcelSheet owner = ErrorBarRangeOwner();
+            ExcelSheet? owner = string.IsNullOrWhiteSpace(plusRange) && string.IsNullOrWhiteSpace(minusRange) ? null : ErrorBarRangeOwner();
             (string Formula, IReadOnlyList<double> Values)? plus = string.IsNullOrWhiteSpace(plusRange)
-                ? null : ExcelChartRangeSeries.ResolveNumbers(owner, plusRange!.TrimStart('='), nameof(plusRange));
+                ? null : ExcelChartRangeSeries.ResolveNumbers(owner!, plusRange!.TrimStart('='), nameof(errorBars));
             (string Formula, IReadOnlyList<double> Values)? minus = string.IsNullOrWhiteSpace(minusRange)
-                ? null : ExcelChartRangeSeries.ResolveNumbers(owner, minusRange!.TrimStart('='), nameof(minusRange));
-            return new ErrorBarSources(plus?.Formula, plus?.Values, minus?.Formula, minus?.Values);
+                ? null : ExcelChartRangeSeries.ResolveNumbers(owner!, minusRange!.TrimStart('='), nameof(errorBars));
+            return new ErrorBarSources(plus?.Formula, plus?.Values ?? plusLiteral, minus?.Formula, minus?.Values ?? minusLiteral);
         }
 
         // Unqualified custom ranges belong to the chart's worksheet; for a chart sheet, to the worksheet of its data,
@@ -199,13 +171,17 @@ namespace OfficeIMO.Excel {
                 _ => "fixedVal"
             }));
             bars.Append(bars.NewVal(C, "noEndCap", !endCap));
-            if (sources.PlusFormula != null) {
+            if (sources.PlusFormula != null || sources.PlusValues != null) {
                 OfficeXmlNode plus = bars.Append(bars.New(C, "plus"));
-                plus.Append(ExcelChartUtils.CreateNumberReference(plus, sources.PlusFormula, sources.PlusValues));
+                plus.Append(sources.PlusFormula != null
+                    ? ExcelChartUtils.CreateNumberReference(plus, sources.PlusFormula, sources.PlusValues)
+                    : ExcelChartUtils.CreateNumberLiteral(plus, sources.PlusValues!));
             }
-            if (sources.MinusFormula != null) {
+            if (sources.MinusFormula != null || sources.MinusValues != null) {
                 OfficeXmlNode minus = bars.Append(bars.New(C, "minus"));
-                minus.Append(ExcelChartUtils.CreateNumberReference(minus, sources.MinusFormula, sources.MinusValues));
+                minus.Append(sources.MinusFormula != null
+                    ? ExcelChartUtils.CreateNumberReference(minus, sources.MinusFormula, sources.MinusValues)
+                    : ExcelChartUtils.CreateNumberLiteral(minus, sources.MinusValues!));
             }
             if (valueType is OfficeChartErrorBarValueType.Fixed or OfficeChartErrorBarValueType.Percentage or OfficeChartErrorBarValueType.StandardDeviation) {
                 bars.Append(bars.NewVal(C, "val", value));

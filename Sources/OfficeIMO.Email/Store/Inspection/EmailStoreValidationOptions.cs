@@ -2,67 +2,49 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Scope and safety bounds for email-store validation.</summary>
 public sealed class EmailStoreValidationOptions {
-    /// <summary>Creates validation options.</summary>
-    public EmailStoreValidationOptions(
-        EmailStoreValidationMode mode = EmailStoreValidationMode.Summaries,
-        string? folderId = null,
-        bool includeDescendants = false,
-        bool includeAssociatedItems = false,
-        bool includeOrphanedItems = true,
-        int maxItems = 100_000,
-        bool verifyStructuralIntegrity = false,
-        int maxStructuralPages = 100_000,
-        int maxStructuralBlocks = 100_000,
-        long maxStructuralBytes = 1024L * 1024 * 1024) {
-        if (!Enum.IsDefined(typeof(EmailStoreValidationMode), mode)) {
-            throw new ArgumentOutOfRangeException(nameof(mode));
-        }
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxStructuralPages);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxStructuralBlocks);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxStructuralBytes);
-        Mode = mode;
-        FolderId = string.IsNullOrWhiteSpace(folderId) ? null : folderId;
-        IncludeDescendants = includeDescendants;
-        IncludeAssociatedItems = includeAssociatedItems;
-        IncludeOrphanedItems = includeOrphanedItems;
-        MaxItems = maxItems;
-        VerifyStructuralIntegrity = verifyStructuralIntegrity;
-        MaxStructuralPages = maxStructuralPages;
-        MaxStructuralBlocks = maxStructuralBlocks;
-        MaxStructuralBytes = maxStructuralBytes;
-    }
+    private string? _folderId;
 
     /// <summary>Validation depth.</summary>
-    public EmailStoreValidationMode Mode { get; }
+    public EmailStoreValidationMode Mode { get; set; } = EmailStoreValidationMode.Summaries;
 
     /// <summary>Optional folder identifier. Null validates every folder.</summary>
-    public string? FolderId { get; }
+    public string? FolderId { get => _folderId; set => _folderId = string.IsNullOrWhiteSpace(value) ? null : value; }
 
     /// <summary>Whether descendants of <see cref="FolderId"/> are included.</summary>
-    public bool IncludeDescendants { get; }
+    public bool IncludeDescendants { get; set; }
 
     /// <summary>Whether folder-associated information items are validated.</summary>
-    public bool IncludeAssociatedItems { get; }
+    public bool IncludeAssociatedItems { get; set; }
 
     /// <summary>Whether recoverable items absent from contents tables are validated.</summary>
-    public bool IncludeOrphanedItems { get; }
+    public bool IncludeOrphanedItems { get; set; } = true;
 
     /// <summary>Maximum item references examined.</summary>
-    public int MaxItems { get; }
+    public int MaxItems { get; set; } = 100_000;
 
     /// <summary>
     /// Whether PST/OST page and block trailers, CRCs, signatures, identifiers, lengths, and bounds are verified.
     /// This is opt-in because it reads each selected structure rather than only the data needed for browsing.
     /// </summary>
-    public bool VerifyStructuralIntegrity { get; }
+    public bool VerifyStructuralIntegrity { get; set; }
 
     /// <summary>Maximum B-tree and free-map pages examined by structural validation.</summary>
-    public int MaxStructuralPages { get; }
+    public int MaxStructuralPages { get; set; } = 100_000;
 
     /// <summary>Maximum BBT-referenced blocks examined by structural validation.</summary>
-    public int MaxStructuralBlocks { get; }
+    public int MaxStructuralBlocks { get; set; } = 100_000;
 
     /// <summary>Maximum page, payload, and trailer bytes read by structural validation.</summary>
-    public long MaxStructuralBytes { get; }
+    public long MaxStructuralBytes { get; set; } = 1024L * 1024 * 1024;
+
+    internal EmailStoreValidationOptions Validated() {
+        if (!Enum.IsDefined(typeof(EmailStoreValidationMode), Mode)) {
+            throw new ArgumentOutOfRangeException(nameof(Mode));
+        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxStructuralPages);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxStructuralBlocks);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxStructuralBytes);
+        return this;
+    }
 }

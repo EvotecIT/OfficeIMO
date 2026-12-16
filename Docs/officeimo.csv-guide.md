@@ -121,7 +121,7 @@ var document = CsvDocument.Load("input.csv")
         .Column("Age").AsInt32().Optional()
         .Column("Active").AsBoolean().Default(true));
 
-document.Validate(out var errors);
+var errors = document.Validate();
 foreach (var error in errors) {
     Console.WriteLine($"{error.RowIndex}:{error.ColumnName} - {error.Message}");
 }
@@ -867,29 +867,29 @@ CsvDocument.FromObjects(rows)
     .Save("summary.csv");
 ```
 
-Use direct object writing for larger exports when the caller does not need to materialize a `CsvDocument` first. The same save options are honored, including null tokens, date/time formatting, UTC conversion, compression, append, and no-clobber checks:
+Use `CsvRowWriter` for larger exports when the caller does not need to materialize a `CsvDocument` first. The same save options are honored, including null tokens, date/time formatting, UTC conversion, compression, append, and no-clobber checks. A file writer writes to a temporary file beside the destination and replaces it when disposed:
 
 ```csharp
-CsvDocument.SaveObjects("summary.csv.gz", rows, new CsvSaveOptions {
+using (var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
     NullValue = "<null>",
     DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
     ConvertToUtc = true,
     CompressionType = CsvCompressionType.Auto
-});
+})) {
+    foreach (var row in rows) writer.WriteObject(row);
+}
 ```
 
-When the source is already an `IDataReader`, write it directly to a path or
-stream without introducing a second serialization path. A stream that can seek
-holds only the new CSV afterwards and is rewound; if the write fails or is
-canceled, it keeps its old content:
+When the source is already an `IDataReader`, write it with the same writer:
 
 ```csharp
 using OfficeIMO.Csv;
 
 using var reader = command.ExecuteReader();
-CsvDocument.WriteDataReader("summary.csv.gz", reader, new CsvSaveOptions {
+using var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
     CompressionType = CsvCompressionType.Auto
 });
+writer.WriteDataReader(reader, cancellationToken);
 ```
 
 A `DataTable` can be written directly too. The output matches writing its
@@ -900,27 +900,26 @@ per-value overhead:
 ```csharp
 using OfficeIMO.Csv;
 
-using var output = File.Create("orders.csv");
-CsvDocument.WriteDataTable(output, ordersTable);
+using var writer = CsvRowWriter.CreateFile("orders.csv");
+writer.WriteDataTable(ordersTable);
 ```
 
 For large database exports with CPU-heavy quoting or value formatting, opt in
-to ordered parallel formatting. The source reader is still consumed by one
-thread; detached row batches are formatted concurrently and committed in the
-original order:
+to ordered parallel formatting with `CsvSaveOptions.ParallelProcessing`. The
+source reader is still consumed by one thread; detached row batches are
+formatted concurrently and committed in the original order:
 
 ```csharp
 using var reader = command.ExecuteReader();
-CsvDocument.WriteDataReaderParallel(
-    "summary.csv.gz",
-    reader,
-    new CsvSaveOptions { CompressionType = CsvCompressionType.Auto },
-    new CsvWriteParallelOptions {
+using var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
+    CompressionType = CsvCompressionType.Auto,
+    ParallelProcessing = new CsvWriteParallelOptions {
         MaxDegreeOfParallelism = 4,
         BatchSize = 4096,
         MaxBufferedCellsPerBatch = 1_048_576
-    },
-    cancellationToken);
+    }
+});
+writer.WriteDataReader(reader, cancellationToken);
 ```
 
 The parallel writer keeps at most two batches in memory. Its effective row
@@ -930,8 +929,7 @@ every request whose schema is wider than the cell budget is rejected before
 field-type inspection, snapshot planning, or output mutation. Readers within
 that width whose values require provider-owned access continue through the
 sequential fallback and do not allocate parallel batches. An explicit or
-environment-derived single-worker configuration delegates directly to
-`WriteDataReader`, so the parallel batch-width limit does not apply. Raise the
+environment-derived single-worker configuration uses the sequential writer, so the parallel batch-width limit does not apply. Raise the
 cell budget only for a trusted schema whose working set the application can
 afford; otherwise select fewer fields or use sequential `WriteDataReader`. Custom
 values and format providers used during parallel formatting must support

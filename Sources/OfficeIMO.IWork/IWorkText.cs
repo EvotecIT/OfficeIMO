@@ -1,19 +1,5 @@
 namespace OfficeIMO.IWork;
 
-/// <summary>Horizontal alignment recovered from an iWork paragraph style.</summary>
-public enum IWorkTextAlignment {
-    /// <summary>Alignment follows the source language and writing direction.</summary>
-    Natural,
-    /// <summary>Align text to the left edge.</summary>
-    Left,
-    /// <summary>Center text between both edges.</summary>
-    Center,
-    /// <summary>Align text to the right edge.</summary>
-    Right,
-    /// <summary>Expand text to both edges.</summary>
-    Justified
-}
-
 /// <summary>The source delimiter that ended an iWork text paragraph.</summary>
 public enum IWorkParagraphBreakKind {
     /// <summary>No terminal paragraph delimiter was recovered.</summary>
@@ -28,32 +14,11 @@ public enum IWorkParagraphBreakKind {
     Page
 }
 
-/// <summary>An immutable RGB color recovered from an iWork style.</summary>
-public sealed class IWorkColor {
-    internal IWorkColor(byte red, byte green, byte blue, byte alpha) {
-        Red = red;
-        Green = green;
-        Blue = blue;
-        Alpha = alpha;
-    }
-
-    /// <summary>Gets the red component.</summary>
-    public byte Red { get; }
-    /// <summary>Gets the green component.</summary>
-    public byte Green { get; }
-    /// <summary>Gets the blue component.</summary>
-    public byte Blue { get; }
-    /// <summary>Gets the alpha component.</summary>
-    public byte Alpha { get; }
-    /// <summary>Gets the opaque RGB representation used by Office formats.</summary>
-    public string RgbHex => $"{Red:X2}{Green:X2}{Blue:X2}";
-}
-
 /// <summary>Character formatting recovered from an iWork text style.</summary>
 public sealed class IWorkTextStyle {
     internal IWorkTextStyle(string? name, bool? bold, bool? italic, bool? underline,
         bool? strikethrough, double? fontSizePoints, string? fontName,
-        IWorkColor? color, IWorkColor? backgroundColor, double? characterTrackingEm = null) {
+        OfficeColor? color, OfficeColor? backgroundColor, double? characterTrackingEm = null) {
         Name = name;
         Bold = bold;
         Italic = italic;
@@ -82,9 +47,9 @@ public sealed class IWorkTextStyle {
     /// <summary>Gets the font family name.</summary>
     public string? FontName { get; }
     /// <summary>Gets the foreground color.</summary>
-    public IWorkColor? Color { get; }
+    public OfficeColor? Color { get; }
     /// <summary>Gets the background or highlight color.</summary>
-    public IWorkColor? BackgroundColor { get; }
+    public OfficeColor? BackgroundColor { get; }
     /// <summary>Gets additional character spacing as a fraction of the effective font size. Zero explicitly clears inherited tracking.</summary>
     public double? CharacterTrackingEm { get; }
     internal double? CharacterSpacingPoints => CharacterTrackingEm is double tracking
@@ -95,7 +60,7 @@ public sealed class IWorkTextStyle {
 
 /// <summary>Paragraph formatting recovered from an iWork paragraph style.</summary>
 public sealed class IWorkParagraphStyle {
-    internal IWorkParagraphStyle(string? name, IWorkTextAlignment? alignment,
+    internal IWorkParagraphStyle(string? name, OfficeAlignment? alignment,
         double? firstLineIndentPoints, double? leftIndentPoints, double? rightIndentPoints,
         double? spaceBeforePoints, double? spaceAfterPoints, bool? pageBreakBefore,
         bool? keepWithNext, bool? keepLinesTogether, IWorkTextStyle textStyle, double? lineSpacingMultiplier = null,
@@ -120,7 +85,7 @@ public sealed class IWorkParagraphStyle {
     /// <summary>Gets the source style name, when present.</summary>
     public string? Name { get; }
     /// <summary>Gets paragraph alignment.</summary>
-    public IWorkTextAlignment? Alignment { get; }
+    public OfficeAlignment? Alignment { get; }
     internal double? FirstLineIndentPoints { get; }
     /// <summary>Gets first-line indentation.</summary>
     public OfficeLength? FirstLineIndent => IWorkUnits.FromPoints(FirstLineIndentPoints);

@@ -6,8 +6,6 @@ $types = @(
     'WordBibliographySourceType'
     'WordImageBlackWhiteMode'
     'WordImageCompressionQuality'
-    'WordChartBarDirection'
-    'WordChartBarGrouping'
     'WordTextBoxHorizontalSizeReference'
     'WordBorderStyle'
     'WordCharacterSpacing'
@@ -45,6 +43,7 @@ $sharedTypes = @(
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `
     -Types $types `
     -SharedTypes $sharedTypes `
+    -InternalTypes @('WordLineSpacingRule', 'WordThemeColor', 'WordVerticalTextPosition') `
     -Namespace 'OfficeIMO.Word' `
     -ExtensionClassName 'WordOpenXmlValueTypeExtensions' `
     -OutputPath $OutputPath `

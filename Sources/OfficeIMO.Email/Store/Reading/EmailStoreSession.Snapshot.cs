@@ -27,12 +27,19 @@ public sealed partial class EmailStoreSession {
     /// and restored; non-seekable sources are copied forward. The snapshot represents the bytes observed while
     /// copying; callers must keep the original source stable until this call returns.
     /// </summary>
-    public static EmailStoreSession OpenSnapshot(Stream stream, string? sourceName = null,
+    /// <param name="stream">Readable source stream, which stays open.</param>
+    /// <param name="options">Limits and the logical source name, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the copy.</param>
+    public static EmailStoreSession OpenSnapshot(Stream stream, EmailStoreReaderOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        OpenSnapshot(stream, options?.SourceName, options, leaveOpen: true, cancellationToken);
+
+    internal static EmailStoreSession OpenSnapshot(Stream stream, string? sourceName,
         EmailStoreReaderOptions? options = null, bool leaveOpen = true,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("The source must be readable.", nameof(stream));
-        EmailStoreReaderOptions effective = options ?? EmailStoreReaderOptions.Default;
+        EmailStoreReaderOptions effective = (options ?? EmailStoreReaderOptions.Defaults).Validated();
         long? originalPosition = stream.CanSeek ? stream.Position : (long?)null;
         EmailReadWorkspace? workspace = null;
         try {

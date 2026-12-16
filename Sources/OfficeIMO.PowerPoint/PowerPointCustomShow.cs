@@ -51,8 +51,8 @@ namespace OfficeIMO.PowerPoint {
         public bool RemoveSlide(PowerPointSlide slide) => _presentation.RemoveCustomShowSlide(this, slide);
 
         /// <summary>Moves a slide between zero-based custom-show positions.</summary>
-        public PowerPointCustomShow MoveSlide(int sourceIndex, int destinationIndex) {
-            _presentation.MoveCustomShowSlide(this, sourceIndex, destinationIndex);
+        public PowerPointCustomShow MoveSlide(int index, int newIndex) {
+            _presentation.MoveCustomShowSlide(this, index, newIndex);
             return this;
         }
     }

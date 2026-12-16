@@ -102,7 +102,7 @@ public sealed class StudioDocumentStructureTests {
         string root = CreateRoot();
         string path = CreateDocument(root);
         try {
-            PdfDocument.Load(path).UpdateProperties(title: "  Original  ").Save(path);
+            PdfDocument.Load(path).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "  Original  " })).Save(path);
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null));
             await model.OpenDocumentAsync(path);
 

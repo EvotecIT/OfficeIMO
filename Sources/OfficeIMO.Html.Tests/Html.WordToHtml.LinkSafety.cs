@@ -79,10 +79,10 @@ public sealed class HtmlWordToHtmlLinkSafetyTests {
     [Fact]
     public void EveryTableOfContentsListsItsHeadings() {
         using WordDocument document = WordDocument.Create();
-        document.AddTableOfContent();
-        document.AddParagraph("First").Style = WordParagraphStyles.Heading1;
-        document.AddParagraph("Second").Style = WordParagraphStyles.Heading1;
-        document.AddTableOfContent();
+        document.AddTableOfContents();
+        document.AddParagraph("First").Style = WordParagraphStyle.Heading1;
+        document.AddParagraph("Second").Style = WordParagraphStyle.Heading1;
+        document.AddTableOfContents();
 
         string html = document.ToHtml();
 

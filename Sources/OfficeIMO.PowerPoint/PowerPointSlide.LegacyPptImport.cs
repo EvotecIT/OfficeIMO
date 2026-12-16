@@ -22,7 +22,7 @@ namespace OfficeIMO.PowerPoint {
                     CreateLegacyConnectionShape(new OfficeXmlNode(packageSlide, packageTree), packageId, packageName,
                         shapeType, left, top, width, height));
                 OwnerDocument!.MarkPackageEdited();
-                TrackShape(new PowerPointConnectionShape(this, packageSlide, added.Node));
+                TrackShape(new PowerPointConnector(this, packageSlide, added.Node));
                 return added;
             }
 

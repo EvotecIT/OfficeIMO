@@ -70,7 +70,7 @@ public partial class PdfExternalEngineProofTests {
                 paint => paint.Text("PaintOnly", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(12D)))))).ToBytes();
         var document = PdfDocument.Load(pdf);
         PdfTextSpan span = Assert.Single(PdfReadDocument.Open(pdf).Pages[0].GetTextSpans());
-        Assert.Throws<NotSupportedException>(() => document.Text.Replace(
+        Assert.Throws<NotSupportedException>(() => document.TextEditor.Replace(
             new PdfPageRegion(1, span.X, span.Y, span.Advance, span.FontSize), "updated",
             new PdfTextEditOptions { AllowTextRenderingMode3 = true }));
     }
@@ -91,7 +91,7 @@ public partial class PdfExternalEngineProofTests {
                 else formula.Effect(OfficeTransform.Translate(20D, 10D), .5D,
                     effect => effect.ActualText("logical", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(12D), Paint));
             },
-                new PdfCanvasStructureOptions { AlternativeText = "A logical expression" }))),
+                new PdfCanvasStructureOptions { AltText = "A logical expression" }))),
             new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers()).ToBytes();
         var read = PdfReadDocument.Open(pdf);
         Assert.Equal("logical", read.ExtractText().Trim());

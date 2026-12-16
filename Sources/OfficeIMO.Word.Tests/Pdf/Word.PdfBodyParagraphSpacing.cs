@@ -5,6 +5,7 @@ using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -60,13 +61,13 @@ public partial class Word {
             ClearRunningStory(story);
             for (int line = 0; line < 3; line++) {
                 WordParagraph paragraph = story.AddParagraph();
-                paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = OfficeLength.Zero;
-                paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(16D));
+                paragraph.SpacingBefore = paragraph.SpacingAfter = OfficeLength.Zero;
+                paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(16D));
                 if (!addGroup || line != 0) continue;
                 paragraph.AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero,
+                    new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero,
                         OfficeLength.Points(12D), OfficeLength.Points(12D)) { FillColor = OfficeColor.Red },
-                    new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(12D), OfficeLength.Zero,
+                    new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(12D), OfficeLength.Zero,
                         OfficeLength.Points(12D), OfficeLength.Points(12D)) { FillColor = OfficeColor.Red }
                 }, OfficeLength.Points(60D), OfficeLength.Points(24D));
                 paragraph.Edit(p => {

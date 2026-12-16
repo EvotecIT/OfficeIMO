@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Projects applicable table-role defaults and explicitly selected modern text styles through the shared decoder.</summary>
 internal sealed class IWorkTableTextStyleReader {
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly IWorkProjectionBudget _budget;
     private readonly IWorkTableCellStyleCatalog _catalog;
     private readonly IWorkTextReader.TableStyleResolver _resolver;
@@ -10,7 +10,7 @@ internal sealed class IWorkTableTextStyleReader {
     internal bool FullyReconstructed { get; private set; } = true;
     internal IWorkTableTextStyles Defaults { get; }
 
-    internal IWorkTableTextStyleReader(IWorkSourceDocument source, IWorkArchiveRecord model,
+    internal IWorkTableTextStyleReader(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkTableCellStyleCatalog catalog, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references, int rows, int columns,
         int headerRows, int headerColumns, int footerRows) {

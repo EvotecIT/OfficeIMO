@@ -6,8 +6,7 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfRedactionSearchPageTests {
     [Fact]
     public void MetadataCollectsRawAndDecodedEntityEvidence() {
-        var document = PdfDocument.Create().Paragraph(p => p.AddText("Public"))
-            .UpdateProperties(title: "<a>person@example.org</a><b> PESEL: &#52;4051401359</b>");
+        var document = PdfDocument.Create().Paragraph(p => p.AddText("Public")).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "<a>person@example.org</a><b> PESEL: &#52;4051401359</b>" }));
         var plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddEntity("Email", "PL.PESEL"));
         var findings = plan.Areas.SelectMany(area => area.Entities);
         Assert.Contains(findings, item => item.Scheme == "EMAIL");
@@ -22,12 +21,12 @@ public sealed class PdfRedactionSearchPageTests {
         Assert.Contains(plan.Areas.SelectMany(area => area.Entities), entity => entity.Scheme == "PL.PESEL");
         Assert.Contains(plan.Areas.SelectMany(area => area.Entities), entity => entity.Scheme == "EMAIL");
 
-        var mixed = PdfDocument.Create().Paragraph(p => p.AddText("PESEL: 44051401359")).UpdateProperties(title: "person@example.org");
+        var mixed = PdfDocument.Create().Paragraph(p => p.AddText("PESEL: 44051401359")).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "person@example.org" }));
         var combined = mixed.Redactions.Search(search).Areas.SelectMany(area => area.Entities).ToArray();
         Assert.Contains(combined, entity => entity.Scheme == "PL.PESEL");
         Assert.Contains(combined, entity => entity.Scheme == "EMAIL");
 
-        var metadata = PdfDocument.Create().Paragraph(p => p.AddText("Public")).UpdateProperties(title: "person@example.org", subject: "PESEL: 44051401359");
+        var metadata = PdfDocument.Create().Paragraph(p => p.AddText("Public")).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "person@example.org", Subject = "PESEL: 44051401359" }));
         var metadataPlan = metadata.Redactions.Search(search);
         Assert.Null(metadataPlan.Preflight.DocumentInfo);
         Assert.Contains(metadataPlan.Areas.SelectMany(area => area.Entities), entity => entity.Scheme == "PL.PESEL");

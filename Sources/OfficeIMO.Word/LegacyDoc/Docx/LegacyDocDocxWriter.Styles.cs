@@ -59,11 +59,11 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 if (!string.IsNullOrWhiteSpace(basedOnStyle.StyleId)) return basedOnStyle.StyleId!;
             }
 
-            if (legacyStyle.BasedOnStyleIndex != null && TryMapBuiltInParagraphStyle(legacyStyle.BasedOnStyleIndex.Value, out WordParagraphStyles builtInStyle)) {
+            if (legacyStyle.BasedOnStyleIndex != null && TryMapBuiltInParagraphStyle(legacyStyle.BasedOnStyleIndex.Value, out WordParagraphStyle builtInStyle)) {
                 return builtInStyle.ToStringStyle();
             }
 
-            return WordParagraphStyles.Normal.ToStringStyle();
+            return WordParagraphStyle.Normal.ToStringStyle();
         }
 
         private string? ResolveNextStyleId(LegacyDocParagraphStyle legacyStyle) {
@@ -73,7 +73,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 if (!string.IsNullOrWhiteSpace(nextStyle.StyleId)) return nextStyle.StyleId!;
             }
 
-            return TryMapBuiltInParagraphStyle(legacyStyle.NextStyleIndex.Value, out WordParagraphStyles builtInStyle) ? builtInStyle.ToStringStyle() : null;
+            return TryMapBuiltInParagraphStyle(legacyStyle.NextStyleIndex.Value, out WordParagraphStyle builtInStyle) ? builtInStyle.ToStringStyle() : null;
         }
 
         private int GetOrCreateBuiltInStyle(string styleId, string styleName) {

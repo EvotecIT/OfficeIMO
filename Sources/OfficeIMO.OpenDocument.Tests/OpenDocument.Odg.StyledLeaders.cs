@@ -5,7 +5,7 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgStyledLeaderTests {
-    private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 15, 5);
+    private static OfficeRect Bounds() => OdfTestGeometry.Cm(1, 1, 15, 5);
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }.Select(p => document.GetXml(p).ToString()).ToArray();
     private static OdgDocument[] Copies(OdgDocument document) {
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
@@ -18,11 +18,11 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
     [InlineData(true)]
     public void TypedStyleBindingsSurviveContainersCloneAndImportAndCompileParentRelativeSize(bool automatic) {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        var parent = source.Styles.CreateNamed("LeaderBase", OdfStyleFamily.Text); parent.FontSize = OdfLength.Points(20); parent.Bold = true;
+        var parent = source.Styles.CreateNamed("LeaderBase", OdfStyleFamily.Text); parent.FontSize = OfficeLength.Points(20); parent.Bold = true;
         var style = automatic ? source.Styles.CreateAutomatic(OdfStyleFamily.Text, parentStyleName: parent.Name) : source.Styles.CreateNamed("Leader", OdfStyleFamily.Text, parent.Name);
-        style.FontSize = OdfLength.Parse("150%"); style.Color = OdfColor.Parse("#0000ff");
+        style.FontSizeValue = OdfLength.Parse("150%"); style.Color = OfficeColor.Parse("#0000ff");
         var paragraph = page.Shapes.AddTextBox(Bounds(), "A\tB").Paragraphs[0];
-        var stop = new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style);
+        var stop = new OdfTabStop(OfficeLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style);
         paragraph.TabStops(new[] { stop }); Assert.Null(stop.WithLeaderTextStyle(null).LeaderTextStyle);
         Assert.Same(style, stop.WithLeader("_").WithLineLeader(new OdfTabLineLeader()).LeaderTextStyle);
         string[] before = Parts(source);
@@ -36,8 +36,8 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
             var glyph = Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.'));
             Assert.Equal(OfficeColor.Blue, OfficeColor.Parse((string)glyph.Attribute("fill")!));
             Assert.Equal(readBefore, Parts(read));
-            var cloned = read.ClonePage(0, "Clone"); Assert.Equal(OfficeColor.Blue, Text(cloned).Paragraphs[0].TabStops!.Stops[0].LeaderStyle!.Color);
-            var target = OdgDocument.Create(); target.AddPage(); target.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("#ffff00");
+            var cloned = read.DuplicatePage(0, "Clone"); Assert.Equal(OfficeColor.Blue, Text(cloned).Paragraphs[0].TabStops!.Stops[0].LeaderStyle!.Color);
+            var target = OdgDocument.Create(); target.AddPage(); target.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("#ffff00");
             var imported = target.ImportPage(read, 0); Assert.Equal(OfficeColor.Blue, Text(imported).Paragraphs[0].TabStops!.Stops[0].LeaderStyle!.Color);
         }
     }
@@ -48,10 +48,10 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
     public void PositiveSubEmuLeaderSizesPreserveNativeDeclarationsAndProjectAtOneEmu(bool textual) {
         var source = OdgDocument.Create();
         var paragraph = source.AddPage().Shapes.AddTextBox(Bounds(), "A\tB").Paragraphs[0];
-        var stop = new OdfTabStop(OdfLength.Points(100));
+        var stop = new OdfTabStop(OfficeLength.Points(100));
         if (textual) {
             var style = source.Styles.CreateNamed("TinyLeader", OdfStyleFamily.Text);
-            style.FontSize = OdfLength.Parse("0.000001pt");
+            style.FontSizeValue = OdfLength.Parse("0.000001pt");
             stop = stop.WithLeader(".").WithLeaderTextStyle(style);
         } else {
             stop = stop.WithLineLeader(new OdfTabLineLeader(width: "0.000001pt"));
@@ -72,10 +72,10 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
     [Fact]
     public void PartialColorAndOpacityOverridesUseEachActualTabRun() {
         var doc = OdgDocument.Create(); var p = doc.AddPage().Shapes.AddTextBox(Bounds(), "").Paragraphs[0];
-        var style = doc.Styles.CreateNamed("BlueLeader", OdfStyleFamily.Text); style.Color = OdfColor.Parse("#0000ff");
-        var first = p.AddRun("A\t"); first.FontSize = OdfLength.Points(24); first.Bold = true; first.Color = OdfColor.Parse("#008800"); first.TextOpacity = .5;
-        var second = p.AddRun("B\tC"); second.FontSize = OdfLength.Points(12); second.Color = OdfColor.Parse("#008800"); second.TextOpacity = .25;
-        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style), new OdfTabStop(OdfLength.Points(200)).WithLeader(".").WithLeaderTextStyle(style) });
+        var style = doc.Styles.CreateNamed("BlueLeader", OdfStyleFamily.Text); style.Color = OfficeColor.Parse("#0000ff");
+        var first = p.AddRun("A\t"); first.FontSize = OfficeLength.Points(24); first.Bold = true; first.Color = OfficeColor.Parse("#008800"); first.TextOpacity = .5;
+        var second = p.AddRun("B\tC"); second.FontSize = OfficeLength.Points(12); second.Color = OfficeColor.Parse("#008800"); second.TextOpacity = .25;
+        p.TabStops(new[] { new OdfTabStop(OfficeLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style), new OdfTabStop(OfficeLength.Points(200)).WithLeader(".").WithLeaderTextStyle(style) });
         string[] before = Parts(doc); var result = doc.Pages[0].ProjectDrawing().RequireSupported();
         var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value));
         var glyphs = svg.Descendants().Where(e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.')).ToArray();
@@ -94,7 +94,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
     [InlineData("graphic-default", "#0000FF")]
     public void ProjectionPaintsTheOriginalLeaderBindingDespiteAutomaticAndCommonNameCollisions(string origin, string expected) {
         var doc = OdgDocument.Create(); var page = doc.AddPage();
-        doc.Styles.CreateNamed("SharedLeader", OdfStyleFamily.Text).Color = OdfColor.Parse("#0000ff");
+        doc.Styles.CreateNamed("SharedLeader", OdfStyleFamily.Text).Color = OfficeColor.Parse("#0000ff");
         foreach (string part in new[] { "content.xml", "styles.xml" }) {
             doc.GetXml(part).Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(new XElement(OdfNamespaces.Style + "style",
                 new XAttribute(OdfNamespaces.Style + "name", "SharedLeader"), new XAttribute(OdfNamespaces.Style + "family", "text"),
@@ -123,7 +123,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value));
             var glyph = Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.'));
             Assert.Equal(OfficeColor.Parse(expected), OfficeColor.Parse((string)glyph.Attribute("fill")!)); Assert.Equal(before, Parts(read));
-            var destination = OdgDocument.Create(); destination.AddPage(); destination.Styles.CreateNamed("SharedLeader", OdfStyleFamily.Text).Color = OdfColor.Parse("#ffff00");
+            var destination = OdgDocument.Create(); destination.AddPage(); destination.Styles.CreateNamed("SharedLeader", OdfStyleFamily.Text).Color = OfficeColor.Parse("#ffff00");
             var imported = destination.ImportPage(read, 0);
             var importedSvg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(imported.ProjectDrawing().Value));
             var importedGlyph = Assert.Single(importedSvg.Descendants(), e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.'));
@@ -137,16 +137,16 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         var foreign = OdgDocument.Create().Styles.CreateNamed("Foreign", OdfStyleFamily.Text);
         var wrongFamily = doc.Styles.CreateNamed("WrongFamily", OdfStyleFamily.Paragraph);
         string[] before = Parts(doc);
-        Assert.Throws<ArgumentException>(() => p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(foreign) }));
-        Assert.Throws<ArgumentException>(() => new OdfTabStop(OdfLength.Points(100)).WithLeaderTextStyle(wrongFamily));
+        Assert.Throws<ArgumentException>(() => p.TabStops(new[] { new OdfTabStop(OfficeLength.Points(100)).WithLeader(".").WithLeaderTextStyle(foreign) }));
+        Assert.Throws<ArgumentException>(() => new OdfTabStop(OfficeLength.Points(100)).WithLeaderTextStyle(wrongFamily));
         Assert.Equal(before, Parts(doc));
     }
 
     [Fact]
     public void TabsAddedAfterFontEditingSerializeParagraphPropertiesBeforeTextProperties() {
         var doc = OdgDocument.Create(); var p = doc.AddPage().Shapes.AddTextBox(Bounds(), "A\tB").Paragraphs[0];
-        p.FontSize = OdfLength.Points(14);
-        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".") });
+        p.FontSize = OfficeLength.Points(14);
+        p.TabStops(new[] { new OdfTabStop(OfficeLength.Points(100)).WithLeader(".") });
         using var output = new MemoryStream(); doc.Save(output, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); output.Position = 0;
         var xml = XDocument.Load(output);
         var style = Assert.Single(xml.Descendants(OdfNamespaces.Style + "style"), e => (string?)e.Attribute(OdfNamespaces.Style + "name") == p.StyleName);

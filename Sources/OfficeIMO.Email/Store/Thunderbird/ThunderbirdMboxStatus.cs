@@ -26,7 +26,7 @@ internal static class ThunderbirdMboxStatus {
     internal static void RemoveHeaders(EmailDocument document) {
         for (int index = document.Headers.Count - 1; index >= 0; index--) {
             string name = document.Headers[index].Name;
-            if (IsHeader(name, Status) || IsHeader(name, Status2)) document.Headers.RemoveAt(index);
+            if (IsHeader(name, Status) || IsHeader(name, Status2)) document.HeaderList.RemoveAt(index);
         }
     }
 

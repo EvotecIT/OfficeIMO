@@ -70,12 +70,15 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Creates a publication with stable identity; newly authored packages need at least one linear chapter.</summary>
-    public static EpubPublication Create(string title, string language = "en", EpubPublicationCreateOptions? options = null) {
-        EpubPublicationLoadOptions limits = SnapshotLoadOptions(options?.Limits);
-        string? identifier = options?.Identifier;
-        EpubVersion version = options?.Version ?? EpubVersion.Epub3;
-        RequireText(title, nameof(title)); RequireText(language, nameof(language));
-        EpubLanguageTag.Require(language, nameof(language));
+    public static EpubPublication Create(EpubPublicationCreateOptions? options = null) {
+        options ??= new EpubPublicationCreateOptions();
+        string title = options.Title;
+        string language = options.Language;
+        EpubPublicationLoadOptions limits = SnapshotLoadOptions(options.Limits);
+        string? identifier = options.Identifier;
+        EpubVersion version = options.Version;
+        RequireText(title, nameof(options.Title)); RequireText(language, nameof(options.Language));
+        EpubLanguageTag.Require(language, nameof(options.Language));
         if (version != EpubVersion.Epub2 && version != EpubVersion.Epub3) throw new ArgumentOutOfRangeException(nameof(options), "Unknown EPUB version.");
         bool generatedIdentifier = identifier == null;
         identifier ??= "urn:uuid:" + Guid.NewGuid().ToString("D");
@@ -103,7 +106,7 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Loads all bounded entries for editing without conflating retained package content with extracted chapters.</summary>
-    public static EpubPublication Load(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => {
+    public static EpubPublication Load(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Epub, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         EpubPublicationLoadOptions effective = SnapshotLoadOptions(options);
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, effective.MaxInputBytes);
@@ -119,7 +122,7 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Asynchronously loads a caller-owned stream for editing.</summary>
-    public static Task<EpubPublication> LoadAsync(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Epub, async () => {
+    public static Task<EpubPublication> LoadAsync(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Epub, options?.OnReport, async () => {
         ArgumentNullException.ThrowIfNull(stream);
         EpubPublicationLoadOptions effective = SnapshotLoadOptions(options);
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, effective.MaxInputBytes).ConfigureAwait(false);

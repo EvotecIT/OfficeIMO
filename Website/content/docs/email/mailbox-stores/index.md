@@ -38,7 +38,7 @@ foreach (EmailStoreFolderInfo folder in session.Folders) {
 }
 
 foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions(maxItems: 1000))) {
+    new EmailStoreEnumerationOptions { MaxItems = 1000 })) {
     EmailStoreItem item = session.ReadItem(reference);
     Console.WriteLine($"{folderNames[item.FolderId]}: {item.Document.Subject}");
 }
@@ -93,7 +93,7 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 
 ```powershell
 $options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 5000
-$mailbox = Open-OfficeEmailMailbox -Path .\archive.mbox -Options $options
+$mailbox = Open-OfficeEmailMailbox -Path .\archive.mbox -LoadOptions $options
 $mailbox.Messages | ForEach-Object { $_.Document.Subject }
 $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox
 ```
@@ -129,10 +129,11 @@ For a path-to-path conversion with explicit input limits:
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
-var readerOptions = new EmailStoreReaderOptions(
-    maxItemCount: 100_000,
-    maxAttachmentBytes: 64L * 1024 * 1024,
-    maxTotalAttachmentBytes: 2L * 1024 * 1024 * 1024);
+var readerOptions = new EmailStoreReaderOptions {
+    MaxItemCount = 100_000,
+    MaxAttachmentBytes = 64L * 1024 * 1024,
+    MaxTotalAttachmentBytes = 2L * 1024 * 1024 * 1024
+};
 
 EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
     "archive.olm",
@@ -156,7 +157,7 @@ using OfficeIMO.Email.Store;
 string encodedKey = Environment.GetEnvironmentVariable("OFFICEIMO_EMAIL_DIGEST_KEY")
     ?? throw new InvalidOperationException("Set OFFICEIMO_EMAIL_DIGEST_KEY to a Base64-encoded key of at least 16 bytes.");
 
-var verificationOptions = new EmailSemanticComparisonOptions(digestKey: Convert.FromBase64String(encodedKey));
+var verificationOptions = new EmailSemanticComparisonOptions { DigestKey = Convert.FromBase64String(encodedKey) };
 
 using EmailStoreSession source = EmailStoreSession.Open("source.ost");
 

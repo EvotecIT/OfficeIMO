@@ -18,7 +18,7 @@ public partial class Word {
         document.AddParagraph("First page");
         document.AddPageBreak();
         document.AddParagraph("Second page");
-        document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
         Assert.Contains(document.PageSetup.Footer.Elements, element => element is WordStructuredDocumentTag);
 
@@ -56,7 +56,7 @@ public partial class Word {
         document.AddParagraph("First page");
         document.AddPageBreak();
         document.AddParagraph("Second page");
-        document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.Roman);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.Roman });
         document.PageSetup.Footer.Edit(document, footer => {
             foreach (FieldCode field in footer.Descendants<FieldCode>()) {
                 field.Text = " PAGE \\* " + switches;
@@ -156,7 +156,7 @@ public partial class Word {
         PdfDocument pdf;
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("Body");
-            document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+            document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
             pdf = document.ToPdf();
         }
 

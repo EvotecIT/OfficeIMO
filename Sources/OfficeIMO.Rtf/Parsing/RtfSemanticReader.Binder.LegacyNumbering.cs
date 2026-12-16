@@ -153,19 +153,19 @@ internal static partial class RtfSemanticReader {
                     state.LegacyNumbering.SmallCaps = ReadLegacyToggle(control);
                     return true;
                 case "pnul":
-                    state.LegacyNumbering.UnderlineStyle = ReadLegacyToggle(control) == false ? RtfUnderlineStyle.None : RtfUnderlineStyle.Single;
+                    state.LegacyNumbering.UnderlineStyle = ReadLegacyToggle(control) == false ? OfficeTextDecorationStyle.None : OfficeTextDecorationStyle.Single;
                     return true;
                 case "pnuld":
-                    state.LegacyNumbering.UnderlineStyle = RtfUnderlineStyle.Dotted;
+                    state.LegacyNumbering.UnderlineStyle = OfficeTextDecorationStyle.Dotted;
                     return true;
                 case "pnuldb":
-                    state.LegacyNumbering.UnderlineStyle = RtfUnderlineStyle.Double;
+                    state.LegacyNumbering.UnderlineStyle = OfficeTextDecorationStyle.Double;
                     return true;
                 case "pnulnone":
-                    state.LegacyNumbering.UnderlineStyle = RtfUnderlineStyle.None;
+                    state.LegacyNumbering.UnderlineStyle = OfficeTextDecorationStyle.None;
                     return true;
                 case "pnulw":
-                    state.LegacyNumbering.UnderlineStyle = RtfUnderlineStyle.Words;
+                    state.LegacyNumbering.UnderlineStyle = OfficeTextDecorationStyle.Words;
                     return true;
                 case "pnstrike":
                     state.LegacyNumbering.Strikethrough = ReadLegacyToggle(control);

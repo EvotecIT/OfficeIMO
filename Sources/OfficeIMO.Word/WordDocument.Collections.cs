@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the table of contents defined in the document.
         /// </summary>
-        public WordTableOfContent? TableOfContent => WordTableOfContent.FindFirstTable(this);
+        public WordTableOfContents? TableOfContents => WordTableOfContents.FindFirstTable(this);
 
         /// <summary>
         /// Gets the cover page if one is defined in the document.

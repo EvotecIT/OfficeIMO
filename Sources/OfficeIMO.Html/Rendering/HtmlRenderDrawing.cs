@@ -18,7 +18,7 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
         double width,
         double height,
         int paintOrder,
-        string? alternativeText,
+        string? altText,
         string? linkUri,
         string? source,
         double? layoutY = null,
@@ -38,7 +38,7 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
         _imageY = imageY;
         _imageWidth = imageWidth;
         _imageHeight = imageHeight;
-        AlternativeText = alternativeText;
+        AltText = altText;
     }
 
     private HtmlRenderDrawing(
@@ -48,7 +48,7 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
         double width,
         double height,
         int paintOrder,
-        string? alternativeText,
+        string? altText,
         string? linkUri,
         string? source,
         double layoutY,
@@ -69,14 +69,14 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
         _imageY = imageY;
         _imageWidth = imageWidth;
         _imageHeight = imageHeight;
-        AlternativeText = alternativeText;
+        AltText = altText;
     }
 
     /// <summary>Detached snapshot of the vector scene.</summary>
     public OfficeDrawing Drawing => _drawing.Clone();
 
     /// <summary>Optional alternative text inherited from the source image.</summary>
-    public string? AlternativeText { get; }
+    public string? AltText { get; }
 
     internal byte[]? ImageBytes => _imageData?.EncodedBytes;
 
@@ -105,22 +105,22 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
         double width,
         double height,
         int paintOrder,
-        string? alternativeText,
+        string? altText,
         string? linkUri,
         string? source) =>
-        new HtmlRenderDrawing(drawing, x, y, width, height, paintOrder, alternativeText, linkUri, source, y,
+        new HtmlRenderDrawing(drawing, x, y, width, height, paintOrder, altText, linkUri, source, y,
             clone: false, imageData: null, imageContentType: null, sourceCrop: default,
             imageX: null, imageY: null, imageWidth: null, imageHeight: null);
 
     internal OfficeDrawing InnerDrawing => _drawing;
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
-        new HtmlRenderDrawing(_drawing, X + offsetX, Y + offsetY, Width, Height, paintOrder, AlternativeText,
+        new HtmlRenderDrawing(_drawing, X + offsetX, Y + offsetY, Width, Height, paintOrder, AltText,
             LinkUri, Source, LayoutY + offsetY, clone: false, _imageData, ImageContentType, SourceCrop,
             _imageX + offsetX, _imageY + offsetY, _imageWidth, _imageHeight) { BlendsWithBackdrop = BlendsWithBackdrop };
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) =>
-        new HtmlRenderDrawing(_drawing, X + offsetX, Y + offsetY, Width, Height, paintOrder, AlternativeText,
+        new HtmlRenderDrawing(_drawing, X + offsetX, Y + offsetY, Width, Height, paintOrder, AltText,
             LinkUri, Source, LayoutY, clone: false, _imageData, ImageContentType, SourceCrop,
             _imageX + offsetX, _imageY + offsetY, _imageWidth, _imageHeight) { BlendsWithBackdrop = BlendsWithBackdrop };
 }

@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
                 slide.AddTextBox("Editable companion");
                 using var storage = new MemoryStream(storageBytes,
                     writable: false);
-                slide.AddOleObject(storage, "Package");
+                slide.AddEmbeddedObject(storage, "Package");
                 embeddedBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             if (compressed) {

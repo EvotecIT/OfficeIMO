@@ -69,7 +69,7 @@ internal static partial class PdfWriter {
                 } else {
                     double leftIndent = (entry.Level - options.MinLevel) * options.IndentPerLevel.ToPoints();
                     style = new PdfParagraphStyle {
-                        LeftIndent = global::OfficeIMO.OfficeLength.Points(leftIndent),
+                        IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndent),
                         SpacingAfter = global::OfficeIMO.OfficeLength.Points(2D),
                         KeepTogether = true
                     };

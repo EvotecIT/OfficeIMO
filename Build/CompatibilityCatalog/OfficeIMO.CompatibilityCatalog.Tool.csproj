@@ -16,7 +16,7 @@
     <ProjectReference Include="../../Sources/OfficeIMO.AsciiDoc.Markdown/OfficeIMO.AsciiDoc.Markdown.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.AsciiDoc.Pdf/OfficeIMO.AsciiDoc.Pdf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Core/OfficeIMO.Core.csproj" />
-    <ProjectReference Include="../../Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Epub.Image/OfficeIMO.Epub.Image.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Word/OfficeIMO.Word.csproj" />

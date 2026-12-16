@@ -43,7 +43,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(converted.RenderResult.Document.Fonts.Faces, face => face.Data.SequenceEqual(data));
         Assert.Equal(rawText.TextAdvanceWidth, pdfText.TextAdvanceWidth);
         Assert.Equal(rawText.Y, pdfText.Y, 6);
-        Assert.Equal("AA", PdfCore.PdfReadDocument.Open(converted.ToBytes()).ExtractText().Trim());
+        Assert.Equal("AA", PdfCore.PdfReadDocument.Open(converted.Value.ToBytes()).ExtractText().Trim());
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] faceCopy = firstFace.Data;
         Array.Clear(faceCopy, 0, faceCopy.Length);
         Assert.Equal(expected, secondFace.Data);
-        Assert.Equal("A", PdfCore.PdfReadDocument.Open(first.ToBytes()).ExtractText().Trim());
-        Assert.Equal("B", PdfCore.PdfReadDocument.Open(second.ToBytes()).ExtractText().Trim());
+        Assert.Equal("A", PdfCore.PdfReadDocument.Open(first.Value.ToBytes()).ExtractText().Trim());
+        Assert.Equal("B", PdfCore.PdfReadDocument.Open(second.Value.ToBytes()).ExtractText().Trim());
     }
 }

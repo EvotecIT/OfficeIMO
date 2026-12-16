@@ -225,39 +225,41 @@ namespace OfficeIMO.Word {
             if (!expansionContext.TextStructureOnly) {
                 // A border view reads the paragraph's live properties, so one view serves all sixteen reads.
                 WordParagraphBorders borders = paragraph.Borders;
-                snapshot.Alignment = NormalizeInspectionToken(paragraph.ParagraphNode.WChild("pPr").WChild("jc").WVal());
-                snapshot.IndentStart = paragraph.IndentationBefore;
-                snapshot.IndentEnd = paragraph.IndentationAfter;
-                snapshot.IndentFirstLine = ResolveIndentFirstLine(paragraph);
-                snapshot.SpaceAbove = paragraph.LineSpacingBefore;
-                snapshot.SpaceBelow = paragraph.LineSpacingAfter;
+                snapshot.Alignment = paragraph.Alignment;
+                snapshot.JustificationVariant = paragraph.JustificationVariant;
+                snapshot.IndentStart = paragraph.IndentStart;
+                snapshot.IndentEnd = paragraph.IndentEnd;
+                snapshot.FirstLineIndent = paragraph.FirstLineIndent;
+                snapshot.HangingIndent = paragraph.HangingIndent;
+                snapshot.SpaceAbove = paragraph.SpacingBefore;
+                snapshot.SpaceBelow = paragraph.SpacingAfter;
                 snapshot.LineSpacing = paragraph.LineSpacing;
                 snapshot.LineSpacingValue = paragraph.NativeLineSpacingValue;
                 snapshot.LineSpacingRule = paragraph.NativeLineSpacingRule?.ToString()
                     ?? paragraph.ParagraphNode.WChild("pPr").WChild("spacing").WAttr("lineRule");
-                snapshot.ShadingFillColor = paragraph.ShadingFillColor;
+                snapshot.ParagraphFillColor = paragraph.ParagraphFillColor;
                 snapshot.ShadingPattern = paragraph.ShadingPattern;
                 snapshot.LeftBorder = BuildParagraphBorderSnapshot(
-                    NormalizeInspectionToken(borders.LeftStyle?.ToString()),
+                    borders.LeftStyle,
                     borders.LeftColorValue,
                     borders.LeftSize,
                     borders.LeftSpace);
                 snapshot.RightBorder = BuildParagraphBorderSnapshot(
-                    NormalizeInspectionToken(borders.RightStyle?.ToString()),
+                    borders.RightStyle,
                     borders.RightColorValue,
                     borders.RightSize,
                     borders.RightSpace);
                 snapshot.TopBorder = BuildParagraphBorderSnapshot(
-                    NormalizeInspectionToken(borders.TopStyle?.ToString()),
+                    borders.TopStyle,
                     borders.TopColorValue,
                     borders.TopSize,
                     borders.TopSpace);
                 snapshot.BottomBorder = BuildParagraphBorderSnapshot(
-                    NormalizeInspectionToken(borders.BottomStyle?.ToString()),
+                    borders.BottomStyle,
                     borders.BottomColorValue,
                     borders.BottomSize,
                     borders.BottomSpace);
-                snapshot.IsRightToLeft = paragraph.BiDi;
+                snapshot.IsRightToLeft = paragraph.RightToLeft;
                 snapshot.KeepWithNext = paragraph.KeepWithNext;
                 snapshot.KeepLinesTogether = paragraph.KeepLinesTogether;
                 snapshot.AvoidWidowAndOrphan = paragraph.AvoidWidowAndOrphan;
@@ -304,8 +306,8 @@ namespace OfficeIMO.Word {
                         IsHyperlink = hyperlink != null,
                         HyperlinkUri = hyperlink?.UriText,
                         HyperlinkAnchor = hyperlink?.Anchor,
-                        Footnote = BuildFootnoteSnapshot(run.FootNote, expansionContext),
-                        Endnote = BuildEndnoteSnapshot(run.EndNote, expansionContext),
+                        Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
+                        Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     });
                     runIndex++;
                     continue;
@@ -319,26 +321,23 @@ namespace OfficeIMO.Word {
                     NonTextBreaks = nonTextBreaks,
                     Bold = run.Bold,
                     Italic = run.Italic,
-                    Underline = run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None,
-                    UnderlineStyle = run.Underline,
+                    Underline = run.Underline,
+                    UnderlineStyle = run.UnderlineStyle,
                     Strikethrough = run.Strikethrough || run.DoubleStrikethrough,
                     DoubleStrikethrough = run.DoubleStrikethrough,
                     FontSize = run.FontSize,
                     FontFamily = run.FontFamily,
                     Color = run.Color,
-                    HighlightColor = NormalizeInspectionToken(run.Highlight?.ToString()),
+                    Highlight = run.Highlight,
                     BackgroundColor = run.BackgroundColor,
                     RunShadingPattern = ReadInspectionShading(hyperlink?.PropertiesNode ?? run.DirectRunPropertiesNode),
-                    VerticalTextAlignment = NormalizeInspectionToken(run.VerticalTextAlignment?.ToString()),
-                    CapsStyle = expansionContext.CapsStyleFor(run) is WordCapsStyle effectiveCaps
-                        && effectiveCaps != WordCapsStyle.None
-                            ? effectiveCaps.ToString()
-                            : null,
+                    Baseline = run.Baseline,
+                    Capitalization = WordTextFormattingMaps.ToOffice(expansionContext.CapsStyleFor(run)),
                     IsHyperlink = hyperlink != null,
                     HyperlinkUri = hyperlink?.UriText,
                     HyperlinkAnchor = hyperlink?.Anchor,
-                    Footnote = BuildFootnoteSnapshot(run.FootNote, expansionContext),
-                    Endnote = BuildEndnoteSnapshot(run.EndNote, expansionContext),
+                    Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
+                    Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     InlineImage = images.FirstOrDefault()?.Image,
                     PositionedImages = images,
                 });
@@ -370,8 +369,8 @@ namespace OfficeIMO.Word {
 
             foreach (var tabStop in paragraph.TabStops) {
                 snapshot.AddTabStop(new WordTabStopInfo {
-                    Alignment = tabStop.Alignment.ToString(),
-                    Leader = tabStop.Leader.ToString(),
+                    Alignment = tabStop.Alignment,
+                    Leader = tabStop.Leader,
                     Position = tabStop.Position,
                 });
             }
@@ -412,10 +411,10 @@ namespace OfficeIMO.Word {
             ContentType = ResolveImageContentType(image),
             Bytes = !includeImageBytes || image.IsExternal ? null : image.ToBytes(),
             AltText = image.AltText,
-            Title = image.Title,
+            AltTextTitle = image.AltTextTitle,
             Width = image.Width,
             Height = image.Height,
-            IsInline = image.WrapText == WordImageTextWrapping.InLineWithText,
+            IsInline = image.WrapText == WordTextWrapping.InLineWithText,
             WrapText = image.WrapText?.ToString(),
         };
 
@@ -434,8 +433,8 @@ namespace OfficeIMO.Word {
         private static string? ResolveParagraphStyleName(
             WordParagraph paragraph,
             IReadOnlyDictionary<string, string?> paragraphStyleNames) {
-            WordParagraphStyles? style = paragraph.Style;
-            if (style != WordParagraphStyles.Custom) return style?.ToString();
+            WordParagraphStyle? style = paragraph.Style;
+            if (style != WordParagraphStyle.Custom) return style?.ToString();
             string? styleId = paragraph.StyleId;
             if (string.IsNullOrWhiteSpace(styleId)) return style?.ToString();
             return paragraphStyleNames.TryGetValue(styleId!, out string? styleName)
@@ -458,11 +457,11 @@ namespace OfficeIMO.Word {
                 StyleName = table.Style?.ToString(),
                 Title = table.Title,
                 Description = table.Description,
-                RepeatHeaderRow = rows.Count > 0 && table.RepeatAsHeaderRowAtTheTopOfEachPage,
+                RepeatHeaderRow = rows.Count > 0 && table.RepeatHeaderRow,
             };
 
             if (!expansionContext.TextStructureOnly) {
-                var gridColumnWidths = table.GridColumnWidth;
+                var gridColumnWidths = table.GridColumnWidths;
                 if (gridColumnWidths.Count > 0) {
                     foreach (var width in gridColumnWidths) {
                         snapshot.AddColumnWidth(width);
@@ -498,21 +497,21 @@ namespace OfficeIMO.Word {
                     if (!expansionContext.TextStructureOnly) {
                         cellSnapshot.ColumnSpan = cell.ColumnSpan;
                         cellSnapshot.RowSpan = cell.RowSpan;
-                        cellSnapshot.ShadingFillColor = cell.ShadingFillColor;
+                        cellSnapshot.FillColor = cell.FillColor;
                         cellSnapshot.LeftBorder = BuildBorderSnapshot(
-                            NormalizeInspectionToken(cell.Borders.LeftStyle?.ToString()),
+                            cell.Borders.LeftStyle,
                             cell.Borders.LeftColorValue,
                             cell.Borders.LeftSize);
                         cellSnapshot.RightBorder = BuildBorderSnapshot(
-                            NormalizeInspectionToken(cell.Borders.RightStyle?.ToString()),
+                            cell.Borders.RightStyle,
                             cell.Borders.RightColorValue,
                             cell.Borders.RightSize);
                         cellSnapshot.TopBorder = BuildBorderSnapshot(
-                            NormalizeInspectionToken(cell.Borders.TopStyle?.ToString()),
+                            cell.Borders.TopStyle,
                             cell.Borders.TopColorValue,
                             cell.Borders.TopSize);
                         cellSnapshot.BottomBorder = BuildBorderSnapshot(
-                            NormalizeInspectionToken(cell.Borders.BottomStyle?.ToString()),
+                            cell.Borders.BottomStyle,
                             cell.Borders.BottomColorValue,
                             cell.Borders.BottomSize);
                     }
@@ -553,7 +552,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private WordFootnoteInfo? BuildFootnoteSnapshot(WordFootNote? footNote, InspectionExpansionContext expansionContext) {
+        private WordFootnoteInfo? BuildFootnoteSnapshot(WordFootnote? footNote, InspectionExpansionContext expansionContext) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             if (footNote == null) {
                 return null;
@@ -576,7 +575,7 @@ namespace OfficeIMO.Word {
                 };
 
                 foreach (var paragraphGroup in GroupParagraphs(paragraphs).Where(paragraph =>
-                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.FootNote == null))) {
+                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.Footnote == null))) {
                     snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
                 }
 
@@ -586,7 +585,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private WordEndnoteInfo? BuildEndnoteSnapshot(WordEndNote? endnote, InspectionExpansionContext expansionContext) {
+        private WordEndnoteInfo? BuildEndnoteSnapshot(WordEndnote? endnote, InspectionExpansionContext expansionContext) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             if (endnote == null) {
                 return null;
@@ -609,7 +608,7 @@ namespace OfficeIMO.Word {
                 };
 
                 foreach (var paragraphGroup in GroupParagraphs(paragraphs).Where(paragraph =>
-                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.EndNote == null))) {
+                    !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.Endnote == null))) {
                     snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
                 }
 
@@ -617,18 +616,6 @@ namespace OfficeIMO.Word {
             } finally {
                 expansionContext.ActiveNoteKeys.Remove(noteKey);
             }
-        }
-
-        private static OfficeLength? ResolveIndentFirstLine(WordParagraph paragraph) {
-            if (paragraph.IndentationFirstLine.HasValue) {
-                return paragraph.IndentationFirstLine.Value;
-            }
-
-            if (paragraph.IndentationHanging.HasValue) {
-                return OfficeLength.Zero - paragraph.IndentationHanging.Value;
-            }
-
-            return null;
         }
 
         private IEnumerable<WordParagraph> GroupParagraphs(IEnumerable<WordParagraph> paragraphParts) {
@@ -643,10 +630,10 @@ namespace OfficeIMO.Word {
         }
 
         private static WordTableCellBorderInfo? BuildBorderSnapshot(
-            string? style,
+            WordBorderStyle? style,
             string? colorValue,
             OfficeLength? size) {
-            if (string.IsNullOrWhiteSpace(style) && string.IsNullOrWhiteSpace(colorValue) && !size.HasValue) {
+            if (!style.HasValue && string.IsNullOrWhiteSpace(colorValue) && !size.HasValue) {
                 return null;
             }
 
@@ -658,11 +645,11 @@ namespace OfficeIMO.Word {
         }
 
         private static WordParagraphBorderInfo? BuildParagraphBorderSnapshot(
-            string? style,
+            WordBorderStyle? style,
             string? colorValue,
             OfficeLength? size,
             OfficeLength? space) {
-            if (string.IsNullOrWhiteSpace(style) && string.IsNullOrWhiteSpace(colorValue) && !size.HasValue && !space.HasValue) {
+            if (!style.HasValue && string.IsNullOrWhiteSpace(colorValue) && !size.HasValue && !space.HasValue) {
                 return null;
             }
 

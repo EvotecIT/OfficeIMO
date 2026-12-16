@@ -15,6 +15,30 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///     PowerPointSlide -Title 'Signals' { PowerPointCard 'Availability' -Text 'All regions healthy' }
 /// }</code>
 /// </example>
+/// <example>
+///   <summary>Let the content choose each layout.</summary>
+///   <code>$incidents = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Incidents'
+/// New-OfficePowerPoint -Path .\Reports\Service-Review-October.pptx -Theme Modern {
+///     PowerPointSlide -Title 'Service review' -Subtitle 'October 2026' -Eyebrow 'IT operations'
+///     PowerPointSlide -Title 'Health'
+///     PowerPointSlide -Title 'Service health' {
+///         PowerPointKpi '99.95%' 'Availability' -Change '+0.02 pt'
+///         PowerPointKpi '182 ms' 'Median latency' -Change '-14 ms'
+///         PowerPointKpi '7' 'Priority incidents' -Change '+2' -Color Warning
+///     }
+///     PowerPointSlide -Title 'Incidents by service' {
+///         PowerPointChart -InputObject $incidents -Category Service -Value Count -Type Bar
+///         PowerPointTable -InputObject $incidents -Property Service, Count, MeanTimeToRestore
+///     }
+///     PowerPointSlide -Title 'Change process' {
+///         PowerPointStep 'Request' 'Raised in the service desk'
+///         PowerPointStep 'Review' 'CAB approves risk and window'
+///         PowerPointStep 'Deploy' 'Automated with rollback'
+///         PowerPointStep 'Verify' 'Health checks close the change'
+///     }
+/// }</code>
+///   <para>Builds a service review where the first slide becomes the cover, a title-only slide becomes a section divider, metrics give a KPI slide, steps give a process slide and two blocks sit side by side.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointSlide", DefaultParameterSetName = "Content")]
 [OutputType(typeof(PowerPointSlide))]
 [Alias("PowerPointSlide") ]
@@ -54,7 +78,7 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
     public SwitchParameter NoSlideNumber { get; set; }
     /// <summary>Gets or sets the background color for this slide and its continuations, including theme roles.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor Background { get; set; }
+    public OfficeColor BackgroundColor { get; set; }
     /// <summary>Gets or sets a literal local background image path for this slide and its continuations.</summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string? BackgroundImage { get; set; }
@@ -74,13 +98,13 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
         }
         PowerPointTemplateLayoutInfo? template;
         string? image;
-        bool backgroundBound = MyInvocation.BoundParameters.ContainsKey(nameof(Background));
+        bool backgroundBound = MyInvocation.BoundParameters.ContainsKey(nameof(BackgroundColor));
         bool transitionBound = MyInvocation.BoundParameters.ContainsKey(nameof(Transition));
         try {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Master)) && TemplateLayout == null)
                 throw new ArgumentException("Master requires TemplateLayout.", nameof(Master));
             if (backgroundBound && BackgroundImage != null)
-                throw new ArgumentException("Choose Background or BackgroundImage for one slide.");
+                throw new ArgumentException("Choose BackgroundColor or BackgroundImage for one slide.");
             if (transitionBound && !Enum.IsDefined(typeof(PowerPointSlideTransition), Transition))
                 throw new ArgumentException("Choose a supported slide transition.", nameof(Transition));
             template = TemplateLayout?.Resolve(document, Master, MyInvocation.BoundParameters.ContainsKey(nameof(Master)));
@@ -97,12 +121,12 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
                 Eyebrow = Eyebrow, MapLabel = MapLabel, NoFooter = NoFooter, NoSlideNumber = NoSlideNumber, TemplateLayout = template
             };
             var options = PowerPointCompositionOptions.FromDesign(document.LayoutDeck.Design ?? PowerPointDeckDesign.FromBrand(
-                document.GetThemeColor(PowerPointThemeColor.Accent1) ?? "#2563EB", seed ?? "document"));
+                document.GetThemeColor(OfficeColorRole.Accent1) ?? OfficeColor.Parse("#2563EB"), seed ?? "document"));
             options.ApplyTheme = false;
             var result = content.Complete(slide, options, physicalSlides => {
                 foreach (var physical in physicalSlides) {
                     if (image != null) physical.BackgroundImage(image);
-                    else if (backgroundBound) physical.BackgroundColor(Background);
+                    else if (backgroundBound) physical.BackgroundColor(BackgroundColor);
                     if (transitionBound) physical.Transition = Transition;
                 }
             });

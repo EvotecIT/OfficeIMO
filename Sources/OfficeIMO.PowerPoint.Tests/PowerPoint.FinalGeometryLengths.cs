@@ -18,36 +18,36 @@ public sealed class PowerPointFinalGeometryLengthTests {
                 OfficeLength.Points(80), OfficeLength.Points(40), "Exact outline");
             shape.Stroke(OfficeColor.Parse("123456"), OfficeLength.Emus(1));
             shape.Stroke(OfficeColor.Parse("654321"));
-            Assert.Equal(OfficeLength.Emus(1), shape.OutlineWidth);
+            Assert.Equal(OfficeLength.Emus(1), shape.StrokeWidth);
             var inherited = slide.AddRectangle(OfficeLength.Points(100), OfficeLength.Points(10),
                 OfficeLength.Points(80), OfficeLength.Points(40), "Inherited width");
-            inherited.OutlineWidth = OfficeLength.Points(2);
-            inherited.OutlineWidth = null;
-            Assert.Null(inherited.OutlineWidth);
+            inherited.StrokeWidth = OfficeLength.Points(2);
+            inherited.StrokeWidth = null;
+            Assert.Null(inherited.StrokeWidth);
             var zero = slide.AddRectangle(OfficeLength.Points(190), OfficeLength.Points(10),
                 OfficeLength.Points(80), OfficeLength.Points(40), "Zero width");
             zero.Stroke(OfficeColor.Parse("ABCDEF"), OfficeLength.Zero);
             var connector = slide.AddConnectionShape(OfficePresetShapeType.StraightConnector1, 1, 2, 3, 4);
             connector.Stroke(OfficeColor.Parse("123456"), OfficeLength.Points(1584));
             connector.Stroke(OfficeColor.Parse("654321"));
-            Assert.Equal(OfficeLength.Points(1584), connector.OutlineWidth);
+            Assert.Equal(OfficeLength.Points(1584), connector.StrokeWidth);
             var table = slide.AddTable(1, 2);
             table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("123456"), OfficeLength.Emus(1));
             var cell = table.GetCell(0, 0);
             cell.Borders(PowerPointTableCellBorders.Left, OfficeColor.Parse("654321"), OfficeLength.Points(1584));
             cell.Borders(PowerPointTableCellBorders.Left, OfficeColor.Parse("ABCDEF"));
-            cell.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, PowerPointLineDashStyle.Dash);
+            cell.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, OfficeStrokeDashStyle.Dash);
 
             string before = PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => shape.OutlineWidth = OfficeLength.Emus(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.StrokeWidth = OfficeLength.Emus(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => connector.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.CellBorders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
             Assert.Throws<ArgumentOutOfRangeException>(() => cell.Borders(
-                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), PowerPointLineDashStyle.Dash));
+                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), OfficeStrokeDashStyle.Dash));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.CellBorders(
-                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (PowerPointLineDashStyle)int.MaxValue));
+                PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (OfficeStrokeDashStyle)int.MaxValue));
             Assert.Equal(before, PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml);
             document.Save(output);
         }
@@ -74,7 +74,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
         }
         output.Position = 0;
         using var loaded = PowerPointDocument.Load(output);
-        Assert.Equal(OfficeLength.Emus(1), loaded.Slides[0].Shapes.Single(shape => shape.Name == "Exact outline").OutlineWidth);
+        Assert.Equal(OfficeLength.Emus(1), loaded.Slides[0].Shapes.Single(shape => shape.Name == "Exact outline").StrokeWidth);
     }
 
     [Fact]
@@ -83,27 +83,27 @@ public sealed class PowerPointFinalGeometryLengthTests {
         using (var document = PowerPointDocument.Create()) {
             var slide = document.AddSlide();
             var author = new PowerPointCommentAuthor("Geometry reviewer", "GR");
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddClassicComment(slide, author, "Invalid",
+            Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddClassicComment("Invalid", author,
                 y: OfficeLength.Points(((long)int.MaxValue + 1) / 8D)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddModernComment(slide, author, "Invalid",
+            Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddComment("Invalid", author,
                 y: OfficeLength.Emus(27273042316901L)));
             using (var before = PresentationDocument.Open(new MemoryStream(document.ToBytes(), writable: false), false)) {
                 Assert.Null(before.PresentationPart!.CommentAuthorsPart);
                 Assert.Null(before.PresentationPart.SlideParts.Single().SlideCommentsPart);
                 Assert.Empty(before.PresentationPart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>());
             }
-            Assert.Empty(document.GetClassicComments(slide));
-            Assert.Empty(document.GetModernComments(slide));
+            Assert.Empty(slide.ClassicComments);
+            Assert.Empty(slide.Comments);
 
-            var classic = document.AddClassicComment(slide, author, "Classic",
+            var classic = slide.AddClassicComment("Classic", author,
                 OfficeLength.Points(int.MinValue / 8D), OfficeLength.Points(int.MaxValue / 8D));
-            var modern = document.AddModernComment(slide, author, "Modern",
+            var modern = slide.AddComment("Modern", author,
                 x: OfficeLength.Emus(-27273042329600L), y: OfficeLength.Emus(27273042316900L));
             Assert.Throws<ArgumentOutOfRangeException>(() => classic.X = OfficeLength.Points(((long)int.MinValue - 1) / 8D));
             Assert.Throws<ArgumentOutOfRangeException>(() => modern.Y = OfficeLength.Emus(27273042316901L));
             Assert.Equal(OfficeLength.Points(int.MinValue / 8D), classic.X);
             Assert.Equal(OfficeLength.Emus(27273042316900L), modern.Y);
-            var origin = document.AddClassicComment(slide, author, "Origin");
+            var origin = slide.AddClassicComment("Origin", author);
             Assert.Equal(OfficeLength.Zero, origin.X);
             Assert.Equal(OfficeLength.Zero, origin.Y);
             document.Save(output);
@@ -121,8 +121,8 @@ public sealed class PowerPointFinalGeometryLengthTests {
         }
         output.Position = 0;
         using var loaded = PowerPointDocument.Load(output);
-        Assert.Equal(OfficeLength.Points(int.MaxValue / 8D), loaded.GetClassicComments(loaded.Slides[0])[0].Y);
-        Assert.Equal(OfficeLength.Emus(-27273042329600L), loaded.GetModernComments(loaded.Slides[0])[0].X);
+        Assert.Equal(OfficeLength.Points(int.MaxValue / 8D), loaded.Slides[0].ClassicComments[0].Y);
+        Assert.Equal(OfficeLength.Emus(-27273042329600L), loaded.Slides[0].Comments[0].X);
         Assert.Equal(OfficeLength.Points(int.MinValue / 8D), loaded.InspectReviewComments().Comments[0].X);
     }
 
@@ -134,9 +134,9 @@ public sealed class PowerPointFinalGeometryLengthTests {
         using (var document = PowerPointDocument.Create()) {
             var slide = document.AddSlide();
             var author = new PowerPointCommentAuthor("Geometry reviewer", "GR");
-            var inch = document.AddClassicComment(slide, author, "One inch", x: OfficeLength.Inches(1));
+            var inch = slide.AddClassicComment("One inch", author, x: OfficeLength.Inches(1));
             inch.Y = OfficeLength.Inches(-1);
-            var quantized = document.AddClassicComment(slide, author, "Quantized", x: OfficeLength.Emus(1587));
+            var quantized = slide.AddClassicComment("Quantized", author, x: OfficeLength.Emus(1587));
             quantized.Y = OfficeLength.Emus(-1587);
             Assert.Equal(OfficeLength.Emus(1588), quantized.X);
             Assert.Equal(OfficeLength.Emus(-1588), quantized.Y);
@@ -160,7 +160,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
         }
 
         using var loaded = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-        var editable = loaded.GetClassicComments(loaded.Slides[0]);
+        var editable = loaded.Slides[0].ClassicComments;
         Assert.Equal(OfficeLength.Inches(1), editable[0].X);
         Assert.Equal(OfficeLength.Inches(-1), editable[0].Y);
         Assert.Equal(OfficeLength.Emus(1588), editable[1].X);
@@ -175,7 +175,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
     [Fact]
     public void CompositionDefaultsAndExplicitRegionsSaveWithoutLosingSingleEmus() {
         using var document = PowerPointDocument.Create();
-        PowerPointLayoutBox expected = default;
+        OfficeRect expected = default;
         var plan = new PowerPointDeckPlan().AddCustom("Geometry", context => {
             var area = context.ContentArea();
             Assert.True(area.Top > OfficeLength.Zero);
@@ -203,7 +203,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
             Assert.Equal(before, context.Slide.PartRef.Root.OuterXml());
             context.Slide.AddRectangle(exact.Left, exact.Top, exact.Width, exact.Height, "Exact region");
         });
-        var options = PowerPointCompositionOptions.FromBrief(PowerPointDesignBrief.FromBrand("#008C95", "geometry"));
+        var options = PowerPointCompositionOptions.FromBrief(PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#008C95"), "geometry"));
         options.SelectBestAlternative = false;
         document.Compose(plan, options);
         using var output = new MemoryStream();
@@ -270,20 +270,20 @@ public sealed class PowerPointFinalGeometryLengthTests {
         Assert.Equal(OfficeLength.Points(10), policy.MinimumReadableFontSize);
         Assert.Equal(OfficeLength.Points(18), policy.DefaultFontSize);
         Assert.Equal(OfficeLength.Points(1), policy.CollisionTolerance);
-        Assert.Equal(OfficeLength.Points(36), policy.MaximumDecorativeBleed);
+        Assert.Equal(OfficeLength.Points(36), policy.MaxDecorativeBleed);
         Assert.Throws<ArgumentOutOfRangeException>(() => policy.MinimumReadableFontSize = OfficeLength.Zero);
         Assert.Throws<ArgumentOutOfRangeException>(() => policy.DefaultFontSize = OfficeLength.Emus(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => policy.CollisionTolerance = OfficeLength.Emus(-1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => policy.MaximumDecorativeBleed = OfficeLength.Emus(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => policy.MaxDecorativeBleed = OfficeLength.Emus(-1));
         policy.MinimumReadableFontSize = OfficeLength.Emus(1);
         policy.DefaultFontSize = OfficeLength.Points(20);
         policy.CollisionTolerance = OfficeLength.Zero;
-        policy.MaximumDecorativeBleed = OfficeLength.Zero;
+        policy.MaxDecorativeBleed = OfficeLength.Zero;
         var clone = policy.Clone();
         Assert.Equal(policy.MinimumReadableFontSize, clone.MinimumReadableFontSize);
         Assert.Equal(policy.DefaultFontSize, clone.DefaultFontSize);
         Assert.Equal(policy.CollisionTolerance, clone.CollisionTolerance);
-        Assert.Equal(policy.MaximumDecorativeBleed, clone.MaximumDecorativeBleed);
+        Assert.Equal(policy.MaxDecorativeBleed, clone.MaxDecorativeBleed);
         clone.DefaultFontSize = OfficeLength.Points(24);
         Assert.Equal(OfficeLength.Points(20), policy.DefaultFontSize);
     }

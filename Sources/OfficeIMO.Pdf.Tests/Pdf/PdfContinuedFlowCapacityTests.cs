@@ -77,16 +77,16 @@ public class PdfContinuedFlowCapacityTests {
     [Fact]
     public void AcceptedPageFootnotesKeepTheirReservationAboveTheContinuationSeparatorMargin() {
         PdfCreateOptions options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(140));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(140));
         PdfDocument document = PdfDocument.Create(options);
         var tableStyle = new PdfTableStyle {
             HeaderRowCount = 0, RepeatHeaderRowCount = 0, MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0,
             FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(80D) }, AllowRowBreakAcrossPages = false,
-            FontSize = global::OfficeIMO.OfficeLength.Points(6), CellPaddingX = global::OfficeIMO.OfficeLength.Points(2), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+            FontSize = global::OfficeIMO.OfficeLength.Points(6), CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         };
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(new[] {
             new[] { "PageNote0" }, new[] { "PageNote1" }, new[] { "PageNote2" }
-        }, style: tableStyle));
+        }, new PdfTableOptions { Style = tableStyle }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
@@ -138,7 +138,7 @@ public class PdfContinuedFlowCapacityTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(160)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(160)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20), Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
         },
         DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(6)

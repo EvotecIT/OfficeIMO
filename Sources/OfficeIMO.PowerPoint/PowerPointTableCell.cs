@@ -94,11 +94,13 @@ namespace OfficeIMO.PowerPoint {
             properties.RemoveChildren(D, "hlinkMouseOver");
         }
 
-        /// <summary>
-        ///     Gets or sets the merge information for this cell.
-        ///     Tuple is in format (rows, columns).
-        /// </summary>
-        public (int rows, int columns) Merge {
+        /// <summary>Number of rows this cell spans; 1 when it isn't merged down.</summary>
+        public int RowSpan => Merge.rows;
+
+        /// <summary>Number of columns this cell spans; 1 when it isn't merged across.</summary>
+        public int ColumnSpan => Merge.columns;
+
+        internal (int rows, int columns) Merge {
             get {
                 OfficeXmlNode cell = Element;
                 return (cell.Int32Attribute("rowSpan") ?? 1, cell.Int32Attribute("gridSpan") ?? 1);
@@ -114,11 +116,10 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets or sets the horizontal alignment of the cell text.
         /// </summary>
-        public PowerPointTextAlignment? HorizontalAlignment {
-            get => BodyElement.Child(D, "p").Child(D, "pPr").Attribute("algn") is { } token
-                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointTextAlignment alignment) ? alignment : null;
+        public OfficeAlignment? HorizontalAlignment {
+            get => PowerPointTextValueMaps.ReadAlignment(BodyElement.Child(D, "p").Child(D, "pPr").Attribute("algn"));
             set {
-                string? token = value?.ToOpenXmlToken();
+                string? token = PowerPointTextValueMaps.WriteAlignment(value);
                 OfficeXmlNode body = BodyElement;
                 if (body.IsNone) {
                     body = CreateBody(withParagraph: false);
@@ -167,7 +168,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces literal text in the cell paragraphs.
+        ///     Replaces text in the cell paragraphs; options can select regular-expression matching.
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
@@ -176,7 +177,6 @@ namespace OfficeIMO.PowerPoint {
         /// <remarks>A match can span adjacent runs within one paragraph. Replacement text takes the formatting of the run where the match starts.</remarks>
         public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
-            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
             return BodyElement.IsNone ? 0 : Paragraphs.Sum(paragraph => paragraph.ReplaceAll(text, replacement, options));
         }
 
@@ -381,9 +381,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies border styling, retaining the existing width or dash when omitted.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, PowerPointLineDashStyle? dash = null) {
+        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, OfficeStrokeDashStyle? dash = null) {
             ValidateBorderStyle(borders, color, width);
-            string? dashToken = dash?.ToOpenXmlToken();
+            string? dashToken = dash is { } dashStyle ? PowerPointStrokeDash.ToToken(dashStyle) : null;
             int? lineWidth = width.HasValue ? PowerPointShape.ToDrawingLineWidth(width.Value, nameof(width)) : null;
             OfficeTheme? theme = ThemeFor(color);
 

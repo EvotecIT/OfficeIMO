@@ -5,7 +5,7 @@ namespace OfficeIMO.Publisher.Tests;
 public sealed class PublisherMixedObjectOrderTests {
     [Fact]
     public void Mixed_additions_preserve_append_order_and_old_page_scenes() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         uint pageId = document.Pages[0].Id;
         var paint = OfficeShape.Rectangle(240, 120);
         paint.FillColor = OfficeColor.Red; paint.StrokeColor = null;
@@ -35,7 +35,7 @@ public sealed class PublisherMixedObjectOrderTests {
         Assert.Empty(Order(document.Pages[1]));
         Assert.Equal(expected, Order(document.Pages[pageIndex]));
         Assert.Equal(3, document.Pages.SelectMany(page => page.Pictures).Count());
-        Assert.Single(document.Images);
+        Assert.Single(document.ImageAssets);
     }
 
     internal static uint[] Order(PublisherPage page) => PublisherNativeTests.Elements(page.CreateDrawing())
@@ -50,13 +50,13 @@ public sealed class PublisherMixedObjectOrderTests {
         PublisherTextStory first = document.TextStories.Single(story => story.Id == 1);
         string other = document.TextStories.Single(story => story.Id == 2).Text;
         uint[][] order = document.Pages.Select(Order).ToArray();
-        byte[] image = Assert.Single(document.Images).GetBytes();
+        byte[] image = Assert.Single(document.ImageAssets).ToBytes();
         document.ReplaceStoryParagraphs(first.Id, new[] { Replacement(first.Paragraphs.Single(), "Edited first: overlap order") });
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
         PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("Edited first: overlap order\n", reopened.TextStories.Single(story => story.Id == first.Id).Text);
         Assert.Equal(other, reopened.TextStories.Single(story => story.Id == 2).Text);
-        Assert.Equal(image, Assert.Single(reopened.Images).GetBytes());
+        Assert.Equal(image, Assert.Single(reopened.ImageAssets).ToBytes());
         for (int page = 0; page < order.Length; page++) Assert.Equal(order[page], Order(reopened.Pages[page]));
     }
 
@@ -91,7 +91,7 @@ public sealed class PublisherMixedObjectOrderTests {
         PublisherDocument document = Generated();
         OfficeRichTextParagraph original = document.TextStories.Single(story => story.Id == 1).Paragraphs.Single();
         string other = document.TextStories.Single(story => story.Id == 2).Text;
-        byte[] image = Assert.Single(document.Images).GetBytes();
+        byte[] image = Assert.Single(document.ImageAssets).ToBytes();
         uint[][] order = document.Pages.Select(Order).ToArray();
         document.ReplaceStoryParagraphs(1, Content(false));
         byte[] first = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -112,7 +112,7 @@ public sealed class PublisherMixedObjectOrderTests {
             Assert.Equal(18, runs[index].FontSize.ToPoints());
         }
         Assert.Equal(other, final.TextStories.Single(story => story.Id == 2).Text);
-        Assert.Equal(image, Assert.Single(final.Images).GetBytes());
+        Assert.Equal(image, Assert.Single(final.ImageAssets).ToBytes());
         for (int page = 0; page < order.Length; page++) Assert.Equal(order[page], Order(final.Pages[page]));
 
         OfficeRichTextParagraph[] Content(bool again) => paragraphs

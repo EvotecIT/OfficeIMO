@@ -34,8 +34,6 @@ public sealed partial class PdfTableStyle {
     private int? _repeatHeaderRowCount;
     private int _minimumBodyRowsOnFirstPage = 2;
     private int _minimumBodyRowsOnLastPage = 2;
-    private global::OfficeIMO.OfficeLength _cellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-    private global::OfficeIMO.OfficeLength _cellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
     private global::OfficeIMO.OfficeLength? _cellPaddingLeft;
     private global::OfficeIMO.OfficeLength? _cellPaddingRight;
     private global::OfficeIMO.OfficeLength? _cellPaddingTop;
@@ -143,7 +141,7 @@ public sealed partial class PdfTableStyle {
     /// <summary>Background fill color for footer rows. Set to null for no fill.</summary>
     public global::OfficeIMO.OfficeColor? FooterFill { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95, 0.95, 0.95);
     /// <summary>Optional alternating row fill color (applied to every other body row). Set to null to disable.</summary>
-    public global::OfficeIMO.OfficeColor? RowStripeFill { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.98, 0.98, 0.98);
+    public global::OfficeIMO.OfficeColor? BandedRowFill { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.98, 0.98, 0.98);
     /// <summary>Optional horizontal separator color drawn at the bottom of each table row. Set to null or zero width to disable.</summary>
     public global::OfficeIMO.OfficeColor? RowSeparatorColor { get; set; }
     /// <summary>Stroke width, as a physical length, for row separators.</summary>
@@ -428,23 +426,7 @@ public sealed partial class PdfTableStyle {
     }
     /// <summary>When true, footer cells use the bold variant of the document font family.</summary>
     public bool FooterBold { get; set; } = true;
-    /// <summary>Horizontal padding inside each cell, as a physical length.</summary>
-    public global::OfficeIMO.OfficeLength CellPaddingX {
-        get => _cellPaddingX;
-        set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(CellPaddingX), "Table horizontal cell padding must be a non-negative finite value.");
-            _cellPaddingX = value;
-        }
-    }
-    /// <summary>Vertical padding inside each cell, as a physical length.</summary>
-    public global::OfficeIMO.OfficeLength CellPaddingY {
-        get => _cellPaddingY;
-        set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(CellPaddingY), "Table vertical cell padding must be a non-negative finite value.");
-            _cellPaddingY = value;
-        }
-    }
-    /// <summary>Optional left padding override inside each cell, as a physical length. When null <see cref="CellPaddingX"/> is used.</summary>
+    /// <summary>Left padding inside each cell, as a physical length. When null, 4 points are used.</summary>
     public global::OfficeIMO.OfficeLength? CellPaddingLeft {
         get => _cellPaddingLeft;
         set {
@@ -452,7 +434,7 @@ public sealed partial class PdfTableStyle {
             _cellPaddingLeft = value;
         }
     }
-    /// <summary>Optional right padding override inside each cell, as a physical length. When null <see cref="CellPaddingX"/> is used.</summary>
+    /// <summary>Right padding inside each cell, as a physical length. When null, 4 points are used.</summary>
     public global::OfficeIMO.OfficeLength? CellPaddingRight {
         get => _cellPaddingRight;
         set {
@@ -460,7 +442,7 @@ public sealed partial class PdfTableStyle {
             _cellPaddingRight = value;
         }
     }
-    /// <summary>Optional top padding override inside each cell, as a physical length. When null <see cref="CellPaddingY"/> is used.</summary>
+    /// <summary>Top padding inside each cell, as a physical length. When null, 2 points are used.</summary>
     public global::OfficeIMO.OfficeLength? CellPaddingTop {
         get => _cellPaddingTop;
         set {
@@ -468,7 +450,7 @@ public sealed partial class PdfTableStyle {
             _cellPaddingTop = value;
         }
     }
-    /// <summary>Optional bottom padding override inside each cell, as a physical length. When null <see cref="CellPaddingY"/> is used.</summary>
+    /// <summary>Bottom padding inside each cell, as a physical length. When null, 2 points are used.</summary>
     public global::OfficeIMO.OfficeLength? CellPaddingBottom {
         get => _cellPaddingBottom;
         set {
@@ -476,6 +458,10 @@ public sealed partial class PdfTableStyle {
             _cellPaddingBottom = value;
         }
     }
+    internal double EffectiveCellPaddingLeft => CellPaddingLeft?.ToPoints() ?? 4D;
+    internal double EffectiveCellPaddingRight => CellPaddingRight?.ToPoints() ?? 4D;
+    internal double EffectiveCellPaddingTop => CellPaddingTop?.ToPoints() ?? 2D;
+    internal double EffectiveCellPaddingBottom => CellPaddingBottom?.ToPoints() ?? 2D;
     /// <summary>Optional spacing between adjacent table cells, as a physical length.</summary>
     public global::OfficeIMO.OfficeLength CellSpacing {
         get => _cellSpacing;
@@ -547,7 +533,7 @@ public sealed partial class PdfTableStyle {
     /// <summary>Optional text rendered above the table grid as part of the table flow.</summary>
     public string? Caption { get; set; }
     /// <summary>Optional alternate text attached to the tagged PDF table structure. This is not rendered visibly.</summary>
-    public string? AlternativeText { get; set; }
+    public string? AltText { get; set; }
     /// <summary>Caption alignment inside the rendered table width.</summary>
     public OfficeAlignment CaptionAlignment {
         get => _captionAlign;
@@ -723,7 +709,7 @@ public sealed partial class PdfTableStyle {
             CornerRadius = CornerRadius,
             HeaderFill = HeaderFill,
             FooterFill = FooterFill,
-            RowStripeFill = RowStripeFill,
+            BandedRowFill = BandedRowFill,
             RowSeparatorColor = RowSeparatorColor,
             RowSeparatorWidth = RowSeparatorWidth,
             HeaderSeparatorColor = HeaderSeparatorColor,
@@ -745,8 +731,6 @@ public sealed partial class PdfTableStyle {
             FooterTextColor = FooterTextColor,
             FooterFontSize = FooterFontSize,
             FooterBold = FooterBold,
-            CellPaddingX = CellPaddingX,
-            CellPaddingY = CellPaddingY,
             CellPaddingLeft = CellPaddingLeft,
             CellPaddingRight = CellPaddingRight,
             CellPaddingTop = CellPaddingTop,
@@ -763,7 +747,7 @@ public sealed partial class PdfTableStyle {
             SpacingBefore = SpacingBefore,
             PageContinuationSpacingBefore = PageContinuationSpacingBefore,
             Caption = Caption,
-            AlternativeText = AlternativeText,
+            AltText = AltText,
             CaptionAlignment = CaptionAlignment,
             CaptionColor = CaptionColor,
             CaptionFontSize = CaptionFontSize,
@@ -780,7 +764,7 @@ public sealed partial class PdfTableStyle {
             AllowWidthBeyondFrame = AllowWidthBeyondFrame,
             ShrinkTextToFit = ShrinkTextToFit,
             MinimumShrinkFontSize = MinimumShrinkFontSize,
-            LeftIndent = LeftIndent,
+            IndentStart = IndentStart,
             HorizontalOffset = HorizontalOffset,
             AutoFitColumns = AutoFitColumns,
             AutoFitWidthUsesContentMinimum = AutoFitWidthUsesContentMinimum,

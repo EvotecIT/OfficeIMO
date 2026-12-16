@@ -28,7 +28,7 @@ public partial class PdfReadStreamTests {
         PdfPageInfo page = Assert.Single(info.Pages);
         Assert.Equal(200d, page.Width);
         Assert.Equal(200d, page.Height);
-        PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal("Current", outline.Title);
         Assert.Equal(1, outline.PageNumber);
         Assert.Equal("SinglePage", info.CatalogPageLayout);
@@ -41,7 +41,7 @@ public partial class PdfReadStreamTests {
         PdfPageInfo page = Assert.Single(info.Pages);
         Assert.Equal(200d, page.Width);
         Assert.Equal(200d, page.Height);
-        PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal("Current", outline.Title);
         Assert.Equal(1, outline.PageNumber);
         Assert.Equal("SinglePage", info.CatalogPageLayout);
@@ -54,14 +54,14 @@ public partial class PdfReadStreamTests {
         string text = System.Text.Encoding.ASCII.GetString(output);
         Assert.Contains("/PageLayout /SinglePage", text, StringComparison.Ordinal);
         Assert.DoesNotContain("/PageLayout /TwoColumnLeft", text, StringComparison.Ordinal);
-        PdfOutlineItem outline = Assert.Single(PdfInspector.Inspect(output).Outlines);
+        PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(output).Bookmarks);
         Assert.Equal("Current", outline.Title);
     }
 
     [Fact]
     public void Open_PreservesActiveTrailerReferencePairsWhenTrailingDataContainsReferences() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Active trailer metadata")
+            .WithInfo(title: "Active trailer metadata")
             .Paragraph(paragraph => paragraph.AddText("Active trailer body"))
             .ToBytes();
         PdfDocumentSecurityInfo expected = PdfSyntax.ReadDocumentSecurityInfo(source);

@@ -418,7 +418,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
-            ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Alignment) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
+            ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
                 tableStyleDefaults.ParagraphAlignment, IsNativeBiDiParagraph(paragraph));
 
         /// <summary>The <c>w:jc</c> token of a paragraph alignment.</summary>
@@ -441,29 +441,29 @@ namespace OfficeIMO.Word.Pdf {
 
         private static (double Left, double Right, double FirstLine) ResolveNativeTableCellParagraphIndentation(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults, bool listItem) {
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-            double leftIndent = paragraph.IndentationBefore?.ToPoints() ?? styleDefaults.LeftIndent ?? tableStyleDefaults.ParagraphLeftIndent ?? 0D;
-            double rightIndent = paragraph.IndentationAfter?.ToPoints() ?? styleDefaults.RightIndent ?? tableStyleDefaults.ParagraphRightIndent ?? 0D;
-            double firstLineIndent = paragraph.IndentationFirstLine?.ToPoints() ?? styleDefaults.FirstLineIndent ?? tableStyleDefaults.ParagraphFirstLineIndent ?? 0D;
+            double leftIndent = paragraph.IndentStart?.ToPoints() ?? styleDefaults.LeftIndent ?? tableStyleDefaults.ParagraphLeftIndent ?? 0D;
+            double rightIndent = paragraph.IndentEnd?.ToPoints() ?? styleDefaults.RightIndent ?? tableStyleDefaults.ParagraphRightIndent ?? 0D;
+            double firstLineIndent = paragraph.FirstLineIndent?.ToPoints() ?? styleDefaults.FirstLineIndent ?? tableStyleDefaults.ParagraphFirstLineIndent ?? 0D;
             WordDocumentTraversal.ListInfo? listInfo = listItem ? WordDocumentTraversal.GetListInfo(paragraph) : null;
             if (listInfo != null) {
                 bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-                leftIndent = paragraph.IndentationBefore?.ToPoints() ??
+                leftIndent = paragraph.IndentStart?.ToPoints() ??
                     (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
                     ConvertNativeTwipsToPoints(listInfo.Value.LeftIndentTwips ?? ((listInfo.Value.Level + 1) * 720)) ?? leftIndent;
-                double hangingIndent = paragraph.IndentationHanging?.ToPoints() ??
+                double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
                     (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
                     ConvertNativeTwipsToPoints(listInfo.Value.HangingIndentTwips ?? 360) ?? 0D;
-                firstLineIndent = paragraph.IndentationHanging.HasValue
+                firstLineIndent = paragraph.HangingIndent.HasValue
                     ? -hangingIndent
-                    : paragraph.IndentationFirstLine?.ToPoints() ??
+                    : paragraph.FirstLineIndent?.ToPoints() ??
                         (useParagraphStyleIndent ? styleDefaults.FirstLineIndent : null) ?? -hangingIndent;
             }
             leftIndent = NormalizeNativeTableCellIndent(leftIndent);
             rightIndent = NormalizeNativeTableCellIndent(rightIndent);
             firstLineIndent = double.IsNaN(firstLineIndent) || double.IsInfinity(firstLineIndent) ? 0D : firstLineIndent;
 
-            if (paragraph.IndentationHanging.HasValue) {
-                double hangingIndent = paragraph.IndentationHanging.Value.ToPoints();
+            if (paragraph.HangingIndent.HasValue) {
+                double hangingIndent = paragraph.HangingIndent.Value.ToPoints();
                 firstLineIndent = -hangingIndent;
             }
 
@@ -500,7 +500,7 @@ namespace OfficeIMO.Word.Pdf {
             if (ResolveNativeParagraphSpacing(paragraph, styleDefaults, nativeDefaults, tableStyleDefaults).BeforeAuto == true)
                 return IsNativeCellBoundaryParagraph(paragraph, first: true) ? 0D : NativeAutomaticParagraphSpacing;
             OfficeXmlNode directSpacing = paragraph.Node().WChild("pPr").WChild("spacing");
-            double spacingBefore = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults, tableStyleDefaults).Before ?? paragraph.LineSpacingBefore?.ToPoints() ??
+            double spacingBefore = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults, tableStyleDefaults).Before ?? paragraph.SpacingBefore?.ToPoints() ??
                 GetNativeSpacingBeforePoints(directSpacing, fontSize, lineHeight) ??
                 styleDefaults.SpacingBefore ??
                 tableStyleDefaults.ParagraphSpacingBefore ??
@@ -546,7 +546,7 @@ namespace OfficeIMO.Word.Pdf {
             if (ResolveNativeParagraphSpacing(paragraph, styleDefaults, nativeDefaults, tableStyleDefaults).AfterAuto == true)
                 return IsNativeCellBoundaryParagraph(paragraph, first: false) ? 0D : NativeAutomaticParagraphSpacing;
             OfficeXmlNode directSpacing = paragraph.Node().WChild("pPr").WChild("spacing");
-            double spacingAfter = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults, tableStyleDefaults).After ?? paragraph.LineSpacingAfter?.ToPoints() ??
+            double spacingAfter = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults, tableStyleDefaults).After ?? paragraph.SpacingAfter?.ToPoints() ??
                 GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) ??
                 styleDefaults.SpacingAfter ??
                 tableStyleDefaults.ParagraphSpacingAfter ??
@@ -791,14 +791,14 @@ namespace OfficeIMO.Word.Pdf {
                 underline: previous.Underline,
                 color: previous.Color,
                 italic: previous.Italic,
-                strike: previous.Strike,
+                strikethrough: previous.Strikethrough,
                 fontSize: previous.FontSize,
                 standardFont: previous.StandardFont,
                 baseline: previous.Baseline,
                 backgroundColor: previous.BackgroundColor,
                 fontFamily: previous.FontFamily,
                 underlineStyle: previous.UnderlineStyle,
-                strikeStyle: previous.StrikeStyle));
+                strikethroughStyle: previous.StrikethroughStyle));
         }
 
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
@@ -821,7 +821,7 @@ namespace OfficeIMO.Word.Pdf {
             left.Bold == right.Bold &&
             left.UnderlineStyle == right.UnderlineStyle &&
             left.Italic == right.Italic &&
-            left.StrikeStyle == right.StrikeStyle &&
+            left.StrikethroughStyle == right.StrikethroughStyle &&
             NullableDoubleEquals((left.FontSize?.ToPoints()), (right.FontSize?.ToPoints())) &&
             left.StandardFont == right.StandardFont &&
             string.Equals(left.FontFamily, right.FontFamily, StringComparison.OrdinalIgnoreCase) &&
@@ -842,7 +842,7 @@ namespace OfficeIMO.Word.Pdf {
                 underline: style.Underline,
                 color: style.Color,
                 italic: style.Italic,
-                strike: style.Strike,
+                strikethrough: style.Strike,
                 fontSize: ((double?)(style.FontSize ?? (tableStyleDefaults.UseConfiguredTypography ? null :
                     nativeFontMap?.DefaultFontSize ?? (nativeDefaults ?? GetNativeDocumentDefaults(paragraph._document)).FontSize)) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: style.Font,
@@ -850,7 +850,7 @@ namespace OfficeIMO.Word.Pdf {
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikeStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperlink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
@@ -881,7 +881,7 @@ namespace OfficeIMO.Word.Pdf {
                 underline: style.Underline || linkUri != null || destinationName != null || retainLinkAppearance,
                 color: style.Color,
                 italic: style.Italic,
-                strike: style.Strike,
+                strikethrough: style.Strike,
                 fontSize: ((double?)(style.FontSize ?? (tableStyleDefaults.UseConfiguredTypography ? null :
                     nativeFontMap?.DefaultFontSize ?? (nativeDefaults ?? GetNativeDocumentDefaults(paragraph._document)).FontSize)) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: style.Font,
@@ -896,7 +896,7 @@ namespace OfficeIMO.Word.Pdf {
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle
                     : OfficeTextDecorationStyle.None,
-                strikeStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellTabRun(IReadOnlyList<WordTabStop> tabStops, int tabIndex) {

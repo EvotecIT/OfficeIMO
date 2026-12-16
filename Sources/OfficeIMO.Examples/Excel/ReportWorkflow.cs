@@ -110,7 +110,7 @@ namespace OfficeIMO.Examples.Excel
                     return;
                 }
 
-                document.SaveAsPdf(pdfPath, new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 1, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(520)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)) });
+                document.SaveAsPdf(pdfPath, new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 1, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(520)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24)) });
                 if (openExcel)
                 {
                     document.OpenInApplication(workbookPath);
@@ -123,12 +123,12 @@ namespace OfficeIMO.Examples.Excel
             sheet.Cell(1, 1).Value("{{ReportTitle}}")
                 .FontSize(global::OfficeIMO.OfficeLength.Points(20))
                 .Bold()
-                .Color(OfficeColor.Parse("FFFFFF"));
+                .FontColor(OfficeColor.Parse("FFFFFF"));
             sheet.Range("A1:F1").FillColor(OfficeColor.Parse("17365D"));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(34));
             sheet.Range("A2:F2").Merge();
             sheet.Cell(2, 1).Value("Revenue, cost and margin by region and product line. Margin columns are formulas.");
-            sheet.Cell(2, 1).Color(OfficeColor.Parse("5B6B7F"));
+            sheet.Cell(2, 1).FontColor(OfficeColor.Parse("5B6B7F"));
             string[] headers = { "Region", "Product", "Revenue", "Cost", "Margin", "Margin %" };
             for (int column = 0; column < headers.Length; column++) sheet.Cell(4, column + 1).Value(headers[column]);
         }

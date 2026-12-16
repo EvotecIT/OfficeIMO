@@ -11,8 +11,8 @@ public sealed partial class PdfRendererFidelityTests {
         byte[] pdf = BuildPdf("q 0 0 40 100 re W n BT /F1 12 Tf 10 50 Td (ABC hidden) Tj ET Q",
             "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
         PdfDocument document = PdfDocument.Load(pdf);
-        Assert.Single(document.Text.Find("ABC"));
-        Assert.Empty(document.Text.Find("hidden"));
+        Assert.Single(document.TextEditor.Find("ABC"));
+        Assert.Empty(document.TextEditor.Find("hidden"));
     }
 
     [Fact]

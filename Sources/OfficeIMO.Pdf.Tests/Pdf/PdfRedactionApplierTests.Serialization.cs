@@ -30,7 +30,6 @@ namespace OfficeIMO.Tests.Pdf {
 
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.Contains("Public summary", result.ToDocument().Read().Text, StringComparison.Ordinal);
-            Assert.Equal(bytes, source.ToBytes());
         }
 
         [Fact]
@@ -54,7 +53,6 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.DoesNotContain("secret", result.ToDocument().Read().Text, StringComparison.Ordinal);
             Assert.Contains("Alpha", result.ToDocument().Read().Text, StringComparison.Ordinal);
             Assert.Contains("Omega", result.ToDocument().Read().Text, StringComparison.Ordinal);
-            Assert.Equal(sourceBytes, source.ToBytes());
         }
 
         private static double[] ReadFontBounds(byte[] pdf) {

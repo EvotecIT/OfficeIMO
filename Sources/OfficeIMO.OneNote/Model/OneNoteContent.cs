@@ -245,10 +245,10 @@ public sealed class OneNoteTextStyle {
     public OfficeLength? FontSize { get => OneNoteUnits.FromPoints(FontSizePoints); set => FontSizePoints = OneNoteUnits.ToPoints(value); }
 
     /// <summary>Font color encoded as ARGB.</summary>
-    public uint? ColorArgb { get; set; }
+    public OfficeColor? Color { get; set; }
 
     /// <summary>Highlight color encoded as ARGB.</summary>
-    public uint? HighlightColorArgb { get; set; }
+    public OfficeColor? HighlightColor { get; set; }
 
     /// <summary>Whether bold formatting is active.</summary>
     public bool? Bold { get; set; }
@@ -288,8 +288,22 @@ public sealed class OneNoteParagraphStyle {
     /// <summary>Named paragraph style identifier.</summary>
     public string? StyleId { get; set; }
 
-    /// <summary>Horizontal alignment.</summary>
-    public OneNoteParagraphAlignment? Alignment { get; set; }
+    private OfficeAlignment? _alignment;
+
+    /// <summary>
+    /// Horizontal alignment. OneNote stores left, center, right and justified paragraphs, so
+    /// <see cref="OfficeAlignment.Start"/> becomes <see cref="OfficeAlignment.Left"/>, <see cref="OfficeAlignment.End"/>
+    /// becomes <see cref="OfficeAlignment.Right"/> and <see cref="OfficeAlignment.Distribute"/> becomes <see cref="OfficeAlignment.Justify"/>.
+    /// </summary>
+    public OfficeAlignment? Alignment {
+        get => _alignment;
+        set => _alignment = value switch {
+            OfficeAlignment.Start => OfficeAlignment.Left,
+            OfficeAlignment.End => OfficeAlignment.Right,
+            OfficeAlignment.Distribute => OfficeAlignment.Justify,
+            _ => value
+        };
+    }
 
     internal double? SpaceBeforeHalfInches { get; set; }
 
@@ -305,20 +319,6 @@ public sealed class OneNoteParagraphStyle {
 
     /// <summary>Exact line spacing.</summary>
     public OfficeLength? ExactLineSpacing { get => OneNoteUnits.FromHalfInches(ExactLineSpacingHalfInches); set => ExactLineSpacingHalfInches = OneNoteUnits.ToHalfInches(value); }
-}
-
-/// <summary>
-/// Paragraph horizontal alignment.
-/// </summary>
-public enum OneNoteParagraphAlignment {
-    /// <summary>Left aligned.</summary>
-    Left = 0,
-    /// <summary>Centered.</summary>
-    Center = 1,
-    /// <summary>Right aligned.</summary>
-    Right = 2,
-    /// <summary>Justified.</summary>
-    Justify = 3
 }
 
 /// <summary>
@@ -404,7 +404,7 @@ public sealed class OneNoteTableCell {
     internal IList<double> IndentDistancesHalfInches { get; } = new List<double>();
 
     /// <summary>Cell shading color encoded as ARGB.</summary>
-    public uint? ShadingColorArgb { get; set; }
+    public OfficeColor? ShadingColor { get; set; }
 
     /// <summary>Cell content in source order.</summary>
     public IList<OneNoteElement> Content { get; } = new List<OneNoteElement>();

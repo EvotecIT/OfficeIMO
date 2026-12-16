@@ -10,7 +10,7 @@ public class RtfSectionEditingRegressionTests {
         RtfParagraph added = document.AddParagraph("Added");
         RtfTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].AddParagraph("Cell");
-        RtfImage image = document.AddImage(RtfImageFormat.Png, new byte[] { 1 });
+        RtfImage image = document.AddImage(new byte[] { 1 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         RtfObject embedded = document.AddObject(RtfObjectKind.Embedded, new byte[] { 2 });
         RtfShape shape = document.AddShape();
         RtfSection section = Assert.Single(document.Sections);

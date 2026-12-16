@@ -33,21 +33,21 @@ Import-OfficeCsv when the source is a file.
 
 ### EXAMPLE 1
 ```powershell
-PS> "Name,Total`nAlpha,10`nBeta,7" | ConvertFrom-OfficeCsv
+"Name,Total`nAlpha,10`nBeta,7" | ConvertFrom-OfficeCsv
 ```
 
 Emits one PSCustomObject per row, with property names from the header.
 
 ### EXAMPLE 2
 ```powershell
-PS> $rows = Get-Process | Select-Object -First 5 Name, Id | ConvertTo-OfficeCsv | ConvertFrom-OfficeCsv
+$rows = Get-Process | Select-Object -First 5 Name, Id | ConvertTo-OfficeCsv | ConvertFrom-OfficeCsv
 ```
 
 Reads the text ConvertTo-OfficeCsv writes back into objects.
 
 ### EXAMPLE 3
 ```powershell
-PS> Get-Content ./export.txt | ConvertFrom-OfficeCsv -Delimiter ';' -As DataTable -InferSchema
+Get-Content ./export.txt | ConvertFrom-OfficeCsv -Delimiter ';' -As DataTable -InferSchema
 ```
 
 Joins the lines Get-Content emits and infers column types from the values.

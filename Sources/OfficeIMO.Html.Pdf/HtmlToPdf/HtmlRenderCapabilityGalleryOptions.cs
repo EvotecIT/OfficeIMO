@@ -2,7 +2,7 @@ namespace OfficeIMO.Html.Pdf;
 
 /// <summary>Controls a reproducible direct-render HTML/PDF capability gallery scenario.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class HtmlRenderCapabilityGalleryOptions {
+internal sealed class HtmlRenderCapabilityGalleryOptions {
     private readonly List<HtmlCapabilityGalleryExpectation> _expectations = new();
 
     /// <summary>Creates options for a named scenario.</summary>

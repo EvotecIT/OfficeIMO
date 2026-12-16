@@ -62,7 +62,7 @@ internal static class ThunderbirdMailboxScaleProbe {
                 message.MessageMetadata.IsRead = (Status(index) & 1) != 0;
                 if ((Status(index) & 4) != 0) message.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;
                 if (HasAttachment(index)) {
-                    message.Attachments.Add(new EmailAttachment {
+                    message.AddAttachment(new EmailAttachment {
                         FileName = AttachmentName,
                         ContentType = "application/octet-stream",
                         Content = Payload(index),
@@ -84,8 +84,11 @@ internal static class ThunderbirdMailboxScaleProbe {
     private static object Migrate(string source, int count, string destination) {
         long inputBytes = new FileInfo(source).Length;
         string inputSha256 = HashFile(source);
-        var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report,
-            maxItems: count, checkpointInterval: CheckpointInterval);
+        var options = new EmailStoreMailboxMigrationOptions {
+            LossPolicy = OfficeLossPolicy.Report,
+            MaxItems = count,
+            CheckpointInterval = CheckpointInterval
+        };
         using var process = Process.GetCurrentProcess();
         using var memorySampler = process.PeakWorkingSet64 == 0 ? new EmailMimeMemorySampler(process) : null;
         var clock = Stopwatch.StartNew();

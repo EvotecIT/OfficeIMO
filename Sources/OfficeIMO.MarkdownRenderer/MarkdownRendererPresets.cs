@@ -127,30 +127,24 @@ public static class MarkdownRendererPresets {
     public static void ApplyChatPresentation(MarkdownRendererOptions options, bool enableCopyButtons = true) {
         ArgumentNullException.ThrowIfNull(options);
 
-        options.HtmlOptions.Style = MarkdownHtmlStyle.ChatAuto;
+        options.HtmlOptions.Style = OfficeHtmlStyle.ChatAuto;
         options.HtmlOptions.CssScopeSelector = "#omdRoot article.markdown-body";
         options.EnableCodeCopyButtons = enableCopyButtons;
         options.EnableTableCopyButtons = enableCopyButtons;
     }
 
     /// <summary>
-    /// Strict preset for generic untrusted markdown hosting.
+    /// Strict preset for untrusted Markdown.
     /// - Disables block HTML parsing
     /// - Keeps the reader's safe inline tag subset for simple formatting tags
     /// - Strips any other raw HTML blocks and inline tags
     /// - Restricts URL schemes and blocks file/data/protocol-relative URLs
     /// - Blocks external HTTP(S) images unless same-origin with BaseHref/BaseUri
     /// </summary>
-    public static MarkdownRendererOptions CreateStrict(string? baseHref = null) {
-        return CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Strict preset for generic untrusted markdown hosting using an explicit reader profile.
-    /// This keeps the same security defaults while allowing hosts to target OfficeIMO, CommonMark,
-    /// GitHub Flavored Markdown, or the portable OfficeIMO subset.
-    /// </summary>
-    public static MarkdownRendererOptions CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    /// <param name="readerProfile">Markdown dialect to read. <see cref="MarkdownLoadOptions.MarkdownDialectProfile.Portable"/>
+    /// also renders OfficeIMO-only block chrome as plain HTML.</param>
+    /// <param name="baseHref">Base address for relative links and images, or null.</param>
+    public static MarkdownRendererOptions CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = new MarkdownRendererOptions();
         ApplyStrictRenderingDefaults(options, baseHref, readerProfile);
         if (readerProfile == MarkdownLoadOptions.MarkdownDialectProfile.Portable) {
@@ -160,48 +154,25 @@ public static class MarkdownRendererPresets {
     }
 
     /// <summary>
-    /// Strict preset for generic untrusted markdown hosting with the portable reader profile enabled.
-    /// This disables OfficeIMO-only literal autolinks, callouts, and task-list parsing while keeping the same security defaults.
+    /// Strict preset with the optional client-side renderers (Mermaid, charts, math, Prism and copy buttons) turned off,
+    /// so the host page runs as little script as possible.
     /// </summary>
-    public static MarkdownRendererOptions CreateStrictPortable(string? baseHref = null) =>
-        CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.Portable, baseHref);
-
-    /// <summary>
-    /// Strict preset for generic untrusted markdown hosting with optional client-side renderers disabled.
-    /// This disables Mermaid, charts, math, Prism, and copy-button helpers to minimize shell scripting.
-    /// </summary>
-    public static MarkdownRendererOptions CreateStrictMinimal(string? baseHref = null) {
-        return CreateStrictMinimal(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Strict minimal preset for generic untrusted markdown hosting using an explicit reader profile.
-    /// </summary>
-    public static MarkdownRendererOptions CreateStrictMinimal(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    /// <param name="readerProfile">Markdown dialect to read.</param>
+    /// <param name="baseHref">Base address for relative links and images, or null.</param>
+    public static MarkdownRendererOptions CreateStrictMinimal(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrict(readerProfile, baseHref);
         ApplyMinimalRenderingDefaults(options);
         return options;
     }
 
     /// <summary>
-    /// Strict minimal preset for generic untrusted markdown hosting with the portable reader profile enabled.
-    /// </summary>
-    public static MarkdownRendererOptions CreateStrictMinimalPortable(string? baseHref = null) =>
-        CreateStrictMinimal(MarkdownLoadOptions.MarkdownDialectProfile.Portable, baseHref);
-
-    /// <summary>
-    /// Relaxed preset for trusted or controlled generic markdown hosting.
+    /// Relaxed preset for trusted or controlled Markdown.
     /// - Allows HTML parsing but sanitizes raw HTML blocks
     /// - Allows external HTTP(S) images unless further restricted by the host
     /// </summary>
-    public static MarkdownRendererOptions CreateRelaxed(string? baseHref = null) {
-        return CreateRelaxed(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Relaxed preset for trusted or controlled generic markdown hosting using an explicit reader profile.
-    /// </summary>
-    public static MarkdownRendererOptions CreateRelaxed(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    /// <param name="readerProfile">Markdown dialect to read.</param>
+    /// <param name="baseHref">Base address for relative links and images, or null.</param>
+    public static MarkdownRendererOptions CreateRelaxed(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrict(readerProfile, baseHref);
 
         options.ReaderOptions.HtmlBlocks = true;
@@ -215,18 +186,8 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    /// <summary>
-    /// Strict preset for the explicit IntelligenceX transcript rendering contract.
-    /// This is the preferred first-class name for the OfficeIMO-hosted IX transcript surface.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscript(string? baseHref = null) {
-        return CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Strict preset for the explicit IntelligenceX transcript rendering contract using an explicit reader profile.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    // The IntelligenceX transcript presets. OfficeIMO.MarkdownRenderer.IntelligenceX exposes them as CreateTranscript.
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrict(readerProfile, baseHref);
         ApplyIntelligenceXTranscriptNormalizationDefaults(options);
         ApplyIntelligenceXTranscriptReaderContract(options, readerProfile);
@@ -235,25 +196,7 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    /// <summary>
-    /// Strict preset for the explicit IntelligenceX transcript contract with the portable reader profile enabled.
-    /// This disables OfficeIMO-only literal autolinks, callouts, and task-list parsing while keeping the same transcript security defaults.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptPortable(string? baseHref = null) =>
-        CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile.Portable, baseHref);
-
-    /// <summary>
-    /// Strict minimal preset for the explicit IntelligenceX transcript rendering contract.
-    /// This keeps the IX transcript semantics while minimizing client-side shell features by default.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptMinimal(string? baseHref = null) {
-        return CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Strict minimal preset for the explicit IntelligenceX transcript rendering contract using an explicit reader profile.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrictMinimal(readerProfile, baseHref);
         ApplyIntelligenceXTranscriptNormalizationDefaults(options);
         ApplyIntelligenceXTranscriptReaderContract(options, readerProfile);
@@ -262,26 +205,7 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    /// <summary>
-    /// Strict minimal preset for the explicit IntelligenceX transcript contract with the portable reader profile enabled.
-    /// This combines the minimal shell-friendly renderer defaults with the stricter reader preset used for portability-sensitive hosts.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptMinimalPortable(string? baseHref = null) =>
-        CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile.Portable, baseHref);
-
-    /// <summary>
-    /// Strict desktop-shell preset for the explicit IntelligenceX transcript contract.
-    /// This keeps the minimal chat-shell defaults while enabling the interactive visual surface
-    /// required by the IntelligenceX desktop host.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptDesktopShell(string? baseHref = null) {
-        return CreateIntelligenceXTranscriptDesktopShell(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Strict desktop-shell preset for the explicit IntelligenceX transcript contract using an explicit reader profile.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptDesktopShell(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptDesktopShell(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateIntelligenceXTranscriptMinimal(readerProfile, baseHref);
         options.Mermaid.Enabled = true;
         options.Chart.Enabled = true;
@@ -289,19 +213,7 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    /// <summary>
-    /// Relaxed preset for trusted or controlled transcript content rendered in a WebView.
-    /// - Allows HTML parsing but sanitizes raw HTML blocks (very conservative allowlist)
-    /// - Allows external HTTP(S) images (unless further restricted via host/origin allowlists)
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptRelaxed(string? baseHref = null) {
-        return CreateIntelligenceXTranscriptRelaxed(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, baseHref);
-    }
-
-    /// <summary>
-    /// Relaxed preset for trusted or controlled IntelligenceX transcript content using an explicit reader profile.
-    /// </summary>
-    public static MarkdownRendererOptions CreateIntelligenceXTranscriptRelaxed(MarkdownLoadOptions.MarkdownDialectProfile readerProfile, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptRelaxed(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateRelaxed(readerProfile, baseHref);
         ApplyIntelligenceXTranscriptReaderContract(options, readerProfile);
         options.ReaderOptions.HtmlBlocks = true;

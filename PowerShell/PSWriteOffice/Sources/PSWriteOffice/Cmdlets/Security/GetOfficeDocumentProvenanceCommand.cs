@@ -10,14 +10,12 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// <para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</para>
 /// <example>
 ///   <summary>Inspect embedded provenance without invoking an external verifier.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png
 /// $evidence.Structural | Select-Object Format, HasC2paManifest
 /// $evidence.TextIntegrity</code>
 /// </example>
 /// <example>
 ///   <summary>Ask an explicitly supplied c2patool installation to verify Content Credentials.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -C2paToolPath C:\Tools\c2patool.exe
 /// $evidence.Verification | Select-Object Status, ProviderName, Findings</code>
 ///   <para>Network access remains disabled unless enabled in the supplied assessment options.</para>

@@ -69,13 +69,12 @@ for (int i = 0; i < products.Length; i++)
 
 // Create a styled table with a totals row
 int totalsRow = products.Length + 2;
-sheet.AddTable(
+var salesTable = sheet.AddTable(
     $"A1:C{totalsRow}",
     hasHeader: true,
     name: "SalesTable",
     style: ExcelTableStyle.TableStyleMedium9);
-sheet.SetTableTotalsByName(
-    "SalesTable",
+salesTable.Totals(
     new Dictionary<string, ExcelTableTotalsFunction>
     {
         ["Revenue"] = ExcelTableTotalsFunction.Sum

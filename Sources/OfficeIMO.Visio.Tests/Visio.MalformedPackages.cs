@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 VisioDocument document = VisioDocument.Create(path);
                 document.UseMastersByDefault = useMasters;
                 VisioPage page = document.AddPage("Page", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
-                VisioShape shape = page.AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Box");
+                VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Box");
                 shape.FillColor = Color.FromRgb(37, 99, 235);
                 document.Save();
                 return File.ReadAllBytes(path);

@@ -19,7 +19,7 @@ public sealed class OdgProjectionWorkload {
         _document = OdgDocument.Create();
         var first = _document.AddPage("Page1");
         if (fields) AddFields(first);
-        for (int index = 1; index < pageCount; index++) _document.ClonePage(0, "Page" + (index + 1));
+        for (int index = 1; index < pageCount; index++) _document.DuplicatePage(0, "Page" + (index + 1));
         InputSha256 = Convert.ToHexString(SHA256.HashData(_document.ToBytes()));
         _sourceParts = SourceParts();
     }
@@ -44,8 +44,8 @@ public sealed class OdgProjectionWorkload {
         long checksum = 0;
         for (int index = 0; index < _pageCount; index++) {
             var drawing = _result[index];
-            if (Math.Abs(drawing.Width - OdfLength.Centimeters(21).ToPoints()) > 0.000001 ||
-                Math.Abs(drawing.Height - OdfLength.Centimeters(29.7).ToPoints()) > 0.000001)
+            if (Math.Abs(drawing.Width - OfficeLength.Centimeters(21).ToPoints()) > 0.000001 ||
+                Math.Abs(drawing.Height - OfficeLength.Centimeters(29.7).ToPoints()) > 0.000001)
                 throw new InvalidOperationException("Projection changed page dimensions.");
             string[] text = drawing.Elements.OfType<OfficeDrawingRichText>().Select(element => element.PlainText).ToArray();
             string expected = _fields ? $"Page {index + 1} of {_pageCount}" : string.Empty;
@@ -61,8 +61,8 @@ public sealed class OdgProjectionWorkload {
     public void ReleaseResults() => _result = null;
 
     private static void AddFields(OdgPage page) {
-        var paragraph = page.MasterShapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 14, 2), "Page ", "Header").Paragraphs[0];
-        paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(12); paragraph.Color = OdfColor.Parse("#000000");
+        var paragraph = page.MasterShapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(14), OfficeLength.Centimeters(2)), "Page ", "Header").Paragraphs[0];
+        paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(12); paragraph.Color = OfficeColor.Parse("#000000");
         paragraph.AddField(OdfTextFieldKind.PageNumber, "stale").NumberFormat = "1";
         paragraph.AddText(" of "); paragraph.AddField(OdfTextFieldKind.PageCount, "99").NumberFormat = "1";
     }

@@ -85,7 +85,7 @@ public class PdfEncryptedWriteTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 IncludeXmpMetadata = true
             }.Encryption(encryption))
-            .Meta(title: "Visible XMP policy")
+            .WithInfo(title: "Visible XMP policy")
             .Paragraph(paragraph => paragraph.AddText("Permission source"))
             .ToBytes();
 
@@ -151,9 +151,9 @@ public class PdfEncryptedWriteTests {
             PdfDocument.Load(pdf, userOptions).Forms.Fill(new Dictionary<string, string> {
                 ["Name"] = "Blocked"
             }));
-        PdfDocument ownerFilled = PdfDocument.Load(pdf, new PdfLoadOptions { Password = "owner" }).Forms.Fill(new Dictionary<string, string> {
+        PdfDocument ownerFilled = PdfDocument.Load(pdf, new PdfLoadOptions { Password = "owner" }).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
             ["Name"] = "Grace"
-        });
+        }));
 
         Assert.True(userPreflight.CanRead);
         Assert.False(userPreflight.CanFillSimpleFormFields);

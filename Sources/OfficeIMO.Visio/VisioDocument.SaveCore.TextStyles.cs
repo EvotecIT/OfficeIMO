@@ -12,20 +12,20 @@ namespace OfficeIMO.Visio {
                 return;
             }
 
-            if (textStyle.LeftMargin.HasValue) {
-                WriteCell(writer, ns, "LeftMargin", textStyle.LeftMargin.Value);
+            if (textStyle.LeftMarginInches.HasValue) {
+                WriteCell(writer, ns, "LeftMargin", textStyle.LeftMarginInches.Value);
             }
 
-            if (textStyle.RightMargin.HasValue) {
-                WriteCell(writer, ns, "RightMargin", textStyle.RightMargin.Value);
+            if (textStyle.RightMarginInches.HasValue) {
+                WriteCell(writer, ns, "RightMargin", textStyle.RightMarginInches.Value);
             }
 
-            if (textStyle.TopMargin.HasValue) {
-                WriteCell(writer, ns, "TopMargin", textStyle.TopMargin.Value);
+            if (textStyle.TopMarginInches.HasValue) {
+                WriteCell(writer, ns, "TopMargin", textStyle.TopMarginInches.Value);
             }
 
-            if (textStyle.BottomMargin.HasValue) {
-                WriteCell(writer, ns, "BottomMargin", textStyle.BottomMargin.Value);
+            if (textStyle.BottomMarginInches.HasValue) {
+                WriteCell(writer, ns, "BottomMargin", textStyle.BottomMarginInches.Value);
             }
 
             if (textStyle.VerticalAlignment.HasValue) {
@@ -39,28 +39,28 @@ namespace OfficeIMO.Visio {
                 return;
             }
 
-            if (textStyle.TextPinX.HasValue) {
-                WriteCell(writer, ns, "TxtPinX", textStyle.TextPinX.Value);
+            if (textStyle.TextPinXInches.HasValue) {
+                WriteCell(writer, ns, "TxtPinX", textStyle.TextPinXInches.Value);
             }
 
-            if (textStyle.TextPinY.HasValue) {
-                WriteCell(writer, ns, "TxtPinY", textStyle.TextPinY.Value);
+            if (textStyle.TextPinYInches.HasValue) {
+                WriteCell(writer, ns, "TxtPinY", textStyle.TextPinYInches.Value);
             }
 
-            if (textStyle.TextWidth.HasValue) {
-                WriteCell(writer, ns, "TxtWidth", textStyle.TextWidth.Value);
+            if (textStyle.TextWidthInches.HasValue) {
+                WriteCell(writer, ns, "TxtWidth", textStyle.TextWidthInches.Value);
             }
 
-            if (textStyle.TextHeight.HasValue) {
-                WriteCell(writer, ns, "TxtHeight", textStyle.TextHeight.Value);
+            if (textStyle.TextHeightInches.HasValue) {
+                WriteCell(writer, ns, "TxtHeight", textStyle.TextHeightInches.Value);
             }
 
-            if (textStyle.TextLocPinX.HasValue) {
-                WriteCell(writer, ns, "TxtLocPinX", textStyle.TextLocPinX.Value);
+            if (textStyle.TextLocPinXInches.HasValue) {
+                WriteCell(writer, ns, "TxtLocPinX", textStyle.TextLocPinXInches.Value);
             }
 
-            if (textStyle.TextLocPinY.HasValue) {
-                WriteCell(writer, ns, "TxtLocPinY", textStyle.TextLocPinY.Value);
+            if (textStyle.TextLocPinYInches.HasValue) {
+                WriteCell(writer, ns, "TxtLocPinY", textStyle.TextLocPinYInches.Value);
             }
 
             if (textStyle.TextAngle.HasValue) {

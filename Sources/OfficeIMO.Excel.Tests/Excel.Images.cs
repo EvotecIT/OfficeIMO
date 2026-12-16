@@ -20,17 +20,17 @@ namespace OfficeIMO.Tests {
                     OffsetX = OfficeIMO.OfficeLength.Pixels(5),
                     OffsetY = OfficeIMO.OfficeLength.Pixels(7),
                     Name = "ScaledLogo",
-                    Description = "Evotec logo",
-                    Title = "Logo",
-                    RotationDegrees = 15
+                    AltText = "Evotec logo",
+                    AltTextTitle = "Logo",
+                    Rotation = 15
                 });
 
                 Assert.Equal("ScaledLogo", image.Name);
-                Assert.Equal("Evotec logo", image.Description);
-                Assert.Equal("Logo", image.Title);
+                Assert.Equal("Evotec logo", image.AltText);
+                Assert.Equal("Logo", image.AltTextTitle);
                 Assert.Equal((OfficeIMO.OfficeLength.Pixels(info.Width) * 0.20).ToPixels(), image.Width.ToPixels());
                 Assert.Equal((OfficeIMO.OfficeLength.Pixels(info.Height) * 0.20).ToPixels(), image.Height.ToPixels());
-                Assert.Equal(15, image.RotationDegrees);
+                Assert.Equal(15, image.Rotation);
 
                 document.Save();
             }
@@ -59,9 +59,9 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Images");
                 ExcelImage image = sheet.AddImage("A1:C15", imagePath, new OfficeIMO.Excel.ExcelImageOptions {
                     Name = "RangeLogo",
-                    Description = "Logo pinned to report header",
-                    Title = "Pinned logo",
-                    Placement = ExcelImagePlacement.MoveAndSize
+                    AltText = "Logo pinned to report header",
+                    AltTextTitle = "Pinned logo",
+                    Placement = ExcelDrawingPlacement.MoveAndSize
                 });
                 Assert.True(image.Width.ToPixels() > 0);
                 Assert.True(image.Height.ToPixels() > 0);
@@ -95,8 +95,8 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
                 sheet.ColumnWidth(2, ExcelColumnWidth.Characters(18));
-                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30));
+                sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(24));
 
                 ExcelImage image = sheet.AddImage("A1:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "CustomSizedRange" });
 
@@ -155,8 +155,8 @@ namespace OfficeIMO.Tests {
 
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(45));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(45));
 
             Assert.True(image.Width.ToPixels() > originalWidth);
             Assert.True(image.Height.ToPixels() > originalHeight);
@@ -187,9 +187,9 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
-            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(15));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(15));
+            sheet.RowHeight(3, OfficeIMO.OfficeLength.Points(15));
             ExcelImage image = sheet.AddImage("A1:A3", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "HiddenRowRange" });
 
             sheet.RowHidden(2, true);
@@ -204,14 +204,14 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Images");
-            ExcelImage image = sheet.AddImage("A1:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyRange", Placement = ExcelImagePlacement.MoveOnly });
+            ExcelImage image = sheet.AddImage("A1:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyRange", Placement = ExcelDrawingPlacement.MoveOnly });
             double originalWidth = image.Width.ToPixels();
             double originalHeight = image.Height.ToPixels();
 
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(45));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(45));
 
             Assert.Equal(originalWidth, image.Width.ToPixels());
             Assert.Equal(originalHeight, image.Height.ToPixels());
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(3, 1).Value("{{Name}}");
-                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyTemplateRange", Placement = ExcelImagePlacement.MoveOnly });
+                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyTemplateRange", Placement = ExcelDrawingPlacement.MoveOnly });
 
                 sheet.ApplyTemplateRows(3, new[] {
                     new Dictionary<string, object?> { ["Name"] = "First" },
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(2, 1).Value("Remove");
-                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizePartialDelete", Placement = ExcelImagePlacement.MoveAndSize });
+                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizePartialDelete", Placement = ExcelDrawingPlacement.MoveAndSize });
 
                 sheet.RemoveTemplateOptionalRows(2, 1);
                 document.Save();
@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(5, 1).Value("{{Name}}");
-                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizeInsertBelow", Placement = ExcelImagePlacement.MoveAndSize });
+                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizeInsertBelow", Placement = ExcelDrawingPlacement.MoveAndSize });
 
                 sheet.ApplyTemplateRows(5, new[] {
                     new Dictionary<string, object?> { ["Name"] = "First" },

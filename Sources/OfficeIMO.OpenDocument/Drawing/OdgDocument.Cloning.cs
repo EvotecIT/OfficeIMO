@@ -9,7 +9,7 @@ public sealed partial class OdgDocument {
     /// <param name="name">Unique destination name; null generates a name from the source page.</param>
     /// <exception cref="NotSupportedException">The page contains embedded editable objects, forms, animations or named text definitions.</exception>
     /// <exception cref="InvalidDataException">Identifiers or local attachment references are ambiguous or unresolved.</exception>
-    public OdgPage ClonePage(int sourceIndex, string? name = null) {
+    public OdgPage DuplicatePage(int sourceIndex, string? name = null) {
         OdgPage source = Pages.ElementAtOrDefault(sourceIndex) ?? throw new ArgumentOutOfRangeException(nameof(sourceIndex));
         string destination = name ?? NextName(Pages.Select(page => page.Name), source.Name + "Copy");
         ValidateCloneName(destination, Pages.Select(page => page.Name), nameof(name));
@@ -28,7 +28,7 @@ public sealed partial class OdgDocument {
     /// <param name="name">Unique destination name; null generates a name from the source master.</param>
     /// <exception cref="NotSupportedException">The master contains content outside the page-cloning profile.</exception>
     /// <exception cref="InvalidDataException">The source master or page layout is missing or ambiguous.</exception>
-    public string CloneMasterPage(string sourceName, string? name = null) {
+    public string DuplicateMasterPage(string sourceName, string? name = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         XElement styles = GetXml("styles.xml").Root!;
         XElement masters = styles.Element(OdfNamespaces.Office + "master-styles")

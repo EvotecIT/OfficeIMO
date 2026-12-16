@@ -9,11 +9,11 @@ public sealed class XpsStructureTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void LoadedDocumentsCanInsertMoveRemoveAndReopenWithoutLosingNativeParts(XpsFormat format) {
-        var created = XpsDocument.Create(new XpsCreateOptions { Format = format }); created.AddPage(100, 80).AddPath("M0,0H20V20Z");
+        var created = XpsDocument.Create(new XpsCreateOptions { Format = format }); created.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80))).AddPath("M0,0H20V20Z");
         created.AddResource("Metadata/opaque.bin", new byte[] { 7, 9 }, "application/octet-stream");
         var doc = XpsDocument.Load(created.ToBytes()); var original = doc.Pages[0];
         var first = doc.Documents[0]; var second = doc.AddDocument();
-        var inserted = first.InsertPage(0, 120, 90); second.InsertPage(0, original);
+        var inserted = first.InsertPage(0, new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(120), global::OfficeIMO.OfficeLength.Pixels(90))); second.InsertPage(0, original);
         Assert.Same(original, doc.Pages[2]);
         first.MovePage(1, 0); Assert.Same(original, doc.Pages[0]);
         first.MovePageTo(1, second, 0); Assert.Same(inserted, second.Pages[0]);
@@ -21,12 +21,12 @@ public sealed class XpsStructureTests {
         doc.RemoveDocumentAt(1); second.RemovePageAt(1);
         var reopened = XpsDocument.Load(doc.ToBytes());
         Assert.Single(reopened.Documents); Assert.Single(reopened.Pages);
-        Assert.Equal(120, reopened.Pages[0].Width);
+        Assert.Equal(120, reopened.Pages[0].Width.ToPixels());
         Assert.Contains(original.PartName, reopened.PartNames);
         Assert.Equal(new byte[] { 7, 9 }, reopened.GetPartBytes("Metadata/opaque.bin"));
         Assert.Equal(doc.ToBytes(), doc.ToBytes());
         // Removed backing objects are still usable, and their edits survive restoration.
-        original.AddPath("M2,2H10V10Z", "#FFFF0000");
+        original.AddPath("M2,2H10V10Z", OfficeColor.Parse("#FF0000"));
         doc.InsertDocument(0, first);
         Assert.Same(original, doc.Pages[0]);
         Assert.Equal("#FFFF0000", (string?)XpsDocument.Load(doc.ToBytes()).Pages[0].GetMarkup().Elements().Last().Attribute("Fill"));
@@ -34,7 +34,7 @@ public sealed class XpsStructureTests {
 
     [Fact]
     public void RepeatedReferencesShareStructureAndNavigationIsReindexed() {
-        var doc = XpsDocument.Create(); var one = doc.AddPage(100, 100); var two = doc.AddPage(100, 100);
+        var doc = XpsDocument.Create(); var one = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); var two = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100)));
         var pageXml = two.GetMarkup(); XNamespace ns = pageXml.Name.Namespace;
         pageXml.Add(new XElement(ns + "Path", new XAttribute("Name", "target"), new XAttribute("Data", "M0,0H10V10Z"), new XAttribute("Fill", "#FF000000")));
         two.ReplaceMarkup(pageXml);
@@ -60,7 +60,7 @@ public sealed class XpsStructureTests {
 
     [Fact]
     public void FailedRepeatedDocumentEditsAreAtomicAndEmptySequenceCanAppend() {
-        var created = XpsDocument.Create(); created.AddPage(100, 100);
+        var created = XpsDocument.Create(); created.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100)));
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxPages = 2 } });
         var first = doc.Documents[0]; doc.InsertDocument(1, first);
         byte[] before = doc.ToBytes(); string[] parts = doc.PartNames.ToArray();
@@ -69,7 +69,7 @@ public sealed class XpsStructureTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => doc.MoveDocument(0, 2));
         Assert.Throws<ArgumentException>(() => first.InsertPage(0, XpsDocument.Create().AddPage()));
         doc.RemoveDocumentAt(1); doc.RemoveDocumentAt(0);
-        var page = doc.AddPage(200, 300);
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(300)));
         Assert.Single(doc.Documents); Assert.Same(page, doc.Pages.Single());
         Assert.NotEqual(first.PartName, doc.Documents[0].PartName);
         Assert.Single(XpsDocument.Load(doc.ToBytes()).Pages);
@@ -77,7 +77,7 @@ public sealed class XpsStructureTests {
 
     [Fact]
     public void CrossDocumentMoveWithRepeatedDestinationHonorsSequencePageLimitAtomically() {
-        var created = XpsDocument.Create(); created.AddPage(100, 100); created.AddDocument();
+        var created = XpsDocument.Create(); created.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); created.AddDocument();
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxPages = 1 } });
         var target = doc.Documents[1]; doc.InsertDocument(2, target);
         byte[] before = doc.ToBytes();

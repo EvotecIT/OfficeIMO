@@ -16,7 +16,7 @@ Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup,
 | `RtfRun.SetCharacterShading(...)` | `RtfRun.CharacterShading(...)` |  |
 | `RtfRun.SetInsertedRevision(...)` | `RtfRun.InsertedRevision(...)` |  |
 | `RtfRun.SetDeletedRevision(...)` | `RtfRun.DeletedRevision(...)` |  |
-| `RtfParagraph.SetAlignment(...)` | `RtfParagraph.Alignment(...)` | `paragraph.Alignment(RtfTextAlignment.Center)` |
+| `RtfParagraph.SetAlignment(...)` | `RtfParagraph.Alignment(...)` | `paragraph.Alignment(OfficeAlignment.Center)` |
 | `RtfParagraph.SetParagraphSpacing(...)` | `RtfParagraph.ParagraphSpacing(...)` | `ParagraphSpacing(after: OfficeLength.Points(6))` |
 | `RtfParagraph.SetList(...)` | `RtfParagraph.List(...)` |  |
 | `RtfTableCell.SetShading(...)` | `RtfTableCell.Shading(...)` | `cell.Shading(colorIndex)` |
@@ -155,7 +155,7 @@ document.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), Offic
 
 - Read diagnostics stay on the document (`Diagnostics`, plus `HasErrors` on AsciiDoc and LaTeX). `OnReport` on the load options receives the same findings as an `OfficeConversionReport`.
 - The `encoding` parameter moves to `Encoding` on the load options: `RtfDocument.Load(path, new RtfLoadOptions { Encoding = Encoding.UTF8 })`.
-- The RTF source members of `RtfReadResult` are on the loaded `RtfDocument`: `SyntaxTree`, `HasOriginalBytes`, `CanWriteLosslessBytes`, `ToRtfLossless`, `ToBytesLossless`, `TryGetLosslessBytes`, `EditLossless`, `SaveLossless` and `SaveLosslessAsync`. They throw `InvalidOperationException` on a document that was created rather than read.
+- Read `SyntaxTree`, `HasOriginalBytes` and `CanWriteLosslessBytes` from the loaded RTF document. Use `EditLossless()` to edit the source or save it with `RtfSaveOptions.PreserveSource` enabled.
 - AsciiDoc and LaTeX `IsLossless` is `document.SyntaxTree.IsLossless`.
 - `RtfLosslessEditor.ToReadResult` → `ToDocument`, and the editor constructor that took `RtfReadResult` is gone; call `document.EditLossless()`.
 
@@ -175,7 +175,7 @@ read.SaveLossless("copy.rtf");
 // After
 RtfDocument document = RtfDocument.Load("letter.rtf", new RtfLoadOptions { Encoding = Encoding.UTF8 });
 foreach (RtfDiagnostic diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);
-document.SaveLossless("copy.rtf");
+document.Save("copy.rtf", new RtfSaveOptions { PreserveSource = true });
 ```
 
 ## RTF writing
@@ -193,14 +193,14 @@ document.Save(stream, options);
 
 ## AsciiDoc and LaTeX text output
 
-`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Normalize)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize })`.
+`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Canonical)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical })`.
 
 ```csharp
 // Before
 string text = document.ToAsciiDoc(AsciiDocWriterMode.Normalize);
 
 // After
-string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize });
+string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical });
 ```
 
 ## `AsciiDocProcessor.Process`
@@ -209,12 +209,12 @@ The overloads with and without a token are one method, `Process(source, options 
 
 ## RTF Word workflows
 
-The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult("Contoso Ltd.", "Contoso Europe")` becomes `rtf.FindAndReplace("Contoso Ltd.", "Contoso Europe")`. The overloads that took `RtfReadResult` are gone; the `RtfDocument` overloads cover a loaded document, and Word conversion evidence includes its read diagnostics.
+The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult("Contoso Ltd.", "Contoso Europe")` becomes `rtf.ReplaceAllWithWord("Contoso Ltd.", "Contoso Europe")`. The overloads that took `RtfReadResult` are gone; the `RtfDocument` overloads cover a loaded document, and Word conversion evidence includes its read diagnostics.
 
 | Before | After |
 | --- | --- |
 | `MailMergeResult(...)` | `MailMerge(...)` |
-| `FindAndReplaceResult(...)` | `FindAndReplace(...)` |
+| `FindAndReplaceResult(...)` | `ReplaceAllWithWord(...)` |
 | `UpdateFieldsResult(...)` | `UpdateFields(...)` |
 | `MergeResult(...)` | `Merge(...)` |
 | `CompareResult(...)` | `Compare(...)` |
@@ -320,6 +320,92 @@ document.SaveAsImages("pages", new PdfImageExportOptions { Scale = 2 }, new RtfP
 // After
 document.SaveAsImages("pages", new RtfImageExportOptions {
     Scale = 2,
-    LayoutOptions = new RtfPdfExportOptions { Title = "Report" }
+    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Metadata = { Title = "Report" } } }
 });
 ```
+
+## RTF lossless saves use `PreserveSource` and the editor's own saves
+
+Save the original source with `new RtfSaveOptions { PreserveSource = true }` on `ToRtf`, `ToBytes`, `Save` or `SaveAsync`; model edits are ignored and a document created in memory throws. `CanWriteLosslessBytes` tells whether the source is available. `RtfLosslessEditor` saves with `ToBytes`, `Save` and `SaveAsync`, which return the usual report.
+
+| Before | After |
+| --- | --- |
+| `document.SaveLossless(path)` | `document.Save(path, new RtfSaveOptions { PreserveSource = true })` |
+| `editor.SaveLossless(path)` | `editor.Save(path)` |
+
+## RTF underline and alignment use the shared enums
+
+Values keep their meaning. Underline names follow `OfficeTextDecorationStyle`: `Dash` is `Dashed`, `DashDot` is `DotDash`, `DashDotDot` is `DotDotDash`, `Wave` is `Wavy`, `HeavyWave` is `WavyHeavy`, `DoubleWave` is `WavyDouble`, `LongDash` is `DashedLong`, and the `Thick*` values are the `*Heavy` ones. `OfficeAlignment.End` writes right alignment and `Distribute` distributed.
+
+| Before | After |
+| --- | --- |
+| `RtfUnderlineStyle.Wave` | `OfficeTextDecorationStyle.Wavy` |
+| `RtfTextAlignment.Center` | `OfficeAlignment.Center` |
+
+## RTF text replacement is `ReplaceAll` with `OfficeTextSearchOptions`
+
+`ReplaceAll(text, replacement, OfficeTextSearchOptions? options = null)` returns the number of replacements. The shared options default to a case-insensitive search; set `MatchCase = true` for the old case-sensitive default.
+
+| Before | After |
+| --- | --- |
+| `document.ReplaceText("old", "new")` | `document.ReplaceAll("old", "new", new OfficeTextSearchOptions { MatchCase = true })` |
+
+## RTF setting and payload names
+
+The values are unchanged.
+
+| Before | After |
+| --- | --- |
+| `image.Description` | `image.AltText` |
+| `settings.FacingPages` | `settings.DifferentOddAndEvenPages` |
+
+## RTF pictures use `OfficeImageFormat` and one `AddImage` shape
+
+`AddImage(path | Stream | byte[], OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null)` detects the format from the bytes (a BMP file is stored as a DIB); `RtfImageOptions.Format` names it when the bytes are already in an RTF picture format, and `AltText` sets the description. `RtfImage.Format` is an `OfficeImageFormat` (`Png`, `Jpeg`, `Dib`, `Wmf`, `Emf` or `Unknown`).
+
+| Before | After |
+| --- | --- |
+| `document.AddImage(RtfImageFormat.Png, bytes)` | `document.AddImage(bytes)` |
+| `document.AddImage(RtfImageFormat.Wmf, metafile)` | `document.AddImage(metafile, options: new RtfImageOptions { Format = OfficeImageFormat.Wmf })` |
+
+## RTF loads from `ReadOnlyMemory<byte>` and `MaxInputBytes` is on the load options
+
+`RtfDocument.Load(ReadOnlyMemory<byte> bytes, options, cancellationToken)` matches the other in-memory loaders; a `byte[]` converts implicitly. The input size limit moved from `Limits` to `RtfLoadOptions.MaxInputBytes`, a `long` (16 MiB by default); the compatibility profile sets `long.MaxValue`.
+
+| Before | After |
+| --- | --- |
+| `new RtfLoadOptions { Limits = { MaxInputBytes = limit } }` | `new RtfLoadOptions { MaxInputBytes = limit }` |
+
+## `RtfSyntaxTree.Parse` takes `RtfLoadOptions`
+
+One `Parse(string text, RtfLoadOptions? options = null, CancellationToken cancellationToken = default)` replaces the overloads; set limits through `options.Limits`.
+
+## `GetEmbeddedPayloads` takes optional options
+
+`GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken cancellationToken = default)`; null uses the defaults.
+
+## RTF conversion from a PDF read result is internal
+
+Convert the `PdfDocument` instead; it owns reading the PDF.
+
+## AsciiDoc and LaTeX input limits
+
+`MaxInputLength` is `MaxInputCharacters`. `MaxInputBytes` limits file and stream loads to 64 MiB on both and is a `long` rather than `long?`.
+
+| Before | After |
+| --- | --- |
+| `new LatexLoadOptions { MaxInputLength = n }` | `new LatexLoadOptions { MaxInputCharacters = n }` |
+
+## Text `Parse` methods name their input `text`
+
+The first parameter is named `text` in every format; named arguments change accordingly.
+
+## RTF colours are `OfficeColor` values instead of colour table indexes
+
+Set and read colours as `OfficeColor?`. The colour table is managed for you: saving adds each colour once and reuses entries with the same RGB value, and colours read from a file resolve through the table, so automatic entries read as `null`. `AddColor` and `GetColor` are internal; `RtfDocument.Colors` still lists the table entries as `RtfColor`.
+
+| Before | After |
+| --- | --- |
+| `run.ForegroundColorIndex = document.AddColor(r, g, b)` | `run.ForegroundColor = OfficeColor.FromRgb(r, g, b)` |
+| `border.ColorIndex(index)` | `border.Color(color)` |
+| `document.GetColor(run.ForegroundColorIndex.Value)` | `run.ForegroundColor` |

@@ -364,8 +364,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0.35d, setup.Margins.Right.ToInches());
             Assert.Equal(0.5d, setup.Margins.Top.ToInches());
             Assert.Equal(0.6d, setup.Margins.Bottom.ToInches());
-            Assert.Equal(0.4d, setup.Margins.Header.ToInches());
-            Assert.Equal(0.45d, setup.Margins.Footer.ToInches());
+            Assert.Equal(0.4d, setup.Margins.HeaderDistance.ToInches());
+            Assert.Equal(0.45d, setup.Margins.FooterDistance.ToInches());
         }
 
         [Fact]

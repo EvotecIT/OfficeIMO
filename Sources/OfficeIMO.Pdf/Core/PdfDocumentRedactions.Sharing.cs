@@ -25,10 +25,10 @@ public sealed partial class PdfDocumentRedactions {
         // Global markers can remain in metadata or attachments until the requested hidden-data removal runs.
         // Prove the reviewed page-content rewrite first; apply whole-artifact requirements only
         // to the final output so validators never receive the intermediate artifact.
-        PdfRedactionApplyResult redaction = Apply(plan, applyOptions,
-            CreateIntermediateVerification(verification), cancellationToken: cancellationToken).ThrowIfUnverified();
+        PdfRedactionApplyResult redaction = ApplyWithEvidence(plan, applyOptions,
+            CreateIntermediateVerification(verification), null, null, cancellationToken).ThrowIfUnverified();
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocument redactedDocument = redaction.ToDocument();
+        using PdfDocument redactedDocument = PdfDocument.LoadSnapshot(redaction.PdfBytes, redaction.EditReadOptions);
         PdfHiddenDataRemoval removal = redactedDocument.RemoveHiddenDataCore(hiddenDataOptions, maximumOutputBytes: null, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] finalBytes = removal.Bytes;

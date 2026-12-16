@@ -27,8 +27,8 @@ public class Fa3InvoiceAuthoringTests {
     [InlineData("Seller.Address.CountryCode")]
     [InlineData("Currency")]
     public void AuthoringRejectsSupportedScalarsOutsideThePinnedSchema(string field) {
-        Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceWriteOptions options = Fa3InvoiceFixture.Options();
-        var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(Fa3InvoiceWriter.Write(invoice, options)));
+        Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceDeclarations options = Fa3InvoiceFixture.Options();
+        var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options))));
         var ns = document.Root!.Name.Namespace;
         switch (field) {
             case "CreatedAt": options.CreatedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero); document.Descendants(ns + "DataWytworzeniaFa").Single().Value = "2024-01-01T00:00:00Z"; break;
@@ -46,8 +46,8 @@ public class Fa3InvoiceAuthoringTests {
         }
         var validator = new Fa3SchemaValidator(Fa3SchemaBundle.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas")));
         Assert.False(validator.Validate(System.Text.Encoding.UTF8.GetBytes(document.ToString())).IsValid);
-        Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Location == field);
-        Assert.Throws<InvalidDataException>(() => Fa3InvoiceWriter.Write(invoice, options));
+        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == field);
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options)));
     }
     [Theory]
     [InlineData("foreign")]
@@ -56,7 +56,7 @@ public class Fa3InvoiceAuthoringTests {
     [InlineData("period-payment")]
     [InlineData("signed-order")]
     public void NationalFinancialAndPaymentDeclarationsHaveQualifiedMappings(string scenario) {
-        Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceWriteOptions options = Fa3InvoiceFixture.Options();
+        Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceDeclarations options = Fa3InvoiceFixture.Options();
         switch (scenario) {
             case "signed-order":
                 options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.AdvanceCorrection); invoice.TypeCode = "384";
@@ -80,13 +80,13 @@ public class Fa3InvoiceAuthoringTests {
                 invoice.DueDate = invoice.IssueDate.AddDays(30);
                 invoice.Payments.Add(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount { Identifier = "PL61109010140000071219812874", ProviderIdentifier = "WBKPPLPP" } }); break;
         }
-        byte[] xml = Fa3InvoiceWriter.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options));
         var validator = new Fa3SchemaValidator(Fa3SchemaBundle.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas")));
         Fa3SchemaValidationResult validation = validator.Validate(xml);
         Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Diagnostics.Select(item => item.Message)));
-        Fa3InvoiceReadResult parsed = Fa3InvoiceReader.Read(xml);
-        Assert.Equal(options.FiscalAmounts?.Total ?? InvoiceCalculator.Calculate(invoice).TaxInclusiveTotal, parsed.DeclaredTotal);
-        if (scenario == "foreign") Assert.Equal(98.90m, Assert.Single(parsed.TaxSummaries).TaxAmountInPln);
+        InvoiceReadResult parsed = InvoiceParser.Read(xml);
+        Assert.Equal(options.FiscalAmounts?.Total ?? InvoiceCalculator.Calculate(invoice).TaxInclusiveTotal, parsed.Fa3!.DeclaredTotal);
+        if (scenario == "foreign") Assert.Equal(98.90m, Assert.Single(parsed.Fa3!.TaxSummaries).TaxAmountInPln);
         if (scenario == "period-payment") Assert.Equal(invoice.DueDate, parsed.Invoice.DueDate);
         if (scenario == "signed-order") {
             var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(xml));
@@ -102,7 +102,7 @@ public class Fa3InvoiceAuthoringTests {
     [InlineData(Fa3InvoiceKind.AdvanceCorrection)]
     [InlineData(Fa3InvoiceKind.SettlementCorrection)]
     public void EachNationalKindHasAnExplicitSchemaQualifiedNativeCreationPath(Fa3InvoiceKind kind) {
-        Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceWriteOptions options = Fa3InvoiceFixture.Options(kind);
+        Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceDeclarations options = Fa3InvoiceFixture.Options(kind);
         bool correction = kind is Fa3InvoiceKind.Correction or Fa3InvoiceKind.AdvanceCorrection or Fa3InvoiceKind.SettlementCorrection;
         if (kind != Fa3InvoiceKind.TaxInvoice) {
             options.FiscalAmounts = new Fa3FiscalAmounts(correction ? -12.30m : 61.50m, new[] { new Fa3TaxSummary("1", correction ? -10m : 50m, correction ? -2.30m : 11.50m) });
@@ -124,27 +124,27 @@ public class Fa3InvoiceAuthoringTests {
         if (kind is Fa3InvoiceKind.Settlement or Fa3InvoiceKind.SettlementCorrection)
             options.AdvanceInvoiceReferences.Add(new Fa3AdvanceInvoiceReference("advance-FA"));
         if (kind == Fa3InvoiceKind.Simplified) { invoice.Buyer.Name = string.Empty; invoice.Buyer.Address = new InvoiceAddress(); invoice.Lines.Clear(); }
-        byte[] xml = Fa3InvoiceWriter.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options));
         var validator = new Fa3SchemaValidator(Fa3SchemaBundle.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas")));
         Fa3SchemaValidationResult validation = validator.Validate(xml);
         Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Diagnostics.Select(item => item.Message)));
-        Fa3InvoiceReadResult parsed = Fa3InvoiceReader.Read(xml);
-        Assert.Equal(kind, parsed.Kind); Assert.Equal(invoice.Number, parsed.Invoice.Number);
-        Assert.Equal(kind == Fa3InvoiceKind.TaxInvoice ? 123m : options.FiscalAmounts!.Total, parsed.DeclaredTotal);
+        InvoiceReadResult parsed = InvoiceParser.Read(xml);
+        Assert.Equal(kind, parsed.Fa3!.Kind); Assert.Equal(invoice.Number, parsed.Invoice.Number);
+        Assert.Equal(kind == Fa3InvoiceKind.TaxInvoice ? 123m : options.FiscalAmounts!.Total, parsed.Fa3!.DeclaredTotal);
         if (kind == Fa3InvoiceKind.AdvanceCorrection) {
             var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(xml));
             Assert.Equal("110.7", document.Descendants().Single(element => element.Name.LocalName == "WartoscZamowienia").Value);
             Assert.Equal("-10", document.Descendants().Single(element => element.Name.LocalName == "P_11NettoZ").Value);
             options.Order = new Fa3Order(123, Fa3InvoiceFixture.Create().Lines);
-            Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Location == "Order");
+            Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == "Order");
             options.Order = Fa3Order.CorrectionDifferences(123, 123, new[] { new InvoiceLine { Id = "1", Name = "Unchanged", UnitCode = "HUR", Quantity = 0, UnitPrice = 100, Tax = new InvoiceTaxCategory { Code = "S", Rate = 23 } } }, new decimal?[] { 0 });
-            Assert.Throws<InvalidDataException>(() => Fa3InvoiceWriter.Write(invoice, options));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options)));
             options.Order = Fa3Order.CorrectionDifferences(123, 100, Fa3InvoiceFixture.Create().Lines, new decimal?[] { -2.30m });
-            Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Location == "Order.Total");
+            Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == "Order.Total");
         }
         if (correction) {
             invoice.PrecedingInvoices.Clear(); invoice.PrecedingInvoices.Add(new InvoiceReference("original-FA", new DateTime(2005, 1, 1)));
-            Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Location == "PrecedingInvoices.IssueDate");
+            Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == "PrecedingInvoices.IssueDate");
             var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(xml));
             document.Descendants().Single(element => element.Name.LocalName == "DataWystFaKorygowanej").Value = "2005-01-01";
             Assert.False(validator.Validate(System.Text.Encoding.UTF8.GetBytes(document.ToString())).IsValid);

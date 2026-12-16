@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     FallbackOrientation = OfficePageOrientation.Landscape,
-                    FallbackPageSize = OfficeIMO.Pdf.PdfPageSizes.A4
+                    FallbackPageSize = global::OfficeIMO.OfficePageSizes.A4
                 });
             }
 

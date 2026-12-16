@@ -113,27 +113,6 @@ internal static partial class VisioReaderAdapter {
         return DocumentReaderEngine.ExportTables(ReadTables(document, sourceName, readerOptions, visioOptions, cancellationToken), indentedJson, cancellationToken);
     }
 
-    /// <summary>
-    /// Reads a Visio file and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(string visioPath, ReaderOptions? readerOptions = null, ReaderVisioOptions? visioOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(visioPath, readerOptions, visioOptions, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Reads a Visio stream and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(Stream visioStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderVisioOptions? visioOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(visioStream, sourceName, readerOptions, visioOptions, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Converts an already loaded Visio document into the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(VisioDocument document, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderVisioOptions? visioOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(document, sourceName, readerOptions, visioOptions, cancellationToken), indented);
-    }
-
     private static OfficeDocumentReadResult BuildDocumentResult(VisioDocument document, SourceMetadata source, ReaderOptions readerOptions, ReaderVisioOptions visioOptions, CancellationToken cancellationToken) {
         VisioInspectionSnapshot snapshot = document.Inspect();
         ReaderChunk[] chunks = Read(document, source, readerOptions, cancellationToken).ToArray();
@@ -160,10 +139,10 @@ internal static partial class VisioReaderAdapter {
                 Content = content,
                 PayloadHash = ComputeSha256Hex(content),
                 SourceName = page.Name,
-                Width = InchesToPoints(page.Width),
-                Height = InchesToPoints(page.Height),
-                PlacedWidth = InchesToPoints(page.Width),
-                PlacedHeight = InchesToPoints(page.Height),
+                Width = InchesToPoints(page.WidthInches),
+                Height = InchesToPoints(page.HeightInches),
+                PlacedWidth = InchesToPoints(page.WidthInches),
+                PlacedHeight = InchesToPoints(page.HeightInches),
                 PlacementCount = 1,
                 HasGeometry = true,
                 IsAxisAligned = true,
@@ -180,8 +159,8 @@ internal static partial class VisioReaderAdapter {
             writer.WriteStartObject();
             writer.WriteNumber("id", page.Id);
             writer.WriteString("name", page.Name);
-            writer.WriteNumber("width", page.Width);
-            writer.WriteNumber("height", page.Height);
+            writer.WriteNumber("width", page.WidthInches);
+            writer.WriteNumber("height", page.HeightInches);
             WriteVisioStringArray(writer, "layers", page.Layers);
             writer.WriteEndObject();
 
@@ -195,10 +174,10 @@ internal static partial class VisioReaderAdapter {
                 writer.WriteString("type", shape.Type);
                 writer.WriteString("master", shape.MasterNameU);
                 writer.WriteString("parentId", shape.ParentId);
-                writer.WriteNumber("x", shape.PinX);
-                writer.WriteNumber("y", shape.PinY);
-                writer.WriteNumber("width", shape.Width);
-                writer.WriteNumber("height", shape.Height);
+                writer.WriteNumber("x", shape.PinXInches);
+                writer.WriteNumber("y", shape.PinYInches);
+                writer.WriteNumber("width", shape.WidthInches);
+                writer.WriteNumber("height", shape.HeightInches);
                 writer.WriteNumber("angle", shape.Angle);
                 WriteVisioStringArray(writer, "layers", shape.Layers);
                 WriteVisioShapeData(writer, shape.ShapeData);
@@ -221,8 +200,8 @@ internal static partial class VisioReaderAdapter {
                 writer.WriteStartArray();
                 foreach (VisioInspectionWaypointSnapshot point in connector.Waypoints) {
                     writer.WriteStartObject();
-                    writer.WriteNumber("x", point.X);
-                    writer.WriteNumber("y", point.Y);
+                    writer.WriteNumber("x", point.XInches);
+                    writer.WriteNumber("y", point.YInches);
                     writer.WriteEndObject();
                 }
                 writer.WriteEndArray();

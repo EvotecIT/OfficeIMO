@@ -11,7 +11,7 @@ public class PdfTablePageSummaryTests {
 
     private static PdfCreateOptions SmallPage(double height = 320) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(height)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = {
                 Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30),
                 Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30)
@@ -220,7 +220,7 @@ public class PdfTablePageSummaryTests {
     public void ValueSelectorReplacesCellTextParsing() {
         var rows = InvoiceRows(30);
         var style = InvoiceStyle();
-        style.PageSummary!.Aggregates.Clear();
+        foreach (PdfTableAggregate aggregate in style.PageSummary!.Aggregates.ToList()) style.PageSummary.Remove(aggregate);
         style.PageSummary.Add(new PdfTableAggregate("amount", 2) { ValueSelector = bodyRow => bodyRow });
 
         List<string> pages = PageTexts(PdfDocument.Create(SmallPage()).Table(rows, style: style).ToBytes());
@@ -291,7 +291,7 @@ public class PdfTablePageSummaryTests {
     public void LinkedSummaryCellsWithEmptyValuesKeepRendering() {
         var style = InvoiceStyle();
         style.PageSummary!.Add(new PdfTableAggregate("low", 2, PdfTableAggregateFunction.Minimum));
-        style.PageSummary.ContinuationHeaderRows.Clear();
+        while (style.PageSummary.ContinuationHeaderRows.Count > 0) style.PageSummary.RemoveContinuationHeaderRow(0);
         style.PageSummary.AddContinuationHeaderRow(new PdfTableCell("Brought forward"), new PdfTableCell(string.Empty),
             PdfTableCell.RichTextCell(new[] { PdfTextRun.Link("{broughtForward:low}", "https://example.com/") }));
         var rows = InvoiceRows(0);

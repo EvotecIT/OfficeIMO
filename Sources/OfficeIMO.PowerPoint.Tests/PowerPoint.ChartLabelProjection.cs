@@ -151,8 +151,8 @@ public sealed class PowerPointChartLabelProjectionTests {
     public void SharedSnapshot_ResolvesThemedNonRadialDataLabelText(OfficeChartType kind) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         // The chart style applies a 25% luminance offset to Text1.
-        presentation.ThemeColor(PowerPointThemeColor.Dark1, "000000");
-        presentation.ThemeColor(PowerPointThemeColor.Accent3, "2468AC");
+        presentation.ThemeColor(OfficeColorRole.Text, OfficeColor.Parse("000000"));
+        presentation.ThemeColor(OfficeColorRole.Accent3, OfficeColor.Parse("2468AC"));
         var series = new OfficeSeries("Values", new[] { 3d, 4d }) {
             XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
         };

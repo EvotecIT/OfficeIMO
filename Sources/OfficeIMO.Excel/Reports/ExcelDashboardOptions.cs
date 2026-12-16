@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel.Reports {
         public string? TableName { get; set; }
 
         /// <summary>Built-in table style.</summary>
-        public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+        public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
         /// <summary>Whether the table should include AutoFilter dropdowns.</summary>
         public bool IncludeAutoFilter { get; set; } = true;
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel.Reports {
         public bool AutoFit { get; set; } = true;
 
         /// <summary>Whether to add a dashboard chart beside the table.</summary>
-        public bool AddChart { get; set; } = true;
+        public bool IncludeChart { get; set; } = true;
 
         /// <summary>Dashboard chart preset.</summary>
         public ExcelDashboardChartPreset ChartPreset { get; set; } = ExcelDashboardChartPreset.Comparison;

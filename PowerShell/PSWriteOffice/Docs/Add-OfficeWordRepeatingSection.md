@@ -21,10 +21,23 @@ Adds a repeating section content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordRepeatingSection -SectionTitle 'Items' -Alias 'LineItems' }
+Add-OfficeWordParagraph { Add-OfficeWordRepeatingSection -SectionTitle 'Items' -Alias 'LineItems' }
 ```
 
 Creates a repeating section control.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Forms\Hardware-Order.docx {
+    WordHeading 'Hardware order'
+    WordParagraph 'Add one entry per device.'
+    WordParagraph {
+        WordRepeatingSection -SectionTitle 'Device' -Alias 'Devices' -Tag Devices
+    }
+}
+```
+
+Adds a tagged repeating section to an order request so each requested device gets its own entry.
 
 ## PARAMETERS
 

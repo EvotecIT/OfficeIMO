@@ -65,7 +65,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
     [InlineData("")]
     [InlineData(" ")]
     public void Blank_EndNote_notes_remain_distinct_from_an_absent_note(string note) {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Note" };
         item.Notes.Add(note);
         document.Items.Add(item);
@@ -78,7 +78,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
 
     [Fact]
     public void Conversion_inspection_observes_cancellation() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Canceled" });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -130,7 +130,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
 
     [Fact]
     public void BibLaTeX_preserves_supported_date_role_order() {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Dates" };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Accessed, Year = 2026, Month = 8, Day = 30 });
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2020 });

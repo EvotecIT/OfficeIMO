@@ -3,17 +3,18 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Mobi;
 
 /// <summary>Writes reflowable, unencrypted standalone Kindle Format 8 (AZW3) ebooks.</summary>
-public static class MobiWriter {
+internal static class MobiWriter {
     private const int MaximumChapters = 1000;
     /// <summary>Loads an EPUB with its spine markup and resources and writes a standalone AZW3 to a caller-owned stream.</summary>
     /// <exception cref="NotSupportedException">The EPUB requires decryption.</exception>
     /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report contains loss.</exception>
-    public static OfficeConversionReport WriteAzw3(Stream source, Stream destination, EpubAzw3ExportOptions? options = null,
+    internal static OfficeConversionReport WriteAzw3(Stream source, Stream destination, long maxInputBytes, EpubAzw3ExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
+        if (maxInputBytes < 1L) throw new ArgumentOutOfRangeException(nameof(maxInputBytes), "The input byte limit must be positive.");
         EpubAzw3ExportOptions effective = EpubAzw3ExportOptions.Snapshot(options);
         EpubDocument book = EpubDocument.Load(source, new EpubLoadOptions {
-            MaxPackageBytes = effective.MaxInputBytes, IncludeRawHtml = true, IncludeResourceData = true,
+            MaxInputBytes = maxInputBytes, IncludeRawHtml = true, IncludeResourceData = true,
             MaxTotalRawHtmlBytes = MobiHeader.MaximumExpandedText, MaxChapters = MaximumChapters, FallbackToHtmlScan = false
         }, cancellationToken);
         return Write(book, destination, effective, cancellationToken);
@@ -21,7 +22,7 @@ public static class MobiWriter {
 
     /// <summary>Writes a standalone AZW3 from an EPUB document loaded with raw HTML and resource data.</summary>
     /// <remarks>The report counts chapters written and records limitations. Loss rejection occurs before writing any bytes.</remarks>
-    public static OfficeConversionReport WriteAzw3(EpubDocument book, Stream destination, EpubAzw3ExportOptions? options = null,
+    internal static OfficeConversionReport WriteAzw3(EpubDocument book, Stream destination, EpubAzw3ExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         Write(book, destination, EpubAzw3ExportOptions.Snapshot(options), cancellationToken);
 

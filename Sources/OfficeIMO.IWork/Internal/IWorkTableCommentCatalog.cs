@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Resolves only selected, independently qualified root comments through the shared table catalog.</summary>
-internal sealed class IWorkTableCommentCatalog(IWorkSourceDocument source, IWorkWireMessage store,
+internal sealed class IWorkTableCommentCatalog(IWorkDocument source, IWorkWireMessage store,
     IWorkArchiveRecord model, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references) {
     private readonly Dictionary<uint, (IWorkWireMessage Message, int Position)> _entries = new();
     private readonly Dictionary<ulong, IWorkCellComment?> _comments = new();

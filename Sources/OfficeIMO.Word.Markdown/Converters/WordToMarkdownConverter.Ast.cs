@@ -424,7 +424,7 @@ namespace OfficeIMO.Word.Markdown {
                 listStack.Clear();
                 markerlessAncestorLevels.Clear();
 
-                if (element is WordTableOfContent tableOfContent) {
+                if (element is WordTableOfContents tableOfContent) {
                     addRootBlock(BuildTableOfContentsMarkerBlock(tableOfContent));
                     continue;
                 }
@@ -1115,13 +1115,13 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (artifact.IsW("footnoteReference") &&
-                sourceRun.FootNote?.ReferenceId is long footnoteId) {
+                sourceRun.Footnote?.ReferenceId is long footnoteId) {
                 sequence.FootnoteRef(NoteLabel(footnoteId, endnote: false));
                 return;
             }
 
             if (artifact.IsW("endnoteReference") &&
-                sourceRun.EndNote?.ReferenceId is long endnoteId) {
+                sourceRun.Endnote?.ReferenceId is long endnoteId) {
                 sequence.FootnoteRef(NoteLabel(endnoteId, endnote: true));
                 return;
             }
@@ -1178,7 +1178,7 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        private static TocMarkerBlock BuildTableOfContentsMarkerBlock(WordTableOfContent tableOfContent) {
+        private static TocMarkerBlock BuildTableOfContentsMarkerBlock(WordTableOfContents tableOfContent) {
             var block = new TocMarkerBlock {
                 IncludeTitle = false,
                 MinLevel = NormalizeTableOfContentsLevel(tableOfContent.MinLevel, MarkdownTocOptions.DefaultMinLevel),
@@ -1540,7 +1540,7 @@ namespace OfficeIMO.Word.Markdown {
                 || run.Strikethrough
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Superscript
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Subscript
-                || (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
+                || (options.IncludeUnderline && run.Underline)
                 || (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
                 || IsCodeRun(run, preferredCodeFont, implicitCodeFont)
                 || (run.IsHyperlink && GetHyperlinkTarget(run.Hyperlink) != null);
@@ -1562,7 +1562,7 @@ namespace OfficeIMO.Word.Markdown {
                 node = WrapInline("sub", node);
             }
 
-            if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+            if (options.IncludeUnderline && run.Underline) {
                 node = WrapInline("u", node);
             }
 
@@ -1664,7 +1664,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             string alt = image.AltText ?? string.Empty;
-            string title = image.Title ?? string.Empty;
+            string title = image.AltTextTitle ?? string.Empty;
             string source = BuildImageSource(image, options);
             return new ImageInline(alt, source, string.IsNullOrEmpty(title) ? null : title);
         }
@@ -1753,17 +1753,17 @@ namespace OfficeIMO.Word.Markdown {
                     markdownCells.Add(cellBlock.Markdown);
 
                     if (rowIndex == 0) {
-                        markdownTable.Alignments.Add(GetAlignment(cell));
+                        markdownTable.AlignmentList.Add(GetAlignment(cell));
                     }
                 }
 
                 if (rowIndex == 0) {
                     for (int i = 0; i < markdownCells.Count; i++) {
-                        markdownTable.Headers.Add(markdownCells[i]);
+                        markdownTable.HeaderList.Add(markdownCells[i]);
                     }
                     structuredHeaders.AddRange(structuredCells);
                 } else {
-                    markdownTable.Rows.Add(markdownCells);
+                    markdownTable.RowList.Add(markdownCells);
                     structuredRows.Add(structuredCells);
                 }
             }
@@ -1823,21 +1823,21 @@ namespace OfficeIMO.Word.Markdown {
             return new OmdTableCell(blocks);
         }
 
-        private static MarkdownColumnAlignment GetAlignment(WordTableCell cell) {
+        private static OfficeAlignment? GetAlignment(WordTableCell cell) {
             var alignment = cell.Paragraphs.FirstOrDefault()?.Alignment;
-            if (alignment == WordParagraphAlignment.Center) {
-                return MarkdownColumnAlignment.Center;
+            if (alignment == OfficeAlignment.Center) {
+                return OfficeAlignment.Center;
             }
 
-            if (alignment == WordParagraphAlignment.Right || alignment == WordParagraphAlignment.End) {
-                return MarkdownColumnAlignment.Right;
+            if (alignment == OfficeAlignment.Right || alignment == OfficeAlignment.End) {
+                return OfficeAlignment.Right;
             }
 
-            if (alignment == WordParagraphAlignment.Left || alignment == WordParagraphAlignment.Start) {
-                return MarkdownColumnAlignment.Left;
+            if (alignment == OfficeAlignment.Left || alignment == OfficeAlignment.Start) {
+                return OfficeAlignment.Left;
             }
 
-            return MarkdownColumnAlignment.None;
+            return null;
         }
 
         private static IMarkdownBlock WrapQuotedBlock(IMarkdownBlock block, int depth) {
@@ -1853,8 +1853,8 @@ namespace OfficeIMO.Word.Markdown {
 
         private void AppendFootnotes(WordDocument document, MarkdownDocument markdown, WordMarkdownExportOptions options) {
             IEnumerable<(long? Id, IReadOnlyList<WordParagraph>? Paragraphs, bool Endnote)> notes =
-                document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
-                    .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
+                document.Footnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
+                    .Concat(document.Endnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
             foreach ((long? id, IReadOnlyList<WordParagraph>? paragraphs, bool endnote) in notes) {
                 if (!id.HasValue) {
                     continue;

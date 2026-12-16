@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private void RenderSemanticBlock(SemanticBlock semantic) {
-            flowSemanticScopes.Add(new FlowSemanticScope(semantic.StructureType ?? MapSemanticStructureType(semantic.Role), semantic.AlternativeText));
+            flowSemanticScopes.Add(new FlowSemanticScope(semantic.StructureType ?? MapSemanticStructureType(semantic.Role), semantic.AltText));
             try {
                 ProcessBlocks(semantic.Blocks, semantic);
             } finally {

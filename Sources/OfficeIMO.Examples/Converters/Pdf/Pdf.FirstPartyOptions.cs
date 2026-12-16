@@ -13,8 +13,8 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
 
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    PageSize = OfficeIMO.Pdf.PdfPageSizes.Letter,
-                    Margins = OfficeIMO.Pdf.PdfPageMargins.Narrow
+                    PageSize = global::OfficeIMO.OfficePageSizes.Letter,
+                    Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5))
                 });
             }
 

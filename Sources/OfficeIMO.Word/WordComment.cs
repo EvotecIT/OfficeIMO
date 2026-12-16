@@ -111,9 +111,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// DateTime when the comment was created
+        /// Date and time when the comment was created.
         /// </summary>
-        public DateTime? DateTime {
+        public DateTime? Created {
             get => ReadDate(CommentNode);
             set => WriteAttribute("date", value.HasValue ? XmlConvert.ToString(value.Value, XmlDateTimeSerializationMode.RoundtripKind) : null);
         }

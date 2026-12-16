@@ -133,7 +133,7 @@ public class HtmlWordToHtmlAltChunks {
     [Fact]
     public void WordChunkKeepsLocalListAndHeadingRulesWithoutRestylingThePage() {
         using var inner = WordDocument.Create();
-        inner.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+        inner.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
         inner.AddList(WordListStyle.HeadingIA1).AddItem("Intro");
         using var saved = new MemoryStream();
         inner.Save(saved);
@@ -266,7 +266,7 @@ public class HtmlWordToHtmlAltChunks {
         const string picture = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><rect width=\"4\" height=\"4\"/></svg>";
         using var document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, CreateWordWithSvg(picture));
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(picture));
-        document.AddParagraph().AddImage(stream, "outer.svg", OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4));
+        document.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4), new WordImageOptions { FileName = "outer.svg" });
         int calls = 0;
         var options = new WordHtmlExportOptions { ImageSourceResolver = _ => { calls++; return "outer.svg"; } };
         var html = new HtmlParser().ParseDocument(document.ToHtml(options));
@@ -281,7 +281,7 @@ public class HtmlWordToHtmlAltChunks {
         long pictureBytes = System.Text.Encoding.UTF8.GetByteCount(picture);
         using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, CreateWordWithSvg(picture));
         using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(picture))) {
-            document.AddParagraph().AddImage(stream, "outer.svg", OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4));
+            document.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4), new WordImageOptions { FileName = "outer.svg" });
         }
 
         Assert.Equal(2, new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = pictureBytes * 2 }))
@@ -307,7 +307,7 @@ public class HtmlWordToHtmlAltChunks {
     private static byte[] CreateWordWithSvg(string svg) {
         using WordDocument innerDocument = WordDocument.Create();
         using (var picture = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg))) {
-            innerDocument.AddParagraph().AddImage(picture, "picture.svg", OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4));
+            innerDocument.AddParagraph().AddImage(picture, OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4), new WordImageOptions { FileName = "picture.svg" });
         }
         using var stream = new MemoryStream();
         innerDocument.Save(stream);

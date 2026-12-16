@@ -16,11 +16,11 @@ namespace OfficeIMO.Tests {
                 ExcelA1.MaxColumns).ToArray();
             var data = new OfficeChartData(new[] { "A" }, series);
 
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, data));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Funnel, data));
 
             Assert.Equal("data", exception.ParamName);
             Assert.Contains("column limit", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Empty(sheet.ModernCharts);
+            Assert.Empty(sheet.Charts);
             Assert.Single(document.Sheets);
         }
 
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_UpdateDataPreservesSeriesFormattingAndIdentity() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
                     new[] { new OfficeSeries("Original", new[] { 1d, 2d }) }));
             string? uniqueId = null;

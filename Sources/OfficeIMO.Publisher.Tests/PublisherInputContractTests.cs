@@ -32,7 +32,7 @@ public sealed class PublisherInputContractTests {
     public void Resource_limits_reject_whole_input_instead_of_returning_partial_documents() {
         string file = PublisherNativeTests.Fixture("Sample.pub");
         PublisherLimitAssert.Throws("MaxPages", () => PublisherDocument.Load(file, new PublisherLoadOptions { MaxPages = 1 }));
-        PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = 100 } }));
+        PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(file, new PublisherLoadOptions { MaxInputBytes = 100 }));
         PublisherLimitAssert.Throws("MaxRecords", () => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxRecords = 100 } }));
         PublisherLimitAssert.Throws("MaxTextCharacters", () => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 100 } }));
         PublisherLimitAssert.Throws("MaxImageBytes", () => PublisherDocument.Load(PublisherNativeTests.Fixture("SampleBrochure.pub"), new PublisherLoadOptions { MaxImageBytes = 100 }));

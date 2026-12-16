@@ -30,14 +30,14 @@ internal sealed partial class XpsSvgConverter {
     }
     internal XpsSvgResult Convert(bool allowPartial) {
         _token.ThrowIfCancellationRequested();
-        var root = Element("svg", new XAttribute("width", N(_page.Width)), new XAttribute("height", N(_page.Height)), new XAttribute("viewBox", "0 0 " + N(_page.Width) + " " + N(_page.Height)), _defs);
+        var root = Element("svg", new XAttribute("width", N(_page.PixelWidth)), new XAttribute("height", N(_page.PixelHeight)), new XAttribute("viewBox", "0 0 " + N(_page.PixelWidth) + " " + N(_page.PixelHeight)), _defs);
         XElement page = _page.GetMarkup();
         CheckAttributes(page, "Width Height ContentBox BleedBox Name");
         if (page.Attribute("Name") is XAttribute pageName) {
             Set(root, "id", "xps-" + pageName.Value);
             _targets.Add(new XpsNavigationTarget(pageName.Value, new[] { new OfficeIMO.Drawing.OfficePoint(0, 0) }));
         }
-        RenderChildren(page, root, new Dictionary<string, Resource>(), _page.PartName, 0, new BrushRegion(0, 0, _page.Width, _page.Height));
+        RenderChildren(page, root, new Dictionary<string, Resource>(), _page.PartName, 0, new BrushRegion(0, 0, _page.PixelWidth, _page.PixelHeight));
         if (_diagnostics.Count != 0 && !allowPartial) throw new NotSupportedException("XPS conversion would lose features: " + string.Join("; ", _diagnostics.Take(12)));
         return new XpsSvgResult(root.ToString(SaveOptions.DisableFormatting), _diagnostics, _textSpans, _targets, _pathCommands);
     }

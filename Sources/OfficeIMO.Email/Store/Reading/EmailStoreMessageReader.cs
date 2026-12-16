@@ -30,17 +30,21 @@ internal static class EmailStoreMessageReader {
     internal static EmailLoadOptions CreateOptions(EmailStoreReaderOptions options,
         bool? includeAttachmentContent = null,
         long? maxDecodedPropertyBytes = null,
-        bool includeEmbeddedMessages = true) =>
-        new EmailLoadOptions(
-            maxInputBytes: options.MaxMessageBytes,
-            maxAttachmentBytes: options.MaxAttachmentBytes,
-            maxTotalAttachmentBytes: options.MaxTotalAttachmentBytes,
-            maxNestedMessageDepth: options.MaxNestedMessageDepth,
-            includeAttachmentContent: includeAttachmentContent ?? options.RetainAttachmentContent,
-            maxMapiPropertyCount: options.MaxPropertiesPerItem,
-            maxDecodedPropertyBytes: Math.Min(maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem, options.MaxDecodedPropertyBytesPerItem),
-            maxAttachmentCount: options.MaxAttachmentsPerItem,
-            includeEmbeddedMessages: includeEmbeddedMessages);
+        bool includeEmbeddedMessages = true) {
+        EmailLoadOptions message = options.EmlxMessageOptions?.Clone() ?? new EmailLoadOptions();
+        // The raw Apple Mail source includes the envelope and property list, not just this MIME segment.
+        if (message.ContentStorage == EmailReadContentStorage.Memory) message.PreserveRawSource = false;
+        message.MaxInputBytes = options.MaxMessageBytes;
+        message.MaxAttachmentBytes = options.MaxAttachmentBytes;
+        message.MaxTotalAttachmentBytes = options.MaxTotalAttachmentBytes;
+        message.MaxNestedMessageDepth = options.MaxNestedMessageDepth;
+        message.IncludeAttachmentContent &= includeAttachmentContent ?? options.RetainAttachmentContent;
+        message.MaxMapiPropertyCount = options.MaxPropertiesPerItem;
+        message.MaxDecodedPropertyBytes = Math.Min(maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem, options.MaxDecodedPropertyBytesPerItem);
+        message.MaxAttachmentCount = options.MaxAttachmentsPerItem;
+        message.IncludeEmbeddedMessages &= includeEmbeddedMessages;
+        return message;
+    }
 
     internal static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
         string name = exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)

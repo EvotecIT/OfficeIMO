@@ -25,6 +25,20 @@ $project | Get-OfficeProjectTask -Uid 7 | Set-OfficeProjectTask -DurationDays 4 
 ```
 
 
+### EXAMPLE 2
+```powershell
+$status = Import-OfficeCsv -Path .\Data\Task-Status.csv
+$project = Open-OfficeProject -Path .\Plans\Website.mpp
+foreach ($row in $status) {
+    Get-OfficeProjectTask -Document $project -Uid ([int]$row.Uid) |
+        Set-OfficeProjectTask -PercentComplete ([int]$row.PercentComplete)
+}
+Save-OfficeProject -Document $project
+Close-OfficeProject -Document $project
+```
+
+Applies the percentages reported by the team and saves the plan.
+
 ## PARAMETERS
 
 ### -DurationDays

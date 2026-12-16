@@ -26,7 +26,7 @@ public class PdfFormDataTests {
         byte[] source = PdfDocument.Create().TextField("Customer.Name", value: "Before").ToBytes();
         var data = new PdfFormDataSet(new[] { new PdfFormDataField("Customer.Name", new[] { "After" }) });
 
-        PdfDocument updated = PdfDocument.Load(source).Forms.ImportXfdf(data.ToXfdf());
+        PdfDocument updated = PdfDocument.Load(source).Edited(copy => copy.Forms.ImportXfdf(data.ToXfdf()));
         PdfFormField field = Assert.Single(updated.Reader.DocumentInfo().FormFields);
 
         Assert.Equal("After", field.Value);

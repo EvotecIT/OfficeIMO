@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
                 var defaultFooter = document.PageSetup.Footer;
 
                 var paragraph = document.AddParagraph("Visit ");
-                var google = paragraph.AddHyperlink("Google", new Uri("https://google.com"), addStyle: true).Paragraph;
+                var google = paragraph.AddHyperlink("Google", new Uri("https://google.com"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 google.Bold = true;
                 var baseLink = Guard.NotNull(google.Hyperlink, "Expected the hyperlink to be created for Google link.");
 
@@ -24,12 +24,12 @@ namespace OfficeIMO.Examples.Word {
                 yahoo.CopyFormattingFrom(baseLink);
 
                 var headerPara = defaultHeader.AddParagraph("Search with ");
-                var duck = headerPara.AddHyperlink("DuckDuckGo", new Uri("https://duckduckgo.com"), addStyle: true).Paragraph;
+                var duck = headerPara.AddHyperlink("DuckDuckGo", new Uri("https://duckduckgo.com"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 var duckLink = Guard.NotNull(duck.Hyperlink, "Expected DuckDuckGo hyperlink to be created.");
                 duckLink.InsertFormattedHyperlinkAfter("Startpage", new Uri("https://startpage.com"));
 
                 var footerPara = defaultFooter.AddParagraph("Code on ");
-                var gitHub = footerPara.AddHyperlink("GitHub", new Uri("https://github.com"), addStyle: true).Paragraph;
+                var gitHub = footerPara.AddHyperlink("GitHub", new Uri("https://github.com"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 var gitHubLink = Guard.NotNull(gitHub.Hyperlink, "Expected GitHub hyperlink to be created.");
                 gitHubLink.InsertFormattedHyperlinkBefore("GitLab", new Uri("https://gitlab.com"));
 

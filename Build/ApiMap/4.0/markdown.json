@@ -6,45 +6,107 @@
   "packages": [
     "OfficeIMO.Markdown",
     "OfficeIMO.MarkdownRenderer",
-    "OfficeIMO.Markdown.Html"
+    "OfficeIMO.Markdown.Html",
+    "OfficeIMO.MarkdownRenderer.IntelligenceX",
+    "OfficeIMO.Markup",
+    "OfficeIMO.Adf",
+    "OfficeIMO.Jupyter"
   ],
   "entries": [
     {
       "id": "markdown-shorthand-methods",
-      "title": "Markdown shorthand methods",
-      "action": "change",
+      "title": "Markdown chaining shorthands are `Add*` methods",
+      "action": "remove",
       "old": [
-        "P",
+        "MarkdownDocument.P",
         "MarkdownDocument.Ul",
         "MarkdownDocument.Ol",
         "MarkdownDocument.Dl",
         "MarkdownDocument.Hr",
+        "MarkdownDocument.H1",
+        "MarkdownDocument.H2",
+        "MarkdownDocument.H3",
+        "MarkdownDocument.H4",
+        "MarkdownDocument.H5",
+        "MarkdownDocument.H6",
+        "MarkdownDocument.Paragraph",
+        "MarkdownDocument.BulletList",
+        "MarkdownDocument.NumberedList",
+        "MarkdownDocument.DefinitionList",
+        "MarkdownDocument.Image",
+        "MarkdownDocument.Table",
+        "MarkdownDocument.TableAuto",
+        "MarkdownDocument.Quote",
+        "MarkdownDocument.Code",
+        "MarkdownDocument.Callout",
+        "MarkdownDocument.HorizontalRule",
+        "MarkdownDocument.Details",
         "MarkdownQuoteBuilder.P"
       ],
       "new": [
-        "MarkdownDocument.BulletList"
+        "MarkdownDocument.AddHeading",
+        "MarkdownDocument.AddParagraph",
+        "MarkdownDocument.AddList",
+        "MarkdownDocument.AddNumberedList",
+        "MarkdownDocument.AddDefinitionList",
+        "MarkdownDocument.AddImage",
+        "MarkdownDocument.AddTable",
+        "MarkdownDocument.AddQuote",
+        "MarkdownDocument.AddCode",
+        "MarkdownDocument.AddCallout",
+        "MarkdownDocument.AddHorizontalRule",
+        "MarkdownDocument.AddDetails",
+        "MarkdownQuoteBuilder.Paragraph"
       ],
-      "replacement": "The `MarkdownDocument` and `MarkdownQuoteBuilder` shorthand methods take their full names, with the same parameters; `H1(...)` to `H6(...)` are unchanged. PowerShell scripts that call the document directly change the same way: `$doc.Paragraph('Totals above')`.",
+      "replacement": "`MarkdownDocument` has one method per block: `AddHeading`, `AddParagraph`, `AddList`, `AddNumberedList`, `AddDefinitionList`, `AddImage`, `AddTable`, `AddQuote`, `AddCode`, `AddCallout`, `AddHorizontalRule` and `AddDetails`. Each appends the block and returns it, so the block can be edited further; write one statement per block instead of a chain. `TableAuto(build)` is `AddTable(t => build(t).AlignDatesCenter().AlignNumericRight())`. `Caption` stays and still returns the document. PowerShell scripts that call the document directly change the same way: `$doc.AddParagraph('Totals above')`.",
       "renames": [
         {
-          "old": "MarkdownDocument.P(...)",
-          "new": "MarkdownDocument.Paragraph(...)"
+          "old": "MarkdownDocument.H1(text) ... H6(text)",
+          "new": "MarkdownDocument.AddHeading(text, level)"
         },
         {
-          "old": "MarkdownDocument.Ul(...)",
-          "new": "MarkdownDocument.BulletList(...)"
+          "old": "MarkdownDocument.P(...) / Paragraph(...)",
+          "new": "MarkdownDocument.AddParagraph(...)"
         },
         {
-          "old": "MarkdownDocument.Ol(...)",
-          "new": "MarkdownDocument.NumberedList(...)"
+          "old": "MarkdownDocument.Ul(...) / BulletList(...)",
+          "new": "MarkdownDocument.AddList(...)"
         },
         {
-          "old": "MarkdownDocument.Dl(...)",
-          "new": "MarkdownDocument.DefinitionList(...)"
+          "old": "MarkdownDocument.Ol(...) / NumberedList(...)",
+          "new": "MarkdownDocument.AddNumberedList(...)"
         },
         {
-          "old": "MarkdownDocument.Hr()",
-          "new": "MarkdownDocument.HorizontalRule()"
+          "old": "MarkdownDocument.Dl(...) / DefinitionList(...)",
+          "new": "MarkdownDocument.AddDefinitionList(...)"
+        },
+        {
+          "old": "MarkdownDocument.Hr() / HorizontalRule()",
+          "new": "MarkdownDocument.AddHorizontalRule()"
+        },
+        {
+          "old": "MarkdownDocument.Image(...)",
+          "new": "MarkdownDocument.AddImage(...)"
+        },
+        {
+          "old": "MarkdownDocument.Table(...) / TableAuto(...)",
+          "new": "MarkdownDocument.AddTable(...)"
+        },
+        {
+          "old": "MarkdownDocument.Quote(...)",
+          "new": "MarkdownDocument.AddQuote(...)"
+        },
+        {
+          "old": "MarkdownDocument.Code(language, content)",
+          "new": "MarkdownDocument.AddCode(language, content)"
+        },
+        {
+          "old": "MarkdownDocument.Callout(...)",
+          "new": "MarkdownDocument.AddCallout(...)"
+        },
+        {
+          "old": "MarkdownDocument.Details(...)",
+          "new": "MarkdownDocument.AddDetails(...)"
         },
         {
           "old": "MarkdownQuoteBuilder.P(...)",
@@ -54,7 +116,7 @@
       "example": {
         "language": "csharp",
         "before": "document.H1(\"Release\").P(\"Notes\").Ul(new[] { \"One\", \"Two\" }).Hr();",
-        "after": "document.H1(\"Release\").Paragraph(\"Notes\").BulletList(new[] { \"One\", \"Two\" }).HorizontalRule();"
+        "after": "document.AddHeading(\"Release\", 1);\ndocument.AddParagraph(\"Notes\");\ndocument.AddList(new[] { \"One\", \"Two\" });\ndocument.AddHorizontalRule();"
       }
     },
     {
@@ -378,7 +440,7 @@
       "example": {
         "language": "csharp",
         "before": "document.SaveAsHtml(\"report.html\", new MarkdownHtmlExportOptions {\n    Kind = MarkdownHtmlKind.Document,\n    Title = \"Report\",\n    Style = MarkdownHtmlStyle.Clean,\n    CssDelivery = MarkdownCssDelivery.ExternalFile\n});",
-        "after": "document.SaveAsHtml(\"report.html\", new MarkdownHtmlExportOptions {\n    DocumentOutput = {\n        Shell = OfficeHtmlShell.Document,\n        Title = \"Report\",\n        DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile\n    },\n    Style = MarkdownHtmlStyle.Clean\n});"
+        "after": "document.SaveAsHtml(\"report.html\", new MarkdownHtmlExportOptions {\n    DocumentOutput = {\n        Shell = OfficeHtmlShell.Document,\n        Title = \"Report\",\n        DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile\n    },\n    Style = OfficeHtmlStyle.Clean\n});"
       }
     },
     {
@@ -472,6 +534,451 @@
         "MarkdownDocument.ToMarkdown(options, cancellationToken)"
       ],
       "replacement": "`ToMarkdown` is one method with optional options and token. `ToHtml`, `ToHtmlParts` and both `SaveAsHtml` overloads accept `CancellationToken cancellationToken = default` last. Calls compile unchanged."
+    },
+    {
+      "id": "markdown-caption-needs-captionable-block",
+      "title": "`MarkdownDocument.Caption` needs an image or code block",
+      "action": "behavior",
+      "old": [
+        "MarkdownDocument.Caption"
+      ],
+      "new": [
+        "MarkdownDocument.Caption"
+      ],
+      "replacement": "`Caption` sets the caption of the last block when it is an image or code block. It used to add the caption as a paragraph after any other block; it now throws `InvalidOperationException`. Add a paragraph with `AddParagraph` instead."
+    },
+    {
+      "id": "markdown-numbered-list",
+      "title": "`AddOrderedList` is `AddNumberedList`",
+      "action": "rename",
+      "old": [
+        "MarkdownDocument.AddOrderedList"
+      ],
+      "new": [
+        "MarkdownDocument.AddNumberedList"
+      ],
+      "replacement": "The method takes the same builder or item values and returns the `OrderedListBlock`.",
+      "renames": [
+        {
+          "old": "MarkdownDocument.AddOrderedList(...)",
+          "new": "MarkdownDocument.AddNumberedList(...)"
+        }
+      ]
+    },
+    {
+      "id": "markdown-table-of-contents",
+      "title": "Tables of contents use `AddTableOfContents`",
+      "action": "merge",
+      "old": [
+        "MarkdownDocument.Toc",
+        "MarkdownDocument.TocHere",
+        "MarkdownDocument.TocAtTop",
+        "MarkdownDocument.TocForPreviousHeading",
+        "MarkdownDocument.TocForSection"
+      ],
+      "new": [
+        "MarkdownDocument.AddTableOfContents",
+        "MarkdownTocOptions.PlaceAtTop"
+      ],
+      "replacement": "`AddTableOfContents(MarkdownTocOptions? options = null)` replaces the five helpers and returns the placeholder block. Set the levels, title, scope and layout on `MarkdownTocOptions`; `PlaceAtTop = true` inserts it first. `TocHere()` is `AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false })`; `TocForPreviousHeading` and `TocForSection` set `Scope` to `MarkdownTocScope.PreviousHeading` or `MarkdownTocScope.HeadingTitle` with `ScopeHeadingTitle`.",
+      "renames": [
+        {
+          "old": "document.Toc(o => o.MaxLevel = 2)",
+          "new": "document.AddTableOfContents(new MarkdownTocOptions { MaxLevel = 2 })"
+        },
+        {
+          "old": "document.TocAtTop(\"Contents\")",
+          "new": "document.AddTableOfContents(new MarkdownTocOptions { Title = \"Contents\", PlaceAtTop = true })"
+        },
+        {
+          "old": "document.TocHere()",
+          "new": "document.AddTableOfContents(new MarkdownTocOptions { IncludeTitle = false })"
+        }
+      ]
+    },
+    {
+      "id": "markdown-table-wrapper-removed",
+      "title": "`MarkdownTable` is removed",
+      "action": "remove",
+      "old": [
+        "MarkdownTable"
+      ],
+      "new": [
+        "MarkdownDocument.AddTable",
+        "TableBlock"
+      ],
+      "replacement": "Build tables with `MarkdownDocument.AddTable`, which returns the `TableBlock`, or add a `TableBlock` with `Add`."
+    },
+    {
+      "id": "markdown-table-cell-colors-and-alignment",
+      "title": "Markdown table alignment and cell colours use the shared types",
+      "action": "change",
+      "old": [
+        "MarkdownColumnAlignment",
+        "TableCell.BackgroundColor",
+        "TableCell.TextColor",
+        "TableCell.Alignment",
+        "TableBlock.Alignments"
+      ],
+      "new": [
+        "OfficeAlignment",
+        "TableCell.FillColor",
+        "TableCell.TextColor",
+        "TableCell.Alignment",
+        "TableBlock.Alignments"
+      ],
+      "replacement": "Column and cell alignment are `OfficeAlignment?`: `null` is the old `MarkdownColumnAlignment.None`, and `Left`, `Center` and `Right` keep their names. Markdown tables write left, centre and right alignment; other values render as no alignment. `TableCell.BackgroundColor` is `FillColor`, and both it and `TextColor` are `OfficeColor?` instead of CSS strings.",
+      "renames": [
+        {
+          "old": "MarkdownColumnAlignment.Right",
+          "new": "OfficeAlignment.Right"
+        },
+        {
+          "old": "MarkdownColumnAlignment.None",
+          "new": "null"
+        },
+        {
+          "old": "cell.BackgroundColor = \"#ffcc00\"",
+          "new": "cell.FillColor = OfficeColor.Parse(\"#ffcc00\")"
+        }
+      ]
+    },
+    {
+      "id": "markdown-banded-rows",
+      "title": "`UseRowStripes` is `BandedRows`",
+      "action": "rename",
+      "old": [
+        "MarkdownTableVisualStyle.UseRowStripes"
+      ],
+      "new": [
+        "MarkdownTableVisualStyle.BandedRows"
+      ],
+      "replacement": "Same meaning and default; the name matches the other formats.",
+      "renames": [
+        {
+          "old": "table.UseRowStripes = true",
+          "new": "table.BandedRows = true"
+        }
+      ]
+    },
+    {
+      "id": "markdown-image-alt-text",
+      "title": "Markdown image alternative text is `AltText`",
+      "action": "rename",
+      "old": [
+        "ImageBlock.Alt",
+        "ImageBlock.PlainAlt",
+        "ImageInline.Alt",
+        "ImageInline.PlainAlt",
+        "ImageLinkInline.Alt",
+        "ImageLinkInline.PlainAlt"
+      ],
+      "new": [
+        "ImageBlock.AltText",
+        "ImageBlock.PlainAltText",
+        "ImageInline.AltText",
+        "ImageInline.PlainAltText",
+        "ImageLinkInline.AltText",
+        "ImageLinkInline.PlainAltText"
+      ],
+      "replacement": "The properties and the matching constructor parameters (`altText`, `plainAltText`) use the shared `AltText` name.",
+      "renames": [
+        {
+          "old": "image.Alt",
+          "new": "image.AltText"
+        },
+        {
+          "old": "image.PlainAlt",
+          "new": "image.PlainAltText"
+        }
+      ]
+    },
+    {
+      "id": "markdown-native-snapshots-internal",
+      "title": "Markdown native snapshot types are internal",
+      "action": "internalize",
+      "old": [
+        "MarkdownNativeDocument.FromParseResult",
+        "MarkdownNativeDocument.ToSnapshot",
+        "MarkdownNativeBlock.ToSnapshot",
+        "MarkdownNativeDocumentInfo",
+        "MarkdownNativeBlockInfo",
+        "MarkdownNativeInlineInfo",
+        "MarkdownNativeSourceSpanInfo"
+      ],
+      "new": [
+        "MarkdownNativeDocument",
+        "MarkdownNativeDocument.Parse"
+      ],
+      "replacement": "The `MarkdownNative*Info` snapshot classes were a serialization copy of the native document. Read the `MarkdownNativeDocument` returned by `MarkdownNativeDocument.Parse` (or `MarkdownRenderer.ParseNativeDocument`) directly."
+    },
+    {
+      "id": "markdown-parse-text-and-token",
+      "title": "Markdown `Parse` methods take `text` and a cancellation token",
+      "action": "change",
+      "old": [
+        "MarkdownDocument.Parse",
+        "MarkdownNativeDocument.Parse",
+        "OfficeMarkupParser.Parse"
+      ],
+      "new": [
+        "MarkdownDocument.Parse",
+        "MarkdownNativeDocument.Parse",
+        "OfficeMarkupParser.Parse"
+      ],
+      "replacement": "`Parse(string text, options = null, CancellationToken cancellationToken = default)`: the first parameter is named `text` in every format, and the parse can be canceled. Named arguments such as `markdown:` become `text:`.",
+      "renames": [
+        {
+          "old": "MarkdownDocument.Parse(markdown: source)",
+          "new": "MarkdownDocument.Parse(text: source)"
+        }
+      ]
+    },
+    {
+      "id": "markdown-load-input-limit",
+      "title": "`MarkdownLoadOptions.MaxInputBytes` is a bounded `long`",
+      "action": "change",
+      "old": [
+        "MarkdownLoadOptions.MaxInputBytes"
+      ],
+      "new": [
+        "MarkdownLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The limit is a `long` with a 256 MiB default instead of `long?` with no limit. Set a larger value for bigger files; `long.MaxValue` turns the limit off."
+    },
+    {
+      "id": "markdown-renderer-presets",
+      "title": "Markdown renderer presets take the reader profile as an optional parameter",
+      "action": "merge",
+      "old": [
+        "MarkdownRendererPresets.CreateStrictPortable",
+        "MarkdownRendererPresets.CreateStrictMinimalPortable",
+        "MarkdownRendererPresets.CreateIntelligenceXTranscript",
+        "MarkdownRendererPresets.CreateIntelligenceXTranscriptPortable",
+        "MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal",
+        "MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimalPortable",
+        "MarkdownRendererPresets.CreateIntelligenceXTranscriptDesktopShell",
+        "MarkdownRendererPresets.CreateIntelligenceXTranscriptRelaxed"
+      ],
+      "new": [
+        "MarkdownRendererPresets.CreateStrict",
+        "MarkdownRendererPresets.CreateStrictMinimal",
+        "MarkdownRendererPresets.CreateRelaxed",
+        "IntelligenceXMarkdownRenderer.CreateTranscript"
+      ],
+      "replacement": "`CreateStrict`, `CreateStrictMinimal` and `CreateRelaxed` each take `(readerProfile = MarkdownDialectProfile.OfficeIMO, baseHref = null)`; pass `MarkdownDialectProfile.Portable` instead of calling the `*Portable` preset. A call with only a base address names it: `CreateStrict(baseHref: url)`. The IntelligenceX transcript presets moved to the OfficeIMO.MarkdownRenderer.IntelligenceX package as `IntelligenceXMarkdownRenderer.CreateTranscript(variant, readerProfile, baseHref)` with `IntelligenceXTranscriptVariant.Strict`, `Minimal`, `DesktopShell` or `Relaxed`; `ParseTranscriptNative(markdown, variant, baseHref)` replaces its four variants.",
+      "renames": [
+        {
+          "old": "MarkdownRendererPresets.CreateStrict(baseHref)",
+          "new": "MarkdownRendererPresets.CreateStrict(baseHref: baseHref)"
+        },
+        {
+          "old": "MarkdownRendererPresets.CreateStrictPortable()",
+          "new": "MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.Portable)"
+        },
+        {
+          "old": "MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal()",
+          "new": "IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Minimal)"
+        },
+        {
+          "old": "IntelligenceXMarkdownRenderer.CreateTranscriptRelaxed()",
+          "new": "IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Relaxed)"
+        },
+        {
+          "old": "IntelligenceXMarkdownRenderer.ParseTranscriptNativeMinimal(markdown)",
+          "new": "IntelligenceXMarkdownRenderer.ParseTranscriptNative(markdown, IntelligenceXTranscriptVariant.Minimal)"
+        }
+      ]
+    },
+    {
+      "id": "markdown-renderer-feature-options",
+      "title": "Markdown renderer feature options carry the `Markdown` prefix",
+      "action": "rename",
+      "old": [
+        "ChartOptions",
+        "MathOptions",
+        "MermaidOptions",
+        "NetworkOptions"
+      ],
+      "new": [
+        "MarkdownChartOptions",
+        "MarkdownMathOptions",
+        "MarkdownMermaidOptions",
+        "MarkdownNetworkOptions"
+      ],
+      "replacement": "The classes behind `MarkdownRendererOptions.Chart`, `Math`, `Mermaid` and `Network` are renamed; the properties keep their names."
+    },
+    {
+      "id": "markdown-html-style",
+      "title": "`MarkdownHtmlStyle` is the shared `OfficeHtmlStyle`",
+      "action": "merge",
+      "old": [
+        "MarkdownHtmlStyle"
+      ],
+      "new": [
+        "OfficeHtmlStyle"
+      ],
+      "replacement": "Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPoint HTML exports use. `Plain`, `Clean`, `ChatLight`, `ChatDark` and `ChatAuto` keep their names; `GithubLight` and `GithubDark` are `GitHubLight` and `GitHubDark`, `GithubAuto` is `GitHubLike` and `Word` is `WordLike`. `TechnicalDocument` renders like `GitHubLike`, `Report` like `WordLike`, and `Compact` like `Clean`. `MarkdownVisualTheme` is unchanged: it stays the renderer's colour and typography theme, separate from the HTML style.",
+      "renames": [
+        {
+          "old": "MarkdownHtmlStyle.GithubAuto",
+          "new": "OfficeHtmlStyle.GitHubLike"
+        },
+        {
+          "old": "MarkdownHtmlStyle.GithubLight",
+          "new": "OfficeHtmlStyle.GitHubLight"
+        },
+        {
+          "old": "MarkdownHtmlStyle.Word",
+          "new": "OfficeHtmlStyle.WordLike"
+        },
+        {
+          "old": "MarkdownHtmlStyle.Clean",
+          "new": "OfficeHtmlStyle.Clean"
+        }
+      ]
+    },
+    {
+      "id": "markup-chart-type",
+      "title": "Markup chart blocks expose a typed chart type",
+      "action": "change",
+      "old": [
+        "OfficeMarkupChartBlock.ChartType",
+        "OfficeMarkupChartBlock.Data"
+      ],
+      "new": [
+        "OfficeMarkupChartBlock.Type",
+        "OfficeMarkupChartBlock.ChartTypeText",
+        "OfficeMarkupChartBlock.Data",
+        "OfficeMarkupChartBlock.AddDataRow"
+      ],
+      "replacement": "`ChartType` (the source text) is `ChartTypeText`; `Type` is the `OfficeChartType` it names, or null for a name the renderers draw as columns. `Data` is read-only; add rows with `AddDataRow(cells)`.",
+      "renames": [
+        {
+          "old": "chart.ChartType",
+          "new": "chart.ChartTypeText"
+        },
+        {
+          "old": "chart.Data.Add(row)",
+          "new": "chart.AddDataRow(row)"
+        }
+      ]
+    },
+    {
+      "id": "adf-document-create-and-options",
+      "title": "ADF documents use `Create`, `AdfLoadOptions` and `AdfSaveOptions`",
+      "action": "change",
+      "old": [
+        "AdfDocument..ctor",
+        "AdfDocument.Parse",
+        "AdfDocument.ToJson",
+        "AdfProcessingOptions.MaxInputBytes"
+      ],
+      "new": [
+        "AdfDocument.Create",
+        "AdfDocument.Parse",
+        "AdfDocument.ToJson",
+        "AdfLoadOptions",
+        "AdfSaveOptions"
+      ],
+      "replacement": "`AdfDocument.Create(content)` replaces the constructors. `Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default)` and `ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default)` take their own options types: `AdfLoadOptions` derives from `AdfProcessingOptions`, and `AdfSaveOptions` is an output options type that holds the limits in `Limits`; `AdfSaveOptions.Indented` replaces the `indented` argument. `MaxInputBytes` is a `long`.",
+      "renames": [
+        {
+          "old": "new AdfDocument(blocks)",
+          "new": "AdfDocument.Create(blocks)"
+        },
+        {
+          "old": "document.ToJson(indented: true)",
+          "new": "document.ToJson(new AdfSaveOptions { Indented = true })"
+        }
+      ]
+    },
+    {
+      "id": "jupyter-powershell-and-excel",
+      "title": "Jupyter PowerShell export, Markdown text and Excel saving",
+      "action": "change",
+      "old": [
+        "JupyterPowerShellScript",
+        "JupyterMarkdownConverterExtensions.ToMarkdownText",
+        "JupyterExcelExtensions.SaveAsExcel"
+      ],
+      "new": [
+        "JupyterPowerShellExtensions.ToPowerShell",
+        "JupyterPowerShellExtensions.SaveAsPowerShell",
+        "JupyterMarkdownConverterExtensions.ToMarkdown",
+        "JupyterExcelExtensions.SaveAsExcel"
+      ],
+      "replacement": "`JupyterPowerShellScript` is internal; use the `ToPowerShell`, `ToPowerShellAsync`, `SaveAsPowerShell` and `SaveAsPowerShellAsync` extensions on the notebook. `ToMarkdownText` is removed: `notebook.ToMarkdown(options).ToMarkdown()` gives the same text. `JupyterOutput.SaveAsExcel(path | Stream, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default)` takes save options, including `FileConflict`; the format must stay XLSX.",
+      "renames": [
+        {
+          "old": "JupyterPowerShellScript.Save(notebook, path)",
+          "new": "notebook.SaveAsPowerShell(path)"
+        },
+        {
+          "old": "notebook.ToMarkdownText()",
+          "new": "notebook.ToMarkdown().ToMarkdown()"
+        }
+      ]
+    },
+    {
+      "id": "markdown-table-block-read-only-lists",
+      "title": "`TableBlock` exposes read-only lists and edits through methods",
+      "action": "change",
+      "old": [
+        "TableBlock.Headers",
+        "TableBlock.Rows",
+        "TableBlock.Alignments",
+        "TableBlock.ColumnWidths",
+        "TableBlock.ColumnWidthWeights"
+      ],
+      "new": [
+        "TableBlock.AddColumn",
+        "TableBlock.AddRow",
+        "TableBlock.RemoveRow",
+        "TableBlock.Headers",
+        "TableBlock.Rows",
+        "TableBlock.Alignments",
+        "TableBlock.ColumnWidths",
+        "TableBlock.ColumnWidthWeights"
+      ],
+      "replacement": "`Headers`, `Rows`, `Alignments`, `ColumnWidths` and `ColumnWidthWeights` are read-only lists. Add columns with `AddColumn(header, alignment, width)`, which keeps the alignment and width lists in step, add rows with `AddRow(cells)` and remove them with `RemoveRow(index)`. To build a table from data, use `MarkdownDocument.AddTable` or `TableBuilder`; to change alignment, set it in the source or through the table options.",
+      "renames": [
+        {
+          "old": "table.Headers.Add(header)",
+          "new": "table.AddColumn(header)"
+        },
+        {
+          "old": "table.Alignments.Add(alignment)",
+          "new": "table.AddColumn(header, alignment)"
+        },
+        {
+          "old": "table.Rows.Add(cells)",
+          "new": "table.AddRow(cells)"
+        },
+        {
+          "old": "table.Rows.RemoveAt(index)",
+          "new": "table.RemoveRow(index)"
+        }
+      ]
+    },
+    {
+      "id": "repository-templates",
+      "title": "Markdown repository templates move to the examples",
+      "action": "remove",
+      "old": [
+        "MarkdownScaffold.Readme",
+        "MarkdownChangelogScaffold.Changelog",
+        "MarkdownContributingScaffold.Contributing",
+        "MarkdownReadmeOptions",
+        "MarkdownBadgeBuilder"
+      ],
+      "new": [
+        "MarkdownDocument.Create",
+        "MarkdownDocument.AddHeading",
+        "MarkdownDocument.AddParagraph",
+        "MarkdownDocument.AddCode"
+      ],
+      "replacement": "Create the document with `MarkdownDocument.Create()` and add sections with the Markdown builder. The sample templates, including badge setup, are in `Sources/OfficeIMO.Examples/Markdown/Scaffold`."
     }
   ]
 }

@@ -7,12 +7,25 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a collapsible Markdown details block.</summary>
 /// <example>
 ///   <summary>Add a details section.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownDetails -Summary 'Implementation notes' { MarkdownParagraph -Text 'Hidden by default.' }</code>
 ///   <para>Appends a details/summary block with nested Markdown content.</para>
 /// </example>
+/// <example>
+///   <summary>Collapse the output of failed jobs.</summary>
+///   <code>$jobs = Get-Content -Path .\Data\nightly-jobs.json -Raw | ConvertFrom-Json
+/// New-OfficeMarkdown -Path .\Reports\Nightly-Jobs.md -Force {
+///     MarkdownHeading 'Nightly jobs'
+///     MarkdownTable -InputObject ($jobs | Select-Object Name, Status, Duration)
+///     foreach ($job in $jobs | Where-Object Status -eq 'Failed') {
+///         MarkdownDetails "$($job.Name) error output" -Open {
+///             MarkdownCode -Language text -Text $job.Output
+///         }
+///     }
+/// }</code>
+///   <para>Lists all nightly jobs, then adds an expanded details block with the error output of each failed job.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownDetails", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownDetails") ]
 public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
 {
@@ -35,7 +48,7 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
     [Parameter]
     public SwitchParameter Open { get; set; }
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -43,7 +56,8 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Details(Summary ?? string.Empty, inner =>
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        doc.AddDetails(Summary ?? string.Empty, inner =>
         {
             using (MarkdownDslContext.Enter(inner))
             {
@@ -53,7 +67,7 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

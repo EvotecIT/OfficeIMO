@@ -11,12 +11,12 @@ Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <Encoding>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <Encoding>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-NoClobber] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -85,22 +85,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Force
-Replaces an existing destination file.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: File
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -InputObject
 A string or byte array to compress.
 
@@ -149,8 +133,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Fails instead of replacing an existing output file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -OutputPath
-The compressed file to create. It must not exist unless -Force is given.
+The compressed file to create. An existing file is replaced unless -NoClobber is given.
 
 ```yaml
 Type: String

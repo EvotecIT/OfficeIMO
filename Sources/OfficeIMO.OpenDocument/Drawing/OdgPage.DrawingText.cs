@@ -70,7 +70,7 @@ public sealed partial class OdgPage {
                     throw new NotSupportedException("Text exceeds the shared styled-run layout limit.");
                 double left = ParagraphMargin(source, "margin-left"), right = ParagraphMargin(source, "margin-right");
                 double top = ParagraphMargin(source, "margin-top"), bottom = ParagraphMargin(source, "margin-bottom");
-                OdfLength? nativeIndent = source.Resolve(style => style.TextIndent);
+                OdfLength? nativeIndent = source.Resolve(style => style.TextIndentValue);
                 double indent = TextLength(nativeIndent, allowNegative: true);
                 OfficeTextParagraphIndent paragraphIndent = OfficeTextParagraphIndent.FirstLine(Math.Max(0, indent));
                 OdfDrawingListResolver.Entry? listEntry = lists.For(element);
@@ -146,7 +146,7 @@ public sealed partial class OdgPage {
                     "An omitted native wrapping option uses the shared wrapped-text default; producer defaults can differ.");
             if (paragraphs.Count > 0 && OdfTextTraversal.Paragraphs(shape.TextRoot).Any(p => {
                 var source = new OdfTextParagraph(shape.Document, p, shape.Element);
-                return source.Styles.FirstOrDefault(s => s.FontSize.HasValue)?.Family == OdfStyleFamily.Graphic ||
+                return source.Styles.FirstOrDefault(s => s.FontSizeValue.HasValue)?.Family == OdfStyleFamily.Graphic ||
                     source.Styles.FirstOrDefault(s => s.FontFamily != null)?.Family == OdfStyleFamily.Graphic;
             })) report.Add(feature + ":graphic-text-defaults", OdfConversionMappingStatus.Approximated,
                 message: "Graphic-level font inheritance is projected; native producers can ignore these defaults. Explicit paragraph fonts provide a narrower interoperability profile.");

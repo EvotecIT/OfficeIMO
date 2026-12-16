@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ConvertsElements() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
 
             var paragraph = doc.AddParagraph("This is ");
             paragraph.AddText("bold").Bold = true;
@@ -57,8 +57,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_HandlesFootNotes() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddFootNote("First note");
-            doc.AddParagraph("World").AddFootNote("Second note");
+            doc.AddParagraph("Hello").AddFootnote("First note");
+            doc.AddParagraph("World").AddFootnote("Second note");
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown()));
 
@@ -94,9 +94,9 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_ToMarkdownDocument_BuildsTypedAstDirectly() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Water");
-            paragraph.AddText("2").VerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+            paragraph.AddText("2").Baseline(OfficeIMO.OfficeTextBaseline.Subscript);
             paragraph.AddText(" and ");
-            paragraph.AddText("important").Underline = OfficeIMO.Word.WordUnderlineStyle.Single;
+            paragraph.AddText("important").UnderlineStyle = OfficeIMO.OfficeTextDecorationStyle.Single;
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true });
             var block = Assert.IsType<ParagraphBlock>(Assert.Single(markdown.Blocks));
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(block.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "sub");
             Assert.Contains(block.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "u");
 
-            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<sub>2</sub>", renderedHtml, StringComparison.Ordinal);
             Assert.Contains("<u>important</u>", renderedHtml, StringComparison.Ordinal);
         }
@@ -112,8 +112,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ToMarkdownDocument_Preserves_NonParagraph_Footnote_Blocks() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Body").AddFootNote("Console.WriteLine(1);");
-            var footnoteParagraph = doc.FootNotes[0].Paragraphs![1];
+            doc.AddParagraph("Body").AddFootnote("Console.WriteLine(1);");
+            var footnoteParagraph = doc.Footnotes[0].Paragraphs![1];
             footnoteParagraph.StyleId("CodeLang_csharp");
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Console.WriteLine(1);", code.Content);
             Assert.Empty(footnote.ParagraphBlocks);
 
-            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<li id=\"fn:1\"><pre><code class=\"language-csharp\">Console.WriteLine(1);", renderedHtml, StringComparison.Ordinal);
             Assert.Contains("<a class=\"footnote-backref\"", renderedHtml, StringComparison.Ordinal);
         }
@@ -257,11 +257,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_Exports_Native_TableOfContents_As_Markdown_Toc_Marker() {
             using var doc = WordDocument.Create();
-            WordTableOfContent toc = doc.AddTableOfContent(minLevel: 2, maxLevel: 5);
+            WordTableOfContents toc = doc.AddTableOfContents(minLevel: 2, maxLevel: 5);
             toc.Text = "Contents";
-            doc.AddParagraph("Report").Style = WordParagraphStyles.Heading1;
-            doc.AddParagraph("Region").Style = WordParagraphStyles.Heading2;
-            doc.AddParagraph("Pipeline").Style = WordParagraphStyles.Heading3;
+            doc.AddParagraph("Report").Style = WordParagraphStyle.Heading1;
+            doc.AddParagraph("Region").Style = WordParagraphStyle.Heading2;
+            doc.AddParagraph("Pipeline").Style = WordParagraphStyle.Heading3;
 
             MarkdownDocument markdownDocument = doc.ToMarkdown(new WordMarkdownExportOptions());
             var marker = Assert.IsType<TocMarkerBlock>(markdownDocument.Blocks[0]);
@@ -274,17 +274,17 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("- [Region]", markdown, StringComparison.Ordinal);
 
             using var restored = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
-            Assert.NotNull(restored.TableOfContent);
-            Assert.Equal(2, restored.TableOfContent!.MinLevel);
-            Assert.Equal(5, restored.TableOfContent.MaxLevel);
+            Assert.NotNull(restored.TableOfContents);
+            Assert.Equal(2, restored.TableOfContents!.MinLevel);
+            Assert.Equal(5, restored.TableOfContents.MaxLevel);
         }
 
         [Fact]
         public void WordToMarkdown_Exports_Titleless_Native_TableOfContents_Without_Default_Title() {
             using var doc = WordDocument.Create();
-            WordTableOfContent toc = doc.AddTableOfContent(minLevel: 2, maxLevel: 9);
+            WordTableOfContents toc = doc.AddTableOfContents(minLevel: 2, maxLevel: 9);
             toc.Text = string.Empty;
-            doc.AddParagraph("Deep heading").Style = WordParagraphStyles.Heading9;
+            doc.AddParagraph("Deep heading").Style = WordParagraphStyle.Heading9;
 
             MarkdownDocument markdownDocument = doc.ToMarkdown(new WordMarkdownExportOptions());
             var marker = Assert.IsType<TocMarkerBlock>(markdownDocument.Blocks[0]);
@@ -339,13 +339,14 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("1. Three", markdown, StringComparison.Ordinal);
         }
 
-        // A VML text box in a hyperlink beside an equation keeps its text: the paragraph is read in segments there.
+        // A VML text box in a hyperlink beside an equation keeps its visible text, tabs and hyphen controls included and
+        // moved-away text left out: the paragraph is read in segments there.
         [Fact]
         public void WordToMarkdown_Keeps_Vml_TextBox_Text_In_A_Hyperlink_Beside_An_Equation() {
             const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x=1</m:t></m:r></m:oMath>";
             using var doc = WordDocument.Create();
             WordParagraph paragraph = doc.AddParagraph("Before ");
-            WordTextBox textBox = paragraph.AddTextBoxVml("Boxed");
+            WordTextBox textBox = paragraph.AddTextBox("Boxed", new WordTextBoxOptions { Vml = true });
             paragraph.AddEquation(omml);
             var picture = textBox.VmlTextBoxNode.AncestorOrSelf(OfficeIMO.Word.OpenXml.WordXml.W, "pict");
             var paragraphNode = picture.AncestorOrSelf(OfficeIMO.Word.OpenXml.WordXml.W, "p");
@@ -354,13 +355,22 @@ namespace OfficeIMO.Tests {
             var boxRun = hyperlink.Append(paragraphNode.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "r"));
             picture.Remove();
             boxRun.Append(picture);
+            var storyRun = textBox.VmlTextBoxNode.Descendants(OfficeIMO.Word.OpenXml.WordXml.W, "r").First();
+            storyRun.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "noBreakHyphen"));
+            storyRun.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "t")).SetInnerText("Text");
+            var moved = storyRun.Parent.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "moveFrom"));
+            moved.SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "id", "1");
+            moved.SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "author", "Reviewer");
+            moved.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "r"))
+                .Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "t")).SetInnerText("Moved");
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
             }).ToMarkdown();
 
             Assert.Contains("x=1", markdown, StringComparison.Ordinal);
-            Assert.Contains("Boxed", markdown, StringComparison.Ordinal);
+            Assert.Contains("Boxed\u2011Text", markdown, StringComparison.Ordinal);
+            Assert.DoesNotContain("Moved", markdown, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -684,7 +694,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             WordParagraph paragraph = doc.AddParagraph("Mixed:");
             paragraph.AddEquation(omml);
-            paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
@@ -848,7 +858,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_UnsupportedContentMode_Can_Emit_Placeholders() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Before");
-            doc.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            doc.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
             doc.AddParagraph("After");
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
@@ -865,7 +875,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ReportsUnsupportedContentOmission() {
             using var document = WordDocument.Create();
-            document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            document.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
             var options = new WordMarkdownExportOptions { UnsupportedContent = OfficeUnsupportedContentMode.Keep };
             using var markdown = document.ToMarkdown(options, out OfficeConversionReport report);
             Assert.True(report.HasLoss);
@@ -880,7 +890,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_UnsupportedContent_Emits_Placeholders_For_Mixed_Paragraph_Content() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Before");
-            paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
@@ -999,7 +1009,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(paragraphTexts, text => text.Contains("title: Hidden metadata", StringComparison.Ordinal));
                 Assert.True(Array.IndexOf(paragraphTexts, "Before template content") < Array.IndexOf(paragraphTexts, "Inserted heading"));
                 Assert.True(Array.IndexOf(paragraphTexts, "Inserted body.") < Array.IndexOf(paragraphTexts, "After template content"));
-                Assert.Contains(document.Paragraphs, paragraph => paragraph.Style == WordParagraphStyles.Heading1 && paragraph.Text.Trim() == "Inserted heading");
+                Assert.Contains(document.Paragraphs, paragraph => paragraph.Style == WordParagraphStyle.Heading1 && paragraph.Text.Trim() == "Inserted heading");
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Trim() == "First" && paragraph.IsListItem);
             } finally {
                 if (File.Exists(templatePath)) {
@@ -1031,10 +1041,10 @@ namespace OfficeIMO.Tests {
                 using WordDocument document = WordDocument.Load(templatePath);
                 document.AddMarkdown(source, options);
 
-                Assert.NotNull(document.TableOfContent);
-                Assert.Equal("Contents", document.TableOfContent!.Text);
-                Assert.Equal(1, document.TableOfContent.MinLevel);
-                Assert.Equal(3, document.TableOfContent.MaxLevel);
+                Assert.NotNull(document.TableOfContents);
+                Assert.Equal("Contents", document.TableOfContents!.Text);
+                Assert.Equal(1, document.TableOfContents.MinLevel);
+                Assert.Equal(3, document.TableOfContents.MaxLevel);
             } finally {
                 if (File.Exists(templatePath)) {
                     File.Delete(templatePath);
@@ -1045,7 +1055,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_Emits_ExternalImages_As_Links_Instead_Of_Failing() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph().AddImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
+            doc.AddParagraph().AddLinkedImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
                 ImageExportMode = OfficeImageExportMode.Files
@@ -1061,7 +1071,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using (var stream = File.OpenRead(imagePath)) {
-                doc.AddParagraph().AddImage(stream, "Picture 1", width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Logo" });
+                doc.AddParagraph().AddImage(stream, width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "Picture 1", AltText = "Logo" });
             }
 
             string tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
@@ -1082,9 +1092,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Reads_Cached_Chart_Data() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             Assert.Equal("Revenue", snapshot.Title);
@@ -1101,16 +1113,22 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Uses_Max_Value_Count_For_Fallback_Categories() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            created.AddBar("Forecast", new System.Collections.Generic.List<int> { 11, 21, 31 }, OfficeColor.SeaGreen);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20, 99 }) { Color = OfficeColor.CornflowerBlue },
+                    new OfficeIMO.OfficeSeries("Forecast", new double[] { 11, 21, 31 }) { Color = OfficeColor.SeaGreen }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 var chartPart = Assert.Single(package.MainDocumentPart!.ChartParts);
                 foreach (var categoryAxisData in chartPart.ChartSpace!.Descendants<C.CategoryAxisData>().ToList()) {
                     categoryAxisData.Remove();
                 }
+                // The first series caches one point fewer than the second, so the categories come from the longer one.
+                C.NumberingCache actualCache = chartPart.ChartSpace.Descendants<C.BarChartSeries>().First().Descendants<C.NumberingCache>().Single();
+                actualCache.Elements<C.NumericPoint>().Last().Remove();
+                actualCache.GetFirstChild<C.PointCount>()!.Val = 2U;
             });
             WordChart chart = Assert.Single(doc.Charts);
 
@@ -1123,12 +1141,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Reads_Final_Palette_Series_Colors() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("EMEA", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            chart.AddBar("APAC", new System.Collections.Generic.List<int> { 8, 14 }, OfficeColor.SeaGreen);
-            chart.AddBar("AMER", new System.Collections.Generic.List<int> { 12, 18 }, OfficeColor.Orange);
-            chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("EMEA", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue },
+                    new OfficeIMO.OfficeSeries("APAC", new double[] { 8, 14 }) { Color = OfficeColor.SeaGreen },
+                    new OfficeIMO.OfficeSeries("AMER", new double[] { 12, 18 }) { Color = OfficeColor.Orange }
+                }),
+                new WordChartOptions { Title = "Regional Pipeline", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
+            chart.SetSeriesColor(0, OfficeColor.Parse("#0072B2")).SetSeriesColor(1, OfficeColor.Parse("#E69F00")).SetSeriesColor(2, OfficeColor.Parse("#009E73"));
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
 
@@ -1140,10 +1160,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Prefers_Later_Real_Categories_Over_Early_Fallback() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("No categories", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            created.AddBar("Real categories", new System.Collections.Generic.List<int> { 8, 14 }, OfficeColor.SeaGreen);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("No categories", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue },
+                    new OfficeIMO.OfficeSeries("Real categories", new double[] { 8, 14 }) { Color = OfficeColor.SeaGreen }
+                }),
+                new WordChartOptions { Title = "Regional Pipeline", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.BarChartSeries firstSeries = package.MainDocumentPart!
@@ -1167,9 +1189,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Rejects_Inflated_Cache_PointCounts() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Inflated cache",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Inflated cache", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.ChartSpace? chartSpace = package.MainDocumentPart!
@@ -1191,9 +1215,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordChart_TryGetSnapshot_Rejects_Mixed_Unsupported_Chart_Plots() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Mixed plots",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Mixed plots", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.PlotArea plotArea = package.MainDocumentPart!
@@ -1215,9 +1241,11 @@ namespace OfficeIMO.Tests {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
                     accent1: OfficeColor.Parse("4472C4"), textMuted: OfficeColor.Parse("44546A")))
             });
-            var created = source.AddEmptyChart("Theme Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.Black }
+                }),
+                new WordChartOptions { Title = "Theme Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.BarChartSeries seriesElement = package.MainDocumentPart!
@@ -1266,9 +1294,11 @@ namespace OfficeIMO.Tests {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
                     accent1: OfficeColor.Parse("4472C4"), textMuted: OfficeColor.Parse("44546A")))
             });
-            var created = source.AddEmptyChart("Theme Alias Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.Black }
+                }),
+                new WordChartOptions { Title = "Theme Alias Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.BarChartSeries seriesElement = package.MainDocumentPart!
@@ -1308,9 +1338,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Uses_Line_Outline_Color() {
             using var source = WordDocument.Create();
-            var created = source.AddEmptyChart("Trend",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" });
-            created.AddLine("Actual", new System.Collections.Generic.List<int> { 10, 20, 15 }, OfficeColor.Black);
+            var created = source.AddChart(OfficeIMO.OfficeChartType.Line,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20, 15 }) { Color = OfficeColor.Black }
+                }),
+                new WordChartOptions { Title = "Trend", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             using var doc = WordPackageFixture.Edit(source, package => {
                 C.LineChartSeries seriesElement = package.MainDocumentPart!
@@ -1351,11 +1383,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Uses_Pie_Point_Colors() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Rules outcome",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddPie("Passed", 42);
-            chart.AddPie("Failed", 30);
-            chart.AddPie("Skipped", 5);
-            chart.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 42, 30, 5 }) }),
+                new WordChartOptions { Title = "Rules outcome", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
+            chart.SetPieSliceColor(0, OfficeColor.Parse("#2fb344")).SetPieSliceColor(1, OfficeColor.Parse("#f76707")).SetPieSliceColor(2, OfficeColor.Parse("#868e96"));
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
@@ -1384,9 +1415,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Renders_Charts_As_Svg_DataUri_Images() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
                 VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri
@@ -1414,9 +1447,11 @@ namespace OfficeIMO.Tests {
             try {
                 string markdownPath = Path.Combine(tempDir, "Report.md");
                 using var doc = WordDocument.Create();
-                var chart = doc.AddEmptyChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-                chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+                var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                    new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                        new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                    }),
+                    new WordChartOptions { Title = "Regional Pipeline", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
                 doc.SaveAsMarkdown(markdownPath, new WordMarkdownExportOptions {
                     VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile
@@ -1441,9 +1476,11 @@ namespace OfficeIMO.Tests {
             Directory.CreateDirectory(tempDir);
             try {
                 using var doc = WordDocument.Create();
-                var chart = doc.AddEmptyChart("Reusable Options",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-                chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+                var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                    new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                        new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                    }),
+                    new WordChartOptions { Title = "Reusable Options", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
                 var options = new WordMarkdownExportOptions {
                     VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile
@@ -1468,9 +1505,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Default_Does_Not_Render_Charts() {
             using var doc = WordDocument.Create();
-            var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = doc.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new System.Collections.Generic.List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Actual", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Revenue", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown()));
 

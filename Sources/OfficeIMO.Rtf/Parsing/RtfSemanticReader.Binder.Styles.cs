@@ -43,12 +43,12 @@ internal static partial class RtfSemanticReader {
             bool? bold = null;
             bool? italic = null;
             bool? textHidden = null;
-            RtfUnderlineStyle? underlineStyle = null;
+            OfficeTextDecorationStyle? underlineStyle = null;
             double? fontSize = null;
             int? fontId = null;
             int? foregroundColorIndex = null;
             int? highlightColorIndex = null;
-            RtfTextAlignment? paragraphAlignment = null;
+            OfficeAlignment? paragraphAlignment = null;
             RtfTextDirection? paragraphDirection = null;
             int? leftIndent = null;
             int? rightIndent = null;
@@ -222,16 +222,16 @@ internal static partial class RtfSemanticReader {
                             underlineStyle = ReadStyleUnderline(control);
                             break;
                         case "qc":
-                            paragraphAlignment = RtfTextAlignment.Center;
+                            paragraphAlignment = OfficeAlignment.Center;
                             break;
                         case "qr":
-                            paragraphAlignment = RtfTextAlignment.Right;
+                            paragraphAlignment = OfficeAlignment.Right;
                             break;
                         case "qj":
-                            paragraphAlignment = RtfTextAlignment.Justify;
+                            paragraphAlignment = OfficeAlignment.Justify;
                             break;
                         case "ql":
-                            paragraphAlignment = RtfTextAlignment.Left;
+                            paragraphAlignment = OfficeAlignment.Left;
                             break;
                         case "rtlpar":
                             paragraphDirection = RtfTextDirection.RightToLeft;
@@ -455,30 +455,30 @@ internal static partial class RtfSemanticReader {
             return style;
         }
 
-        private static RtfUnderlineStyle ReadStyleUnderline(RtfControlWord control) {
+        private static OfficeTextDecorationStyle ReadStyleUnderline(RtfControlWord control) {
             if (control.Name != "ulnone" && control.HasParameter && control.Parameter == 0) {
-                return RtfUnderlineStyle.None;
+                return OfficeTextDecorationStyle.None;
             }
 
             return control.Name switch {
-                "ul" => RtfUnderlineStyle.Single,
-                "ulw" => RtfUnderlineStyle.Words,
-                "uldb" => RtfUnderlineStyle.Double,
-                "uld" => RtfUnderlineStyle.Dotted,
-                "uldash" => RtfUnderlineStyle.Dash,
-                "uldashd" => RtfUnderlineStyle.DashDot,
-                "uldashdd" => RtfUnderlineStyle.DashDotDot,
-                "ulth" => RtfUnderlineStyle.Thick,
-                "ulthd" => RtfUnderlineStyle.ThickDotted,
-                "ulthdash" => RtfUnderlineStyle.ThickDash,
-                "ulthdashd" => RtfUnderlineStyle.ThickDashDot,
-                "ulthdashdd" => RtfUnderlineStyle.ThickDashDotDot,
-                "ulwave" => RtfUnderlineStyle.Wave,
-                "ulhwave" => RtfUnderlineStyle.HeavyWave,
-                "uldbwave" => RtfUnderlineStyle.DoubleWave,
-                "ulldash" => RtfUnderlineStyle.LongDash,
-                "ulthldash" => RtfUnderlineStyle.ThickLongDash,
-                _ => RtfUnderlineStyle.None
+                "ul" => OfficeTextDecorationStyle.Single,
+                "ulw" => OfficeTextDecorationStyle.Words,
+                "uldb" => OfficeTextDecorationStyle.Double,
+                "uld" => OfficeTextDecorationStyle.Dotted,
+                "uldash" => OfficeTextDecorationStyle.Dashed,
+                "uldashd" => OfficeTextDecorationStyle.DotDash,
+                "uldashdd" => OfficeTextDecorationStyle.DotDotDash,
+                "ulth" => OfficeTextDecorationStyle.Thick,
+                "ulthd" => OfficeTextDecorationStyle.DottedHeavy,
+                "ulthdash" => OfficeTextDecorationStyle.DashedHeavy,
+                "ulthdashd" => OfficeTextDecorationStyle.DotDashHeavy,
+                "ulthdashdd" => OfficeTextDecorationStyle.DotDotDashHeavy,
+                "ulwave" => OfficeTextDecorationStyle.Wavy,
+                "ulhwave" => OfficeTextDecorationStyle.WavyHeavy,
+                "uldbwave" => OfficeTextDecorationStyle.WavyDouble,
+                "ulldash" => OfficeTextDecorationStyle.DashedLong,
+                "ulthldash" => OfficeTextDecorationStyle.DashedLongHeavy,
+                _ => OfficeTextDecorationStyle.None
             };
         }
 

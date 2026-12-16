@@ -6,7 +6,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Hash helpers for materializable read-result assets.
 /// </summary>
-public static class OfficeDocumentAssetHash {
+internal static class OfficeDocumentAssetHash {
     /// <summary>Hashes the remaining stream bytes while observing cancellation. Leaves the stream open at the consumed position.</summary>
     public static string ComputeSha256Hex(Stream stream, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
@@ -40,24 +40,5 @@ public static class OfficeDocumentAssetHash {
         }
 
         return builder.ToString();
-    }
-
-    /// <summary>
-    /// Checks whether an asset payload matches its declared payload hash.
-    /// </summary>
-    /// <param name="asset">Asset to validate.</param>
-    /// <param name="actualHash">Computed SHA-256 hash when validation could run.</param>
-    public static bool PayloadHashMatches(this OfficeDocumentAsset asset, out string? actualHash) {
-        ArgumentNullException.ThrowIfNull(asset);
-
-        byte[]? payload = asset.PayloadBytes;
-        if (payload == null || payload.Length == 0 || string.IsNullOrWhiteSpace(asset.PayloadHash)) {
-            actualHash = null;
-            return false;
-        }
-
-        string expectedHash = asset.PayloadHash!.Trim();
-        actualHash = ComputeSha256Hex(payload);
-        return string.Equals(expectedHash, actualHash, StringComparison.OrdinalIgnoreCase);
     }
 }

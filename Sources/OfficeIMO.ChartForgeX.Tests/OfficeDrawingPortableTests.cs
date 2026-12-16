@@ -114,7 +114,7 @@ public sealed class OfficeDrawingPortableTests {
     public void StrictBridgeRejectsAdvancedFontSelections(string selection) {
         var source = new OfficeVisualSource("<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><text x='5' y='30' style=\"" +
             selection + "\">Service</text></svg>");
-        Assert.Throws<NotSupportedException>(() => source.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.RequireVector }));
+        Assert.Throws<OfficeConversionException>(() => source.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.PreserveVector, LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public sealed class OfficeDrawingPortableTests {
     [InlineData("<text x='5' y='30' font-palette='--alternate'>Service</text>")]
     public void StrictBridgeAlsoRejectsFontSettingsFromStylesheetsAndPresentationAttributes(string content) {
         var source = new OfficeVisualSource("<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'>" + content + "</svg>");
-        Assert.Throws<NotSupportedException>(() => source.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.RequireVector }));
+        Assert.Throws<OfficeConversionException>(() => source.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.PreserveVector, LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class OfficeDrawingPortableTests {
             var prepared = chart.Prepare(new OfficeVisualDocumentStyle(Family).CreateContext(themeMode: mode,
                 frame: new VisualFrame("Service capacity", "Events per minute · six observation intervals", showLegend: true,
                     legendPosition: ChartLegendPosition.BottomLeft, showSurface: true)));
-            var conversionOptions = new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.RequireVector };
+            var conversionOptions = new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.PreserveVector, LossPolicy = OfficeLossPolicy.Fail };
             conversionOptions.Fonts.AddRange(fonts);
             var conversion = prepared.ToArtifact("service-capacity").ToOfficeVisual(conversionOptions);
             conversion.Report.ThrowIfLoss();

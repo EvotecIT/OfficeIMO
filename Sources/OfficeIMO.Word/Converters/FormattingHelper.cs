@@ -66,7 +66,7 @@ namespace OfficeIMO.Word {
                 bool superscript = run.VerticalTextAlignment == WordVerticalTextPosition.Superscript;
                 bool subscript = run.VerticalTextAlignment == WordVerticalTextPosition.Subscript;
                 bool code = IsCodeRun(run, documentFont);
-                yield return new WordFormattedRun(text, null, run.Bold, run.Italic, run.Underline != null, strike, superscript, subscript, code, hyperlink);
+                yield return new WordFormattedRun(text, null, run.Bold, run.Italic, run.Underline, strike, superscript, subscript, code, hyperlink);
             }
         }
     }

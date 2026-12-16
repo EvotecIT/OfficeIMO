@@ -20,14 +20,14 @@ public sealed class BookManuscriptImporterTests {
             await File.WriteAllTextAsync(source, "<html lang='pl'><title>Source title</title><meta name='author' content='Writer'><h1>Chapter</h1><img alt='A dot' src='dot.png'></html>");
             var imported = await BookManuscriptImporter.ImportFileAsync(source);
             imported.Report.ThrowIfLoss();
-            Assert.Equal("Source title", imported.Publication.Title);
-            Assert.Equal("pl", imported.Publication.Language);
-            Assert.Equal("Writer", imported.Publication.Creator);
-            Assert.Single(imported.Publication.Manifest, item => item.MediaType == "image/png");
+            Assert.Equal("Source title", imported.Value.Title);
+            Assert.Equal("pl", imported.Value.Language);
+            Assert.Equal("Writer", imported.Value.Creator);
+            Assert.Single(imported.Value.Manifest, item => item.MediaType == "image/png");
             await File.WriteAllTextAsync(source, "<title>Blocked</title><h1>Chapter</h1><img alt='Outside' src='../outside.png'>");
             var blocked = await BookManuscriptImporter.ImportFileAsync(source);
-            Assert.False(blocked.Succeeded);
-            Assert.DoesNotContain(blocked.Publication.Manifest, item => item.MediaType == "image/png");
+            Assert.False(blocked.Report.Succeeded);
+            Assert.DoesNotContain(blocked.Value.Manifest, item => item.MediaType == "image/png");
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => BookManuscriptImporter.ImportFileAsync(source, maxInputBytes: 0));
         } finally { Directory.Delete(root, recursive: true); }
     }
@@ -49,38 +49,38 @@ public sealed class BookManuscriptImporterTests {
     [Fact]
     public async Task MarkdownImportPreservesHeadingsListsTablesCodeAndFootnoteLinks() {
         var markdown = MarkdownDocument.Parse("---\ntitle: A manuscript\nlanguage: pl\nauthor: Writer\n---\n# Opening\n\n[Next](#closing) and a note[^a].\n\n- List item\n\n| Name | Value |\n| --- | --- |\n| A | B |\n\n```cs\nvar answer = 42;\n```\n\n# Closing\n\nFinal text.\n\n[^a]: A preserved footnote.");
-        EpubManuscriptResult result = await BookManuscriptImporter.ImportMarkdownAsync(markdown, new EpubManuscriptOptions());
-        Assert.True(result.Succeeded, string.Join("; ", result.Report.Diagnostics.Select(item => item.Message)));
-        Assert.Equal("A manuscript", result.Publication.Title);
-        Assert.Equal("pl", result.Publication.Language);
-        Assert.Equal("Writer", result.Publication.Creator);
-        Assert.Equal(2, result.Publication.Spine.Count);
-        XDocument first = result.Publication.GetContentXml("chapter-1");
+        var result = await BookManuscriptImporter.ImportMarkdownAsync(markdown, new EpubManuscriptOptions());
+        Assert.True(result.Report.Succeeded, string.Join("; ", result.Report.Diagnostics.Select(item => item.Message)));
+        Assert.Equal("A manuscript", result.Value.Title);
+        Assert.Equal("pl", result.Value.Language);
+        Assert.Equal("Writer", result.Value.Creator);
+        Assert.Equal(2, result.Value.Spine.Count);
+        XDocument first = result.Value.GetContentXml("chapter-1");
         Assert.Single(first.Descendants(Html + "ul"));
         Assert.Single(first.Descendants(Html + "table"));
         Assert.Contains("answer", first.Descendants(Html + "code").Single().Value);
         Assert.Contains(first.Descendants(Html + "a"), link => ((string?)link.Attribute("href"))?.StartsWith("chapter-0002.xhtml#") == true);
-        var reopened = result.RequireValue().Read();
+        var reopened = result.Value.Read();
         Assert.Contains("preserved footnote", reopened.Chapters[1].Text);
     }
 
     [Fact]
     public async Task WordImportReopensRealDocxAndRetainsNotesAcrossChapterBoundaries() {
         using var word = WordDocument.Create();
-        word.AddParagraph("Opening").Style(WordParagraphStyles.Heading1);
-        word.AddParagraph("The first chapter").AddFootNote("Source note");
-        word.AddParagraph("Closing").Style(WordParagraphStyles.Heading1);
+        word.AddParagraph("Opening").Style(WordParagraphStyle.Heading1);
+        word.AddParagraph("The first chapter").AddFootnote("Source note");
+        word.AddParagraph("Closing").Style(WordParagraphStyle.Heading1);
         word.AddParagraph("The last chapter");
         using var source = new MemoryStream(word.ToBytes());
         using var reopenedSource = WordDocument.Load(source);
-        EpubManuscriptResult result = await BookManuscriptImporter.ImportWordAsync(reopenedSource,
+        var result = await BookManuscriptImporter.ImportWordAsync(reopenedSource,
             new EpubManuscriptOptions { Title = "DOCX manuscript", Creator = "Writer" });
-        Assert.True(result.Succeeded, string.Join("; ", result.Report.Diagnostics.Select(item => item.Message)));
-        Assert.Equal(2, result.Publication.Spine.Count);
-        var reopened = result.RequireValue().Read();
+        Assert.True(result.Report.Succeeded, string.Join("; ", result.Report.Diagnostics.Select(item => item.Message)));
+        Assert.Equal(2, result.Value.Spine.Count);
+        var reopened = result.Value.Read();
         Assert.Contains("first chapter", reopened.Chapters[0].Text);
         Assert.Contains("Source note", reopened.Chapters[1].Text);
-        Assert.Contains(result.Publication.GetContentXml("chapter-1").Descendants(Html + "a"), link =>
+        Assert.Contains(result.Value.GetContentXml("chapter-1").Descendants(Html + "a"), link =>
             ((string?)link.Attribute("href"))?.StartsWith("chapter-0002.xhtml#") == true);
     }
 }

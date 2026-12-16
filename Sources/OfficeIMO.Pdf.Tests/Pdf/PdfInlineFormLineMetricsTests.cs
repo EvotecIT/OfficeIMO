@@ -19,7 +19,7 @@ public sealed class PdfInlineFormLineMetricsTests {
     public void LargerSourceCheckBoxUsesTheSameLineAdvanceAndPaintAsItsOrdinaryRun(string frame, bool exactSpacing) {
         byte[] source = Render(frame, exactSpacing, field: true);
         Assert.True(Assert.Single(PdfReadDocument.Open(source).FormFields).IsCheckBox);
-        byte[] flattened = PdfDocument.Load(source).Forms.Flatten().ToBytes();
+        byte[] flattened = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         Assert.Empty(PdfReadDocument.Open(flattened).FormFields);
 
         using var actual = PdfPigDocument.Open(flattened);
@@ -57,7 +57,7 @@ public sealed class PdfInlineFormLineMetricsTests {
     private static byte[] Render(string frame, bool exactSpacing, bool field) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
                 Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30), Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         };
@@ -85,12 +85,13 @@ public sealed class PdfInlineFormLineMetricsTests {
             column.Paragraph(paragraph => paragraph.AddRuns(runs), style: style)));
         else if (frame == "canvas") document.Canvas(canvas => canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(240),
             new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), LineHeight = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = spacing,
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), Background = null, BorderColor = null }));
+                PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0), Background = null, BorderColor = null }));
         else {
             var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(10), lineSpacing: spacing) });
             var tableStyle = PdfTableStyles.Minimal();
             tableStyle.HeaderRowCount = 0; tableStyle.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-            tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0); tableStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
+            tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0); tableStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
+            tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0); tableStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
             document.Table(new[] { new[] { cell } }, style: tableStyle);
         }
         return document.ToBytes();

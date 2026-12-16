@@ -32,8 +32,10 @@ public static partial class EmailEvidenceWorkflow {
         ArgumentNullException.ThrowIfNull(session);
         var effective = options ?? new EmailEvidenceOptions(); effective.Validate();
         string fingerprint = session.GetDurableSourceFingerprint(cancellationToken);
-        var graph = session.BuildConversationGraph(new EmailConversationGraphOptions(maxItems: effective.MaxItemsScanned,
-            maxEdges: Math.Min(100_000, effective.MaxItemsScanned * 10)), cancellationToken);
+        var graph = session.BuildConversationGraph(new EmailConversationGraphOptions {
+            MaxItems = effective.MaxItemsScanned,
+            MaxEdges = Math.Min(100_000, effective.MaxItemsScanned * 10)
+        }, cancellationToken);
         var conversation = graph.GetConversation(selectedItem);
         if (conversation.Nodes.Count > effective.MaxMessages) throw new InvalidDataException("The selected conversation exceeds MaxMessages.");
         var ids = conversation.Nodes.Select(node => node.Reference.Id).ToHashSet(StringComparer.Ordinal);
@@ -56,9 +58,11 @@ public static partial class EmailEvidenceWorkflow {
             foreach (var node in conversation.Nodes.OrderBy(node => node.Summary.SentAt ?? node.Summary.ReceivedAt)
                 .ThenBy(node => node.Reference.Id, StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var item = session.ReadItem(node.Reference, new EmailStoreItemReadOptions(
-                    EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies | EmailStoreItemReadParts.Recipients |
-                    EmailStoreItemReadParts.AttachmentMetadata, effective.ReaderOptions.MaxDecodedPropertyBytes), cancellationToken);
+                var item = session.ReadItem(node.Reference, new EmailStoreItemReadOptions {
+                    Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies | EmailStoreItemReadParts.Recipients |
+                    EmailStoreItemReadParts.AttachmentMetadata,
+                    MaxDecodedPropertyBytes = effective.ReaderOptions.MaxDecodedPropertyBytes
+                }, cancellationToken);
                 yield return (node.Reference.Id, item.Document);
             }
         }

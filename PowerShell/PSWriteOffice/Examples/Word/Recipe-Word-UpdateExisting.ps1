@@ -14,5 +14,5 @@ New-OfficeWord -Path $path {
     }
 }
 
-Update-OfficeWordText -Path $path -OldValue 'FY24' -NewValue 'FY25' `
+Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' `
     -IncludeHyperlinkUri -IncludeHyperlinkTooltip -IncludeHyperlinkAnchor

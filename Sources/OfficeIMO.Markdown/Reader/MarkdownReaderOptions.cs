@@ -40,8 +40,16 @@ public sealed class MarkdownLoadOptions {
         RestrictUrlSchemes = true,
         AllowProtocolRelativeUrls = false
     };
-    /// <summary>Maximum buffered source bytes, or null for an explicitly unbounded source.</summary>
-    public long? MaxInputBytes { get; set; }
+    /// <summary>Maximum source bytes read from a file or stream. Defaults to 256 MiB.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
+    public long MaxInputBytes {
+        get => _maxInputBytes;
+        set => _maxInputBytes = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), value, "The limit must be positive.");
+    }
+
+    private long _maxInputBytes = DefaultMaxInputBytes;
+
+    internal const long DefaultMaxInputBytes = 256L * 1024 * 1024;
     /// <summary>Source encoding. A byte-order mark takes precedence; null uses UTF-8.</summary>
     public Encoding? Encoding { get; set; }
 

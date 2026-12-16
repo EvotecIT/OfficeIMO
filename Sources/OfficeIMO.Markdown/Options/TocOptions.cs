@@ -21,7 +21,7 @@ public sealed class MarkdownTocOptions {
     public bool Ordered { get; set; } = false;
     /// <summary>Include a title heading above the TOC (default true).</summary>
     public bool IncludeTitle { get; set; } = true;
-    /// <summary>Title text (default "MarkdownTable of Contents").</summary>
+    /// <summary>Title text (default "Table of Contents").</summary>
     public string Title { get; set; } = "Table of Contents";
     /// <summary>Heading level for the title (default 2).</summary>
     public int TitleLevel { get; set; } = DefaultTitleLevel;
@@ -43,7 +43,7 @@ public sealed class MarkdownTocOptions {
     /// <summary>When true, the TOC container becomes sticky (position: sticky) with a small top offset.</summary>
     public bool Sticky { get; set; } = false;
 
-    /// <summary>Optional ARIA label for the navigation container. Default: "MarkdownTable of Contents".</summary>
+    /// <summary>Optional ARIA label for the navigation container. Default: "Table of Contents".</summary>
     public string? AriaLabel { get; set; } = "Table of Contents";
 
     /// <summary>Optional sidebar width in pixels for SidebarLeft/SidebarRight layouts. Default 260.</summary>
@@ -66,4 +66,7 @@ public sealed class MarkdownTocOptions {
     /// heading level aligns as the root. When false, indentation reflects absolute heading levels (MarkdownH1 root).
     /// </summary>
     public bool NormalizeToMinLevel { get; set; } = true;
+
+    /// <summary>When true, inserts the table of contents as the first block instead of appending it. Default: false.</summary>
+    public bool PlaceAtTop { get; set; }
 }

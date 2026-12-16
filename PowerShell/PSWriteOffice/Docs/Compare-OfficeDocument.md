@@ -26,15 +26,25 @@ Compares native document content or rendered pages and optionally publishes a re
 
 ### EXAMPLE 1
 ```powershell
-Compare-OfficeDocument -ReferencePath 'C:\Path' -DifferencePath 'C:\Path'
+Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx
 ```
 
+Reports the content differences between two versions of a contract.
 
 ### EXAMPLE 2
 ```powershell
-Compare-OfficeDocument -ReferenceDocument 'Value' -DifferenceDocument 'Value'
+$comparison = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoVolatileMetadata
+Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx -Options $comparison -OutputPath .\Contracts\MSA-v3-to-v4-Redline.docx
 ```
 
+Writes a redline document for legal review, ignoring whitespace changes and volatile metadata.
+
+### EXAMPLE 3
+```powershell
+Compare-OfficeDocument -ReferencePath .\Print\Catalog-Proof.pdf -DifferencePath .\Print\Catalog-Final.pdf -Visual -Page '1-12' -MaxDifferences 50
+```
+
+Compares the rendered pages of a catalog proof and the final print file, stopping after 50 differences.
 
 ## PARAMETERS
 

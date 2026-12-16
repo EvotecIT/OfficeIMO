@@ -37,7 +37,7 @@ internal static partial class PdfWriter {
     }
 
     private readonly struct TableRunWidthMeasurement {
-        internal TableRunWidthMeasurement(double horizontalOffset, double fixedWidth, double unitTextWidth, double? explicitFontSize, bool inline, PdfTextShowCommand? command = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, double horizontalScale = 1D) {
+        internal TableRunWidthMeasurement(double horizontalOffset, double fixedWidth, double unitTextWidth, double? explicitFontSize, bool inline, PdfTextShowCommand? command = null, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, double horizontalScale = 1D) {
             HorizontalOffset = horizontalOffset;
             FixedWidth = fixedWidth;
             UnitTextWidth = unitTextWidth;
@@ -62,7 +62,7 @@ internal static partial class PdfWriter {
 
         // Superscript is set in whole half points, so its painted size is not proportional to the
         // run's size; it is resolved at each size measured.
-        internal PdfTextBaseline Baseline { get; }
+        internal OfficeTextBaseline Baseline { get; }
 
         internal double HorizontalScale { get; }
     }
@@ -244,7 +244,7 @@ internal static partial class PdfWriter {
                 if (line.LayoutWidth != null) return true;
                 foreach (TableRunWidthMeasurement run in line.Runs)
                     if (run.Inline || run.FixedWidth != 0D || run.Command?.Tracking != null ||
-                        run.Baseline == PdfTextBaseline.Superscript) return true;
+                        run.Baseline == OfficeTextBaseline.Superscript) return true;
             }
         return false;
     }

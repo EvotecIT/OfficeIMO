@@ -32,7 +32,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         double fallbackHeight = genericHeight ?? Math.Max(70D, grid.Rows * 34D);
         ReadSemanticShapeGeometry(tableElement, 64D, top, fallbackWidth, fallbackHeight, budget, result,
             out double left, out double tableTop, out double width, out double height);
-        PptCore.PowerPointTable table = slide.AddTable(grid.Rows,grid.Columns,global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(tableTop),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
+        PptCore.PowerPointTable table = slide.AddTableAt(grid.Rows,grid.Columns,global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(tableTop),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
         if (genericRowHeights?.Count == grid.Rows && !tableElement.HasAttribute("data-officeimo-height")) {
             double remaining = Math.Max(0D, height - genericRowHeights.Sum());
             for (int row = 0; row < grid.Rows; row++) {
@@ -119,27 +119,27 @@ public static partial class HtmlPowerPointConverterExtensions {
             case "center":
             case "-webkit-center":
             case "-moz-center":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Center;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Center;
                 break;
             case "right":
             case "-webkit-right":
             case "-moz-right":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Right;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Right;
                 break;
             case "justify":
             case "justify-all":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Justified;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Justify;
                 break;
             case "left":
             case "-webkit-left":
             case "-moz-left":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Left;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Left;
                 break;
             case "start":
-                cell.HorizontalAlignment = rightToLeft ? PptCore.PowerPointTextAlignment.Right : PptCore.PowerPointTextAlignment.Left;
+                cell.HorizontalAlignment = rightToLeft ? OfficeIMO.OfficeAlignment.Right : OfficeIMO.OfficeAlignment.Left;
                 break;
             case "end":
-                cell.HorizontalAlignment = rightToLeft ? PptCore.PowerPointTextAlignment.Left : PptCore.PowerPointTextAlignment.Right;
+                cell.HorizontalAlignment = rightToLeft ? OfficeIMO.OfficeAlignment.Left : OfficeIMO.OfficeAlignment.Right;
                 break;
         }
     }

@@ -27,15 +27,15 @@ public sealed class ColumnReaderTests {
     [InlineData(false)]
     public void ReadsEachSelectedColumnOfEachSelectedGroupAsTheRowReaderDoes(bool useDictionary) {
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, 1000), Schema, Row,
+        ParquetFile.Write(file, Enumerable.Range(0, 1000), Schema, Row,
             new ParquetWriteOptions { RowsPerGroup = 300, DictionaryEncoding = useDictionary });
         // Columns and groups are selected out of file order.
         var options = new ParquetReadOptions { Columns = new[] { "note", "id", "price", "flag", "count", "blob", "day", "label", "score", "ratio" },
-            RowGroups = new[] { 3, 0, 2 }, LeaveOpen = true };
+            RowGroups = new[] { 3, 0, 2 } };
 
         file.Position = 0;
         var expected = new List<object[]>();
-        using (var rows = ParquetDocument.Open(file, options)) {
+        using (var rows = ParquetFile.Open(file, options, leaveOpen: true)) {
             while (rows.Read()) {
                 var values = new object[rows.FieldCount];
                 rows.GetValues(values);
@@ -44,7 +44,7 @@ public sealed class ColumnReaderTests {
         }
 
         file.Position = 0;
-        using var columns = ParquetDocument.OpenColumns(file, options);
+        using var columns = ParquetFile.OpenColumns(file, options);
         Assert.Equal(new long[] { 100, 300, 300 }, columns.RowGroupRowCounts);
         var actual = expected.Select(row => new object[row.Length]).ToList();
         int start = 0;
@@ -68,12 +68,12 @@ public sealed class ColumnReaderTests {
     [Fact]
     public void RequiredColumnsHaveNoValidity() {
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, 50), Schema, Row, new ParquetWriteOptions { DictionaryEncoding = false });
+        ParquetFile.Write(file, Enumerable.Range(0, 50), Schema, Row, new ParquetWriteOptions { DictionaryEncoding = false });
         file.Position = 0;
-        using var columns = ParquetDocument.OpenColumns(file);
+        using var columns = ParquetFile.OpenColumns(file);
         var ids = columns.ReadColumn<long>(0, "id");
         Assert.Null(ids.Validity);
-        Assert.Equal(Enumerable.Range(0, 50).Select(i => (long)i * 7 - 300), ids.Values.ToArray());
+        Assert.Equal(Enumerable.Range(0, 50).Select(i => (long)i * 7 - 300), ids.Values.ToArray()!);
         var counts = columns.ReadColumn<int>(0, "count");
         Assert.True(counts.IsNull(0));
         Assert.Equal(-49, counts.Values.Span[1]);
@@ -82,12 +82,12 @@ public sealed class ColumnReaderTests {
     [Fact]
     public void RejectsNestedColumnsAndMismatchedTypes() {
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, 3), new[] {
+        ParquetFile.Write(file, Enumerable.Range(0, 3), new[] {
             ParquetField.Primitive("id", ParquetType.Int32, false),
             ParquetField.List("tags", ParquetField.Primitive("element", ParquetType.String))
         }, i => new object?[] { i, new[] { "a", "b" } });
         file.Position = 0;
-        using var columns = ParquetDocument.OpenColumns(file);
+        using var columns = ParquetFile.OpenColumns(file);
         Assert.Throws<NotSupportedException>(() => columns.ReadColumn<IReadOnlyList<object>>(0, "tags"));
         Assert.Throws<InvalidCastException>(() => columns.ReadColumn<long>(0, "id"));
         Assert.Throws<ArgumentOutOfRangeException>(() => columns.ReadColumn<int>(1, "id"));

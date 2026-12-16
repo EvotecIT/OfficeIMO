@@ -5,10 +5,10 @@ public sealed class IWorkTextRunData {
     /// <summary>Creates a run with one font, size, opaque sRGB color and character decoration.</summary>
     /// <remarks>CR and CRLF normalize to LF. Native font availability and wrapping depend on the application. An unset font size is 32 points.</remarks>
     public IWorkTextRunData(string text, string fontName = "Arial", OfficeLength? fontSize = null,
-        string color = "000000", bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false)
-        : this(text, fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ParseColor(color), bold, italic, underline, strikethrough) { }
+        OfficeColor? color = null, bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false)
+        : this(text, fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)), bold, italic, underline, strikethrough) { }
 
-    internal IWorkTextRunData(string text, string fontName, float fontSizePoints, IWorkColor color,
+    internal IWorkTextRunData(string text, string fontName, float fontSizePoints, OfficeColor color,
         bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false, bool allowTabs = false) {
         Text = IWorkCreationValidation.NormalizeText(text, allowTabs);
         IWorkCreationValidation.ValidateFontName(fontName);
@@ -25,7 +25,7 @@ public sealed class IWorkTextRunData {
     /// <summary>Gets the font size.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the opaque sRGB foreground color.</summary>
-    public IWorkColor Color { get; }
+    public OfficeColor Color { get; }
     /// <summary>Gets whether the run is bold.</summary>
     public bool Bold { get; }
     /// <summary>Gets whether the run is italic.</summary>

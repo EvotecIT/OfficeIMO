@@ -119,7 +119,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
     private static bool CellHasTextStyle(TableCell? cell) {
         return cell != null &&
-            (!string.IsNullOrWhiteSpace(cell.TextColor) ||
+            (cell.TextColor.HasValue ||
              cell.Bold ||
              cell.Italic ||
              cell.Underline ||
@@ -237,7 +237,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 continue;
             }
 
-            if (TryParseTableCellColor(cell.BackgroundColor, out global::OfficeIMO.OfficeColor fill)) {
+            if (TryParseTableCellColor(cell.FillColor, out global::OfficeIMO.OfficeColor fill)) {
                 cellFills[(pdfRowIndex, logicalColumn)] = fill;
                 hasCellFills = true;
             }
@@ -258,18 +258,13 @@ public static partial class MarkdownPdfConverterExtensions {
         }
     }
 
-    private static bool TryParseTableCellColor(string? value, out global::OfficeIMO.OfficeColor color) {
+    private static bool TryParseTableCellColor(global::OfficeIMO.OfficeColor? value, out global::OfficeIMO.OfficeColor color) {
         color = default;
-        if (string.IsNullOrWhiteSpace(value) || !OfficeColor.TryParse(value, out OfficeColor officeColor)) {
+        if (!value.HasValue || value.Value.A == 0) {
             return false;
         }
 
-        global::OfficeIMO.OfficeColor? pdfColor = (officeColor.A == 0 ? (global::OfficeIMO.OfficeColor?)null : officeColor);
-        if (!pdfColor.HasValue) {
-            return false;
-        }
-
-        color = pdfColor.Value;
+        color = value.Value;
         return true;
     }
 
@@ -299,11 +294,11 @@ public static partial class MarkdownPdfConverterExtensions {
         bool hasExplicitAlignment = false;
 
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-            MarkdownColumnAlignment markdownAlignment = columnIndex < table.Alignments.Count ? table.Alignments[columnIndex] : MarkdownColumnAlignment.None;
+            OfficeAlignment? markdownAlignment = columnIndex < table.Alignments.Count ? table.Alignments[columnIndex] : null;
             global::OfficeIMO.OfficeAlignment pdfAlignment = MapMarkdownTableAlignment(markdownAlignment);
             alignments.Add(pdfAlignment);
 
-            if (markdownAlignment == MarkdownColumnAlignment.None) {
+            if (markdownAlignment == null) {
                 continue;
             }
 
@@ -360,7 +355,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 continue;
             }
 
-            if (cell.Alignment != MarkdownColumnAlignment.None) {
+            if (cell.Alignment != null) {
                 cellAlignments[(pdfRowIndex, logicalColumn)] = MapMarkdownTableAlignment(cell.Alignment);
                 hasExplicitAlignment = true;
             }
@@ -381,10 +376,10 @@ public static partial class MarkdownPdfConverterExtensions {
         }
     }
 
-    private static global::OfficeIMO.OfficeAlignment MapMarkdownTableAlignment(MarkdownColumnAlignment alignment) {
+    private static global::OfficeIMO.OfficeAlignment MapMarkdownTableAlignment(OfficeAlignment? alignment) {
         return alignment switch {
-            MarkdownColumnAlignment.Center => global::OfficeIMO.OfficeAlignment.Center,
-            MarkdownColumnAlignment.Right => global::OfficeIMO.OfficeAlignment.Right,
+            OfficeAlignment.Center => global::OfficeIMO.OfficeAlignment.Center,
+            OfficeAlignment.Right => global::OfficeIMO.OfficeAlignment.Right,
             _ => global::OfficeIMO.OfficeAlignment.Left
         };
     }

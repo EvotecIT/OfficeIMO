@@ -30,7 +30,7 @@ public sealed class IWorkPagesMixedFontListNativeExportTests {
     public void Native_save_edit_reopen_and_strict_Word_retain_families_and_owned_markers(int caseIndex) {
         using var manifest = Manifest();
         JsonElement scenario = manifest.RootElement.GetProperty("cases")[caseIndex];
-        var source = IWorkSourceDocument.Load(Corpus(scenario.GetProperty("source").GetString()!));
+        var source = IWorkDocument.Load(Corpus(scenario.GetProperty("source").GetString()!));
         var projection = source.ReadPages();
         Assert.True(projection.Body.IsFormattingComplete);
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
@@ -44,7 +44,7 @@ public sealed class IWorkPagesMixedFontListNativeExportTests {
             Assert.Equal(family, items[index].ListFontName);
             Assert.Equal(family, items[index].Style.TextStyle.FontName);
             Assert.Equal(12, items[index].Style.TextStyle.FontSizePoints);
-            Assert.Equal("000000", items[index].Style.TextStyle.Color!.RgbHex);
+            Assert.Equal("000000", items[index].Style.TextStyle.Color!.Value.ToRgbHex());
             Assert.False(items[index].Style.TextStyle.Bold); Assert.False(items[index].Style.TextStyle.Italic);
             var runs = expected[index].GetProperty("runs").EnumerateArray().ToArray();
             Assert.Equal(runs.Select(run => run.GetProperty("text").GetString()), items[index].Runs.Select(run => run.Text));
@@ -54,7 +54,7 @@ public sealed class IWorkPagesMixedFontListNativeExportTests {
                 Assert.Equal(12, style.FontSizePoints);
                 Assert.Equal(runs[run].GetProperty("bold").GetBoolean(), style.Bold);
                 Assert.Equal(runs[run].GetProperty("italic").GetBoolean(), style.Italic);
-                Assert.Equal(runs[run].GetProperty("color").GetString(), style.Color!.RgbHex);
+                Assert.Equal(runs[run].GetProperty("color").GetString(), style.Color!.Value.ToRgbHex());
             }
         }
         using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });

@@ -11,12 +11,12 @@ Adds a paragraph to an RTF document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <RtfUnderlineStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <uri>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <string>] [-LinkBookmark <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <RtfUnderlineStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <uri>] [-Alignment <OfficeAlignment>] [-PassThru] [-Document <RtfDocument>] [<CommonParameters>]
+Add-OfficeRtfParagraph [-Text] <string> [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Strikethrough] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Link <string>] [-LinkBookmark <string>] [-Alignment <OfficeAlignment>] [-PassThru] [-Document <RtfDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,6 +31,16 @@ Add-OfficeRtfParagraph -Document $rtf -Text 'Maintenance completed.'
 Save-OfficeRtf -Document $rtf -Path .\Notes\Maintenance.rtf
 ```
 
+
+### EXAMPLE 2
+```powershell
+$letter = Open-OfficeRtf -Path .\Letters\Renewal.rtf
+$letter | Add-OfficeRtfParagraph -Text 'Kind regards,'
+$letter | Add-OfficeRtfParagraph -Text 'Service Desk' -Bold
+Save-OfficeRtf -Document $letter
+```
+
+Open the letter, add closing lines and save it back.
 
 ## PARAMETERS
 
@@ -131,10 +141,26 @@ Accept wildcard characters: False
 ```
 
 ### -Link
-Hyperlink target written as a native RTF field.
+Absolute URL the paragraph text links to, written as a native RTF HYPERLINK field.
 
 ```yaml
-Type: Uri
+Type: String
+Parameter Sets: Context, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LinkBookmark
+Bookmark in this document the paragraph text links to, written as a HYPERLINK \l field.
+
+```yaml
+Type: String
 Parameter Sets: Context, Document
 Aliases: None
 Possible values:
@@ -147,7 +173,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return the paragraph this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -214,10 +240,10 @@ Accept wildcard characters: False
 Native RTF underline variant.
 
 ```yaml
-Type: RtfUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Context, Document
 Aliases: None
-Possible values: None, Single, Words, Double, Dotted, Dash, DashDot, DashDotDot, Thick, ThickDotted, ThickDash, ThickDashDot, ThickDashDotDot, Wave, HeavyWave, DoubleWave, LongDash, ThickLongDash
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named
@@ -235,7 +261,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Rtf.RtfDocument`
+- `OfficeIMO.Rtf.RtfParagraph`
 
 ## RELATED LINKS
 

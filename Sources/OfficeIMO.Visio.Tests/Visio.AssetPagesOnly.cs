@@ -13,9 +13,9 @@ namespace OfficeIMO.Tests {
             string target = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioDocument document = VisioDocument.Create(target);
-            VisioPage page = document.AddPage("Page-1", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21), scaleUnit: VisioMeasurementUnit.Centimeters);
-            page.ViewCenterX = 5.8424184863857;
-            page.ViewCenterY = 4.133858091015;
+            VisioPage page = document.AddPage("Page-1", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21)).WithUnit(VisioMeasurementUnit.Centimeters);
+            page.ViewCenterX = OfficeLength.Inches(5.8424184863857);
+            page.ViewCenterY = OfficeLength.Inches(4.133858091015);
             document.Save();
 
             using FileStream actualStream = File.OpenRead(target);
@@ -26,8 +26,8 @@ namespace OfficeIMO.Tests {
             string? actualViewScaleAttr = aPage.Attribute("ViewScale")?.Value;
             double actualViewScale = actualViewScaleAttr != null ? XmlConvert.ToDouble(actualViewScaleAttr) : 1;
             Assert.Equal(1, actualViewScale);
-            Assert.Equal("5.8424184863857", (string?)aPage.Attribute("ViewCenterX"));
-            Assert.Equal("4.133858091015", (string?)aPage.Attribute("ViewCenterY"));
+            Assert.Equal(5.8424184863857, XmlConvert.ToDouble(aPage.Attribute("ViewCenterX")!.Value), 6);
+            Assert.Equal(4.133858091015, XmlConvert.ToDouble(aPage.Attribute("ViewCenterY")!.Value), 6);
             var aCells = aPage.Element(v + "PageSheet")!.Elements(v + "Cell").ToDictionary(c => (string)c.Attribute("N")!, c => (val: (string?)c.Attribute("V"), unit: (string?)c.Attribute("U")));
             Assert.Equal("CM", aCells["PageWidth"].unit);
             Assert.Equal(29.7d.ToInches(VisioMeasurementUnit.Centimeters), XmlConvert.ToDouble(aCells["PageWidth"].val!), 12);
@@ -53,16 +53,16 @@ namespace OfficeIMO.Tests {
             string target = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             try {
                 VisioDocument document = VisioDocument.Create(target);
-                VisioPage page = document.AddPage("Page-1", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21), scaleUnit: VisioMeasurementUnit.Centimeters);
-                page.ViewCenterX = 5.846456692913386;
-                page.AddRectangle(OfficeLength.Millimeters(50), OfficeLength.Millimeters(50), OfficeLength.Millimeters(40), OfficeLength.Millimeters(10));
+                VisioPage page = document.AddPage("Page-1", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21)).WithUnit(VisioMeasurementUnit.Centimeters);
+                page.ViewCenterX = OfficeLength.Inches(5.846456692913386);
+                page.AddRectangleAtPin(OfficeLength.Millimeters(50), OfficeLength.Millimeters(50), OfficeLength.Millimeters(40), OfficeLength.Millimeters(10));
                 document.Save();
 
                 using FileStream stream = File.OpenRead(target);
                 using ZipArchive zip = new(stream, ZipArchiveMode.Read);
                 XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
                 XElement pageElement = PackageEntries.ReadXml(zip, "visio/pages/pages.xml").Root!.Element(v + "Page")!;
-                Assert.Equal("5.846456692913386", (string?)pageElement.Attribute("ViewCenterX"));
+                Assert.Equal(5.846456692913386, XmlConvert.ToDouble(pageElement.Attribute("ViewCenterX")!.Value), 6);
                 XElement shape = PackageEntries.ReadXml(zip, "visio/pages/page1.xml").Descendants(v + "Shape").Single();
                 // 40 mm is 1.574803149606299 inches; .NET Framework's "F15" printed it as 1.5748031496063.
                 Assert.Equal("1.574803149606299", (string?)shape.Elements(v + "Cell").Single(cell => (string?)cell.Attribute("N") == "Width").Attribute("V"));
@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(target);
             VisioPage page = document.AddPage("Page-1"); // default A4 portrait in inches
             page.ViewScale = 0.98777777777778;
-            page.ViewCenterX = 4.1233127451916;
-            page.ViewCenterY = 5.3993251292534;
+            page.ViewCenterX = OfficeLength.Inches(4.1233127451916);
+            page.ViewCenterY = OfficeLength.Inches(5.3993251292534);
             document.Save();
 
             using FileStream expectedStream = File.OpenRead(Path.Combine(AssetsPath, "VisioTemplates", "DrawingWithInfoAndShapes.vsdx"));
@@ -96,8 +96,8 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(expectedViewScaleAttr);
             Assert.NotNull(actualViewScaleAttr);
             Assert.Equal(XmlConvert.ToDouble(expectedViewScaleAttr), XmlConvert.ToDouble(actualViewScaleAttr));
-            Assert.Equal((string?)ePage.Attribute("ViewCenterX"), (string?)aPage.Attribute("ViewCenterX"));
-            Assert.Equal((string?)ePage.Attribute("ViewCenterY"), (string?)aPage.Attribute("ViewCenterY"));
+            Assert.Equal(XmlConvert.ToDouble(ePage.Attribute("ViewCenterX")!.Value), XmlConvert.ToDouble(aPage.Attribute("ViewCenterX")!.Value), 6);
+            Assert.Equal(XmlConvert.ToDouble(ePage.Attribute("ViewCenterY")!.Value), XmlConvert.ToDouble(aPage.Attribute("ViewCenterY")!.Value), 6);
             var eCells = ePage.Element(v + "PageSheet")!.Elements(v + "Cell").ToDictionary(c => (string)c.Attribute("N")!, c => (val: (string?)c.Attribute("V"), unit: (string?)c.Attribute("U")));
             var aCells = aPage.Element(v + "PageSheet")!.Elements(v + "Cell").ToDictionary(c => (string)c.Attribute("N")!, c => (val: (string?)c.Attribute("V"), unit: (string?)c.Attribute("U")));
             // Check a key subset only for portrait defaults

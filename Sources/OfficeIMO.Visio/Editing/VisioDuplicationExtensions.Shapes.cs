@@ -59,7 +59,7 @@ namespace OfficeIMO.Visio {
             CopyStringList(source.ContainerOwnerIds, clone.ContainerOwnerIdList);
             CopyDictionary(source.Data, clone.Data);
             CopyConnectionPoints(source, clone, connectionPointMap);
-            CopyHyperlinks(source.Hyperlinks, clone.Hyperlinks, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
+            CopyHyperlinks(source.HyperlinkList, clone.HyperlinkList, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
             CopyUserCells(source.UserCells, clone.UserCells);
             CopyShapeData(source.ShapeData, clone.ShapeData, clone.Data);
             CopyProtection(source.Protection, clone.Protection);
@@ -81,7 +81,7 @@ namespace OfficeIMO.Visio {
             shapeMap[source] = clone;
 
             foreach (VisioShape child in source.Children) {
-                clone.Children.Add(CloneShape(child, ids, offsetX, offsetY, applyOffset: false, shapeMap, connectionPointMap, options, sourceDocument));
+                clone.ChildList.Add(CloneShape(child, ids, offsetX, offsetY, applyOffset: false, shapeMap, connectionPointMap, options, sourceDocument));
             }
 
             return clone;

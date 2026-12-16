@@ -18,8 +18,8 @@ public sealed class WordImageWorkflowTests {
         string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + "[1].svg");
         File.WriteAllText(source, svg);
         try {
-            var visual = new OfficeVisualSource(svg) { Title = "Original", AlternativeText = "Original description" }.ToOfficeVisual();
-            byte[] payload = visual.GetPlacementBytes();
+            var visual = new OfficeVisualSource(svg) { Title = "Original", AltText = "Original description" }.ToOfficeVisual();
+            byte[] payload = visual.PlacementBytes;
             using var document = WordDocument.Create();
             var paragraph = document.AddParagraph("Evidence");
             using var runspace = Open();
@@ -29,8 +29,8 @@ public sealed class WordImageWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript(preparedVisual
-                ? "$visual | WordImage -Paragraph $paragraph -Width 72 -Height 24 -Title 'Placed' -Description 'Service availability' -PassThru"
-                : "$paragraph | WordImage -Path $source -Width 72 -Height 24 -Title 'Placed' -Description 'Service availability' -PassThru");
+                ? "$visual | WordImage -Paragraph $paragraph -Width 72 -Height 24 -Title 'Placed' -AltText 'Service availability' -PassThru"
+                : "$paragraph | WordImage -Path $source -Width 72 -Height 24 -Title 'Placed' -AltText 'Service availability' -PassThru");
             var result = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             var image = Assert.IsType<WordImage>(Assert.Single(result).BaseObject);
@@ -49,11 +49,11 @@ public sealed class WordImageWorkflowTests {
             var placed = Assert.Single(reopened.Images);
             Assert.Equal(OfficeLength.Points(48), placed.Width);
             Assert.Equal(OfficeLength.Centimeters(1), placed.Height);
-            Assert.Equal("Edited", placed.Title);
+            Assert.Equal("Edited", placed.AltTextTitle);
             Assert.Equal("Service availability", placed.AltText);
             Assert.Equal("Original", visual.Title);
-            Assert.Equal("Original description", visual.AlternativeText);
-            Assert.Equal(payload, visual.GetPlacementBytes());
+            Assert.Equal("Original description", visual.AltText);
+            Assert.Equal(payload, visual.PlacementBytes);
         } finally {
             File.Delete(source);
         }

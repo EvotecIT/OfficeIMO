@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath)
                 .DependencyDiagram("Service Dependencies", diagram => diagram
                     .Theme(VisioStyleTheme.Fluent())
-                    .PageSize(4, 3)
+                    .PageSize(OfficeLength.Inches(4), OfficeLength.Inches(3))
                     .External("user", "Users")
                     .Component("web", "Web App")
                     .Component("api", "API")
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             Assert.True(page.Shapes.Single(shape => shape.Id == "api").PinX.ToInches() < page.Shapes.Single(shape => shape.Id == "db").PinX.ToInches());
             Assert.Equal(4, page.Connectors.Count);
             Assert.Contains(page.Connectors, connector => connector.Label == "Authorize" && connector.LinePattern == 2);
-            Assert.All(page.Connectors, connector => Assert.Equal(EndArrow.Triangle, connector.EndArrow));
+            Assert.All(page.Connectors, connector => Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow));
 
             document.EnsureVisualQuality(new VisioDiagramQualityOptions {
                 CheckConnectorShapeIntersections = false,
@@ -134,10 +134,10 @@ namespace OfficeIMO.Tests {
                     .Data("db", "Database")
                     .ControlDependency("api", "policy", "Authorize")
                     .DataDependency("api", "db", "SQL")
-                    .Callout(" policy ", "policy-note", "Policy gates this data path", 5.9, 5.6, options => {
-                        options.Width = 2.5;
-                        options.Height = 0.72;
-                        options.RouteOffset = 0.1;
+                    .Callout(" policy ", "policy-note", "Policy gates this data path", OfficeLength.Inches(5.9), OfficeLength.Inches(5.6), options => {
+                        options.Width = OfficeLength.Inches(2.5);
+                        options.Height = OfficeLength.Inches(0.72);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -172,11 +172,11 @@ namespace OfficeIMO.Tests {
                     .Data("db", "Database")
                     .ControlDependency("api", "policy", "Authorize")
                     .DataDependency("api", "db", "SQL")
-                    .Callout("policy", "policy-note", "Policy gates this data path", VisioSide.Top, 0.4, options => {
-                        options.Width = 2.5;
-                        options.Height = 0.72;
+                    .Callout("policy", "policy-note", "Policy gates this data path", VisioSide.Top, OfficeLength.Inches(0.4), options => {
+                        options.Width = OfficeLength.Inches(2.5);
+                        options.Height = OfficeLength.Inches(0.72);
                     })
-                    .Callout("api", "Review client contracts", VisioSide.Left, 0.25));
+                    .Callout("api", "Review client contracts", VisioSide.Left, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape policy = Assert.Single(page.Shapes, shape => shape.Id == "policy");
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(policy, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -209,8 +209,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .DependencyDiagram("Generated", diagram => diagram
                     .Component("api", "API")
-                    .Callout("api", "First note", 3.5, 4.5)
-                    .Callout("api", "Second note", 3.5, 3.6));
+                    .Callout("api", "First note", OfficeLength.Inches(3.5), OfficeLength.Inches(4.5))
+                    .Callout("api", "Second note", OfficeLength.Inches(3.5), OfficeLength.Inches(3.6)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "api-callout", "api-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -240,16 +240,16 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.DependencyDiagram("Invalid", diagram => diagram
                     .Component("api", "API")
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException nodeCollision = Assert.Throws<ArgumentException>(() =>
                 document.DependencyDiagram("Invalid", diagram => diagram
                     .Component("api", "API")
-                    .Callout("api", "api", "Duplicate id", 4, 4)));
+                    .Callout("api", "api", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException titleCollision = Assert.Throws<ArgumentException>(() =>
                 document.DependencyDiagram("Invalid", diagram => diagram
                     .Title()
                     .Component("api", "API")
-                    .Callout("api", "title", "Duplicate id", 4, 4)));
+                    .Callout("api", "title", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown dependency node id", unknownTarget.Message);
             Assert.Contains("already exists", nodeCollision.Message);
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.DependencyDiagram("Invalid", diagram => diagram
                     .Component("api", "API")
-                    .Callout("api", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("api", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("zero or greater", badGap.Message);

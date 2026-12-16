@@ -11,13 +11,19 @@ namespace PSWriteOffice.Cmdlets.Visio;
 
 /// <summary>Loads a stencil catalog (built-in, from .vssx/.vsdx packages or installed Visio); inside a diagram block it also registers it.</summary>
 /// <example><summary>Use the native OfficeVisioStencilCatalog command.</summary><code>$network = Import-OfficeVisioStencilCatalog -BuiltIn Network</code></example>
+/// <example>
+///   <summary>Load company stencils from files.</summary>
+///   <code>$brand = Import-OfficeVisioStencilCatalog -Path .\Stencils\*.vssx -CatalogName 'Company shapes' -Category Company
+/// Find-OfficeVisioStencil -Catalog $brand -Query server</code>
+///   <para>Reads the masters from a folder of .vssx packages into one named catalog.</para>
+/// </example>
 [Cmdlet("Import", "OfficeVisioStencilCatalog", DefaultParameterSetName = "BuiltIn")]
 [OutputType(typeof(VisioStencilCatalog))]
 public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
     /// <summary>Default All.</summary>
     [Parameter(ParameterSetName = "BuiltIn")]
     public OfficeVisioBuiltInStencilCatalog? BuiltIn { get; set; }
-    /// <summary>Inside a diagram block: key under which the catalog is registered for VisioStencil -Catalog.</summary>
+    /// <summary>Inside a diagram block: key under which the catalog is registered for VisioStencilShape -Catalog.</summary>
     [Parameter(ParameterSetName = "BuiltIn")]
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
@@ -108,7 +114,7 @@ public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
         if (catalog == null) {
             var options = VisioStencilCommandUtilities.BuildPackageLoadOptions(CatalogName, Category, IdPrefix, MasterName,
                 IncludeUnsupportedMasters, NoLearnMasterDimensions, NoPreviewImageMetadata, NoConnectionPointMetadata,
-                (DefaultWidth ?? OfficeLength.Inches(1.8)).ToInches(), (DefaultHeight ?? OfficeLength.Inches(0.9)).ToInches());
+                DefaultWidth ?? OfficeLength.Inches(1.8), DefaultHeight ?? OfficeLength.Inches(0.9));
             if (Installed) catalog = VisioStencilPackageCatalog.LoadMany(VisioStencilPackageCatalog.DiscoverInstalledVisioPackages(), options);
             else {
                 var paths = new List<string>();

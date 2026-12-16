@@ -6,56 +6,58 @@ schema: 2.0.0
 ---
 # Update-OfficeRtfText
 ## SYNOPSIS
-Applies lossless text and metadata edits to an RTF document.
+Replaces visible text in RTF documents and returns how many matches were replaced.
 
 ## SYNTAX
-### Path (Default)
+### Context (Default)
 ```powershell
-Update-OfficeRtfText [-Path] <string> -OutputPath <string> [-OldText <string>] [-NewText <string>] [-CaseInsensitive] [-AppendParagraph <string[]>] [-DocumentProperty <IDictionary>] [-UserProperty <IDictionary>] [-DocumentVariable <IDictionary>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeRtfText [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### Document
+```powershell
+Update-OfficeRtfText [-Pattern] <string> [-Replacement] <string> -Document <RtfDocument> [-SimpleMatch] [-CaseSensitive] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### Path
+```powershell
+Update-OfficeRtfText [-Pattern] <string> [-Replacement] <string> -Path <string[]> [-SimpleMatch] [-CaseSensitive] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Update-OfficeRtfText -LiteralPath <string> -OutputPath <string> [-OldText <string>] [-NewText <string>] [-CaseInsensitive] [-AppendParagraph <string[]>] [-DocumentProperty <IDictionary>] [-UserProperty <IDictionary>] [-DocumentVariable <IDictionary>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeRtfText [-Pattern] <string> [-Replacement] <string> -LiteralPath <string[]> [-SimpleMatch] [-CaseSensitive] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Applies lossless text and metadata edits to an RTF document.
+The pattern is a regular expression unless -SimpleMatch is used; the replacement may refer to captured groups such as $1.
+Matching ignores case unless -CaseSensitive is used, and a match does not span paragraphs.
+A file given by -Path is edited in place and keeps the RTF it does not change, including content the document model does not represent.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeRtf -Path .\Input.rtf -Text 'Status: Draft'
-            Update-OfficeRtfText -Path .\Input.rtf -OutputPath .\Output.rtf -OldText Draft -NewText Final -PassThru
+Update-OfficeRtfText -Path .\Status.rtf -Pattern Draft -Replacement Final -SimpleMatch
 ```
 
-Uses OfficeIMO.Rtf's lossless editor to update visible text while preserving untouched RTF syntax.
+
+### EXAMPLE 2
+```powershell
+Open-OfficeRtf -Path .\Notes.rtf {
+    Update-OfficeRtfText -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive
+}
+```
+
 
 ## PARAMETERS
 
-### -AppendParagraph
-Plain paragraphs to append to the end of the RTF document.
-
-```yaml
-Type: String[]
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -CaseInsensitive
-Use ordinal case-insensitive text replacement.
+### -CaseSensitive
+Match case. Without it, matching ignores case.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath
+Parameter Sets: Context, Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -66,43 +68,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -DocumentProperty
-Document info fields to set, such as Title, Author, Company, or Comments.
+### -Document
+RTF document to change. Omission uses the document of the enclosing New-OfficeRtf or Open-OfficeRtf block.
 
 ```yaml
-Type: IDictionary
-Parameter Sets: Path, LiteralPath
+Type: RtfDocument
+Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: False
+Required: True
 Position: named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -DocumentVariable
-Document variables to set.
-
-```yaml
-Type: IDictionary
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal source RTF file.
+Literal RTF files to edit in place; accepts FileInfo.FullName and provider PSPath from the pipeline.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: LiteralPath
 Aliases: FullName, PSPath
 Possible values:
@@ -114,92 +100,60 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -NewText
-Replacement visible text.
+### -Path
+RTF files to edit in place, with FileSystem wildcard expansion.
 
 ```yaml
-Type: String
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OldText
-Visible text to replace.
-
-```yaml
-Type: String
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutputPath
-Destination RTF file path.
-
-```yaml
-Type: String
-Parameter Sets: Path, LiteralPath
+Type: String[]
+Parameter Sets: Path
 Aliases: None
 Possible values:
 
 Required: True
 Position: named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
 ```
 
-### -PassThru
-Emit a FileInfo for chaining.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Path
-Source RTF file path.
+### -Pattern
+Regular expression to find, or literal text with -SimpleMatch.
 
 ```yaml
 Type: String
-Parameter Sets: Path
-Aliases: FilePath
+Parameter Sets: Context, Document, Path, LiteralPath
+Aliases: None
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: True (ByValue)
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UserProperty
-Custom user properties to set.
+### -Replacement
+Replacement text. Without -SimpleMatch it may refer to captured groups, such as $1.
 
 ```yaml
-Type: IDictionary
-Parameter Sets: Path, LiteralPath
+Type: String
+Parameter Sets: Context, Document, Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SimpleMatch
+Match the pattern as literal text instead of a regular expression.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -219,7 +173,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `System.IO.FileInfo`
+- `System.Int32`
 
 ## RELATED LINKS
 

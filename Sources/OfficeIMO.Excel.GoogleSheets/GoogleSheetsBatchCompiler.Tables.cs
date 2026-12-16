@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static IReadOnlyList<GoogleSheetsTableColumn> BuildTableColumns(
             ExcelWorkbookInfo workbookSnapshot,
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table) {
+            ExcelTableInfo table) {
             var columns = new List<GoogleSheetsTableColumn>();
             foreach (var tableColumn in table.Columns) {
                 var absoluteColumn = table.StartColumn + tableColumn.Index - 1;
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static string? ResolveTableFooterColorArgb(
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table) {
+            ExcelTableInfo table) {
             if (!table.TotalsRowShown) {
                 return null;
             }
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static string? ResolveTableHeaderColorArgb(
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table) {
+            ExcelTableInfo table) {
             if (!table.HasHeaderRow) {
                 return null;
             }
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static string? ResolveTableFirstBandColorArgb(
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table) {
+            ExcelTableInfo table) {
             var firstDataRow = GetFirstDataRowIndex(table);
             if (!firstDataRow.HasValue) {
                 return null;
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static string? ResolveTableSecondBandColorArgb(
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table) {
+            ExcelTableInfo table) {
             var firstDataRow = GetFirstDataRowIndex(table);
             var lastDataRow = GetLastDataRowIndex(table);
             if (!firstDataRow.HasValue || !lastDataRow.HasValue) {
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             return colors.Count > 0 ? colors[0] : null;
         }
 
-        private static int? GetFirstDataRowIndex(ExcelTableInspectionInfo table) {
+        private static int? GetFirstDataRowIndex(ExcelTableInfo table) {
             var startRow = table.HasHeaderRow ? table.StartRow + 1 : table.StartRow;
             var lastDataRow = GetLastDataRowIndex(table);
             if (!lastDataRow.HasValue || startRow > lastDataRow.Value) {
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             return startRow;
         }
 
-        private static int? GetLastDataRowIndex(ExcelTableInspectionInfo table) {
+        private static int? GetLastDataRowIndex(ExcelTableInfo table) {
             var endRow = table.TotalsRowShown ? table.EndRow - 1 : table.EndRow;
             if (endRow < table.StartRow) {
                 return null;
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static List<string> GetTableRowFillColors(
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table,
+            ExcelTableInfo table,
             int rowIndex) {
             return worksheet.Cells
                 .Where(cell => cell.Row == rowIndex
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static string InferTableColumnType(
             ExcelWorkbookInfo workbookSnapshot,
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table,
+            ExcelTableInfo table,
             int absoluteColumn) {
             var validationRule = BuildTableColumnValidationRule(workbookSnapshot, worksheet, table, absoluteColumn);
             if (validationRule != null) {
@@ -203,7 +203,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static GoogleSheetsDataValidationRule? BuildTableColumnValidationRule(
             ExcelWorkbookInfo workbookSnapshot,
             ExcelWorksheetInfo worksheet,
-            ExcelTableInspectionInfo table,
+            ExcelTableInfo table,
             int absoluteColumn) {
             var validation = FindMatchingListValidation(worksheet, table, absoluteColumn);
             if (validation == null) {

@@ -20,7 +20,7 @@ public static partial class ExcelIWorkConverter {
         for (int row = 1; row <= table.RowCount; row++) {
             token.ThrowIfCancellationRequested();
             for (int column = 1; column <= table.ColumnCount; column++) {
-                if (table.GetFill(row, column)?.Color is { } fill) sheet.Cell(row, column).FillColor(OfficeColor.FromRgba(fill.Red, fill.Green, fill.Blue, fill.Alpha));
+                if (table.GetFill(row, column)?.Color is { } fill) sheet.Cell(row, column).FillColor(fill);
                 var borders = table.GetBorders(row, column);
                 if (borders.Left.HasValue || borders.Top.HasValue || borders.Right.HasValue || borders.Bottom.HasValue)
                     ApplyTableBorders(sheet.Cell(row, column), borders);
@@ -38,12 +38,12 @@ public static partial class ExcelIWorkConverter {
                 if (text.Strikethrough.HasValue) sheet.Cell(row, column).Strikethrough(text.Strikethrough.Value);
                 if (text.FontSizePoints.HasValue) cell.FontSize(global::OfficeIMO.OfficeLength.Points(text.FontSizePoints.Value));
                 if (!string.IsNullOrWhiteSpace(text.FontName)) cell.FontFamily(text.FontName!);
-                if (text.Color != null) cell.Color(OfficeColor.FromRgba(text.Color.Red, text.Color.Green, text.Color.Blue, text.Color.Alpha));
+                if (text.Color is { } textColor) cell.FontColor(textColor);
                 if (style.Alignment is { } alignment) sheet.Cell(row, column).HorizontalAlignment(alignment switch {
-                    IWorkTextAlignment.Center => ExcelHorizontalAlignment.Center,
-                    IWorkTextAlignment.Right => ExcelHorizontalAlignment.Right,
-                    IWorkTextAlignment.Justified => ExcelHorizontalAlignment.Justify,
-                    IWorkTextAlignment.Natural => OfficeTextElements.ResolveBaseDirection(table.GetCell(row, column)?.CachedDisplayText ?? string.Empty)
+                    OfficeAlignment.Center => ExcelHorizontalAlignment.Center,
+                    OfficeAlignment.Right => ExcelHorizontalAlignment.Right,
+                    OfficeAlignment.Justify => ExcelHorizontalAlignment.Justify,
+                    OfficeAlignment.Start => OfficeTextElements.ResolveBaseDirection(table.GetCell(row, column)?.CachedDisplayText ?? string.Empty)
                         == OfficeTextDirection.RightToLeft ? ExcelHorizontalAlignment.Right : ExcelHorizontalAlignment.General,
                     _ => ExcelHorizontalAlignment.Left
                 });
@@ -52,7 +52,7 @@ public static partial class ExcelIWorkConverter {
     }
 
     private static bool HasUnsupportedTableTextStyle(IWorkParagraphStyle style) =>
-        style.TextStyle.BackgroundColor != null || style.TextStyle.Color is { Alpha: < byte.MaxValue }
+        style.TextStyle.BackgroundColor != null || style.TextStyle.Color is { A: < byte.MaxValue }
         || style.TextStyle.CharacterTrackingEm.GetValueOrDefault() != 0
         || style.FirstLineIndentPoints.GetValueOrDefault() != 0 || style.LeftIndentPoints.GetValueOrDefault() != 0
         || style.RightIndentPoints.GetValueOrDefault() != 0 || style.SpaceBeforePoints.GetValueOrDefault() != 0

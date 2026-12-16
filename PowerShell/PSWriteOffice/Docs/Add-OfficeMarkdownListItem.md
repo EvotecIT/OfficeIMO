@@ -30,6 +30,25 @@ MarkdownList { MarkdownListItem { MarkdownText 'Review' -Bold } }
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficeMarkdown -Path .\Docs\Architecture.md {
+    MarkdownHeading 'Components'
+    MarkdownList {
+        MarkdownListItem {
+            MarkdownText 'Web tier' -Bold
+            MarkdownList 'web01', 'web02'
+        }
+        MarkdownListItem {
+            MarkdownText 'Data tier' -Bold
+            MarkdownList 'sql01 (primary)', 'sql02 (replica)'
+        }
+    }
+}
+```
+
+Each item has a bold label and a nested list of servers.
+
 ## PARAMETERS
 
 ### -Content

@@ -135,7 +135,7 @@ internal static partial class PdfWriter {
                 double spacingBefore = ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints());
                 double? contentHeight = MeasureWithContainerPaddingReservation(style, () => MeasureBlockSequence(
                     container.Blocks,
-                    containerFrame.X + style.PaddingX.ToPoints(),
+                    containerFrame.X + style.LeftPadding,
                     contentWidth,
                     fontSize,
                     spacingBefore + style.TopPadding));

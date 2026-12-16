@@ -15,7 +15,7 @@ public sealed class MsgProtectedContentTests {
             MessageClass = messageClass,
             Subject = "Protected"
         };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "smime.p7m",
             ContentType = "application/pkcs7-mime",
             Content = cms,
@@ -55,7 +55,7 @@ public sealed class MsgProtectedContentTests {
             Format = EmailFileFormat.Tnef,
             Subject = "Encapsulated"
         };
-        tnef.Attachments.Add(new EmailAttachment {
+        tnef.AddAttachment(new EmailAttachment {
             FileName = "inside.txt",
             ContentType = "text/plain",
             Content = Encoding.UTF8.GetBytes("inside"),
@@ -66,7 +66,7 @@ public sealed class MsgProtectedContentTests {
             Format = EmailFileFormat.OutlookMsg,
             Subject = "Outer"
         };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "winmail.dat",
             ContentType = "application/ms-tnef",
             MapiAttachMethod = 1,

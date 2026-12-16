@@ -8,6 +8,16 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Rotates pages, sets boundary boxes or resizes pages through the native PDF engine.</summary>
+/// <example>
+///   <summary>Rotate scanned pages</summary>
+///   <code>Set-OfficePdfPage -Path .\Scan.pdf -OutputPath .\Scan-Rotated.pdf -Page '2,4' -Rotation 90</code>
+///   <para>Rotates pages 2 and 4 by 90 degrees.</para>
+/// </example>
+/// <example>
+///   <summary>Normalize mixed page sizes to A4</summary>
+///   <code>Set-OfficePdfPage -Path .\Contracts\Bundle.pdf -OutputPath .\Contracts\Bundle-A4.pdf -PageSize A4 -Orientation Portrait -ResizeMode Fit -ResizeMargin 1cm</code>
+///   <para>Resizes every page of a merged contract bundle to A4 portrait, fitting content inside a 1 cm margin.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfPage", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
 public sealed class SetOfficePdfPageCommand : PdfMutationCmdlet {
@@ -72,18 +82,18 @@ public sealed class SetOfficePdfPageCommand : PdfMutationCmdlet {
         if (_resize) {
             if (Width.HasValue != Height.HasValue && !PageSize.HasValue)
                 throw new PSArgumentException("Supply both Width and Height, or a PageSize to provide the other dimension.");
-            var size = new PdfPageSize(Width ?? PageSize?.Width ?? PdfPageSizes.Letter.Width,
-                Height ?? PageSize?.Height ?? PdfPageSizes.Letter.Height);
+            var size = new OfficePageSize(Width ?? PageSize?.Width ?? OfficePageSizes.Letter.Width,
+                Height ?? PageSize?.Height ?? OfficePageSizes.Letter.Height);
             if (_orientationBound) size = size.WithOrientation(Orientation);
             _resizeOptions = new PdfPageResizeOptions(size) { Mode = ResizeMode, Margin = ResizeMargin ?? OfficeLength.Zero };
         }
     }
     /// <inheritdoc />
     protected override PdfDocument Apply(PdfDocument document, CancellationToken cancellationToken) {
-        if (_resize) return document.Pages.Resize(_resizeOptions!, Page?.Selection, cancellationToken);
-        if (BoxName.HasValue) return document.Pages.SetPageBox(BoxName.Value, BoxLeft!.Value.ToPoints(),
+        if (_resize) document.Pages.Resize(_resizeOptions!, Page?.Selection, cancellationToken);
+        else if (BoxName.HasValue) document.Pages.SetPageBox(BoxName.Value, BoxLeft!.Value.ToPoints(),
             BoxBottom!.Value.ToPoints(), BoxRight!.Value.ToPoints(), BoxTop!.Value.ToPoints(), Page?.Selection, cancellationToken);
-        return Page != null ? document.Pages.Rotate(Rotation, Page.Selection, cancellationToken)
-            : document.Pages.Rotate(Rotation, OfficePageSelector.Parse("all"), cancellationToken);
+        else document.Pages.Rotate(Rotation, Page?.Selection, cancellationToken);
+        return document;
     }
 }

@@ -39,10 +39,10 @@ public sealed class PreservationWriterTests {
     private static string[] AssetFingerprints(OneNoteSection section) {
         using SHA256 sha = SHA256.Create();
         var assets = section.Pages.SelectMany(OneNoteElementTraversal.Enumerate)
-            .OfType<OneNoteBinaryElement>().Where(element => element.Payload != null);
+            .OfType<OneNoteBinaryElement>().Where(element => element.Bytes != null);
         var fingerprints = new List<string>();
         foreach (OneNoteBinaryElement asset in assets) {
-            using Stream payload = asset.Payload!.OpenRead();
+            using Stream payload = asset.Bytes!.OpenRead();
             fingerprints.Add(asset.FileName + "/" + BitConverter.ToString(sha.ComputeHash(payload)));
         }
         return fingerprints.ToArray();
@@ -58,7 +58,7 @@ public sealed class PreservationWriterTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = "Content " + index });
             outline.Children.Add(paragraph);
             page.Outlines.Add(outline);
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
         section.Pages[1].VersionHistory.Add(new OneNotePage { Title = "Page 1 previous" });
 
@@ -118,7 +118,7 @@ public sealed class PreservationWriterTests {
         AssertNativeSeriesLayout(rewritten, new[] { 3 });
 
         OneNoteSection edited = OneNoteSection.Load(new MemoryStream(native));
-        edited.Pages.Insert(1, new OneNotePage { Title = "Inserted" });
+        edited.InsertPage(1, new OneNotePage { Title = "Inserted" });
         byte[] editedBytes = edited.ToBytes();
         OneNoteSection editedRoundTrip = OneNoteSection.Load(new MemoryStream(editedBytes));
         Assert.Equal(
@@ -128,9 +128,9 @@ public sealed class PreservationWriterTests {
         AssertNativeSeriesLayout(editedBytes, new[] { 1, 1, 2 });
 
         var notebook = new OneNoteNotebook { Name = "Shared series package" };
-        notebook.Sections.Add(OneNoteSection.Load(new MemoryStream(native)));
+        notebook.AddSection(OneNoteSection.Load(new MemoryStream(native)));
         OneNoteNotebook packageRoundTrip = OneNotePackageReader.Read(
-            new MemoryStream(OneNotePackageWriter.Write(notebook)),
+            new MemoryStream(notebook.ToBytes()),
             "shared-series.onepkg");
         OneNoteSection packagedSection = Assert.Single(packageRoundTrip.Sections);
         Assert.Equal(new[] { "Page 0", "Page 1", "Page 2" }, packagedSection.Pages.Select(page => page.Title));
@@ -143,7 +143,7 @@ public sealed class PreservationWriterTests {
         var current = new OneNotePage { Title = "Current" };
         current.ConflictPages.Add(new OneNotePage { Title = "Conflict without flag" });
         current.VersionHistory.Add(new OneNotePage { Title = "Version without flag" });
-        section.Pages.Add(current);
+        section.AddPage(current);
 
         OneNoteSection roundTrip = OneNoteSection.Load(
             new MemoryStream(section.ToBytes()));
@@ -165,7 +165,7 @@ public sealed class PreservationWriterTests {
         expectedTable.Rows.Add(expectedRow);
         expectedOutline.Children.Add(expectedTable);
         expectedPage.Outlines.Add(expectedOutline);
-        expected.Pages.Add(expectedPage);
+        expected.AddPage(expectedPage);
 
         var actual = new OneNoteSection { Name = "Topology" };
         var actualPage = new OneNotePage { Title = "Page" };
@@ -176,7 +176,7 @@ public sealed class PreservationWriterTests {
         actualTable.Rows.Add(actualRow);
         actualOutline.Children.Add(actualTable);
         actualPage.Outlines.Add(actualOutline);
-        actual.Pages.Add(actualPage);
+        actual.AddPage(actualPage);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(
             () => OneNoteWriteRoundTripValidator.ValidateSection(expected, actual));
@@ -221,7 +221,7 @@ public sealed class PreservationWriterTests {
         loadedPage.Title = "Edited while preserving opaque data";
         byte[] rewritten = loaded.ToBytes();
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(rewritten));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(rewritten));
         var materializer = new OneNoteObjectSpaceMaterializer(store);
         OneNoteMaterializedObjectSpace rewrittenPageSpace = Assert.IsType<OneNoteMaterializedObjectSpace>(materializer.TryGetCurrentSpace(loadedPage.Id!));
         OneNoteRevisionStoreObject rewrittenOutline = Assert.IsType<OneNoteRevisionStoreObject>(rewrittenPageSpace.GetObject(outlineId));
@@ -246,7 +246,7 @@ public sealed class PreservationWriterTests {
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Typed content to delete" });
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

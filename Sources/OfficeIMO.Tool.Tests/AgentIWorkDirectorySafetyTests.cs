@@ -46,7 +46,7 @@ public sealed partial class AgentIWorkConversionTests {
         using (var padding = File.OpenWrite(member)) padding.SetLength(maximum + 1);
         RefreshTransport();
         if (directoryPackage)
-            Assert.Equal("MaxPackageBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => service.FetchAsync(result.SourceId, hit.Id))).LimitName);
+            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => service.FetchAsync(result.SourceId, hit.Id))).LimitName);
         else
             await Assert.ThrowsAsync<AgentUsageException>(() => service.FetchAsync(result.SourceId, hit.Id));
         File.WriteAllText(member, "changed");
@@ -60,7 +60,7 @@ public sealed partial class AgentIWorkConversionTests {
         }
 
         async Task RejectDefaultRead(Func<Task> read) {
-            if (directoryPackage) Assert.Equal("MaxPackageBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(read)).LimitName);
+            if (directoryPackage) Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(read)).LimitName);
             else await Assert.ThrowsAsync<IOException>(read);
         }
     }
@@ -131,7 +131,7 @@ public sealed partial class AgentIWorkConversionTests {
             ZipFile.CreateFromDirectory(files.Input, input, CompressionLevel.NoCompression, false);
         }
         var registration = registry.RegisterIWorkSnapshot(input, directoryPackage, hash, timestamp, CancellationToken.None,
-            capturedLengthBytes: captured.Source.LengthBytes);
+            capturedLengthBytes: captured.Source.Length);
         Assert.Equal(expectedId, registration.SourceId);
         Assert.Contains("hello pages", captured.Markdown);
         var changed = await reader.ReadDocumentAsync(input, options);

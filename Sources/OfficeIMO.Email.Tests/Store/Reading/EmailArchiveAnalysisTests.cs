@@ -30,14 +30,15 @@ public sealed class EmailArchiveAnalysisTests {
             using var session = EmailStoreSession.Open(path);
             if (format != "emlx") {
                 var reference = session.EnumerateItems().First();
-                var parent = session.ReadItem(reference, new EmailStoreItemReadOptions(
-                    EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies | EmailStoreItemReadParts.AttachmentMetadata,
-                    maxDecodedPropertyBytes: 64));
+                var parent = session.ReadItem(reference, new EmailStoreItemReadOptions {
+                    Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies | EmailStoreItemReadParts.AttachmentMetadata,
+                    MaxDecodedPropertyBytes = 64
+                });
                 Assert.Null(Assert.Single(parent.Document.Attachments).EmbeddedDocument);
                 Assert.Null(parent.Document.Attachments[0].Content);
                 Assert.False(parent.LoadedParts.HasFlag(EmailStoreItemReadParts.EmbeddedItems));
             }
-            var report = session.AnalyzeArchive(new EmailArchiveAnalysisOptions(largeAttachmentThresholdBytes: 1));
+            var report = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { LargeAttachmentThresholdBytes = 1 });
             Assert.Equal(0, report.ItemsFailed);
             Assert.Equal(format == "emlx" ? 1 : 2, report.ItemsProjected);
             if (format != "emlx") Assert.Equal(2, Assert.Single(report.DuplicateCandidates).ItemCount);
@@ -52,10 +53,12 @@ public sealed class EmailArchiveAnalysisTests {
     public void ExplicitParentOnlyReadRetainsMetadataAndDefaultReadsRetainEmbeddedMessages(EmailFileFormat format) {
         var child = new EmailDocument { Subject = "child" }; child.Body.Text = "nested";
         var source = new EmailDocument { Subject = "parent" }; source.Body.Text = "parent";
-        source.Attachments.Add(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = child });
+        source.AddAttachment(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = child });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, format);
-        var parent = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false,
-            includeEmbeddedMessages: false)).ReadDocument(bytes).Document;
+        var parent = new EmailDocumentReader(new EmailLoadOptions {
+            IncludeAttachmentContent = false,
+            IncludeEmbeddedMessages = false
+        }).ReadDocument(bytes).Document;
         var attachment = Assert.Single(parent.Attachments);
         Assert.Null(attachment.EmbeddedDocument); Assert.Null(attachment.Content);
         Assert.Empty(attachment.StructuredStorageStreams); Assert.True(attachment.Length > 0);
@@ -64,8 +67,11 @@ public sealed class EmailArchiveAnalysisTests {
         });
         var full = new EmailDocumentReader().ReadDocument(bytes).Document;
         Assert.Equal("child", Assert.Single(full.Attachments).EmbeddedDocument!.Subject);
-        var policy = new EmailSemanticComparisonOptions(includeAttachmentContent: false,
-            maxEmbeddedMessageDepth: 0, includeEmbeddedMessageContent: false);
+        var policy = new EmailSemanticComparisonOptions {
+            IncludeAttachmentContent = false,
+            MaxEmbeddedMessageDepth = 0,
+            IncludeEmbeddedMessageContent = false
+        };
         var first = EmailSemanticComparer.CreateFingerprint(full, policy).HexDigest;
         full.Attachments[0].EmbeddedDocument!.Subject = "different nested content";
         Assert.Equal(first, EmailSemanticComparer.CreateFingerprint(full, policy).HexDigest);
@@ -84,9 +90,13 @@ public sealed class EmailArchiveAnalysisTests {
                 writer.Complete();
             }
             byte[] before = File.ReadAllBytes(path);
-            using var session = EmailStoreSession.Open(path, new EmailStoreReaderOptions(retainAttachmentContent: false));
-            var report = session.AnalyzeArchive(new EmailArchiveAnalysisOptions(maxDuplicateGroups: 1,
-                maxItemsPerDuplicateGroup: 1, maxLargeAttachments: 1, largeAttachmentThresholdBytes: 1));
+            using var session = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = false });
+            var report = session.AnalyzeArchive(new EmailArchiveAnalysisOptions {
+                MaxDuplicateGroups = 1,
+                MaxItemsPerDuplicateGroup = 1,
+                MaxLargeAttachments = 1,
+                LargeAttachmentThresholdBytes = 1
+            });
             Assert.Equal(4, report.ItemsScanned); Assert.Equal(4, report.ItemsProjected); Assert.Equal(0, report.ItemsFailed);
             Assert.True(report.ExhaustedSelectedReferences);
             Assert.Equal(2, report.DuplicateCandidateGroupCount); Assert.True(report.DuplicateGroupsTruncated);
@@ -112,9 +122,9 @@ public sealed class EmailArchiveAnalysisTests {
                 writer.AddItem(a, Message("A", 1)); writer.AddItem(b, Message("B", 2)); writer.Complete();
             }
             using var session = EmailStoreSession.Open(path);
-            var bounded = session.AnalyzeArchive(new EmailArchiveAnalysisOptions(maxItems: 1));
+            var bounded = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxItems = 1 });
             Assert.Equal(1, bounded.ItemsScanned); Assert.True(bounded.StoppedAtItemLimit); Assert.False(bounded.ExhaustedSelectedReferences);
-            var buckets = session.AnalyzeArchive(new EmailArchiveAnalysisOptions(maxDistributionBuckets: 1));
+            var buckets = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDistributionBuckets = 1 });
             Assert.Equal(2, buckets.Folders.Sum(bucket => bucket.Count) + buckets.ItemsInOtherFolders);
             Assert.Equal(1, buckets.ItemsInOtherFolders);
             Assert.Equal(2, buckets.UtcMonths.Sum(bucket => bucket.Count) + buckets.ItemsInOtherMonths);
@@ -134,7 +144,7 @@ public sealed class EmailArchiveAnalysisTests {
             var complete = session.AnalyzeArchive();
             Assert.Equal(2, complete.ItemsProjected); Assert.Equal(1, complete.PartialItemsExcludedFromCandidates);
             Assert.Empty(complete.DuplicateCandidates);
-            var failed = session.AnalyzeArchive(new EmailArchiveAnalysisOptions(maxDecodedPropertyBytesPerItem: 10, maxDiagnostics: 1));
+            var failed = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDecodedPropertyBytesPerItem = 10, MaxDiagnostics = 1 });
             Assert.Equal(2, failed.ItemsScanned); Assert.Equal(2, failed.ItemsFailed);
             Assert.Equal(2, failed.ItemsWithoutDate); Assert.Empty(failed.DuplicateCandidates);
             Assert.Single(failed.Diagnostics); Assert.True(failed.DiagnosticCount >= 2);
@@ -158,7 +168,7 @@ public sealed class EmailArchiveAnalysisTests {
     private static EmailDocument Message(string subject, int month, byte[]? attachment = null) {
         var message = new EmailDocument { Subject = subject, Date = new DateTimeOffset(2026, month, 1, 9, 0, 0, TimeSpan.Zero), From = new EmailAddress("a@example.test") };
         message.Body.Text = subject + " body";
-        if (attachment != null) message.Attachments.Add(new EmailAttachment { FileName = "data.bin", ContentType = "application/octet-stream", Content = attachment, Length = attachment.Length });
+        if (attachment != null) message.AddAttachment(new EmailAttachment { FileName = "data.bin", ContentType = "application/octet-stream", Content = attachment, Length = attachment.Length });
         return message;
     }
     private static string CreateDirectory() {

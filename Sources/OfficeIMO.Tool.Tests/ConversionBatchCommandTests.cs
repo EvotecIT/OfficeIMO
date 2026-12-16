@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
@@ -60,11 +61,11 @@ public sealed class ConversionBatchCommandTests {
         try {
             string input = Path.Combine(root, "input"), destination = Path.Combine(root, "output");
             var drawing = OdgDocument.Create();
-            var page = drawing.AddPage("Layers", OdfLength.Points(360), OdfLength.Points(220));
+            var page = drawing.AddPage("Layers", OfficeLength.Points(360), OfficeLength.Points(220));
             page.Layers.Add("Screen", OdgLayerDisplay.Screen);
             page.Layers.Add("Print", OdgLayerDisplay.Printer);
-            page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 1), "BatchScreenOnly").Layer = "Screen";
-            page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 3, 8, 1), "BatchPrintOnly").Layer = "Print";
+            page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(8), OfficeLength.Centimeters(1)), "BatchScreenOnly").Layer = "Screen";
+            page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(8), OfficeLength.Centimeters(1)), "BatchPrintOnly").Layer = "Print";
             drawing.Save(Path.Combine(input, "layers.fodg"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
 
             var run = await RunBatch(["--input-directory", input, "--output-directory", destination, "--diagram-layers", "screen", "--diagram-max-pages", "1"]);
@@ -107,8 +108,8 @@ public sealed class ConversionBatchCommandTests {
 
     private static void CreateDraw(string path) {
         var drawing = OdgDocument.Create();
-        drawing.AddPage("Native capitalization").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
-            .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
+        drawing.AddPage("Native capitalization").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), string.Empty)
+            .AddParagraph("native capitalization").TextCase = OfficeTextCase.Capitalize;
         drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
     }
 

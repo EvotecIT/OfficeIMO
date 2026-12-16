@@ -3,7 +3,10 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// JPEG encoding options.
 /// </summary>
-public sealed class OfficeJpegEncodeOptions {
+public sealed class OfficeJpegEncodeOptions : OfficeImageEncodeOptions {
+    /// <inheritdoc />
+    public override OfficeImageExportFormat Format => OfficeImageExportFormat.Jpeg;
+
     /// <summary>
     /// JPEG quality (1..100).
     /// </summary>
@@ -27,7 +30,7 @@ public sealed class OfficeJpegEncodeOptions {
     /// <summary>
     /// Optional metadata segments (EXIF/XMP/ICC).
     /// </summary>
-    public OfficeJpegMetadata Metadata { get; set; } = default;
+    internal OfficeJpegMetadata Metadata { get; set; } = default;
 
     /// <summary>
     /// Writes a JFIF APP0 header when true.
@@ -36,12 +39,6 @@ public sealed class OfficeJpegEncodeOptions {
 
     /// <summary>Background used when flattening transparent RGBA pixels into JPEG.</summary>
     public OfficeColor Background { get; set; } = OfficeColor.White;
-
-    /// <summary>Horizontal resolution written to the JFIF header.</summary>
-    public double DpiX { get; set; } = 96D;
-
-    /// <summary>Vertical resolution written to the JFIF header.</summary>
-    public double DpiY { get; set; } = 96D;
 
     internal long RetainedManagedBytes { get; set; }
 

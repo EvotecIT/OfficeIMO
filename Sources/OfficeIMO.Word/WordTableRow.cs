@@ -25,7 +25,7 @@ namespace OfficeIMO.Word {
         /// are created only when a cell is written.
         /// </summary>
         /// <param name="readOnly">Kept for compatibility; reads are non-mutating either way.</param>
-        public IReadOnlyList<WordTableCell> GetCells(bool readOnly = false) {
+        internal IReadOnlyList<WordTableCell> GetCells(bool readOnly = false) {
             var list = new List<WordTableCell>();
             foreach (OfficeXmlNode cell in WordTableXml.Cells(RowNode)) {
                 list.Add(GetOrCreateCell(cell));
@@ -45,7 +45,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets cells count
         /// </summary>
-        public int CellsCount => WordTableXml.Cells(RowNode).Count();
+        public int CellCount => WordTableXml.Cells(RowNode).Count();
 
         /// <summary>
         /// Gets the declared row height as a physical length, or sets an exact height. Null removes the height constraint.
@@ -94,7 +94,7 @@ namespace OfficeIMO.Word {
         /// Gets or sets a value indicating whether the row is allowed to break across pages.
         /// When set to <c>false</c>, the row is kept intact on a single page.
         /// </summary>
-        public bool AllowRowToBreakAcrossPages {
+        public bool AllowRowBreakAcrossPages {
             get => !ReadOnOff(this.Node().WChild("trPr").WChild("cantSplit"));
             set {
                 OfficeXmlNode row = this.Node();
@@ -115,7 +115,7 @@ namespace OfficeIMO.Word {
         /// Word repeats contiguous header rows from the start of the table.
         /// Setting <c>false</c> explicitly overrides a repeating header inherited from a table style.
         /// </summary>
-        public bool RepeatHeaderRowAtTheTopOfEachPage {
+        public bool RepeatHeaderRow {
             get => ReadOnOff(this.Node().WChild("trPr").WChild("tblHeader"));
             set {
                 OfficeXmlNode properties = AddTableRowProperties();
@@ -146,7 +146,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
         /// <param name="wordTable">The table to which this row belongs.</param>
-        public WordTableRow(WordDocument document, WordTable wordTable) {
+        internal WordTableRow(WordDocument document, WordTable wordTable) {
             _rowNode = document.TrackRetainedNode(wordTable.TableNode.CreateElement(W, "tr"));
             _document = document;
             _wordTable = wordTable;
@@ -201,7 +201,7 @@ namespace OfficeIMO.Word {
                     break;
                 }
             }
-            if (startIndex < 0 || cellIndex < 0 || cellIndex >= CellsCount || rowsCount < 0) {
+            if (startIndex < 0 || cellIndex < 0 || cellIndex >= CellCount || rowsCount < 0) {
                 return;
             }
 

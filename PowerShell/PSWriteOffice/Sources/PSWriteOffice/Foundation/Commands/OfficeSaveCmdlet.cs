@@ -24,6 +24,25 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
+    /// <summary>Refuse to replace an existing file. Without it the save replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
+
+    /// <summary>Apply explicit switches to a private copy, retaining the supplied policies for omitted switches.</summary>
+    private protected void ApplySavePolicies(OfficeOutputOptions options, OfficeOutputOptions? supplied) {
+        var bound = MyInvocation.BoundParameters;
+        if (OfficeSwitch.Get(bound, nameof(NoClobber)) is bool refuse)
+            options.FileConflict = refuse ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
+        if (OfficeSwitch.Get(bound, "AllowLoss") is bool allow)
+            options.LossPolicy = allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        else if (supplied == null)
+            options.LossPolicy = OfficeLossPolicy.Fail;
+    }
+
+    /// <summary>Resolve an explicit path or use the file the document was created for or opened from.</summary>
+    private protected string SavePath(string? path, string? associatedPath) =>
+        path != null ? ResolveOutputPath(path) : associatedPath ?? throw new PSArgumentException("Supply -Path for a document without an associated file.");
+
     /// <summary>Saves one document after ShouldProcess and applies the shared output rule.</summary>
     /// <param name="destination">Resolved destination path.</param>
     /// <param name="action">What ShouldProcess describes.</param>
@@ -33,7 +52,10 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
         if (!ShouldProcess(destination, action)) return;
         int stored = _reports.Count;
         try {
+            if (NoClobber.IsPresent && (File.Exists(destination) || Directory.Exists(destination)))
+                throw new IOException("'" + destination + "' already exists. Leave out -NoClobber to replace it.");
             OfficeConversionReport report = save();
+            destination = report.OutputPath ?? destination;
             StoreReport(report);
             if (report.HasLoss) WriteWarning(LossWarning(destination, report) + " Use -ReportVariable to keep the full report.");
             saved?.Invoke();

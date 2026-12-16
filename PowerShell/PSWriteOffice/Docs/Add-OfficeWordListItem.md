@@ -26,14 +26,14 @@ Can be called within Add-OfficeWordList/WordList or against an existing WordList
 
 ### EXAMPLE 1
 ```powershell
-PS> WordList { Add-OfficeWordListItem -Text 'First task' }
+WordList { Add-OfficeWordListItem -Text 'First task' }
 ```
 
 Creates a bullet with the text “First task”.
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-OfficeWordList -Document $doc -Pattern 'Initial review' -SimpleMatch | Add-OfficeWordListItem -Text 'Final approval'
+Get-OfficeWordList -Document $doc -Pattern 'Initial review' -SimpleMatch | Add-OfficeWordListItem -Text 'Final approval'
 ```
 
 Finds a list in an existing document and appends a new item.

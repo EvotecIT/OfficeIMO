@@ -164,9 +164,9 @@ namespace OfficeIMO.PowerPoint {
                 ClearGuides();
             }
 
-            PowerPointLayoutBox[] columns = SlideSize.GetColumns(columnCount,margin,gutter);
+            OfficeRect[] columns = SlideSize.GetColumns(columnCount,margin,gutter);
             var positions = new SortedSet<long>();
-            foreach (PowerPointLayoutBox column in columns) {
+            foreach (OfficeRect column in columns) {
                 positions.Add(column.Left.ToEmus());
                 positions.Add(column.Right.ToEmus());
             }
@@ -194,9 +194,9 @@ namespace OfficeIMO.PowerPoint {
                 ClearGuides();
             }
 
-            PowerPointLayoutBox[] rows = SlideSize.GetRows(rowCount,margin,gutter);
+            OfficeRect[] rows = SlideSize.GetRows(rowCount,margin,gutter);
             var positions = new SortedSet<long>();
-            foreach (PowerPointLayoutBox row in rows) {
+            foreach (OfficeRect row in rows) {
                 positions.Add(row.Top.ToEmus());
                 positions.Add(row.Bottom.ToEmus());
             }

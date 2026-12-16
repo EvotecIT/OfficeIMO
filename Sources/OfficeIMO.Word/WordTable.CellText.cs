@@ -15,7 +15,7 @@ public partial class WordTable {
     /// <param name="text">Text to place in the cell.</param>
     /// <param name="bold">Whether the new run is bold.</param>
     /// <returns>The current table for fluent use.</returns>
-    public WordTable SetCellText(int rowIndex, int columnIndex, string? text, bool bold = false) {
+    internal WordTable SetCellText(int rowIndex, int columnIndex, string? text, bool bold = false) {
         ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
         ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
         OfficeXmlNode table = TableNode;

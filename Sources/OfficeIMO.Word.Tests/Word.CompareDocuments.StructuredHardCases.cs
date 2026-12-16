@@ -125,13 +125,13 @@ namespace OfficeIMO.Tests {
         public void CompareStructureIgnoresPackageLocalFootnoteIds() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_renumbered_footnote_id.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Policy").AddFootNote("Same note");
+                doc.AddParagraph("Policy").AddFootnote("Same note");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_renumbered_footnote_id.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Policy").AddFootNote("Same note");
+                doc.AddParagraph("Policy").AddFootnote("Same note");
                 doc.Save();
             }
 
@@ -146,15 +146,15 @@ namespace OfficeIMO.Tests {
         public void CompareStructureReportsFootnoteReferenceTargetChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_swapped_footnote_targets.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Policy A").AddFootNote("Alpha note");
-                doc.AddParagraph("Policy B").AddFootNote("Beta note");
+                doc.AddParagraph("Policy A").AddFootnote("Alpha note");
+                doc.AddParagraph("Policy B").AddFootnote("Beta note");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_swapped_footnote_targets.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Policy A").AddFootNote("Alpha note");
-                doc.AddParagraph("Policy B").AddFootNote("Beta note");
+                doc.AddParagraph("Policy A").AddFootnote("Alpha note");
+                doc.AddParagraph("Policy B").AddFootnote("Beta note");
                 doc.Save();
             }
 
@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
             string path = Path.Combine(_directoryWithFiles, "compare_structure_note_image_docpr_id.docx");
             using (WordDocument doc = WordDocument.Create(path)) {
-                doc.AddParagraph("Policy").AddFootNote("Image note");
+                doc.AddParagraph("Policy").AddFootnote("Image note");
                 doc.Save();
             }
 

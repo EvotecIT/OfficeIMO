@@ -11,7 +11,7 @@ Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfPageNumber [-IncludeTotal] [-Separator <string>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [<CommonParameters>]
+Add-OfficePdfPageNumber [-IncludeTotal] [-Separator <string>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -30,6 +30,19 @@ New-OfficePdf -Path .\Numbered.pdf {
 }
 ```
 
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
+    Set-OfficePdfFooter -Alignment Right {
+        PdfText 'Confidential - Northwind Traders - ' -Color TextMuted
+        PdfPageNumber -IncludeTotal -Separator ' / ' -Bold
+    }
+    PdfHeading 'Pricing 2027'
+}
+```
+
+Combines a confidentiality label with a bold page number and a slash separator, aligned right.
 
 ## PARAMETERS
 
@@ -53,7 +66,7 @@ Accept wildcard characters: False
 Baseline for this operation.
 
 ```yaml
-Type: PdfTextBaseline
+Type: OfficeTextBaseline
 Parameter Sets: Context
 Aliases: None
 Possible values: Normal, Superscript, Subscript

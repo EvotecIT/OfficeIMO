@@ -11,7 +11,7 @@ Creates discoverable layout, resource-limit, and rendering settings for HTML ima
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlRenderOptions [-Mode <HtmlRenderMode>] [-ViewportWidth <OfficeLength>] [-ViewportHeight <OfficeLength>] [-PageSize <OfficePageSize>] [-NoCssPageRules] [-DefaultFont <string>] [-DefaultSize <OfficeLength>] [-DefaultLineHeight <Double>] [-BaseUri <string>] [-MaxPageCount <Int32>] [-MaxInputCharacters <Int32>] [-MaxHtmlNodes <Int32>] [-MaxTotalResourceBytes <Int64>] [-ResourceTimeoutSeconds <Double>] [-MaxOutputWidth <Int32>] [-MaxOutputHeight <Int32>] [-MaxRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaxOutputCount <Int32>] [-MaxTotalRasterPixelCount <Int64>] [-MaxTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaxDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
+New-OfficeHtmlRenderOptions [-Mode <HtmlRenderMode>] [-ViewportWidth <OfficeLength>] [-ViewportHeight <OfficeLength>] [-PageSize <OfficePageSize>] [-NoCssPageRules] [-DefaultFont <string>] [-DefaultSize <OfficeLength>] [-DefaultLineHeight <Double>] [-BaseUri <string>] [-MaxPageCount <Int32>] [-MaxInputCharacters <Int32>] [-MaxHtmlNodes <Int32>] [-MaxTotalResourceBytes <Int64>] [-ResourceTimeoutSeconds <Double>] [-MaxOutputWidth <Int32>] [-MaxOutputHeight <Int32>] [-MaxRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaxOutputCount <Int32>] [-MaxTotalRasterPixelCount <Int64>] [-MaxTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaxDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-AllowLoss] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,12 +21,36 @@ Creates discoverable layout, resource-limit, and rendering settings for HTML ima
 
 ### EXAMPLE 1
 ```powershell
-PS> $render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
+$render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
 Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $render
 ```
 
 
+### EXAMPLE 2
+```powershell
+$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -ResourceTimeoutSeconds 10
+Export-OfficeDocumentImage -Path .\Exports\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\Reports\status.png -Options $render
+```
+
+Renders the page continuously at high resolution on white and refuses diagnosed loss.
+
 ## PARAMETERS
+
+### -AllowLoss
+Writes the image when some content cannot be drawn exactly and lists it in the diagnostics. Without it, such an export fails.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -BaseUri
 Base URI for relative resources.
@@ -84,22 +108,6 @@ Type: OfficeLength
 Parameter Sets: Default
 Aliases: None
 Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LossPolicy
-Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
-
-```yaml
-Type: OfficeLossPolicy
-Parameter Sets: Default
-Aliases: None
-Possible values: Report, Fail
 
 Required: False
 Position: named

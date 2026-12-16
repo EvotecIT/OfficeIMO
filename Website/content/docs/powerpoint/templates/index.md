@@ -57,6 +57,7 @@ Close-OfficePowerPoint -Document $deck
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect("Corporate.potx");
@@ -71,7 +72,7 @@ using PowerPointDocument presentation = PowerPointDocument.Create(
     });
 
 PowerPointSlide slide = presentation.AddSlide(summary);
-if (visual.Bounds is PowerPointLayoutBox bounds) {
+if (visual.Bounds is OfficeRect bounds) {
     slide.AddImage("evidence.png", bounds);
 }
 presentation.Save();

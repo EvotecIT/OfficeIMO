@@ -18,7 +18,7 @@ public sealed class PdfTextSearchLineWrapTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).Text.Find("alpha", readOptions: options));
+            PdfDocument.Load(pdf).TextEditor.Find("alpha", readOptions: options));
 
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(1, exception.Limit);
@@ -28,10 +28,10 @@ public sealed class PdfTextSearchLineWrapTests {
     [Fact]
     public void PhraseWrappedAcrossLinesIsOneHitWithBoundsForEachLine() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(WrappedContent));
-        PdfTextMatch needle = Assert.Single(document.Text.Find("needle"));
-        PdfTextMatch marker = Assert.Single(document.Text.Find("marker"));
+        PdfTextMatch needle = Assert.Single(document.TextEditor.Find("needle"));
+        PdfTextMatch marker = Assert.Single(document.TextEditor.Find("marker"));
 
-        PdfTextMatch match = Assert.Single(document.Text.Find("needle marker"));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("needle marker"));
 
         Assert.Equal(1, match.PageNumber);
         Assert.Equal("needle marker", match.Text);
@@ -50,7 +50,7 @@ public sealed class PdfTextSearchLineWrapTests {
     public void SameLinePhraseKeepsSingleLineBounds() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(WrappedContent));
 
-        PdfTextMatch match = Assert.Single(document.Text.Find("quick brown"));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("quick brown"));
 
         Assert.Equal("quick brown", match.Text);
         PdfSelectionQuad line = Assert.Single(match.VisualLineBounds);
@@ -61,12 +61,12 @@ public sealed class PdfTextSearchLineWrapTests {
     public void WrappedPhraseKeepsCaseAndWholeWordSemantics() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(WrappedContent));
 
-        PdfTextMatch insensitive = Assert.Single(document.Text.Find("NEEDLE  MARKER"));
+        PdfTextMatch insensitive = Assert.Single(document.TextEditor.Find("NEEDLE  MARKER"));
         Assert.Equal("needle marker", insensitive.Text);
-        Assert.Empty(document.Text.Find("NEEDLE MARKER", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Single(document.Text.Find("needle marker", new PdfTextSearchOptions { MatchCase = true }));
-        Assert.Single(document.Text.Find("needle marker", new PdfTextSearchOptions { WholeWords = true }));
-        Assert.Empty(document.Text.Find("needle mark", new PdfTextSearchOptions { WholeWords = true }));
+        Assert.Empty(document.TextEditor.Find("NEEDLE MARKER", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(document.TextEditor.Find("needle marker", new PdfTextSearchOptions { MatchCase = true }));
+        Assert.Single(document.TextEditor.Find("needle marker", new PdfTextSearchOptions { WholeWords = true }));
+        Assert.Empty(document.TextEditor.Find("needle mark", new PdfTextSearchOptions { WholeWords = true }));
     }
 
     [Fact]
@@ -74,16 +74,16 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (Automatic hyph-) Tj 0 -14 Td (enation works) Tj ET\n"));
 
-        PdfTextMatch joined = Assert.Single(document.Text.Find("hyphenation", new PdfTextSearchOptions { WholeWords = true }));
-        PdfTextMatch hyphenated = Assert.Single(document.Text.Find("hyph-enation"));
+        PdfTextMatch joined = Assert.Single(document.TextEditor.Find("hyphenation", new PdfTextSearchOptions { WholeWords = true }));
+        PdfTextMatch hyphenated = Assert.Single(document.TextEditor.Find("hyph-enation"));
 
         Assert.Equal("hyphenation", joined.Text);
         Assert.Equal(2, joined.VisualLineBounds.Count);
         Assert.Equal("hyph-enation", hyphenated.Text);
-        Assert.Single(document.Text.Find("automatic hyphenation works"));
-        Assert.Single(document.Text.Find("hyph-\nenation"));
-        Assert.Single(document.Text.Find("hyph-\nenation", new PdfTextSearchOptions { WholeWords = true }));
-        Assert.Single(document.Text.Find("hyph-\nenation", readOptions: new PdfLoadOptions {
+        Assert.Single(document.TextEditor.Find("automatic hyphenation works"));
+        Assert.Single(document.TextEditor.Find("hyph-\nenation"));
+        Assert.Single(document.TextEditor.Find("hyph-\nenation", new PdfTextSearchOptions { WholeWords = true }));
+        Assert.Single(document.TextEditor.Find("hyph-\nenation", readOptions: new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTextSearchMatches = 1 }
         }));
     }
@@ -119,10 +119,10 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (paragraph end) Tj 0 -12 Td 0 -12 Td (paragraph start) Tj ET\n"));
 
-        Assert.Empty(document.Text.Find("end paragraph"));
+        Assert.Empty(document.TextEditor.Find("end paragraph"));
         Assert.Empty(document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("end paragraph")).Areas);
-        Assert.Single(document.Text.Find("paragraph end"));
-        Assert.Single(document.Text.Find("paragraph start"));
+        Assert.Single(document.TextEditor.Find("paragraph end"));
+        Assert.Single(document.TextEditor.Find("paragraph start"));
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public sealed class PdfTextSearchLineWrapTests {
             "BT /F1 12 Tf 260 585 Td (200) Tj ET\n");
 
         Assert.NotEmpty(PdfReadDocument.Open(pdf).Pages[0].ExtractStructured().TablesDetailed);
-        Assert.Empty(PdfDocument.Load(pdf).Text.Find("Alpha Beta"));
-        Assert.Single(PdfDocument.Load(pdf).Text.Find("Alpha"));
+        Assert.Empty(PdfDocument.Load(pdf).TextEditor.Find("Alpha Beta"));
+        Assert.Single(PdfDocument.Load(pdf).TextEditor.Find("Alpha"));
         Assert.Empty(PdfDocument.Load(pdf).Redactions.Search(
             new PdfRedactionSearchOptions().AddLiteral("Alpha Beta")).Areas);
     }
@@ -160,8 +160,8 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.NotEmpty(PdfReadDocument.Open(pdf).Pages[0].ExtractStructured().TablesDetailed);
         PdfDocument document = PdfDocument.Load(pdf);
 
-        Assert.Single(document.Text.Find("Alpha Beta"));
-        Assert.Empty(document.Text.Find("Beta Gamma"));
+        Assert.Single(document.TextEditor.Find("Alpha Beta"));
+        Assert.Empty(document.TextEditor.Find("Beta Gamma"));
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("Alpha Beta"));
         Assert.True(plan.Areas.Count >= 2);
         Assert.Throws<InvalidOperationException>(() => PdfRedactionApplier.VerifySearchedTextRemoved(
@@ -170,7 +170,7 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfRedactionApplyResult applied = document.Redactions.Apply(plan, cancellationToken: cancellation.Token);
         Assert.True(applied.Evidence.Verification.CompleteStreamInspectionRequired);
         Assert.True(applied.Evidence.Verification.ManagedRenderingChecked);
-        Assert.Empty(applied.ToDocument().Text.Find("Alpha Beta"));
+        Assert.Empty(applied.ToDocument().TextEditor.Find("Alpha Beta"));
     }
 
     [Fact]
@@ -189,9 +189,9 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.NotEmpty(PdfReadDocument.Open(pdf).Pages[0].ExtractStructured().TablesDetailed);
 
         PdfDocument document = PdfDocument.Load(pdf);
-        Assert.Empty(document.Text.Find("A B"));
-        Assert.NotEmpty(document.Text.Find("A"));
-        Assert.Single(document.Text.Find("B"));
+        Assert.Empty(document.TextEditor.Find("A B"));
+        Assert.NotEmpty(document.TextEditor.Find("A"));
+        Assert.Single(document.TextEditor.Find("B"));
     }
 
     [Fact]
@@ -203,9 +203,9 @@ public sealed class PdfTextSearchLineWrapTests {
         } };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).Text.Find("needle marker", readOptions: limits));
+            PdfDocument.Load(pdf).TextEditor.Find("needle marker", readOptions: limits));
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchTableDetectionWork), exception.LimitName);
-        Assert.Single(PdfDocument.Load(pdf).Text.Find("needle marker", readOptions: new PdfLoadOptions {
+        Assert.Single(PdfDocument.Load(pdf).TextEditor.Find("needle marker", readOptions: new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTextSearchFlowComparisons = 1 }
         }));
     }
@@ -218,11 +218,11 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfDocument document = PdfDocument.Load(pdf);
 
         Assert.Equal("hyph- enation", Assert.Single(PdfReadDocument.Open(pdf).Pages[0].GetTextSpans()).Text);
-        Assert.Single(document.Text.Find("hyphenation"));
-        Assert.Single(document.Text.Find("hyph-enation"));
+        Assert.Single(document.TextEditor.Find("hyphenation"));
+        Assert.Single(document.TextEditor.Find("hyph-enation"));
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("hyphenation"));
         Assert.NotEmpty(plan.Areas);
-        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("hyphenation"));
+        Assert.Empty(document.Redactions.Apply(plan).ToDocument().TextEditor.Find("hyphenation"));
     }
 
     [Theory]
@@ -238,7 +238,7 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.Equal(source.EmbeddedLineBreakCounts, source.WithOffset(1D, 1D).EmbeddedLineBreakCounts);
         Assert.Equal(source.EmbeddedLineBreakCounts, source.WithVisualFontSize(13D).EmbeddedLineBreakCounts);
         Assert.Equal(source.EmbeddedLineBreakCounts, source.WithLayoutGeometry(50D, 700D, 0D, 800D).EmbeddedLineBreakCounts);
-        Assert.Single(PdfDocument.Load(pdf).Text.Find("hyphenation"));
+        Assert.Single(PdfDocument.Load(pdf).TextEditor.Find("hyphenation"));
     }
 
     [Theory]
@@ -252,9 +252,9 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfTextSpan span = Assert.Single(PdfReadDocument.Open(pdf).Pages[0].GetTextSpans());
         Assert.Contains(2, Assert.IsAssignableFrom<IReadOnlyList<int>>(span.EmbeddedLineBreakCounts));
         PdfDocument document = PdfDocument.Load(pdf);
-        Assert.Empty(document.Text.Find("hyphenation"));
-        Assert.Empty(document.Text.Find("hyph-enation"));
-        Assert.Single(document.Text.Find("hyph- enation"));
+        Assert.Empty(document.TextEditor.Find("hyphenation"));
+        Assert.Empty(document.TextEditor.Find("hyph-enation"));
+        Assert.Single(document.TextEditor.Find("hyph- enation"));
         Assert.Empty(document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("hyphenation")).Areas);
     }
 
@@ -265,7 +265,7 @@ public sealed class PdfTextSearchLineWrapTests {
             "BT /F1 12 Tf 50 700 Td (X) Tj ET EMC\n");
         PdfTextSpan span = Assert.Single(PdfReadDocument.Open(pdf).Pages[0].GetTextSpans());
         Assert.Contains(1, Assert.IsAssignableFrom<IReadOnlyList<int>>(span.EmbeddedLineBreakCounts));
-        Assert.Single(PdfDocument.Load(pdf).Text.Find("hyphenation"));
+        Assert.Single(PdfDocument.Load(pdf).TextEditor.Find("hyphenation"));
     }
     [Fact]
     public void InvisibleActualTextWithEmbeddedBreakIsIncludedInRedactionSearch() {
@@ -283,8 +283,8 @@ public sealed class PdfTextSearchLineWrapTests {
             "BT /F1 12 Tf 50 700 Td (left alpha) Tj 0 -14 Td (gamma) Tj ET\n" +
             "BT /F1 12 Tf 350 700 Td (beta right) Tj ET\n"));
 
-        Assert.Empty(document.Text.Find("alpha beta"));
-        Assert.Equal(2, Assert.Single(document.Text.Find("alpha gamma")).VisualLineBounds.Count);
+        Assert.Empty(document.TextEditor.Find("alpha beta"));
+        Assert.Equal(2, Assert.Single(document.TextEditor.Find("alpha gamma")).VisualLineBounds.Count);
         var redaction = new PdfRedactionSearchOptions();
         redaction.AddLiteral("alpha beta");
         Assert.Empty(document.Redactions.Search(redaction).Areas);
@@ -298,13 +298,13 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfLogicalTextBlock[] blocks = PdfDocumentReadResult.From(PdfReadDocument.Open(pdf)).TextBlocks.ToArray();
         Assert.Contains(blocks, block => block.Kind == PdfLogicalElementKind.ListItem);
         Assert.Contains(blocks, block => block.Kind == PdfLogicalElementKind.TextBlock);
-        Assert.Single(document.Text.Find("needle marker"));
+        Assert.Single(document.TextEditor.Find("needle marker"));
 
         var search = new PdfRedactionSearchOptions().AddLiteral("needle marker");
         PdfRedactionPlan plan = document.Redactions.Search(search);
 
         Assert.True(plan.Areas.Count >= 2);
-        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("needle marker"));
+        Assert.Empty(document.Redactions.Apply(plan).ToDocument().TextEditor.Find("needle marker"));
     }
 
     [Fact]
@@ -312,8 +312,8 @@ public sealed class PdfTextSearchLineWrapTests {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(
             "BT /F1 12 Tf 50 700 Td (left alpha) Tj 0 -14 Td (gamma ends) Tj ET\n" +
             "BT /F1 12 Tf 350 700 Td (right beta) Tj 0 -14 Td (delta ends) Tj ET\n"));
-        Assert.Single(document.Text.Find("alpha gamma"));
-        Assert.Single(document.Text.Find("beta delta"));
+        Assert.Single(document.TextEditor.Find("alpha gamma"));
+        Assert.Single(document.TextEditor.Find("beta delta"));
 
         PdfRedactionPlan left = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("alpha gamma"));
         PdfRedactionPlan right = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("beta delta"));
@@ -403,25 +403,25 @@ public sealed class PdfTextSearchLineWrapTests {
     public void RedactionFollowsRotatedWrappedLines() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(
             "BT /F1 12 Tf 0 1 -1 0 200 600 Tm (needle) Tj 0 -14 Td (marker) Tj ET\n"));
-        Assert.Single(document.Text.Find("needle marker"));
+        Assert.Single(document.TextEditor.Find("needle marker"));
 
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("needle marker"));
 
         Assert.True(plan.Areas.Count >= 2);
-        Assert.Empty(document.Redactions.Apply(plan).ToDocument().Text.Find("needle marker"));
+        Assert.Empty(document.Redactions.Apply(plan).ToDocument().TextEditor.Find("needle marker"));
     }
 
     [Fact]
     public void WrappedReplacementFitsAtTheFirstLineInsertionPoint() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(WrappedContent));
-        PdfTextMatch match = Assert.Single(document.Text.Find("needle marker"));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("needle marker"));
 
-        Assert.Throws<NotSupportedException>(() => document.Text.Replace(match, "long replacement",
+        Assert.Throws<NotSupportedException>(() => document.TextEditor.Replace(match, "long replacement",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
-        PdfTextEditResult result = document.Text.Replace(match, "long replacement", new PdfTextEditOptions {
+        PdfTextEditResult result = document.TextEditor.Replace(match, "long replacement", new PdfTextEditOptions {
             RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 1D
         });
-        Assert.True(Assert.Single(result.Document.Text.Find("long replacement")).FontSize < match.FontSize);
+        Assert.True(Assert.Single(result.Document.TextEditor.Find("long replacement")).FontSize < match.FontSize);
     }
 
     [Fact]
@@ -437,7 +437,7 @@ public sealed class PdfTextSearchLineWrapTests {
         string secondLine = string.Join(" ", spans.Where(span => Math.Round(span.Y, 1) == baselines[1]).OrderBy(static span => span.X).Select(static span => span.Text.Trim()));
         string phrase = firstLine.Split(' ').Last() + " " + secondLine.Split(' ').First();
 
-        IReadOnlyList<PdfTextMatch> matches = PdfDocument.Load(pdf).Text.Find(phrase);
+        IReadOnlyList<PdfTextMatch> matches = PdfDocument.Load(pdf).TextEditor.Find(phrase);
 
         Assert.Contains(matches, static match => match.VisualLineBounds.Count == 2);
     }
@@ -446,12 +446,12 @@ public sealed class PdfTextSearchLineWrapTests {
     public void ReplaceAllRewritesWrappedPhrase() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(WrappedContent));
 
-        PdfTextEditResult result = document.Text.ReplaceAll("needle marker", "pin", new PdfTextSearchOptions { MatchCase = true });
+        PdfTextEditResult result = document.TextEditor.ReplaceAll("needle marker", "pin", new PdfTextSearchOptions { MatchCase = true });
         string text = result.Document.Reader.Text();
 
         Assert.Equal(1, result.AffectedCount);
-        Assert.Empty(result.Document.Text.Find("needle"));
-        Assert.Empty(result.Document.Text.Find("marker"));
+        Assert.Empty(result.Document.TextEditor.Find("needle"));
+        Assert.Empty(result.Document.TextEditor.Find("marker"));
         Assert.Contains("pin", text, StringComparison.Ordinal);
         Assert.Contains("appears here", text, StringComparison.Ordinal);
     }
@@ -459,7 +459,7 @@ public sealed class PdfTextSearchLineWrapTests {
     [Fact]
     public void RedactionSearchFindsAndRemovesWrappedPhrase() {
         PdfDocument document = PdfDocument.Load(BuildRawTextPdf(WrappedContent));
-        PdfTextMatch match = Assert.Single(document.Text.Find("needle marker"));
+        PdfTextMatch match = Assert.Single(document.TextEditor.Find("needle marker"));
         var options = new PdfRedactionSearchOptions();
         options.AddLiteral("Needle Marker");
 
@@ -473,8 +473,8 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.True(bottom < 686D && top > 700D && match.Y < 686D && match.Y + match.Height > 700D,
             $"Areas {bottom}..{top} and match {match.Y}..{match.Y + match.Height} must span both baselines.");
         PdfDocument redacted = document.Redactions.Apply(plan).ToDocument();
-        Assert.Empty(redacted.Text.Find("needle"));
-        Assert.Empty(redacted.Text.Find("marker"));
+        Assert.Empty(redacted.TextEditor.Find("needle"));
+        Assert.Empty(redacted.TextEditor.Find("marker"));
     }
 
     private static void AssertSameBounds(PdfSelectionQuad expected, PdfSelectionQuad actual) {

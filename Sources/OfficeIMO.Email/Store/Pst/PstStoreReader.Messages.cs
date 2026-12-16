@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Store;
 internal sealed partial class PstStoreReader {
     private EmailStoreItemSummary CreateSummary(IReadOnlyList<MapiProperty> properties, string location) {
         var document = new EmailDocument { Format = EmailFileFormat.Unknown };
-        foreach (MapiProperty property in properties) document.MapiProperties.Add(property);
+        foreach (MapiProperty property in properties) document.MapiPropertyList.Add(property);
         ProjectItem(document, properties, location);
         int messageStatus = EmailStoreItemContentAvailability.GetMessageStatus(properties) ?? 0;
         return new EmailStoreItemSummary(
@@ -50,7 +50,7 @@ internal sealed partial class PstStoreReader {
         document.Properties["EmailStore:Format"] = format.ToString();
         document.Properties["EmailStore:ItemId"] = id;
         if (folderId != null) document.Properties["EmailStore:FolderId"] = folderId;
-        foreach (MapiProperty property in properties) document.MapiProperties.Add(property);
+        foreach (MapiProperty property in properties) document.MapiPropertyList.Add(property);
 
         int? messageCodePage = PstPropertyContextReader.TryResolveCodePage(properties);
         if (options.Includes(EmailStoreItemReadParts.Recipients)) {
@@ -124,7 +124,7 @@ internal sealed partial class PstStoreReader {
                     maximumRecipientBytes,
                     messageCodePage)) {
                     decodedObjectBudget?.AddProperties(recipient.MapiProperties);
-                    document.Recipients.Add(recipient);
+                    document.RecipientList.Add(recipient);
                 }
             } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
                 throw;
@@ -206,7 +206,7 @@ internal sealed partial class PstStoreReader {
                     format, attachmentLocation, nestedDepth, readOptions,
                     attachmentBudget, decodedObjectBudget);
             }
-            document.Attachments.Add(attachment);
+            document.AttachmentList.Add(attachment);
         }
     }
 
@@ -290,9 +290,11 @@ internal sealed partial class PstStoreReader {
             readOptions.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
             decodedObjectBudget,
             _options.MaxAttachmentBytes);
-        var embeddedReadOptions = new EmailStoreItemReadOptions(
-            readOptions.Parts, maximumDecodedBytes,
-            readOptions.PreferStreamingAttachmentContent);
+        var embeddedReadOptions = new EmailStoreItemReadOptions {
+            Parts = readOptions.Parts,
+            MaxDecodedPropertyBytes = maximumDecodedBytes,
+            PreferStreamingAttachmentContent = readOptions.PreferStreamingAttachmentContent
+        };
         EmailDocument embeddedDocument = ReadItemDocument(
             embeddedNode.DataBid, embeddedNode.SubnodeBid, embeddedId, folderId: null,
             format, string.Concat(location, "/embedded/", embeddedId), nestedDepth + 1,

@@ -26,13 +26,27 @@ Adds a Markdown task list.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\ReleaseChecklist.md {
+New-OfficeMarkdown -Path .\ReleaseChecklist.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release checklist'
     Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 1, 2
 }
 ```
 
 Appends an unordered task list and marks the first two items as completed.
+
+### EXAMPLE 2
+```powershell
+$steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
+$done = for ($i = 0; $i -lt $steps.Count; $i++) {
+    if ($steps[$i].Status -eq 'Done') { $i + 1 }
+}
+New-OfficeMarkdown -Path .\Reports\Migration-Checklist.md -Force {
+    MarkdownHeading 'Mailbox migration checklist'
+    MarkdownTaskList -Items $steps.Step -Completed $done
+}
+```
+
+Checks off every step whose status is Done in the tracking file.
 
 ## PARAMETERS
 
@@ -101,7 +115,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the updated Markdown document.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -125,7 +139,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

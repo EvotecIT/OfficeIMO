@@ -123,7 +123,7 @@ internal sealed partial class PdfReadDocument {
     public PdfDocumentProperties Metadata => ReadLogicalContent(_metadata);
 
     /// <summary>Top-level document outline/bookmark entries.</summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines => ReadLogicalFeature(_outlinesFeature);
+    public IReadOnlyList<PdfBookmarkItem> Bookmarks => ReadLogicalFeature(_outlinesFeature);
 
     /// <summary>Page-label rules discovered from the document catalog.</summary>
     public IReadOnlyList<PdfPageLabel> PageLabels => ReadLogicalContent(_pageLabels);
@@ -182,7 +182,7 @@ internal sealed partial class PdfReadDocument {
     /// <summary>Structural recoveries applied while loading this document.</summary>
     public PdfRepairReport RepairReport => _repairReportFeature.GetValue();
 
-    internal IReadOnlyList<PdfOutlineItem> UncheckedOutlines => _outlines;
+    internal IReadOnlyList<PdfBookmarkItem> UncheckedOutlines => _outlines;
     // Rewrites and inspection must read the parsed source, since Metadata is a mutable read model.
     internal PdfDocumentProperties UncheckedMetadata => ExtractMetadata();
     internal PdfDocumentProperties GetUncheckedMetadata(CancellationToken cancellationToken) => ExtractMetadata(cancellationToken);
@@ -192,6 +192,7 @@ internal sealed partial class PdfReadDocument {
     internal IReadOnlyList<PdfNamedDestination> UncheckedNamedDestinations => _namedDestinations;
     internal IReadOnlyList<PdfCatalogAction> UncheckedCatalogActions => _catalogActions;
     internal IReadOnlyList<PdfJavaScript> UncheckedJavaScripts => _javaScripts;
+    internal PdfPortfolioInfo? UncheckedPortfolio => _portfolio;
     internal IReadOnlyList<PdfAttachmentInfo> UncheckedAttachments => _attachments;
     internal PdfTaggedContentInfo? UncheckedTaggedContent => _taggedContent;
     internal PdfOptionalContentProperties? UncheckedOptionalContent => _optionalContent;

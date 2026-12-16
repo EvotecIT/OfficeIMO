@@ -76,7 +76,7 @@ public sealed class BibliographyReviewWave24RegressionTests {
 
     [Fact]
     public void Bib_contributor_serialization_observes_cancellation() {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
         for (int index = 0; index < 200_000; index++) item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Family" + index }));
         document.Items.Add(item);

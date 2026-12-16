@@ -52,12 +52,12 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
 
         OdgDocument CreateCaption(bool inset) {
             var document = OdgDocument.Create(); var page = document.AddPage();
-            var shape = line ? page.Shapes.AddLine(OdfLength.Points(100), OdfLength.Points(100),
-                OdfLength.Points(100 + routeWidth), OdfLength.Points(100 + routeHeight)) :
+            var shape = line ? page.Shapes.AddLine(OfficeLength.Points(100), OfficeLength.Points(100),
+                OfficeLength.Points(100 + routeWidth), OfficeLength.Points(100 + routeHeight)) :
                 page.Shapes.AddConnector(new OfficePoint(100, 100), new OfficePoint(100 + routeWidth, 100 + routeHeight));
             foreach (string text in new[] { "First item", "Second item" }) {
                 var paragraph = shape.AddParagraph(text); paragraph.FontFamily = "Arial";
-                paragraph.FontSize = OdfLength.Points(10); paragraph.LineHeight = OdfLength.Points(11);
+                paragraph.FontSize = OfficeLength.Points(10); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(11));
                 paragraph.TextAlign = "center";
             }
             var graphic = Graphic(document, shape);

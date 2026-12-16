@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests.Pdf {
         private static byte[] Render(PdfTextRun[] runs, double width, bool distributed, byte[]? cff = null) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width + 40D), global::OfficeIMO.OfficeLength.Points(220D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width + 40D), global::OfficeIMO.OfficeLength.Points(220D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), CompressContentStreams = false

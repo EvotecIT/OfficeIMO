@@ -228,7 +228,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
             using WordDocument result = WordDocument.Load(outputPath);
-            Assert.Equal(2, result.Tables[0].Rows[0].CellsCount);
+            Assert.Equal(2, result.Tables[0].Rows[0].CellCount);
 
             Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "Right");
@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureAlignsParagraphInsertionsWithoutFalseShiftChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_paragraph_alignment.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Service Agreement").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Service Agreement").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("Payment is due within 30 days.");
                 doc.AddParagraph("Audit logs must be retained for 90 days.");
                 doc.AddParagraph("Both parties accept the terms.");
@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_paragraph_alignment.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Service Agreement").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Service Agreement").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("Payment is due within 14 days.");
                 doc.AddParagraph("Late payment requires written escalation.");
                 doc.AddParagraph("Audit logs must be retained for 90 days.");
@@ -678,13 +678,13 @@ namespace OfficeIMO.Tests {
         public void CompareStructureReportsExternalLinkedImageChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_external_image.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph().AddImage(new Uri("https://example.com/logo-a.png"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
+                doc.AddParagraph().AddLinkedImage(new Uri("https://example.com/logo-a.png"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_external_image.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph().AddImage(new Uri("https://example.com/logo-b.png"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
+                doc.AddParagraph().AddLinkedImage(new Uri("https://example.com/logo-b.png"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
                 doc.Save();
             }
 
@@ -997,7 +997,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("The figure is draft.").AddFootNote("Checked later.");
+                doc.AddParagraph("The figure is draft.").AddFootnote("Checked later.");
                 doc.Save();
             }
 
@@ -1018,8 +1018,8 @@ namespace OfficeIMO.Tests {
         public void CompareKeepsARenumberedFootnoteReferenceWhenItsNoteIsUnchanged() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_renumbered_note.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Intro.").AddFootNote("Removed note.");
-                doc.AddParagraph("The figure is final.").AddFootNote("Shared note.");
+                doc.AddParagraph("Intro.").AddFootnote("Removed note.");
+                doc.AddParagraph("The figure is final.").AddFootnote("Shared note.");
                 doc.Save();
             }
 
@@ -1027,7 +1027,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_renumbered_note.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 doc.AddParagraph("Intro.");
-                doc.AddParagraph("The figure is draft.").AddFootNote("Shared note.");
+                doc.AddParagraph("The figure is draft.").AddFootnote("Shared note.");
                 doc.Save();
             }
 
@@ -1047,13 +1047,13 @@ namespace OfficeIMO.Tests {
         public void CompareKeepsAFootnoteReferenceWhenOnlyItsNoteTextChanged() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_changed_note.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("The figure is final.").AddFootNote("Checked in March.");
+                doc.AddParagraph("The figure is final.").AddFootnote("Checked in March.");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_changed_note.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("The figure is draft.").AddFootNote("Checked in April.");
+                doc.AddParagraph("The figure is draft.").AddFootnote("Checked in April.");
                 doc.Save();
             }
 
@@ -1074,7 +1074,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordParagraph paragraph = doc.AddParagraph("Alpha");
-                paragraph.AddFootNote("Original note.");
+                paragraph.AddFootnote("Original note.");
                 paragraph.AddText(" beta");
                 doc.Save();
             }
@@ -1082,8 +1082,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_note_added_before.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordParagraph paragraph = doc.AddParagraph("Alpha");
-                paragraph.AddFootNote("Added note.");
-                paragraph.AddFootNote("Original note.");
+                paragraph.AddFootnote("Added note.");
+                paragraph.AddFootnote("Original note.");
                 paragraph.AddText(" gamma");
                 doc.Save();
             }
@@ -1244,7 +1244,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_heading.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 doc.AddParagraph("Intro");
-                doc.AddParagraph("Old heading").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Old heading").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("Body text");
                 doc.Save();
             }
@@ -1262,7 +1262,7 @@ namespace OfficeIMO.Tests {
             using WordDocument rejected = WordDocument.Load(outputPath);
             rejected.RejectRevisions();
             WordParagraph heading = Assert.Single(rejected.Paragraphs, paragraph => paragraph.Text == "Old heading");
-            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, heading.Style);
         }
 
         private static void AssertResolvedParagraph(string comparedPath, bool accept, string text, string hyperlinkAddress, Func<Run, bool> formattedRun) {

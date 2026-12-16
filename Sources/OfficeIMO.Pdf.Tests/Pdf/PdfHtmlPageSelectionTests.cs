@@ -38,15 +38,16 @@ public sealed class PdfHtmlPageSelectionTests {
     public void HtmlExport_DoesNotReportUnusedOptionalContentDefinitionsAsLoss() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(
             PdfOptionalContentSupport.BuildOptionalContentMetadataPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load( PdfOptionalContentSupport.BuildOptionalContentMetadataPdf()).Inspect();
 
         PdfHtmlConversionResult result = logical.ToHtmlResult();
         PdfTableExtractionScopeReport tableScope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using OfficeIMO.Word.WordDocument wordDocument = word.Value;
 
-        Assert.True(logical.HasOptionalContentGroups);
+        Assert.True(logicalInfo.HasOptionalContentGroups);
         Assert.All(logical.Pages, static page => Assert.False(page.HasOptionalContentUsage));
-        Assert.Equal(logical.OptionalContentGroupCount, tableScope.OptionalContentGroupCount);
+        Assert.Equal(logicalInfo.OptionalContentGroupCount, tableScope.OptionalContentGroupCount);
         Assert.Equal(0, tableScope.PagesWithOptionalContent);
         Assert.DoesNotContain(word.Report.Warnings, static warning =>
             warning.Code == "pdf-optional-content-groups-flattened");
@@ -160,13 +161,14 @@ public sealed class PdfHtmlPageSelectionTests {
     public void ReverseConversions_ReportPageOptionalContentWithoutCatalogMetadata() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(
             BuildOptionalContentUsageWithoutCatalogMetadataPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load( BuildOptionalContentUsageWithoutCatalogMetadataPdf()).Inspect();
 
         PdfHtmlConversionResult html = logical.ToHtmlResult();
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using OfficeIMO.Word.WordDocument wordDocument = word.Value;
         PdfTableExtractionScopeReport tableScope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
 
-        Assert.Equal(0, logical.OptionalContentGroupCount);
+        Assert.Equal(0, logicalInfo.OptionalContentGroupCount);
         Assert.True(Assert.Single(logical.Pages).HasOptionalContentUsage);
         Assert.Equal(1, tableScope.PagesWithOptionalContent);
         Assert.Contains(html.Report.Warnings, static warning =>

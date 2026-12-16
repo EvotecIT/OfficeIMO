@@ -63,8 +63,8 @@ public sealed class EpubWriterRetentionContracts {
     [InlineData(EpubVersion.Epub2)]
     [InlineData(EpubVersion.Epub3)]
     public void Create_CountsMandatoryEntriesAgainstRetention(EpubVersion version) {
-        Assert.Throws<InvalidDataException>(() => EpubPublication.Create("Small", options: new EpubPublicationCreateOptions { Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 3 } }));
-        EpubPublication book = EpubPublication.Create("Small", options: new EpubPublicationCreateOptions { Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 4 } });
+        Assert.Throws<InvalidDataException>(() => EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Small", Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 3 } }));
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Small", Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 4 } });
         Assert.Throws<InvalidDataException>(() => book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Body</p>"));
         Assert.Empty(book.Spine);
     }

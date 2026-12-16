@@ -8,9 +8,13 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <summary>Reads one page or streams a filtered Confluence Cloud page listing.</summary>
 /// <example>
 /// <summary>Read a page as Markdown with fidelity evidence.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Get-OfficeConfluencePage -Session $session -PageId 12345 -As Markdown</code>
 /// <para>Returns the converted Markdown value and its ADF conversion report.</para>
+/// </example>
+/// <example>
+///   <summary>Find a page by title.</summary>
+///   <code>Get-OfficeConfluencePage -Session $session -SpaceId 98765 -Title 'On-call rota'</code>
+///   <para>Lists pages in a space whose title matches exactly.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeConfluencePage", DefaultParameterSetName = ParameterSetList)]
 [OutputType(typeof(ConfluencePage), typeof(ConfluencePageBatch), typeof(string))]

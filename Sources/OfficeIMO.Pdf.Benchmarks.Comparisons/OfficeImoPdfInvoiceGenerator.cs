@@ -14,8 +14,8 @@ internal static class OfficeImoPdfInvoiceGenerator {
 
     internal static byte[] Generate(InvoiceComparisonScenario scenario) {
         Invoice invoice = scenario.Invoice;
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Page(page => {
-            page.Size(PdfPageSizes.A4).Margin(global::OfficeIMO.OfficeLength.Points(42D));
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Page(page => {
+            page.Size(OfficePageSizes.A4).Margin(global::OfficeIMO.OfficeLength.Points(42D));
             page.DefaultTextStyle(style => style.FontSize(global::OfficeIMO.OfficeLength.Points(9.5D)).Color(Navy));
             page.Content(content => content.Column(column => {
                 column.Item().Row(row => row
@@ -24,15 +24,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         scenario.LogoBytes,
                         global::OfficeIMO.OfficeLength.Points(180D),
                         global::OfficeIMO.OfficeLength.Points(42D),
-                        alignment: null,
-                        clipPath: null,
-                        fit: OfficeImageFit.Contain,
-                        spacingBefore: null,
-                        spacingAfter: null,
-                        style: null,
-                        linkUri: null,
-                        linkContents: null,
-                        altText: "Evotec"))
+                        new PdfImageStyle { Fit = OfficeImageFit.Contain, AltText = "Evotec" }))
                     .PercentColumn(56D, right => {
                         right.Paragraph(p => p.AddText("Invoice").Bold().Color(Navy).FontSize(global::OfficeIMO.OfficeLength.Points(18D)), OfficeAlignment.Right,
                             style: Tight(2D));
@@ -49,7 +41,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
 
                 column.Item().Table(new[] {
                     new[] { "Currency", invoice.Currency, "Buyer reference", invoice.BuyerReference ?? string.Empty }
-                }, style: IdentityStyle());
+                }, new PdfTableOptions { Style = IdentityStyle() });
 
                 var lines = new List<string[]> {
                     new[] { "Item", "Quantity", "Net price", "VAT", "Net amount" }
@@ -64,7 +56,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         InvoiceComparisonScenario.Money(scenario.Calculation.Lines[index].NetAmount, invoice.Currency)
                     });
                 }
-                column.Item().Table(lines, style: LinesStyle());
+                column.Item().Table(lines, new PdfTableOptions { Style = LinesStyle() });
                 column.Item().Table(new[] {
                     new[] { "VAT category", "Taxable amount", "VAT amount", "Exemption" },
                     new[] {
@@ -73,7 +65,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         InvoiceComparisonScenario.Money(scenario.Calculation.TaxTotal, invoice.Currency),
                         string.Empty
                     }
-                }, style: TaxStyle());
+                }, new PdfTableOptions { Style = TaxStyle() });
 
                 column.Item().PageBreak();
                 column.Item().Row(row => row
@@ -82,19 +74,19 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         p.AddText("Payment reference\n").Bold().Color(Navy);
                         p.AddText(invoice.Number + "\n" + invoice.PaymentTerms).Color(Muted);
                     }, CardStyle()))
-                    .PercentColumn(45D, right => right.Table(TotalRows(scenario), style: TotalsStyle())));
+                    .PercentColumn(45D, right => right.Table(TotalRows(scenario), new PdfTableOptions { Style = TotalsStyle() })));
 
                 column.Item().H2("References", OfficeAlignment.Left, Navy);
                 column.Item().Table(new[] {
                     new[] { "Purchase order", invoice.PurchaseOrderReference ?? string.Empty },
                     new[] { "Document type", invoice.TypeCode }
-                }, style: DetailsStyle());
+                }, new PdfTableOptions { Style = DetailsStyle() });
                 column.Item().H2("Payment", OfficeAlignment.Left, Navy);
                 column.Item().Table(new[] {
                     new[] { "Payment means", invoice.Payments[0].MeansCode + " " + invoice.Payments[0].MeansText },
                     new[] { "Reference", invoice.Payments[0].Reference ?? string.Empty },
                     new[] { "IBAN", invoice.Payments[0].Account!.Identifier + "\n" + invoice.Payments[0].Account!.Name }
-                }, style: DetailsStyle());
+                }, new PdfTableOptions { Style = DetailsStyle() });
                 column.Item().Paragraph(p => p.AddText(invoice.PaymentTerms ?? string.Empty));
                 column.Item().H2("Notes", OfficeAlignment.Left, Navy);
                 column.Item().Paragraph(p => p.AddText(invoice.Notes[0].Text));
@@ -104,7 +96,9 @@ internal static class OfficeImoPdfInvoiceGenerator {
                     .PercentColumn(50D, cell => Approval(cell, "PREPARED BY", "Marta Nowak", "Finance · 17/09/2026"))
                     .PercentColumn(50D, cell => Approval(cell, "APPROVED BY", "Daniel Reed", "Delivery lead · 17/09/2026")));
             }));
-        }), scenario.PdfOptions).Meta(title: "Evotec invoice PDF renderer comparison");
+        }), scenario.PdfOptions);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Evotec invoice PDF renderer comparison" });
+        PdfDocument document = pdfWithInfo;
         return document.ToBytes();
     }
 
@@ -133,42 +127,42 @@ internal static class OfficeImoPdfInvoiceGenerator {
 
     private static PdfPanelStyle CardStyle() => new() {
         Background = Surface, BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(10D), PaddingY = global::OfficeIMO.OfficeLength.Points(9D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };
 
     private static PdfTableStyle IdentityStyle() => new() {
-        HeaderRowCount = 0, RowStripeFill = null, BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7D),
-        CornerRadius = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingX = global::OfficeIMO.OfficeLength.Points(10D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(7D), FontSize = global::OfficeIMO.OfficeLength.Points(9D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D),
+        HeaderRowCount = 0, BandedRowFill = null, BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7D),
+        CornerRadius = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(10D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(10D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(7D), FontSize = global::OfficeIMO.OfficeLength.Points(9D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D),
         BodyColumnFills = new List<global::OfficeIMO.OfficeColor?> { Surface, null, Surface, null },
         ColumnWidthWeights = new List<double> { 1.1D, 1.4D, 1.4D, 2.1D }
     };
 
     private static PdfTableStyle LinesStyle() => new() {
         HeaderRowCount = 1, HeaderFill = Navy, HeaderTextColor = global::OfficeIMO.OfficeColor.White, HeaderFontSize = global::OfficeIMO.OfficeLength.Points(9D),
-        FontSize = global::OfficeIMO.OfficeLength.Points(9D), BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D), RowStripeFill = Surface,
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(7D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D),
+        FontSize = global::OfficeIMO.OfficeLength.Points(9D), BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D), BandedRowFill = Surface,
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(7D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D),
         ColumnWidthWeights = new List<double> { 3.7D, 1.15D, 1.55D, 1D, 1.6D },
         Alignments = new List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Right, OfficeAlignment.Right, OfficeAlignment.Right, OfficeAlignment.Right }
     };
 
     private static PdfTableStyle TaxStyle() => new() {
         HeaderRowCount = 1, HeaderFill = Navy, HeaderTextColor = global::OfficeIMO.OfficeColor.White, HeaderFontSize = global::OfficeIMO.OfficeLength.Points(8.5D),
-        FontSize = global::OfficeIMO.OfficeLength.Points(8.5D), BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D), RowStripeFill = Surface,
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D),
+        FontSize = global::OfficeIMO.OfficeLength.Points(8.5D), BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D), BandedRowFill = Surface,
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D),
         ColumnWidthWeights = new List<double> { 1.2D, 1.5D, 1.4D, 2D },
         Alignments = new List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Right, OfficeAlignment.Right, OfficeAlignment.Left }
     };
 
     private static PdfTableStyle TotalsStyle() => new() {
         HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D),
-        FooterRowCount = 1, FooterFill = Accent, FooterTextColor = global::OfficeIMO.OfficeColor.White, RowStripeFill = Surface,
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(9D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(7D),
+        FooterRowCount = 1, FooterFill = Accent, FooterTextColor = global::OfficeIMO.OfficeColor.White, BandedRowFill = Surface,
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(9D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(9D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(7D),
         Alignments = new List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Right }
     };
 
     private static PdfTableStyle DetailsStyle() => new() {
         HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(9D), BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D),
-        RowStripeFill = Surface, CellPaddingX = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(5D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D),
+        BandedRowFill = Surface, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D),
         ColumnWidthWeights = new List<double> { 1D, 1D }
     };
 }

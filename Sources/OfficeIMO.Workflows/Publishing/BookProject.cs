@@ -50,7 +50,7 @@ public sealed partial class BookProject {
         (ImportLossAcknowledged || !_diagnostics.Any(item => item.LossKind != OfficeConversionLossKind.None));
     /// <summary>Creates a reflowable EPUB project with an editable first chapter.</summary>
     public static BookProject Create(string title, string language = "en") {
-        var publication = EpubPublication.Create(title, language);
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = title, Language = language });
         publication.AddChapter("chapter-1", "EPUB/text/chapter-1.xhtml", "Chapter 1", "<h1>Chapter 1</h1><p>Write your book here.</p>");
         return new BookProject(publication, [], false);
     }
@@ -67,9 +67,9 @@ public sealed partial class BookProject {
             publication.SetContentXml(id, content);
         }, cancellationToken);
     /// <summary>Starts a project from the shared manuscript import result.</summary>
-    public static BookProject FromImport(EpubManuscriptResult result) {
+    public static BookProject FromImport(OfficeConversionResult<EpubPublication, EpubManuscriptReport> result) {
         ArgumentNullException.ThrowIfNull(result);
-        return new BookProject(result.Publication, result.Report.Diagnostics, false);
+        return new BookProject(result.Value, result.Report.Diagnostics, false);
     }
     /// <summary>Opens an existing EPUB for package-preserving editing without claiming that its content was converted.</summary>
     public static BookProject FromEpub(byte[] bytes, CancellationToken cancellationToken = default) {
@@ -89,7 +89,7 @@ public sealed partial class BookProject {
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>The writer's preservation and loss report.</returns>
     /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
-    public EpubSaveReport SaveAsEpub(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EpubSaveReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireExportable();
         return _publication.Save(path, options, cancellationToken);
     }
@@ -100,7 +100,7 @@ public sealed partial class BookProject {
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>The writer's preservation and loss report.</returns>
     /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
-    public EpubSaveReport SaveAsEpub(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EpubSaveReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireExportable();
         return _publication.Save(stream, options, cancellationToken);
     }
@@ -109,7 +109,7 @@ public sealed partial class BookProject {
     /// <param name="options">Writer limits, reader profile and signature policy, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
-    public byte[] ToEpubBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public byte[] ToBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireExportable();
         return _publication.ToBytes(options, cancellationToken);
     }

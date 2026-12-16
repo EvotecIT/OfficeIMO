@@ -11,7 +11,7 @@ public class RtfLosslessEncodingRegressionTests {
         string fallback = new string('?', count);
         string input = @"{\rtf1\ansi\uc" + count + @" {\b Target}\u937" + fallback + @"\par}";
         RtfLosslessEditor editor = RtfDocument.Parse(input).EditLossless();
-        editor.ReplaceText("Target", "ż 😀");
+        editor.ReplaceAll("Target", "ż 😀");
         Assert.Equal("ż 😀Ω", editor.ToDocument().Paragraphs[0].ToPlainText());
         Assert.Contains(@"\u937" + fallback, editor.ToRtf(), StringComparison.Ordinal);
         editor.AppendParagraph("Zażółć 😀");

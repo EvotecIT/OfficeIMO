@@ -7,6 +7,20 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets tables, optionally only those with a cell matching a pattern.</summary>
+/// <example>
+///   <summary>Get the tables of a document</summary>
+///   <code>Get-OfficeWordTable -Path .\Reports\Q3-Sales.docx</code>
+///   <para>Returns every top-level table.</para>
+/// </example>
+/// <example>
+///   <summary>Find a table by its content and extend it</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx
+/// $table = Get-OfficeWordTable -Document $doc -Pattern 'Owner' | Select-Object -First 1
+/// $table | Add-OfficeWordTableRow -InputObject 'Licence renewal delayed', 'Procurement', 'Medium', 'Escalate to vendor'
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Selects the table whose cells mention Owner and appends a row before saving.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordTable", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordTable))]
 public sealed class GetOfficeWordTableCommand : PSCmdlet {

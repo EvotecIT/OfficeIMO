@@ -15,12 +15,12 @@ public sealed partial class WordPaperStyle {
         ArgumentNullException.ThrowIfNull(table);
         table.Style = WordTableStyle.TableNormal;
         table.Width = WordTableWidth.Percent(100);
-        table.RepeatHeaderRowAtTheTopOfEachPage = hasHeader;
-        table.AllowRowToBreakAcrossPages = allowRowSplit;
+        table.RepeatHeaderRow = hasHeader;
+        table.AllowRowBreakAcrossPages = allowRowSplit;
         table.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Nil, bottomStyle: WordBorderStyle.Nil,
             leftStyle: WordBorderStyle.Nil, rightStyle: WordBorderStyle.Nil,
             insideHStyle: WordBorderStyle.Single, insideHSize: RuleSize,
-            insideHColor: OfficeIMO.OfficeColor.Parse(Border, OfficeColorSyntax.Hex), insideVStyle: WordBorderStyle.Nil);
+            insideHColor: Border, insideVStyle: WordBorderStyle.Nil);
         table.StyleDetails.MarginDefaultTop = TableCellVerticalPadding;
         table.StyleDetails.MarginDefaultBottom = TableCellVerticalPadding;
         table.StyleDetails.MarginDefaultLeft = TableCellHorizontalPadding;
@@ -43,20 +43,20 @@ public sealed partial class WordPaperStyle {
                 // Explicit cell borders can otherwise override the table's border contract.
                 WordXmlEdits.RemoveChild(cell.Node().WChild("tcPr"), "tcBorders");
                 bool header = hasHeader && row == 0;
-                if (header) cell.ShadingFillValue = Surface;
+                if (header) cell.ShadingFillValue = Surface.ToRgbHex();
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
                     paragraph.FontFamily = FontFamily;
                     paragraph.FontSize = header ? global::OfficeIMO.OfficeLength.Points(9) : TableFontSize;
                     paragraph.Bold = header;
-                    paragraph.RunColorValue = header ? Muted : Ink;
-                    paragraph.LineSpacingBefore = TableParagraphSpacing;
-                    paragraph.LineSpacingAfter = TableParagraphSpacing;
+                    paragraph.RunColorValue = (header ? Muted : Ink).ToRgbHex();
+                    paragraph.SpacingBefore = TableParagraphSpacing;
+                    paragraph.SpacingAfter = TableParagraphSpacing;
                     if (TableLineSpacing.HasValue) {
-                        paragraph.LineSpacing = WordLineSpacing.Exact(TableLineSpacing.Value);
+                        paragraph.LineSpacing = OfficeLineSpacing.Exact(TableLineSpacing.Value);
                     }
-                    paragraph.Alignment = numericColumns.Contains(column) ? WordParagraphAlignment.Right : WordParagraphAlignment.Left;
+                    paragraph.Alignment = numericColumns.Contains(column) ? OfficeAlignment.Right : OfficeAlignment.Left;
                     if (!header && numericColumns.Contains(column)) {
-                        paragraph.Alignment = WordParagraphAlignment.Right;
+                        paragraph.Alignment = OfficeAlignment.Right;
                         foreach (OfficeXmlNode run in paragraph.ParagraphNode.Children(W, "r")) {
                             OfficeXmlNode properties = run.GetOrPrependChild(W, "rPr");
                             OfficeXmlNode old = properties.Child(W14, "numSpacing");
@@ -118,7 +118,7 @@ public sealed partial class WordPaperStyle {
         table.AutoFitToContents();
         foreach (WordTableRow row in table.Rows) {
             if (row.Cells.Count < 2) continue;
-            foreach (WordParagraph paragraph in row.Cells[1].Paragraphs) paragraph.Alignment = WordParagraphAlignment.Right;
+            foreach (WordParagraph paragraph in row.Cells[1].Paragraphs) paragraph.Alignment = OfficeAlignment.Right;
         }
     }
 

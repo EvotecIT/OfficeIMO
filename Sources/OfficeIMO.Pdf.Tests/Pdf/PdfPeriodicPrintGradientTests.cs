@@ -85,7 +85,7 @@ public sealed class PdfPeriodicPrintGradientTests {
     }
 
     private static PdfCreateOptions Options() => new PdfCreateOptions { PageSetup = {
-        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)),
+        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40)),
         Margins = { Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0), Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0) }
     } }.ConfigurePdfXGroundwork(
             PdfComplianceProfile.PdfX4, IccMabTestProfiles.CreateCmykLab8Bidirectional(),

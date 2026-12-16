@@ -86,10 +86,10 @@ namespace OfficeIMO.Word.Pdf {
             WordDocumentTraversal.ListInfo info) {
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
             bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            double textOffset = paragraph.IndentationBefore?.ToPoints() ??
+            double textOffset = paragraph.IndentStart?.ToPoints() ??
                 (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
                 ConvertNativeTwipsToPoints(info.LeftIndentTwips ?? ((info.Level + 1) * 720)) ?? 0D;
-            double hangingIndent = paragraph.IndentationHanging?.ToPoints() ??
+            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
                 (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
                 ConvertNativeTwipsToPoints(info.HangingIndentTwips ?? 360) ?? 0D;
             double markerOffset = Math.Max(0D, textOffset - Math.Max(0D, hangingIndent));
@@ -169,14 +169,14 @@ namespace OfficeIMO.Word.Pdf {
                 underline: style.Underline,
                 color: style.Color,
                 italic: style.Italic,
-                strike: style.Strike,
+                strikethrough: style.Strike,
                 fontSize: ((double?)(style.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: style.Font,
                 baseline: style.Baseline,
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikeStyle: style.StrikeStyle)
+                strikethroughStyle: style.StrikeStyle)
             .WithHorizontalOffset(horizontalOffset));
 
         private static PdfCore.PdfTextRun CloneNativeHeaderFooterTextRun(PdfCore.PdfTextRun source, string text) =>
@@ -186,14 +186,14 @@ namespace OfficeIMO.Word.Pdf {
                 source.Underline,
                 source.Color,
                 source.Italic,
-                source.Strike,
+                source.Strikethrough,
                 source.FontSize,
                 source.StandardFont,
                 baseline: source.Baseline,
                 backgroundColor: source.BackgroundColor,
                 fontFamily: source.FontFamily,
                 underlineStyle: source.UnderlineStyle,
-                strikeStyle: source.StrikeStyle,
+                strikethroughStyle: source.StrikethroughStyle,
                 decorationColor: source.DecorationColor)
             .WithFeatureSettings(source.FeatureSettings)
             .WithHorizontalOffset(source.HorizontalOffset));

@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
             Assert.True(doc.Paragraphs.Count >= 1);
             Assert.Equal("text", doc.Paragraphs[0].Text);
-            var footNotes = doc.FootNotes;
+            var footNotes = doc.Footnotes;
             Assert.NotNull(footNotes);
             Assert.Single(footNotes!);
             Assert.Equal("desc", footNotes![0].Paragraphs![1].Text);
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             const string html = "<abbr title=\"//example.com/source\">text</abbr>";
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            var footNotes = doc.FootNotes;
+            var footNotes = doc.Footnotes;
             Assert.NotNull(footNotes);
             var note = Assert.Single(footNotes!);
             Assert.Contains(note.Paragraphs!, p => p.Hyperlink?.Uri == new Uri("https://example.com/source"));
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
             Assert.True(doc.Paragraphs.Count >= 1);
             Assert.Equal("text", doc.Paragraphs[0].Text);
-            var endNotes = doc.EndNotes;
+            var endNotes = doc.Endnotes;
             Assert.NotNull(endNotes);
             Assert.Single(endNotes!);
             Assert.Equal("desc", endNotes![0].Paragraphs![1].Text);

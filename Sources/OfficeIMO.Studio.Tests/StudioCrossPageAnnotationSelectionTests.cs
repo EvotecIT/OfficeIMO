@@ -302,15 +302,17 @@ public sealed class StudioCrossPageAnnotationSelectionTests {
             for (int page = 1; page <= 2; page++) compose.Page(builder => builder.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400)).Content(content =>
                 content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Cross-page annotation workspace")))));
         });
-        document = document.Pages.SetCropBox(20, 30, 380, 390, 1).Pages.SetCropBox(30, 40, 390, 400, 2).Pages.Rotate(90, 2);
+        document.Pages.SetCropBox(20, 30, 380, 390, OfficePageSelector.From(1));
+        document.Pages.SetCropBox(30, 40, 390, 400, OfficePageSelector.From(2));
+        document.Pages.Rotate(90, OfficePageSelector.From(2));
         var pages = document.Read(new PdfLoadOptions { Profile = PdfReadProfile.Fast }).Pages;
         foreach (int page in new[] { 1, 2 }) {
             var selected = page == 1 ? new PdfEditorVisualBounds(40, 60, 100, 120) : new PdfEditorVisualBounds(230, 40, 290, 100);
             foreach (var (name, bounds, subtype) in new[] { ($"selected-{page}", selected, "Square"), ($"other-{page}", new PdfEditorVisualBounds(320, 250, 340, 270), "Circle") }) {
                 var rectangle = pages[page - 1].MapVisualRectangleToUserSpace(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
-                document = document.Annotations.Add(new PdfAnnotationCreateOptions { PageNumber = page, Subtype = subtype, Name = name,
+                document.Annotations.Add(new PdfAnnotationCreateOptions { PageNumber = page, Subtype = subtype, Name = name,
                     Rectangle = new[] { rectangle.Left, rectangle.Bottom, rectangle.Right, rectangle.Top },
-                    Color = new[] { 0.2D, 0.4D, 0.9D }, GenerateAppearance = true }).ToDocument();
+                    Color = new[] { 0.2D, 0.4D, 0.9D }, GenerateAppearance = true });
             }
         }
         return document.ToBytes();

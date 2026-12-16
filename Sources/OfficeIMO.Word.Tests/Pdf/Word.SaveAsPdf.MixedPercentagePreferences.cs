@@ -28,8 +28,8 @@ public partial class Word {
                 WordTableCell cell = table.Rows[row].Cells[column];
                 cell.Paragraphs[0].Text = column == 0 ? "SA SA SA SA SA SA SA SA" : "SB SB SB SB";
                 ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-                cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D); cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
-                cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(5.4D); cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+                cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
                 bool percentage = (row == column) == percentageFirst;
                 cell.Edit(markup => markup.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                     Type = percentage ? W.TableWidthUnitValues.Pct : W.TableWidthUnitValues.Dxa,
@@ -72,8 +72,8 @@ public partial class Word {
             cell.Width = TableWidthFixture(column == 0 ? WordTableWidthKind.Percent : otherType, column == 0 ? percentage : otherWidth);
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(164D),OfficeIMO.OfficeLength.Points(792D)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(164D),OfficeIMO.OfficeLength.Points(792D)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72D))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = Assert.Single(pdf.GetPages()).Letters;
         Assert.Equal("AB", string.Concat(letters.Select(letter => letter.Value)));
@@ -93,11 +93,11 @@ public partial class Word {
             Type = explicitFrame ? W.TableWidthUnitValues.Dxa : W.TableWidthUnitValues.Auto,
             Width = explicitFrame ? "6000" : "0"
         });
-        table.GridColumnWidth = new List<int> { 2000, 2000, 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2000, 2000, 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         for (int column = 0; column < 3; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = ((char)('A' + column)).ToString();
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(2.7D);
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(2.7D);
             cell.Width = TableWidthFixture(column == 0 ? WordTableWidthKind.Percent : column == 1 ? WordTableWidthKind.Length : WordTableWidthKind.Auto, column == 0 ? percentage : column == 1 ? 1440 : 0);
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -118,7 +118,7 @@ public partial class Word {
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "SA" : "SB";
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(2.7D);
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(2.7D);
             cell.Width = WordTableWidth.Percent((2500) / 50d);
         }
         var fonts = new OfficeIMO.Pdf.PdfCreateOptions();
@@ -145,10 +145,10 @@ public partial class Word {
         WordTable table = CreateBorderFrameControl(document, 2, 1, 120);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
-        table.GridColumnWidth = new List<int> { 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         for (int row = 0; row < 2; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(2.7D);
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(2.7D);
             cell.Width = TableWidthFixture(row == 0 ? WordTableWidthKind.Percent : cachedType, row == 0 ? percentage : 0);
             cell.Paragraphs[0].Text = "Alpha Bravo Charlie";
         }

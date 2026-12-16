@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
 
             using (var source = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sourceSheet = source.AddSheet("Data");
-                sourceSheet.SetComment(1, 1, "Comment", "Author");
+                sourceSheet.AddComment(1, 1, "Comment", "Author");
                 LoadThemeAndStylesheetRoots(source);
                 Assert.NotNull(sourceSheet.PlanInsertColumns(2, options: options));
                 using ExcelDocument vmlDocument = SdkPackageSnapshot.EditAndLoad(source, package => {

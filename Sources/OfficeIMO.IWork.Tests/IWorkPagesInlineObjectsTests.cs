@@ -10,7 +10,7 @@ namespace OfficeIMO.IWork.Tests;
 public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Native_pages_inline_tables_and_image_keep_their_place_between_body_paragraphs_after_save() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var stream = new MemoryStream(); result.Value.Save(stream); stream.Position = 0;
         using var reopened = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(stream, false);
         var blocks = reopened.MainDocumentPart!.Document!.Body!.ChildElements.ToArray();
@@ -33,7 +33,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Native_inline_attachment_offsets_and_identities_match_independently_extracted_evidence(string fixture) {
         using var manifest = JsonDocument.Parse(File.ReadAllText(CorpusFixture("pages-inline-anchors.json")));
         JsonElement source = manifest.RootElement.GetProperty("sources").EnumerateArray().Single(entry => entry.GetProperty("path").GetString() == fixture);
-        var projection = IWorkSourceDocument.Load(CorpusFixture(fixture)).ReadPages();
+        var projection = IWorkDocument.Load(CorpusFixture(fixture)).ReadPages();
         var anchors = projection.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs).Where(run => run.InlineObject != null)
             .Select(run => run.InlineObject!).ToArray();
         var expected = source.GetProperty("anchors").EnumerateArray().ToArray();
@@ -76,7 +76,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Inline_images_preserve_UTF16_offsets_and_text_order_with_two_images_in_one_paragraph() {
         using var package = InlineImagePackage();
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
         Assert.False(result.IsVisualFallback);
         var anchors = result.Projection.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs)
             .Where(run => run.InlineObject != null).Select(run => run.InlineObject!).ToArray();
@@ -99,12 +99,12 @@ public sealed partial class IWorkBoundaryTests {
             MaxProjectedImages = byteLimit ? 2 : 1,
             MaxProjectedImageBytes = byteLimit ? ValidPreviewPng().Length : 1024
         };
-        var source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, limits).ReadPages();
+        var source = IWorkDocument.Load(package, IWorkDocumentKind.Pages, limits).ReadPages();
         Assert.Single(source.Images);
         Assert.Equal(2, source.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs).Count(run => run.InlineObject != null));
         package.Position = 0;
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => IWorkReaderAdapter.ReadDocument(package, "sample.pages",
-            new ReaderOptions(), new ReaderIWorkOptions { ReadOptions = limits, IncludeImagePayloads = true }, CancellationToken.None));
+            new ReaderOptions(), new ReaderIWorkOptions { ReadOptions = limits, IncludeAssetPayloads = true }, CancellationToken.None));
         Assert.Equal(byteLimit ? "MaxProjectedImageBytes" : "MaxProjectedImages", failure.LimitName);
         Assert.Contains(byteLimit ? "Projected destination image data" : "iWork image count", failure.Message);
     }
@@ -127,7 +127,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = InlineImagePackage("repeatedDrawable");
         byte[] expected = ValidPreviewPng();
         var result = IWorkReaderAdapter.ReadDocument(package, "sample.pages", new ReaderOptions(),
-            new ReaderIWorkOptions { IncludeImagePayloads = true,
+            new ReaderIWorkOptions { IncludeAssetPayloads = true,
                 ReadOptions = new IWorkLoadOptions { MaxProjectedImages = 2, MaxProjectedImageBytes = 2L * expected.Length } },
             CancellationToken.None);
         Assert.Equal(2, result.Assets.Count);
@@ -161,7 +161,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Reader_preserves_links_on_inline_table_runs_against_the_emitted_table_block() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"));
+        IWorkDocument source = IWorkDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"));
         var original = source.ReadPages();
         var table = original.Drawables.First(drawable => drawable.Kind == IWorkPagesDrawableKind.Table);
         IWorkTextParagraph paragraph = original.Body.Paragraphs.First(value => value.Runs.Any(run =>
@@ -187,7 +187,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("unknownEnvelope")]
     public void Unresolved_inline_attachments_keep_explicit_source_evidence_and_do_not_claim_complete_text(string defect) {
         using var package = InlineImagePackage(defect);
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkPagesProjection projection = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { PreserveSourceRecords = false }).ReadPages();
         Assert.True(projection.Body.HasUnresolvedInlineObjects);
         Assert.False(projection.HasEditableContent);
@@ -202,7 +202,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Inline_attachment_tables_obey_the_existing_source_wide_attribute_boundary_limit() {
         using var package = InlineImagePackage();
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 1 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
         Assert.Equal("MaxProjectedTextItems", error.LimitName);

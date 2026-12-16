@@ -20,8 +20,7 @@ public sealed class OpenDocumentFlatXmlImageTests {
     [Fact]
     public void FlatHeaderImagePayloadPrecedesPreservedCaptions() {
         var document = OdtDocument.Create();
-        document.PageLayout.Header.AddParagraph().AddImage(TinyPng, "caption.png",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        document.PageLayout.Header.AddParagraph().AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "caption.png" });
         AssertCaptionProjection(document, "styles.xml");
     }
 
@@ -118,11 +117,11 @@ public sealed class OpenDocumentFlatXmlImageTests {
     }
 
     private static OdfDocument CreateDocumentWithImage(OdfDocumentKind kind) {
-        OdfRect bounds = OdfRect.FromCentimeters(1, 1, 1, 1);
+        OfficeRect bounds = OdfTestGeometry.Cm(1, 1, 1, 1);
         switch (kind) {
             case OdfDocumentKind.Text:
                 var text = OdtDocument.Create();
-                text.AddParagraph().AddImage(TinyPng, "caption.png", bounds.Width, bounds.Height);
+                text.AddParagraph().AddImage(TinyPng, bounds.Width, bounds.Height, new OdtImageOptions { FileName = "caption.png" });
                 return text;
             case OdfDocumentKind.Spreadsheet:
                 var spreadsheet = OdsDocument.Create();
@@ -137,12 +136,12 @@ public sealed class OpenDocumentFlatXmlImageTests {
                 spreadsheet.MarkPartDirty("content.xml");
                 return spreadsheet;
             case OdfDocumentKind.Presentation:
-                var presentation = OdpPresentation.Create();
-                presentation.AddSlide("Images").AddImage(TinyPng, "caption.png", bounds);
+                var presentation = OdpDocument.Create();
+                presentation.AddSlide("Images").AddImage(TinyPng, bounds, new OdfImageOptions { FileName = "caption.png" });
                 return presentation;
             case OdfDocumentKind.Graphics:
                 var drawing = OdgDocument.Create();
-                drawing.AddPage().Shapes.AddImage(TinyPng, "caption.png", bounds);
+                drawing.AddPage().Shapes.AddImage(TinyPng, bounds, new OdfImageOptions { FileName = "caption.png" });
                 return drawing;
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind));

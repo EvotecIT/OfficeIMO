@@ -185,8 +185,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ExcelSheet sourceSheet,
             ExcelWorksheetInfo worksheet,
             TranslationReport report,
-            UnsupportedFeatureMode policy) {
-            foreach (ExcelChart chart in sourceSheet.Charts) {
+            UnsupportedFeatureMode? policy) {
+            foreach (ExcelChart chart in sourceSheet.ClassicCharts) {
                 if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)
                     || !TryMapChartType(snapshot.ChartType, out string chartType)) {
                     HandleAdvancedUnsupported(report, "Charts", global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedChart, snapshot?.Name ?? "chart", policy);
@@ -353,7 +353,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ExcelSheet sourceSheet,
             ExcelWorkbookInfo workbook,
             TranslationReport report,
-            UnsupportedFeatureMode policy) {
+            UnsupportedFeatureMode? policy) {
             var compilations = new List<NativePivotCompilation>();
             foreach (ExcelPivotTableInfo pivot in sourceSheet.GetPivotTables()) {
                 if (pivot.CalculatedFields.Count > 0 || pivot.Groupings.Count > 0 || pivot.Filters.Count > 0
@@ -441,10 +441,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
             return "SUM";
         }
 
-        private static void HandleAdvancedUnsupported(TranslationReport report, string feature, string code, string target, UnsupportedFeatureMode mode) {
-            OfficeDiagnosticSeverity severity = mode == UnsupportedFeatureMode.WarnAndSkip ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error;
+        // A null mode means LossPolicy is Fail, which refuses the content instead of choosing a fallback.
+        private static void HandleAdvancedUnsupported(TranslationReport report, string feature, string code, string target, UnsupportedFeatureMode? mode) {
+            OfficeDiagnosticSeverity severity = mode == UnsupportedFeatureMode.Skip ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error;
             report.Add(severity, feature, $"'{target}' uses {feature} features outside the native Google Sheets matrix.", code: code,
-                action: mode == UnsupportedFeatureMode.WarnAndSkip ? TranslationAction.Skip : TranslationAction.Fail, targetId: target);
+                action: mode == UnsupportedFeatureMode.Skip ? TranslationAction.Skip : TranslationAction.Fail, targetId: target);
         }
     }
 }

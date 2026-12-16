@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 
 public partial class WordParagraph {
     /// <summary>Inserts an editable chart with an embedded worksheet after this paragraph.</summary>
-    /// <param name="chartKind">
+    /// <param name="type">
     /// Default chart family for series without their own render kind. Stock charts take three series (high, low, close)
     /// or four (open, high, low, close). Funnel, waterfall, box and whisker, treemap, sunburst, histogram and Pareto
     /// charts are written as Office 2016 charts, which earlier versions of Word don't show.
@@ -15,22 +15,22 @@ public partial class WordParagraph {
     /// <returns>The created chart.</returns>
     [PowerForge.Fluent.FluentScope]
 #pragma warning disable RS0026, RS0027 // The typed AddChart overloads take other data arguments, so no call is ambiguous.
-    public WordChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options = null) {
+    public WordChart AddChart(OfficeChartType type, OfficeChartData data, OfficeChartOptions? options = null) {
 #pragma warning restore RS0026, RS0027
         OfficeLength? width = options?.Width;
         OfficeLength? height = options?.Height;
         if ((width ?? OfficeLength.Pixels(600)).ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Chart width must be positive.");
         if ((height ?? OfficeLength.Pixels(600)).ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Chart height must be positive.");
         WordChart chart;
-        if (OfficeOpenXmlChartExWriter.IsChartExKind(chartKind)) {
-            chart = WordChart.CreateChartEx(_document, () => AddParagraph(), chartKind, data, options?.Title,
+        if (OfficeOpenXmlChartExWriter.IsChartExKind(type)) {
+            chart = WordChart.CreateChartEx(_document, () => AddParagraph(), type, data, options?.Title,
                 width ?? OfficeLength.Pixels(600), height ?? OfficeLength.Pixels(600), (options as WordChartOptions)?.RoundedCorners ?? false);
         } else {
-            byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind);
+            byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, type);
             chart = AddEmptyChart(options?.Title ?? "", (options as WordChartOptions)?.RoundedCorners ?? false, width, height)
-                .ConfigureSharedData(chartKind, data, workbook);
+                .ConfigureSharedData(type, data, workbook);
         }
-        chart.ApplyAccessibility(options, chartKind, data);
+        chart.ApplyAccessibility(options, type, data);
         return chart;
     }
 }

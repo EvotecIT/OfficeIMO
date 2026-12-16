@@ -92,15 +92,15 @@ internal sealed class OneNoteWriteGraph {
 }
 
 internal sealed class OneNoteTocWriteEntry {
-    internal OneNoteTocWriteEntry(Guid id, string name, uint order, uint? colorArgb) {
+    internal OneNoteTocWriteEntry(Guid id, string name, uint order, OfficeColor? color) {
         Id = id;
         Name = name;
         Order = order;
-        ColorArgb = colorArgb;
+        Color = color;
     }
 
     internal Guid Id { get; }
     internal string Name { get; }
     internal uint Order { get; }
-    internal uint? ColorArgb { get; }
+    internal OfficeColor? Color { get; }
 }

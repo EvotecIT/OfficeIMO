@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using OfficeIMO.PowerPoint;
@@ -15,13 +16,13 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         using var document = Create();
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript(command + " -Title 'Updated' -Background Accent2 -Transition Fade -PassThru");
+        shell.AddScript(command + " -Title 'Updated' -BackgroundColor Accent2 -Transition Fade -PassThru");
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Same(document.Slides[0], Assert.Single(result).BaseObject);
         Assert.Equal("Updated", document.Slides[0].GetPlaceholder(PowerPointPlaceholderType.Title)!.Text);
         Assert.Equal(PowerPointSlideTransition.Fade, document.Slides[0].Transition);
-        Assert.Equal(document.GetThemeColor(PowerPointThemeColor.Accent2), document.Slides[0].GetBackground().Color);
+        Assert.Equal(document.GetThemeColor(OfficeColorRole.Accent2), document.Slides[0].GetBackground().Color);
         Assert.Equal("Second", document.Slides[1].GetPlaceholder(PowerPointPlaceholderType.Title)!.Text);
     }
 
@@ -36,7 +37,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("deck", document); runspace.SessionStateProxy.SetVariable("other", other);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript(command + " -Title 'Must not apply' -Background Red -PassThru");
+        shell.AddScript(command + " -Title 'Must not apply' -BackgroundColor Red -PassThru");
         Exception? failure = null;
         var result = new System.Collections.ObjectModel.Collection<PSObject>();
         try { result = shell.Invoke(); } catch (Exception error) { failure = error; }
@@ -80,7 +81,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
             using var input = new MemoryStream(document.ToBytes());
             using var reopened = PowerPointDocument.Load(input);
             Assert.Equal(PowerPointSlideBackgroundKind.Image, reopened.Slides[0].GetBackground().Kind);
-            Assert.Equal(bytes, reopened.Slides[0].GetBackground().ImageBytes);
+            Assert.Equal(bytes, reopened.Slides[0].GetBackground().ToBytes());
             Assert.NotEqual(PowerPointSlideBackgroundKind.Image, reopened.Slides[1].GetBackground().Kind);
         } finally { Directory.Delete(root, true); }
     }
@@ -96,7 +97,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         Assert.Empty(shell.Invoke());
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Equal(string.Empty, document.Slides[0].GetPlaceholder(PowerPointPlaceholderType.Title)!.Text);
-        Assert.Equal("11223380", document.Slides[0].GetBackground().Color);
+        Assert.Equal("11223380", document.Slides[0].GetBackground().Color?.ToHex());
         Assert.Equal(PowerPointSlideTransition.Fade, document.Slides[0].Transition);
     }
 

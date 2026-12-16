@@ -11,37 +11,37 @@ Converts files through OfficeIMO's native routes and portable batch engine.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Convert-OfficeDocument [-Path] <string[]> -To <string> [-Plan] [-ReportPath <string>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-ThrottleLimit <int>] [-Resume] [-RetryFailed] [-CheckpointPath <string>] [-AllowEmpty] [-SaveJob <string>] [-JobName <string>] [-PasswordVariable <string>] [-PdfPasswordVariable <string>] [-OutputDirectory <string>] [-Options <Object[]>] [-EpubReaderProfile <EpubReaderProfile>] [-EpubGrayscale] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-CompressPdf] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-SummaryVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument [-Path] <string[]> -To <string> [-Plan] [-ReportPath <string>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-ThrottleLimit <int>] [-Resume] [-RetryFailed] [-CheckpointPath <string>] [-AllowEmpty] [-SaveJob <string>] [-JobName <string>] [-PasswordVariable <string>] [-PdfPasswordVariable <string>] [-OutputDirectory <string>] [-Options <Object[]>] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-ReportVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Job
 ```powershell
-Convert-OfficeDocument -JobPath <string> [-Plan] [-ReportPath <string>] [-RetryFailed] [-AllowEmpty] [-SummaryVariable <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument -JobPath <string> [-Plan] [-ReportPath <string>] [-RetryFailed] [-AllowEmpty] [-ReportVariable <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Convert-OfficeDocument -LiteralPath <string[]> -To <string> [-Plan] [-ReportPath <string>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-ThrottleLimit <int>] [-Resume] [-RetryFailed] [-CheckpointPath <string>] [-AllowEmpty] [-SaveJob <string>] [-JobName <string>] [-PasswordVariable <string>] [-PdfPasswordVariable <string>] [-OutputDirectory <string>] [-Options <Object[]>] [-EpubReaderProfile <EpubReaderProfile>] [-EpubGrayscale] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-CompressPdf] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-SummaryVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument -LiteralPath <string[]> -To <string> [-Plan] [-ReportPath <string>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-ThrottleLimit <int>] [-Resume] [-RetryFailed] [-CheckpointPath <string>] [-AllowEmpty] [-SaveJob <string>] [-JobName <string>] [-PasswordVariable <string>] [-PdfPasswordVariable <string>] [-OutputDirectory <string>] [-Options <Object[]>] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-ReportVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathFile
 ```powershell
-Convert-OfficeDocument [-Path] <string[]> [-OutputPath] <string> [-To <string>] [-Options <Object[]>] [-EpubReaderProfile <EpubReaderProfile>] [-EpubGrayscale] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-CompressPdf] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-SummaryVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument [-Path] <string[]> [-OutputPath] <string> [-To <string>] [-Options <Object[]>] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-ReportVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathFile
 ```powershell
-Convert-OfficeDocument [-OutputPath] <string> -LiteralPath <string[]> [-To <string>] [-Options <Object[]>] [-EpubReaderProfile <EpubReaderProfile>] [-EpubGrayscale] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-CompressPdf] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-SummaryVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument [-OutputPath] <string> -LiteralPath <string[]> [-To <string>] [-Options <Object[]>] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-ReportVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Convert-OfficeDocument [-Text] <string> -To <string> -From <string> [-OutputPath <string>] [-Options <Object[]>] [-EpubReaderProfile <EpubReaderProfile>] [-EpubGrayscale] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-CompressPdf] [-NoClobber] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-SummaryVariable <string>] [-Show] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument [-Text] <string> -To <string> -From <string> [-OutputPath <string>] [-Options <Object[]>] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-NoClobber] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-ReportVariable <string>] [-Show] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Convert-OfficeDocument [-Document] <Object> [-OutputPath <string>] [-To <string>] [-Options <Object[]>] [-EpubReaderProfile <EpubReaderProfile>] [-EpubGrayscale] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-CompressPdf] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-SummaryVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeDocument [-Document] <Object> [-OutputPath <string>] [-To <string>] [-Options <Object[]>] [-Theme <OfficeThemeInput>] [-Password <securestring>] [-Route <string>] [-OutputProfile <OfficeConversionProfile>] [-FailOnLoss] [-AllowLegacyImportLoss] [-NoClobber] [-SkipUpToDate] [-AutoRename] [-MaxInputBytes <long>] [-MaxOutputBytes <long>] [-MaxXmlCharactersInPart <long>] [-ReportVariable <string>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-OcrLanguage <string>] [-OcrPage <OfficePageRange>] [-Page <OfficePageRange>] [-Dpi <Double>] [-Show] [-From <string>] [-AsString] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -59,25 +59,31 @@ Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf
 
 ### EXAMPLE 2
 ```powershell
-Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }
+Convert-OfficeDocument -Path ./book.epub -OutputPath ./book.kepub.epub -Options @{ ReaderProfile = 'Kobo'; GrayscaleImages = $true }
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary
-            $summary
+Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }
 ```
 
 
 ### EXAMPLE 4
+```powershell
+Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -ReportVariable summary
+            $summary
+```
+
+
+### EXAMPLE 5
 ```powershell
 Convert-OfficeDocument -Path ./reports -Recurse -To Pdf -OutputDirectory ./pdf -SaveJob ./reports.officejob.json
             Convert-OfficeDocument -JobPath ./reports.officejob.json -Plan
 ```
 
 
-### EXAMPLE 5
+### EXAMPLE 6
 ```powershell
 '<h1>Review</h1>', '<p>Approved.</p>' | Convert-OfficeDocument -Text { $_ } -From Html -To Pdf -OutputPath ./review.pdf
 ```
@@ -165,22 +171,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -CompressPdf
-Apply verified lossless compression to PDF output.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, PathFile, LiteralPathFile, Text, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Document
 Caller-owned live document. Conversion captures current edits without saving or closing its source. Piped FileInfo objects and path strings convert as files.
 
@@ -205,38 +195,6 @@ Type: Double
 Parameter Sets: Path, LiteralPath, PathFile, LiteralPathFile, Document
 Aliases: None
 Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -EpubGrayscale
-Convert supported raster pixels to grayscale with an e-ink EPUB profile.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, PathFile, LiteralPathFile, Text, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -EpubReaderProfile
-Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.
-
-```yaml
-Type: EpubReaderProfile
-Parameter Sets: Path, LiteralPath, PathFile, LiteralPathFile, Text, Document
-Aliases: None
-Possible values: Standard, Kobo, SendToKindle, EInkCompact, EInkLarge
 
 Required: False
 Position: named
@@ -677,6 +635,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the final batch counts or the single-file report, assigned before any terminal batch error.
+
+```yaml
+Type: String
+Parameter Sets: Path, Job, LiteralPath, PathFile, LiteralPathFile, Text, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Resume
 Continue a checkpointed batch, verifying completed output hashes before reuse.
 
@@ -763,22 +737,6 @@ Skip a file whose existing output has a strictly newer UTC modification time.
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Path, LiteralPath, PathFile, LiteralPathFile, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -SummaryVariable
-Final batch counts or single-file evidence assigned before any terminal batch error.
-
-```yaml
-Type: String
-Parameter Sets: Path, Job, LiteralPath, PathFile, LiteralPathFile, Text, Document
 Aliases: None
 Possible values:
 

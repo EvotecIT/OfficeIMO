@@ -37,14 +37,14 @@ public sealed class OfficeInvoiceWorkflowRequest {
         InvoiceXmlOptions? target, InvoiceSpecificationRelease? validationRelease,
         InvoicePdfLayoutOptions? layout, PdfCreateOptions? pdfOptions, string? inputName, InvoiceSourceEdits? sourceEdits) {
         ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes)
+        if (xml.Length == 0 || xml.Length > new InvoiceLoadOptions().MaxInputBytes)
             throw new ArgumentException("Invoice XML must contain between one byte and 16 MiB.", nameof(xml));
         ValidateContract(operation, target, validationRelease, sourceEdits);
         if (inputName?.Length > 4096) throw new ArgumentException("Input name exceeds 4,096 characters.", nameof(inputName));
         _xml = (byte[])xml.Clone();
         _layout = (layout ?? new InvoicePdfLayoutOptions()).Clone();
         _pdfOptions = pdfOptions?.Clone();
-        Operation = operation; Target = target; ValidationRelease = validationRelease; InputName = inputName; SourceEdits = sourceEdits;
+        Operation = operation; Target = target?.Clone(); ValidationRelease = validationRelease; InputName = inputName; SourceEdits = sourceEdits;
     }
     /// <summary>Captures preservation-aware header replacements. Completion does not establish model validity; requested standards checks validate exact edited XML and must pass before output is returned.</summary>
     public static OfficeInvoiceWorkflowRequest ForSourceEdit(byte[] xml, InvoiceSourceEdits edits,

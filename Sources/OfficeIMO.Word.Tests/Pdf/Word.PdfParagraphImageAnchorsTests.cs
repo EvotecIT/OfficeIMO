@@ -20,7 +20,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var paragraph = word.AddParagraph(text);
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
@@ -30,7 +30,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         // A picture without wrapping moves no text, so it floats from the paragraph top instead of entering the flow.
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-anchored-image-line-approximated");
-        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.GetPlacements());
         Assert.Equal(30D, placement.X, 3);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
         var page = pdf.GetPage(1);
@@ -50,7 +50,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         if (hiddenTextBefore) paragraph.AddText("Hidden text before the picture. ").Hidden = true;
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
@@ -58,7 +58,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         paragraph.AddText(" Text after the anchor.");
         var conversion = word.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
-        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.GetPlacements());
         Assert.Equal(30D, placement.X, 3);
     }
 
@@ -72,7 +72,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var paragraph = word.AddParagraph();
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
@@ -99,7 +99,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var anchor = word.AddParagraph("Anchor text");
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = anchor.AddImage(source, "anchor.png", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), options: new OfficeIMO.Word.WordImageOptions { Wrapping = behind ? WordImageTextWrapping.BehindText : WordImageTextWrapping.InFrontOfText });
+        var image = anchor.AddImage(source, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), new OfficeIMO.Word.WordImageOptions { FileName = "anchor.png", Wrapping = behind ? WordTextWrapping.BehindText : WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Margin;
         image.HorizontalPositionOffset = null;
         var position = image.HorizontalPositionNode();
@@ -109,12 +109,12 @@ public sealed class PdfParagraphImageAnchorsTests {
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(-5 * 12700);
         var conversion = word.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         var pdf = PdfCore.PdfDocument.Load(conversion.ToBytes());
         Assert.Equal(1, pdf.Inspect().PageCount);
-        var placement = Assert.Single(pdf.Images.Placements());
+        var placement = Assert.Single(pdf.Images.GetPlacements());
         Assert.Equal(240D, placement.X, 3);
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         // Image top follows the actual paragraph, rather than entering document flow or using page Y=0.
@@ -132,8 +132,7 @@ public sealed class PdfParagraphImageAnchorsTests {
             var anchor = word.AddParagraph();
             using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
                 new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-            anchor.AddImage(source, "anchor.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20),
-                options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+            anchor.AddImage(source, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "anchor.png", Wrapping = WordTextWrapping.BehindText });
             if (imageRunFontSize.HasValue) {
                 foreach (WordParagraph run in anchor.GetRuns()) run.FontSize = OfficeIMO.OfficeLength.Points(imageRunFontSize.Value);
             }

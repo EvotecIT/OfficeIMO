@@ -109,7 +109,7 @@ public sealed class OfficeDocumentProcessingResult {
 }
 
 /// <summary>Wraps a fail-fast processor failure with stable processor identity and order.</summary>
-public sealed class OfficeDocumentProcessorException : Exception {
+public sealed class OfficeDocumentProcessorException : InvalidOperationException {
     internal OfficeDocumentProcessorException(string processorId, int processorIndex, Exception innerException)
         : base($"Document processor '{processorId}' failed at index {processorIndex}: {innerException.Message}", innerException) {
         ProcessorId = processorId;

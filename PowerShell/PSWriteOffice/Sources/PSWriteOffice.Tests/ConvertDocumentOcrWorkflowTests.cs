@@ -167,7 +167,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         using var runspace = Open();
         using var shell = Shell(runspace);
         shell.AddCommand("Convert-OfficeDocument").AddParameter("Path", input).AddParameter("OutputDirectory", output).AddParameter("To", "Text")
-            .AddParameter("OcrOptions", recognition).AddParameter("NoClobber").AddParameter("SummaryVariable", "summary");
+            .AddParameter("OcrOptions", recognition).AddParameter("NoClobber").AddParameter("ReportVariable", "summary");
         var results = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Equal(2, results.Count);
@@ -200,7 +200,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
 
     private string Image(string name) {
         string path = Path.Combine(_root, name);
-        File.WriteAllBytes(path, OfficeRasterImageEncoder.Encode(new OfficeRasterImage(800, 400, OfficeColor.White), OfficeImageExportFormat.Png));
+        File.WriteAllBytes(path, new OfficeRasterImage(800, 400, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png));
         return path;
     }
     private static OcrResult Table() => new() {

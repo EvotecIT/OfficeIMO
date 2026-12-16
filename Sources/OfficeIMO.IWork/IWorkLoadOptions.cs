@@ -3,6 +3,9 @@ namespace OfficeIMO.IWork;
 /// <summary>Bounds and preservation preferences applied while reading an iWork source.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class IWorkLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>
     /// Gets or sets the application the package must belong to, or <see langword="null"/> (the default) to detect it.
     /// Loading a document of another application throws.
@@ -12,8 +15,8 @@ public sealed class IWorkLoadOptions {
     /// <summary>Gets or sets whether raw source records are included in the conversion report for inspection.</summary>
     public bool PreserveSourceRecords { get; set; } = true;
 
-    /// <summary>Gets or sets the maximum source package size in bytes.</summary>
-    public long MaxPackageBytes { get; set; } = 512L * 1024 * 1024;
+    /// <summary>Gets or sets the maximum input size in bytes.</summary>
+    public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
     /// <summary>Gets or sets the maximum number of outer and nested package entries.</summary>
     public int MaxEntryCount { get; set; } = 8192;
@@ -129,7 +132,7 @@ public sealed class IWorkLoadOptions {
     internal IWorkLoadOptions Snapshot() {
         if (ExpectedKind is { } kind && !Enum.IsDefined(typeof(IWorkDocumentKind), kind))
             throw new ArgumentOutOfRangeException(nameof(ExpectedKind), "The document kind is not a defined iWork application.");
-        ValidatePositive(MaxPackageBytes, nameof(MaxPackageBytes));
+        ValidatePositive(MaxInputBytes, nameof(MaxInputBytes));
         ValidatePositive(MaxEntryCount, nameof(MaxEntryCount));
         ValidatePositive(MaxEntryBytes, nameof(MaxEntryBytes));
         ValidatePositive(MaxTotalEntryBytes, nameof(MaxTotalEntryBytes));

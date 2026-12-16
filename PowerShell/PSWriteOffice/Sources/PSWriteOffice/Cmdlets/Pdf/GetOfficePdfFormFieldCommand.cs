@@ -9,11 +9,25 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Gets simple AcroForm fields from a PDF.</summary>
 /// <example>
 ///   <summary>Inspect fields before filling a form.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePdfFormField -Path .\Examples\Documents\Request.pdf |
 ///     Select-Object Name, FieldType, Value
 /// Set-OfficePdfFormField -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Value @{ Requester = 'Ada Lovelace' }</code>
 ///   <para>Reads form field names so the fill hashtable can use the right keys.</para>
+/// </example>
+/// <example>
+///   <summary>Collect answers from submitted forms.</summary>
+///   <code>Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
+///     $fields = @{}
+///     Get-OfficePdfFormField -LiteralPath $_.FullName | ForEach-Object { $fields[$_.Name] = $_.Value }
+///     [pscustomobject]@{
+///         File        = $_.Name
+///         Requester   = $fields['Requester']
+///         System      = $fields['System']
+///         AccessLevel = $fields['AccessLevel']
+///         Approved    = $fields['Approved']
+///     }
+/// } | Export-OfficeExcel -Path .\Forms\Access-Requests.xlsx</code>
+///   <para>Reads the same fields from every returned form and exports one row per form to Excel.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfFormField", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfFormField))]

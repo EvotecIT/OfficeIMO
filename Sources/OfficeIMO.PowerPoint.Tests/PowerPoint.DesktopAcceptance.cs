@@ -58,8 +58,8 @@ public sealed class PowerPointDesktopAcceptanceTests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 using var storage = new MemoryStream(CompoundStorage());
-                PowerPointOleObject ole = slide.AddOleObject(storage, "Package");
-                slide.DuplicateShape(ole, OfficeLength.Inches(1), OfficeLength.Inches(1));
+                PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage, "Package");
+                ole.Duplicate(OfficeLength.Inches(1), OfficeLength.Inches(1));
                 presentation.Save();
             }
 

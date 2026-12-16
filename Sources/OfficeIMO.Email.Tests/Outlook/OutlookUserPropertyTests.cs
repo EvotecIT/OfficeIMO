@@ -18,7 +18,7 @@ public sealed class OutlookUserPropertyTests {
     public void ParsesMicrosoftPropertyDefinitionSample() {
         var document = new EmailDocument();
         document.Mapi.Set(MapiKnownProperties.PidLid.PropertyDefinitionStream, MicrosoftTextFieldSample);
-        document.MapiProperties.Add(new MapiProperty(0x8001, MapiPropertyType.Unicode, "sample value",
+        document.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Unicode, "sample value",
             name: new MapiNamedProperty(MapiPropertySets.PublicStrings, "TextField1")));
 
         OutlookUserProperty property = Assert.Single(document.UserProperties);

@@ -15,7 +15,7 @@ internal static class NativePagesParagraphEditingSmoke {
         byte[] output = edit.SaveWithReport(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "87D6BB6FC288C3FA892553A49049DA0911EFA7ADD00FFFC88612591DD046B4D0"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[0].Text == "Native paragraph layout", "Paragraph edit differs from independent/native proof or immutable source.");
-        Check(IWorkSourceDocument.Load(output), "Updated reset Native layout edit.");
+        Check(IWorkDocument.Load(output), "Updated reset Native layout edit.");
         Check(Open("pages-paragraph-edited.pages"), "Native checked paragraph.");
         byte[] before = output; using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         try { edit.SetPagesBodyParagraphText(id, 1, body.Paragraphs[0].Text, cancellation.Token); throw new Exception("Paragraph edit ignored cancellation."); }
@@ -28,13 +28,13 @@ internal static class NativePagesParagraphEditingSmoke {
         Console.WriteLine("PASS | native Pages paragraph editing | three exact UTF-8 range edits, fixed UTF-16 offsets, preserved layout/unknown bytes, Apple edit/reopen, saved DOCX, cancellation, length rejection and restoration");
     }
 
-    private static void Check(IWorkSourceDocument source, string finalParagraph) {
+    private static void Check(IWorkDocument source, string finalParagraph) {
         var pages = source.ReadPages();
         Require(pages.HasEditableContent && pages.Body.IsComplete && pages.Paragraphs.Count == 8
             && pages.Paragraphs[0] == "Edited paragraph layout" && pages.Paragraphs[2] == "Start\tLeft\tCenter\tRight\t234.56"
             && pages.Paragraphs[5] == "Rich layout plain Zażółć 😀" && pages.Body.Paragraphs[5].Runs.Count == 2
             && pages.Paragraphs[6] == finalParagraph, "Edited Pages content or rich paragraph differs.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes); bytes.Position = 0;
         using var saved = WordDocument.Load(bytes);
@@ -45,6 +45,6 @@ internal static class NativePagesParagraphEditingSmoke {
                 .Select(node => node.Name == w + "tab" ? "\t" : node.Name == w + "t" ? node.Value : "")));
         Require(!saved.ValidateDocument().Any() && pages.Paragraphs.SequenceEqual(paragraphs), "Saved DOCX lost edited body content.");
     }
-    private static IWorkSourceDocument Open(string name) => IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));
+    private static IWorkDocument Open(string name) => IWorkDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

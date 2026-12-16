@@ -39,7 +39,7 @@ public sealed class EpubMergeContextSelectorContracts {
     }
 
     private static EpubPublication Book(string css) {
-        var book = EpubPublication.Create("Contextual selector repair", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Contextual selector repair", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1>First</h1>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1>Second</h1><section><map id='map' name='map' class='lead'></map><input name='second-map'/></section>");
         var content = book.GetContentXml("two");

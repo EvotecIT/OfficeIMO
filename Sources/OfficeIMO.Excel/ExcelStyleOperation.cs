@@ -58,10 +58,10 @@ namespace OfficeIMO.Excel {
 
         internal static ExcelStyleOperation Underline(bool underline) => Get(ExcelStyleOperationKind.Underline, text: underline ? string.Empty : null, source: underline);
 
-        internal static ExcelStyleOperation Underline(ExcelUnderlineStyle style) =>
-            Get(ExcelStyleOperationKind.Underline, text: style == ExcelUnderlineStyle.None ? null : style.ToOpenXmlToken(), source: style);
+        internal static ExcelStyleOperation Underline(OfficeTextDecorationStyle style) =>
+            Get(ExcelStyleOperationKind.Underline, text: style == OfficeTextDecorationStyle.None ? null : style.ToOpenXmlToken(), source: style);
 
-        internal static ExcelStyleOperation VerticalTextAlignment(ExcelVerticalTextAlignment alignment) =>
+        internal static ExcelStyleOperation VerticalTextAlignment(OfficeTextBaseline alignment) =>
             Get(ExcelStyleOperationKind.VerticalTextAlignment, text: alignment.ToOpenXmlToken(), source: alignment);
 
         internal static ExcelStyleOperation FontName(string fontName) => Get(ExcelStyleOperationKind.FontName, text: fontName);
@@ -96,11 +96,11 @@ namespace OfficeIMO.Excel {
                 case ExcelStyleOperationKind.WrapText: sheet.CellWrapText(row, column, Flag); break;
                 case ExcelStyleOperationKind.ShrinkToFit: sheet.CellShrinkToFit(row, column, Flag); break;
                 case ExcelStyleOperationKind.Underline:
-                    if (Source is ExcelUnderlineStyle style) sheet.CellUnderline(row, column, style);
+                    if (Source is OfficeTextDecorationStyle style) sheet.CellUnderline(row, column, style);
                     else sheet.CellUnderline(row, column, Text != null);
                     break;
                 case ExcelStyleOperationKind.VerticalTextAlignment:
-                    sheet.CellVerticalTextAlignment(row, column, (ExcelVerticalTextAlignment)Source!);
+                    sheet.CellVerticalTextAlignment(row, column, (OfficeTextBaseline)Source!);
                     break;
                 case ExcelStyleOperationKind.FontName: sheet.CellFontName(row, column, Text!); break;
                 case ExcelStyleOperationKind.FontSize: sheet.CellFontSize(row, column, (OfficeLength)Source!); break;

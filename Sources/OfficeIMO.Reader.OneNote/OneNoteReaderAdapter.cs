@@ -100,12 +100,12 @@ internal static partial class OneNoteReaderAdapter {
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteFileHeader header = OneNoteFileProbe.ReadHeader(path, native.OneNoteOptions);
         if (header.FileKind == OneNoteFileKind.NotebookPackage) {
-            OneNoteNotebook package = OneNotePackageReader.Read(path, native.NotebookOptions);
+            OneNoteNotebook package = OneNotePackageReader.Read(path, native.OneNoteOptions);
             return CreateNotebookContext(package, source, reader, native, cancellationToken);
         }
         if (header.FileKind == OneNoteFileKind.TableOfContents) {
             ApplyTableOfContentsFileReadPolicy(native);
-            OneNoteNotebook notebook = OneNoteNotebookReader.Read(path, native.NotebookOptions);
+            OneNoteNotebook notebook = OneNoteNotebookReader.Read(path, native.OneNoteOptions);
             return CreateNotebookContext(notebook, source, reader, native, cancellationToken);
         }
         OneNoteSection section = OneNoteSection.Load(path, native.OneNoteOptions);
@@ -136,12 +136,12 @@ internal static partial class OneNoteReaderAdapter {
             OneNoteFileHeader header = OneNoteFileProbe.ReadHeader(parseStream, native.OneNoteOptions);
             parseStream.Position = 0;
             if (header.FileKind == OneNoteFileKind.NotebookPackage) {
-                OneNoteNotebook package = OneNotePackageReader.Read(parseStream, logicalName, native.NotebookOptions);
+                OneNoteNotebook package = OneNotePackageReader.Read(parseStream, logicalName, native.OneNoteOptions);
                 return CreateNotebookContext(package, source, reader, native, cancellationToken);
             }
             if (header.FileKind == OneNoteFileKind.TableOfContents) {
                 ApplyTableOfContentsFileReadPolicy(native);
-                OneNoteNotebook notebook = OneNoteNotebookReader.Read(parseStream, logicalName, native.NotebookOptions);
+                OneNoteNotebook notebook = OneNoteNotebookReader.Read(parseStream, logicalName, native.OneNoteOptions);
                 return CreateNotebookContext(notebook, source, reader, native, cancellationToken);
             }
             OneNoteSection section = OneNoteSection.Load(parseStream, native.OneNoteOptions);
@@ -158,15 +158,14 @@ internal static partial class OneNoteReaderAdapter {
 
     private static ReaderOneNoteOptions PrepareOptions(ReaderOptions reader, ReaderOneNoteOptions? options) {
         ReaderOneNoteOptions clone = ReaderOneNoteOptionsCloner.CloneOrDefault(options);
-        clone.OneNoteOptions.MaxInputBytes = EffectiveLimit(reader.MaxInputBytes, clone.OneNoteOptions.MaxInputBytes);
-        clone.NotebookOptions.OneNoteOptions = clone.OneNoteOptions;
+        clone.OneNoteOptions.MaxInputBytes = EffectiveLimit(reader.MaxInputBytes, clone.OneNoteOptions.MaxInputBytes) ?? clone.OneNoteOptions.MaxInputBytes;
         return clone;
     }
 
     private static void ApplyTableOfContentsFileReadPolicy(ReaderOneNoteOptions options) {
         if (options.AllowTableOfContentsSiblingFileReads) return;
-        options.NotebookOptions.LoadSectionContent = false;
-        options.NotebookOptions.RecurseSectionGroups = false;
+        options.OneNoteOptions.LoadSectionContent = false;
+        options.OneNoteOptions.RecurseSectionGroups = false;
     }
 
     private static ReadContext CreateSectionContext(
@@ -191,7 +190,7 @@ internal static partial class OneNoteReaderAdapter {
         string notebookName = string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : OneNoteTextProjection.Normalize(notebook.Name);
         var aggregate = new OneNoteSection { Name = notebookName, SourcePath = notebook.SourcePath };
         var metadataAggregate = new OneNoteSection { Name = notebookName, SourcePath = notebook.SourcePath };
-        foreach (OneNoteDiagnostic diagnostic in notebook.Diagnostics) aggregate.Diagnostics.Add(diagnostic);
+        foreach (OneNoteDiagnostic diagnostic in notebook.Diagnostics) aggregate.DiagnosticList.Add(diagnostic);
         var hierarchy = new List<string>();
         NotebookSectionScope[] scopes = EnumerateNotebookSections(notebook, notebookName).ToArray();
         foreach (NotebookSectionScope scope in scopes) {
@@ -199,16 +198,16 @@ internal static partial class OneNoteReaderAdapter {
             OneNoteSection section = scope.Section;
             PageSelection selection = SelectPages(section, native);
             for (int index = 0; index < selection.Section.Pages.Count; index++) {
-                aggregate.Pages.Add(selection.Section.Pages[index]);
+                aggregate.AddPage(selection.Section.Pages[index]);
                 hierarchy.Add(scope.ParentHierarchy + " > " + selection.Hierarchy[index]);
             }
-            foreach (OneNotePage page in section.Pages) metadataAggregate.Pages.Add(page);
+            foreach (OneNotePage page in section.Pages) metadataAggregate.AddPage(page);
             foreach (OneNoteRevision revision in section.Revisions) {
-                aggregate.Revisions.Add(revision);
-                metadataAggregate.Revisions.Add(revision);
+                aggregate.RevisionList.Add(revision);
+                metadataAggregate.RevisionList.Add(revision);
             }
-            foreach (OneNoteOpaqueObject item in section.UnknownObjects) aggregate.UnknownObjects.Add(item);
-            foreach (OneNoteDiagnostic diagnostic in section.Diagnostics) aggregate.Diagnostics.Add(diagnostic);
+            foreach (OneNoteOpaqueObject item in section.UnknownObjects) aggregate.UnknownObjectList.Add(item);
+            foreach (OneNoteDiagnostic diagnostic in section.Diagnostics) aggregate.DiagnosticList.Add(diagnostic);
         }
         string[] pageHierarchy = hierarchy.ToArray();
         var chunks = new List<ReaderChunk>(BuildChunks(aggregate, source, reader, cancellationToken, pageHierarchy));
@@ -237,7 +236,7 @@ internal static partial class OneNoteReaderAdapter {
                 SourceId = source.SourceId,
                 SourceHash = source.SourceHash,
                 SourceLastWriteUtc = source.LastWriteUtc,
-                SourceLengthBytes = source.LengthBytes,
+                SourceLength = source.Length,
                 Text = sectionName,
                 Markdown = "## " + EscapeMarkdown(sectionName),
                 Warnings = warnings.Length == 0 ? null : warnings
@@ -254,7 +253,7 @@ internal static partial class OneNoteReaderAdapter {
             // Reader metadata counts all related pages even when their chunk projection is disabled.
             IncludeConflictPages = true,
             IncludeVersionHistory = true,
-            MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.NotebookOptions.MaxSectionGroupDepth),
+            MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxSectionGroupDepth),
             MaxPageRelationshipDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxPageRelationshipDepth),
             MaxContentDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxPropertySetDepth)
         });
@@ -358,7 +357,7 @@ internal static partial class OneNoteReaderAdapter {
         internal string SourceId { get; private set; } = string.Empty;
         internal string? SourceHash { get; private set; }
         internal DateTime? LastWriteUtc { get; private set; }
-        internal long? LengthBytes { get; private set; }
+        internal long? Length { get; private set; }
 
         internal static SourceInfo ForLogicalName(string sourceName) {
             return new SourceInfo { Path = sourceName, SourceId = BuildSourceId(sourceName) };
@@ -371,7 +370,7 @@ internal static partial class OneNoteReaderAdapter {
                 SourceId = BuildSourceId(NormalizePath(path)),
                 SourceHash = computeHash ? ComputeFileHash(path) : null,
                 LastWriteUtc = info.LastWriteTimeUtc,
-                LengthBytes = info.Length
+                Length = info.Length
             };
         }
 
@@ -380,7 +379,7 @@ internal static partial class OneNoteReaderAdapter {
                 Path = sourceName,
                 SourceId = BuildSourceId(sourceName),
                 SourceHash = computeHash ? ComputeStreamHash(stream) : null,
-                LengthBytes = stream.CanSeek ? stream.Length : (long?)null
+                Length = stream.CanSeek ? stream.Length : (long?)null
             };
         }
     }

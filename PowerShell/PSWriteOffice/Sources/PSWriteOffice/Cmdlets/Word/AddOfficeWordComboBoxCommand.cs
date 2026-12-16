@@ -7,9 +7,19 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a combo box content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a combo box with a default value.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordComboBox -Items 'Red','Blue' -DefaultValue 'Blue' -Alias 'Color' }</code>
 ///   <para>Creates a combo box control with the selected default value.</para>
+/// </example>
+/// <example>
+///   <summary>Let requesters pick or type a location.</summary>
+///   <code>New-OfficeWord -Path .\Forms\Equipment-Request.docx {
+///     WordHeading 'Equipment request'
+///     WordParagraph {
+///         WordText 'Office: '
+///         WordComboBox -Items 'Gdansk', 'Warsaw', 'London', 'Remote' -DefaultValue 'Remote' -Alias 'Office' -Tag Office
+///     }
+/// }</code>
+///   <para>Lists the known offices with a default and tags the control for later reading.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordComboBox", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordComboBox))]

@@ -8,6 +8,18 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates native PDF annotation-flattening and page-normalization settings.</summary>
+/// <example>
+///   <summary>Merge onto A4 pages.</summary>
+///   <code>$options = New-OfficePdfMergeOptions -PageSize A4</code>
+///   <para>Creates merge options that resize every page to A4.</para>
+/// </example>
+/// <example>
+///   <summary>Assemble a board pack.</summary>
+///   <code>$options = New-OfficePdfMergeOptions -PageSize A4 -Orientation Portrait -ResizeMode Fit -FlattenVisualAnnotations
+/// $parts = '.\BoardPack\Cover.pdf', '.\BoardPack\Finance.pdf', '.\BoardPack\Operations.pdf', '.\BoardPack\Appendix.pdf'
+/// Merge-OfficeDocument -Path $parts -OutputPath .\BoardPack\Q3-Board-Pack.pdf -Options $options -Show</code>
+///   <para>Merges cover, reports and appendix into one A4 portrait pack with annotations flattened.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfMergeOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfMergeOptions))]
 public sealed class NewOfficePdfMergeOptionsCommand : OfficeCmdlet {
@@ -40,8 +52,8 @@ public sealed class NewOfficePdfMergeOptionsCommand : OfficeCmdlet {
         if (PageSize.HasValue || Width.HasValue || Height.HasValue || Orientation.HasValue || ResizeMode.HasValue || ResizeMargin.HasValue) {
             if (Width.HasValue != Height.HasValue && !PageSize.HasValue)
                 throw new PSArgumentException("Supply both Width and Height, or PageSize for the other dimension.");
-            var size = new PdfPageSize(Width ?? PageSize?.Width ?? PdfPageSizes.Letter.Width,
-                Height ?? PageSize?.Height ?? PdfPageSizes.Letter.Height);
+            var size = new OfficePageSize(Width ?? PageSize?.Width ?? OfficePageSizes.Letter.Width,
+                Height ?? PageSize?.Height ?? OfficePageSizes.Letter.Height);
             if (Orientation.HasValue) size = size.WithOrientation(Orientation.Value);
             options.ResizePages = new PdfPageResizeOptions(size) {
                 Mode = ResizeMode ?? PdfPageResizeMode.Fit, Margin = ResizeMargin ?? OfficeLength.Zero

@@ -19,8 +19,8 @@ internal sealed class InvoiceModelLimits {
         Each(invoice.Notes, note => Text(note.Text, note.SubjectCode));
         Each(invoice.PrecedingInvoices, reference => Text(reference.Number));
         Each(invoice.SupportingDocuments, document => {
-            Text(document.Reference, document.Description, document.ExternalUri, document.FileName, document.MimeType);
-            _binaryBytes += document.Data?.LongLength ?? 0;
+            Text(document.Reference, document.Description, document.ExternalUri, document.FileName, document.ContentType);
+            _binaryBytes += document.Bytes?.LongLength ?? 0;
             if (_binaryBytes > 8 * 1024 * 1024) throw new InvalidDataException("Combined embedded invoice documents exceed 8 MiB.");
         });
         Each(invoice.Lines, line => {

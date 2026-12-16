@@ -7,9 +7,16 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <summary>Uploads or versions a Confluence page attachment.</summary>
 /// <example>
 /// <summary>Upload a generated report workbook.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Path .\report.xlsx -Comment 'Daily refresh'</code>
 /// <para>Uses Confluence's multipart attachment endpoint without automatically retrying the write.</para>
+/// </example>
+/// <example>
+///   <summary>Publish this week's reports.</summary>
+///   <code>Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 50 Name, Id, WorkingSet64 |
+///     Export-OfficeExcel -Path .\Out\Top-Memory.xlsx
+/// Get-ChildItem -Path .\Out -Filter *.xlsx |
+///     Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Comment "Weekly upload $(Get-Date -Format 'yyyy-MM-dd')"</code>
+///   <para>Generates a workbook and uploads every report in the folder with a comment.</para>
 /// </example>
 [Cmdlet(VerbsCommunications.Send, "OfficeConfluenceAttachment", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(ConfluenceAttachment))]

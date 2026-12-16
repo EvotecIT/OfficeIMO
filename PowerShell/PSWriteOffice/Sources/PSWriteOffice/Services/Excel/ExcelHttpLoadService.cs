@@ -12,7 +12,7 @@ internal static class ExcelHttpLoadService
             SchemePolicy = allowHttp.IsPresent
                 ? ExcelUriSchemePolicy.HttpAndHttps
                 : ExcelUriSchemePolicy.HttpsOnly,
-            AllowPrivateNetworkAddresses = allowPrivateNetworkAddresses.IsPresent
+            Remote = { AllowPrivateNetworkAddresses = allowPrivateNetworkAddresses.IsPresent }
         };
     }
 }

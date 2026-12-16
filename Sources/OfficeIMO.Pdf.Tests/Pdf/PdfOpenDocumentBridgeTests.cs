@@ -69,7 +69,7 @@ public sealed class PdfOpenDocumentBridgeTests {
     public void PdfToOdp_DefaultsToEditableContentAndProducesValidOdfPackage() {
         byte[] source = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -82,8 +82,8 @@ public sealed class PdfOpenDocumentBridgeTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(120) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .PageBreak()
             .H1("Second page")
@@ -99,7 +99,7 @@ public sealed class PdfOpenDocumentBridgeTests {
         byte[] artifact = result.Value.ToBytes();
         Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(artifact, 0, 2));
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(artifact));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(artifact));
         Assert.Contains(reopened.Slides.SelectMany(slide => slide.Shapes).OfType<OdpTextBox>(),
             textBox => textBox.Paragraphs.Any(paragraph => paragraph.Text.Contains("First page", StringComparison.Ordinal)));
         OdpTable table = Assert.Single(reopened.Slides.SelectMany(slide => slide.Shapes).OfType<OdpTable>());

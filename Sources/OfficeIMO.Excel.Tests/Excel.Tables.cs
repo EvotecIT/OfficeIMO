@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             table.Rows.Add("EMEA", 200);
 
             using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.GetOrCreateSheet("Data", ExcelSheetNameValidationMode.Sanitize);
+                var sheet = document.GetOrAddSheet("Data");
                 string range = sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { Name = "Sales", Style = ExcelTableStyle.TableStyleMedium9 }, row: 1, column: 1).Range!;
                 sheet.TableStyle(
                     range,

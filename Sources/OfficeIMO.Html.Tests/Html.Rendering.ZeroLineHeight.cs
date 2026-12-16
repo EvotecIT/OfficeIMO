@@ -38,7 +38,7 @@ public sealed class HtmlZeroLineHeightTests {
 
         HtmlPdfRenderRequestResult result = document.RenderPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options: Options()));
-        PdfReadDocument pdf = PdfReadDocument.Open(result.ToBytes());
+        PdfReadDocument pdf = PdfReadDocument.Open(result.Value.ToBytes());
         // Inspect the serialized spans: geometric reading order can place a
         // raised superscript before the adjoining baseline text.
         Assert.Equal(expectedText, string.Concat(pdf.Pages.SelectMany(page => page.GetTextSpans())
@@ -61,7 +61,7 @@ public sealed class HtmlZeroLineHeightTests {
             text => text.LineHeight == 0D && text.Text == "A");
         Assert.Equal(20D, Assert.Single(rendered.Pages.SelectMany(page => Enumerate(page.Scene))
             .OfType<HtmlRenderShape>(), shape => shape.Source == "div#following" && shape.Shape.FillColor.HasValue).Y, 6);
-        Assert.Equal("A", PdfReadDocument.Open(result.ToBytes()).ExtractText().Trim());
+        Assert.Equal("A", PdfReadDocument.Open(result.Value.ToBytes()).ExtractText().Trim());
         result.Output.ThrowIfLoss();
     }
 

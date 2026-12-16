@@ -242,7 +242,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (snapshot.DifferentOddEven &&
+            if (snapshot.DifferentOddAndEvenPages &&
                 !TryCreateResolvedHeaderFooterTextChrome(
                     snapshot.EvenHeaderLeft,
                     snapshot.EvenHeaderCenter,
@@ -384,7 +384,7 @@ namespace OfficeIMO.Excel {
                     snapshot.FirstFooterRight);
             }
 
-            if (pageNumber % 2 == 0 && snapshot.DifferentOddEven) {
+            if (pageNumber % 2 == 0 && snapshot.DifferentOddAndEvenPages) {
                 return new HeaderFooterVariantText(
                     snapshot.EvenHeaderLeft,
                     snapshot.EvenHeaderCenter,

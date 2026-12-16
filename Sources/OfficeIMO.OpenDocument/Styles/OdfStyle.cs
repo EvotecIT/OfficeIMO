@@ -77,19 +77,28 @@ public sealed class OdfStyle {
             value);
     }
     /// <summary>Explicit native ODF underline line style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle {
+    internal OdfTextDecorationStyle? NativeUnderlineStyle {
         get => ReadDecorationStyle(TextProperties, OdfNamespaces.Style + "text-underline-style");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-underline-style", value.HasValue ? DecorationStyleToken(value.Value) : null);
     }
     /// <summary>Explicit native ODF underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType {
+    internal OdfTextDecorationType? NativeUnderlineType {
         get => ReadDecorationType(TextProperties, OdfNamespaces.Style + "text-underline-type");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-underline-type", value.HasValue ? DecorationTypeToken(value.Value) : null);
     }
+    /// <summary>
+    /// Underline line style, read from and written to the native style, line count, width and word-mode attributes.
+    /// <see cref="OfficeTextDecorationStyle.SingleAccounting"/> and <see cref="OfficeTextDecorationStyle.DoubleAccounting"/> have no
+    /// ODF form; setting them throws <see cref="ArgumentOutOfRangeException"/>. Null removes the underline settings from this style.
+    /// </summary>
+    public OfficeTextDecorationStyle? UnderlineStyle {
+        get => ReadDecoration(TextProperties, "underline");
+        set => WriteDecoration("underline", value);
+    }
     /// <summary>Whether this style explicitly uses an underline variant other than <c>solid</c> or <c>none</c>.</summary>
-    public bool? UsesNonSolidUnderlineStyle => ReadNonSolidDecoration(
+    internal bool? UsesNonSolidUnderlineStyle => ReadNonSolidDecoration(
         TextProperties, OdfNamespaces.Style + "text-underline-style");
     /// <summary>True when text strike-through is explicitly enabled by this style.</summary>
     public bool? Strikethrough {
@@ -102,22 +111,41 @@ public sealed class OdfStyle {
             value);
     }
     /// <summary>Explicit native ODF line-through style.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle {
+    internal OdfTextDecorationStyle? NativeLineThroughStyle {
         get => ReadDecorationStyle(TextProperties, OdfNamespaces.Style + "text-line-through-style");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-line-through-style", value.HasValue ? DecorationStyleToken(value.Value) : null);
     }
     /// <summary>Explicit native ODF line-through count.</summary>
-    public OdfTextDecorationType? LineThroughType {
+    internal OdfTextDecorationType? NativeLineThroughType {
         get => ReadDecorationType(TextProperties, OdfNamespaces.Style + "text-line-through-type");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-line-through-type", value.HasValue ? DecorationTypeToken(value.Value) : null);
     }
+    /// <summary>
+    /// Strike-through line style, read from and written to the native line-through style, line count, width and word-mode attributes.
+    /// The accounting styles have no ODF form; setting them throws <see cref="ArgumentOutOfRangeException"/>. Null removes the
+    /// strike-through settings from this style.
+    /// </summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle {
+        get => ReadDecoration(TextProperties, "line-through");
+        set => WriteDecoration("line-through", value);
+    }
     /// <summary>Whether this style explicitly uses a line-through variant other than <c>solid</c> or <c>none</c>.</summary>
-    public bool? UsesNonSolidLineThroughStyle => ReadNonSolidDecoration(
+    internal bool? UsesNonSolidLineThroughStyle => ReadNonSolidDecoration(
         TextProperties, OdfNamespaces.Style + "text-line-through-style");
     /// <summary>Explicit font size.</summary>
-    public OdfLength? FontSize {
+    /// <remarks>Relative sizes such as percentages read as null.</remarks>
+    public OfficeLength? FontSize {
+        get => OdfLength.ToOfficeLength(FontSizeValue);
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "font-size", OdfLength.Format(value));
+    }
+    internal OdfLength? MarginLeftValue => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-left");
+    internal OdfLength? MarginRightValue => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-right");
+    internal OdfLength? MarginTopValue => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-top");
+    internal OdfLength? MarginBottomValue => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-bottom");
+    internal OdfLength? TextIndentValue => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "text-indent");
+    internal OdfLength? FontSizeValue {
         get => ReadLength(TextProperties, OdfNamespaces.Fo + "font-size");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "font-size", value?.ToString());
     }
@@ -128,21 +156,25 @@ public sealed class OdfStyle {
             OdfNamespaces.Style + "text-position", string.IsNullOrWhiteSpace(value) ? null : value!.Trim());
     }
     /// <summary>Common native ODF baseline placement.</summary>
-    public OdfTextPosition? TextPosition {
+    public OfficeTextBaseline? Baseline {
         get => ParseTextPosition(TextPositionValue);
         set => TextPositionValue = value switch {
             null => null,
-            OdfTextPosition.Normal => "0% 100%",
-            OdfTextPosition.Superscript => "super 58%",
-            OdfTextPosition.Subscript => "sub 58%",
+            OfficeTextBaseline.Normal => "0% 100%",
+            OfficeTextBaseline.Superscript => "super 58%",
+            OfficeTextBaseline.Subscript => "sub 58%",
             _ => throw new ArgumentOutOfRangeException(nameof(value))
         };
     }
-    /// <summary>Native ODF display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform {
-        get => ParseTextTransform((string?)TextProperties?.Attribute(OdfNamespaces.Fo + "text-transform"));
+    /// <summary>
+    /// Display-time case transformation, stored as <c>fo:text-transform</c>. <see cref="OfficeTextCase.None"/>,
+    /// <see cref="OfficeTextCase.Uppercase"/>, <see cref="OfficeTextCase.Lowercase"/> and <see cref="OfficeTextCase.Capitalize"/>
+    /// have an ODF form; setting another value throws <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public OfficeTextCase? TextCase {
+        get => ParseTextCase((string?)TextProperties?.Attribute(OdfNamespaces.Fo + "text-transform"));
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
-            OdfNamespaces.Fo + "text-transform", value.HasValue ? TextTransformToken(value.Value) : null);
+            OdfNamespaces.Fo + "text-transform", value.HasValue ? TextCaseToken(value.Value) : null);
     }
     /// <summary>Native ODF small-cap display formatting.</summary>
     public bool? SmallCaps {
@@ -162,12 +194,12 @@ public sealed class OdfStyle {
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "font-family", value);
     }
     /// <summary>Explicit text color.</summary>
-    public OdfColor? Color {
+    public OfficeColor? Color {
         get {
             string? value = (string?)TextProperties?.Attribute(OdfNamespaces.Fo + "color");
             return value == null ? (OdfColor?)null : OdfColor.Parse(value);
         }
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "color", value?.ToString());
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "color", OdfColor.Format(value));
     }
     /// <summary>Explicit text opacity from zero to one. Null means no declaration in this style.</summary>
     /// <remarks>Reads LibreOffice's opacity extension and the legacy Draw alias. Assignment writes the extension and removes the alias; null removes both. Other text properties remain unchanged.</remarks>
@@ -183,15 +215,15 @@ public sealed class OdfStyle {
         }
     }
     /// <summary>Explicit text background color, commonly used for highlighting.</summary>
-    public OdfColor? TextBackgroundColor {
+    public OfficeColor? TextBackgroundColor {
         get {
             TryGetTextBackgroundColor(out OdfColor? color);
             return color;
         }
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "background-color", value?.ToString());
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "background-color", OdfColor.Format(value));
     }
     /// <summary>Explicit cell or paragraph background color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get {
             TryGetBackgroundColor(out OdfColor? color);
             return color;
@@ -200,7 +232,7 @@ public sealed class OdfStyle {
             XName properties = Family == OdfStyleFamily.TableCell
                 ? OdfNamespaces.Style + "table-cell-properties"
                 : OdfNamespaces.Style + "paragraph-properties";
-            SetAttribute(GetProperties(properties), OdfNamespaces.Fo + "background-color", value?.ToString());
+            SetAttribute(GetProperties(properties), OdfNamespaces.Fo + "background-color", OdfColor.Format(value));
         }
     }
     /// <summary>Explicit paragraph break-before value.</summary>
@@ -244,35 +276,71 @@ public sealed class OdfStyle {
         get => (string?)ParagraphProperties?.Attribute(OdfNamespaces.Style + "writing-mode");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Style + "writing-mode", value);
     }
-    /// <summary>Explicit paragraph line height, including absolute and percentage values.</summary>
-    public OdfLength? LineHeight {
-        get => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "line-height");
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "line-height", value?.ToString());
+    /// <summary>Explicit paragraph line spacing.</summary>
+    /// <remarks>A percentage line height is a multiple, an absolute line height is exact, and a minimum line height is at-least spacing. Null removes both declarations.</remarks>
+    public OfficeLineSpacing? LineSpacing {
+        get {
+            string? lineHeight = (string?)ParagraphProperties?.Attribute(OdfNamespaces.Fo + "line-height");
+            if (lineHeight != null) return ParseLineHeight(lineHeight);
+            OfficeLength? minimum = OdfLength.ParseOfficeLength((string?)ParagraphProperties?.Attribute(OdfNamespaces.Style + "line-height-at-least"));
+            return minimum.HasValue ? OfficeLineSpacing.AtLeast(minimum.Value) : null;
+        }
+        set {
+            string? lineHeight = null, atLeast = null;
+            if (value is OfficeLineSpacing spacing) {
+                switch (spacing.Rule) {
+                    case OfficeLineSpacingRule.Multiple:
+                        lineHeight = (spacing.MultipleValue!.Value * 100D).ToString("0.###", CultureInfo.InvariantCulture) + "%";
+                        break;
+                    case OfficeLineSpacingRule.Exact:
+                        lineHeight = OdfLength.Format(spacing.Height);
+                        break;
+                    default:
+                        atLeast = OdfLength.Format(spacing.Height);
+                        break;
+                }
+            }
+            XElement properties = GetProperties(OdfNamespaces.Style + "paragraph-properties");
+            SetAttribute(properties, OdfNamespaces.Fo + "line-height", lineHeight);
+            SetAttribute(properties, OdfNamespaces.Style + "line-height-at-least", atLeast);
+        }
+    }
+    /// <summary>Maps an ODF <c>fo:line-height</c> value: percentages are multiples, lengths are exact, and <c>normal</c> is no explicit spacing.</summary>
+    internal static OfficeLineSpacing? ParseLineHeight(string? value) {
+        if (value == null) return null;
+        string text = value.Trim();
+        if (string.Equals(text, "normal", StringComparison.OrdinalIgnoreCase)) return null;
+        if (text.EndsWith("%", StringComparison.Ordinal)) {
+            return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text.Substring(0, text.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percent)
+                && percent >= 0D && !double.IsInfinity(percent) ? OfficeLineSpacing.Multiple(percent / 100D) : null;
+        }
+        OfficeLength? height = OdfLength.ParseOfficeLength(text);
+        return height.HasValue && height.Value >= OfficeLength.Zero ? OfficeLineSpacing.Exact(height.Value) : null;
     }
     /// <summary>Explicit paragraph start margin.</summary>
-    public OdfLength? MarginLeft {
-        get => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-left");
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-left", value?.ToString());
+    public OfficeLength? MarginLeft {
+        get => OdfLength.ToOfficeLength(MarginLeftValue);
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-left", OdfLength.Format(value));
     }
     /// <summary>Explicit paragraph end margin.</summary>
-    public OdfLength? MarginRight {
-        get => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-right");
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-right", value?.ToString());
+    public OfficeLength? MarginRight {
+        get => OdfLength.ToOfficeLength(MarginRightValue);
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-right", OdfLength.Format(value));
     }
     /// <summary>Explicit paragraph top margin.</summary>
-    public OdfLength? MarginTop {
-        get => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-top");
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-top", value?.ToString());
+    public OfficeLength? MarginTop {
+        get => OdfLength.ToOfficeLength(MarginTopValue);
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-top", OdfLength.Format(value));
     }
     /// <summary>Explicit paragraph bottom margin.</summary>
-    public OdfLength? MarginBottom {
-        get => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "margin-bottom");
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-bottom", value?.ToString());
+    public OfficeLength? MarginBottom {
+        get => OdfLength.ToOfficeLength(MarginBottomValue);
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-bottom", OdfLength.Format(value));
     }
     /// <summary>Explicit first-line paragraph indentation.</summary>
-    public OdfLength? TextIndent {
-        get => ReadLength(ParagraphProperties, OdfNamespaces.Fo + "text-indent");
-        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "text-indent", value?.ToString());
+    public OfficeLength? TextIndent {
+        get => OdfLength.ToOfficeLength(TextIndentValue);
+        set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "text-indent", OdfLength.Format(value));
     }
 
     internal string PartPath { get; }
@@ -336,6 +404,56 @@ public sealed class OdfStyle {
         return true;
     }
 
+    private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind) {
+        string? Attribute(string suffix) => ((string?)properties?.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix)))?.Trim().ToLowerInvariant();
+        string? style = Attribute("style"), type = Attribute("type"), width = Attribute("width"), mode = Attribute("mode");
+        if (style == null && type == null && width == null && mode == null) return null;
+        if (style == "none" || type == "none") return OfficeTextDecorationStyle.None;
+        bool twoLines = type == "double", bold = width == "bold";
+        return (style ?? "solid") switch {
+            "dotted" => bold ? OfficeTextDecorationStyle.DottedHeavy : OfficeTextDecorationStyle.Dotted,
+            "dash" => bold ? OfficeTextDecorationStyle.DashedHeavy : OfficeTextDecorationStyle.Dashed,
+            "long-dash" => bold ? OfficeTextDecorationStyle.DashedLongHeavy : OfficeTextDecorationStyle.DashedLong,
+            "dot-dash" => bold ? OfficeTextDecorationStyle.DotDashHeavy : OfficeTextDecorationStyle.DotDash,
+            "dot-dot-dash" => bold ? OfficeTextDecorationStyle.DotDotDashHeavy : OfficeTextDecorationStyle.DotDotDash,
+            "wave" => twoLines ? OfficeTextDecorationStyle.WavyDouble : bold ? OfficeTextDecorationStyle.WavyHeavy : OfficeTextDecorationStyle.Wavy,
+            _ => twoLines ? OfficeTextDecorationStyle.Double
+                : bold ? OfficeTextDecorationStyle.Thick
+                : mode == "skip-white-space" ? OfficeTextDecorationStyle.Words
+                : OfficeTextDecorationStyle.Single
+        };
+    }
+
+    private void WriteDecoration(string kind, OfficeTextDecorationStyle? value) {
+        (string Style, string Type, string? Width, string? Mode)? tokens = value switch {
+            null => null,
+            OfficeTextDecorationStyle.None => ("none", "none", null, null),
+            OfficeTextDecorationStyle.Single => ("solid", "single", null, null),
+            OfficeTextDecorationStyle.Double => ("solid", "double", null, null),
+            OfficeTextDecorationStyle.Words => ("solid", "single", null, "skip-white-space"),
+            OfficeTextDecorationStyle.Thick => ("solid", "single", "bold", null),
+            OfficeTextDecorationStyle.Dotted => ("dotted", "single", null, null),
+            OfficeTextDecorationStyle.DottedHeavy => ("dotted", "single", "bold", null),
+            OfficeTextDecorationStyle.Dashed => ("dash", "single", null, null),
+            OfficeTextDecorationStyle.DashedHeavy => ("dash", "single", "bold", null),
+            OfficeTextDecorationStyle.DashedLong => ("long-dash", "single", null, null),
+            OfficeTextDecorationStyle.DashedLongHeavy => ("long-dash", "single", "bold", null),
+            OfficeTextDecorationStyle.DotDash => ("dot-dash", "single", null, null),
+            OfficeTextDecorationStyle.DotDashHeavy => ("dot-dash", "single", "bold", null),
+            OfficeTextDecorationStyle.DotDotDash => ("dot-dot-dash", "single", null, null),
+            OfficeTextDecorationStyle.DotDotDashHeavy => ("dot-dot-dash", "single", "bold", null),
+            OfficeTextDecorationStyle.Wavy => ("wave", "single", null, null),
+            OfficeTextDecorationStyle.WavyHeavy => ("wave", "single", "bold", null),
+            OfficeTextDecorationStyle.WavyDouble => ("wave", "double", null, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "This decoration style has no OpenDocument form.")
+        };
+        XElement properties = GetProperties(OdfNamespaces.Style + "text-properties");
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-style"), tokens?.Style);
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-type"), tokens?.Type);
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-width"), tokens?.Width);
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-mode"), tokens?.Mode);
+    }
+
     private static bool? ReadNonSolidDecoration(XElement? element, XName attribute) {
         string? value = (string?)element?.Attribute(attribute);
         if (value == null) return null;
@@ -389,27 +507,27 @@ public sealed class OdfStyle {
         _ => throw new ArgumentOutOfRangeException(nameof(value))
     };
 
-    private static OdfTextPosition? ParseTextPosition(string? value) {
+    private static OfficeTextBaseline? ParseTextPosition(string? value) {
         string? normalized = value?.Trim();
         if (normalized == null) return null;
-        if (normalized.StartsWith("super", StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Superscript;
-        if (normalized.StartsWith("sub", StringComparison.OrdinalIgnoreCase)) return OdfTextPosition.Subscript;
+        if (normalized.StartsWith("super", StringComparison.OrdinalIgnoreCase)) return OfficeTextBaseline.Superscript;
+        if (normalized.StartsWith("sub", StringComparison.OrdinalIgnoreCase)) return OfficeTextBaseline.Subscript;
         string offset = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
         if (offset.EndsWith("%", StringComparison.Ordinal)
             && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(offset.Substring(0, offset.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage)) {
-            if (percentage > 0D) return OdfTextPosition.Superscript;
-            if (percentage < 0D) return OdfTextPosition.Subscript;
-            return OdfTextPosition.Normal;
+            if (percentage > 0D) return OfficeTextBaseline.Superscript;
+            if (percentage < 0D) return OfficeTextBaseline.Subscript;
+            return OfficeTextBaseline.Normal;
         }
         return null;
     }
 
-    private static OdfTextTransform? ParseTextTransform(string? value) => value?.ToLowerInvariant() switch {
+    private static OfficeTextCase? ParseTextCase(string? value) => value?.ToLowerInvariant() switch {
         null => null,
-        "none" => OdfTextTransform.None,
-        "uppercase" => OdfTextTransform.Uppercase,
-        "lowercase" => OdfTextTransform.Lowercase,
-        "capitalize" => OdfTextTransform.Capitalize,
+        "none" => OfficeTextCase.None,
+        "uppercase" => OfficeTextCase.Uppercase,
+        "lowercase" => OfficeTextCase.Lowercase,
+        "capitalize" => OfficeTextCase.Capitalize,
         _ => null
     };
 
@@ -419,11 +537,11 @@ public sealed class OdfStyle {
         _ => null
     };
 
-    private static string TextTransformToken(OdfTextTransform value) => value switch {
-        OdfTextTransform.None => "none",
-        OdfTextTransform.Uppercase => "uppercase",
-        OdfTextTransform.Lowercase => "lowercase",
-        OdfTextTransform.Capitalize => "capitalize",
+    private static string TextCaseToken(OfficeTextCase value) => value switch {
+        OfficeTextCase.None => "none",
+        OfficeTextCase.Uppercase => "uppercase",
+        OfficeTextCase.Lowercase => "lowercase",
+        OfficeTextCase.Capitalize => "capitalize",
         _ => throw new ArgumentOutOfRangeException(nameof(value))
     };
 

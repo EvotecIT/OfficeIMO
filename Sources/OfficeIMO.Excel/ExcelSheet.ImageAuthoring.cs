@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(int row, int column, Stream stream, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
-            return AddImageSource(row, column, LoadImageSource(stream, settings.LeaveOpen), settings);
+            return AddImageSource(row, column, LoadImageSource(stream, leaveOpen: true), settings);
         }
 
         /// <summary>Asynchronously loads an image at a one-based cell and returns the attached image. Only source I/O is asynchronous.</summary>
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Asynchronously loads an image at a one-based cell and returns the attached image. Only source I/O is asynchronous.</summary>
         public async Task<ExcelImage> AddImageAsync(int row, int column, Stream stream, ExcelImageOptions? options = null, CancellationToken cancellationToken = default) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
-            var source = await LoadImageSourceAsync(stream, settings.LeaveOpen, cancellationToken).ConfigureAwait(false);
+            var source = await LoadImageSourceAsync(stream, leaveOpen: true, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return AddImageSource(row, column, source, settings);
         }
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(string cellOrRange, Stream stream, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
-            return AddImageSource(cellOrRange, LoadImageSource(stream, settings.LeaveOpen), settings);
+            return AddImageSource(cellOrRange, LoadImageSource(stream, leaveOpen: true), settings);
         }
 
         /// <summary>Asynchronously loads an image at an A1 cell or two-cell range and returns the attached image. Only source I/O is asynchronous.</summary>
@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Asynchronously loads an image at an A1 cell or two-cell range and returns the attached image. Only source I/O is asynchronous.</summary>
         public async Task<ExcelImage> AddImageAsync(string cellOrRange, Stream stream, ExcelImageOptions? options = null, CancellationToken cancellationToken = default) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
-            var source = await LoadImageSourceAsync(stream, settings.LeaveOpen, cancellationToken).ConfigureAwait(false);
+            var source = await LoadImageSourceAsync(stream, leaveOpen: true, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return AddImageSource(cellOrRange, source, settings);
         }
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Loads an image from a stream at a non-negative absolute position and returns the attached image.</summary>
         public ExcelImage AddImage(OfficeLength x, OfficeLength y, Stream stream, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
-            return AddImageSource(x, y, LoadImageSource(stream, settings.LeaveOpen), settings);
+            return AddImageSource(x, y, LoadImageSource(stream, leaveOpen: true), settings);
         }
 
         /// <summary>Asynchronously loads an image at a non-negative absolute position and returns the attached image. Only source I/O is asynchronous.</summary>
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Asynchronously loads an image at a non-negative absolute position and returns the attached image. Only source I/O is asynchronous.</summary>
         public async Task<ExcelImage> AddImageAsync(OfficeLength x, OfficeLength y, Stream stream, ExcelImageOptions? options = null, CancellationToken cancellationToken = default) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
-            var source = await LoadImageSourceAsync(stream, settings.LeaveOpen, cancellationToken).ConfigureAwait(false);
+            var source = await LoadImageSourceAsync(stream, leaveOpen: true, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return AddImageSource(x, y, source, settings);
         }

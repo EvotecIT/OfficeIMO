@@ -228,7 +228,7 @@ string RasterizeDirectory(string pdf, string name, int dpi) {
 }
 
 static (double Selected, double Clear) CheckRaster(string path, int dpi) {
-    var raster = OfficeRasterImageDecoder.Decode(File.ReadAllBytes(path));
+    var raster = OfficeRasterImage.Load(path);
     double scale = dpi / 72d;
     // Measure ink in square points so all resolutions use the same bounds.
     double Ink(int x, int y, int width, int height) {

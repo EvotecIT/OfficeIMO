@@ -30,6 +30,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Moves every note written by a departing colleague to the team account and rewrites one escalation note with rich text.</para>
 /// </example>
 [Cmdlet(VerbsData.Update, "OfficeExcelComment", DefaultParameterSetName = "Text")]
+[OutputType(typeof(int))]
 public sealed class UpdateOfficeExcelCommentCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

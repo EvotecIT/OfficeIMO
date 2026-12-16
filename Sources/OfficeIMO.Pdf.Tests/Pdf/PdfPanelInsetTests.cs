@@ -12,21 +12,21 @@ public class PdfPanelInsetTests {
     public void InsetsPlaceTheWholeFrameAndSurvivePageContinuation(bool row, double left, OfficeAlignment align, double expectedX) {
         using PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(160)),
+                Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(160)),
                 Margins = { Left = OfficeLength.Points(20), Right = OfficeLength.Points(20), Top = OfficeLength.Points(20), Bottom = OfficeLength.Points(20) }
             }
         });
         var style = new PdfPanelStyle {
             LeftInset = OfficeLength.Points(left), RightInset = OfficeLength.Points(16),
             MaxWidth = align == OfficeAlignment.Right ? OfficeLength.Points(100) : null, Alignment = align,
-            PaddingX = OfficeLength.Points(0), PaddingY = OfficeLength.Points(0), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0),
+            Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0)), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0),
             BorderColor = OfficeColor.Black, BorderWidth = OfficeLength.Points(1)
         };
         void Compose(PdfContentBuilder content) => content.Panel(panel => panel.Paragraph(
             p => p.AddText(string.Join("\n", Enumerable.Range(1, 15).Select(i => $"Marker{i:D3}"))),
             style: new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(20)), SpacingAfter = OfficeLength.Points(0), WidowControl = false }), style);
         if (row) document.Row(columns => columns.RelativeColumn(Compose));
-        else document.Panel(panel => Compose(panel), new PdfPanelStyle { PaddingX = OfficeLength.Points(0), PaddingY = OfficeLength.Points(0), BorderWidth = OfficeLength.Points(0) });
+        else document.Panel(panel => Compose(panel), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0)), BorderWidth = OfficeLength.Points(0) });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
 
         Assert.True(pdf.NumberOfPages > 1);

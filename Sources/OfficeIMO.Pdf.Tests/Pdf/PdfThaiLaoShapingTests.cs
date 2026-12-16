@@ -11,7 +11,7 @@ public sealed class PdfThaiLaoShapingTests {
         string script, string marked, string first, string second, string third) {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report, "OfficeIMO.Pdf.Tests");
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(115), global::OfficeIMO.OfficeLength.Points(240));
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(115), global::OfficeIMO.OfficeLength.Points(240));
         options.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(30);
         options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(30);
         string assets = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "ThaiLao");
@@ -42,7 +42,7 @@ public sealed class PdfThaiLaoShapingTests {
     [InlineData("น-\uFE0Fน", "น-\uFE0F", 80)]
     public void EmergencyAndDelimitedPdfWrappingPreserveThaiGraphemes(string source, string firstLine, int pageWidth) {
         var options = new PdfCreateOptions();
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(600));
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(600));
         options.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(30);
         options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(30);
         string assets = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "ThaiLao");

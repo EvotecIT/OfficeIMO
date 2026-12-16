@@ -13,7 +13,7 @@ public sealed class OneNoteVisualPdfLifecycleTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         using var stream = new MemoryStream();
-        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages, PageRendering = new OneNotePageRenderingOptions { MaxImageBytes = 0 } };
+        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages, PageRendering = new OneNoteImageExportOptions { MaxImageBytes = 0 } };
 
         foreach (MethodInfo method in new[] { typeof(OneNoteSectionPdfConverterExtensions), typeof(OneNoteNotebookPdfConverterExtensions) }
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static))
@@ -43,7 +43,7 @@ public sealed class OneNoteVisualPdfLifecycleTests {
     public async Task VisualSavesRejectInvalidRenderingSettingsAndRetainDestination(bool notebookSource) {
         var section = OneNoteSection.Create();
         var notebook = new OneNoteNotebook();
-        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages, PageRendering = new OneNotePageRenderingOptions { MaxImageBytes = 0 } };
+        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages, PageRendering = new OneNoteImageExportOptions { MaxImageBytes = 0 } };
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
         using var stream = new MemoryStream();
         Assert.Throws<ArgumentOutOfRangeException>(() => notebookSource
@@ -65,9 +65,9 @@ public sealed class OneNoteVisualPdfLifecycleTests {
     [InlineData(true)]
     public void VisualByteOutputProducesReadablePdf(bool notebookSource) {
         var section = new OneNoteSection { Name = "Visual lifecycle" };
-        section.Pages.Add(new OneNotePage { Title = "A", PageSize = OneNotePageSize.IndexCard });
+        section.AddPage(new OneNotePage { Title = "A", PageSize = OneNotePageSize.IndexCard });
         var notebook = new OneNoteNotebook();
-        notebook.Sections.Add(section);
+        notebook.AddSection(section);
         var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages };
         using PdfDocument converted = notebookSource ? notebook.ToPdf(options) : section.ToPdf(options);
         byte[] bytes = converted.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });

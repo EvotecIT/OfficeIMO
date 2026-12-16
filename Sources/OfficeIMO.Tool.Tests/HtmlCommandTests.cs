@@ -133,12 +133,10 @@ public sealed class HtmlCommandTests {
 
     [Fact]
     public async Task HtmlTool_RendersMhtmlWithEmbeddedResourcesToPageArchive() {
-        var mhtml = new MhtmlDocument(
-            "<html><head><link rel='stylesheet' href='cid:style'></head><body><p>Bundled</p></body></html>",
-            new[] {
+        var mhtml = MhtmlDocument.Create("<html><head><link rel='stylesheet' href='cid:style'></head><body><p>Bundled</p></body></html>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(Encoding.UTF8.GetBytes("p{color:#336699}"), "text/css",
                     contentId: "style", fileName: "style.css")
-            });
+            } });
         await using var input = new MemoryStream(mhtml.ToBytes());
         await using var output = new MemoryStream();
         using var error = new StringWriter();
@@ -163,14 +161,12 @@ public sealed class HtmlCommandTests {
 
     [Fact]
     public async Task HtmlTool_RetainsMhtmlDiagnosticsInStderrAndArchiveManifest() {
-        var mhtml = new MhtmlDocument(
-            "<html><body><p>Duplicate resource evidence</p></body></html>",
-            new[] {
+        var mhtml = MhtmlDocument.Create("<html><body><p>Duplicate resource evidence</p></body></html>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(Encoding.UTF8.GetBytes("first"), "text/plain",
                     contentId: "duplicate", fileName: "first.txt"),
                 new MhtmlResource(Encoding.UTF8.GetBytes("second"), "text/plain",
                     contentId: "duplicate", fileName: "second.txt")
-            });
+            } });
         await using var input = new MemoryStream(mhtml.ToBytes());
         await using var output = new MemoryStream();
         using var error = new StringWriter();
@@ -214,15 +210,13 @@ public sealed class HtmlCommandTests {
 
     [Fact]
     public async Task HtmlTool_ConvertsMhtmlStandardInputWithEmbeddedResources() {
-        var archive = new MhtmlDocument(
-            "<html lang='en'><head><title>Archive</title><link rel='stylesheet' href='cid:style'></head><body><h1>MHTML command line</h1><p>resource</p></body></html>",
-            new[] {
+        var archive = MhtmlDocument.Create("<html lang='en'><head><title>Archive</title><link rel='stylesheet' href='cid:style'></head><body><h1>MHTML command line</h1><p>resource</p></body></html>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(
                     Encoding.UTF8.GetBytes("p::before{content:'Embedded '}"),
                     "text/css",
                     contentId: "style",
                     fileName: "style.css")
-            });
+            } });
         await using var input = new MemoryStream(archive.ToBytes());
         await using var output = new MemoryStream();
         using var error = new StringWriter();

@@ -181,6 +181,15 @@ public static class OfficeDocumentAssetMaterializer {
         return options.Predicate == null ? assets : assets.Where(options.Predicate);
     }
 
+    /// <summary>
+    /// Returns the file name the materializer writes <paramref name="asset"/> as: its <see cref="OfficeDocumentAsset.FileName"/>
+    /// without any directory part, or a deterministic name built from its id and extension.
+    /// </summary>
+    public static string GetFileName(OfficeDocumentAsset asset) {
+        ArgumentNullException.ThrowIfNull(asset);
+        return ResolveFileName(asset);
+    }
+
     private static string ResolveFileName(OfficeDocumentAsset asset) {
         string fileName = string.IsNullOrWhiteSpace(asset.FileName)
             ? OfficeDocumentAssetNaming.BuildFileName(asset.Id, asset.Extension)

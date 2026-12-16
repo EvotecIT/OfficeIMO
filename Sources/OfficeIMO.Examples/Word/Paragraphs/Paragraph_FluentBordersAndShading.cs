@@ -19,7 +19,7 @@ internal static partial class Paragraphs
                     (paragraph1.Borders).LeftSize = OfficeLength.Points(3);
                 }
 
-                paragraph1.ShadingFillColor = Color.LightGray;
+                paragraph1.ParagraphFillColor = Color.LightGray;
                 document.Save();
             }
         }

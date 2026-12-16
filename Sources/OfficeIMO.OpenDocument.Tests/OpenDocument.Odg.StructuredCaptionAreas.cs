@@ -17,16 +17,16 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [InlineData("right", true)]
     public void ListBodyTabsKeepTheParagraphOriginWhenAreaAlignmentAndRouteInsetsCombine(string area, bool line) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = line ? page.Shapes.AddLine(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(190), OdfLength.Points(220)) :
+        var shape = line ? page.Shapes.AddLine(OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(190), OfficeLength.Points(220)) :
             page.Shapes.AddConnector(new OfficePoint(100, 100), new OfficePoint(250, 100));
         ConfigureNumberedTabBody(document, shape);
         var graphic = Graphic(document, shape);
         graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "textarea-horizontal-align", area);
         foreach (var side in new[] { ("left", 20D), ("top", 3D), ("right", 5D), ("bottom", 11D) })
-            graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding-" + side.Item1, OdfLength.Points(side.Item2).ToString());
+            graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding-" + side.Item1, OfficeLength.Points(side.Item2).ToString());
         var metrics = new OfficeRasterCanvas(new OfficeRasterImage(1, 1));
-        double stop = OdfLength.Centimeters(1.5).ToPoints();
-        double bodyStart = OdfLength.Centimeters(.6).ToPoints();
+        double stop = (1.5 * 72D / 2.54D);
+        double bodyStart = (.6 * 72D / 2.54D);
         double current = bodyStart + metrics.MeasureText("A", 10, "Arial");
         // A character-aligned field cannot move backward over its preceding body.
         double intrinsicWidth = Math.Max(Math.Max(current, stop - metrics.MeasureText("123", 10, "Arial")) + metrics.MeasureText("123,45", 10, "Arial"),
@@ -51,11 +51,11 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [Fact]
     public void OrdinaryShapeListTabsAlsoKeepTheOriginBeforeGeneratedBodyIndent() {
         var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddTextBox(
-            new OdfRect(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(180), OdfLength.Points(100)), string.Empty);
+            new OfficeRect(OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(180), OfficeLength.Points(100)), string.Empty);
         ConfigureNumberedTabBody(document, shape);
         foreach (var read in RoundTrips(document)) AssertNumberedTabFields(
             read.Pages[0].ProjectDrawing().RequireSupported().Value, 0,
-            OdfLength.Centimeters(1.5).ToPoints(), OdfLength.Centimeters(.6).ToPoints(), new OfficeRasterCanvas(new OfficeRasterImage(1, 1)));
+            (1.5 * 72D / 2.54D), (.6 * 72D / 2.54D), new OfficeRasterCanvas(new OfficeRasterImage(1, 1)));
     }
 
     [Theory]
@@ -68,16 +68,16 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     public void ModernListsResolveTheBodyTabMarginForLabelsAndContinuationParagraphs(string separator, bool line) {
         foreach (double? declaredMargin in new double?[] { null, 12 }) foreach (bool relative in new[] { true, false }) {
             var document = OdgDocument.Create(); var page = document.AddPage();
-            var shape = line ? page.Shapes.AddLine(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(190), OdfLength.Points(220)) :
-                page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(180), OdfLength.Points(100)), string.Empty);
+            var shape = line ? page.Shapes.AddLine(OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(190), OfficeLength.Points(220)) :
+                page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(180), OfficeLength.Points(100)), string.Empty);
             ConfigureNumberedTabBody(document, shape);
             shape.Paragraphs[1].Text = "C\t123,45";
             var first = shape.TextRoot.Descendants(OdfNamespaces.Text + "p").First();
             var continuation = new XElement(first); first.AddAfterSelf(continuation);
             new OdfTextParagraph(document, continuation, shape.Element).Text = "B\t123,45";
             foreach (var paragraph in shape.Paragraphs) {
-                paragraph.MarginLeft = declaredMargin.HasValue ? OdfLength.Points(declaredMargin.Value) : null;
-                paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(80), "char", ",") });
+                paragraph.MarginLeft = declaredMargin.HasValue ? OfficeLength.Points(declaredMargin.Value) : null;
+                paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(80), "char", ",") });
             }
             var properties = document.GetXml("content.xml").Descendants(OdfNamespaces.Style + "list-level-properties").Single();
             properties.ReplaceAttributes(new XAttribute(OdfNamespaces.Text + "list-level-position-and-space-mode", "label-alignment"));
@@ -87,7 +87,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Style + "default-style",
                 new XAttribute(OdfNamespaces.Style + "family", "paragraph"), new XElement(OdfNamespaces.Style + "paragraph-properties",
                     new XAttribute(OdfNamespaces.Text + "relative-tab-stop-position", relative ? "true" : "false"))));
-            double margin = declaredMargin ?? OdfLength.Centimeters(.6).ToPoints();
+            double margin = declaredMargin ?? (.6 * 72D / 2.54D);
             double angle = line ? Math.Atan2(.8, .6) : 0;
             double expected = (relative ? margin : 0) + 80 - new OfficeRasterCanvas(new OfficeRasterImage(1, 1)).MeasureText("123", 10, "Arial");
             string before = document.GetXml("content.xml").ToString();
@@ -117,9 +117,9 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         shape.TextRoot.RemoveNodes(); var list = shape.AddList(true);
         list.AddItem("A\t123,45"); list.AddItem("A\tNext");
         foreach (var paragraph in shape.Paragraphs) {
-            paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(10); paragraph.LineHeight = OdfLength.Points(11);
+            paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(10); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(11));
             paragraph.TextAlign = "left";
-            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Centimeters(1.5), "char", ",") });
+            paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Centimeters(1.5), "char", ",") });
         }
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         level.Element(OdfNamespaces.Style + "list-level-properties")!.SetAttributeValue(OdfNamespaces.Text + "min-label-width", "0.6cm");

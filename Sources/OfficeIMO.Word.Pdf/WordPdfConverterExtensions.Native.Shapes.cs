@@ -51,10 +51,10 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode drawing = shape.DrawingNode();
             if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
-                layout.Wrap != WordDrawingWrapKind.None) return false;
+                layout.WrapKind != WordDrawingWrapKind.None) return false;
             if (GetNativeShapeDimensions(shape) is not { } size || CreateNativeShape(shape) is not { } nativeShape) return false;
-            PdfCore.PdfPageMargins margins = section == null
-                ? PdfCore.PdfPageMargins.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
+            global::OfficeIMO.OfficeInsets margins = section == null
+                ? global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
                 : GetNativeMargins(section, options);
             if (!TryResolveNativeAnchoredImagePlacement(shape._document, drawing, layout, section, pdf.PageSize, margins,
                     size.Width, size.Height, out NativeAnchoredImagePlacement placement)) return false;
@@ -285,7 +285,7 @@ namespace OfficeIMO.Word.Pdf {
             // Transfer the shared resolver's completed alpha once alongside RGB.
             // Running text-box admission also relies on this separate-opacity contract.
             if (hasDrawingStrokeColor) nativeShape.StrokeOpacity = drawingStroke.A / 255D;
-            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWeightPoints ?? 1D);
+            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? 1D);
             nativeShape.StrokeDashStyle = MapNativeDrawingPresetDash(drawingOutline);
         }
 

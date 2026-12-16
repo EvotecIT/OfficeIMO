@@ -138,7 +138,7 @@ Layout style of the built-in stylesheet; WordLike is the default.
 Type: OfficeHtmlStyle
 Parameter Sets: __AllParameterSets
 Aliases: None
-Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report, Clean, GitHubLight, GitHubDark, ChatLight, ChatDark, ChatAuto
 
 Required: False
 Position: named

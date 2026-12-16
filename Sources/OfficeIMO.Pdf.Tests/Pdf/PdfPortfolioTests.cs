@@ -7,8 +7,8 @@ public class PdfPortfolioTests {
     [Fact]
     public void Save_PortfolioBuildsCollectionAndRoundTripsMetadata() {
         var options = new PdfCreateOptions()
-            .AddEmbeddedFile("cover.pdf", new byte[] { 1, 2, 3 }, "application/pdf")
-            .AddEmbeddedFile("data.csv", new byte[] { 4, 5 }, "text/csv")
+            .AddEmbeddedFile(new PdfEmbeddedFile("cover.pdf", new byte[] { 1, 2, 3 }, "application/pdf"))
+            .AddEmbeddedFile(new PdfEmbeddedFile("data.csv", new byte[] { 4, 5 }, "text/csv"))
             .Portfolio(new PdfPortfolioOptions {
                 View = PdfPortfolioView.Tile,
                 InitialDocumentFileName = "cover.pdf",

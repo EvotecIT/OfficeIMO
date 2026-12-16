@@ -59,7 +59,7 @@ Describe 'OfficeIMO 3.4.4 integration' {
         foreach ($watermark in @($false, $true)) {
             $output = Join-Path $TestDrive "blocked-$watermark.pdf"
             { Add-OfficePdfStamp -Path $source -OutputPath $output -ImagePath $image -Behind:$watermark -ErrorAction Stop } |
-                Should -Throw '*exceeds the configured maximum size*'
+                Should -Throw -ExceptionType ([System.IO.InvalidDataException])
             Test-Path -LiteralPath $output | Should -BeFalse
         }
         $handle = [System.IO.File]::Open($image, 'Open', 'ReadWrite', 'None')

@@ -15,10 +15,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         sequence.Nodes.Add(Participant("service", "Service", SequenceArtifactParticipantKind.Control, 1));
         sequence.Edges.Add(Message("unmatched", "service", "client", "End", 0, deactivates: true));
 
-        OfficeVisioVisualConversionResult result = sequence.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = sequence.ToVisio();
 
         OfficeDiagnostic omission = Assert.Single(result.Report.Diagnostics,
-            item => item.Code == nameof(OfficeVisioVisualDiagnosticCode.ActivationNotProjected));
+            item => item.Code == OfficeDiagnosticCodes.ActivationNotProjected);
         Assert.Equal(OfficeConversionLossKind.Omission, omission.LossKind);
         Assert.Equal("Annotation:unmatched/activation", omission.Location);
         Assert.ThrowsAny<OfficeConversionException>(result.Report.ThrowIfLoss);
@@ -34,10 +34,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         sequence.Annotations.Add(SequenceBlock("fragment", "Choice", SequenceArtifactBlockKind.Alt, 0, 1));
         sequence.Annotations.Add(SequenceBranch("alternate", "Else", SequenceArtifactBlockKind.Alt, "Else", 0, 0, 0));
 
-        OfficeVisioVisualConversionResult result = sequence.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = sequence.ToVisio();
 
         OfficeDiagnostic omission = Assert.Single(result.Report.Diagnostics,
-            item => item.Code == nameof(OfficeVisioVisualDiagnosticCode.BranchDividerNotProjected));
+            item => item.Code == OfficeDiagnosticCodes.BranchDividerNotProjected);
         Assert.Equal(OfficeConversionLossKind.Omission, omission.LossKind);
         Assert.Equal("Annotation:alternate/branchDivider", omission.Location);
         Assert.ThrowsAny<OfficeConversionException>(result.Report.ThrowIfLoss);
@@ -50,13 +50,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         topologyNode.Details.Add(new VisualArtifactInterchangeDetail { Label = "Region", Value = "EU" });
         topology.Nodes.Add(topologyNode);
 
-        OfficeVisioVisualConversionResult topologyResult = topology.ToOfficeVisio();
+        OfficeVisioVisualConversionResult topologyResult = topology.ToVisio();
 
-        Assert.Contains(topologyResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.DetailsNotRendered &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node &&
-            diagnostic.EntityId == "service" &&
-            diagnostic.Feature == "details");
+        Assert.Contains(topologyResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.DetailsNotRendered &&
+            diagnostic.EntityKind() == "Node" &&
+            diagnostic.EntityId() == "service" &&
+            diagnostic.Feature() == "details");
         Assert.Equal("EU", topologyResult.Page.Shapes.Single(shape => shape.Id == "service").GetShapeDataValue("Detail.1.Region"));
 
         var flow = new VisualArtifactInterchangeEnvelope {
@@ -79,18 +79,18 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         flowNode.Details.Add(new VisualArtifactInterchangeDetail { Label = "Owner", Value = "Finance" });
         flow.Nodes.Add(flowNode);
 
-        OfficeVisioVisualConversionResult flowResult = flow.ToOfficeVisio();
+        OfficeVisioVisualConversionResult flowResult = flow.ToVisio();
 
-        Assert.Contains(flowResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.DetailsNotRendered &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node &&
-            diagnostic.EntityId == "approve" &&
-            diagnostic.Feature == "details");
-        Assert.Contains(flowResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.ArtworkNotProjected &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node &&
-            diagnostic.EntityId == "approve" &&
-            diagnostic.Feature == "nodeAdornment");
+        Assert.Contains(flowResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.DetailsNotRendered &&
+            diagnostic.EntityKind() == "Node" &&
+            diagnostic.EntityId() == "approve" &&
+            diagnostic.Feature() == "details");
+        Assert.Contains(flowResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.ArtworkNotProjected &&
+            diagnostic.EntityKind() == "Node" &&
+            diagnostic.EntityId() == "approve" &&
+            diagnostic.Feature() == "nodeAdornment");
         Assert.Equal("Finance", flowResult.Page.Shapes.Single(shape => shape.Id == "approve").GetShapeDataValue("Detail.1.Owner"));
     }
 
@@ -99,15 +99,15 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisualArtifactInterchangeEnvelope topology = TopologyEnvelope("topology-kind");
         topology.Nodes.Add(TopologyNode("service", "Service", TopologyNodeKind.Service));
 
-        OfficeVisioVisualConversionResult topologyResult = topology.ToOfficeVisio();
+        OfficeVisioVisualConversionResult topologyResult = topology.ToVisio();
 
-        Assert.Contains(topologyResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.NodeKindNormalized &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node &&
-            diagnostic.EntityId == "service" &&
-            diagnostic.Feature == "nodeKind");
+        Assert.Contains(topologyResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.NodeKindNormalized &&
+            diagnostic.EntityKind() == "Node" &&
+            diagnostic.EntityId() == "service" &&
+            diagnostic.Feature() == "nodeKind");
         OfficeDiagnostic normalized = Assert.Single(topologyResult.Report.Diagnostics,
-            diagnostic => diagnostic.Code == nameof(OfficeVisioVisualDiagnosticCode.NodeKindNormalized));
+            diagnostic => diagnostic.Code == OfficeDiagnosticCodes.NodeKindNormalized);
         Assert.Equal(OfficeConversionLossKind.Approximation, normalized.LossKind);
 
         var flow = new VisualArtifactInterchangeEnvelope {
@@ -124,13 +124,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Flow = new VisualArtifactInterchangeFlowNode { Kind = FlowArtifactStepKind.Input }
         });
 
-        OfficeVisioVisualConversionResult flowResult = flow.ToOfficeVisio();
+        OfficeVisioVisualConversionResult flowResult = flow.ToVisio();
 
-        Assert.Contains(flowResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.NodeKindNormalized &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node &&
-            diagnostic.EntityId == "input" &&
-            diagnostic.Feature == "nodeKind");
+        Assert.Contains(flowResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.NodeKindNormalized &&
+            diagnostic.EntityKind() == "Node" &&
+            diagnostic.EntityId() == "input" &&
+            diagnostic.Feature() == "nodeKind");
     }
 
     [Fact]
@@ -139,16 +139,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         topology.Title = "Visible graph title";
         topology.Nodes.Add(TopologyNode("service", "Service"));
 
-        OfficeVisioVisualConversionResult topologyResult = topology.ToOfficeVisio(new OfficeVisioVisualOptions { IncludeTitle = false });
+        OfficeVisioVisualConversionResult topologyResult = topology.ToVisio(new OfficeVisioVisualOptions { IncludeTitle = false });
 
-        Assert.Contains(topologyResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Artifact &&
-            diagnostic.EntityId == "untitled-graph" &&
-            diagnostic.Feature == "title");
+        Assert.Contains(topologyResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.TitleNotProjected &&
+            diagnostic.EntityKind() == "Artifact" &&
+            diagnostic.EntityId() == "untitled-graph" &&
+            diagnostic.Feature() == "title");
         OfficeConversionReport common = topologyResult.Report;
         OfficeDiagnostic omittedTitle = Assert.Single(common.Diagnostics,
-            diagnostic => diagnostic.Code == nameof(OfficeVisioVisualDiagnosticCode.TitleNotProjected));
+            diagnostic => diagnostic.Code == OfficeDiagnosticCodes.TitleNotProjected);
         Assert.Equal(OfficeConversionLossKind.Omission, omittedTitle.LossKind);
         Assert.Equal("Artifact:untitled-graph/title", omittedTitle.Location);
         Assert.ThrowsAny<OfficeConversionException>(() => common.ThrowIfLoss());
@@ -158,13 +158,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         sequence.Nodes.Add(Participant("service", "Service", SequenceArtifactParticipantKind.Control, 1));
         sequence.Edges.Add(Message("request", "client", "service", "Request", 0));
 
-        OfficeVisioVisualConversionResult sequenceResult = sequence.ToOfficeVisio(new OfficeVisioVisualOptions { IncludeTitle = false });
+        OfficeVisioVisualConversionResult sequenceResult = sequence.ToVisio(new OfficeVisioVisualOptions { IncludeTitle = false });
 
-        Assert.Contains(sequenceResult.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Artifact &&
-            diagnostic.EntityId == "untitled-sequence" &&
-            diagnostic.Feature == "title");
+        Assert.Contains(sequenceResult.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.TitleNotProjected &&
+            diagnostic.EntityKind() == "Artifact" &&
+            diagnostic.EntityId() == "untitled-sequence" &&
+            diagnostic.Feature() == "title");
     }
 
     [Fact]
@@ -182,23 +182,23 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         message.TargetLabel = "callee";
         envelope.Edges.Add(message);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.ArtworkNotProjected &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Participant &&
-            diagnostic.EntityId == "client" &&
-            diagnostic.Feature == "participantAdornment");
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.DetailsNotRendered &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Participant &&
-            diagnostic.EntityId == "client" &&
-            diagnostic.Feature == "details");
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.EndpointLabelsNotRendered &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Message &&
-            diagnostic.EntityId == "request" &&
-            diagnostic.Feature == "endpointLabels");
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.ArtworkNotProjected &&
+            diagnostic.EntityKind() == "Participant" &&
+            diagnostic.EntityId() == "client" &&
+            diagnostic.Feature() == "participantAdornment");
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.DetailsNotRendered &&
+            diagnostic.EntityKind() == "Participant" &&
+            diagnostic.EntityId() == "client" &&
+            diagnostic.Feature() == "details");
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.EndpointLabelsNotRendered &&
+            diagnostic.EntityKind() == "Message" &&
+            diagnostic.EntityId() == "request" &&
+            diagnostic.Feature() == "endpointLabels");
         Assert.Equal("person", result.Page.Shapes.Single(shape => shape.Id == "client").GetShapeDataValue("CFX.Icon"));
         Assert.Equal("EU", result.Page.Shapes.Single(shape => shape.Id == "client").GetShapeDataValue("Detail.1.Region"));
         Assert.Equal("caller", result.Page.Connectors.Single(connector => connector.Id == "request").GetShapeDataValue("CFX.SourceLabel"));

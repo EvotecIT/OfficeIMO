@@ -108,43 +108,47 @@ public sealed partial class PdfDocumentPages {
             () => Rotate(rotationDegrees, PdfPageSelection.Parse(pageRanges), effective, cancellationToken), effective, cancellationToken: cancellationToken);
     }
 
-    /// <summary>Applies page-attribute edits atomically while observing cancellation.</summary>
-    public PdfDocument ApplyAttributes(IReadOnlyList<PdfPageAttributeEdit> edits, CancellationToken cancellationToken = default) =>
-        _document.ApplyMutation(input => PdfPageEditor.EditPageAttributes(input, edits, _document.ReadOptions, cancellationToken),
-            cancellationToken: cancellationToken);
+    /// <summary>Applies ordered page-attribute edits atomically through one output revision or rewrite.</summary>
+    public void ApplyAttributes(IReadOnlyList<PdfPageAttributeEdit> edits, CancellationToken cancellationToken = default) =>
+        _document.Adopt(_document.ApplyMutation(input => PdfPageEditor.EditPageAttributes(input, edits, _document.ReadOptions, cancellationToken),
+            cancellationToken: cancellationToken));
 
-    /// <summary>Sets page boundary geometry with cooperative cancellation.</summary>
-    public PdfDocument SetPageBox(PdfPageBoundaryBox box, double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
-        _document.ApplyMutation(input => PdfPageEditor.SetPageBoxWithReadOptions(input, box, left, bottom, right, top, _document.ReadOptions, cancellationToken, PdfPageSelection.ToPageNumbers(ResolveOptionalSelector(selector, cancellationToken))),
-            cancellationToken: cancellationToken);
+    /// <summary>Sets a page boundary box on the selected pages, or every page when <paramref name="selector"/> is null.</summary>
+    public void SetPageBox(PdfPageBoundaryBox box, double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
+        _document.Adopt(_document.ApplyMutation(input => PdfPageEditor.SetPageBoxWithReadOptions(input, box, left, bottom, right, top, _document.ReadOptions, cancellationToken, PdfPageSelection.ToPageNumbers(ResolveOptionalSelector(selector, cancellationToken))),
+            cancellationToken: cancellationToken));
 
-    /// <summary>Resizes selected pages with cooperative cancellation.</summary>
-    public PdfDocument Resize(PdfPageSize pageSize, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
+    /// <summary>Resizes the selected pages, or every page when <paramref name="selector"/> is null, to a page size.</summary>
+    public void Resize(OfficePageSize pageSize, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         Resize(new PdfPageResizeOptions(pageSize), selector, cancellationToken);
 
-    /// <summary>Crops and translates selected pages while retaining the source read options and observing cancellation.</summary>
-    public PdfDocument CropAndTranslate(double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
-        _document.ApplyMutation(input => PdfPageEditor.CropAndTranslatePages(input, left, bottom, right, top, _document.ReadOptions, cancellationToken, PdfPageSelection.ToPageNumbers(ResolveOptionalSelector(selector, cancellationToken))),
-            cancellationToken: cancellationToken);
+    /// <summary>
+    /// Non-destructively crops the selected pages, or every page when <paramref name="selector"/> is null, and translates
+    /// the chosen source rectangle to a zero-based page origin. Content outside the rectangle stays in the content
+    /// streams but is clipped from display.
+    /// </summary>
+    public void CropAndTranslate(double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
+        _document.Adopt(_document.ApplyMutation(input => PdfPageEditor.CropAndTranslatePages(input, left, bottom, right, top, _document.ReadOptions, cancellationToken, PdfPageSelection.ToPageNumbers(ResolveOptionalSelector(selector, cancellationToken))),
+            cancellationToken: cancellationToken));
 
-    /// <summary>Sets the media box while observing cancellation.</summary>
-    public PdfDocument SetMediaBox(double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
+    /// <summary>Sets the media box of the selected pages, or every page when <paramref name="selector"/> is null.</summary>
+    public void SetMediaBox(double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         SetPageBox(PdfPageBoundaryBox.MediaBox, left, bottom, right, top, selector, cancellationToken);
 
-    /// <summary>Sets the crop box while observing cancellation.</summary>
-    public PdfDocument SetCropBox(double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
+    /// <summary>Sets the crop box of the selected pages, or every page when <paramref name="selector"/> is null.</summary>
+    public void SetCropBox(double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         SetPageBox(PdfPageBoundaryBox.CropBox, left, bottom, right, top, selector, cancellationToken);
 
-    /// <summary>Sets the bleed box while observing cancellation.</summary>
-    public PdfDocument SetBleedBox(double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
+    /// <summary>Sets the bleed box of the selected pages, or every page when <paramref name="selector"/> is null.</summary>
+    public void SetBleedBox(double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         SetPageBox(PdfPageBoundaryBox.BleedBox, left, bottom, right, top, selector, cancellationToken);
 
-    /// <summary>Sets the trim box while observing cancellation.</summary>
-    public PdfDocument SetTrimBox(double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
+    /// <summary>Sets the trim box of the selected pages, or every page when <paramref name="selector"/> is null.</summary>
+    public void SetTrimBox(double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         SetPageBox(PdfPageBoundaryBox.TrimBox, left, bottom, right, top, selector, cancellationToken);
 
-    /// <summary>Sets the art box while observing cancellation.</summary>
-    public PdfDocument SetArtBox(double left, double bottom, double right, double top, OfficePageSelector? selector, CancellationToken cancellationToken = default) =>
+    /// <summary>Sets the art box of the selected pages, or every page when <paramref name="selector"/> is null.</summary>
+    public void SetArtBox(double left, double bottom, double right, double top, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         SetPageBox(PdfPageBoundaryBox.ArtBox, left, bottom, right, top, selector, cancellationToken);
 
     /// <summary>Reports a relative page rotation while propagating cancellation as an exception.</summary>

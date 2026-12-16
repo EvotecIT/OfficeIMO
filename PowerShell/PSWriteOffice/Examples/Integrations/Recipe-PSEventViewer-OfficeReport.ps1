@@ -91,8 +91,8 @@ New-OfficeWord -Path $docx {
         }
         $table = WordTable -InputObject $providerSummary -Style GridTable4Accent1 -Layout AutoFitToWindow -PassThru
         $table | Get-OfficeWordTableCell | ForEach-Object {
-            $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.14); $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
-            $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
+            $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.14); $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+            $_.PaddingLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.PaddingRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
         }
     } else { WordParagraph -Text 'No matching events were returned. The workbook records that empty result.' }
     WordParagraph {
@@ -117,7 +117,7 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelRow -Row 1 -Height 30 -Bold -Font 'Carlito'
         Set-OfficeExcelCell -Address A2 -Value $scope
         if ($records.Count) {
-            ExcelTable -InputObject $records -Address A4 -Name EventRegister -TableStyle TableStyleMedium2
+            ExcelTable -InputObject $records -Address A4 -Name EventRegister -Style TableStyleMedium2
             for ($row = 5; $row -lt 5 + $records.Count; $row++) {
                 Set-OfficeExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated -NumberFormat 'yyyy-mm-dd hh:mm:ss.000'
                 Set-OfficeExcelRow -Row $row -Height 30 -WrapText

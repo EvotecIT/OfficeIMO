@@ -215,9 +215,7 @@ public class PdfAdapterSecurityComplianceTests {
             .ToPdf(new LatexPdfExportOptions {
                 MarkdownOptions = CreateMarkdownOptions(pdfOptions)
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
-        "mhtml" => new MhtmlDocument(
-                "<h1>" + Marker(route) + "</h1><p>Adapter proof</p>",
-                contentLocation: "https://proof.officeimo.test/report.html")
+        "mhtml" => MhtmlDocument.Create("<h1>" + Marker(route) + "</h1><p>Adapter proof</p>", new MhtmlCreateOptions { ContentLocation = "https://proof.officeimo.test/report.html" })
             .ToPdf(CreateHtmlOptions(pdfOptions)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "onenote" => CreateOneNote(route).ToPdf(new OneNotePdfExportOptions {
             MarkdownOptions = CreateMarkdownOptions(pdfOptions)
@@ -330,7 +328,7 @@ public class PdfAdapterSecurityComplianceTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Adapter proof" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 
@@ -349,18 +347,18 @@ public class PdfAdapterSecurityComplianceTests {
         return document;
     }
 
-    private static OdpPresentation CreateOdp(string route) {
-        OdpPresentation presentation = OdpPresentation.Create();
+    private static OdpDocument CreateOdp(string route) {
+        OdpDocument presentation = OdpDocument.Create();
         presentation.AddSlide("Proof").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 20, 5),
+            new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(5)),
             Marker(route) + "\nAdapter proof");
         return presentation;
     }
 
     private static VisioDocument CreateVisio(string route) {
         VisioDocument document = VisioDocument.Create();
-        document.AddPage("Proof", OfficeLength.Inches(8.5), OfficeLength.Inches(11)).Shapes.Add(
-            new VisioShape("proof", OfficeLength.Inches(4.25), OfficeLength.Inches(5.5), OfficeLength.Inches(6), OfficeLength.Inches(1), Marker(route) + " Adapter proof"));
+        document.AddPage("Proof", OfficeLength.Inches(8.5), OfficeLength.Inches(11)).AddRectangle(
+            OfficeLength.Inches(1.25), OfficeLength.Inches(5), OfficeLength.Inches(6), OfficeLength.Inches(1), Marker(route) + " Adapter proof", "proof");
         return document;
     }
 

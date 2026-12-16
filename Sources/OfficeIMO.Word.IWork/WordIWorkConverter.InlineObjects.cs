@@ -44,11 +44,11 @@ public static partial class WordIWorkConverter {
                 }
             }
         } else if (drawable.Image is { } source) {
-            using var image = new MemoryStream(source.GetBytes(), writable: false);
+            using var image = new MemoryStream(source.ToBytes(), writable: false);
             double width = source.Geometry?.WidthPoints ?? source.PixelWidth.GetValueOrDefault(640) * 72d / 96d;
             double height = source.Geometry?.HeightPoints ?? source.PixelHeight.GetValueOrDefault(480) * 72d / 96d;
             if (source.Geometry == null) (width, height) = FitInside(width, height, contentWidth, contentHeight);
-            paragraph.AddText(string.Empty).AddImage(image, source.FileName, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), options: new OfficeIMO.Word.WordImageOptions { AltText = source.AccessibilityDescription ?? "Image imported from Pages" });
+            paragraph.AddText(string.Empty).AddImage(image, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), new OfficeIMO.Word.WordImageOptions { FileName = source.FileName, AltText = source.AltText ?? "Image imported from Pages" });
         }
         return false;
     }

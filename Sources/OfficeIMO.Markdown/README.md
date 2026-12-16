@@ -18,14 +18,14 @@ dotnet add package OfficeIMO.Markdown
 using OfficeIMO;
 using OfficeIMO.Markdown;
 
-var document = MarkdownDocument.Create()
-    .FrontMatter(new { title = "Release notes", tags = new[] { "docs", "reporting" } })
-    .H1("Release notes")
-    .Paragraph("Typed Markdown builder, reader and HTML renderer for .NET.")
-    .BulletList(list => list
-        .Item("Build Markdown with a fluent API")
-        .Item("Parse Markdown into typed blocks and inlines")
-        .Item("Render HTML fragments or full documents"));
+var document = MarkdownDocument.Create();
+document.FrontMatter(new { title = "Release notes", tags = new[] { "docs", "reporting" } });
+document.AddHeading("Release notes", 1);
+document.AddParagraph("Typed Markdown builder, reader and HTML renderer for .NET.");
+document.AddList(list => list
+    .Item("Build Markdown with a fluent API")
+    .Item("Parse Markdown into typed blocks and inlines")
+    .Item("Render HTML fragments or full documents"));
 
 File.WriteAllText("Release-notes.md", document.ToMarkdown());
 File.WriteAllText("Release-notes.html", document.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));

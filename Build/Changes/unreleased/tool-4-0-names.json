@@ -1,0 +1,16 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "MCP tool names start with a verb (`officeimo_compare_pdf`, `officeimo_list_capabilities`), `officeimo_pdf` is split into one tool per operation, and the PDF comparison tools take `path` and `comparisonPath`. In the CLI, `--format` only chooses how results print: documents use `--target`, `tabular --sheet` takes a name or number, `mailbox` takes `--allow-loss`, and the `extract` alias of `read` is gone.",
+  "breaking": [
+    "conversion/mcp-tool-verb-names",
+    "conversion/mcp-pdf-operation-tools",
+    "conversion/mcp-pdf-comparison-paths",
+    "conversion/cli-target-format",
+    "conversion/cli-extract-alias",
+    "conversion/cli-mailbox-allow-loss"
+  ]
+}

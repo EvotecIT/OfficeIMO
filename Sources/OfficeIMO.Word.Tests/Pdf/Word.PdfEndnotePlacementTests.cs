@@ -134,13 +134,13 @@ public sealed class WordPdfEndnotePlacementTests {
         }
         Configure(source.Sections[0]);
         if (columns) source.Sections[0].ColumnCount = 2;
-        source.AddParagraph("FIRSTREFERENCE").AddEndNote("FIRSTENDNOTEBODY");
-        source.AddParagraph("FOOTREFERENCE").AddFootNote("FOOTNOTEBODY");
+        source.AddParagraph("FIRSTREFERENCE").AddEndnote("FIRSTENDNOTEBODY");
+        source.AddParagraph("FOOTREFERENCE").AddFootnote("FOOTNOTEBODY");
         WordSection last = continuous ? source.AddSection(WordSectionBreakType.Continuous) : source.AddSection();
         Configure(last);
         if (columns) last.ColumnCount = 2;
         last.AddParagraph("FINALBODY");
-        last.AddParagraph("LASTREFERENCE").AddEndNote("LASTENDNOTEBODY");
+        last.AddParagraph("LASTREFERENCE").AddEndnote("LASTENDNOTEBODY");
         if (position.HasValue) SetDocumentPosition(source, position.Value);
         return source;
     }

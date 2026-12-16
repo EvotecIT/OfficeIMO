@@ -11,7 +11,7 @@ Converts a ChartForgeX visual artifact into a reusable OfficeIMO representation.
 ## SYNTAX
 ### Visual (Default)
 ```powershell
-ConvertTo-OfficeVisual [-InputObject] <Object> [-AlternativeText <string>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
+ConvertTo-OfficeVisual [-InputObject] <Object> [-AltText <string>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,14 +21,31 @@ Converts a ChartForgeX visual artifact into a reusable OfficeIMO representation.
 
 ### EXAMPLE 1
 ```powershell
-PS> $officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy RasterizeWhenNeeded
+$officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy RasterizeWhenNeeded
 ```
 
 Creates one fidelity report and placement payload that can be reused in Word, Excel, PowerPoint, and PDF.
 
+### EXAMPLE 2
+```powershell
+$logo = Get-Item -Path .\Brand\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'
+New-OfficeWord -Path .\Reports\Brand-Update.docx {
+    WordImage -InputObject $logo
+    WordHeading 'Brand update'
+    WordParagraph 'The refreshed logo is used in every template from 1 November.'
+}
+New-OfficePowerPoint -Path .\Decks\Brand-Update.pptx {
+    PowerPointSlide -Title 'Our new logo' {
+        PowerPointImage -InputObject $logo
+    }
+}
+```
+
+Converts the logo once and places the same visual in a Word brief and on a slide.
+
 ## PARAMETERS
 
-### -AlternativeText
+### -AltText
 Accessible description for the visual or placed image.
 
 ```yaml
@@ -163,7 +180,7 @@ SVG fidelity policy used by OfficeIMO.ChartForgeX.
 Type: OfficeVisualSvgPolicy
 Parameter Sets: Visual
 Aliases: None
-Possible values: PreserveVector, RasterizeWhenNeeded, RequireVector
+Possible values: PreserveVector, RasterizeWhenNeeded
 
 Required: False
 Position: named

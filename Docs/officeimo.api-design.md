@@ -1,16 +1,14 @@
 # OfficeIMO and PSWriteOffice API design
 
-This document is the design contract for the unified OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, the shared vocabulary between them, and what is removed. Package READMEs describe current behavior once it ships; remaining delivery work belongs in the [roadmap](ROADMAP.md#unified-public-api).
-
-The 3.6 cleanup establishes the shared lifecycle and conversion vocabulary. Package READMEs and support matrices describe the implemented contracts; [the roadmap](ROADMAP.md#unified-public-api) holds remaining work. This design document defines the conventions for additions and changes.
+This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](ROADMAP.md#unified-public-api). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
 
 ## Principles
 
 1. **One vocabulary, two languages.** A concept has one name in C# and PowerShell: `Heading`, `Paragraph`, `Text`, `List`, `Table`, `Chart`, `Image`, `Theme`, `Sheet`, `Slide`, `Page`. A C# developer reading a PowerShell script, or the reverse, recognizes every word.
 2. **Designed by default.** Every new document starts from a theme. A plain `Export-OfficeExcel`, `WordTable` or `PowerPointSlide -Title` result is presentable without extra parameters. Styling is for brand and intent, not for repairing defaults.
-3. **One way to do each thing.** Duplicate entry points, twin aliases and parallel builder APIs are removed rather than kept for compatibility.
+3. **One way to do each thing.** Each capability has one public entry point. There are no twin aliases, "simple" and "structured" variants or parallel builder APIs.
 4. **Small and large jobs share one API.** The one-liner and the 100,000-file batch use the same commands. Scale comes from streaming, parallelism and resumable batches, not from a separate expert API.
-5. **No silent surprises.** Failures throw or write errors. Conversions report what they could not carry. File-changing commands support `-WhatIf`. Nothing silently becomes a folder or overwrites a file the user did not ask to replace.
+5. **No silent surprises.** Failures throw or write errors. Conversions report what they could not carry. File-changing commands support `-WhatIf`. Nothing silently becomes a folder or overwrites a file the user asked to keep.
 6. **Public means supported.** A public C# type or PowerShell command exists because users need it and it is documented. Implementation detail is internal. PSWriteOffice uses only the public C# API; if it needs something the library lacks, that becomes a library feature.
 7. **Pay only for what you use.** Installing a format package brings that format, not other format engines. Conversions between formats live in adapter packages; the `OfficeIMO` package bundles the common set for people who want everything.
 
@@ -18,15 +16,19 @@ The 3.6 cleanup establishes the shared lifecycle and conversion vocabulary. Pack
 
 | Tier | Areas | Treatment |
 | --- | --- | --- |
-| 1 | Word, Excel, PowerPoint, PDF, Markdown, Core (theme, units, results), Reader and search, conversion | Full redesign in C# and PowerShell, visual review of output |
-| 2 | Visio, HTML, RTF, OpenDocument, CSV, email, Project, Access, EPUB, OneNote, iWork, AsciiDoc, LaTeX, Confluence, OCR | Shared lifecycle, naming, parameters, units, results and conversion routes. Every capability stays; no feature redesign |
-| Out of PSWriteOffice | Electronic invoices (11 cmdlets and the PDF invoice alias) | Removed from the module. The C# `OfficeIMO.Invoicing*` packages are unaffected |
-
-Consolidation removes duplicate commands, never capabilities: every job possible today remains possible, usually through fewer commands.
+| 1 | Word, Excel, PowerPoint, PDF, Markdown, Core (theme, units, results), Reader and search, conversion | Full contract in C# and PowerShell, visual review of output |
+| 2 | Visio, HTML, RTF, OpenDocument, CSV, email, Project, Access, EPUB, OneNote, iWork, Jupyter, YAML, TOML, AsciiDoc, LaTeX, Confluence, OCR | Shared lifecycle, naming, parameters, units, results and conversion routes |
+| Outside PSWriteOffice | Electronic invoices | The C# `OfficeIMO.Invoicing*` packages only |
 
 ## Shared foundations (OfficeIMO.Core)
 
 These types are the common language between every format and both languages.
+
+### Namespaces
+
+Format types live in the format's namespace (`OfficeIMO.Word`, `OfficeIMO.Excel`). Everything shared lives in `OfficeIMO`: `OfficeLength`, `OfficeColor`, `OfficeColorRole`, `OfficeTheme`, page sizes, the image export types (`OfficeImageFormat`, `OfficeImageExportFormat`, `OfficeImageExportOptions`, `OfficeImageExportResult`, `OfficeImageFit`, `OfficeImageSourceCrop`, `OfficeImageInfo`), the whole chart contract (`OfficeChartData`, `OfficeSeries`, `OfficeChartSnapshot`, `OfficeChartStyle`, `OfficeChartLayout`, `OfficeChartOptions` and the chart value enums), the text formatting types (`OfficeAlignment`, `OfficeTextDecorationStyle`, `OfficeTextBaseline`, `OfficeCapitalization`, `OfficeBorderSide`), `OfficeHeaderFooterKind`, `OfficeLineSpacing`, `OfficeRect`, `OfficeInsets`, diagnostics and reports, `OfficeConverter` and the batch types. `OfficeDocumentFormat` names formats.
+
+`OfficeIMO.Drawing` holds the drawing scene and renderers (`OfficeDrawing`, `OfficeChartDrawingRenderer`), raster codecs and the drawing primitives (`OfficeShapeFill`, `OfficeStrokeDashStyle`, `OfficePresetShapeType`, `OfficeLineMarkerKind`, `OfficeConnectorKind`, `OfficeDiagramKind`). A caller who adds tables, charts and images to a document needs only `using OfficeIMO;` and the format namespace. Renderer primitives such as `OfficeShape` and `OfficePoint` work in unit-free local path space.
 
 ### Lengths
 
@@ -45,21 +47,22 @@ OfficeLength.Parse("2.5cm")        // invariant culture
 - It implements `IEquatable`, `IComparable`, `IFormattable` and `TryParse`. Parsing is culture-invariant (`2.5cm`, never `2,5cm`).
 - C# has no implicit conversion from numbers; the unit is always visible in code.
 - Public methods never take raw EMUs, twips or half-points, and parameter names never carry a unit suffix (`Width`, not `WidthCm` or `HeightPixels`).
-- Line spacing has one shared shape in Core, `OfficeLineSpacing`: `Multiple(double)` scales the natural line height, while `Exact(OfficeLength)` and `AtLeast(OfficeLength)` carry physical heights. The rule and value are assigned together. Shared rich text paragraphs use it directly. Word keeps `WordLineSpacing` with the same factories because it retains Word's automatic line counts, and other formats keep their own native-unit types. Relative table widths also need a Word-owned value that distinguishes a physical length, a percentage, Auto and Nil; a standalone `OfficeLength` cannot represent them.
-- RTF follows the same rule. Its lengths are `OfficeLength`; readers and writers convert to twips, half-points and the whole points of page-border spacing, so whole native values round-trip exactly. `RtfLineSpacing` mirrors `WordLineSpacing`, and `RtfTableWidth` carries a length, a percentage or Auto. Picture source sizes (pixels or metafile units), scale and shading percentages, and raw control parameters on shapes and fields stay numeric because they are not lengths.
+- Rectangles and insets are `OfficeRect` (`Left`, `Top`, `Width`, `Height`, with computed `Right` and `Bottom`) and `OfficeInsets` (`Left`, `Top`, `Right`, `Bottom`, `Uniform(length)`), both in `OfficeLength`.
+- Line spacing is `OfficeLineSpacing`: `Multiple(double)` scales the natural line height, while `Exact(OfficeLength)` and `AtLeast(OfficeLength)` carry physical heights. The rule and value are assigned together. Word, PowerPoint, OpenDocument and the shared rich text paragraphs use it. RTF keeps `RtfLineSpacing`, which adds the renderer's automatic spacing, and the PDF composition model keeps `PdfLineSpacing`, whose `AtLeast` also takes the natural multiplier; both use the same three factories. Relative table widths need a format value that distinguishes a physical length, a percentage, Auto and Nil (`RtfTableWidth` in RTF); a standalone `OfficeLength` cannot represent them.
+- RTF lengths are `OfficeLength`; readers and writers convert to twips, half-points and the whole points of page-border spacing, so whole native values round-trip exactly. Picture source sizes (pixels or metafile units), scale and shading percentages, and raw control parameters on shapes and fields stay numeric because they are not lengths.
 - iWork lengths are `OfficeLength` too. iWork stores single-precision points, and the model keeps the stored values, so a document read and saved again is unchanged. A float point value converted to EMUs and back is exact below about 1,000 points and may differ by one EMU above that. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.
 - OneNote is an authoring model, so its layout, page and picture sizes are `OfficeLength`; the writer converts them to the half-inch units of the file format.
-- The Google Docs and Google Slides batch models stay numeric in points. They mirror the requests the Google APIs accept, whose dimensions are a magnitude and a `PT` unit; `GoogleWorkspace` has no lengths. Authoring goes through the Word and PowerPoint documents that the batches are compiled from.
+- The Google Docs and Google Slides batch models stay numeric in points. They mirror the requests the Google APIs accept, whose dimensions are a magnitude and a `PT` unit. Authoring goes through the Word and PowerPoint documents that the batches are compiled from.
 - Excel column widths and row heights are the exception: Excel measures columns in characters of the default font. They take an `ExcelColumnWidth` (characters, or a length converted through the workbook's default font).
-- PDF native read/edit geometry deliberately remains numeric in the source page's default user space. One unit is `/UserUnit` physical points (1/72 inch each), defaulting to one point. This preserves source coordinates, matrices, form/annotation appearances and editing tolerances. Existing visual read/edit coordinates and displayed-edge crop distances also remain numeric physical points, with each API documenting its origin and axis after crop, rotation and `/UserUnit` mapping. Physical authoring, stamps and output-sheet dimensions use `OfficeLength`.
+- PDF native read/edit geometry stays numeric in the source page's default user space. One unit is `/UserUnit` physical points (1/72 inch each), defaulting to one point. This preserves source coordinates, matrices, form and annotation appearances and editing tolerances; annotation and form-field rectangles are such numbers. Visual read/edit coordinates and displayed-edge crop distances are numeric physical points, with each API documenting its origin and axis after crop, rotation and `/UserUnit` mapping. Physical authoring, content stamps (text, image, watermark) and output-sheet dimensions use `OfficeLength`.
 
 In PowerShell a length parameter accepts a number, meaning points, or a value with a unit. PowerShell passes unit values unquoted as strings, so `-Width 5cm`, `-SpacingBefore 12pt`, `-Margin 1in` and `-Width 140` all work as written.
 
 ### Colors
 
-The existing `OfficeColor` becomes the only public color type. It accepts `#RRGGBB`, `#RRGGBBAA`, CSS names and theme roles.
+`OfficeColor` is the only public color type. It accepts `#RRGGBB`, `#RRGGBBAA`, CSS names and theme roles.
 
-- `Accent1`–`Accent6`, `Text`, `TextMuted` and `Background` map to the document's theme slots and keep following the theme when someone changes it in Office.
+- `Accent1`–`Accent6`, `Text`, `TextMuted`, `Background`, `Background2`, `Hyperlink` and `FollowedHyperlink` map to the document's theme slots and keep following the theme when someone changes it in Office.
 - `Success`, `Warning` and `Danger` resolve from the theme when written. Office has no slot for them, so they are stored as literal colors.
 
 ### Themes
@@ -75,69 +78,148 @@ The existing `OfficeColor` becomes the only public color type. It accepts `#RRGG
 
 Built-in themes: `Modern` (the default), `Classic`, `Minimal`, `Boardroom`, `Dark`. `OfficeTheme.FromDocument(path)` reads a corporate theme from an existing `.potx`, `.pptx`, `.dotx`, `.docx`, `.xltx` or `.xlsx`, so a company template drives generated output.
 
-Each format maps the theme to its native constructs: Word styles and theme part; Excel cell styles, table styles and chart formats; PowerPoint master, layouts and theme part; PDF builder defaults; HTML CSS variables. HTML output keeps a second, separate axis: `Style` (`OfficeHtmlStyle`) picks the built-in stylesheet preset, and `Theme` (`OfficeTheme`) supplies the colors and fonts it uses.
+Each format maps the theme to its native constructs: Word styles and theme part; Excel cell styles, table styles and chart formats; PowerPoint master, layouts and theme part; PDF builder defaults; HTML CSS variables.
 
-A theme applies when a document is created. Loading or opening an existing document never restyles it; `ApplyTheme` does that on request.
+HTML output has two separate axes. `Style` (`OfficeHtmlStyle`: `Plain`, `WordLike`, `Report`, `GitHubLike`, …) picks the built-in stylesheet and layout; `Theme` (`OfficeTheme?`) supplies the colors and fonts it uses. Every HTML export options type carries both, and the PowerShell HTML option commands take `-Style` and `-Theme`.
+
+A theme applies when a document is created. Loading an existing document never restyles it; `ApplyTheme` does that on request.
 
 ### Shared enums and options
 
-- Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeTextVerticalAlignment`, `OfficeImageFormat`, `OfficePageOrientation`.
+- Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeTextVerticalAlignment`, `OfficeImageFormat`, `OfficePageOrientation`, `OfficeHeaderFooterKind` (`Default`, `First`, `Even`). An enum value has one name; there are no alias members.
 - Format-only concepts keep a format prefix: `ExcelTableStyle`, `WordBreakType`.
-- Shared options follow the same rule: `OfficeTableOptions`, `OfficeChartOptions`.
+- Shared options follow the same rule: `OfficeTableOptions`, `OfficeChartOptions`, `OfficeTextSearchOptions`.
+- Enums that are not flags have singular names.
 - Default and maximum policy limits (`DefaultMaxOutputBytes`, `DefaultMaxRasterPixels`) are static read-only properties, so a later release can change them without recompiling callers. Limits a file format fixes (`ExcelA1.MaxRows`, `ExcelCell.MaxTextLength`) stay constants, as do limits a public method uses as a default parameter value.
 - An option that behaves differently once the caller sets it records the assignment; it never compares the value with the default.
+
+### Drawing and text vocabulary
+
+Shapes, connectors, text boxes and their options use the same member names in every format:
+
+| Concept | Members |
+| --- | --- |
+| Shape kind | `ShapeType : OfficePresetShapeType` |
+| Fill | `FillColor : OfficeColor?`, or `Fill : OfficeShapeFill?` for gradient, pattern, picture or `OfficeShapeFill.None` |
+| Outline | `StrokeColor`, `StrokeWidth : OfficeLength`, `StrokeDashStyle : OfficeStrokeDashStyle` |
+| Line ends | `StartArrow`, `EndArrow` (and `StartArrowSize`, `EndArrowSize`) |
+| Transparency | `FillOpacity`, `StrokeOpacity`, `Opacity : double?`, from 0 (transparent) to 1 (opaque) |
+| Orientation | `Rotation : double`, clockwise degrees; `HorizontalFlip`, `VerticalFlip` |
+| Position | `Left`, `Top`, `Width`, `Height` in `OfficeLength`, or an `OfficeRect` |
+
+Text and tables share another set:
+
+| Concept | Members |
+| --- | --- |
+| Paragraph | `Alignment : OfficeAlignment?`, `SpacingBefore`, `SpacingAfter`, `IndentStart`, `IndentEnd`, `FirstLineIndent`, `LineSpacing : OfficeLineSpacing?`, `RightToLeft : bool?` |
+| Run | `Underline : bool` with `UnderlineStyle : OfficeTextDecorationStyle?`, `Strikethrough` with `StrikethroughStyle`, `Baseline : OfficeTextBaseline?`, `Capitalization : OfficeCapitalization?`, `CharacterSpacing` |
+| Cell | `FillColor`, `PaddingTop`, `PaddingRight`, `PaddingBottom`, `PaddingLeft` |
+| Table | `FirstRow`, `LastRow`, `FirstColumn`, `LastColumn`, `BandedRows`, `BandedColumns`, `RepeatHeaderRow`, `AddRow(int? index = null)`, `AddColumn(int? index = null)`, `MergeCells(row, column, rowSpan, columnSpan, keepContent)` |
+| Find and replace | `ReplaceAll(text, replacement, OfficeTextSearchOptions? options = null)` returns the number of replacements |
+
+### Images
+
+- A live image returns its payload with `ToBytes()` (a copy) and `OpenRead()`. A read-only snapshot exposes `Bytes`. The media type is `ContentType`, the size `long Length`, and the format `OfficeImageFormat`.
+- Every image, chart and visual type and options carries the accessibility trio: `AltText` (the description), `AltTextTitle` (the accessible title, separate because a chart's `Title` is its visible title) and `bool Decorative`.
+- Crop has one model: `OfficeImageSourceCrop`, edge fractions of the source image, exposed as `Crop { get; set; }`. Its default value means no crop.
+
+```csharp
+WordImage logo = doc.AddParagraph().AddImage("logo.png");
+logo.AltText = "Northwind logo";
+logo.Crop = new OfficeImageSourceCrop(left: 0.1, top: 0, right: 0.1, bottom: 0);
+byte[] png = logo.ToBytes();
+```
+
+### Charts
+
+- `OfficeChartData` and `OfficeSeries` carry the data; `OfficeChartOptions` carries the title, legend, axis titles and the accessibility trio, plus `IncludeDataSummary`.
+- Series and point indexes are zero-based `int` positions in plot order in every format.
+- Data labels are described by `OfficeChartDataLabelTemplate` (`ShowValue`, `ShowCategoryName`, `ShowSeriesName`, `ShowLegendKey`, `ShowPercent`, `ShowBubbleSize`, `Position`, `NumberFormat`, `Separator`).
+- `OfficeChartStyle` and `OfficeChartLayout` set rendering defaults through `OfficeChartRenderOptions`, so Word, Excel and PowerPoint image and PDF export draw charts the same way.
 
 ### Results and diagnostics
 
 - Failures (unreadable input, I/O, invalid arguments) always throw in C# and write errors in PowerShell.
 - Converting to another format reports loss and continues; `LossPolicy = OfficeLossPolicy.Fail` turns loss into an error.
-- Saving a document in its own format fails if content would be lost; `LossPolicy = OfficeLossPolicy.Report` accepts the loss explicitly.
+- Saving a document in its own format fails if content would be lost; `LossPolicy = OfficeLossPolicy.Report` accepts the loss explicitly. RTF is the exception: its saves default to `Report`, because files from other programs often hold destinations the model does not represent.
 - Loading a file fails the same way in every format: `OfficeInvalidFileException` for a damaged file or one of another format, `OfficePasswordException` for a missing or wrong password, `OfficeLimitExceededException` for a configured limit, `OfficePackageSecurityException` for content that a security policy refuses, and `NotSupportedException` for a valid file that uses something OfficeIMO cannot read. All but the last carry the format or the rule, so nobody has to read message text. Text formats that report a line and column, such as CSV, RTF, YAML and TOML, keep their own syntax errors.
-- `OfficeConversionReport` is the single report type: source and target, output path, pages or items written, elapsed time, and a list of `OfficeDiagnostic`.
-- `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location` and `Format`. Codes come from one catalog in Core, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike.
+- `OfficeConversionReport` is the report type: source and target, output path, items written, elapsed time, and a list of `OfficeDiagnostic`.
+- `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location`, `Format` and `LossKind`. Codes come from one catalog in Core, one code per event, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike and the format is in `Format`.
+- There is one severity enum, `OfficeDiagnosticSeverity { Information, Warning, Error }`. Format diagnostics use it. Findings that can also be undecided use an outcome enum instead (`PdfProductionFindingOutcome`, `PdfAccessibilityFindingOutcome`), because "needs review" is not a severity.
 - `report.HasLoss`, `report.ThrowIfLoss()` and the `LossPolicy` of the options are the only loss controls.
+- A type named `*Result` carries a value and its diagnostics. A type named `*Report` derives from `OfficeConversionReport`. Read-only snapshots end in `Info`.
+- `ToJson` has three meanings, one per kind of object: on data documents it returns a `JsonNode` (`YamlDocument.ToJson()`); on reports and catalogs it returns a JSON string; `ToJsonData()` returns Core `OfficeIMO.Json.JsonData`, the shape schema validation reads.
 - PowerShell errors use the diagnostic code as the error ID, so `FullyQualifiedErrorId` starts with the same code the C# report carries; PowerShell appends the implementing cmdlet type after the comma, as it does for every binary cmdlet.
 
 ## C# rules
 
-### Lifecycle
+### Entry points
 
-Every document type, including PDF, has the same shape:
+Every document type, PDF included, has the same shape:
 
 ```csharp
-using var doc = WordDocument.Create();                     // in memory
+using var doc = WordDocument.Create();                          // in memory
 using var doc = WordDocument.Create("Report.docx", options);
 using var doc = WordDocument.Load("Report.docx", options);
-await using var doc = await WordDocument.LoadAsync(stream, options);
+await using var doc = await WordDocument.LoadAsync(stream, options, cancellationToken);
+using var pdf = PdfDocument.Load(bytes);                        // ReadOnlyMemory<byte>
+var md = MarkdownDocument.Parse(text, options, cancellationToken);
 
 doc.Save();                  // to the path it was created or loaded with
 doc.Save("Copy.docx");
 await doc.SaveAsync(stream);
+byte[] bytes = doc.ToBytes();
 ```
 
-- The document type is `{Format}Document` in every format: `WordDocument`, `ExcelDocument`, `PowerPointDocument`, `PdfDocument`, `MarkdownDocument`, `VisioDocument`, `ProjectDocument`, `RtfDocument`, `EpubDocument`. `PowerPointPresentation` is renamed to `PowerPointDocument` with no alias for the old name.
-- Two formats keep a second type next to `{Format}Document`, because reading and editing need different models there. `EpubDocument` is the bounded, read-only view of an e-book (text, metadata, images, image export); `EpubPublication` is the editable package that importers produce and that `Save` and `ToBytes` write. `HtmlDocument` is the DOM; `HtmlConversionDocument` is the parsed source that conversions start from (`HtmlConversionDocument.Parse(html).ToWord()`, or `FromDocument` for a DOM you already have). Each type has its own `Load` with the same shape as every other format.
-- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Every load options type is bounded by default. Where the normal defaults allow more than is safe for files from outside, such as following external content or reading larger inputs, the type also has `UntrustedDefaults` with tighter settings.
-- `PdfDocument` joins this shape: `Create`, `Load`, `Save`, `IDisposable`, `PdfCreateOptions` and `PdfLoadOptions.UntrustedDefaults`. Its immutable internal pipeline stays an implementation detail.
-- Static inspection helpers (`PdfInspector.Inspect` and similar) move onto the document as `Inspect()`, plus `OfficeDocument.Inspect(path)` for any format.
+- The document type is `{Format}Document` in every format: `WordDocument`, `ExcelDocument`, `PowerPointDocument`, `PdfDocument`, `MarkdownDocument`, `VisioDocument`, `ProjectDocument`, `RtfDocument`, `EpubDocument`, `JupyterDocument`. `OneNoteNotebook` and `EmailMailbox` follow the same shape.
+- `Create(options)`, `Create(path, options)` and `Create(stream, options)` take no cancellation token. Format parameters such as title, language, version, page size or product ID live on the options.
+- `Load` has one overload per source: path, `Stream`, and at most one in-memory overload, `Load(ReadOnlyMemory<byte> bytes, options = null, cancellationToken = default)`; `byte[]` converts to it implicitly. `LoadAsync` covers path and stream. Text formats add `Parse(string text, options = null, cancellationToken = default)`.
+- `Save`, `SaveAsync` and `ToBytes` write the document's own format. Conversions use `To{Target}` and `SaveAs{Target}` (see [Conversion](#conversion)).
+- The cancellation token is always the last argument of the call and never a property of an options object, because options are reused between calls and a token belongs to one.
+- Document types have no public constructors; `Create`, `Load` and `Parse` are the entry points.
+- Every document type implements `IDisposable`, doing nothing where there is nothing to release, so `using` works the same for every format.
+- Static inspection is on the document as `Inspect()`, plus `OfficeDocument.Inspect(path)` for any format.
+- Four formats keep a second type next to `{Format}Document`, because reading and editing need different models there. `EpubDocument` is the bounded, read-only view of an e-book; `EpubPublication` is the editable package that importers produce. `HtmlDocument` (in `OfficeIMO.Html.Dom`) is the DOM; `HtmlConversionDocument` is the parsed source that conversions start from (`HtmlConversionDocument.Parse(html).ToWord()`), with the DOM at `HtmlConversionDocument.Parse(html).Document` and `FromDocument` for a DOM you already have. `IWorkDocument` reads and natively edits Pages, Numbers and Keynote packages (`IWorkDocument.Load(path).ReadKeynote()`, `BeginEdit()`), while `IWorkPagesDocument`, `IWorkNumbersDocument` and `IWorkKeynoteDocument` create new packages. Each type has its own `Load` with the same shape as every other format.
+- `JupyterImporter` is the one importer type: it loads notebooks from foreign formats (`JupyterImporter.Load(path, JupyterImportFormat.JupytextPercent)`), which `JupyterDocument.Load` cannot detect from content.
+
+### Options
+
+- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Conversions use `{Source}{Target}ExportOptions` (`WordPdfExportOptions`).
+- Options types have a parameterless constructor and settable properties. There are no constructor-only or `init`-only options, and no static `Default` instance to share.
+- An options type may group related settings in a nested options object (`HtmlLoadOptions.NormalizationOptions`, `OfficeImageExportOptions.RasterEncoding`). There is no options class whose only job is to wrap another.
+- Every load options type is bounded by default. Where the normal defaults allow more than is safe for files from outside, such as following external content or reading larger inputs, the type also has a static `UntrustedDefaults` with tighter settings.
+- Every export, conversion, render and save options type derives from `OfficeOutputOptions`, which carries `LossPolicy`, `FileConflict`, `Culture`, `Progress`, `MaxOutputBytes` and `OnReport`.
+- `OnReport` (`Action<OfficeConversionReport>?`) is declared once on Core `DocumentLoadOptions` and directly on load options that do not derive from it. It is called once per call, also when nothing was lost, and before a refused loss throws. `Save` and `SaveAs{Target}` return the report and do not call it. An options group nested in another reports through the outer call.
+
+### Limits
+
+- Every `{Format}LoadOptions` has `public long MaxInputBytes { get; set; }` directly on it: non-nullable, with a bounded default. Other format limits may sit in a nested limits object.
+- `Max*` and `Min*` name limits (`MaxInputBytes`, `MaxRasterPixels`, `MaxOutputs`). `Maximum*` and `Minimum*` name bounds of the domain itself (`MaximumValue` of a sparkline axis).
+- A text input limit is `MaxInputCharacters`; the XML reader limit is `MaxXmlCharacters`.
+- Page selection on options is an `OfficePageSelector?` named `PageSelector`. Options that select pages for a stamp or overlay call it `TargetPages`; options comparing two documents use `ExpectedPages` and `ActualPages`. Read-only results report pages as `IReadOnlyList<int>`.
 
 ### Authoring
 
-There is one authoring model per format: the object model. The `AsFluent()` APIs, `WordFluentDocument`, `ExcelFluentWorkbook` and their builders are removed. Their useful capabilities become methods or options on the object model.
+There is one authoring model per format: the object model. Useful builder features are methods or options on it.
 
 - `Add*` methods return the created object: `ExcelSheet.AddTable` returns `ExcelTable`, `AddImage` returns the image, `AddChart` returns the chart.
-- One verb per concept: `AddImage` everywhere. Word's `InsertImage` and PowerPoint's `AddPicture` are removed.
+- One verb per concept: `AddImage` everywhere. A string link is a URL in every format; Word's internal link is `AddBookmarkLink(text, bookmarkName)`, as in PDF.
+- Child collections are `IReadOnlyList<T>`. Content is added and removed through `Add*` and `Remove*` on the parent, so a collection never bypasses validation.
+- Properties expose live model objects (`doc.Sections`, `presentation.Slides`). A parameterless `Get*()` method computes or parses something and returns an `*Info` snapshot or a new list.
+- Edits change the document in place in every format, PDF included. `pdf.Pages.Remove(OfficePageSelector.From(2)); pdf.Save();` removes the page from the saved file; a failed edit leaves the document unchanged. Operations that produce another document, such as `Pages.Extract`, splitting and imposition, return the new document.
+- PDF edit methods take one-based page numbers through `OfficePageSelector`, matching how readers number pages, while the `Pages` list and its indexer are zero-based like every .NET list.
 - Typed data in, styled output out, the same in Word, Excel and PowerPoint:
 
 ```csharp
 doc.AddTable(rows);                                         // IEnumerable<T>, columns from properties
 doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, t => t.Week,
     OfficeSeries.From(trend, t => t.Complete, "Complete")));
-doc.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
+doc.AddChart(OfficeChartType.ColumnClustered,
+    OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
 ```
 
   Series values accept any numeric type, and series names come from the property name or are given explicitly.
-- Excel's `SheetComposer` stays as the report builder, reached through `sheet.Report()`, because it is a real feature (titled sections, KPI rows, legends) rather than a second way to write cells.
+- Excel's report builder stays, reached through `sheet.Report()` (`ExcelReportBuilder`), because it is a real feature (titled sections, KPI rows, legends) rather than a second way to write cells.
 
 ### Large workbooks
 
@@ -156,15 +238,34 @@ Two forms, the same in every format, always called on the source document:
 
 | Form | Meaning | Example |
 | --- | --- | --- |
-| `SaveAs{Target}(path or stream, options)` | Write the target file; returns `OfficeConversionReport` | `doc.SaveAsPdf("Report.pdf")` |
-| `To{Target}(options)` | Return the target document model in memory | `MarkdownDocument md = doc.ToMarkdown();` |
+| `SaveAs{Target}(path or stream, options, cancellationToken)` | Write the target file; returns `OfficeConversionReport` | `doc.SaveAsPdf("Report.pdf")` |
+| `To{Target}(options, cancellationToken)` | Return the target document model in memory | `MarkdownDocument md = doc.ToMarkdown();` |
 
+- Converting into a format is a conversion from the source: `MarkdownDocument.Parse(text).ToWord()`, `HtmlConversionDocument.Parse(html).ToWord()`. There are no static `From…` factories on the target.
+- There is one method per form and target, with no throwing and `…Result` pairs.
+- `To{Target}` and `Load` return the plain value and deliver the report through `OnReport`. No public method has an `out OfficeConversionReport` parameter. Async forms (`To{Target}Async`) return `Task<OfficeConversionResult<T>>`, which carries the value and the report, and do not call `OnReport`.
+- `ToHtml()` returns a string. HTML is the one target whose model users rarely want; `HtmlConversionDocument.Parse(html).Document` gives the DOM when needed.
+- Text serializers that are not conversions to another document keep their own names: `BibliographyDocument.ToText(options)` writes the citation style the options select, and `ProjectDocument.ToXml(options)` returns MSPDI XML.
+- Structured data converts through `DataConversion.Convert(input, source, output, target)` in `OfficeIMO.Data.Conversions`, the hub described under [Packages](#packages); the path-based `Convert` stays there because the hub sits below `OfficeConverter`.
 
-- Converting into a format is a conversion from the source: `MarkdownDocument.Parse(text).ToWord()`, `HtmlConversionDocument.Parse(html).ToWord()`. There are no static `From…` factories, because adapters would need C# 14 static extension members to add them.
-- There is one method per form and target. The throwing and `…Result` pairs merge, for conversions (`SaveAsPdf` / `SaveAsPdfResult`) and for other operations that come in pairs today, such as the PDF editing operations.
-- `To{Target}` and `Load` return the plain value. `OnReport` on the options receives the loss report: once for each call, also when nothing was lost, and before a refused loss throws. Options hold no result, so one instance can serve several calls. No public method has an `out OfficeConversionReport` parameter. `Save` and `SaveAs{Format}` return the report, so they don't call `OnReport`. Set it on the options passed to the call; an options group nested in them reports through the outer call. `Load` has one overload per source type, `Load(source, options = null, cancellationToken = default)`; the token is an argument, as on every other method, because options are reused between calls and a token belongs to one. Async forms (`To{Target}Async`) return `OfficeConversionResult<T>`, which carries the value and the report.
-- `ToHtml()` returns a string. HTML is the one target whose model users rarely want; `HtmlDocument.Parse` gives the model when needed.
-- `OfficeConverter` is the universal entry point for file-to-file and batch work. It absorbs `OfficeWorkflow.Convert`, the `OfficeDocumentPdfConverter` façades and the `*ToPdfBytes` helpers. Studio and the CLI save jobs as the same `OfficeBatchOptions`.
+### Images
+
+Raster and vector export is part of the document, not a separate exporter:
+
+| Call | Returns |
+| --- | --- |
+| `page.ToImage(options)`, `slide.ToImage(options)`, `sheet.ToImage(options)`, `chart.ToImage(options)` | `OfficeImageExportResult` |
+| `doc.ToImages(options)` | `IReadOnlyList<OfficeImageExportResult>` |
+| `doc.SaveAsImages(folder, options)` | `OfficeConversionReport`; writes each image as it is rendered, so nothing is retained |
+| `item.SaveAsImage(path or stream, options)` | `OfficeConversionReport` |
+| `ToImageAsync`, `ToImagesAsync` | `Task<OfficeConversionResult<T>>` |
+| `SaveAsImagesAsync` | `Task<OfficeConversionReport>` |
+
+Options derive from `OfficeImageExportOptions` (`WordImageExportOptions`, `ExcelImageExportOptions`, `PowerPointImageExportOptions`, `PdfImageExportOptions`), whose `PageSelector` picks pages, slides or sheets. There are no consumer-callback overloads; `SaveAsImages` is the route that keeps memory flat. Word page images come from `OfficeIMO.Word.Pdf`, because Word paginates through the PDF layout engine.
+
+### Batches and workflows
+
+`OfficeConverter` is the file-to-file and batch entry point. Studio and the CLI save jobs as the same `OfficeBatchOptions`.
 
 ```csharp
 OfficeConversionReport report = OfficeConverter.Convert("In.docx", "Out.pdf");
@@ -174,45 +275,43 @@ OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
         with { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
 ```
 
+`OfficeIMO.Workflows` adds routes rather than a second converter. `OfficeWorkflow.RegisterConversions()` registers its engines with `OfficeConverter`, so `OfficeConverter.Convert` and `ConvertBatchAsync` reach them too. A workflow's Convert step runs through the same route table: front-door and pair routes go through `OfficeConverter.ConvertAsync`, with the workflow's limits applied to the load options it builds.
+
 ### Packages
 
 Package boundaries follow principle 7.
 
-- A format package (`OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint`, `OfficeIMO.Pdf`, …) depends only on Core and the format's own third-party library, such as the Open XML SDK. Project's native reader also uses `OfficeIMO.Rtf` for the RTF task notes carried inside MPP files.
-- Conversions live in adapter packages named `OfficeIMO.{Source}.{Target}`: `OfficeIMO.Word.Pdf`, `OfficeIMO.Excel.Pdf`, `OfficeIMO.PowerPoint.Pdf`, `OfficeIMO.Word.Markdown`, `OfficeIMO.Word.Html`. Each brings only the two engines it joins. Word and PowerPoint PDF export, which moved into the format packages during 3.x, move back out, so a Word user no longer carries the PDF engine.
-- Structured-data formats are the one exception to pairwise adapters. JSON, JSON Lines, YAML, XML and CSV are small, dependency-free text engines (JSON and XML come from the BCL), so their conversions share one hub, `OfficeIMO.Data.Conversions`, instead of about thirty `{Source}.{Target}` packages that would repeat one mapping. Heavy engines stay behind their own adapter: worksheets use `OfficeIMO.Data.Conversions.Excel`. The [structured-data conversions design](officeimo.data-conversions-design.md) owns the mapping.
-- Adapters do not chain through a third format. `OfficeIMO.Word.Markdown` currently pulls in `OfficeIMO.Word.Html` and with it the HTML engine and AngleSharp; Markdown to Word should not need HTML.
-- Reconstruction from PDF (PDF to Word, Excel or PowerPoint) lives in the matching `OfficeIMO.Pdf.{Target}` adapter.
-- Image export stays in the Excel and PowerPoint packages, whose renderers draw with Core's drawing types. Word paginates through the PDF layout engine, so Word page images live in `OfficeIMO.Word.Pdf` together with PDF export.
-- `OfficeIMO.Word.Pdf` and `OfficeIMO.PowerPoint.Pdf` change direction in 3.6: today they convert PDF into Word and PowerPoint; afterwards they convert Word and PowerPoint into PDF, and the reverse lives in `OfficeIMO.Pdf.Word` and `OfficeIMO.Pdf.PowerPoint`. `MIGRATION.md` states this first, because the package names stay the same while their contents change.
-- The `OfficeIMO` package is the front door. It references Word, Excel, PowerPoint, PDF and Markdown, the adapters between them, `OfficeConverter` and Reader with its format handlers. `dotnet add package OfficeIMO` is the first line of the README. The NuGet ID is already registered to this project (two unlisted 0.1.x versions from 2022).
-- Namespaces stay per format (`OfficeIMO.Word`, `OfficeIMO.Excel`). The `OfficeIMO` namespace already holds Core's shared types. All shared foundations live there, including `OfficeColor`, `OfficeColorRole`, the image export types, page sizes, the chart contract (`OfficeChartData`, `OfficeChartSnapshot`, `OfficeChartStyle`, `OfficeChartLayout` and the chart value enums) and the shared text formatting enums; `OfficeIMO.Drawing` keeps the drawing scene, renderers, codecs and drawing primitives; `OfficeConverter` and the batch types join them, and the existing `OfficeDocumentFormat` enum names formats.
-- Every library keeps the frameworks it supports today, and 3.6 drops none of them: `netstandard2.0`, `net472`, `net8.0` and `net10.0`. Windows builds add `net472`, as they do today. This includes the `OfficeIMO` front door, `OfficeConverter`, the batch engine and `OfficeIMO.Workflows`, so .NET Framework applications and Windows PowerShell 5.1 get the same conversion routes as modern .NET. The batch engine runs on every framework and uses newer runtime APIs where they exist. `OfficeIMO.Workflows` and `OfficeIMO.Workflows.IWork`, which target only modern .NET today, gain the same targets. A route whose engine is modern-only (for example invoice validation) is registered only on the frameworks that engine supports. Other packages that target only modern .NET today (Tool, AI, Odbc, Studio, Data.Arrow, the KSeF and browser-PDF adapters) keep their targets.
-- `net8.0` is dropped in a later release, after .NET 8 reaches end of support on 10 November 2026, not as part of 3.6.
-- `IsAotCompatible` and the trimming analyzers are on for the `net8.0` and `net10.0` builds of every library. The `netstandard2.0` and `net472` builds keep a test run on .NET Framework on Windows.
-- Packages that pass trimming and NativeAOT analysis declare `IsAotCompatible`.
+- A format package (`OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint`, `OfficeIMO.Pdf`, …) depends only on Core and the format's own third-party library where it has one (AngleSharp for HTML). Project's native reader also uses `OfficeIMO.Rtf` for the RTF task notes carried inside MPP files.
+- Conversions live in adapter packages named `OfficeIMO.{Source}.{Target}`: `OfficeIMO.Word.Pdf`, `OfficeIMO.Excel.Pdf`, `OfficeIMO.PowerPoint.Pdf`, `OfficeIMO.Word.Markdown`, `OfficeIMO.Word.Html`, `OfficeIMO.Email.Pdf`. Each brings only the two engines it joins, and an adapter that writes PDF also hosts that format's image export when it renders through the PDF layout.
+- Reconstruction from PDF (PDF to Word, Excel or PowerPoint) lives in `OfficeIMO.Pdf.Word`, `OfficeIMO.Pdf.Excel` and `OfficeIMO.Pdf.PowerPoint`.
+- Adapters do not chain through a third format: Markdown to Word does not need HTML.
+- Structured-data formats are the one exception to pairwise adapters. JSON, JSON Lines, YAML, XML and CSV are small text engines, so their conversions share one hub, `OfficeIMO.Data.Conversions`, instead of about thirty `{Source}.{Target}` packages that would repeat one mapping. Heavy engines stay behind their own adapter: worksheets use `OfficeIMO.Data.Conversions.Excel`. The [structured-data conversions design](officeimo.data-conversions-design.md) owns the mapping.
+- Excel and PowerPoint image export stays in their format packages, whose renderers draw with Core's drawing types.
+- The `OfficeIMO` package is the front door. It references Word, Excel, PowerPoint, PDF and Markdown, the adapters between them, `OfficeConverter` and Reader with its format handlers. `dotnet add package OfficeIMO` is the first line of the README.
+- Libraries target `netstandard2.0` and `net10.0`, plus `net472` when built on Windows. This includes the `OfficeIMO` front door, `OfficeConverter`, the batch engine and `OfficeIMO.Workflows`, so .NET Framework applications and Windows PowerShell 5.1 get the same conversion routes as modern .NET. A route whose engine is modern-only is registered only on the frameworks that engine supports. Hosts and packages built on modern-only dependencies (Tool, AI, Odbc, Studio, Data.Arrow) target `net10.0` only.
+- The `net10.0` build of every library runs the trimming and NativeAOT analyzers and declares `IsAotCompatible`. The `netstandard2.0` and `net472` builds keep a test run on .NET Framework on Windows.
 
 ### Naming
 
-- The Markdown model is `MarkdownDocument`, loaded with `MarkdownDocument.Load` or `Parse`, like every other format.
 - Format types start with the format: `WordTable`, `ExcelTable`, `PowerPointTable`, `PdfTable`. Markdown syntax-tree node types (`HeadingBlock`, `ParagraphBlock`) are the exception; the `OfficeIMO.Markdown` namespace already qualifies them.
-- Every document type implements `IDisposable`, doing nothing where there is nothing to release, so `using` works the same for every format.
-- Options end in `Options`, results in `Report`, read-only snapshots in `Info`.
+- Options end in `Options`, value-plus-diagnostics types in `Result`, conversion reports in `Report`, read-only snapshots in `Info`.
+- `Parse` parameters are named `text`.
 
 ### Visibility
 
 A type or member stays public only when it is part of the documented user API: it appears in a README, guide or example, or it is an options, result or model type of something that does. Cross-package plumbing between OfficeIMO's own assemblies uses `InternalsVisibleTo` or shared source, never public API.
 
-The candidate list is generated by analysis, not by hand, and reviewed per package. After cleanup, Tier 1 packages adopt the public API analyzer with a shipped baseline, so new public surface is a deliberate, reviewed change.
+Packages carry `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` baselines, so new public surface is a deliberate, reviewed change. A breaking change is recorded in `Build/ApiMap/<major.minor>/<area>.json`, which generates the [upgrade guide](Migration/4.0/README.md).
 
 ## PowerShell rules
 
 ### Command names
 
-- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `AsciiDoc`, `Latex`, `Confluence`.
+- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence` and `Archive`.
 - `Verb-OfficeDocument{Noun}` for commands that work on any supported format.
-- A `Test-` command never changes a file. Changes go through `Repair-`, `Set-` or `Update-`.
-- Internal or diagnostic concepts are not separate commands. `Get-OfficeExcelStreamingContract`, `Get-OfficeExcelWriteReservation`, `Set-OfficeExcelExecutionPolicy` and similar become parameters or properties of the commands they serve.
+- Every command keeps the `Office` prefix, so PSWriteOffice never collides with another module's `Word` or `Excel` commands.
+- A `Test-` command never changes a file. Changes go through `Repair-`, `Set-` or `Update-`. A `Get-` command never writes a file; extraction to disk is `Export-` or `Expand-`.
+- Internal or diagnostic concepts are not separate commands; they are parameters or properties of the commands they serve.
 
 ### Cross-format commands
 
@@ -220,38 +319,51 @@ These cover most everyday jobs for every supported format:
 
 | Command | Job |
 | --- | --- |
-| `Convert-OfficeDocument -Path -To -OutputPath` | Convert one file or a batch between document formats. Replaces the file-to-file `ConvertTo-*`/`ConvertFrom-*` commands and `Export-OfficeDocumentPdf` |
+| `Convert-OfficeDocument -Path -To -OutputPath` | Convert one file or a batch between document formats |
 | `Read-OfficeDocument -Path` | Text, tables, chunks and structure for search and AI ingestion |
 | `Search-OfficeDocument -Path -Pattern` | Find content across mixed files and folders. `-Pattern` is a regular expression, with `-SimpleMatch` and `-CaseSensitive`, as in `Select-String` |
 | `Get-OfficeDocumentInfo -Path` | Metadata, page and sheet counts, protection, features in use |
-| `Export-OfficeDocumentImage -Path -OutputDirectory` | Render pages, slides or sheets to PNG, JPEG or SVG. Replaces eight `Export-Office*Image` commands |
+| `Export-OfficeDocumentImage -Path -OutputDirectory` | Render pages, slides or sheets to PNG, JPEG or SVG |
+| `Export-OfficeDocumentAsset -Path -OutputDirectory` | Extract embedded images and attachments |
 | `Test-OfficeDocument` / `Repair-OfficeDocument` | Validate, then fix |
-| `Protect-OfficeDocument` / `Unprotect-OfficeDocument` | Passwords and restrictions |
+| `Protect-OfficeDocument` / `Unprotect-OfficeDocument` | Passwords and restrictions, PDF included |
 | `Compare-OfficeDocument`, `Merge-OfficeDocument`, `Split-OfficeDocument` | Version comparison, combining and splitting for the formats that support them |
 
-`Convert-OfficeDocument` writes one report per file to the pipeline as each finishes, runs in parallel with `-ThrottleLimit`, and continues an interrupted batch with `-Resume`.
+`Convert-OfficeDocument` writes one report per file to the pipeline as each finishes, runs in parallel with `-ThrottleLimit`, continues an interrupted batch with `-Resume`, and stores the reports in the variable named by `-ReportVariable`. Format-specific settings go through `-Options`.
 
-Some current `ConvertTo-`/`ConvertFrom-` commands are not file conversions, and they keep their own commands:
+Some commands are not file conversions, and they keep their own verbs:
 
-- **Object-to-text conversions** follow PowerShell's `ConvertTo-Html` / `ConvertTo-Json` pattern and stay as `ConvertTo-` commands: `ConvertTo-OfficeMarkdown` (objects to a Markdown table) and `ConvertTo-OfficeCsv`.
-- **PDF transforms** become commands with matching verbs: `Optimize-OfficePdf` (size and sanitization), `Remove-OfficePdfContent` (permanent redaction of text, patterns or areas), and `Update-OfficePdf` (flatten forms and annotations, add a searchable OCR text layer). Passwords, encryption and permissions for PDF go through `Protect-OfficeDocument` like every other format.
+- **Object-to-text conversions** follow PowerShell's `ConvertTo-Html` / `ConvertTo-Json` pattern: `ConvertTo-OfficeMarkdown` (objects to a Markdown table), `ConvertTo-OfficeCsv`, `ConvertTo-OfficeYaml` and `ConvertTo-OfficeToml`.
+- **PDF transforms** use matching verbs: `Optimize-OfficePdf` (size and sanitization), `Remove-OfficePdfContent` (permanent redaction of text, patterns or areas), and `Update-OfficePdf` (flatten forms and annotations, add a searchable OCR text layer).
 
 ### Document lifecycle
 
 Every authoring format has the same four commands:
 
 ```powershell
-New-Office{Format}   -Path [-Theme] [-Force] [{ content }]
-Open-Office{Format}  -Path [{ content }]
-Save-Office{Format}  -Document [-Path]
-Close-Office{Format} -Document
+New-Office{Format}   [-Path] [-Theme] [-Force] [{ content }]
+Open-Office{Format}  -Path [-LoadOptions] [-Untrusted] [{ content }]
+Save-Office{Format}  -Document [-Path] [-SaveOptions] [-NoClobber] [-AllowLoss] [-PassThru] [-ReportVariable]
+Close-Office{Format} -Document | -All
 ```
 
 - With a content block, `New-` and `Open-` save and close when the block ends. They return nothing, or the file with `-PassThru`. If the block throws, nothing is saved, a partially written new file is removed, and the error propagates.
-- Without a content block, they return the live document, which the script saves and closes. `-NoSave` is removed; leaving out the block is how to keep a document open. `New-` without a block does not need `-Path`; `Save-Office{Format} -Path` names the file later.
+- Without a content block, they return the live document, which the script saves and closes. `New-` without a block does not need `-Path`; `Save-Office{Format} -Path` names the file later.
 - `New-` refuses to replace an existing file unless `-Force` is given, like `New-Item`.
-- `Open-` replaces the `Get-Office{Format}` commands that open files. `Get-` is for reading content out of a document.
+- `-Theme` restyles with a theme read from a name, object or file; `-Template` copies a document's content as the starting point. They are different jobs and can be combined.
+- `Open-` opens files; `Get-` reads content out of a document. Read-only formats (`IWork`, `OneNote`) have `Open-` and `Close-` only.
+- `Save-` replaces an existing file by default and refuses with `-NoClobber`. It writes nothing to the pipeline; `-PassThru` returns the saved `FileInfo`, and `-ReportVariable` receives the save report.
+- `Save-` refuses to lose content unless `-AllowLoss` is given. `Save-OfficeRtf` is the exception: it saves and names what it left out in a warning, matching the RTF engine default.
+- `Close-` never saves. It releases the document, or every open document of that format with `-All`.
 - `-Show` opens the saved file in its default application.
+
+### Other command contracts
+
+- **`-PassThru` on `Add-`** returns the element the command created, the same object the C# `Add*` method returns. In the PDF composition DSL, whose elements are not live objects, it returns the document.
+- **`Test-`** returns the engine's result object. `-Quiet` returns only `$true` or `$false`.
+- **`Update-Office{Format}Text -Pattern -Replacement [-SimpleMatch] [-CaseSensitive]`** treats `-Pattern` as a regular expression unless `-SimpleMatch` is given, and returns the number of replacements as `Int32`.
+- **Table cells** are addressed with `-Table -Row -Column`, and merged with `-ColumnSpan` and `-RowSpan`. `Add-Office{Format}TableRow -Table -InputObject` appends rows.
+- **Headers and footers** take `-Type` (`OfficeHeaderFooterKind`: `Default`, `First`, `Even`).
 
 ### Parameters
 
@@ -260,32 +372,50 @@ One name, one meaning, everywhere. The set below is fixed; a new command does no
 | Parameter | Meaning |
 | --- | --- |
 | `-Path` | The input file when the command reads one (`Open-`, `Import-`, `Read-`, `Search-`, `Convert-`, `Export-…Image`). Otherwise the file the command creates (`New-`, `Export-OfficeExcel`, `Save-` to a new name). Supports wildcards when it is an input |
-| `-LiteralPath` | Input without wildcard expansion, in its own parameter set. Binds from the pipeline by property name through `PSPath` and `FullName`, as in `Get-Content`, so `Get-ChildItem … | Convert-OfficeDocument` works for any file name |
+| `-LiteralPath` | Input without wildcard expansion, in its own parameter set. Binds from the pipeline by property name through `PSPath` and `FullName`, as in `Get-Content` |
 | `-OutputPath` | The output file when the command also has an input file. Never silently treated as a folder |
 | `-OutputDirectory` | The output folder when a command writes several files |
-| `-Document` | A live document from `New-`/`Open-` or the pipeline. Replaces `-Presentation`, `-Workbook` and similar |
-| `-InputObject` | Data rows for tables, charts and exports. An array is enumerated as rows, from the pipeline or as an argument, unlike `Export-Csv -InputObject` |
-| `-Sheet` | A worksheet by name (string), 1-based position (integer) or object. Replaces the `-Sheet` + `-SheetIndex` pair. A sheet named `1` is selected with `-Sheet '1'` |
-| `-Theme` | A built-in theme name, a theme object or a template path |
-| `-Password` | `SecureString`. Argument transformation also accepts a plain string (with a warning) or a `PSCredential`, whose password is used; there is no separate `-Credential` parameter. `SecureString` is not encrypted outside Windows; it keeps passwords out of history, logs and transcripts |
-| `-Culture` | Culture for parsing and formatting numbers and dates in data commands. Defaults to the current culture; lengths and other parameters always parse invariantly |
+| `-Document` | A live document from `New-`/`Open-` or the pipeline |
+| `-InputObject` | Data rows for tables, charts and exports. An array is enumerated as rows, from the pipeline or as an argument |
+| `-Sheet` | A worksheet by name (string), 1-based position (integer) or object. A sheet named `1` is selected with `-Sheet '1'` |
+| `-Theme` | A built-in theme name, a theme object or a file whose theme is read |
+| `-Style` / `-NoStyle` | The table style on table-creating `Add-` commands, or no style |
+| `-TableStyle` | The table style on `Export-` commands, which create a table on the way (as `-TableName` names it) |
+| `-Name` / `-Table` / `-TableName` | `-Name` names the object the command creates or gets. `-Table` refers to an existing table. `-TableName` names a table that a command creates on the way |
+| `-AltText` / `-Title` | Accessible description and title of an image, chart or shape |
+| `-Uri` | A remote image or resource |
+| `-Link` / `-LinkBookmark` | A URL link (string), or a link to a bookmark inside the document |
+| `-BackgroundColor` | Text highlight, cell shading or slide background (`OfficeColor`) |
+| `-Left` / `-Top` / `-Width` / `-Height` | Position and size, as lengths. Excel places by `-Address` |
+| `-Rotation` | Clockwise degrees |
+| `-StrokeColor` / `-StrokeWidth` / `-StrokeDashStyle` / `-StartArrow` / `-EndArrow` | Shape and line outline |
+| `-Row` / `-Column` / `-RowSpan` / `-ColumnSpan` | 1-based cell address and merge extent |
+| `-Category` / `-Value` | The properties a chart reads from `-InputObject` |
+| `-Property` | The columns a table or export takes from `-InputObject`, in this order. Without it, objects with a default display property set use that set, other objects use all their properties |
+| `-Dpi` | Raster resolution of visual output |
+| `-LoadOptions` / `-SaveOptions` / `-Options` | An options object, or a hashtable of its property names, converted to the type the command needs; unknown keys are errors. Explicit switches override it |
+| `-Untrusted` | Open with the format's `UntrustedDefaults` |
+| `-AllowLoss` | Accept a save or conversion that leaves content out |
+| `-ReportVariable` | Name of a variable that receives the report |
+| `-Password` | `SecureString`. Argument transformation also accepts a plain string (with a warning) or a `PSCredential`, whose password is used |
+| `-Culture` | Culture for parsing and formatting numbers and dates in data commands. Lengths and other parameters always parse invariantly |
 | `-PassThru` | Return what was created or changed |
 | `-Force` | Allow `New-` to replace an existing file |
-| `-NoClobber` | Make `Export-` and `Convert-` refuse to replace an existing output. By default they replace it, like `Export-Csv` |
+| `-NoClobber` | Make `Save-`, `Export-` and `Convert-` refuse to replace an existing output. By default they replace it, like `Export-Csv` |
+| `-SkipUpToDate` | Make `Convert-` skip an input whose output exists and is newer |
 | `-Show` | Open the result in its default application |
-| `-Category` / `-Value` | The properties a chart reads from `-InputObject`. Replaces `-CategoryProperty` / `-SeriesProperty` |
-| `-Name` / `-Table` / `-TableName` | `-Name` names the object the command creates or gets (`ExcelTable -Name`, `Get-OfficeExcelTable -Name`). `-Table` refers to an existing table. `-TableName` names a table that a command creates on the way (`Export-OfficeExcel -TableName`) |
-| `-Property` | The columns a table or export takes from `-InputObject`, in this order. Without it, objects with a default display property set (`Get-Process`, `Get-Service`) use that set, other objects use all their properties |
-| `-SkipUpToDate` | Make `Convert-` skip an input whose output exists and is newer. Skipped items are reported with their reason, as `-NoClobber` skips are |
+| `Max…` | Limits, named as in C# (`-MaxInputBytes`, `-MaxFiles`) |
+
+`Build/ApiMap/Test-ApiMap.ps1` rejects the names these replace: `-InputPath`, `-SourcePath`, `-FilePath`, `-SheetIndex`, `-SheetName`, `-Worksheet`, `-Presentation`, `-Workbook`, `-NoSave`, `-Destination`, `-OldValue`, `-NewValue`, `-OldText`, `-NewText`, `-Alt`, `-AlternativeText`, `-Overwrite`, and length parameters with a unit suffix.
 
 Other rules:
 
 - **Positions are 1-based** everywhere: pages, slides, sheets, sections, table rows and columns, list items and insert positions, matching how Office numbers them.
-- **Parameter sets instead of runtime checks.** Mutually exclusive inputs (`-Path` / `-LiteralPath` / `-Document`, `-Text` / content block, `-Url` / `-Sheet` targets) are parameter sets with a sensible default, so tab completion and `Get-Help` show only valid combinations. "Use either -X or -Y" errors disappear.
-- **Switches for on/off.** The 123 `bool` and `bool?` parameters become switches. A shared base class reads `BoundParameters` to tell "not given" from `-Bold:$false`, so formatting can still be turned off explicitly. Defaults that are on are turned off with `-No{Feature}` switches (`-NoFreeze`, `-NoAutoFit`). Numeric and enum parameters keep their types.
-- **Options objects** come from `New-Office{Format}{Purpose}Options` commands, which give tab completion and help. Every `-Options` parameter also accepts a hashtable of option property names, converted to the options type the command needs; unknown keys are errors.
+- **Parameter sets instead of runtime checks.** Mutually exclusive inputs (`-Path` / `-LiteralPath` / `-Document`, `-Text` / content block) are parameter sets with a sensible default, so tab completion and `Get-Help` show only valid combinations.
+- **Switches for on/off.** A shared base class reads `BoundParameters` to tell "not given" from `-Bold:$false`, so formatting can still be turned off explicitly. Defaults that are on are turned off with `-No{Feature}` switches (`-NoFreeze`, `-NoAutoFit`). Numeric and enum parameters keep their types.
+- **Options objects** come from `New-Office{Format}{Purpose}Options` commands (`New-OfficeWordImageExportOptions`, `New-OfficeHtmlLoadOptions`), which give tab completion and help.
 - **Lengths, colors and themes** use the shared Core types with argument transformation and tab completion. Every enum and style completes.
-- **`-WhatIf` and `-Confirm`** cover file-system effects only: `New`, `Save`, `Export`, `Convert`, `Repair`, `Protect`, `Remove`. Commands that add content inside a document block do not support them, so `New-OfficeWord -WhatIf { … }` builds nothing and writes nothing, without asking once per paragraph.
+- **`-WhatIf` and `-Confirm`** cover file-system effects only: `New`, `Save`, `Export`, `Convert`, `Expand`, `Repair`, `Protect`, `Remove` of files. Commands that add or change content inside a document do not support them, so `New-OfficeWord -WhatIf { … }` builds nothing and writes nothing, without asking once per paragraph.
 
 ### The authoring DSL
 
@@ -296,46 +426,46 @@ The DSL is the same tree in every format, and shares names with C#. Inside a blo
 | Heading | `WordHeading` | `PowerPointSlide -Title` | `PdfHeading` | `MarkdownHeading` | — |
 | Paragraph | `WordParagraph` | `PowerPointParagraph` | `PdfParagraph` | `MarkdownParagraph` | — |
 | Styled text | `WordText` | `PowerPointText` | `PdfText` | `MarkdownText` | `ExcelText` (rich text inside a cell) |
-| List | `WordList` / `WordListItem` | `PowerPointList` / `PowerPointListItem` | `PdfList` / `PdfListItem` | `MarkdownList` / `ListItem` | — |
+| List | `WordList` / `WordListItem` | `PowerPointList` / `PowerPointListItem` | `PdfList` / `PdfListItem` | `MarkdownList` / `MarkdownListItem` | — |
 | Table | `WordTable` | `PowerPointTable` | `PdfTable` | `MarkdownTable` | `ExcelTable` |
 | Chart | `WordChart` | `PowerPointChart` | `PdfChart` | — | `ExcelChart` |
 | Image | `WordImage` | `PowerPointImage` | `PdfImage` | `MarkdownImage` | `ExcelImage` |
-| Header and footer | `WordHeader` / `WordFooter` | `PowerPointFooter` | `PdfHeader` / `PdfFooter` | — | `ExcelHeader` / `ExcelFooter` |
+| Header and footer | `WordHeader` / `WordFooter` | `PowerPointFooter` | `Set-OfficePdfHeader` / `Set-OfficePdfFooter` | — | `Set-OfficeExcelHeader` / `Set-OfficeExcelFooter` |
 | Page number | `WordPageNumber` | `PowerPointSlideNumber` | `PdfPageNumber` | — | — |
-| Speaker notes | — | `PowerPointNotes` | — | — | — |
+| Speaker notes | — | `Set-OfficePowerPointNotes` | — | — | — |
 
-- The same concept takes the same parameters in every format. `WordText`, `PowerPointText`, `PdfText` and `MarkdownText` share `-Text`, `-Bold`, `-Italic`, `-Strikethrough`, `-Color`, `-Font`, `-Size` and `-Link`; `-Underline` takes the shared underline style where the format supports it. A list item takes `-Text` or a content block.
-- Styled runs are written as child commands. The `-Run @{ Text = …; Bold = $true, $true, $false }` hashtables of parallel arrays are removed.
-- Every DSL command has exactly one alias: the format prefix plus the noun, singular unless the Office term itself is plural (`PowerPointNotes`). Every alias spells out the format name, PowerPoint included (`PowerPointSlide`, `PowerPointKpi`); no format is abbreviated.
-- Aliases exist only for commands that add content inside a content block. Commands that change the current element (`Set-OfficeWordParagraph`) and deck- or document-level settings are called by their full name inside a block; their natural alias would collide with the command that creates the element. Plural twins (`WordCheckBoxes`), spelling twins (`PdfHr` / `PdfHorizontalRule`), verb-last forms (`ExcelAutoFilterSet`), and unprefixed or verb-noun aliases (`ConvertTo-Rtf`, `TextRun`, `Edit-ExcelRow`, `Replace-OfficeWordText`) are removed.
-- A test rejects aliases that break these rules or collide with commands in PowerShell itself.
+- The same concept takes the same parameters in every format. `WordText`, `PowerPointText` and `PdfText` share `-Text`, `-Bold`, `-Italic`, `-Strikethrough`, `-Underline` (an `OfficeTextDecorationStyle`), `-Color`, `-BackgroundColor`, `-Font`, `-Size` and `-Link`; `MarkdownText` takes the subset Markdown can express. A list item takes `-Text` or a content block.
+- Styled runs are written as child commands, never as hashtables of parallel arrays.
+- Every DSL command has exactly one alias: the format prefix plus the noun, singular unless the Office term itself is plural. Every alias spells out the format name, PowerPoint included (`PowerPointSlide`, `PowerPointKpi`); no format is abbreviated.
+- Aliases exist only for commands that add content inside a content block. Commands that set a property of the current document, sheet or slide are called by their full name inside a block, because their natural alias would read as adding a second one. That is why the Excel and PDF header and footer and the PowerPoint notes are `Set-` commands without aliases, while Word's `WordHeader` and `WordFooter` are `Add-OfficeWordHeader` and `Add-OfficeWordFooter`: a Word header is a part that the command creates for the section and page kind, and the block fills it.
+- `Build/ApiMap/Test-ApiMap.ps1` rejects aliases without a format prefix and aliases that collide with commands in PowerShell itself.
 
-### Consolidation
+### One command per job
 
-Families of near-duplicate commands become one command with parameter sets. The full old-to-new map is generated as machine-readable data in M0. The main families:
+Families of related operations are one command with parameter sets:
 
-| Today | After |
+| Job | Command |
 | --- | --- |
-| `Import-OfficeExcel`, `Get-OfficeExcelData`, `Get-OfficeExcelRange`, `Get-OfficeDocumentTable` for reading rows | `Import-OfficeExcel` with `-Sheet`, `-Range` and `-Table` |
-| Seven `Set-OfficeExcel*Link*` commands | `Set-OfficeExcelHyperlink` with URL, internal-sheet and by-header sets |
-| Seven `Add-OfficeExcelValidation*` commands | `Add-OfficeExcelValidation -Type List | WholeNumber | Decimal | Date | Time | TextLength | Formula` |
-| Four `Add-OfficeExcelConditional*` commands | `Add-OfficeExcelConditionalFormat` with rule, color-scale, data-bar and icon-set sets |
-| `Get-OfficePdf`, `Read-OfficePdf`, `Get-OfficePdfText`, `Get-OfficePdfInfo` | `Open-OfficePdf` for editing; `Read-OfficeDocument` and `Get-OfficeDocumentInfo` for reading |
-| File-to-file `ConvertTo-*` and `ConvertFrom-*` commands, `Export-OfficeDocumentPdf` | `Convert-OfficeDocument`, with format-specific options through `-Options` |
-| Eight `Export-Office*Image` commands | `Export-OfficeDocumentImage` |
-| Five CSV commands | `Import-OfficeCsv`, `Export-OfficeCsv` and `ConvertTo-OfficeCsv`, kept for formula-injection protection, typed columns and compressed files |
-| `New-OfficePowerPointDeckPlan`, `Add-OfficePowerPointPlan*`, `Add-OfficePowerPointDesignerDeck` | Theme layouts and automatic layout selection (see [PowerPoint](#powerpoint)) |
+| Read worksheet rows | `Import-OfficeExcel` with `-Sheet`, `-Range` and `-Table` |
+| Excel links | `Set-OfficeExcelHyperlink` with URL, internal-sheet and by-header sets |
+| Excel validation | `Add-OfficeExcelValidation -Type List | WholeNumber | Decimal | Date | Time | TextLength | Formula` |
+| Conditional formatting | `Add-OfficeExcelConditionalFormat` with rule, color-scale, data-bar and icon-set sets |
+| Edit a PDF; read one | `Open-OfficePdf`; `Read-OfficeDocument` and `Get-OfficeDocumentInfo` |
+| File conversion | `Convert-OfficeDocument`, with format-specific options through `-Options` |
+| Page and slide images | `Export-OfficeDocumentImage` |
+| CSV | `Import-OfficeCsv`, `Export-OfficeCsv` and `ConvertTo-OfficeCsv`, for formula-injection protection, typed columns and compressed files |
+| Shapes | `Add-Office{Format}Shape -Type` |
+| Deck planning | Theme layouts and automatic layout selection (see [PowerPoint](#powerpoint)) |
 
-The goal is fewer, stronger commands. The exact count comes out of the map; roughly half of today's commands is the expected order.
+The command map in `Build/ApiMap/powershell/*.json` records every retired command with its replacement. It drives three things:
 
-The same map drives three things:
-- the [3.6 upgrade guide](Migration/3.6.md);
+- the [4.0 upgrade guide](Migration/4.0/README.md);
 - a test that every old command name has a recorded replacement;
-- a hint when a script calls a removed command. The module registers a command-not-found handler that prints the replacement, for example "`Get-OfficeExcelData` was replaced by `Import-OfficeExcel -Range`".
+- a hint when a script calls a retired command. The module registers a command-not-found handler, built from the map, that names the replacement.
 
 ### Output
 
-- Every command declares `[OutputType]`.
+- Every command declares `[OutputType]`, `void` included, and a test checks it against the `outputType` recorded in the command map.
 - The module ships format views for every returned type: documents, paragraphs, tables, slides, sheets, reports, diagnostics, search hits and Reader chunks. Binary content such as `Bytes` never appears in default output.
 - Batch commands write each result to the pipeline as it finishes, with `Write-Progress`. Parallel work runs on background tasks and hands results back to the pipeline thread, because PowerShell only accepts output and progress from there.
 - Errors in a batch are non-terminating, carry the input as their target object and use proper error categories. Invalid arguments are terminating.
@@ -347,8 +477,8 @@ The same map drives three things:
 
 ### Platform support
 
-- PSWriteOffice keeps its current runtime reach: the PowerShell 7 payload is built for `net8.0` and runs on PowerShell 7.4 and later, including 7.6 on .NET 10, and Windows PowerShell 5.1 loads its own `net472` payload. Import checks the edition and picks the payload. The PowerShell 7 payload moves to `net10.0` (PowerShell 7.6 and later) in the same later release that drops `net8.0` from the libraries.
-- The module loads its third-party dependencies (Open XML SDK, AngleSharp and others) in an isolated assembly load context, so they never clash with other modules. OfficeIMO's own assemblies load so that type names such as `[OfficeIMO.Word.WordDocument]` work in user scripts. M3 qualifies the exact mechanism.
+- PSWriteOffice ships two payloads: `net10.0` for PowerShell 7.6 and later, and `net472` for Windows PowerShell 5.1. Import checks the edition and picks the payload.
+- On PowerShell 7 the module loads its third-party dependencies (AngleSharp and others) in an isolated assembly load context, so they never clash with other modules. OfficeIMO's own assemblies load so that type names such as `[OfficeIMO.Word.WordDocument]` work in user scripts.
 - Windows PowerShell 5.1 stays supported for the commands that work there. The manifest description and the README say what is missing on 5.1, and assembly resolution problems are reported through PowerShell's error stream, not the console.
 
 ## Visual quality
@@ -381,34 +511,35 @@ Slides are built from theme layouts with designed placeholders:
 | `TitleAndContent` | Title with a list, table, chart or image |
 | `TwoContent` / `Comparison` | Two side-by-side blocks, optionally with headings |
 | `Kpi` | Two to six metrics with labels and change indicators |
-| `Cards` | Three to six cards (today's card grid) |
-| `Process` | Three to six steps (today's process slide) |
+| `Cards` | Three to six cards |
+| `Process` | Three to six steps |
 | `Quote`, `ImageFull`, `Closing` | Statement, full-bleed image and closing slides |
 | `CaseStudy` | Challenge, approach and result with two or three metrics |
 | `Logos` | A wall of four to twelve logos or product images |
 | `Coverage` | A map or diagram with pinned locations |
 
-- `-Layout` is optional. By default the layout is chosen from the content: a title only gives a section slide; one list, table, chart or image gives `TitleAndContent`; two blocks give `TwoContent`; `PowerPointKpi` items give `Kpi`. The first slide of a deck uses `Title`.
+- `-Layout` defaults to `Auto`, which chooses from the content: a title only gives a section slide; one list, table, chart or image gives `TitleAndContent`; two blocks give `TwoContent`; `PowerPointKpi` items give `Kpi`. The first slide of a deck uses `Title`.
 - Content that is too long for a slide is handled rather than overflowing: lists shrink to the theme's minimum size, then continue on a new slide; tables split across slides with the header repeated.
-- `-X`, `-Y`, `-Width` and `-Height` remain for deliberate placement. They take lengths and can snap to the theme grid (`-Column 1 -Span 6`).
-- The designer-deck engine becomes the implementation behind these layouts, so every slide in a deck shares one design. Corporate `.potx` templates supply their own layouts through `-Theme`.
+- `-Left`, `-Top`, `-Width` and `-Height` remain for deliberate placement. They take lengths and can snap to the theme grid (`-Column 1 -Span 6`).
+- Every slide in a deck is drawn by the same layout engine, so the deck shares one design. Corporate `.potx` templates supply their own layouts through `-Theme`, and `-TemplateLayout` picks one by name.
 
 ### Word, Excel and PDF
 
-- Word: theme heading and body styles, a consistent heading hierarchy, a footer whose `Page N of M` stays on one line (it currently splits onto two), and table and chart defaults from the theme.
-- Excel: `Export-OfficeExcel` and `AddTable` produce a styled table with a frozen header, fitted columns and number formats inferred from the data. `-NoFreeze`, `-NoAutoFit` and `-NoTableStyle` turn each one off.
+- Word: theme heading and body styles, a consistent heading hierarchy, a footer whose `Page N of M` stays on one line, and table and chart defaults from the theme.
+- Excel: `Export-OfficeExcel` and `AddTable` produce a styled table with a frozen header, fitted columns and number formats inferred from the data. `-NoFreeze`, `-NoAutoFit` and `-NoStyle` turn each one off.
 - PDF: the composition builder takes its fonts, colors, table style and spacing from the theme.
 
 ### Acceptance
 
-Each built-in theme and layout is checked by eye on macOS and Windows in Microsoft Office, LibreOffice and OfficeIMO's own renderer, using the hero examples. Reference renders are kept as evidence.
+Each built-in theme and layout is checked by eye on macOS and Windows in Microsoft Office, LibreOffice and OfficeIMO's own renderer, using the samples below. Reference renders are kept as evidence.
 
 ## Scale and performance
 
 - `Export-OfficeExcel` and `ExcelDocument.CreateWriter` stream rows with bounded memory, so exporting a million rows does not hold the pipeline in memory.
 - `Convert-OfficeDocument`, `Read-OfficeDocument` and `Search-OfficeDocument` process folders in parallel with `-ThrottleLimit`. `Convert-OfficeDocument -Resume` continues an interrupted batch.
+- `SaveAsImages` and `Export-OfficeDocumentImage` write each image as it is rendered.
 - Module import stays under one second on PowerShell 7. It measured 0.9 seconds on 26 October 2026 on an Apple silicon Mac.
-- Timing and memory budgets are measured in the opt-in performance runs described in `AGENTS.md`, not in pull-request gates.
+- Timing and memory budgets are measured in the opt-in performance runs described in `AGENTS.md`, not in pull-request checks.
 
 ## What the result looks like
 
@@ -445,6 +576,12 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
     }
     PowerPointSlide -Title 'Next-quarter priorities' { PowerPointTable -InputObject $priorities }
 }
+
+# Open, edit, save and keep the report
+$doc = Open-OfficeWord -Path .\Status.docx
+Update-OfficeWordText -Document $doc -Pattern 'Northwind' -Replacement 'Contoso' -SimpleMatch
+Save-OfficeWord -Document $doc -Path .\Contoso.docx -ReportVariable saveReport
+Close-OfficeWord -Document $doc
 ```
 
 ### C\#
@@ -467,15 +604,13 @@ book.Save();
 using var doc = WordDocument.Create("Status.docx");
 doc.AddHeading("Northwind migration", level: 1);
 doc.AddTable(milestones);
-doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Complete)));
+WordChart chart = doc.AddChart(OfficeChartType.Line,
+    OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Complete)),
+    new OfficeChartOptions { Title = "Completion by week", AltText = "Completed milestones per week" });
 doc.Save();
 OfficeConversionReport pdf = doc.SaveAsPdf("Status.pdf");
 ```
 
 ## Optional console experience
 
-PSWriteOffice ships its own format views and depends on no other module. When [ConsoleMonster](https://github.com/EvotecIT/ConsoleMonster) is installed, PSWriteOffice can use it for richer console output: document outlines as trees, inspection and conversion reports as panels, and live progress for large batches. Detection happens at run time and is opt-in. This comes after the core redesign.
-
-## Delivery
-
-The milestones and their order are in the [roadmap](ROADMAP.md#unified-public-api).
+PSWriteOffice ships its own format views and depends on no other module. Richer console output through [ConsoleMonster](https://github.com/EvotecIT/ConsoleMonster) (document outlines as trees, reports as panels, live progress for large batches) is detected at run time and opt-in, so the module never requires it.

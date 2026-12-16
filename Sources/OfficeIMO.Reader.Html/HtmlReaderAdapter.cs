@@ -141,7 +141,7 @@ internal static partial class HtmlReaderAdapter {
     private static HtmlLoadOptions CreateConversionOptions(ReaderHtmlOptions options, Uri? projectionBaseUri) {
         HtmlLoadOptions conversionOptions = options.ConversionOptions?.Clone()
             ?? HtmlLoadOptions.UntrustedDefaults;
-        conversionOptions.UseBodyContentsOnly = false;
+        conversionOptions.BodyContentsOnly = false;
         conversionOptions.IncludeNormalizedHtml = false;
         if (projectionBaseUri != null) conversionOptions.BaseUri = projectionBaseUri;
 
@@ -390,7 +390,7 @@ internal static partial class HtmlReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         if (!chunk.TokenEstimate.HasValue) {
             chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         }
@@ -430,7 +430,7 @@ internal static partial class HtmlReaderAdapter {
             SourceId = sourceId,
             SourceHash = computeHash ? TryComputeFileSha256(path) : null,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
@@ -439,7 +439,7 @@ internal static partial class HtmlReaderAdapter {
             Path = sourcePath,
             SourceId = BuildSourceId(sourcePath),
             SourceHash = computeHash ? ComputeSha256Hex(html) : null,
-            LengthBytes = Encoding.UTF8.GetByteCount(html)
+            Length = Encoding.UTF8.GetByteCount(html)
         };
     }
 
@@ -449,7 +449,7 @@ internal static partial class HtmlReaderAdapter {
 
         try {
             if (stream.CanSeek) {
-                source.LengthBytes = stream.Length;
+                source.Length = stream.Length;
             }
         } catch {
             // Best-effort metadata.
@@ -560,6 +560,6 @@ internal static partial class HtmlReaderAdapter {
         public string SourceId { get; set; } = string.Empty;
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

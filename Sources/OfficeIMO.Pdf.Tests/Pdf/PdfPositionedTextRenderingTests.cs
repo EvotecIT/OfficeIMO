@@ -15,7 +15,7 @@ public sealed class PdfPositionedTextRenderingTests {
         // At 11px, a second raster sampling changes alpha coverage without dropping glyphs.
         // Supersampling separates missing ink from that pixel-phase effect and permits a tighter bound.
         OfficeRasterImage source = OfficeDrawingRasterRenderer.Render(document.Render.Drawing(1), scale: 4D);
-        OfficeRasterImage rotated = OfficeDrawingRasterRenderer.Render(document.Pages.Rotate(rotation).Render.Drawing(1), scale: 4D);
+        OfficeRasterImage rotated = OfficeDrawingRasterRenderer.Render(document.Edited(copy => copy.Pages.Rotate(rotation)).Render.Drawing(1), scale: 4D);
         long sourceInk = source.GetPixels().Where((_, index) => index % 4 == 3).Sum(alpha => (long)alpha);
         long rotatedInk = rotated.GetPixels().Where((_, index) => index % 4 == 3).Sum(alpha => (long)alpha);
         Assert.True(sourceInk > 1000);

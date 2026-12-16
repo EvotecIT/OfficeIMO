@@ -100,12 +100,15 @@ public sealed partial class EmailStoreSession {
             IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> expectedFolderRoles =
                 ConfigurePstMigrationFolderRoles(writer, state.FolderMap, diagnostics);
             int probeLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
-            var enumeration = new EmailStoreEnumerationOptions(
-                includeAssociatedItems: effective.IncludeAssociatedItems,
-                includeOrphanedItems: effective.IncludeOrphanedItems,
-                maxItems: probeLimit);
-            var readOptions = new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+            var enumeration = new EmailStoreEnumerationOptions {
+                IncludeAssociatedItems = effective.IncludeAssociatedItems,
+                IncludeOrphanedItems = effective.IncludeOrphanedItems,
+                MaxItems = probeLimit
+            };
+            var readOptions = new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.All,
+                PreferStreamingAttachmentContent = true
+            };
             int sourceOrdinal = 0;
             bool truncated = false;
             foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {

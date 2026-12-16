@@ -64,7 +64,7 @@ public sealed class HtmlEditableLayoutReviewWave17Tests {
     public void ShortConfiguredWordPageKeepsContinuousRegionsInSemanticFlow() {
         const string html = "<div style='position:absolute;top:500px;width:120px;height:30px'>Page owned</div>";
         var options = new HtmlWordExportOptions {
-            DefaultPageSize = WordPageSize.A6,
+            DefaultPageSize = WordPaperSize.A6,
             DefaultOrientation = OfficePageOrientation.Landscape
         };
 

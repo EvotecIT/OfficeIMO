@@ -7,10 +7,10 @@ internal static class PublisherNativeCreationTableRecords {
         context.Token.ThrowIfCancellationRequested();
         yield return PublisherOplWriter.UInt32(0x66, (uint)table.RowCount, 0x20);
         yield return PublisherOplWriter.UInt32(0x67, (uint)table.ColumnCount, 0x20);
-        yield return PublisherOplWriter.UInt32(0x68, Emu(table.Width), 0x20);
-        yield return PublisherOplWriter.UInt32(0x69, Emu(table.Height), 0x20);
+        yield return PublisherOplWriter.UInt32(0x68, Emu(table.WidthPoints), 0x20);
+        yield return PublisherOplWriter.UInt32(0x69, Emu(table.HeightPoints), 0x20);
         yield return PublisherOplWriter.UInt32(0x6B, cellsId, 0x70);
-        yield return PublisherOplWriter.Nested(0x6D, 0x90, Tracks(table.ColumnWidths, context).Concat(Tracks(table.RowHeights, context)).ToArray());
+        yield return PublisherOplWriter.Nested(0x6D, 0x90, Tracks(table.ColumnWidthPoints, context).Concat(Tracks(table.RowHeightPoints, context)).ToArray());
         yield return PublisherOplWriter.UInt32(0x70, unchecked((uint)-2), 0x20); // pbTableAutoFormatNone.
     }
 

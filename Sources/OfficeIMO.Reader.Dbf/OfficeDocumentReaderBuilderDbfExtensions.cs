@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader.Dbf {
         public const string HandlerId = "officeimo.reader.dbf";
         /// <summary>Adds bounded DBF path and stream ingestion using the DbaClientX codec.</summary>
         public static OfficeDocumentReaderBuilder AddDbfHandler(this OfficeDocumentReaderBuilder builder,
-            ReaderDbfOptions? options = null, bool replaceExisting = true) {
+            ReaderDbfOptions? options = null, bool replaceExisting = false) {
             ArgumentNullException.ThrowIfNull(builder);
             ReaderDbfOptions registered = (options ?? new()).Copy();
             return builder.AddHandler(new ReaderHandlerRegistration {

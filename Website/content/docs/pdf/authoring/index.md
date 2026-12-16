@@ -11,15 +11,15 @@ verified: 2026-11-14
 
 Prefer document blocks—paragraphs, lists, tables, images, and sections—when content should flow. Use canvas and drawing primitives when coordinates are part of the contract. A report can combine both: flowing business content for most pages and positioned elements for labels, stamps, or custom diagrams.
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-authoring.webp" data-pf-media><img src="/images/docs/pdf-authoring.webp" alt="A report page with header, heading, paragraph, table and footer" width="656" height="1107" loading="lazy" decoding="async" /></a><figcaption>Headings, paragraphs and tables carry the structure. The theme decides how they look.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/pdf-authoring.webp" data-pf-media><img src="/images/docs/pdf-authoring.webp" alt="A report page with header, heading, paragraph, table and footer" width="655" height="1107" loading="lazy" decoding="async" /></a><figcaption>Headings, paragraphs and tables carry the structure. The theme decides how they look.</figcaption></figure>
 
 <!-- docs-picture: pdf-authoring service-report.pdf -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Pdf;
 
-var options = new PdfCreateOptions { Theme = OfficeTheme.Modern, PageSetup = { Size = PdfPageSizes.A5 } };
-PdfDocument.Create(pdf => pdf.Page(page => page
+var options = new PdfCreateOptions { Theme = OfficeTheme.Modern, PageSetup = { Size = OfficePageSizes.A5 } };
+using var document = PdfDocument.Create(pdf => pdf.Page(page => page
         .Header(h => h.Text("Quarterly service review").Alignment(OfficeAlignment.Left))
         .Footer(f => f.Text("Confidential").Alignment(OfficeAlignment.Center))
         .Content(layout => layout.Item(content => content
@@ -30,9 +30,9 @@ PdfDocument.Create(pdf => pdf.Page(page => page
                 new[] { "API", "99.97%", "On target" },
                 new[] { "Portal", "99.92%", "Review" },
                 new[] { "Mail relay", "99.99%", "On target" }
-            })))), options)
-    .Meta(title: "Service report", author: "Operations")
-    .Save("service-report.pdf");
+            })))), options);
+document.UpdateProperties(new PdfDocumentProperties { Title = "Service report", Author = "Operations" });
+document.Save("service-report.pdf");
 ```
 
 ## Fonts and international text

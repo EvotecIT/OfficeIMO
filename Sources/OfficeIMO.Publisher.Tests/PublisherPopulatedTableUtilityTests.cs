@@ -202,7 +202,7 @@ public sealed class PublisherPopulatedTableUtilityTests {
     }
 
     private static PublisherSaveOptions Allow() => new() { LossPolicy = OfficeLossPolicy.Report };
-    private static PublisherTable[] Tables(PublisherDocument document) => document.Pages[0].Tables.OrderBy(table => table.Y).ToArray();
+    private static PublisherTable[] Tables(PublisherDocument document) => document.Pages[0].Tables.OrderBy(table => table.YPoints).ToArray();
     private static PublisherDocument Control(string variant) => PublisherDocument.Load(PublisherNativeTests.Fixture(
         "NativeComparison/TableUtilityPair" + variant + "/native-tableutilitypair" + variant.ToLowerInvariant() + ".pub"));
     private static byte[] MissingCells(string profile = "Whole") => File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/" + (profile switch {
@@ -215,8 +215,8 @@ public sealed class PublisherPopulatedTableUtilityTests {
         for (int index = 0; index < left.Length; index++) {
             Assert.Equal(left[index].Cells.Select(cell => cell.Text), right[index].Cells.Select(cell => cell.Text));
             Assert.Equal(left[index].Cells.Select(cell => cell.FillColor), right[index].Cells.Select(cell => cell.FillColor));
-            Assert.Equal(left[index].ColumnWidths, right[index].ColumnWidths); Assert.Equal(left[index].RowHeights, right[index].RowHeights);
-            Assert.Equal((left[index].X, left[index].Y, left[index].Width, left[index].Height), (right[index].X, right[index].Y, right[index].Width, right[index].Height));
+            Assert.Equal(left[index].ColumnWidthPoints, right[index].ColumnWidthPoints); Assert.Equal(left[index].RowHeightPoints, right[index].RowHeightPoints);
+            Assert.Equal((left[index].XPoints, left[index].YPoints, left[index].WidthPoints, left[index].HeightPoints), (right[index].XPoints, right[index].YPoints, right[index].WidthPoints, right[index].HeightPoints));
             Assert.Equal(PublisherTableBorderTopologyTests.Coverage(left[index]), PublisherTableBorderTopologyTests.Coverage(right[index]));
         }
     }

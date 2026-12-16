@@ -44,6 +44,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelTable", DefaultParameterSetName = "Default")]
 [Alias("ExcelTable")]
+[OutputType(typeof(ExcelTable), typeof(ExcelRange), typeof(ExcelDataSetImportResult))]
 public sealed class AddOfficeExcelTableCommand : PSCmdlet
 {
     private readonly List<object?> _items = new();
@@ -70,7 +71,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
 
     /// <summary>Built-in table style to apply.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+    public ExcelTableStyle Style { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
     /// <summary>Writes plain cells without creating a native Excel table.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -78,7 +79,11 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
 
     /// <summary>Creates the table without a named visual style.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter NoTableStyle { get; set; }
+    public SwitchParameter NoStyle { get; set; }
+
+    /// <summary>Properties to write as columns, in this order. Without it every property is written.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    public string[]? Property { get; set; }
 
     /// <summary>Writes data without a header row.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -129,10 +134,25 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
     [AllowEmptyString]
     public string CollectionSeparator { get; set; } = ", ";
 
-    /// <summary>Nested-value projection policy; accepts a native options object or hashtable.</summary>
+    /// <summary>Text inserted between the entries of a dictionary flattened into one cell.</summary>
     [Parameter(ParameterSetName = "Default")]
-    [OfficeOptionsTransformation(typeof(OfficeObjectFlattenOptions))]
-    public OfficeObjectFlattenOptions? FlattenOptions { get; set; }
+    [AllowEmptyString]
+    public string DictionaryEntrySeparator { get; set; } = "; ";
+
+    /// <summary>Text inserted between a dictionary key and its value in a flattened cell.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [AllowEmptyString]
+    public string DictionaryKeyValueSeparator { get; set; } = ": ";
+
+    /// <summary>Largest number of collection items written into one cell.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(1, int.MaxValue)]
+    public int MaxCollectionItems { get; set; } = PowerShellObjectNormalizerOptions.DefaultMaxCollectionItems;
+
+    /// <summary>Deepest level of nested objects flattened into a cell.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(0, int.MaxValue)]
+    public int MaxNestingDepth { get; set; } = PowerShellObjectNormalizerOptions.DefaultMaxNestingDepth;
 
     /// <summary>
     /// Maps column headers to table formulas such as <c>=[@Qty]*[@Price]</c>. Each column becomes an Excel calculated
@@ -156,8 +176,8 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
     {
         var dataSet = ExcelTabularInputService.TryGetSingleDataSet(_items);
         if (dataSet != null) {
-            if (Sheet != null || Address != null || Name != null || View != OfficeTableView.Normal || CalculatedColumn != null)
-                throw new PSArgumentException("A DataSet creates one worksheet per DataTable. Sheet, Address, Name, View and CalculatedColumn apply to single-table input.");
+            if (Sheet != null || Address != null || Name != null || View != OfficeTableView.Normal || CalculatedColumn != null || Property != null)
+                throw new PSArgumentException("A DataSet creates one worksheet per DataTable. Sheet, Address, Name, View, Property and CalculatedColumn apply to single-table input.");
             var plan = ExcelColumnFormatPlanService.Build(ColumnFormat, null, null, null, null, null, null, null, 2, Culture.Name);
             if (plan != null) {
                 if (NoHeader) throw new PSArgumentException("Column formats require a header row.");
@@ -165,7 +185,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
                 foreach (var rule in plan.Rules) if (!headers.Contains(rule.Header)) throw new PSArgumentException($"Column '{rule.Header}' was not found in any DataSet table.");
             }
             var document = ExcelCommandTargets.Document(Document);
-            var style = NoTableStyle ? ExcelTableStyle.None : TableStyle;
+            var style = NoStyle ? ExcelTableStyle.None : Style;
             foreach (var result in document.InsertDataSet(dataSet, createTables: !NoTable, tableStyle: style, includeHeaders: !NoHeader, includeAutoFilter: !NoAutoFilter, autoFit: !NoAutoFit)) {
                 var target = document[result.SheetName];
                 if (plan != null) target.ApplyColumnFormatPlan(plan, headerRow: 1);
@@ -181,15 +201,16 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
             return;
         }
         var sheet = ResolveSheet();
-        var (StartRow, StartColumn) = ExcelHostExtensions.ResolveCellAddress(null, null, Address ?? "A1");
+        var (StartRow, StartColumn) = ExcelHostHelpers.ParseCellAddress(Address ?? "A1");
 
         var rows = TableInputCollector.RequireRows(_items, nameof(InputObject));
         var projectedRows = TableViewProjection.Project(rows, View);
-        var normalizerOptions = ExcelFlattenOptionsService.Create(FlattenOptions, CollectionSeparator, Culture, (name, error) => WriteWarning($"Skipping property '{name}' because it could not be read: {error.Message}"));
+        var normalizerOptions = ExcelFlattenOptionsService.Create(CollectionSeparator, DictionaryEntrySeparator, DictionaryKeyValueSeparator, MaxCollectionItems, MaxNestingDepth, Culture);
         var table = ExcelTabularInputService.ToDataTable(
             projectedRows,
             Name,
             normalizerOptions: normalizerOptions);
+        table = ExcelHostHelpers.SelectColumns(table, Property, null);
         if (table.Columns.Count == 0)
         {
             throw new InvalidOperationException("Unable to infer columns from the supplied data.");
@@ -218,11 +239,11 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
         ExcelTable? created = null;
         string range;
         if (NoTable) { sheet.WriteData(table, StartRow, StartColumn, includeHeaders: !NoHeader); range = ExcelA1.CellReference(StartRow, StartColumn) + ":" + ExcelA1.CellReference(StartRow + Math.Max(1, table.Rows.Count + (NoHeader ? 0 : 1)) - 1, StartColumn + table.Columns.Count - 1); }
-        else { created = sheet.AddTable(table, new ExcelTableOptions { AutoFit = false, UseDefaultHeaderlessColumnNames = true, IncludeHeaders = !NoHeader, Name = resolvedName, Style = NoTableStyle ? ExcelTableStyle.None : TableStyle, IncludeAutoFilter = !NoAutoFilter }, row: StartRow, column: StartColumn); range = created.Range!; }
+        else { created = ExcelHostHelpers.AddTable(sheet, table, new ExcelTableOptions { AutoFit = false, IncludeHeaders = !NoHeader, Name = resolvedName, Style = NoStyle ? ExcelTableStyle.None : Style, IncludeAutoFilter = !NoAutoFilter }, StartRow, StartColumn); range = created.Range!; }
         if (created != null) ExcelTableStyleOptionService.Apply(
             sheet,
             range,
-            NoTableStyle ? ExcelTableStyle.None : TableStyle,
+            NoStyle ? ExcelTableStyle.None : Style,
             ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowFirstColumn), ShowFirstColumn),
             ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowLastColumn), ShowLastColumn),
             ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoRowStripes), NoRowStripes),

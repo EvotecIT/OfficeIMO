@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             using var document = PowerPointDocument.Create();
             var shape = document.AddSlide().AddTextBox("Positioned");
             shape.Position(OfficeLength.Inches(1), OfficeLength.Points(12));
-            shape.Size(OfficeLength.Centimeters(2.5), OfficeLength.Pixels(96));
+            shape.Resize(OfficeLength.Centimeters(2.5), OfficeLength.Pixels(96));
             Assert.Equal(OfficeLength.Emus(1814400), shape.Right);
             Assert.Equal(OfficeLength.Emus(1066800), shape.Bottom);
             using var output = new MemoryStream();
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LayoutKeepsSingleEmuInsetsAndGridRemainders() {
-            var bounds = new PowerPointLayoutBox(OfficeLength.Emus(11), OfficeLength.Emus(23), OfficeLength.Emus(101), OfficeLength.Emus(61));
+            var bounds = new OfficeRect(OfficeLength.Emus(11), OfficeLength.Emus(23), OfficeLength.Emus(101), OfficeLength.Emus(61));
             var inner = bounds.Inset(OfficeLength.Emus(1));
             Assert.Equal(OfficeLength.Emus(12), inner.Left);
             Assert.Equal(OfficeLength.Emus(99), inner.Width);

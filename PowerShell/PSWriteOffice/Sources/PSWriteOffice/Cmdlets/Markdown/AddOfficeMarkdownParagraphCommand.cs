@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown paragraph.</summary>
 /// <example>
 ///   <summary>Add narrative text between generated sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
 ///     Add-OfficeMarkdownParagraph -Text 'This report is generated automatically from validated source data.'
@@ -16,8 +15,21 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends paragraph text to the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>Mix bold text and a link in one paragraph.</summary>
+///   <code>New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
+///     MarkdownHeading 'Backup status'
+///     MarkdownParagraph {
+///         MarkdownText 'Overall: ' -Bold
+///         MarkdownText 'healthy. Details are on the '
+///         MarkdownText 'backup dashboard' -Link 'https://status.example.com/backups'
+///         MarkdownText '.'
+///     }
+/// }</code>
+///   <para>Builds the paragraph from MarkdownText runs so part of it is bold and part is a link.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownParagraph", DefaultParameterSetName = "Text")]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownParagraph") ]
 public sealed class AddOfficeMarkdownParagraphCommand : PSCmdlet
 {
@@ -39,7 +51,7 @@ public sealed class AddOfficeMarkdownParagraphCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "DocumentContent")]
     public ScriptBlock? Content { get; set; }
 
-    /// <summary>Emit the Markdown document after appending the paragraph.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -47,12 +59,13 @@ public sealed class AddOfficeMarkdownParagraphCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         if (Content == null) doc.AddParagraph(Text);
         else doc.AddParagraph(inline => { using (OfficeDocumentContext.Push(inline)) Content.InvokeReturnAsIs(); });
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

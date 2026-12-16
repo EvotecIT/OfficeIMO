@@ -13,22 +13,22 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections.Count == 1, "Number of sections during creation is wrong.");
 
                 document.AddParagraph("Section 0");
-                document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A3;
+                document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A3;
 
                 document.AddSection();
-                document.Sections[1].PageSetup.Size.PageSize = WordPageSize.A4;
+                document.Sections[1].PageSetup.Size.PaperSize = WordPaperSize.A4;
                 document.AddParagraph("Section 1");
 
                 document.AddSection();
-                document.Sections[2].PageSetup.Size.PageSize = WordPageSize.A5;
+                document.Sections[2].PageSetup.Size.PaperSize = WordPaperSize.A5;
                 document.AddParagraph("Section 2");
 
                 document.AddSection();
-                document.Sections[3].PageSetup.Size.PageSize = WordPageSize.A6;
+                document.Sections[3].PageSetup.Size.PaperSize = WordPaperSize.A6;
                 document.AddParagraph("Section 3");
 
                 document.AddSection();
-                document.Sections[4].PageSetup.Size.PageSize = WordPageSize.Executive;
+                document.Sections[4].PageSetup.Size.PaperSize = WordPaperSize.Executive;
                 document.AddParagraph("Section 4");
 
                 var section = document.AddSection();
@@ -46,31 +46,31 @@ namespace OfficeIMO.Tests {
                 var section5 = document.AddSection();
                 document.AddParagraph("Section 9");
 
-                section2.PageSetup.Size.PageSize = WordPageSize.Legal;
+                section2.PageSetup.Size.PaperSize = WordPaperSize.Legal;
                 section2.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(25D);
-                section.PageSetup.Size.PageSize = WordPageSize.A3;
-                section3.PageSetup.Size.PageSize = WordPageSize.B5;
-                section4.PageSetup.Size.PageSize = WordPageSize.Letter;
-                section5.PageSetup.Size.PageSize = WordPageSize.Legal;
+                section.PageSetup.Size.PaperSize = WordPaperSize.A3;
+                section3.PageSetup.Size.PaperSize = WordPaperSize.B5;
+                section4.PageSetup.Size.PaperSize = WordPaperSize.Letter;
+                section5.PageSetup.Size.PaperSize = WordPaperSize.Legal;
 
 
-                Assert.True(document.Sections[0].PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(document.Sections[1].PageSetup.Size.PageSize == WordPageSize.A4);
-                Assert.True(document.Sections[2].PageSetup.Size.PageSize == WordPageSize.A5);
-                Assert.True(document.Sections[3].PageSetup.Size.PageSize == WordPageSize.A6);
-                Assert.True(document.Sections[4].PageSetup.Size.PageSize == WordPageSize.Executive);
-                Assert.True(document.Sections[5].PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(document.Sections[6].PageSetup.Size.PageSize == WordPageSize.Unknown);
-                Assert.True(document.Sections[7].PageSetup.Size.PageSize == WordPageSize.B5);
-                Assert.True(document.Sections[8].PageSetup.Size.PageSize == WordPageSize.Letter);
-                Assert.True(document.Sections[9].PageSetup.Size.PageSize == WordPageSize.Legal);
+                Assert.True(document.Sections[0].PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(document.Sections[1].PageSetup.Size.PaperSize == WordPaperSize.A4);
+                Assert.True(document.Sections[2].PageSetup.Size.PaperSize == WordPaperSize.A5);
+                Assert.True(document.Sections[3].PageSetup.Size.PaperSize == WordPaperSize.A6);
+                Assert.True(document.Sections[4].PageSetup.Size.PaperSize == WordPaperSize.Executive);
+                Assert.True(document.Sections[5].PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(document.Sections[6].PageSetup.Size.PaperSize == WordPaperSize.Unknown);
+                Assert.True(document.Sections[7].PageSetup.Size.PaperSize == WordPaperSize.B5);
+                Assert.True(document.Sections[8].PageSetup.Size.PaperSize == WordPaperSize.Letter);
+                Assert.True(document.Sections[9].PageSetup.Size.PaperSize == WordPaperSize.Legal);
 
 
-                Assert.True(section.PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(section2.PageSetup.Size.PageSize == WordPageSize.Unknown);
-                Assert.True(section3.PageSetup.Size.PageSize == WordPageSize.B5);
-                Assert.True(section4.PageSetup.Size.PageSize == WordPageSize.Letter);
-                Assert.True(section5.PageSetup.Size.PageSize == WordPageSize.Legal);
+                Assert.True(section.PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(section2.PageSetup.Size.PaperSize == WordPaperSize.Unknown);
+                Assert.True(section3.PageSetup.Size.PaperSize == WordPaperSize.B5);
+                Assert.True(section4.PageSetup.Size.PaperSize == WordPaperSize.Letter);
+                Assert.True(section5.PageSetup.Size.PaperSize == WordPaperSize.Legal);
 
                 Assert.True(section.Paragraphs[0].Text == "Section 5");
                 Assert.True(section2.Paragraphs[0].Text == "Section 6");
@@ -78,30 +78,30 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithSectionsPageSize.docx"))) {
-                Assert.True(document.Sections[0].PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(document.Sections[1].PageSetup.Size.PageSize == WordPageSize.A4);
-                Assert.True(document.Sections[2].PageSetup.Size.PageSize == WordPageSize.A5);
-                Assert.True(document.Sections[3].PageSetup.Size.PageSize == WordPageSize.A6);
-                Assert.True(document.Sections[4].PageSetup.Size.PageSize == WordPageSize.Executive);
-                Assert.True(document.Sections[5].PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(document.Sections[6].PageSetup.Size.PageSize == WordPageSize.Unknown);
-                Assert.True(document.Sections[7].PageSetup.Size.PageSize == WordPageSize.B5);
-                Assert.True(document.Sections[8].PageSetup.Size.PageSize == WordPageSize.Letter);
-                Assert.True(document.Sections[9].PageSetup.Size.PageSize == WordPageSize.Legal);
+                Assert.True(document.Sections[0].PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(document.Sections[1].PageSetup.Size.PaperSize == WordPaperSize.A4);
+                Assert.True(document.Sections[2].PageSetup.Size.PaperSize == WordPaperSize.A5);
+                Assert.True(document.Sections[3].PageSetup.Size.PaperSize == WordPaperSize.A6);
+                Assert.True(document.Sections[4].PageSetup.Size.PaperSize == WordPaperSize.Executive);
+                Assert.True(document.Sections[5].PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(document.Sections[6].PageSetup.Size.PaperSize == WordPaperSize.Unknown);
+                Assert.True(document.Sections[7].PageSetup.Size.PaperSize == WordPaperSize.B5);
+                Assert.True(document.Sections[8].PageSetup.Size.PaperSize == WordPaperSize.Letter);
+                Assert.True(document.Sections[9].PageSetup.Size.PaperSize == WordPaperSize.Legal);
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithSectionsPageSize.docx"))) {
-                Assert.True(document.Sections[0].PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(document.Sections[1].PageSetup.Size.PageSize == WordPageSize.A4);
-                Assert.True(document.Sections[2].PageSetup.Size.PageSize == WordPageSize.A5);
-                Assert.True(document.Sections[3].PageSetup.Size.PageSize == WordPageSize.A6);
-                Assert.True(document.Sections[4].PageSetup.Size.PageSize == WordPageSize.Executive);
-                Assert.True(document.Sections[5].PageSetup.Size.PageSize == WordPageSize.A3);
-                Assert.True(document.Sections[6].PageSetup.Size.PageSize == WordPageSize.Unknown);
-                Assert.True(document.Sections[7].PageSetup.Size.PageSize == WordPageSize.B5);
-                Assert.True(document.Sections[8].PageSetup.Size.PageSize == WordPageSize.Letter);
-                Assert.True(document.Sections[9].PageSetup.Size.PageSize == WordPageSize.Legal);
+                Assert.True(document.Sections[0].PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(document.Sections[1].PageSetup.Size.PaperSize == WordPaperSize.A4);
+                Assert.True(document.Sections[2].PageSetup.Size.PaperSize == WordPaperSize.A5);
+                Assert.True(document.Sections[3].PageSetup.Size.PaperSize == WordPaperSize.A6);
+                Assert.True(document.Sections[4].PageSetup.Size.PaperSize == WordPaperSize.Executive);
+                Assert.True(document.Sections[5].PageSetup.Size.PaperSize == WordPaperSize.A3);
+                Assert.True(document.Sections[6].PageSetup.Size.PaperSize == WordPaperSize.Unknown);
+                Assert.True(document.Sections[7].PageSetup.Size.PaperSize == WordPaperSize.B5);
+                Assert.True(document.Sections[8].PageSetup.Size.PaperSize == WordPaperSize.Letter);
+                Assert.True(document.Sections[9].PageSetup.Size.PaperSize == WordPaperSize.Legal);
             }
         }
     }

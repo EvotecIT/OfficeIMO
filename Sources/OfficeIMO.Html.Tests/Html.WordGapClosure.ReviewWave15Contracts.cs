@@ -40,8 +40,8 @@ public partial class HtmlWordGapClosure {
         WordTableCell last = table.Rows[0].Cells[1];
 
         Assert.Empty(document.Sections[0].Paragraphs);
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), first.ShadingFillColor);
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), last.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), first.FillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), last.FillColor);
         Assert.Equal(WordBorderStyle.Single, first.Borders.TopStyle);
         Assert.Equal(WordBorderStyle.Single, first.Borders.LeftStyle);
         Assert.Equal(WordBorderStyle.Single, last.Borders.TopStyle);

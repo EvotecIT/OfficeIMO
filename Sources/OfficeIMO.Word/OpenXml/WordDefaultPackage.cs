@@ -116,12 +116,12 @@ internal static class WordDefaultPackage {
         AddStyleMarkup(styles, WordEmbeddedMarkup.GetDefaultStyleMarkup("docDefaults"));
         AddStyleMarkup(styles, WordEmbeddedMarkup.GetDefaultStyleMarkup("latentStyles"));
         AddStyleMarkup(styles, Encoding.UTF8.GetBytes(WordTableStyles.GetStyleMarkup(WordTableStyle.TableNormal)!));
-        foreach (WordParagraphStyles style in global::OfficeIMO.Internal.EnumCompat.GetValues<WordParagraphStyles>()) {
-            if (style == WordParagraphStyles.Custom) continue;
+        foreach (WordParagraphStyle style in global::OfficeIMO.Internal.EnumCompat.GetValues<WordParagraphStyle>()) {
+            if (style == WordParagraphStyle.Custom) continue;
             string id = style.ToStringStyle();
             OfficeXmlNode visual = style switch {
-                WordParagraphStyles.Title => WordThemeDefaults.CreateTitle(styles, OfficeTheme.Default),
-                WordParagraphStyles.Subtitle => WordThemeDefaults.CreateSubtitle(styles, OfficeTheme.Default),
+                WordParagraphStyle.Title => WordThemeDefaults.CreateTitle(styles, OfficeTheme.Default),
+                WordParagraphStyle.Subtitle => WordThemeDefaults.CreateSubtitle(styles, OfficeTheme.Default),
                 _ when WordThemeDefaults.TryHeadingLevel(id, out int level) && level <= 6 => WordThemeDefaults.CreateHeading(styles, level, OfficeTheme.Default),
                 _ => default
             };
@@ -129,7 +129,7 @@ internal static class WordDefaultPackage {
             else AddStyleMarkup(styles, WordEmbeddedMarkup.GetDefaultStyleMarkup(id));
         }
 
-        foreach (WordCharacterStyles style in global::OfficeIMO.Internal.EnumCompat.GetValues<WordCharacterStyles>()) {
+        foreach (WordCharacterStyle style in global::OfficeIMO.Internal.EnumCompat.GetValues<WordCharacterStyle>()) {
             string id = style.ToStringStyle();
             if (id.EndsWith("Char", StringComparison.Ordinal) &&
                 WordThemeDefaults.TryHeadingLevel(id.Substring(0, id.Length - 4), out int level) && level <= 6) {

@@ -77,7 +77,7 @@ internal static partial class PdfPageEditor {
                 ["CropBox"] = CreatePageBoxArray(0D, 0D, width, height),
                 ["Contents"] = BuildResizedContentsArray(wrapping, prefixObjectNumber, suffixObjectNumber)
             };
-            AddNormalizedProductionBoxes(pageOverrides, readPage.GetGeometry(), new PdfPageSize(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height)));
+            AddNormalizedProductionBoxes(pageOverrides, readPage.GetGeometry(), new OfficePageSize(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height)));
             overrides[readPage.ObjectNumber] = pageOverrides;
         }
 

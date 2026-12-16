@@ -28,17 +28,17 @@ public sealed class PdfParagraph {
     /// <summary>Start or End when the alignment follows the paragraph's resolved direction; otherwise null.</summary>
     internal OfficeAlignment? LogicalAlignment { get; }
 
-    /// <summary>Base direction used for bidi ordering and logical Start and End alignment.</summary>
-    public OfficeTextDirection BaseDirection { get; private set; }
+    private OfficeTextDirection _baseDirection;
 
-    /// <summary>Sets the paragraph base direction. Auto resolves the direction from the paragraph text.</summary>
-    public PdfParagraph WithBaseDirection(OfficeTextDirection direction) {
-        if (direction is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight or OfficeTextDirection.RightToLeft)) {
-            throw new ArgumentOutOfRangeException(nameof(direction), direction, "Paragraph base direction must be horizontal.");
+    /// <summary>Base direction for bidi ordering and logical Start and End alignment. Auto resolves it from the text.</summary>
+    public OfficeTextDirection BaseDirection {
+        get => _baseDirection;
+        set {
+            if (value is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight or OfficeTextDirection.RightToLeft)) {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Paragraph base direction must be horizontal.");
+            }
+            _baseDirection = value;
         }
-
-        BaseDirection = direction;
-        return this;
     }
 
     /// <summary>Formatting copied into each run that this paragraph creates afterwards.</summary>
@@ -72,7 +72,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddLink(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.Link(text, uri, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikeStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle));
     }
 
     /// <summary>Appends a hyperlink run that points to a document bookmark.</summary>
@@ -84,7 +84,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddBookmarkLink(string text, string bookmarkName, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.LinkToBookmark(text, bookmarkName, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikeStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle));
     }
 
     /// <summary>Appends an inline visual; flexible rules take their typography from <see cref="RunDefaults"/>.</summary>
@@ -130,9 +130,9 @@ public sealed class PdfParagraph {
 
     private PdfTextRun CreateRun(string text, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left) {
         PdfTextRunDefaults d = RunDefaults;
-        return new PdfTextRun(text, d.Bold, underline: false, d.Color, d.Italic, strike: false, d.FontSize, d.StandardFont,
+        return new PdfTextRun(text, d.Bold, underline: false, d.Color, d.Italic, strikethrough: false, d.FontSize, d.StandardFont,
             baseline: d.Baseline, tabLeader: tabLeader, tabAlignment: tabAlignment, backgroundColor: d.BackgroundColor, fontFamily: d.FontFamily,
-            underlineStyle: d.UnderlineStyle, strikeStyle: d.StrikeStyle);
+            underlineStyle: d.UnderlineStyle, strikethroughStyle: d.StrikethroughStyle);
     }
 
     private PdfTextRun CreateStyleTemplate() => CreateRun("template").ApplyParagraphDefaults(RunDefaults);

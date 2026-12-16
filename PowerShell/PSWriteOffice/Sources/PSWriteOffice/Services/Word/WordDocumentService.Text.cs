@@ -6,8 +6,8 @@ public static partial class WordDocumentService
 {
     /// <summary>Adds text runs to the specified paragraph.</summary>
     public static WordParagraph AddText(WordDocument? document, WordParagraph? paragraph, string[] text, bool?[]? bold,
-        bool?[]? italic, WordUnderlineStyle?[]? underline, string[]? color, WordParagraphAlignment? alignment,
-        WordParagraphStyles? style)
+        bool?[]? italic, OfficeTextDecorationStyle?[]? underline, string[]? color, OfficeAlignment? alignment,
+        WordParagraphStyle? style)
     {
         if (bold != null && bold.Length != text.Length)
         {
@@ -59,7 +59,7 @@ public static partial class WordDocumentService
             }
             if (underlineArray != null && t < underlineArray.Length && underlineArray[t].HasValue)
             {
-                para.Underline = underlineArray[t]!.Value;
+                para.UnderlineStyle = underlineArray[t]!.Value;
             }
         }
 

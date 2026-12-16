@@ -10,37 +10,37 @@ public sealed partial class MarkdownVisualTheme {
             OfficeHtmlStyle.Plain,
             "Plain",
             "Minimal styling that leaves renderers close to their plain defaults.",
-            MarkdownHtmlStyle.Clean,
+            OfficeHtmlStyle.Clean,
             "none"),
         new MarkdownVisualThemePreset(
             OfficeHtmlStyle.WordLike,
             "WordLike",
             "Clean document styling for general Word, HTML, and PDF exports.",
-            MarkdownHtmlStyle.Word,
+            OfficeHtmlStyle.WordLike,
             "word", "word-document"),
         new MarkdownVisualThemePreset(
             OfficeHtmlStyle.TechnicalDocument,
             "TechnicalDocument",
             "Polished technical-document styling for guides, READMEs, and specifications.",
-            MarkdownHtmlStyle.GithubAuto,
+            OfficeHtmlStyle.GitHubLike,
             "technical", "docs", "documentation"),
         new MarkdownVisualThemePreset(
             OfficeHtmlStyle.GitHubLike,
             "GitHubLike",
             "GitHub-inspired Markdown styling for README-style exports.",
-            MarkdownHtmlStyle.GithubAuto,
+            OfficeHtmlStyle.GitHubLike,
             "github"),
         new MarkdownVisualThemePreset(
             OfficeHtmlStyle.Compact,
             "Compact",
             "Dense document styling for technical notes and command output.",
-            MarkdownHtmlStyle.Clean,
+            OfficeHtmlStyle.Clean,
             "dense"),
         new MarkdownVisualThemePreset(
             OfficeHtmlStyle.Report,
             "Report",
             "Report-oriented styling with stronger tables and section hierarchy.",
-            MarkdownHtmlStyle.Word,
+            OfficeHtmlStyle.WordLike,
             "business-report")
     });
 
@@ -61,7 +61,7 @@ public sealed partial class MarkdownVisualTheme {
     public MarkdownVisualTheme() {
     }
 
-    private MarkdownVisualTheme(OfficeHtmlStyle kind, string name, MarkdownHtmlStyle htmlStyle) {
+    private MarkdownVisualTheme(OfficeHtmlStyle kind, string name, OfficeHtmlStyle htmlStyle) {
         Kind = kind;
         Name = name;
         HtmlStyle = htmlStyle;
@@ -74,7 +74,7 @@ public sealed partial class MarkdownVisualTheme {
     public string Name { get; set; } = "Custom";
 
     /// <summary>Preferred built-in HTML style preset when rendering this theme to HTML.</summary>
-    public MarkdownHtmlStyle HtmlStyle { get; set; } = MarkdownHtmlStyle.Word;
+    public OfficeHtmlStyle HtmlStyle { get; set; } = OfficeHtmlStyle.WordLike;
 
     /// <summary>Semantic color palette shared by exporters.</summary>
     public MarkdownVisualPalette Palette {
@@ -143,13 +143,13 @@ public sealed partial class MarkdownVisualTheme {
     }
 
     /// <summary>Plain profile with minimal visual opinions.</summary>
-    public static MarkdownVisualTheme Plain() => new MarkdownVisualTheme(OfficeHtmlStyle.Plain, "Plain", MarkdownHtmlStyle.Clean) {
+    public static MarkdownVisualTheme Plain() => new MarkdownVisualTheme(OfficeHtmlStyle.Plain, "Plain", OfficeHtmlStyle.Clean) {
         _palette = new MarkdownVisualPalette(),
         _table = new MarkdownTableVisualStyle { BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5), CellPaddingX = global::OfficeIMO.OfficeLength.Points(5), CellPaddingY = global::OfficeIMO.OfficeLength.Points(4) }
     };
 
     /// <summary>Neutral Word-like profile for general documents.</summary>
-    public static MarkdownVisualTheme WordLike() => new MarkdownVisualTheme(OfficeHtmlStyle.WordLike, "WordLike", MarkdownHtmlStyle.Word) {
+    public static MarkdownVisualTheme WordLike() => new MarkdownVisualTheme(OfficeHtmlStyle.WordLike, "WordLike", OfficeHtmlStyle.WordLike) {
         _palette = new MarkdownVisualPalette {
             Accent = OfficeColor.Parse("#2563EB"),
             Heading = OfficeColor.Parse("#111827"),
@@ -165,7 +165,7 @@ public sealed partial class MarkdownVisualTheme {
     };
 
     /// <summary>Polished profile for technical guides, specs, and READMEs.</summary>
-    public static MarkdownVisualTheme TechnicalDocument() => new MarkdownVisualTheme(OfficeHtmlStyle.TechnicalDocument, "TechnicalDocument", MarkdownHtmlStyle.GithubAuto) {
+    public static MarkdownVisualTheme TechnicalDocument() => new MarkdownVisualTheme(OfficeHtmlStyle.TechnicalDocument, "TechnicalDocument", OfficeHtmlStyle.GitHubLike) {
         _palette = new MarkdownVisualPalette {
             Accent = OfficeColor.Parse("#0969DA"),
             Heading = OfficeColor.Parse("#0F172A"),
@@ -182,7 +182,7 @@ public sealed partial class MarkdownVisualTheme {
     };
 
     /// <summary>GitHub-inspired profile for README-style exports.</summary>
-    public static MarkdownVisualTheme GitHubLike() => new MarkdownVisualTheme(OfficeHtmlStyle.GitHubLike, "GitHubLike", MarkdownHtmlStyle.GithubAuto) {
+    public static MarkdownVisualTheme GitHubLike() => new MarkdownVisualTheme(OfficeHtmlStyle.GitHubLike, "GitHubLike", OfficeHtmlStyle.GitHubLike) {
         _palette = new MarkdownVisualPalette {
             Accent = OfficeColor.Parse("#0969DA"),
             Heading = OfficeColor.Parse("#24292F"),
@@ -198,7 +198,7 @@ public sealed partial class MarkdownVisualTheme {
     };
 
     /// <summary>Compact profile for dense technical notes.</summary>
-    public static MarkdownVisualTheme Compact() => new MarkdownVisualTheme(OfficeHtmlStyle.Compact, "Compact", MarkdownHtmlStyle.Clean) {
+    public static MarkdownVisualTheme Compact() => new MarkdownVisualTheme(OfficeHtmlStyle.Compact, "Compact", OfficeHtmlStyle.Clean) {
         _palette = new MarkdownVisualPalette {
             Accent = OfficeColor.Parse("#2563EB"),
             Heading = OfficeColor.Parse("#1F2937"),
@@ -215,7 +215,7 @@ public sealed partial class MarkdownVisualTheme {
     };
 
     /// <summary>Report-oriented profile with stronger hierarchy and tables.</summary>
-    public static MarkdownVisualTheme Report() => new MarkdownVisualTheme(OfficeHtmlStyle.Report, "Report", MarkdownHtmlStyle.Word) {
+    public static MarkdownVisualTheme Report() => new MarkdownVisualTheme(OfficeHtmlStyle.Report, "Report", OfficeHtmlStyle.WordLike) {
         _palette = new MarkdownVisualPalette {
             Accent = OfficeColor.Parse("#1E40AF"),
             Heading = OfficeColor.Parse("#1E293B"),

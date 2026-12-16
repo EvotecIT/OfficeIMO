@@ -12,7 +12,7 @@ public partial class Word {
     public void LegacyDoc_RejectsDeepNoteParagraphStyleChains(bool endnote) {
         using WordDocument document = WordDocument.Create();
         WordParagraph body = document.AddParagraph("Note marker");
-        if (endnote) body.AddEndNote("Note body"); else body.AddFootNote("Note body");
+        if (endnote) body.AddEndnote("Note body"); else body.AddFootnote("Note body");
         string noteStyleId = endnote ? "EndnoteText" : "FootnoteText";
         WordPartXml.EditStyles(document, styles => {
             Style note = styles.Elements<Style>().Single(style => style.StyleId == noteStyleId);
@@ -50,9 +50,9 @@ public partial class Word {
     public void LegacyDoc_NoteParagraphStylesUseTheSharedStyleSheet(bool endnote, bool contentControl, bool customStyle) {
         using WordDocument source = WordDocument.Create();
         WordParagraph body = source.AddParagraph("Body reference");
-        body.Style = WordParagraphStyles.ListParagraph;
-        body.Style = WordParagraphStyles.Normal;
-        if (endnote) body.AddEndNote("Styled note"); else body.AddFootNote("Styled note");
+        body.Style = WordParagraphStyle.ListParagraph;
+        body.Style = WordParagraphStyle.Normal;
+        if (endnote) body.AddEndnote("Styled note"); else body.AddFootnote("Styled note");
         string targetStyleId = customStyle ? "CustomNoteParagraph" : "ListParagraph";
         string expectedName = string.Empty;
         WordPartXml.EditStyles(source, styles => {

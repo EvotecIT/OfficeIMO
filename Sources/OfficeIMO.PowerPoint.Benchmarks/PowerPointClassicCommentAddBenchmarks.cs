@@ -31,7 +31,7 @@ public class PowerPointClassicCommentAddBenchmarks {
         using var deck = PowerPointDocument.Load(new MemoryStream(_populated, writable: false));
         var author = new PowerPointCommentAuthor("Presentation Editor", "PE");
         for (int index = 0; index < 12; index++) {
-            deck.AddClassicComment(deck.Slides[index], author, "A later review note",
+            deck.Slides[index].AddClassicComment("A later review note", author,
                 OfficeLength.Points(46), OfficeLength.Points(-28), Date);
         }
         return deck.ToBytes();
@@ -39,15 +39,14 @@ public class PowerPointClassicCommentAddBenchmarks {
 
     private static byte[] AddAndSave(byte[] bytes) {
         using var deck = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-        deck.AddClassicComment(deck.Slides[0], new PowerPointCommentAuthor("Presentation Editor", "PE"),
-            "A later review note", OfficeLength.Points(46), OfficeLength.Points(-28), Date);
+        deck.Slides[0].AddClassicComment("A later review note", new PowerPointCommentAuthor("Presentation Editor", "PE"), OfficeLength.Points(46), OfficeLength.Points(-28), Date);
         return deck.ToBytes();
     }
 
     private static void Validate(byte[] bytes, int expectedCount, string author, int modifiedSlides = 1) {
         using var document = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
         for (int index = 0; index < modifiedSlides; index++) {
-            IReadOnlyList<PowerPointClassicComment> comments = document.GetClassicComments(document.Slides[index]);
+            IReadOnlyList<PowerPointClassicComment> comments = document.Slides[index].ClassicComments;
             if (comments.Count != expectedCount || comments[comments.Count - 1].Text != "A later review note" ||
                 comments[comments.Count - 1].Author.Name != author || comments[comments.Count - 1].Created != Date) {
                 throw new InvalidOperationException("The added classic comment did not round trip.");

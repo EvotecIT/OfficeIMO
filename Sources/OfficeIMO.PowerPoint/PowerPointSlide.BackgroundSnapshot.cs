@@ -8,14 +8,10 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Returns a detached snapshot of the slide background fill that exporters can consume without Open XML coupling.
         /// </summary>
-        public PowerPointSlideBackground GetBackground() {
-            return GetBackgroundCore(maximumImageBytes: null);
-        }
-
-        /// <summary>Returns a detached slide-background snapshot with a bound on embedded image bytes.</summary>
-        public PowerPointSlideBackground GetBackground(int maxImageBytes) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxImageBytes);
-            return GetBackgroundCore(maxImageBytes);
+        /// <param name="maxImageBytes">Largest background image to read, in bytes; 0 reads it whatever its size.</param>
+        public PowerPointSlideBackground GetBackground(int maxImageBytes = default) {
+            ArgumentOutOfRangeException.ThrowIfNegative(maxImageBytes);
+            return GetBackgroundCore(maxImageBytes == 0 ? null : maxImageBytes);
         }
 
         /// <summary>Evaluates an aggregate image allowance only when the background contains an image.</summary>
@@ -63,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
             if (solid.Exists) {
                 PowerPointThemeScope scope = PowerPointThemeScope.For(slide);
                 OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(solid, scope.ColorScheme, colorMap: scope.ColorMap);
-                if (color.HasValue) return PowerPointSlideBackground.SolidColor(FormatBackgroundColor(color.Value));
+                if (color.HasValue) return PowerPointSlideBackground.SolidColor(color.Value);
             }
 
             OfficeXmlNode picture = properties.Child(drawing, "blipFill");
@@ -99,7 +95,7 @@ namespace OfficeIMO.PowerPoint {
             const int drawing = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode solid = fill.Is(drawing, "solidFill") ? fill : fill.Child(drawing, "solidFill");
             OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(solid, scope.ColorScheme, reference, scope.ColorMap);
-            if (color.HasValue) return PowerPointSlideBackground.SolidColor(FormatBackgroundColor(color.Value));
+            if (color.HasValue) return PowerPointSlideBackground.SolidColor(color.Value);
 
             OfficeXmlNode gradient = fill.Is(drawing, "gradFill") ? fill : fill.Child(drawing, "gradFill");
             return gradient.Exists
@@ -144,7 +140,7 @@ namespace OfficeIMO.PowerPoint {
                 return PowerPointSlideBackground.Unsupported("The slide background image uses tiled placement, which is not currently supported by OfficeIMO exporters.");
             }
 
-            return PowerPointSlideBackground.Image(imageBytes, contentType, new PowerPointImageCrop(
+            return PowerPointSlideBackground.Image(imageBytes, contentType, OfficeImageSourceCrop.FromClampedFractions(
                 ToCropFraction(crop.Int32Attribute("l")), ToCropFraction(crop.Int32Attribute("t")),
                 ToCropFraction(crop.Int32Attribute("r")), ToCropFraction(crop.Int32Attribute("b"))));
         }
@@ -185,11 +181,9 @@ namespace OfficeIMO.PowerPoint {
             }
 
             double angle = (linear.Int32Attribute("ang") ?? 0) / 60000D;
-            return PowerPointSlideBackground.LinearGradient(FormatBackgroundColor(startColor.Value), FormatBackgroundColor(endColor.Value), angle);
+            return PowerPointSlideBackground.LinearGradient(startColor.Value, endColor.Value, angle);
         }
 
-        private static string FormatBackgroundColor(OfficeColor color) =>
-            color.A == 255 ? color.ToRgbHex() : color.ToHex();
 
     }
 }

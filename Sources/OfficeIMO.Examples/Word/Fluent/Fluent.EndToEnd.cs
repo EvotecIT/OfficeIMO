@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word
                     document.Properties.Title = "Quarterly Review";
                     document.Properties.Author = "OfficeIMO";
                     document.PageSetup.Orientation = OfficePageOrientation.Portrait;
-                    document.PageSetup.Size.PageSize = WordPageSize.A4;
+                    document.PageSetup.Size.PaperSize = WordPaperSize.A4;
                     document.Sections[0].PageSetup.Margins.Type = WordMargin.Normal;
                     var paragraph1 = document.AddParagraph();
                     paragraph1 = paragraph1.AddText("Hello ");
@@ -33,8 +33,8 @@ namespace OfficeIMO.Examples.Word
                     row5.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Name") ?? string.Empty;
                     row5.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Role") ?? string.Empty;
                     row5.Cells[2].Paragraphs[0].Text = System.Convert.ToString("Score") ?? string.Empty;
-                    row5.RepeatHeaderRowAtTheTopOfEachPage = true;
-                    table4.ConditionalFormattingFirstRow = true;
+                    row5.RepeatHeaderRow = true;
+                    table4.FirstRow = true;
                     var row6 = table4.AddRow();
                     row6.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Alice") ?? string.Empty;
                     row6.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Dev") ?? string.Empty;
@@ -48,7 +48,7 @@ namespace OfficeIMO.Examples.Word
                     table4.Width = WordTableWidth.Percent(100);
                     var image9 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "Kulek.jpg"));
                     image9.Width = OfficeIMO.OfficeLength.Pixels(100);
-                    image9.Title = "Chart";
+                    image9.AltTextTitle = "Chart";
                     image9.AltText = "Quarterly chart";
                     document.Save();
                 }

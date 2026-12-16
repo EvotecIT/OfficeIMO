@@ -144,8 +144,8 @@ namespace OfficeIMO.Word {
                             fallbackBytes,
                             cancellationToken: cancellationToken).ConfigureAwait(false);
                     } else {
-                        if (document.HasMacros && !destinationDescriptor.IsMacroEnabled && allowsLoss) {
-                            document.RemoveMacros();
+                        if (document.HasVbaProject && !destinationDescriptor.IsMacroEnabled && allowsLoss) {
+                            document.RemoveVbaProject();
                         }
                         WordSaveOptions conversionSaveOptions = (options.SaveOptions ?? new WordSaveOptions()).WithLossPolicy(
                             allowsLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block);
@@ -337,7 +337,7 @@ namespace OfficeIMO.Word {
                     feature.EntryPath));
             }
 
-            if (document.HasMacros && !destinationFormat.IsMacroEnabled) {
+            if (document.HasVbaProject && !destinationFormat.IsMacroEnabled) {
                 OfficeCompatibilityState macroState = GetWordGenericLossState(
                     compatibilityMode,
                     preserveLossySource);
@@ -398,7 +398,7 @@ namespace OfficeIMO.Word {
                 AddWordSourceCarrierDiagnostic(
                     diagnostics,
                     embedSourceCarrier,
-                    document.HasMacros);
+                    document.HasVbaProject);
             }
 
             return diagnostics

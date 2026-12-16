@@ -32,8 +32,8 @@ public sealed partial class OfficeWorkflowRunner {
         options.PdfLoad = (options.PdfLoad ?? request.PdfLoadOptions).Clone(request.Limits.MaxInputBytes,
             options.PdfLoad?.Password ?? request.PdfLoadOptions.Password);
         if (!emitHtmlTaggedStructure) {
-            options.Html ??= new HtmlPdfExportOptions();
-            options.Html.PdfOptions.TaggedStructureMode(PdfTaggedStructureMode.None);
+            options.HtmlPdf ??= new HtmlPdfExportOptions();
+            options.HtmlPdf.PdfOptions.TaggedStructureMode(PdfTaggedStructureMode.None);
         }
         options.ResourceDirectory = Path.GetDirectoryName(Path.GetFullPath(request.InputPath));
         options.ResourceSnapshots = htmlResourceSnapshots ?? (request.InputStream == null ? null : new Dictionary<string, byte[]>());

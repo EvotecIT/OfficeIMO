@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
         public void TableOfContentTemplates_AssignPositiveSdtIds() {
             using var document = WordDocument.Create();
 
-            document.AddTableOfContent(WordTableOfContentsStyle.Template2);
+            document.AddTableOfContents(WordTableOfContentsStyle.Template2);
 
             var tocBlocks = FindDocPartBlocks(document, "Table of Contents");
             Assert.NotEmpty(tocBlocks);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
 
             document.AddParagraph("Section");
             _ = document.PageSetup.Header;
-            document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+            document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
             var watermarkBlocks = FindDocPartBlocks(document, "Watermarks");
             Assert.NotEmpty(watermarkBlocks);
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             _ = document.PageSetup.Header;
             var footer = document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Default)
                 ?? throw new InvalidOperationException("Default footer was not initialized.");
-            footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+            footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
             var pageNumberBlocks = FindDocPartBlocks(document, "Page Numbers");
             Assert.NotEmpty(pageNumberBlocks);

@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Reading custom properties without saving");
             using (WordDocument document = WordDocument.Create()) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(DateTime.Today));
                 document.CustomProperties.Set("MyName", new OfficeCustomProperty("Some text"));

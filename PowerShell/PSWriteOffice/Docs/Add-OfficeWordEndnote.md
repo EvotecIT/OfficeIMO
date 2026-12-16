@@ -21,10 +21,27 @@ Adds an endnote reference to a Word paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph -Text 'Appendix reference' { Add-OfficeWordEndnote -Text 'Full calculation appears in the appendix.' }
+Add-OfficeWordParagraph -Content { WordText 'Appendix reference'; Add-OfficeWordEndnote -Text 'Full calculation appears in the appendix.' }
 ```
 
 Creates an endnote reference on the current paragraph.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Policies\Remote-Access.docx {
+    WordHeading 'Remote access policy'
+    WordParagraph {
+        WordText 'All remote sessions require multi-factor authentication.'
+        WordEndnote 'ISO/IEC 27001:2022, control 8.5.'
+    }
+    WordParagraph {
+        WordText 'Session logs are kept for 400 days.'
+        WordEndnote 'Records retention schedule RR-12.'
+    }
+}
+```
+
+Keeps the policy text clean by moving each standard reference to the endnotes.
 
 ## PARAMETERS
 

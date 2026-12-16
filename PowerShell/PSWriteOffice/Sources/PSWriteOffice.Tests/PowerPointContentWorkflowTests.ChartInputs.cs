@@ -20,8 +20,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript("""
             Open-OfficePowerPoint -Path $target {
                 @([pscustomobject]@{ Region='EMEA'; Revenue=10 }, [pscustomobject]@{ Region='APAC'; Revenue=20 }) |
-                    PowerPointChart -Slide 2 -Category Region -Value Revenue -Type Bar -Column 7 -Span 6 -Y 5cm -Height 3cm
-                PowerPointChart -Slide 1 -Type Pie -X 2cm -Y 4cm -Width 10cm -Height 5cm
+                    PowerPointChart -Slide 2 -Category Region -Value Revenue -Type Bar -Column 7 -Span 6 -Top 5cm -Height 3cm
+                PowerPointChart -Slide 1 -Type Pie -Left 2cm -Top 4cm -Width 10cm -Height 5cm
             }
             """);
         shell.Invoke();

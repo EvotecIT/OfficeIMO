@@ -15,7 +15,12 @@ public class OpenDocumentFlatXmlFileTests {
         Directory.CreateDirectory(directory);
         try {
             string flatPath = Path.Combine(directory, "document" + extension);
-            OdfDocument created = OdfDocument.Create(flatPath, new OdfCreateOptions { Kind = kind });
+            OdfDocument created = kind switch {
+                OdfDocumentKind.Spreadsheet => OdsDocument.Create(flatPath),
+                OdfDocumentKind.Presentation => OdpDocument.Create(flatPath),
+                OdfDocumentKind.Graphics => OdgDocument.Create(flatPath),
+                _ => OdtDocument.Create(flatPath)
+            };
             created.Properties.Title = "Flat file";
             created.Save();
             Assert.Equal((byte)'<', File.ReadAllBytes(flatPath)[0]);

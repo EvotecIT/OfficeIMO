@@ -51,7 +51,7 @@ public class HtmlWordToHtmlSvgPictures {
         using var document = WordDocument.Create();
         document.AddParagraph().AddImage(Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png"));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(SvgOpen + "><rect width='10' height='10'/></svg>"));
-        Assert.Single(document.Images).ReplaceImage(stream, "replacement.svg");
+        Assert.Single(document.Images).ReplaceImage(stream);
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
@@ -67,8 +67,8 @@ public class HtmlWordToHtmlSvgPictures {
 
     private static void AddSvg(WordDocument document, string svg, string altText) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(svg));
-        document.AddParagraph().AddImage(stream, "picture.svg", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(30),
-            new WordImageOptions { AltText = altText });
+        document.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(30),
+            new WordImageOptions { FileName = "picture.svg", AltText = altText });
     }
 
     private static string DecodeSvgDataUri(string source) {

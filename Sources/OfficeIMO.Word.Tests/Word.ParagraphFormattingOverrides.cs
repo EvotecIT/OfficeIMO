@@ -76,12 +76,12 @@ public partial class Word {
         WordParagraph paragraph = document.AddParagraph("Reset overrides");
         SetParagraphOverrides(paragraph, false);
         paragraph.OutlineLevel = 4;
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(14D);
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D);
         SetParagraphOverrides(paragraph, null);
         paragraph.OutlineLevel = null;
         AssertParagraphOverrides(paragraph, null);
         Assert.Null(paragraph.OutlineLevel);
-        Assert.Equal(14, paragraph.LineSpacingAfter?.ToPoints());
+        Assert.Equal(14, paragraph.SpacingAfter?.ToPoints());
         Assert.Empty(new OpenXmlValidator().Validate(paragraph.Xml().ParagraphProperties!));
     }
 
@@ -128,7 +128,7 @@ public partial class Word {
             definition.SuppressAutoHyphens = definition.MirrorIndents = state;
             definition.OutlineLevel = 3;
             definition.FontFamily = "Arial";
-            definition.LineSpacingAfter = global::OfficeIMO.OfficeLength.Emus(200L * 635);
+            definition.SpacingAfter = global::OfficeIMO.OfficeLength.Emus(200L * 635);
             Assert.Empty(new OpenXmlValidator().Validate(ReadNativeStyle(definition)));
             document.AddParagraph("Uses controlled style").Style(definition);
             document.Save();
@@ -215,7 +215,7 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "DefaultSection-" + heading + ".doc");
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph("Default section properties");
-            if (heading) paragraph.Style = WordParagraphStyles.Heading1;
+            if (heading) paragraph.Style = WordParagraphStyle.Heading1;
             document.Save(path);
         }
         byte[] data = File.ReadAllBytes(path);

@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
         private int? _maximumDataRowsPerSlide;
 
         /// <summary>Table placement available on every generated slide.</summary>
-        public PowerPointLayoutBox TableBounds { get; set; } = new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Inches(0.75),OfficeIMO.OfficeLength.Inches(1.35),OfficeIMO.OfficeLength.Inches(8.5),OfficeIMO.OfficeLength.Inches(3.7));
+        public OfficeRect TableBounds { get; set; } = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Inches(0.75),OfficeIMO.OfficeLength.Inches(1.35),OfficeIMO.OfficeLength.Inches(8.5),OfficeIMO.OfficeLength.Inches(3.7));
 
         /// <summary>Slide master index used for generated pages.</summary>
         public int MasterIndex { get; set; }
@@ -141,10 +141,13 @@ namespace OfficeIMO.PowerPoint {
                 int physicalRows = page.Count + (includeHeaders ? 1 : 0);
                 OfficeLength tableHeight = OfficeLength.Emus(Math.Min(resolved.TableBounds.Height.ToEmus(),
                     checked((long)physicalRows * resolved.MinimumRowHeight.ToEmus())));
-                PowerPointLayoutBox tableBounds = new PowerPointLayoutBox(resolved.TableBounds.Left,
+                OfficeRect tableBounds = new OfficeRect(resolved.TableBounds.Left,
                     resolved.TableBounds.Top, resolved.TableBounds.Width, tableHeight);
                 PowerPointTable table = slide.AddTable(rows.GetRange(page.Offset, page.Count), bindings,
-                    tableBounds, includeHeaders);
+                    new PowerPointTableOptions {
+                        IncludeHeaders = includeHeaders, Left = tableBounds.Left, Top = tableBounds.Top,
+                        Width = tableBounds.Width, Height = tableBounds.Height
+                    });
                 ApplyRowHeights(table, resolved.MinimumRowHeight);
                 resolved.ConfigureTable?.Invoke(table, context);
                 slides.Add(slide);
@@ -186,7 +189,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void ValidateTableBounds(PowerPointLayoutBox bounds) {
+        private static void ValidateTableBounds(OfficeRect bounds) {
             if (bounds.Left.ToEmus() < 0L || bounds.Top.ToEmus() < 0L || bounds.Width.ToEmus() <= 0L || bounds.Height.ToEmus() <= 0L) {
                 throw new ArgumentOutOfRangeException(nameof(bounds),
                     "Table bounds must use non-negative coordinates and positive dimensions.");

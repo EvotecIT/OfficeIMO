@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds invisible vertical spacing to a generated PDF document.</summary>
 /// <example>
 ///   <summary>Add vertical rhythm between sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfSpacer.pdf {
 ///     Add-OfficePdfHeading -Text 'Summary'
 ///     Add-OfficePdfParagraph -Text 'First block.'
@@ -16,6 +15,17 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///     Add-OfficePdfParagraph -Text 'Second block after additional spacing.'
 /// }</code>
 ///   <para>Adds whitespace without adding visible content.</para>
+/// </example>
+/// <example>
+///   <summary>Push a cover title down the page.</summary>
+///   <code>New-OfficePdf -Path .\Reports\Annual-IT-Report.pdf -Theme Boardroom {
+///     PdfSpacer 8cm
+///     PdfHeading 'Annual IT report 2026' -Alignment Center
+///     PdfParagraph 'Infrastructure and Operations' -Alignment Center
+///     PdfPageBreak
+///     PdfHeading 'Highlights'
+/// }</code>
+///   <para>Uses a large spacer to place the title of a cover page in the upper third before the content starts on page 2.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfSpacer", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(PdfDocument))]

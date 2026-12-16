@@ -101,8 +101,7 @@ public sealed class MarkdownPdfFigureStyle {
                 Background = background,
                 BorderColor = border,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(8),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8)),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(5),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(10),
                 KeepTogether = true

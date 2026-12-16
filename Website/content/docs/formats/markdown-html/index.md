@@ -50,7 +50,7 @@ Start with these types: [`MarkdownDocument`](/api/markdown/officeimo-markdown-ma
 
 ## PowerShell cmdlets
 
-43 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+47 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### Markdown
 
@@ -92,21 +92,25 @@ Start with these types: [`MarkdownDocument`](/api/markdown/officeimo-markdown-ma
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
-| Settings for other commands | [`New-OfficeHtmlConversionOptions`](/api/powershell/new-officehtmlconversionoptions/) | Creates discoverable parsing, trust, and document settings for HTML conversion. |
+| Settings for other commands | [`New-OfficeHtmlLoadOptions`](/api/powershell/new-officehtmlloadoptions/) | Creates HTML load options: the parsing profile, input trust, base URI and what the loaded document keeps. |
 | Settings for other commands | [`New-OfficeHtmlMarkdownOptions`](/api/powershell/new-officehtmlmarkdownoptions/) | Creates native HTML-to-Markdown import and writer settings without converting or writing files. |
 | Settings for other commands | [`New-OfficeHtmlPdfOptions`](/api/powershell/new-officehtmlpdfoptions/) | Creates HTML-to-PDF options for Convert-OfficeDocument -To Pdf. |
 | Settings for other commands | [`New-OfficeHtmlRenderOptions`](/api/powershell/new-officehtmlrenderoptions/) | Creates discoverable layout, resource-limit, and rendering settings for HTML image export. |
-| Settings for other commands | [`New-OfficeHtmlRtfOptions`](/api/powershell/new-officehtmlrtfoptions/) | Creates native HTML/CSS import settings for the HTML-to-Word-to-RTF route. |
 | Settings for other commands | [`New-OfficeHtmlWordOptions`](/api/powershell/new-officehtmlwordoptions/) | Creates native HTML-to-Word options for Convert-OfficeDocument. |
 
 ### AsciiDoc and LaTeX
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
-| Create, open and save | [`Open-OfficeAsciiDoc`](/api/powershell/open-officeasciidoc/) | Parses an AsciiDoc file or source string into OfficeIMO's native document model. |
-| Create, open and save | [`Open-OfficeLatex`](/api/powershell/open-officelatex/) | Parses a LaTeX file or source string into OfficeIMO's native document model. |
+| Create, open and save | [`Close-OfficeAsciiDoc`](/api/powershell/close-officeasciidoc/) | Closes a live AsciiDoc document without saving it. |
+| Create, open and save | [`Close-OfficeLatex`](/api/powershell/close-officelatex/) | Closes a live LaTeX document without saving it. |
+| Create, open and save | [`New-OfficeAsciiDoc`](/api/powershell/new-officeasciidoc/) | Creates a live AsciiDoc document, or saves the document a content block builds. |
+| Create, open and save | [`Open-OfficeAsciiDoc`](/api/powershell/open-officeasciidoc/) | Parses AsciiDoc files or source text into OfficeIMO's document model, with parser diagnostics on Diagnostics; a content block on a file saves it when the block ends. |
+| Create, open and save | [`Open-OfficeLatex`](/api/powershell/open-officelatex/) | Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics. |
 | Create, open and save | [`Save-OfficeAsciiDoc`](/api/powershell/save-officeasciidoc/) | Saves an OfficeIMO AsciiDoc document. |
 | Create, open and save | [`Save-OfficeLatex`](/api/powershell/save-officelatex/) | Saves an OfficeIMO LaTeX document. |
+| Add content | [`Add-OfficeAsciiDocHeading`](/api/powershell/add-officeasciidocheading/) | Appends a section heading to an AsciiDoc document. |
+| Add content | [`Add-OfficeAsciiDocParagraph`](/api/powershell/add-officeasciidocparagraph/) | Appends a paragraph to an AsciiDoc document. Text that would start another block, such as a heading marker, stays paragraph text. |
 | Settings for other commands | [`New-OfficeAsciiDocLoadOptions`](/api/powershell/new-officeasciidocloadoptions/) | Creates native AsciiDocLoadOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeLatexLoadOptions`](/api/powershell/new-officelatexloadoptions/) | Creates native LatexLoadOptions settings for document operations. |
 

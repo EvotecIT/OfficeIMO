@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
             Console.WriteLine("[*] Visio - Data-driven network segmentation diagram");
             string filePath = Path.Combine(folderPath, "Data Driven Network Segmentation Diagram.vsdx");
 
-            VisioDocument document = VisioGallery.CreateNetworkSegmentationDiagram(filePath);
+            VisioDocument document = VisioGallerySamples.CreateNetworkSegmentationDiagram(filePath);
             document.Save();
 
             IReadOnlyList<string> issues = VisioValidator.Validate(filePath);

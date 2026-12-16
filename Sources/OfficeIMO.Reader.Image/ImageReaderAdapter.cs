@@ -66,9 +66,9 @@ internal static partial class ImageReaderAdapter {
             Title = Path.GetFileName(sourceName),
             Width = info.Width > 0 ? info.Width : null,
             Height = info.Height > 0 ? info.Height : null,
-            LengthBytes = input.Bytes.LongLength,
+            Length = input.Bytes.LongLength,
             PayloadHash = payloadHash,
-            PayloadBytes = imageOptions.IncludePayload ? input.Bytes : null,
+            PayloadBytes = imageOptions.IncludeAssetPayloads ? input.Bytes : null,
             SourceObjectId = "source-image",
             Location = assetLocation
         };
@@ -77,7 +77,7 @@ internal static partial class ImageReaderAdapter {
             info,
             input.Bytes.LongLength,
             assetId,
-            imageOptions.IncludePayload,
+            imageOptions.IncludeAssetPayloads,
             imageOptions.CreateOcrCandidate);
         string text = BuildPlainText(sourceName, info, input.Bytes.LongLength);
         IReadOnlyList<string> textParts = DocumentReaderEngine.SplitAdapterProjection(text, readerOptions.MaxChars);

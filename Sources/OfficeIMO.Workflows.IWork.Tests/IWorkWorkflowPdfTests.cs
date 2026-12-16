@@ -52,7 +52,7 @@ public sealed partial class IWorkWorkflowTests {
     public async Task Complete_keynote_pdf_rejects_omitted_native_presenter_notes(bool compress) {
         using var files = new Files("key", "pdf");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "simple.key"), files.Input, true);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(files.Input);
+        IWorkDocument source = IWorkDocument.Load(files.Input);
         Assert.Contains(source.ReadKeynote().Slides, slide => !string.IsNullOrWhiteSpace(slide.PresenterNotes));
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
@@ -80,7 +80,7 @@ public sealed partial class IWorkWorkflowTests {
     public async Task Keynote_pdf_honors_the_explicit_speaker_notes_choice(bool includeSpeakerNotes) {
         using var files = new Files("key", "pdf");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "simple.key"), files.Input, true);
-        using var source = IWorkSourceDocument.Load(files.Input);
+        using var source = IWorkDocument.Load(files.Input);
         string note = source.ReadKeynote().Slides.Select(slide => slide.PresenterNotes)
             .First(notes => !string.IsNullOrWhiteSpace(notes))!;
         var settings = new IWorkWorkflowOptions();
@@ -109,7 +109,7 @@ public sealed partial class IWorkWorkflowTests {
     [Fact]
     public async Task Keynote_notes_page_keeps_a_portrait_slide_and_notes_area_inside_the_page() {
         using var files = new Files("key", "pdf");
-        using var source = IWorkKeynoteDocument.Create(width: OfficeLength.Points(768), height: OfficeLength.Points(1024));
+        using var source = IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions { Width = OfficeLength.Points(768), Height = OfficeLength.Points(1024) });
         source.AddSlide().AddText("Portrait inventory", OfficeLength.Points(120), OfficeLength.Points(144), OfficeLength.Points(440), OfficeLength.Points(72));
         source.Save(files.Input);
         var settings = new IWorkWorkflowOptions();
@@ -177,7 +177,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.DoesNotContain(result.ConversionEvidence.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
         using PdfDocument pdf = PdfDocument.Load(files.Output);
         Assert.Equal(2, pdf.Pages.Count);
-        Assert.Equal(2, Assert.Single(pdf.NamedDestinations, d => d.Name == "powerpoint-slide-2").PageNumber);
+        Assert.Equal(2, Assert.Single(pdf.Inspect().NamedDestinations, d => d.Name == "powerpoint-slide-2").PageNumber);
         PdfLinkAnnotation[] links = pdf.Pages.SelectMany(page => page.GetLinkAnnotations()).ToArray();
         Assert.NotEmpty(links);
         Assert.All(links, link => Assert.Equal("powerpoint-slide-2", link.DestinationName));
@@ -204,7 +204,7 @@ public sealed partial class IWorkWorkflowTests {
             Assert.Contains(expected, text);
         PdfLinkAnnotation[] links = pdf.Pages.SelectMany(page => page.GetLinkAnnotations()).ToArray();
         Assert.Equal(3, links.Length);
-        Assert.Equal(new int?[] { 2, 2, 1 }, links.Select(link => pdf.NamedDestinations.Single(
+        Assert.Equal(new int?[] { 2, 2, 1 }, links.Select(link => pdf.Inspect().NamedDestinations.Single(
             destination => destination.Name == link.DestinationName).PageNumber));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));

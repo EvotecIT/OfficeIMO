@@ -31,7 +31,7 @@ internal static partial class RtfSemanticReader {
                                 deferred.VisitLengths((count, position) => _limits.AddObjectBytes(ref objectBytes, count, position));
                                 rtfObject.SetDeferredPayload(deferred);
                             } else rtfObject.Data = ReadObjectData(childGroup, ref objectBytes);
-                            hasObjectMetadata |= rtfObject.PayloadLength > 0;
+                            hasObjectMetadata |= rtfObject.Length > 0;
                             break;
                         case "result":
                             ReadObjectResult(childGroup, rtfObject, state, depth);

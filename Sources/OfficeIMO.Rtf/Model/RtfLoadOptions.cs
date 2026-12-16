@@ -23,10 +23,20 @@ public sealed class RtfLoadOptions {
     /// </summary>
     public static RtfLoadOptions CreateCompatibilityProfile() => new RtfLoadOptions {
         Limits = RtfReadLimits.CreateUnbounded(),
+        MaxInputBytes = long.MaxValue,
         ReadEmbeddedObjects = true,
         ReadFileReferences = true,
         HyperlinkPolicy = RtfHyperlinkReadPolicy.AllowAll
     };
+
+    /// <summary>Maximum source bytes accepted by byte, file and stream loading. Defaults to 16 MiB.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
+    public long MaxInputBytes {
+        get => _maxInputBytes;
+        set => _maxInputBytes = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), value, "The limit must be positive.");
+    }
+
+    private long _maxInputBytes = 16L * 1024 * 1024;
 
     /// <summary>Resource budgets applied by the tokenizer, syntax parser and semantic binder.</summary>
     public RtfReadLimits Limits { get; set; } = new RtfReadLimits();
@@ -69,7 +79,6 @@ public sealed class RtfReadLimits {
 
     internal static RtfReadLimits CreateUnbounded() => new RtfReadLimits {
         MaxDepth = CompatibilityMaxDepth,
-        MaxInputBytes = null,
         MaxInputCharacters = null,
         MaxTokens = null,
         MaxGroups = null,
@@ -87,9 +96,6 @@ public sealed class RtfReadLimits {
 
     /// <summary>Maximum nesting depth for RTF groups and semantic tables.</summary>
     public int MaxDepth { get; set; } = DefaultMaxDepth;
-
-    /// <summary>Maximum source bytes accepted by byte, file, and stream APIs.</summary>
-    public long? MaxInputBytes { get; set; } = 16L * 1024 * 1024;
 
     /// <summary>Maximum source characters accepted before tokenization.</summary>
     public int? MaxInputCharacters { get; set; } = 16 * 1024 * 1024;

@@ -21,10 +21,23 @@ Creates or reuses the requested footer part (default/first/even) and runs the DS
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }
+Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }
 ```
 
 Inserts a footer displaying “Page X of Y”.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
+    WordFooter {
+        WordText 'Contoso IT · Internal · Page '
+        WordPageNumber -IncludeTotal
+    }
+    WordHeading 'Q3 2026 service report'
+}
+```
+
+Writes a label and Page N of M in the same footer paragraph so it never wraps onto two lines.
 
 ## PARAMETERS
 
@@ -85,7 +98,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordFooter`
 
 ## RELATED LINKS
 

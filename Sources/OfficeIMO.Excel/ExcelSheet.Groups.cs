@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
         /// <param name="drawings">Two or more drawings anchored directly on this worksheet.</param>
         /// <param name="name">The group's name in Excel's selection pane; defaults to "Group n".</param>
         /// <returns>The new group.</returns>
-        public ExcelGroupShape GroupDrawings(IEnumerable<ExcelDrawingObject> drawings, string? name = null) {
+        public ExcelGroupShape GroupShapes(IEnumerable<ExcelDrawingObject> drawings, string? name = null) {
             if (drawings == null) throw new ArgumentNullException(nameof(drawings));
             List<ExcelDrawingObject> members = drawings.ToList();
             if (members.Count < 2) throw new ArgumentException("A group needs at least two drawings.", nameof(drawings));
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
                 // Cell anchors unite exactly; other anchors are placed over the members' combined frame.
                 DrawingAnchorSpec spec = TryUniteCellAnchors(nodes.Select(node => node.Parent), width, height, out DrawingAnchorSpec united)
                     ? united
-                    : AnchorOverBounds(geometry, left, top, width, height, ExcelImagePlacement.MoveAndSize);
+                    : AnchorOverBounds(geometry, left, top, width, height, ExcelDrawingPlacement.MoveAndSize);
                 OfficeXmlNode firstAnchor = nodes[0].Parent;
                 for (int index = 0; index < nodes.Count; index++) {
                     OfficeXmlNode node = nodes[index];
@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
                 ExcelDrawingAnchorGeometry.SetFrame(transform, x, y, cx, cy);
                 var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((x, y, cx, cy), transform);
                 child.Remove();
-                DrawingAnchorSpec spec = AnchorOverBounds(geometry, box.X, box.Y, box.Width, box.Height, ExcelImagePlacement.MoveAndSize);
+                DrawingAnchorSpec spec = AnchorOverBounds(geometry, box.X, box.Y, box.Width, box.Height, ExcelDrawingPlacement.MoveAndSize);
                 OfficeXmlNode placed = AppendAnchoredDrawing(drawingPart, spec, child, anchor);
                 if (ExcelDrawingObject.Create(placed, drawingPart, this) is ExcelDrawingObject drawing) released.Add(drawing);
             }
@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
             }
             if (toColumn.Index < 0) return false;
             spec = DrawingAnchorSpec.Range(fromRow.Index + 1, fromColumn.Index + 1, toRow.Index, toColumn.Index, fromColumn.Offset, fromRow.Offset,
-                toColumn.Offset, toRow.Offset, ExcelImagePlacement.MoveAndSize, width, height);
+                toColumn.Offset, toRow.Offset, ExcelDrawingPlacement.MoveAndSize, width, height);
             return true;
 
             static (int, long) Earlier((int Index, long Offset) a, (int Index, long Offset) b) =>

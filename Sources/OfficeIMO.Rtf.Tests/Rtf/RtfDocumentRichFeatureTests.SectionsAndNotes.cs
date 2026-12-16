@@ -22,8 +22,8 @@ public partial class RtfDocumentRichFeatureTests {
         document.PageSetup.PageBorders.IncludeFooter = true;
         document.PageSetup.PageBorders.SnapToPageBorder = true;
         document.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(0.6)).Space(OfficeLength.Points(24)).ColorIndex(red);
-        document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(0.9)).Space(OfficeLength.Points(30)).ColorIndex(blue);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(0.6)).Space(OfficeLength.Points(24)).Color(document.ResolveColor(red));
+        document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(0.9)).Space(OfficeLength.Points(30)).Color(document.ResolveColor(blue));
         document.AddParagraph("Landscape body");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -136,7 +136,7 @@ public partial class RtfDocumentRichFeatureTests {
             .RevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
             .DrawingGrid(horizontalSpacing: OfficeLength.Points(6), verticalSpacing: OfficeLength.Points(9), horizontalOrigin: OfficeLength.Points(36), verticalOrigin: OfficeLength.Points(45), horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
         document.Settings.WidowOrphanControl = true;
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         document.Settings.MirrorMargins = true;
         document.Settings.Direction = RtfTextDirection.RightToLeft;
         document.AddParagraph("Settings body");
@@ -160,7 +160,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.True(read.Settings.HyphenateCaps);
         Assert.Equal(3, read.Settings.ConsecutiveHyphenLimit);
         Assert.Equal(360, read.Settings.HyphenationZoneTwips);
-        Assert.True(read.Settings.FacingPages);
+        Assert.True(read.Settings.DifferentOddAndEvenPages);
         Assert.True(read.Settings.MirrorMargins);
         Assert.True(read.Settings.FormProtection);
         Assert.False(read.Settings.RevisionProtection);

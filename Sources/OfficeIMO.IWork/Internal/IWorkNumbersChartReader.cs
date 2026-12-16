@@ -9,7 +9,7 @@ internal static partial class IWorkNumbersChartReader {
     private const uint SeriesNonStyleArchive = 5029;
     private const uint CaptionArchive = 3097;
 
-    internal static IWorkNumbersChart? Read(IWorkSourceDocument source, IWorkArchiveRecord record,
+    internal static IWorkNumbersChart? Read(IWorkDocument source, IWorkArchiveRecord record,
         IWorkObjectIdentity sheet, IWorkTable table, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references, out string unsupported) {
         unsupported = "Only direct, unrotated, linked 2D column charts are supported.";
@@ -29,7 +29,7 @@ internal static partial class IWorkNumbersChartReader {
 
         IWorkGeometry? frame = IWorkDrawingReader.ReadGeometry(geometry, out bool frameComplete, requirePositiveSize: true);
         IWorkWireMessage? nativeFrame = IWorkObjectIndex.TryGetMessage(geometry, 1);
-        if (!frameComplete || frame is not { RotationDegrees: 0, WidthPoints: >= 1 and <= 4096,
+        if (!frameComplete || frame is not { Rotation: 0, WidthPoints: >= 1 and <= 4096,
                 HeightPoints: >= 1 and <= 4096 }
             || nativeFrame == null || !IWorkStrokeReader.ValidScalar(nativeFrame, 3, IWorkWireKind.Varint)
             || nativeFrame.GetUnsigned(3) != 3

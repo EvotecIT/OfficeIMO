@@ -49,7 +49,7 @@ public sealed class EpubMergeIdSelectorContracts {
     }
 
     private static EpubPublication Book(string css) {
-        var book = EpubPublication.Create("ID selector repair", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "ID selector repair", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1>First</h1>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1>Second</h1><p id='chapter-old'>Renamed</p><p id='chapter-stable'>Retained</p><p id='other'>Other</p>");
         var content = book.GetContentXml("two");

@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public static partial class OfficeRasterResampler {
+    internal static partial class OfficeRasterResampler {
         /// <summary>Captures fit, pixel rounding, crop and peak storage before allocating raster pixels.</summary>
         public static OfficeRasterResizePlan PlanResize(int sourceWidth, int sourceHeight,
             OfficeRasterResizeOptions options, CancellationToken cancellationToken = default) {

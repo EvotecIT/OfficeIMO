@@ -2,7 +2,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Invoicing;
 
-public static partial class Fa3InvoiceWriter {
+internal static partial class Fa3InvoiceWriter {
     private static XElement WriteAnnotations(Fa3InvoiceAnnotations value) {
         var exemption = new XElement(Ns + "Zwolnienie", value.ExemptionLegalBasis == null
             ? Element("P_19N", "1") : null);
@@ -33,7 +33,7 @@ public static partial class Fa3InvoiceWriter {
         return result;
     }
 
-    private static XElement WriteLine(InvoiceLine line, decimal net, Fa3InvoiceWriteOptions options, bool order) {
+    private static XElement WriteLine(InvoiceLine line, decimal net, Fa3InvoiceDeclarations options, bool order) {
         var row = new XElement(Ns + (order ? "ZamowienieWiersz" : "FaWiersz"), Element(order ? "NrWierszaZam" : "NrWierszaFa", line.Id));
         row.Add(Element(order ? "P_7Z" : "P_7", line.Name), Element(order ? "IndeksZ" : "Indeks", line.SellerItemIdentifier),
             Element(order ? "P_8AZ" : "P_8A", UnitLabel(line.UnitCode, options)), Element(order ? "P_8BZ" : "P_8B", Number(line.Quantity)),
@@ -58,11 +58,11 @@ public static partial class Fa3InvoiceWriter {
         return tax.Kind == InvoiceTaxRegistrationKind.Vat && tax.Identifier.StartsWith("PL", StringComparison.Ordinal)
             ? tax.Identifier.Substring(2) : tax.Identifier;
     }
-    private static string? UnitLabel(string code, Fa3InvoiceWriteOptions options) {
+    private static string? UnitLabel(string code, Fa3InvoiceDeclarations options) {
         if (options.UnitLabels.TryGetValue(code, out string? label)) return label;
         return code switch { "C62" => "szt.", "KGM" => "kg", "GRM" => "g", "LTR" => "l", "MTR" => "m", "MTK" => "m2", "MTQ" => "m3", "HUR" => "godz.", _ => null };
     }
-    private static string? TaxLabel(InvoiceLine line, Fa3InvoiceWriteOptions options) {
+    private static string? TaxLabel(InvoiceLine line, Fa3InvoiceDeclarations options) {
         if (options.LineTaxLabels.TryGetValue(line.Id, out string? label)) return label;
         return line.Tax.Code switch {
             "S" => line.Tax.Rate.HasValue ? Number(line.Tax.Rate.Value) : null,

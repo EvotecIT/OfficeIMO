@@ -38,7 +38,7 @@ public sealed class PstAllocationMapPerformanceTests {
                         Date = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
                     };
                     document.Body.Text = "Body " + index;
-                    document.Attachments.Add(new EmailAttachment {
+                    document.AddAttachment(new EmailAttachment {
                         FileName = "payload.bin", Length = attachmentBytes,
                         Content = payload
                     });
@@ -56,7 +56,7 @@ public sealed class PstAllocationMapPerformanceTests {
 
             stopwatch.Restart();
             using EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions(retainAttachmentContent: true));
+                new EmailStoreReaderOptions { RetainAttachmentContent = true });
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (EmailStoreItemReference item in session.EnumerateItems()) {
                 EmailDocument document = session.ReadItem(item).Document;

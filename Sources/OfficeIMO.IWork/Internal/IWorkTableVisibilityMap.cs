@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Resolves selected base user-hidden UUIDs through the canonical table position map.</summary>
 internal static class IWorkTableVisibilityMap {
-    internal static bool TryResolve(IWorkSourceDocument source, IWorkArchiveRecord model, IWorkWireMessage modelMessage,
+    internal static bool TryResolve(IWorkDocument source, IWorkArchiveRecord model, IWorkWireMessage modelMessage,
         int dimensionCount, bool columns, IReadOnlyList<(IWorkWireMessage Message, string Path)> states,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references, out IReadOnlyList<int> hidden) {
         hidden = Array.Empty<int>();

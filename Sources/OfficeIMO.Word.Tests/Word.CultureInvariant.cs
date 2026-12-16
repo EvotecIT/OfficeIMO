@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Section 0");
                 _ = document.PageSetup.Header;
                 var header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-                var watermark = header.AddWatermark(WordWatermarkStyle.Text, "Watermark");
+                var watermark = header.AddWatermark(new WordWatermarkOptions { Text = "Watermark" });
 
                 Assert.Equal(90, watermark.Rotation);
 

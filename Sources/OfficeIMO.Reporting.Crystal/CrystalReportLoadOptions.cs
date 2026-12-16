@@ -5,12 +5,15 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Settings for loading Crystal Reports files.</summary>
 public sealed class CrystalReportLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     private byte[]? _formatKey;
 
     /// <summary>New settings with lower limits for files from outside sources. Change them freely.</summary>
     public static CrystalReportLoadOptions UntrustedDefaults => new() {
+        MaxInputBytes = 16 * 1024 * 1024,
         Limits = new LegacyImportLimits {
-            MaxInputBytes = 16 * 1024 * 1024,
             MaxTextCharacters = 1024 * 1024,
             MaxRecords = 250_000,
             MaxItems = 50_000,
@@ -41,7 +44,10 @@ public sealed class CrystalReportLoadOptions {
     /// <summary>Gets or sets whether the report uses the rows saved in the file instead of rows you supply. Needs <see cref="FormatKey"/>.</summary>
     public bool UseSavedData { get; set; }
 
-    /// <summary>Gets or sets the size limits for the file and its content. Null uses the defaults.</summary>
+    /// <summary>Gets or sets the maximum report file size in bytes. The default is 64 MiB; values above 2 GiB are capped there.</summary>
+    public long MaxInputBytes { get; set; } = LegacyImportLimits.DefaultMaxInputBytes;
+
+    /// <summary>Gets or sets the size limits for the report content. Null uses the defaults.</summary>
     public LegacyImportLimits? Limits { get; set; }
 
     /// <summary>Gets or sets the page margin for reports that store none. Defaults to 10 points.</summary>
@@ -55,7 +61,8 @@ public sealed class CrystalReportLoadOptions {
 
     /// <summary>Creates an independent copy of these settings, including <see cref="Limits"/>.</summary>
     public CrystalReportLoadOptions Clone() => new() {
-        FormatKey = _formatKey, UseSavedData = UseSavedData, Limits = Limits?.Clone(), DefaultMargin = DefaultMargin,
+        OnReport = OnReport,
+        FormatKey = _formatKey, UseSavedData = UseSavedData, MaxInputBytes = MaxInputBytes, Limits = Limits?.Clone(), DefaultMargin = DefaultMargin,
         DefaultPaperSize = DefaultPaperSize, SubstitutePrinterFonts = SubstitutePrinterFonts
     };
 
@@ -64,7 +71,16 @@ public sealed class CrystalReportLoadOptions {
     internal (int Width, int Height)? PaperTwips => DefaultPaperSize is { } size
         ? (checked((int)size.Width.ToTwips()), checked((int)size.Height.ToTwips())) : null;
 
+    // A copy of the content limits carrying the file size limit, which is what the readers check.
+    internal LegacyImportLimits EffectiveLimits() {
+        LegacyImportLimits limits = Limits?.Clone() ?? new LegacyImportLimits();
+        limits.MaxInputBytes = MaxInputBytes;
+        limits.Validate();
+        return limits;
+    }
+
     internal void Validate() {
+        if (MaxInputBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
         if (DefaultMargin < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(DefaultMargin));
         if (PaperTwips is { Width: <= 0 } or { Height: <= 0 }) throw new ArgumentOutOfRangeException(nameof(DefaultPaperSize));
     }

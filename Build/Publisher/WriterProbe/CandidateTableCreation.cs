@@ -47,7 +47,7 @@ internal static class CandidateTableCreation {
     }
 
     internal static PublisherDocument AuthorMerged() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Master Page A");
         uint page = document.Pages[0].Id;
         document.SetPageMaster(page, master.Id);
@@ -67,7 +67,7 @@ internal static class CandidateTableCreation {
     }
 
     internal static PublisherDocument Author(bool edited) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Master Page A");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         uint pageId = document.Pages[0].Id;

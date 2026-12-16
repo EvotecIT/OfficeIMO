@@ -11,11 +11,11 @@ public sealed class PublisherPictureEffectTests {
     [InlineData(0x00060006U, 0)]
     public void Native_picture_modes_project_pixels_and_preserve_original_assets_and_losses(uint flags, byte expected) {
         byte[] input = PictureInput(new Dictionary<ushort, uint> { [0x013F] = flags });
-        byte[][] originals = PublisherDocument.Load(input).Images.Select(image => image.GetBytes()).ToArray();
+        byte[][] originals = PublisherDocument.Load(input).ImageAssets.Select(image => image.ToBytes()).ToArray();
         var codec = new PictureCodec();
         PublisherDocument document = PublisherDocument.Load(input, new PublisherLoadOptions { ImageCodec = codec });
-        Assert.All(document.Images.Select((image, index) => (image, index)), entry =>
-            Assert.Equal(originals[entry.index], entry.image.GetBytes()));
+        Assert.All(document.ImageAssets.Select((image, index) => (image, index)), entry =>
+            Assert.Equal(originals[entry.index], entry.image.ToBytes()));
         Assert.Equal(OfficeColor.FromRgb(expected, expected, expected), ProjectedRaster(document, 362).GetPixel(0, 0));
         Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == "PUB_PICTURE_EFFECT_APPROXIMATED" && item.Location == "Contents/object/362");
         OfficeConversionReport svgReport = document.ToSvgImage(PicturePageIndex(document, 362)).CreateReport();
@@ -43,7 +43,7 @@ public sealed class PublisherPictureEffectTests {
     public void Native_gif_effects_use_managed_decoding_and_leave_original_gif_available() {
         byte[] input = PictureInput(new Dictionary<ushort, uint> { [0x013F] = 0x00040004 }, 367);
         PublisherDocument document = PublisherDocument.Load(input);
-        Assert.Equal("image/gif", document.Images.Single(image => image.Id == 2).ContentType);
+        Assert.Equal("image/gif", document.ImageAssets.Single(image => image.Id == 2).ContentType);
         OfficeRasterImage raster = ProjectedRaster(document, 367);
         Assert.True(raster.Width > 0 && raster.Height > 0);
         foreach (OfficeColor color in new[] { raster.GetPixel(0, 0), raster.GetPixel(raster.Width / 2, raster.Height / 2) }) {

@@ -46,14 +46,14 @@ public partial class Word {
     public void SaveAsPdf_UnprojectedBookmarkLinksKeepStyledTabTextAndOtherNavigation(string owner) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         if (owner == "table") source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("TARGET").AddBookmark("UnprojectedTarget");
-        else if (owner == "textbox") source.AddParagraph(string.Empty).AddTextBox("TARGET", WordImageTextWrapping.InFrontOfText).Paragraphs[0].AddBookmark("UnprojectedTarget");
+        else if (owner == "textbox") source.AddParagraph(string.Empty).AddTextBox("TARGET", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText }).Paragraphs[0].AddBookmark("UnprojectedTarget");
         else source.PageSetup.Header.AddParagraph("TARGET").AddBookmark("UnprojectedTarget");
         source.AddParagraph("VALIDTARGET").AddBookmark("ValidTarget");
         WordParagraph body = source.AddParagraph(string.Empty);
         body.Edit(p => p.Append(BookmarkFallbackLink("UNSAFE", "BODYTAIL", "UnprojectedTarget")));
         WordParagraph cell = source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         cell.Edit(p => p.Append(BookmarkFallbackLink("CELL", "CELLTAIL", "UnprojectedTarget")));
-        source.AddParagraph(string.Empty).AddHyperlink("VALIDLINK", "ValidTarget");
+        source.AddParagraph(string.Empty).AddBookmarkLink("VALIDLINK", "ValidTarget");
         source.AddParagraph(string.Empty).AddHyperlink("EXTERNAL", new Uri("https://example.test/bookmark-fallback"));
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
@@ -112,9 +112,9 @@ public partial class Word {
             p.Append(new W.BookmarkEnd { Id = "20" },
                 new W.BookmarkStart { Id = "21", Name = "ExtraTarget" }, new W.BookmarkEnd { Id = "21" });
         });
-        source.AddParagraph(string.Empty).AddHyperlink("FIRSTLINK", "FirstTarget");
-        source.AddParagraph(string.Empty).AddHyperlink("EXTRALINK", "ExtraTarget");
-        source.AddParagraph(string.Empty).AddHyperlink("MISSINGLINK", "AbsentTarget");
+        source.AddParagraph(string.Empty).AddBookmarkLink("FIRSTLINK", "FirstTarget");
+        source.AddParagraph(string.Empty).AddBookmarkLink("EXTRALINK", "ExtraTarget");
+        source.AddParagraph(string.Empty).AddBookmarkLink("MISSINGLINK", "AbsentTarget");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string original = WordPartXml.Document(document).OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
@@ -148,7 +148,7 @@ public partial class Word {
         note.Append(noteTarget.Xml());
         noteTarget.Remove();
         foreach (string name in new[] { "BeforeBreak", "AfterBreak", "SupportedNote", "SupportedNoteAlias" })
-            source.AddParagraph(string.Empty).AddHyperlink("OPEN" + name.ToUpperInvariant(), name);
+            source.AddParagraph(string.Empty).AddBookmarkLink("OPEN" + name.ToUpperInvariant(), name);
         CommitRichNote(source, false, note);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string original = WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)!.OuterXml;

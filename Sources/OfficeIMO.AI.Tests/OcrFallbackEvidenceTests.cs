@@ -38,7 +38,7 @@ public sealed class OcrFallbackEvidenceTests {
         string before = source.ToJson();
         var engine = new DelegateOcrEngine("fallback", (_, _) => Task.FromResult(new OcrResult { Text = "Scanned amount 42" }));
         var enriched = tree ? await source.ApplyOcrTreeAsync(engine) : await source.ApplyOcrAsync(engine);
-        var snapshot = OfficeAiDocument.FromReadResult([1], OfficeDocumentReadResultJson.Deserialize(enriched.Document.ToJson()));
+        var snapshot = OfficeAiDocument.FromReadResult([1], OfficeDocumentReadResult.Parse(enriched.Document.ToJson()));
 
         var native = Assert.Single(snapshot.Evidence, item => item.Text == "Native amount 7");
         Assert.Equal("mail.eml", native.SourceLocation!.Path);

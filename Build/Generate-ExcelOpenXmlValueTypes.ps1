@@ -22,8 +22,6 @@ $types = @(
     'ExcelPivotShowDataAs'
     'ExcelConditionalTimePeriod'
     'ExcelTableTotalsFunction'
-    'ExcelUnderlineStyle'
-    'ExcelVerticalTextAlignment'
     'ExcelVerticalAlignment'
 )
 

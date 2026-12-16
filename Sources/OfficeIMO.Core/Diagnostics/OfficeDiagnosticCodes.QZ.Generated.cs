@@ -98,6 +98,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string RtfWordMergeCompleted = "rtf-word-merge-completed";
     /// <summary>Stable code: <c>scalar-type-dropped</c>.</summary>
     public const string ScalarTypeDropped = "scalar-type-dropped";
+    /// <summary>Stable code: <c>scenario-not-projected</c>.</summary>
+    public const string ScenarioNotProjected = "scenario-not-projected";
     /// <summary>Stable code: <c>section-layout-flattened</c>.</summary>
     public const string SectionLayoutFlattened = "section-layout-flattened";
     /// <summary>Stable code: <c>security-provider-required</c>.</summary>
@@ -110,6 +112,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string SemanticDocumentHeadingFontTier = "semantic-document-heading-font-tier";
     /// <summary>Stable code: <c>semantic-list-marker</c>.</summary>
     public const string SemanticListMarker = "semantic-list-marker";
+    /// <summary>Stable code: <c>semantic-loss</c>.</summary>
+    public const string SemanticLoss = "semantic-loss";
     /// <summary>Stable code: <c>semantic-metadata-limit-exceeded</c>.</summary>
     public const string SemanticMetadataLimitExceeded = "semantic-metadata-limit-exceeded";
     /// <summary>Stable code: <c>semantic-outline-heading</c>.</summary>
@@ -130,6 +134,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string SemanticTaggedPdfRole = "semantic-tagged-pdf-role";
     /// <summary>Stable code: <c>semantic-value-invalid</c>.</summary>
     public const string SemanticValueInvalid = "semantic-value-invalid";
+    /// <summary>Stable code: <c>shape-data-disabled</c>.</summary>
+    public const string ShapeDataDisabled = "shape-data-disabled";
     /// <summary>Stable code: <c>shape-hyperlink-omitted</c>.</summary>
     public const string ShapeHyperlinkOmitted = "shape-hyperlink-omitted";
     /// <summary>Stable code: <c>sheets-chart-scatter-x-values-unsupported</c>.</summary>
@@ -226,10 +232,16 @@ public static partial class OfficeDiagnosticCodes {
     public const string SvgDataUriInvalid = "svg-data-uri-invalid";
     /// <summary>Stable code: <c>svg-embed-failed</c>.</summary>
     public const string SvgEmbedFailed = "svg-embed-failed";
+    /// <summary>Stable code: <c>svg-features-rasterized</c>.</summary>
+    public const string SvgFeaturesRasterized = "svg-features-rasterized";
+    /// <summary>Stable code: <c>svg-features-unsupported</c>.</summary>
+    public const string SvgFeaturesUnsupported = "svg-features-unsupported";
     /// <summary>Stable code: <c>svg-image-raster-fallback</c>.</summary>
     public const string SvgImageRasterFallback = "svg-image-raster-fallback";
     /// <summary>Stable code: <c>svg-load-failed</c>.</summary>
     public const string SvgLoadFailed = "svg-load-failed";
+    /// <summary>Stable code: <c>svg-raster-fallback</c>.</summary>
+    public const string SvgRasterFallback = "svg-raster-fallback";
     /// <summary>Stable code: <c>table-aligned-geometry</c>.</summary>
     public const string TableAlignedGeometry = "table-aligned-geometry";
     /// <summary>Stable code: <c>table-cell-canvas-clip-paint-clipped</c>.</summary>
@@ -316,8 +328,14 @@ public static partial class OfficeDiagnosticCodes {
     public const string TimestampValidationDisabled = "timestamp-validation-disabled";
     /// <summary>Stable code: <c>timestamp-validation-failed</c>.</summary>
     public const string TimestampValidationFailed = "timestamp-validation-failed";
+    /// <summary>Stable code: <c>title-not-projected</c>.</summary>
+    public const string TitleNotProjected = "title-not-projected";
     /// <summary>Stable code: <c>toml-merge-kind-conflict</c>.</summary>
     public const string TomlMergeKindConflict = "toml-merge-kind-conflict";
+    /// <summary>Stable code: <c>tooltip-not-projected</c>.</summary>
+    public const string TooltipNotProjected = "tooltip-not-projected";
+    /// <summary>Stable code: <c>tooltip-retained-as-shape-data</c>.</summary>
+    public const string TooltipRetainedAsShapeData = "tooltip-retained-as-shape-data";
     /// <summary>Stable code: <c>tracked-revisions-projected</c>.</summary>
     public const string TrackedRevisionsProjected = "tracked-revisions-projected";
     /// <summary>Stable code: <c>uncompressed-stream</c>.</summary>
@@ -412,8 +430,12 @@ public static partial class OfficeDiagnosticCodes {
     public const string VisualPageRendering = "visual-page-rendering";
     /// <summary>Stable code: <c>visual-pages-not-editable</c>.</summary>
     public const string VisualPagesNotEditable = "visual-pages-not-editable";
+    /// <summary>Stable code: <c>visual-region-links-not-projected</c>.</summary>
+    public const string VisualRegionLinksNotProjected = "visual-region-links-not-projected";
     /// <summary>Stable code: <c>visual-snapshot-failed</c>.</summary>
     public const string VisualSnapshotFailed = "visual-snapshot-failed";
+    /// <summary>Stable code: <c>watermark-not-projected</c>.</summary>
+    public const string WatermarkNotProjected = "watermark-not-projected";
     /// <summary>Stable code: <c>wk-name-collision</c>.</summary>
     public const string WkNameCollision = "wk-name-collision";
     /// <summary>Stable code: <c>wk-name-invalid</c>.</summary>

@@ -25,6 +25,15 @@ Close-OfficeRtf -Document $rtf.Document
 ```
 
 
+### EXAMPLE 2
+```powershell
+$rtf = Open-OfficeRtf -Path .\Contracts\Lease.rtf
+"Paragraphs: $($rtf.Document.Paragraphs.Count)"
+Close-OfficeRtf -Document $rtf.Document
+```
+
+Counts the paragraphs of a contract and releases the document.
+
 ## PARAMETERS
 
 ### -Document

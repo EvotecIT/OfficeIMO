@@ -4,6 +4,7 @@ using OfficeIMO.Html;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -55,7 +56,7 @@ public sealed class HtmlEditableLayoutReviewWave27Tests {
     [Fact]
     public void CustomGeometryWordShapeInsertsFillBeforeOutlineAndEffects() {
         using WordDocument document = WordDocument.Create();
-        WordShape shape = document.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
+        WordShape shape = document.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
         var properties = Assert.Single(shape.DrawingShapeNode.Elements(WordXml.Wps, "spPr"));
         properties.RemoveChildren(WordXml.A, "prstGeom");
         properties.Append(properties.CreateElement(WordXml.A, "custGeom"));

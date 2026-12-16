@@ -138,7 +138,7 @@ Workbook paths resolved with filesystem wildcard support.
 ```yaml
 Type: String[]
 Parameter Sets: Path
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True
@@ -154,7 +154,7 @@ Worksheet name, one-based position or native worksheet object. Multi-sheet comma
 ```yaml
 Type: OfficeSheetSelector
 Parameter Sets: Document, Path, LiteralPath, Uri
-Aliases: WorksheetName
+Aliases: None
 Possible values:
 
 Required: False
@@ -190,7 +190,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelTableInfo`
 
 ## RELATED LINKS
 

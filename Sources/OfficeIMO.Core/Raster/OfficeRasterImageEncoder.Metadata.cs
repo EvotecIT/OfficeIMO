@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public static partial class OfficeRasterImageEncoder {
+    internal static partial class OfficeRasterImageEncoder {
         // Encodes pixels and applies the options' primary-image metadata. Pixel encoding observes the ceiling as output is produced,
         // and the complete rewritten output must also fit it. Metadata rewriting uses the existing global allocation limits.
         private static byte[] EncodeWithMetadata(OfficeRasterImage image, OfficeImageExportFormat format,

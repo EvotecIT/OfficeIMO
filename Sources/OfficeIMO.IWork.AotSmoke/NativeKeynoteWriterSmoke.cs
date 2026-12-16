@@ -16,19 +16,19 @@ internal static partial class NativeKeynoteWriterSmoke {
         document.Save(stream);
         Require(stream.CanWrite && stream.ToArray().SequenceEqual(bytes), "Stream save differs or closed the caller stream.");
 
-        IWorkKeynoteProjection projection = IWorkSourceDocument.Load(bytes).ReadKeynote();
+        IWorkKeynoteProjection projection = IWorkDocument.Load(bytes).ReadKeynote();
         Require(projection.HasEditableContent && projection.Slides.Count == 3
             && projection.SlideSize is { } slideSize && slideSize.Width == OfficeLength.Points(960) && slideSize.Height == OfficeLength.Points(540), "NativeAOT writer/readback is incomplete.");
-        Require(projection.Slides[0].BackgroundColor?.RgbHex == "E6F2FF"
-            && projection.Slides[1].BackgroundColor?.RgbHex == "FFE6D9"
-            && projection.Slides[2].BackgroundColor?.RgbHex == "FFFFFF", "Written backgrounds differ.");
+        Require(projection.Slides[0].BackgroundColor?.ToRgbHex() == "E6F2FF"
+            && projection.Slides[1].BackgroundColor?.ToRgbHex() == "FFE6D9"
+            && projection.Slides[2].BackgroundColor?.ToRgbHex() == "FFFFFF", "Written backgrounds differ.");
         Require(projection.Slides[0].TextBoxes.Count == 2 && projection.Slides[1].TextBoxes.Count == 1
             && projection.Slides[2].TextBoxes.Count == 0, "Written text boxes or blank slide differ.");
         Require(projection.Slides[0].TextBoxes[0].Content.PlainText == "OfficeIMO native Keynote\nCreated without a template\n"
             && projection.Slides[0].TextBoxes[1].Content.PlainText == "Times New Roman — 24 pt\n"
             && projection.Slides[1].TextBoxes[0].Content.PlainText == "Zażółć gęślą jaźń\nA😀B — café\n",
             "Written Unicode text or paragraph boundaries differ.");
-        Require(projection.Slides[1].TextBoxes[0].Content.Paragraphs[0].Runs[0].Style.Color?.RgbHex == "003366",
+        Require(projection.Slides[1].TextBoxes[0].Content.Paragraphs[0].Runs[0].Style.Color?.ToRgbHex() == "003366",
             "Written text fill differs.");
 
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-Keynote-Aot-" + Guid.NewGuid().ToString("N"));
@@ -57,10 +57,10 @@ internal static partial class NativeKeynoteWriterSmoke {
 
     private static IWorkKeynoteDocument CreateAcceptedModel() {
         var document = IWorkKeynoteDocument.Create();
-        var first = document.AddSlide("E6F2FF");
+        var first = document.AddSlide(OfficeColor.Parse("E6F2FF"));
         first.AddText("OfficeIMO native Keynote\nCreated without a template", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150), fontSize: OfficeLength.Points(40));
-        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), "003366");
-        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260), fontSize: OfficeLength.Points(40), color: "003366");
+        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), OfficeColor.Parse("003366"));
+        document.AddSlide(OfficeColor.Parse("FFE6D9")).AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260), fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
         document.AddSlide();
         return document;
     }

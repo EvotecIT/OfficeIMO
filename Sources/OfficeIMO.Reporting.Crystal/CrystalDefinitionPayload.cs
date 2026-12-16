@@ -31,7 +31,7 @@ internal static class CrystalDefinitionPayload {
             Decrypt(bytes, formatKey!, iv, cancellationToken);
         }
 
-        byte[] logical = OfficeZlibCodec.Decompress(bytes, remainingBytes ?? limits.MaxResourceBytes, cancellationToken: cancellationToken);
+        byte[] logical = OfficeZlibCodec.Decompress(bytes, remainingBytes ?? limits.ResourceByteBudget(), cancellationToken: cancellationToken);
         ValidateRecords(logical, limits.MaxRecords, cancellationToken, ref inspectedRecords);
         return logical;
     }

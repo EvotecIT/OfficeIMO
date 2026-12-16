@@ -8,18 +8,14 @@ namespace OfficeIMO.Drawing.Tests;
 
 public sealed class OfficeRichTextFormattingTests {
     [Fact]
-    public void PreTypographyConstructorsRemainBinaryDiscoverable() {
-        ConstructorInfo? run = typeof(OfficeRichTextRun).GetConstructor(new[] {
-            typeof(string), typeof(OfficeLength), typeof(OfficeColor), typeof(bool), typeof(bool),
-            typeof(bool), typeof(string), typeof(bool), typeof(OfficeColor?)
-        });
-        ConstructorInfo? segment = typeof(OfficeRichTextSegment).GetConstructor(new[] {
-            typeof(string), typeof(double), typeof(double), typeof(OfficeColor), typeof(bool),
-            typeof(bool), typeof(bool), typeof(string), typeof(bool), typeof(OfficeColor?)
-        });
+    public void RunAndMeasuredSegmentUseTheSameDefaultTypography() {
+        var run = new OfficeRichTextRun("Hello", OfficeLength.Points(12), OfficeColor.Black, false, false, true, "Arial", false, null);
+        var segment = new OfficeRichTextSegment("Hello", 30, 12, OfficeColor.Black, false, false, true, "Arial", false, null);
 
-        Assert.NotNull(run);
-        Assert.NotNull(segment);
+        Assert.True(run.Underline);
+        Assert.Equal(run.UnderlineStyle, segment.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, segment.StrikethroughStyle);
+        Assert.Equal(OfficeTextBaseline.Normal, segment.Baseline);
     }
 
     [Fact]

@@ -9,8 +9,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     [Fact]
     public void PreservedMultilineTitleFitsClearCorridorWithoutMovingPreparedGeometry() {
         var envelope = MultilineTitlePlacementEnvelope();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 96 });
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected);
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 96 });
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.TitleNotProjected);
         void Check(VisioPage page) {
             var title = page.Shapes.Single(shape => shape.Id == "cfx-title");
             Assert.Equal("Service delivery\nThree editable services · prepared routes", title.Text?.Replace("\r\n", "\n"));
@@ -29,8 +29,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             var connector = Assert.Single(page.Connectors);
             Assert.True(bounds.Bottom.ToInches() >= connector.GetConnectorContentBounds().Top.ToInches() + 0.08D - 0.000001D);
             Assert.Collection(connector.Waypoints,
-                point => { Assert.Equal(300D / 96D, point.X, 6); Assert.Equal(128D / 96D, point.Y, 6); },
-                point => { Assert.Equal(300D / 96D, point.X, 6); Assert.Equal(110D / 96D, point.Y, 6); });
+                point => { Assert.Equal(300D / 96D, point.X.ToInches(), 6); Assert.Equal(128D / 96D, point.Y.ToInches(), 6); },
+                point => { Assert.Equal(300D / 96D, point.X.ToInches(), 6); Assert.Equal(110D / 96D, point.Y.ToInches(), 6); });
         }
 
         Check(result.Page);
@@ -47,13 +47,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var envelope = MultilineTitlePlacementEnvelope();
         envelope.Nodes[0].Y = 70;
         envelope.Edges[0].ResolvedRoute[0].Y = 88;
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 96 });
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 96 });
         Assert.DoesNotContain(result.Page.Shapes, shape => shape.Id == "cfx-title");
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected);
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.TitleNotProjected);
         Assert.Equal(254D / 96D, result.Page.Shapes.Single(shape => shape.Id == "api").PinY.ToInches(), 6);
-        var rejected = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(
-            new OfficeVisioVisualOptions { PixelsPerInch = 96, RequireLossless = true }));
-        Assert.Contains(rejected.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected);
+        var rejected = Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(
+            new OfficeVisioVisualOptions { Dpi = 96, LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Contains(rejected.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.TitleNotProjected);
     }
 
     private static VisualArtifactInterchangeEnvelope MultilineTitlePlacementEnvelope() {

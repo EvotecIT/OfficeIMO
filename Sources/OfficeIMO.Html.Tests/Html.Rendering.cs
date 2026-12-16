@@ -536,7 +536,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = result.ToBytes();
 
         Assert.Contains("AsyncPdfMarker", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == HtmlRenderDiagnosticCodes.ExternalImagePending);
     }
 
@@ -739,7 +739,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
 
         Assert.Equal(1, fileResolverCalls);
-        Assert.Equal(2, PdfCore.PdfImageExtractor.ExtractImages(pdf).Count(image => image.IsImageFile && image.MimeType == "image/png"));
+        Assert.Equal(2, PdfCore.PdfImageExtractor.ExtractImages(pdf).Count(image => image.IsImageFile && image.ContentType == "image/png"));
         Assert.DoesNotContain(dataUri, info.LinkUris);
         Assert.DoesNotContain(fileUri, info.LinkUris);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
@@ -790,16 +790,14 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_DefaultPolicyResolvesEmbeddedCidImageThroughDirectLifecycle() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<h1>MhtmlPdfMarker</h1><img src='cid:logo@example.test' width='40' height='25' alt='embedded logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo@example.test", fileName: "logo.png") });
+        var archive = MhtmlDocument.Create("<h1>MhtmlPdfMarker</h1><img src='cid:logo@example.test' width='40' height='25' alt='embedded logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo@example.test", fileName: "logo.png") } });
 
         var result = await archive.ToPdfAsync();
         byte[] pdf = result.Value.ToBytes();
 
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText().Replace("\r", string.Empty).Replace("\n", string.Empty);
         Assert.Contains("MhtmlPdfMarker", text, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain(result.Report.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
     }
 
@@ -810,8 +808,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
     public void StyledMhtmlReachesPdfAndEverySharedImageFormat(OfficeImageExportFormat format) {
-        var archive = new MhtmlDocument(
-            "<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled MHTML</span></p>");
+        var archive = MhtmlDocument.Create("<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled MHTML</span></p>");
 
         PdfCore.PdfDocument pdf = archive.ToPdf(null, out OfficeConversionReport pdfReport);
         OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, new PdfCore.PdfImageExportOptions { Format = format }));
@@ -825,18 +822,15 @@ public sealed partial class HtmlRenderingTests {
     public void MhtmlPdf_SynchronousLifecycleResolvesEmbeddedCidAndContentLocationImages() {
         byte[] cidImage = PdfPngTestImages.CreateRgbPng(8, 5);
         byte[] locationImage = PdfPngTestImages.CreateRgbPng(5, 8);
-        var archive = new MhtmlDocument(
-            """
+        var archive = MhtmlDocument.Create("""
             <h1>Synchronous MHTML</h1>
             <a href='cid:logo@example.test'>blocked package link</a>
             <img src='cid:logo@example.test' width='40' height='25' alt='CID logo'>
             <img src='images/chart.png' width='25' height='40' alt='location chart'>
-            """,
-            new[] {
+            """, new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(cidImage, "image/png", contentId: "logo@example.test", fileName: "logo.png"),
                 new MhtmlResource(locationImage, "image/png", contentLocation: "images/chart.png", fileName: "chart.png")
-            },
-            contentLocation: "https://snapshot.example.test/archive/page.html");
+            }, ContentLocation = "https://snapshot.example.test/archive/page.html" });
 
         var options = new HtmlPdfExportOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
@@ -844,7 +838,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocument result = archive.ToPdf(options, out OfficeConversionReport resultReport);
         byte[] pdf = result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
-        Assert.Equal(2, PdfCore.PdfImageExtractor.ExtractImages(pdf).Count(image => image.IsImageFile && image.MimeType == "image/png"));
+        Assert.Equal(2, PdfCore.PdfImageExtractor.ExtractImages(pdf).Count(image => image.IsImageFile && image.ContentType == "image/png"));
         Assert.DoesNotContain(PdfCore.PdfInspector.Inspect(pdf).LinkUris, link => link.StartsWith("cid:", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain("cid", options.UrlPolicy.AllowedUrlSchemes);
         Assert.DoesNotContain(resultReport.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
@@ -853,24 +847,19 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_DefaultPolicyResolvesEmbeddedContentLocationIndependentlyOfUriScheme() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<h1>MhtmlLocationMarker</h1><img src='images/logo.png' width='40' height='25' alt='embedded location logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") },
-            contentLocation: "https://snapshot.example.test/archive/page.html");
+        var archive = MhtmlDocument.Create("<h1>MhtmlLocationMarker</h1><img src='images/logo.png' width='40' height='25' alt='embedded location logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") }, ContentLocation = "https://snapshot.example.test/archive/page.html" });
 
         var result = await archive.ToPdfAsync();
         byte[] pdf = result.Value.ToBytes();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain(result.Report.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
     }
 
     [Fact]
     public async Task MhtmlPdf_DefaultPolicyResolvesEmbeddedContentLocationFromFileBackedArchive() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var source = new MhtmlDocument(
-            "<a href='local-review.pdf'>blocked local link</a><img src='images/logo.png' width='40' height='25' alt='file-backed embedded logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") });
+        var source = MhtmlDocument.Create("<a href='local-review.pdf'>blocked local link</a><img src='images/logo.png' width='40' height='25' alt='file-backed embedded logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") } });
         string path = Path.Combine(Path.GetTempPath(), "officeimo-mhtml-pdf-" + Guid.NewGuid().ToString("N") + ".mht");
         try {
             source.Save(path);
@@ -880,7 +869,7 @@ public sealed partial class HtmlRenderingTests {
             var result = await archive.ToPdfAsync();
             byte[] pdf = result.Value.ToBytes();
 
-            Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+            Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
             Assert.DoesNotContain(PdfCore.PdfInspector.Inspect(pdf).LinkUris, link => link.StartsWith("file:", StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(result.Report.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
         } finally {
@@ -891,10 +880,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_EmbeddedPolicyCannotBeBypassedByTrustedHostUriSchemes() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<img src='https://snapshot.example.test/assets/logo.png' width='40' height='25' alt='blocked embedded logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "https://snapshot.example.test/assets/logo.png", fileName: "logo.png") },
-            contentLocation: "https://snapshot.example.test/archive/page.html");
+        var archive = MhtmlDocument.Create("<img src='https://snapshot.example.test/assets/logo.png' width='40' height='25' alt='blocked embedded logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "https://snapshot.example.test/assets/logo.png", fileName: "logo.png") }, ContentLocation = "https://snapshot.example.test/archive/page.html" });
         PdfCore.PdfResourcePolicy policy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         policy.AllowEmbeddedPackageResources = false;
 
@@ -903,7 +889,7 @@ public sealed partial class HtmlRenderingTests {
         });
         byte[] pdf = result.Value.ToBytes();
 
-        Assert.DoesNotContain(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.DoesNotContain(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.Contains(result.Report.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
     }
 
@@ -911,10 +897,7 @@ public sealed partial class HtmlRenderingTests {
     public async Task MhtmlPdf_PackageSchemeExpansionDoesNotReachTrustedHostResolver() {
         int hostResolverCalls = 0;
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<img src='cid:logo' width='40' height='25' alt='embedded logo'><img src='ftp://snapshot.example.test/missing.png' alt='missing'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo", fileName: "logo.png") },
-            contentLocation: "ftp://snapshot.example.test/archive/page.html");
+        var archive = MhtmlDocument.Create("<img src='cid:logo' width='40' height='25' alt='embedded logo'><img src='ftp://snapshot.example.test/missing.png' alt='missing'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo", fileName: "logo.png") }, ContentLocation = "ftp://snapshot.example.test/archive/page.html" });
 
         var result = await archive.ToPdfAsync(new HtmlPdfExportOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
@@ -926,7 +909,7 @@ public sealed partial class HtmlRenderingTests {
         });
         byte[] pdf = result.Value.ToBytes();
 
-        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.Equal(0, hostResolverCalls);
         Assert.Contains(result.Report.Diagnostics, warning => warning.Code == "image-resource-rejected-by-policy");
     }
@@ -1809,7 +1792,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
         string pdfText = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
-        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Outlines);
+        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Bookmarks);
         Assert.Contains("/Artifact << /Type /Layout >> BDC", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("Chapter Alpha", pdfText, StringComparison.Ordinal);
         Assert.DoesNotContain("Chapter Beta", pdfText, StringComparison.Ordinal);
@@ -2272,7 +2255,7 @@ public sealed partial class HtmlRenderingTests {
             element => Assert.Contains(element.ObjectNumber, section.ChildElementObjectNumbers));
         Assert.True(tagged.StructureElements.Count(element => element.StructureType == "Span") >= 5);
         Assert.True(tagged.MarkedContentReferenceCount >= 2);
-        PdfCore.PdfOutlineItem outline = Assert.Single(info.Outlines);
+        PdfCore.PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal("Semantic heading", outline.Title);
         Assert.Equal(1, outline.Level);
         Assert.Equal("Nested detail", Assert.Single(outline.Children).Title);
@@ -2327,13 +2310,13 @@ public sealed partial class HtmlRenderingTests {
             heading => Assert.Equal("Empty heading", heading.Text),
             heading => Assert.Equal("Empty block", heading.Text),
             heading => Assert.Equal("Empty inline", heading.Text));
-        Assert.Equal("Public label", info.Outlines[0].Title);
-        Assert.False(info.Outlines[0].IsExpanded);
-        Assert.Equal("Child", Assert.Single(info.Outlines[0].Children).Title);
-        Assert.Equal("Extra entry", info.Outlines[1].Title);
-        Assert.Equal("Empty heading", Assert.Single(info.Outlines[1].Children).Title);
-        Assert.Equal("Empty block", info.Outlines[2].Title);
-        Assert.Equal("Empty inline", info.Outlines[3].Title);
+        Assert.Equal("Public label", info.Bookmarks[0].Title);
+        Assert.False(info.Bookmarks[0].IsExpanded);
+        Assert.Equal("Child", Assert.Single(info.Bookmarks[0].Children).Title);
+        Assert.Equal("Extra entry", info.Bookmarks[1].Title);
+        Assert.Equal("Empty heading", Assert.Single(info.Bookmarks[1].Children).Title);
+        Assert.Equal("Empty block", info.Bookmarks[2].Title);
+        Assert.Equal("Empty inline", info.Bookmarks[3].Title);
         Assert.Contains("/Artifact << /Type /Layout >> BDC", raw, StringComparison.Ordinal);
         Assert.Equal(3, tagged.StructureElements.Count(element => element.StructureType == "H2"));
         Assert.DoesNotContain("Decorative note", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2421,7 +2404,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Empty(rendered.Headings);
-        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Outlines);
+        Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Bookmarks);
         Assert.DoesNotContain(
             EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderBookmarkAnchor>(),
             anchor => anchor.Text == "Decorative");
@@ -2476,7 +2459,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new[] { "Heading label", "Explicit entry" }, rendered.Headings.Select(heading => heading.Text).ToArray());
         Assert.Equal(new[] { 2, 2 }, rendered.Headings.Select(heading => heading.Level).ToArray());
         Assert.Equal(2, EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderBookmarkAnchor>().Count());
-        Assert.Equal(new[] { "Heading label", "Explicit entry" }, info.Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "Heading label", "Explicit entry" }, info.Bookmarks.Select(outline => outline.Title).ToArray());
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2492,7 +2475,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal("AB", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("AB", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Outlines).Title);
+        Assert.Equal("AB", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Bookmarks).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2513,7 +2496,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(new[] { "First source", "Second source" }, rendered.Headings.Select(heading => heading.Text).ToArray());
         Assert.True(rendered.Headings[0].PageNumber > rendered.Headings[1].PageNumber);
-        Assert.Equal(new[] { "First source", "Second source" }, PdfCore.PdfInspector.Inspect(pdf).Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "First source", "Second source" }, PdfCore.PdfInspector.Inspect(pdf).Bookmarks.Select(outline => outline.Title).ToArray());
     }
 
     [Fact]
@@ -2536,7 +2519,7 @@ public sealed partial class HtmlRenderingTests {
         IReadOnlyList<HtmlRenderSemanticGroup> groups = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderSemanticGroup>().ToList();
 
         Assert.Contains(rendered.Headings, heading => heading.Text == "Contents entry" && heading.Level == 1);
-        Assert.Contains(info.Outlines, outline => outline.Title == "Contents entry");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Contents entry");
         Assert.Equal(2, groups.Count(group => group.Role == HtmlRenderSemanticGroupRole.Artifact && group.Source == "div#artifact-contents"));
         Assert.DoesNotContain("Decorative first", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain("Decorative second", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2563,8 +2546,8 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Contains(rendered.Headings, heading => heading.Text == "Flex entry");
         Assert.Contains(rendered.Headings, heading => heading.Text == "Grid entry");
-        Assert.Contains(info.Outlines, outline => outline.Title == "Flex entry");
-        Assert.Contains(info.Outlines, outline => outline.Title == "Grid entry");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Flex entry");
+        Assert.Contains(info.Bookmarks, outline => outline.Title == "Grid entry");
         Assert.Empty(info.LinkAnnotations);
         Assert.Empty(info.FormFields);
         Assert.DoesNotContain("Flex link", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2590,7 +2573,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Equal(new[] { "Block only", "Flex only", "Grid only" }, rendered.Headings.Select(heading => heading.Text).ToArray());
-        Assert.Equal(new[] { "Block only", "Flex only", "Grid only" }, info.Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "Block only", "Flex only", "Grid only" }, info.Bookmarks.Select(outline => outline.Title).ToArray());
         Assert.Equal(3, tagged.StructureElements.Count(element => element.StructureType == "H2"));
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
@@ -2604,7 +2587,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal("Alpha Beta Gamma", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("Alpha Beta Gamma", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Outlines).Title);
+        Assert.Equal("Alpha Beta Gamma", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Bookmarks).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2624,9 +2607,9 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal(new[] { "Visible tail", "Visible child", "Public heading", "Flattened entry", "Table entry", "Field entry" }, rendered.Headings.Select(heading => heading.Text).ToArray());
-        IReadOnlyList<PdfCore.PdfOutlineItem> outlines = PdfCore.PdfInspector.Inspect(pdf).Outlines;
+        IReadOnlyList<PdfCore.PdfBookmarkItem> outlines = PdfCore.PdfInspector.Inspect(pdf).Bookmarks;
         Assert.Equal(new[] { "Visible tail", "Flattened entry", "Table entry", "Field entry" }, outlines.Select(outline => outline.Title).ToArray());
-        PdfCore.PdfOutlineItem visibleChild = Assert.Single(outlines[0].Children);
+        PdfCore.PdfBookmarkItem visibleChild = Assert.Single(outlines[0].Children);
         Assert.Equal("Visible child", visibleChild.Title);
         Assert.Equal("Public heading", Assert.Single(visibleChild.Children).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
@@ -2643,7 +2626,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
         Assert.Equal(new[] { "Source title", "Inline source" }, rendered.Headings.Select(heading => heading.Text).ToArray());
-        Assert.Equal(new[] { "Source title", "Inline source" }, PdfCore.PdfInspector.Inspect(pdf).Outlines.Select(outline => outline.Title).ToArray());
+        Assert.Equal(new[] { "Source title", "Inline source" }, PdfCore.PdfInspector.Inspect(pdf).Bookmarks.Select(outline => outline.Title).ToArray());
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2664,7 +2647,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.True(rendered.Pages.Count > 1);
         Assert.Equal("Fixed title", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("Fixed title", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Outlines).Title);
+        Assert.Equal("Fixed title", Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Bookmarks).Title);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2685,7 +2668,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Equal("StartMiddleEnd", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("StartMiddleEnd", Assert.Single(info.Outlines).Title);
+        Assert.Equal("StartMiddleEnd", Assert.Single(info.Bookmarks).Title);
         Assert.Empty(info.LinkAnnotations);
         Assert.Empty(info.FormFields);
         Assert.DoesNotContain(tagged.StructureElements, element => element.StructureType == "H2");
@@ -2711,7 +2694,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Equal("Outer bookmark", Assert.Single(rendered.Headings).Text);
-        Assert.Equal("Outer bookmark", Assert.Single(info.Outlines).Title);
+        Assert.Equal("Outer bookmark", Assert.Single(info.Bookmarks).Title);
         Assert.Contains(tagged.StructureElements, element => element.StructureType == "H2");
         Assert.Empty(info.LinkAnnotations);
         Assert.DoesNotContain("Hidden artifact link", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2739,7 +2722,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
 
         Assert.Empty(rendered.Headings);
-        Assert.Empty(info.Outlines);
+        Assert.Empty(info.Bookmarks);
         Assert.DoesNotContain(tagged.StructureElements, element => element.StructureType == "H2");
         Assert.Empty(info.LinkAnnotations);
         Assert.DoesNotContain("Hidden nested artifact link", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -2835,7 +2818,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions())).ToBytes();
 
         Assert.Equal("fr-FR", rendered.Metadata.Language);
-        Assert.Equal("fr-FR", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).CatalogLanguage);
+        Assert.Equal("fr-FR", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Inspect().CatalogLanguage);
     }
 
     [Fact]
@@ -2846,7 +2829,7 @@ public sealed partial class HtmlRenderingTests {
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
-        Assert.Equal("en-US", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).CatalogLanguage);
+        Assert.Equal("en-US", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Inspect().CatalogLanguage);
     }
 
     [Fact]

@@ -19,13 +19,13 @@ public class PdfOutlineTests {
             .ToBytes();
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
-        PdfOutlineItem chapter = Assert.Single(info.Outlines);
+        PdfBookmarkItem chapter = Assert.Single(info.Bookmarks);
         Assert.Equal("Canvas chapter", chapter.Title);
         Assert.Equal(1, chapter.Level);
         Assert.Equal(1, chapter.PageNumber);
         Assert.Equal(528D, chapter.DestinationTop);
 
-        PdfOutlineItem detail = Assert.Single(chapter.Children);
+        PdfBookmarkItem detail = Assert.Single(chapter.Children);
         Assert.Equal("Canvas detail", detail.Title);
         Assert.Equal(2, detail.Level);
         Assert.Equal(456D, detail.DestinationTop);
@@ -73,24 +73,24 @@ public class PdfOutlineTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
 
-        Assert.Equal(2, info.Outlines.Count);
-        Assert.Equal("Executive summary", info.Outlines[0].Title);
-        Assert.Equal(1, info.Outlines[0].Level);
-        Assert.Equal(1, info.Outlines[0].PageNumber);
-        Assert.True(info.Outlines[0].IsExpanded);
-        Assert.True(info.Outlines[0].DestinationTop > 0);
+        Assert.Equal(2, info.Bookmarks.Count);
+        Assert.Equal("Executive summary", info.Bookmarks[0].Title);
+        Assert.Equal(1, info.Bookmarks[0].Level);
+        Assert.Equal(1, info.Bookmarks[0].PageNumber);
+        Assert.True(info.Bookmarks[0].IsExpanded);
+        Assert.True(info.Bookmarks[0].DestinationTop > 0);
 
-        PdfOutlineItem child = Assert.Single(info.Outlines[0].Children);
+        PdfBookmarkItem child = Assert.Single(info.Bookmarks[0].Children);
         Assert.Equal("Risk posture", child.Title);
         Assert.Equal(2, child.Level);
         Assert.Equal(1, child.PageNumber);
         Assert.True(child.IsExpanded);
 
-        Assert.Equal("Appendix", info.Outlines[1].Title);
-        Assert.Equal(1, info.Outlines[1].Level);
-        Assert.Equal(2, info.Outlines[1].PageNumber);
-        Assert.True(info.Outlines[1].IsExpanded);
-        Assert.Empty(info.Outlines[1].Children);
+        Assert.Equal("Appendix", info.Bookmarks[1].Title);
+        Assert.Equal(1, info.Bookmarks[1].Level);
+        Assert.Equal(2, info.Bookmarks[1].PageNumber);
+        Assert.True(info.Bookmarks[1].IsExpanded);
+        Assert.Empty(info.Bookmarks[1].Children);
     }
 
     [Fact]
@@ -119,13 +119,13 @@ public class PdfOutlineTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
 
-        Assert.Equal(2, info.Outlines.Count);
-        Assert.False(info.Outlines[0].IsExpanded);
-        PdfOutlineItem level2 = Assert.Single(info.Outlines[0].Children);
+        Assert.Equal(2, info.Bookmarks.Count);
+        Assert.False(info.Bookmarks[0].IsExpanded);
+        PdfBookmarkItem level2 = Assert.Single(info.Bookmarks[0].Children);
         Assert.False(level2.IsExpanded);
-        PdfOutlineItem level3 = Assert.Single(level2.Children);
+        PdfBookmarkItem level3 = Assert.Single(level2.Children);
         Assert.True(level3.IsExpanded);
-        Assert.True(info.Outlines[1].IsExpanded);
+        Assert.True(info.Bookmarks[1].IsExpanded);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class PdfOutlineTests {
         Assert.DoesNotContain("/Outlines", pdfText);
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
-        Assert.Empty(info.Outlines);
+        Assert.Empty(info.Bookmarks);
     }
 
     [Fact]

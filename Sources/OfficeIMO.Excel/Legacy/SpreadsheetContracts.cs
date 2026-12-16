@@ -40,7 +40,9 @@ public sealed class SpreadsheetDetection {
 /// <summary>Options for reading Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF spreadsheets. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class SpreadsheetImportOptions {
-    /// <summary>Gets or sets hard resource limits.</summary>
+    /// <summary>Gets or sets the maximum source size in bytes. The default is 64 MiB.</summary>
+    public long MaxInputBytes { get; set; } = LegacyImportLimits.DefaultMaxInputBytes;
+    /// <summary>Gets or sets hard resource limits for recovered text, records, cells, streams and images.</summary>
     public LegacyImportLimits Limits { get; set; } = new();
     /// <summary>Gets or sets an explicit family for a known weak or damaged source.</summary>
     public SpreadsheetFormat? FormatHint { get; set; }

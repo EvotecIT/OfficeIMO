@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             sheet.Cell(3, 1).Value("Keep");
             sheet.Cell(1002, 1).Value("Tail");
-            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(25)));
+            sheet.RowHeight(3, OfficeIMO.OfficeLength.Points(25));
             sheet.RowHidden(1002, true);
             var heights = Enumerable.Range(1, 1000).Reverse().ToDictionary(index => index, _ => 20.123456789d);
             heights[3] = 0;

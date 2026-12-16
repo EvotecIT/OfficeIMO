@@ -40,10 +40,10 @@ namespace OfficeIMO.Word.Pdf {
                 double? size = source != null ? style.FontSize ?? (useConfiguredTypography ? null : defaults.FontSize) :
                     GetNativeParagraphStyleDefaults(paragraph).FontSize ?? tableDefaults.FontSize ?? (useConfiguredTypography ? null : defaults.FontSize);
                 yield return style.ApplyTo(new PdfCore.PdfTextRun(numbersById.GetLabel(number),
-                    bold: style.Bold, underline: style.Underline, italic: style.Italic, strike: style.Strike,
+                    bold: style.Bold, underline: style.Underline, italic: style.Italic, strikethrough: style.Strike,
                     color: style.Color, fontSize: ((double?)(size) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null), standardFont: style.Font, fontFamily: style.FontFamily,
-                    baseline: PdfCore.PdfTextBaseline.Superscript, backgroundColor: style.BackgroundColor,
-                    underlineStyle: style.UnderlineStyle, strikeStyle: style.StrikeStyle));
+                    baseline: global::OfficeIMO.OfficeTextBaseline.Superscript, backgroundColor: style.BackgroundColor,
+                    underlineStyle: style.UnderlineStyle, strikethroughStyle: style.StrikeStyle));
             }
         }
     }

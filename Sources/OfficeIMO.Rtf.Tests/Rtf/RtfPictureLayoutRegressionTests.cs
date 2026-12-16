@@ -12,7 +12,7 @@ public class RtfPictureLayoutRegressionTests {
     private static RtfDocument CreatePicture(bool padding = false) {
         var raster = new OfficeRasterImage(100, 60, OfficeColor.Red);
         RtfDocument document = RtfDocument.Create();
-        RtfImage image = document.AddImage(RtfImageFormat.Png, OfficePngWriter.Encode(raster));
+        RtfImage image = document.AddImage(OfficePngWriter.Encode(raster), options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         image.SourceWidth = 100;
         image.SourceHeight = 60;
         image.DesiredWidthTwips = 2000;
@@ -32,7 +32,7 @@ public class RtfPictureLayoutRegressionTests {
         document.InsertParagraph(0, "Before");
         document.AddParagraph("After");
         RtfParagraph inline = document.AddParagraph("Inline ");
-        inline.AddImage(RtfImageFormat.Png, Assert.IsType<RtfImage>(document.Blocks[1]).Data);
+        inline.AddImage(Assert.IsType<RtfImage>(document.Blocks[1]).Data, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         inline.AddText(" tail");
         string native = document.ToRtf();
         Assert.Contains("}\\par", native, StringComparison.Ordinal);

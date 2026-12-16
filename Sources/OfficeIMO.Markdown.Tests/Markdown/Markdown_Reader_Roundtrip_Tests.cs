@@ -5,22 +5,23 @@ namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_Reader_Roundtrip_Tests {
         [Fact]
         public void Reader_Roundtrips_Basic_Document() {
-            var md = MarkdownDocument.Create()
-                .FrontMatter(new { title = "Doc", tags = new [] { "a", "b" }, published = true })
-                .H1("Doc")
-                .Paragraph("Intro paragraph with a link to docs.")
-                .H2("Install")
-                .Code("bash", "dotnet tool install -g Example")
-                .Caption("Install the global tool")
-                .H2("Features")
-                .BulletList(ul => ul
-                    .Item("Tables from sequences")
-                    .Item("Callouts and TOC")
-                    .ItemTask("Works offline", true))
-                .Image("https://example.com/logo.png", altText: "Logo", title: "Example").Caption("Our logo")
-                .Table(t => t.Headers("Col1", "Col2").Row("A", "1").Row("B", "2").Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right))
-                .Callout("info", "Heads up", "Early access APIs may change.")
-                .DefinitionList(d => d.Item("Term", "Definition"));
+            var md = MarkdownDocument.Create();
+            md.FrontMatter(new { title = "Doc", tags = new [] { "a", "b" }, published = true });
+            md.AddHeading("Doc", 1);
+            md.AddParagraph("Intro paragraph with a link to docs.");
+            md.AddHeading("Install", 2);
+            md.AddCode("bash", "dotnet tool install -g Example");
+            md.Caption("Install the global tool");
+            md.AddHeading("Features", 2);
+            md.AddList(ul => ul
+                .Item("Tables from sequences")
+                .Item("Callouts and TOC")
+                .ItemTask("Works offline", true));
+            md.AddImage("https://example.com/logo.png", altText: "Logo", title: "Example");
+            md.Caption("Our logo");
+            md.AddTable(t => t.Headers("Col1", "Col2").Row("A", "1").Row("B", "2").Align(OfficeAlignment.Left, OfficeAlignment.Right));
+            md.AddCallout("info", "Heads up", "Early access APIs may change.");
+            md.AddDefinitionList(d => d.Item("Term", "Definition"));
 
             var text = md.ToMarkdown();
             var parsed = OfficeIMO.Markdown.MarkdownDocument.Parse(text);
@@ -39,7 +40,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var img = parsed.Blocks.OfType<ImageBlock>().FirstOrDefault();
             Assert.NotNull(img);
             Assert.Contains("logo.png", img!.Path);
-            Assert.Equal("Logo", img.Alt);
+            Assert.Equal("Logo", img.AltText);
             Assert.Equal("Example", img.Title);
             Assert.Equal("Our logo", img.Caption);
             Assert.Null(img.LinkUrl);
@@ -48,7 +49,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var table = parsed.Blocks.OfType<TableBlock>().FirstOrDefault();
             Assert.NotNull(table);
             Assert.Equal(new [] { "Col1", "Col2" }, table!.Headers);
-            Assert.Equal(new [] { MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right }, table.Alignments);
+            Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Left, OfficeAlignment.Right }, table.Alignments);
 
             // Validate list kinds: unordered with a task item
             var ul = parsed.Blocks.OfType<UnorderedListBlock>().FirstOrDefault();
@@ -58,11 +59,11 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void MarkdownWriter_Renders_Unordered_Task_List_Markers_And_Roundtrips_State() {
-            var doc = MarkdownDocument.Create()
-                .BulletList(ul => ul
-                    .ItemTask("Open")
-                    .ItemTask("Done", true)
-                    .Item("Plain"));
+            var doc = MarkdownDocument.Create();
+            doc.AddList(ul => ul
+                .ItemTask("Open")
+                .ItemTask("Done", true)
+                .Item("Plain"));
 
             string markdown = doc.ToMarkdown().Replace("\r\n", "\n");
 
@@ -97,12 +98,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void MarkdownWriter_Renders_Aligned_Pipe_Table_And_Roundtrips_With_Gfm_Profile() {
             var table = new TableBlock();
-            table.Headers.Add("Name|Title");
-            table.Headers.Add("Path \\ Server");
-            table.Alignments.Add(MarkdownColumnAlignment.Left);
-            table.Alignments.Add(MarkdownColumnAlignment.Right);
-            table.Rows.Add(new[] { "Cell | one", "C: \\ Share" });
-            table.Rows.Add(new[] { "Only first cell" });
+            table.HeaderList.Add("Name|Title");
+            table.HeaderList.Add("Path \\ Server");
+            table.AlignmentList.Add(OfficeAlignment.Left);
+            table.AlignmentList.Add(OfficeAlignment.Right);
+            table.RowList.Add(new[] { "Cell | one", "C: \\ Share" });
+            table.RowList.Add(new[] { "Only first cell" });
 
             var doc = MarkdownDocument.Create();
             doc.Add(table);
@@ -119,7 +120,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var parsedTable = Assert.IsType<TableBlock>(Assert.Single(parsed.Blocks));
 
             Assert.Equal(new[] { "Name|Title", "Path \\ Server" }, parsedTable.Headers);
-            Assert.Equal(new[] { MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right }, parsedTable.Alignments);
+            Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Left, OfficeAlignment.Right }, parsedTable.Alignments);
             Assert.Equal("Cell | one", InlinePlainText.Extract(parsedTable.RowInlines[0][0]));
             Assert.Equal("C: \\ Share", InlinePlainText.Extract(parsedTable.RowInlines[0][1]));
             Assert.Equal("Only first cell", InlinePlainText.Extract(parsedTable.RowInlines[1][0]));
@@ -138,7 +139,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             var img = Assert.IsType<ImageBlock>(Assert.Single(parsed.Blocks));
             Assert.Equal("https://example.com/logo.png", img.Path);
-            Assert.Equal("Logo", img.Alt);
+            Assert.Equal("Logo", img.AltText);
             Assert.Equal("Example", img.Title);
             Assert.Equal("https://example.com/docs", img.LinkUrl);
             Assert.Equal("Documentation", img.LinkTitle);
@@ -149,7 +150,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void Document_Add_Treats_FrontMatter_As_Document_Header_Block() {
             var md = MarkdownDocument.Create();
             md.Add(FrontMatterBlock.FromObject(new { title = "Doc", published = true }));
-            md.H1("Doc");
+            md.AddHeading("Doc", 1);
 
             var text = md.ToMarkdown().Replace("\r", "");
 
@@ -267,7 +268,7 @@ layout:
                 "---\n" + NormalizeMarkdown(expectedRawYaml) + "\n---",
                 frontMatter.Render().Replace("\r\n", "\n"));
 
-            var html = parsed.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, AutoHeadingIdentifiers = false }).Replace("\r\n", "\n");
+            var html = parsed.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, AutoHeadingIdentifiers = false }).Replace("\r\n", "\n");
             Assert.Equal("<h1>Demo</h1>", html.Trim());
 
             var roundtrip = parsed.ToMarkdown().Replace("\r\n", "\n");

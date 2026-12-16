@@ -13,8 +13,8 @@ namespace OfficeIMO.Excel.Pdf {
                 int count = 0;
                 for (int row = 0; row < styles.GetLength(0); row++) {
                     for (int column = 0; column < styles.GetLength(1); column++) {
-                        if (styles[row, column]?.UnderlineStyle is ExcelUnderlineStyle.SingleAccounting
-                            or ExcelUnderlineStyle.DoubleAccounting) count++;
+                        if (styles[row, column]?.UnderlineStyle is OfficeTextDecorationStyle.SingleAccounting
+                            or OfficeTextDecorationStyle.DoubleAccounting) count++;
                     }
                 }
                 if (count == 0) continue;
@@ -343,25 +343,25 @@ namespace OfficeIMO.Excel.Pdf {
                 : null;
             string? linkContents = linkUri == null && linkDestinationName == null || string.IsNullOrWhiteSpace(text) ? null : text;
             IReadOnlyList<PdfCore.PdfTableCellImage>? pdfImages = ToPdfTableCellImages(cellImages);
-            PdfCore.PdfStandardFont? font = MapFont(style?.FontName, defaultFontFamily);
+            PdfCore.PdfStandardFont? font = MapFont(style?.FontFamily, defaultFontFamily);
             double? fontSize = style?.FontSize is global::OfficeIMO.OfficeLength authoredFontSize && authoredFontSize > global::OfficeIMO.OfficeLength.Zero
                 ? authoredFontSize.ToPoints() * fontScale
                 : null;
-            string? fontFamily = string.IsNullOrWhiteSpace(style?.FontName) ? null : style!.FontName;
-            IReadOnlyList<PdfCore.PdfTextRun> runs = (style != null && (style.Bold || style.Italic || style.Underline || style.Strikethrough || style.VerticalTextAlignment.HasValue || fontSize.HasValue || font.HasValue || fontFamily != null)) || bold || textColor.HasValue
+            string? fontFamily = string.IsNullOrWhiteSpace(style?.FontFamily) ? null : style!.FontFamily;
+            IReadOnlyList<PdfCore.PdfTextRun> runs = (style != null && (style.Bold || style.Italic || style.Underline || style.Strikethrough || style.Baseline.HasValue || fontSize.HasValue || font.HasValue || fontFamily != null)) || bold || textColor.HasValue
                 ? new[] { new PdfCore.PdfTextRun(
                     text,
                     bold: bold,
                     underline: style?.Underline == true,
                     color: textColor,
                     italic: style?.Italic == true,
-                    strike: style?.Strikethrough == true,
+                    strikethrough: style?.Strikethrough == true,
                     fontSize: ((double?)(fontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                     standardFont: font,
-                    baseline: MapExcelPdfBaseline(style?.VerticalTextAlignment),
+                    baseline: MapExcelPdfBaseline(style?.Baseline),
                     fontFamily: fontFamily,
                     underlineStyle: MapExcelPdfUnderline(style?.UnderlineStyle),
-                    strikeStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
+                    strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
                 : new[] { PdfCore.PdfTextRun.Create(text) };
 
             PdfCore.PdfTableCell cell = new PdfCore.PdfTableCell(
@@ -378,16 +378,16 @@ namespace OfficeIMO.Excel.Pdf {
             return preserveWorksheetNoWrap ? cell.WithNoWrap(style?.WrapText != true) : cell;
         }
 
-        private static OfficeTextDecorationStyle MapExcelPdfUnderline(ExcelUnderlineStyle? style) => style switch {
-            ExcelUnderlineStyle.Double or ExcelUnderlineStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,
-            ExcelUnderlineStyle.Single or ExcelUnderlineStyle.SingleAccounting => OfficeTextDecorationStyle.Single,
+        private static OfficeTextDecorationStyle MapExcelPdfUnderline(OfficeTextDecorationStyle? style) => style switch {
+            OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,
+            OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.SingleAccounting => OfficeTextDecorationStyle.Single,
             _ => OfficeTextDecorationStyle.None
         };
 
-        private static PdfCore.PdfTextBaseline MapExcelPdfBaseline(ExcelVerticalTextAlignment? alignment) => alignment switch {
-            ExcelVerticalTextAlignment.Superscript => PdfCore.PdfTextBaseline.Superscript,
-            ExcelVerticalTextAlignment.Subscript => PdfCore.PdfTextBaseline.Subscript,
-            _ => PdfCore.PdfTextBaseline.Normal
+        private static global::OfficeIMO.OfficeTextBaseline MapExcelPdfBaseline(OfficeTextBaseline? alignment) => alignment switch {
+            OfficeTextBaseline.Superscript => global::OfficeIMO.OfficeTextBaseline.Superscript,
+            OfficeTextBaseline.Subscript => global::OfficeIMO.OfficeTextBaseline.Subscript,
+            _ => global::OfficeIMO.OfficeTextBaseline.Normal
         };
 
         private static PdfCore.PdfStandardFont? MapFont(string? fontName, PdfCore.PdfStandardFont defaultFontFamily) {

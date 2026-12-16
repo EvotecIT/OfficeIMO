@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(vbaPath, project.Write().GetBytes());
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Package-signed macro document");
-                document.AddMacro(vbaPath);
+                document.AddVbaProject(vbaPath);
                 document.Save();
             }
             AddDigitalSignatureMetadata(filePath, CreateSignatureXml());
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, fileName);
             CreateDummyVba(vbaPath, "Module1");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddMacro(vbaPath);
+                document.AddVbaProject(vbaPath);
                 document.Save();
             }
             return filePath;

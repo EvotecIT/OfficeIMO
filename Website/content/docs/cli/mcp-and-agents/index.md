@@ -47,16 +47,18 @@ Without an installation, clients launch a pinned package through `dotnet dnx`; t
 | `officeimo_search`, `officeimo_search_email` | Bounded search in a document or mailbox, with continuation |
 | `officeimo_fetch` | Fetch selected results by id |
 | `officeimo_convert` | Markdown or Reader JSON, Apple packages, data files and every catalog route the CLI runs |
-| `officeimo_capabilities` | Supported formats and operations |
+| `officeimo_list_capabilities` | Supported formats and operations |
 | `officeimo_inspect_hidden_data`, `officeimo_remove_hidden_data` | The [hidden data](/docs/cli/before-sharing/) report and cleanup |
-| `officeimo_pdf` | Extract, decrypt, flatten, optimize or sanitize into a separate PDF |
-| `officeimo_pdf_split`, `officeimo_pdf_assemble`, `officeimo_pdf_export_pages` | Split, assemble PDFs and images, and export page images |
-| `officeimo_pdf_ocr_providers`, `officeimo_pdf_ocr` | Searchable copies through a provider registered at startup |
-| `officeimo_pdf_print_plan` | Sheet layout without printing |
-| `officeimo_pdf_compare` | Rendered comparison of selected pages, saved as HTML |
-| `officeimo_pdf_redline` | Word-level text changes marked on a copy of the newer PDF, with an optional JSON change list and HTML report |
+| `officeimo_export_images` | Pages, slides or worksheets of Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email and EPUB files as images |
+| `officeimo_extract_pdf_pages`, `officeimo_decrypt_pdf`, `officeimo_flatten_pdf`, `officeimo_optimize_pdf`, `officeimo_sanitize_pdf` | Extract pages, decrypt, flatten, optimize or sanitize into a separate PDF |
+| `officeimo_convert_pdf_to_pdfa` | PDF/A copy, or the reasons it can't be converted |
+| `officeimo_split_pdf`, `officeimo_assemble_pdf`, `officeimo_export_pdf_pages`, `officeimo_extract_pdf_assets` | Split, assemble PDFs and images, export page images and save embedded assets |
+| `officeimo_list_pdf_ocr_providers`, `officeimo_ocr_pdf` | Searchable copies through a provider registered at startup |
+| `officeimo_plan_pdf_print` | Sheet layout without printing |
+| `officeimo_compare_pdf` | Rendered comparison of selected pages of two PDFs, saved as HTML |
+| `officeimo_redline_pdf` | Word-level text changes marked on a copy of the newer PDF, with an optional JSON change list and HTML report |
 
-Results contain a short text summary and compact structured content; the server does not publish whole documents or mailboxes as resources. Writing tools need an explicit output path inside the allowed roots and `overwrite=true` to replace a file. Printing to a device stays a CLI command.
+Every tool name starts with a verb: `officeimo_<verb>` or `officeimo_<verb>_<object>`. Results contain a short text summary and compact structured content; the server does not publish whole documents or mailboxes as resources. Writing tools need an explicit output path inside the allowed roots and `overwrite=true` to replace a file. Printing to a device stays a CLI command.
 
 ## Trusted startup options
 
@@ -88,7 +90,7 @@ $search = officeimo agent search .\report.docx --query "renewal date" --take 5 |
 officeimo agent fetch --source-id $search.sourceId --id $search.results[0].id --path .\report.docx
 ```
 
-Search and fetch return a cursor when more is available; pass it back with `--cursor`. `agent convert` writes the full result to a file and returns only a small summary with the output path, size and SHA-256. The output extension selects the format, and a `--format` that does not fit it is refused. `.json` from a data file such as YAML, TOML or CSV holds the data; `--format reader-json` writes the Reader document instead.
+Search and fetch return a cursor when more is available; pass it back with `--cursor`. `agent convert` writes the full result to a file and returns only a small summary with the output path, size and SHA-256. The output extension selects the format, and a `--target` that does not fit it is refused. `.json` from a data file such as YAML, TOML or CSV holds the data; `--target reader-json` writes the Reader document instead.
 
 ### Mailboxes
 

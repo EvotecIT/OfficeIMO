@@ -356,15 +356,26 @@ public sealed class PackageDependencyGuardrailTests {
             .ToArray();
         Assert.Empty(internalNamespaceReferences);
 
-        string coreRoot = GetSourcePath("OfficeIMO.Core");
-        string[] friendGrantFiles = Directory
-            .EnumerateFiles(coreRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(static path => !ContainsBuildOutput(path))
-            .Where(path => File.ReadAllText(path).Contains("InternalsVisibleTo(\"OfficeIMO.Examples\")", StringComparison.Ordinal))
-            .Select(GetRepositoryRelativePath)
-            .ToArray();
-        Assert.Empty(friendGrantFiles);
+        Assert.Empty(FindFriendGrants("OfficeIMO.Examples"));
     }
+
+    [Fact]
+    public void PowerShellModule_UsesOnlyPublicLibraryApis() {
+        // The PowerPoint DSL still composes slides through the engine's internal layout materialization; it is the one grant left.
+        Assert.Equal(new[] { "Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj" }, FindFriendGrants("PSWriteOffice"));
+    }
+
+    /// <summary>Library sources and project files that grant <paramref name="friend"/> access to their internals.</summary>
+    private static string[] FindFriendGrants(string friend) => Directory
+        .EnumerateDirectories(GetRepositoryPath("Sources"))
+        .SelectMany(project => Directory.EnumerateFiles(project, "*.*", SearchOption.AllDirectories))
+        .Where(static path => !ContainsBuildOutput(path) && (path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".csproj", StringComparison.Ordinal)))
+        .Where(path => File.ReadAllText(path) is var text &&
+            (text.Contains("InternalsVisibleTo(\"" + friend + "\")", StringComparison.Ordinal) ||
+             text.Contains("<InternalsVisibleTo Include=\"" + friend + "\"", StringComparison.Ordinal)))
+        .Select(GetRepositoryRelativePath)
+        .OrderBy(static path => path, StringComparer.Ordinal)
+        .ToArray();
 
     [Fact]
     public void RtfHtmlBridge_IsOwnedByDedicatedPackage() {
@@ -418,7 +429,7 @@ public sealed class PackageDependencyGuardrailTests {
     [InlineData("Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj", "OfficeIMO.Core", "OfficeIMO.Html", "OfficeIMO.Rtf")]
     [InlineData("Sources/OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Html")]
     [InlineData("Sources/OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj", "OfficeIMO.Email", "OfficeIMO.Html", "OfficeIMO.Html.Rtf")]
-    [InlineData("Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Html", "OfficeIMO.Html.Pdf")]
+    [InlineData("Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Html", "OfficeIMO.Html.Pdf")]
     [InlineData("Sources/OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj", "OfficeIMO.Core", "OfficeIMO.Html.Pdf", "OfficeIMO.Mhtml", "OfficeIMO.Pdf")]
     public void OptionalHtmlBridges_DeclareOnlyTheirOwningEdges(string relativeProjectPath, params string[] expectedProjects) {
         string[] references = GetProjectReferences(GetRepositoryPath(relativeProjectPath));
@@ -562,6 +573,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/Numerics/OfficeRounding.cs",
                 "Sources/OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.cs",
                 "Sources/OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.Parse.cs",
+                "Sources/OfficeIMO.SharedSource/Numerics/OfficeRoundTripText.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/IOfficeChartPart.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartOpenXmlViews.Generated.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartXml.cs",

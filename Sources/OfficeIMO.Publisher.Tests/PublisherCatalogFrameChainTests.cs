@@ -49,7 +49,7 @@ public sealed class PublisherCatalogFrameChainTests {
             Assert.Equal(expected.PageId, actual.PageId);
             Assert.Equal(expected.PreviousFrameId, actual.PreviousFrameId);
             Assert.Equal(expected.NextFrameId, actual.NextFrameId);
-            Assert.Equal((expected.X, expected.Y, expected.Width, expected.Height), (actual.X, actual.Y, actual.Width, actual.Height));
+            Assert.Equal((expected.XPoints, expected.YPoints, expected.WidthPoints, expected.HeightPoints), (actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
             Assert.Equal((expected.TextStart, expected.TextLength, expected.HasOverflow), (actual.TextStart, actual.TextLength, actual.HasOverflow));
         }
     }

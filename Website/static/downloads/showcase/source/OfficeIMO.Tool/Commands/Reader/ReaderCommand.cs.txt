@@ -9,14 +9,14 @@ internal static class ReaderCommand {
 OfficeIMO.Tool - Reader
 
 Usage:
-  officeimo reader read <path|-> [--name <source-name>] [--format markdown|json] [--output <file|->] [--assets <directory>]
+  officeimo reader read <path|-> [--name <source-name>] [--target markdown|json] [--output <file|->] [--assets <directory>]
                                 [--max-input-bytes <bytes>] [--force]
-  officeimo reader folder <path> --output-directory <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>]
+  officeimo reader folder <path> --output-directory <directory> [--target markdown|json] [--assets <directory>] [--concurrency <1-64>]
                           [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive]
                           [--continue-on-error] [--force]
   officeimo reader capabilities [--format text|json]
 
-'officeimo read' and 'officeimo extract' are shortcuts for 'officeimo reader read'.
+'officeimo read' is a shortcut for 'officeimo reader read'.
 Existing output files and assets are refused unless --force is given.
 Folder --continue-on-error publishes readable files individually and reports per-file outcomes as JSON on stdout.
 Unsafe output roots or collisions between planned destinations stop the batch before per-file export.
@@ -55,7 +55,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
                         ? ReaderPdfOptions.CreateIngestionProfile()
                         : new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true }
                 })
-                .WithMaxConcurrentReads(parsed.Concurrency)
+                .MaxConcurrentReads(parsed.Concurrency)
                 .Build();
 
             return parsed.Command switch {
@@ -139,7 +139,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             ReaderToolExtraction extraction = ReaderToolExtraction.FromDocument(document);
             if (extraction.Status != "read" || extraction.DiagnosticCount > 0) {
                 await standardError.WriteLineAsync(
-                    $"Extraction {extraction.Status}. Diagnostics: {extraction.DiagnosticCount}; OCR candidates: {extraction.OcrCandidateCount}. Use --format json for details.").ConfigureAwait(false);
+                    $"Extraction {extraction.Status}. Diagnostics: {extraction.DiagnosticCount}; OCR candidates: {extraction.OcrCandidateCount}. Use --target json for details.").ConfigureAwait(false);
             }
         }
         return (int)OfficeImoToolExitCode.Success;

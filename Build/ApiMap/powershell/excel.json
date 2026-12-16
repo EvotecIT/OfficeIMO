@@ -244,6 +244,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Excel.ExcelLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -307,6 +319,18 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Excel.ExcelLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -435,6 +459,12 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -463,7 +493,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Closes a live workbook without saving.",
-      "outputType": null,
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -576,7 +606,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Reads rows from a worksheet, range or table as objects.",
-      "outputType": "PSCustomObject, System.Collections.Hashtable, System.Data.DataTable, System.Data.IDataReader",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Hashtable, System.Data.DataTable, System.Data.IDataReader",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1221,12 +1251,6 @@
               "pipeline": "none"
             },
             {
-              "name": "NoTableStyle",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoHeader",
               "type": "switch",
               "mandatory": false,
@@ -1317,12 +1341,6 @@
               "pipeline": "none"
             },
             {
-              "name": "FlattenOptions",
-              "type": "OfficeObjectFlattenOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "DocumentProperty",
               "type": "hashtable",
               "mandatory": false,
@@ -1361,6 +1379,42 @@
             {
               "name": "NoClobber",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoStyle",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryEntrySeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryKeyValueSeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCollectionItems",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxNestingDepth",
+              "type": "int",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1427,12 +1481,6 @@
               "pipeline": "none"
             },
             {
-              "name": "NoTableStyle",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoHeader",
               "type": "switch",
               "mandatory": false,
@@ -1523,12 +1571,6 @@
               "pipeline": "none"
             },
             {
-              "name": "FlattenOptions",
-              "type": "OfficeObjectFlattenOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "DocumentProperty",
               "type": "hashtable",
               "mandatory": false,
@@ -1568,6 +1610,42 @@
               "name": "Append",
               "type": "switch",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoStyle",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryEntrySeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryKeyValueSeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCollectionItems",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxNestingDepth",
+              "type": "int",
+              "mandatory": false,
               "pipeline": "none"
             }
           ]
@@ -1633,12 +1711,6 @@
               "pipeline": "none"
             },
             {
-              "name": "NoTableStyle",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoHeader",
               "type": "switch",
               "mandatory": false,
@@ -1729,12 +1801,6 @@
               "pipeline": "none"
             },
             {
-              "name": "FlattenOptions",
-              "type": "OfficeObjectFlattenOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "DocumentProperty",
               "type": "hashtable",
               "mandatory": false,
@@ -1774,6 +1840,42 @@
               "name": "ReplaceSheet",
               "type": "switch",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoStyle",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryEntrySeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryKeyValueSeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCollectionItems",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxNestingDepth",
+              "type": "int",
+              "mandatory": false,
               "pipeline": "none"
             }
           ]
@@ -2394,7 +2496,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Appends or merges rows from one worksheet into another.",
-      "outputType": "OfficeIMO.Excel.ExcelWorksheetMergeResult",
+      "outputType": "OfficeIMO.Excel.ExcelSheetMergeResult",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -2662,15 +2764,9 @@
       "shouldProcess": false,
       "parameterSets": [
         {
-          "name": "Default",
+          "name": "Freeze",
           "default": true,
           "parameters": [
-            {
-              "name": "Document",
-              "type": "ExcelDocument",
-              "mandatory": false,
-              "pipeline": "value"
-            },
             {
               "name": "Sheet",
               "type": "OfficeSheetSelector",
@@ -2726,6 +2822,24 @@
               "pipeline": "none"
             },
             {
+              "name": "Document",
+              "type": "ExcelDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            }
+          ]
+        },
+        {
+          "name": "Split",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Sheet",
+              "type": "OfficeSheetSelector",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "SplitLeft",
               "type": "OfficeLength",
               "mandatory": false,
@@ -2742,6 +2856,48 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoGridlines",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RightToLeft",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Zoom",
+              "type": "System.UInt32",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ZoomNormal",
+              "type": "System.UInt32",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "View",
+              "type": "ExcelWorksheetViewKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Document",
+              "type": "ExcelDocument",
+              "mandatory": false,
+              "pipeline": "value"
             }
           ]
         }
@@ -3126,7 +3282,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.Excel.ExcelUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3150,7 +3306,7 @@
             },
             {
               "name": "VerticalAlignment",
-              "type": "ExcelVerticalTextAlignment",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3176,7 +3332,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets the rich-text runs of a cell.",
-      "outputType": "OfficeIMO.Excel.ExcelRichTextRun",
+      "outputType": "System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -3325,7 +3481,7 @@
             },
             {
               "name": "Height",
-              "type": "ExcelColumnWidth",
+              "type": "OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3952,7 +4108,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Fits column widths and row heights to their content.",
-      "outputType": "OfficeIMO.Excel.ExcelSheet",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -4155,12 +4311,6 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -4223,12 +4373,6 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -4286,12 +4430,6 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
@@ -4306,7 +4444,7 @@
         {
           "title": "Rename hosts after a migration",
           "description": "Uses a regular expression to rename the old SRV hosts to the new naming scheme on the inventory sheets and reports how many cells changed.",
-          "code": "$changed = Update-OfficeExcelText -Path .\\Reports\\Inventory.xlsx -Sheet Servers, Services -Pattern '^SRV-(\\d+)$' -Replacement 'NW-APP-$1' -PassThru\n\"Renamed $changed cells\""
+          "code": "$changed = Update-OfficeExcelText -Path .\\Reports\\Inventory.xlsx -Sheet Servers, Services -Pattern '^SRV-(\\d+)$' -Replacement 'NW-APP-$1'\n\"Renamed $changed cells\""
         },
         {
           "title": "Replace placeholders inside a block",
@@ -4655,19 +4793,7 @@
               "pipeline": "none"
             },
             {
-              "name": "TableStyle",
-              "type": "ExcelTableStyle",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoTable",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoTableStyle",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4745,12 +4871,6 @@
               "pipeline": "none"
             },
             {
-              "name": "FlattenOptions",
-              "type": "OfficeObjectFlattenOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
@@ -4759,6 +4879,48 @@
             {
               "name": "CalculatedColumn",
               "type": "hashtable",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeIMO.Excel.ExcelTableStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoStyle",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryEntrySeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryKeyValueSeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCollectionItems",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxNestingDepth",
+              "type": "int",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6696,127 +6858,7 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Rotation",
-              "type": "double",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Url",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Url",
-              "type": "uri",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Document",
-              "type": "ExcelDocument",
-              "mandatory": false,
-              "pipeline": "value"
-            },
-            {
-              "name": "Sheet",
-              "type": "OfficeSheetSelector",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Address",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Width",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Height",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Scale",
-              "type": "double",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "OffsetX",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "OffsetY",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EndOffsetX",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "EndOffsetY",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Name",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AltText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Title",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Decorative",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoLockAspectRatio",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6972,7 +7014,7 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6985,6 +7027,126 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Uri",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Uri",
+              "type": "uri",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Document",
+              "type": "ExcelDocument",
+              "mandatory": false,
+              "pipeline": "value"
+            },
+            {
+              "name": "Sheet",
+              "type": "OfficeSheetSelector",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Address",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Scale",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OffsetX",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OffsetY",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "EndOffsetX",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "EndOffsetY",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Name",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Decorative",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoLockAspectRatio",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Placement",
+              "type": "ExcelDrawingPlacement",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Height",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Title",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -7006,7 +7168,7 @@
         {
           "title": "Add an image from a URL",
           "description": "Downloads a published status badge and places it at a fixed width on the summary sheet.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelImage -Url https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Status.xlsx {\n    ExcelSheet 'Summary' {\n        ExcelImage -Uri https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'\n    }\n}"
         }
       ]
     },
@@ -7090,18 +7252,6 @@
               "pipeline": "none"
             },
             {
-              "name": "OutlineColor",
-              "type": "OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutlineWidth",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -7127,13 +7277,37 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -7150,7 +7324,7 @@
         {
           "title": "Add a note box over a range",
           "description": "Places a text box over E2:H6 so it moves and resizes with those cells.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Q3-Review.xlsx {\n    ExcelSheet 'Review' {\n        ExcelShape \"Revenue grew 12%`nCosts are flat\" -Address E2:H6 -TextBox -FillColor White -OutlineColor Navy\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Q3-Review.xlsx {\n    ExcelSheet 'Review' {\n        ExcelShape \"Revenue grew 12%`nCosts are flat\" -Address E2:H6 -TextBox -FillColor White -StrokeColor Navy\n    }\n}"
         }
       ]
     },
@@ -8322,7 +8496,7 @@
       "alias": "ExcelSlicer",
       "status": "existing",
       "synopsis": "Adds slicer or timeline binding metadata for a pivot table or table.",
-      "outputType": "OfficeIMO.Excel.ExcelPackagePartInfo",
+      "outputType": "OfficeIMO.Excel.ExcelPivotInteractionInfo, OfficeIMO.Excel.ExcelPackagePartInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -8402,12 +8576,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Worksheet",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
               "name": "Row",
               "type": "int",
               "mandatory": false,
@@ -8429,6 +8597,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Sheet",
+              "type": "OfficeIMO.Excel.OfficeSheetSelector",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -8584,7 +8758,7 @@
       "alias": "ExcelConnection",
       "status": "new",
       "synopsis": "Adds Power Query or connection metadata that Excel can own and refresh.",
-      "outputType": "OfficeIMO.Excel.ExcelPackagePartInfo",
+      "outputType": "OfficeIMO.Excel.ExcelPowerQueryMetadataResult, OfficeIMO.Excel.ExcelPackagePartInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -8827,7 +9001,7 @@
       "alias": "ExcelValidation",
       "status": "new",
       "synopsis": "Adds a data validation rule to a range or a header column.",
-      "outputType": "OfficeIMO.Excel.ExcelDataValidation",
+      "outputType": "OfficeIMO.Excel.ExcelDataValidationInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -9380,7 +9554,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Sets prompt and error messages on existing validation rules.",
-      "outputType": "OfficeIMO.Excel.ExcelDataValidation",
+      "outputType": "OfficeIMO.Excel.ExcelDataValidationInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -9803,7 +9977,7 @@
       "alias": "ExcelConditionalFormat",
       "status": "new",
       "synopsis": "Adds a conditional format: a rule, color scale, data bar or icon set.",
-      "outputType": "OfficeIMO.Excel.ExcelConditionalFormat",
+      "outputType": "OfficeIMO.Excel.ExcelConditionalFormattingInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10914,13 +11088,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Url",
-              "type": "string",
-              "mandatory": true,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
               "name": "Display",
               "type": "string",
               "mandatory": false,
@@ -10954,6 +11121,13 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Uri",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
               "pipeline": "none"
             }
           ]
@@ -11025,12 +11199,6 @@
               "pipeline": "none"
             },
             {
-              "name": "UrlScript",
-              "type": "scriptblock",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
               "name": "DisplayScript",
               "type": "scriptblock",
               "mandatory": false,
@@ -11058,6 +11226,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UriScript",
+              "type": "ScriptBlock",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -11086,12 +11260,6 @@
               "pipeline": "none"
             },
             {
-              "name": "UrlScript",
-              "type": "scriptblock",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
               "name": "DisplayScript",
               "type": "scriptblock",
               "mandatory": false,
@@ -11119,6 +11287,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UriScript",
+              "type": "ScriptBlock",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -11268,7 +11442,7 @@
         {
           "title": "Link every ticket number to the helpdesk",
           "description": "Links each value in the Ticket column of the Tickets table to its page in the helpdesk system.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UrlScript { param($text) \"https://helpdesk.example.com/tickets/$text\" }\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Set-OfficeExcelHyperlink -Header Ticket -Table Tickets -UriScript { param($text) \"https://helpdesk.example.com/tickets/$text\" }\n    }\n}"
         },
         {
           "title": "Link a summary to the detail sheets",
@@ -11282,7 +11456,7 @@
       "alias": "ExcelComment",
       "status": "existing",
       "synopsis": "Adds a note or a threaded comment (or reply) to a cell.",
-      "outputType": "OfficeIMO.Excel.ExcelCommentInfo, OfficeIMO.Excel.ExcelThreadedCommentResult",
+      "outputType": "OfficeIMO.Excel.ExcelThreadedCommentResult, System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11429,7 +11603,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets notes and threaded comments that match a filter.",
-      "outputType": "OfficeIMO.Excel.ExcelCommentInfo, OfficeIMO.Excel.ExcelThreadedCommentInfo",
+      "outputType": "System.Management.Automation.PSObject, OfficeIMO.Excel.ExcelThreadedCommentInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -12168,7 +12342,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Lists formulas with their references, functions, volatility and external links.",
-      "outputType": "OfficeIMO.Excel.ExcelFormulaInfo",
+      "outputType": "OfficeIMO.Excel.ExcelFormulaCellInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -12606,7 +12780,7 @@
           ]
         },
         {
-          "name": "ImageUrl",
+          "name": "ImageUri",
           "default": false,
           "parameters": [
             {
@@ -12664,13 +12838,7 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ImageUrl",
+              "name": "ImageUri",
               "type": "uri",
               "mandatory": true,
               "pipeline": "none"
@@ -12690,6 +12858,12 @@
             {
               "name": "ImageHeight",
               "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -12875,7 +13049,7 @@
           ]
         },
         {
-          "name": "ImageUrl",
+          "name": "ImageUri",
           "default": false,
           "parameters": [
             {
@@ -12933,13 +13107,7 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ImageUrl",
+              "name": "ImageUri",
               "type": "uri",
               "mandatory": true,
               "pipeline": "none"
@@ -12959,6 +13127,12 @@
             {
               "name": "ImageHeight",
               "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -13768,7 +13942,7 @@
       "alias": "ExcelTableOfContents",
       "status": "existing",
       "synopsis": "Adds or refreshes a table-of-contents sheet with links to every sheet.",
-      "outputType": "OfficeIMO.Excel.ExcelSheet",
+      "outputType": "OfficeIMO.Excel.ExcelDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14420,7 +14594,7 @@
       "alias": "ExcelReportTitle",
       "status": "existing",
       "synopsis": "Adds the report title and subtitle.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14468,7 +14642,7 @@
       "alias": "ExcelReportHeading",
       "status": "renamed",
       "synopsis": "Adds a section heading to the report.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14510,7 +14684,7 @@
       "alias": "ExcelReportParagraph",
       "status": "existing",
       "synopsis": "Adds a paragraph of text to the report.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14551,7 +14725,7 @@
       "alias": "ExcelReportSpacer",
       "status": "existing",
       "synopsis": "Adds vertical space to the report.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14592,7 +14766,7 @@
       "alias": "ExcelReportCallout",
       "status": "existing",
       "synopsis": "Adds a highlighted info, success, warning or error callout.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14653,7 +14827,7 @@
       "alias": "ExcelReportKpi",
       "status": "renamed",
       "synopsis": "Adds a row of KPI cards.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14707,7 +14881,7 @@
       "alias": "ExcelReportLegend",
       "status": "existing",
       "synopsis": "Adds a legend table that explains values or colors.",
-      "outputType": "OfficeIMO.Excel.ExcelRange",
+      "outputType": "OfficeIMO.Excel.ExcelSheet",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -14807,12 +14981,6 @@
               "notes": "Excel table name; referenced by ExcelReportChart -Table and formulas."
             },
             {
-              "name": "TableStyle",
-              "type": "ExcelTableStyle",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Property",
               "type": "string[]",
               "mandatory": false,
@@ -14833,12 +15001,6 @@
             {
               "name": "CollectionSeparator",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "FlattenOptions",
-              "type": "OfficeObjectFlattenOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -14899,6 +15061,36 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeIMO.Excel.ExcelTableStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryEntrySeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DictionaryKeyValueSeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCollectionItems",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxNestingDepth",
+              "type": "int",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -15364,7 +15556,7 @@
             },
             {
               "name": "PageSize",
-              "type": "OfficeIMO.Pdf.PdfPageSize",
+              "type": "OfficeIMO.OfficePageSize",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15490,7 +15682,7 @@
       ]
     },
     {
-      "name": "New-OfficeExcelImageOptions",
+      "name": "New-OfficeExcelImageExportOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage.",
@@ -15604,8 +15796,8 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -15617,12 +15809,12 @@
         {
           "title": "Render a sheet with gridlines",
           "description": "Renders the Summary sheet to PNG with gridlines shown.",
-          "code": "$image = New-OfficeExcelImageOptions -ShowGridlines\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.xlsx -Sheet Summary -OutputPath .\\Images\\Q3-Summary.png -Options $image"
+          "code": "$image = New-OfficeExcelImageExportOptions -ShowGridlines\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.xlsx -Sheet Summary -OutputPath .\\Images\\Q3-Summary.png -Options $image"
         },
         {
           "title": "Render dashboard sheets for a status page",
           "description": "Renders the dashboard at double scale with charts and images, so the PNG stays sharp when embedded in a web page.",
-          "code": "$image = New-OfficeExcelImageOptions -Content Charts, Images, ConditionalFormatting\nExport-OfficeDocumentImage -Path .\\Reports\\Operations.xlsx -Sheet Dashboard -OutputDirectory .\\Site\\Images -Scale 2 -Options $image"
+          "code": "$image = New-OfficeExcelImageExportOptions -Content Charts, Images, ConditionalFormatting\nExport-OfficeDocumentImage -Path .\\Reports\\Operations.xlsx -Sheet Dashboard -OutputDirectory .\\Site\\Images -Scale 2 -Options $image"
         }
       ]
     },
@@ -15638,12 +15830,6 @@
           "name": "Default",
           "default": true,
           "parameters": [
-            {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
             {
               "name": "IncludeBasicStyles",
               "type": "switch",
@@ -15665,6 +15851,12 @@
             {
               "name": "MaxColumns",
               "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -15697,12 +15889,6 @@
           "default": true,
           "parameters": [
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "IncludeBasicStyles",
               "type": "switch",
               "mandatory": false,
@@ -15723,6 +15909,12 @@
             {
               "name": "MaxColumns",
               "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -15977,7 +16169,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates workbook comparison settings for Compare-OfficeDocument.",
-      "outputType": "OfficeIMO.Excel.ExcelWorkbookCompareOptions",
+      "outputType": "OfficeIMO.Excel.ExcelWorkbookDiffOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -16193,7 +16385,7 @@
       "alias": "ExcelBarcode",
       "status": "new",
       "synopsis": "Adds a QR code or any CodeGlyphX barcode anchored at a worksheet cell.",
-      "outputType": "ExcelImage (with -PassThru)",
+      "outputType": "OfficeIMO.Excel.ExcelImage",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -16263,13 +16455,6 @@
               "notes": "Linear barcodes print their text under the bars unless this is set."
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Defaults to the symbology and the encoded text."
-            },
-            {
               "name": "Document",
               "type": "ExcelDocument",
               "mandatory": false,
@@ -16293,6 +16478,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -16303,6 +16494,49 @@
           "title": "Label products with QR codes",
           "description": "Places a QR code next to a product name.",
           "code": "New-OfficeExcel -Path .\\Catalog.xlsx {\n    ExcelSheet 'Products' {\n        Set-OfficeExcelCell -Address A2 -Value 'Contoso Router X2'\n        ExcelBarcode 'https://contoso.example/x2' -Address B2 -Width 2cm\n    }\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficeExcel -Path ./Label.xlsx { ExcelSheet 'Stock' { ExcelBarcode 'A-153' -Address B2 } }"
+        }
+      ]
+    },
+    {
+      "name": "Remove-OfficeExcelSheet",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Removes a worksheet from a workbook.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "Default",
+          "parameters": [
+            {
+              "name": "Sheet",
+              "type": "OfficeIMO.Excel.OfficeSheetSelector",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Excel.ExcelDocument",
+              "mandatory": false,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Remove a scratch sheet",
+          "description": "Deletes the Scratch worksheet and saves the workbook when the block completes.",
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n                Remove-OfficeExcelSheet -Sheet Scratch\n            }"
+        },
+        {
+          "title": "Drop last year's monthly sheets",
+          "description": "Removes every sheet whose name starts with 2025- from a workbook kept open.",
+          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Tickets.xlsx\n            $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }\n            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel"
         }
       ]
     }
@@ -16491,12 +16725,8 @@
         "FormatDecimals": "Decimals",
         "FormatCultureName": "Culture",
         "IncludeHeaderInColumnFormat": "ColumnFormat",
-        "DictionaryEntrySeparator": "FlattenOptions",
-        "DictionaryKeyValueSeparator": "FlattenOptions",
-        "MaxCollectionItems": "FlattenOptions",
-        "MaxNestingDepth": "FlattenOptions",
-        "IncludeUnexportableProperties": "FlattenOptions",
-        "PropertyConversionErrorAction": "FlattenOptions",
+        "IncludeUnexportableProperties": null,
+        "PropertyConversionErrorAction": null,
         "Open": "Show",
         "DocumentTitle": "DocumentProperty",
         "Author": "DocumentProperty",
@@ -16518,7 +16748,7 @@
         "ForceFullCalculationOnOpen": "SaveOptions"
       },
       "hint": "Get-Process | Export-OfficeExcel -Path .\\Processes.xlsx -Show",
-      "reason": "Same command with clean parameter sets: styled table, frozen header, fitted columns and inferred number formats are now defaults (-NoTableStyle/-NoFreeze/-NoAutoFit), the seven -*Column arrays fold into -ColumnFormat, metadata and save switches into -DocumentProperty and -SaveOptions, nested-value tuning into -FlattenOptions. -AutoFitFormattedColumn and -BoldTopRow are covered by the defaults (every column is fitted and the header row uses the theme header style)."
+      "reason": "Same command with clean parameter sets: styled table, frozen header, fitted columns and inferred number formats are now defaults (-NoTableStyle/-NoFreeze/-NoAutoFit), the seven -*Column arrays fold into -ColumnFormat, metadata and save switches into -DocumentProperty and -SaveOptions -IncludeUnexportableProperties and -PropertyConversionErrorAction are removed: properties that throw when read are skipped. -AutoFitFormattedColumn and -BoldTopRow are covered by the defaults (every column is fitted and the header row uses the theme header style)."
     },
     {
       "old": "Import-OfficeExcelDelimitedText",
@@ -16919,10 +17149,6 @@
         "StartRow": "Address",
         "StartColumn": "Address",
         "AutoFit": "NoAutoFit",
-        "DictionaryEntrySeparator": "FlattenOptions",
-        "DictionaryKeyValueSeparator": "FlattenOptions",
-        "MaxCollectionItems": "FlattenOptions",
-        "MaxNestingDepth": "FlattenOptions",
         "SheetIndex": "Sheet"
       },
       "hint": "ExcelTable $rows -Name Sales",
@@ -17165,8 +17391,9 @@
       "kind": "cmdlet",
       "action": "merge",
       "new": "Add-OfficeExcelImage",
-      "parameterSet": "Url",
+      "parameterSet": "Uri",
       "parameters": {
+        "Url": "Uri",
         "Range": "Address",
         "Row": "Address",
         "Column": "Address",
@@ -17181,8 +17408,8 @@
         "LockAspectRatio": null,
         "SheetIndex": "Sheet"
       },
-      "hint": "ExcelImage -Url https://example.com/logo.png -Address A1",
-      "reason": "Add-OfficeExcelImage already has a Url set; one verb per concept."
+      "hint": "ExcelImage -Uri https://example.com/logo.png -Address A1",
+      "reason": "Add-OfficeExcelImage already has a Uri set; one verb per concept."
     },
     {
       "old": "Add-OfficeExcelVisual",
@@ -17569,7 +17796,7 @@
         "Location": "TargetAddress",
         "SheetIndex": "Sheet"
       },
-      "hint": "Set-OfficeExcelHyperlink -Address A2 -Url https://evotec.xyz",
+      "hint": "Set-OfficeExcelHyperlink -Address A2 -Uri https://evotec.xyz",
       "reason": "Absorbs six link commands as parameter sets; -Address replaces -Row/-Column and -TargetAddress also takes the old -Location form."
     },
     {
@@ -17906,10 +18133,10 @@
         "FooterCenter": "Set-OfficeExcelFooter -Center",
         "FooterRight": "Set-OfficeExcelFooter -Right",
         "HeaderImagePath": "ImagePath",
-        "HeaderImageUrl": "ImageUrl",
+        "HeaderImageUrl": "ImageUri",
         "HeaderImagePosition": "ImagePosition",
         "FooterImagePath": "Set-OfficeExcelFooter -ImagePath",
-        "FooterImageUrl": "Set-OfficeExcelFooter -ImageUrl",
+        "FooterImageUrl": "Set-OfficeExcelFooter -ImageUri",
         "FooterImagePosition": "Set-OfficeExcelFooter -ImagePosition",
         "ImageWidthPoints": "ImageWidth",
         "ImageHeightPoints": "ImageHeight",
@@ -18283,14 +18510,10 @@
       "action": "keep",
       "new": "Add-OfficeExcelReportTable",
       "parameters": {
-        "NoFreezeHeaderRow": "NoFreeze",
-        "DictionaryEntrySeparator": "FlattenOptions",
-        "DictionaryKeyValueSeparator": "FlattenOptions",
-        "MaxCollectionItems": "FlattenOptions",
-        "MaxNestingDepth": "FlattenOptions"
+        "NoFreezeHeaderRow": "NoFreeze"
       },
       "hint": "ExcelReportTable $rows 'Open items'",
-      "reason": "Same table parameters as Add-OfficeExcelTable (-NoFreeze, -FlattenOptions)."
+      "reason": "Same table parameters as Add-OfficeExcelTable (-NoFreeze)."
     },
     {
       "old": "New-OfficeExcelDashboard",
@@ -18562,8 +18785,8 @@
     {
       "old": "New-OfficeExcelImageOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeExcelImageOptions",
+      "action": "rename",
+      "new": "New-OfficeExcelImageExportOptions",
       "parameters": {
         "MaxRasterPixels": "MaxRasterPixelCount",
         "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
@@ -18571,14 +18794,14 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "hint": "Export-OfficeDocumentImage -Path .\\Book.xlsx -Sheet Data -OutputDirectory .\\Png -Dpi 192 -Options (New-OfficeExcelImageOptions -ShowGridlines)",
-      "reason": "Absorbs the workbook image options; used with Export-/ConvertTo-OfficeDocumentImage -Options. Scale, background color and DPI are parameters of those commands. Pixel limits are counts, named ...PixelCount."
+      "hint": "Use New-OfficeExcelImageExportOptions.",
+      "reason": "The options configure image export, like the engine type they create."
     },
     {
       "old": "New-OfficeExcelWorkbookImageOptions",
       "kind": "cmdlet",
       "action": "merge",
-      "new": "New-OfficeExcelImageOptions",
+      "new": "New-OfficeExcelImageExportOptions",
       "parameters": {
         "SheetName": "ConvertTo-OfficeDocumentImage -Sheet",
         "Scale": "ConvertTo-OfficeDocumentImage -Scale",
@@ -18587,7 +18810,7 @@
         "MaxRasterPixels": "MaxRasterPixelCount",
         "MaxTotalRasterPixels": "MaxTotalRasterPixelCount"
       },
-      "hint": "ConvertTo-OfficeDocumentImage -Path .\\Book.xlsx -Sheet Data, Summary -Options (New-OfficeExcelImageOptions -UseWorksheetPrintAreas)",
+      "hint": "ConvertTo-OfficeDocumentImage -Path .\\Book.xlsx -Sheet Data, Summary -Options (New-OfficeExcelImageExportOptions -Scope PrintArea)",
       "reason": "One options command for Excel image export covers whole sheets, ranges and charts. Workbook images returned in memory come from ConvertTo-OfficeDocumentImage; Export-OfficeDocumentImage writes files."
     },
     {

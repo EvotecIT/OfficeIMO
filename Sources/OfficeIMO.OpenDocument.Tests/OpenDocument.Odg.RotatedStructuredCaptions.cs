@@ -24,20 +24,20 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var start = transform.TransformPoint(new OfficePoint(80, 40));
             var end = transform.TransformPoint(new OfficePoint(230, 40));
             var document = OdgDocument.Create(); var page = document.AddPage();
-            var shape = line ? page.Shapes.AddLine(OdfLength.Points(80), OdfLength.Points(40), OdfLength.Points(230), OdfLength.Points(40)) :
+            var shape = line ? page.Shapes.AddLine(OfficeLength.Points(80), OfficeLength.Points(40), OfficeLength.Points(230), OfficeLength.Points(40)) :
                 page.Shapes.AddConnector(new OfficePoint(80, 40), new OfficePoint(230, 40));
             ConfigureNumberedTabBody(document, shape);
-            shape.Transform = declaration;
-            foreach (var paragraph in shape.Paragraphs) paragraph.Color = OdfColor.Parse("#000000");
+            shape.NativeTransform = declaration;
+            foreach (var paragraph in shape.Paragraphs) paragraph.Color = OfficeColor.Parse("#000000");
             document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single()
                 .Descendants(OdfNamespaces.Style + "text-properties").Single().SetAttributeValue(OdfNamespaces.Fo + "color", "#000000");
             var graphic = Graphic(document, shape);
             graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "textarea-horizontal-align", area);
             graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "textarea-vertical-align", "middle");
             foreach (var side in new[] { ("left", 20D), ("top", 3D), ("right", 5D), ("bottom", 11D) })
-                graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding-" + side.Item1, OdfLength.Points(side.Item2).ToString());
+                graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding-" + side.Item1, OfficeLength.Points(side.Item2).ToString());
             var metrics = new OfficeRasterCanvas(new OfficeRasterImage(1, 1));
-            double stop = OdfLength.Centimeters(1.5).ToPoints(), bodyStart = OdfLength.Centimeters(.6).ToPoints();
+            double stop = (1.5 * 72D / 2.54D), bodyStart = (.6 * 72D / 2.54D);
             double current = bodyStart + metrics.MeasureText("A", 10, "Arial");
             double intrinsic = Math.Max(Math.Max(current, stop - metrics.MeasureText("123", 10, "Arial")) + metrics.MeasureText("123,45", 10, "Arial"),
                 Math.Max(current, stop - metrics.MeasureText("Next", 10, "Arial")) + metrics.MeasureText("Next", 10, "Arial"));
@@ -48,7 +48,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             string content = document.GetXml("content.xml").ToString(), styles = document.GetXml("styles.xml").ToString();
             foreach (var read in RoundTrips(document)) {
                 var readShape = Assert.Single(read.Pages[0].Shapes);
-                Assert.Equal(declaration, readShape.Transform);
+                Assert.Equal(declaration, readShape.NativeTransform);
                 var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
                 var frame = Assert.Single(Frames(drawing));
                 Assert.Equal(innerWidth + 25, frame.Text.Width, 6);

@@ -21,10 +21,31 @@ Evaluates each data row via -FilterScript ($_ holds the original object) and opt
 
 ### EXAMPLE 1
 ```powershell
-PS> WordTableCondition -FilterScript { $_.Qty -gt 10 } -BackgroundColor '#fff4d6'
+WordTableCondition -FilterScript { $_.Qty -gt 10 } -BackgroundColor '#fff4d6'
 ```
 
 Applies a light highlight when the quantity column exceeds 10.
+
+### EXAMPLE 2
+```powershell
+$sales = @(
+    [pscustomobject]@{ Region = 'North'; Target = 120000; Actual = 131500 }
+    [pscustomobject]@{ Region = 'South'; Target = 95000; Actual = 94100 }
+    [pscustomobject]@{ Region = 'East'; Target = 110000; Actual = 82300 }
+    [pscustomobject]@{ Region = 'West'; Target = 105000; Actual = 106200 }
+)
+
+New-OfficeWord -Path .\Reports\Q3-Sales.docx {
+    WordHeading 'Q3 sales by region'
+    WordTable -InputObject $sales {
+        WordTableCondition { $_.Actual -ge $_.Target * 1.05 } -BackgroundColor Success
+        WordTableCondition { $_.Actual -lt $_.Target * 0.9 } -BackgroundColor Danger
+        WordTableCondition { $_.Actual -lt $_.Target -and $_.Actual -ge $_.Target * 0.9 } -BackgroundColor '#FEF3C7'
+    }
+}
+```
+
+Applies several conditions in order so each region row shows whether it beat, met or missed target.
 
 ## PARAMETERS
 
@@ -149,7 +170,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordTable`
 
 ## RELATED LINKS
 

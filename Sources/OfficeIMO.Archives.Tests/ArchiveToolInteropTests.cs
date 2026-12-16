@@ -20,7 +20,7 @@ public sealed class ArchiveToolInteropTests {
             writer.Add(ArchiveWriteEntry.File("binary", binary));
             writer.Add(ArchiveWriteEntry.File("docs/input.txt", text));
             writer.Add(ArchiveWriteEntry.File("empty", Array.Empty<byte>()));
-            writer.Finish();
+            writer.Complete();
         }
 
         using (var archive = ArchiveReader.Open(cabinet))

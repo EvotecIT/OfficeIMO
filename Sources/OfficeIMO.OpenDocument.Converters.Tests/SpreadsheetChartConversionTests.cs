@@ -26,11 +26,11 @@ public sealed class SpreadsheetChartConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects");
         ExcelChart chart = Assert.Single(converted["Data"].Charts);
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(14.5)), converted["Data"].DefaultRowHeight);
+        Assert.Equal(OfficeIMO.OfficeLength.Points(14.5), converted["Data"].DefaultRowHeight);
         Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Characters(8.43), converted["Data"].DefaultColumnWidth);
         Assert.Equal(expectedType, chart.ChartType);
         Assert.Equal("Sales", chart.Title);
-        Assert.True(chart.TryGetData(out OfficeChartData data));
+        Assert.True(chart.TryGetChartData(out OfficeChartData data));
         Assert.Equal(new[] { "Jan", "Feb" }, data.Categories);
         Assert.Equal(new[] { 10d, 20d }, Assert.Single(data.Series).Values);
 
@@ -225,7 +225,7 @@ public sealed class SpreadsheetChartConversionTests {
         OdsDocument source = OdsDocument.Load(new MemoryStream(package));
         using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
         ExcelChart chart = Assert.Single(converted["Data"].Charts);
-        Assert.True(chart.TryGetData(out OfficeChartData data));
+        Assert.True(chart.TryGetChartData(out OfficeChartData data));
         Assert.Equal("Series 1", Assert.Single(data.Series).Name);
     }
 

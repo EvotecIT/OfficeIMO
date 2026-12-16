@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// </summary>
     public sealed class GoogleSheetsImportOptions {
         /// <summary>Default upper bound for Drive-exported XLSX or a native Sheets API response, in bytes.</summary>
-        public static long DefaultMaxResponseBytes => 128L * 1024L * 1024L;
+        public static long DefaultMaxInputBytes => 128L * 1024L * 1024L;
         /// <summary>Gets or sets Drive-export or native API import; defaults to Drive export.</summary>
         public GoogleWorkspaceImportMode Mode { get; set; } = GoogleWorkspaceImportMode.DriveExport;
         /// <summary>Gets or sets optional A1 ranges for native import.</summary>
@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         /// <summary>Gets or sets an optional observer for Drive-export transfer progress.</summary>
         public IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress>? Progress { get; set; }
         /// <summary>Gets or sets the positive byte limit for Drive-exported XLSX or a native API response.</summary>
-        public long MaxResponseBytes { get; set; } = DefaultMaxResponseBytes;
+        public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
         /// <summary>Gets or sets the positive maximum number of sheets projected by native import.</summary>
         public int MaxSheets { get; set; } = 256;
         /// <summary>

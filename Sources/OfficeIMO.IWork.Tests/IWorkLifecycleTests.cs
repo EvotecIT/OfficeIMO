@@ -19,7 +19,7 @@ public sealed class IWorkLifecycleTests {
             document.Save(stream);
             Assert.True(stream.CanWrite);
             Assert.Equal(first, document.FilePath);
-            document.AddSlide("112233");
+            document.AddSlide(OfficeColor.Parse("112233"));
             document.Save(second);
             Assert.Equal(second, document.FilePath);
             byte[] secondVersion = File.ReadAllBytes(second);
@@ -27,12 +27,12 @@ public sealed class IWorkLifecycleTests {
             Assert.Throws<IOException>(() => document.Save(blocked, new IWorkKeynoteSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(second, document.FilePath);
             Assert.Equal(original, File.ReadAllBytes(blocked));
-            document.AddSlide("445566");
+            document.AddSlide(OfficeColor.Parse("445566"));
             document.Save();
             Assert.Equal(second, document.FilePath);
             Assert.Equal(original, File.ReadAllBytes(first));
             Assert.False(secondVersion.SequenceEqual(File.ReadAllBytes(second)));
-            using var reopened = IWorkSourceDocument.Load(second, IWorkDocumentKind.Keynote);
+            using var reopened = IWorkDocument.Load(second, IWorkDocumentKind.Keynote);
             Assert.NotEmpty(reopened.ComputePackageContentHash());
         } finally {
             Directory.Delete(directory, recursive: true);
@@ -51,13 +51,13 @@ public sealed class IWorkLifecycleTests {
             document.Save();
             Assert.Throws<IOException>(() => document.Save(new IWorkPagesSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             document.Save();
-            using var source = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages);
+            using var source = IWorkDocument.Load(path, IWorkDocumentKind.Pages);
             using var edit = source.BeginEdit();
             byte[] bytes = edit.ToBytes(out IWorkNativeSaveReport report);
             Assert.Equal(source.ComputePackageContentHash(), report.SourcePackageContentHash);
             Assert.Equal(report.SourcePackageContentHash, report.OutputPackageContentHash);
             Assert.Empty(report.UpdatedRecords);
-            using var reopened = IWorkSourceDocument.Load(bytes);
+            using var reopened = IWorkDocument.Load(bytes);
             Assert.Equal(source.ComputePackageContentHash(), reopened.ComputePackageContentHash());
             Assert.Equal(Path.GetFullPath(path), edit.FilePath);
             using var stream = new MemoryStream();

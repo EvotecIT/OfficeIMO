@@ -38,7 +38,7 @@ internal static class VisioBenchmarkCorpus {
                 shape.SetShapeData("Index", shapeIndex.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 shapes.Add(shape);
                 if (shapeIndex != 0) {
-                    page.AddConnector(shapes[shapeIndex - 1], shape, ConnectorKind.Dynamic);
+                    page.AddConnector(shapes[shapeIndex - 1], shape);
                 }
             }
         }

@@ -6,13 +6,11 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <summary>Plans or deletes a Confluence Cloud page.</summary>
 /// <example>
 /// <summary>Inspect a permanent-delete request without contacting Confluence.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Remove-OfficeConfluencePage -PageId 12345 -Purge -PlanOnly</code>
 /// <para>Returns the exact DELETE request plan without using a session.</para>
 /// </example>
 /// <example>
 /// <summary>Move a current page to the trash.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>Remove-OfficeConfluencePage -Session $session -PageId 12345</code>
 /// <para>Uses PowerShell ShouldProcess before sending the non-retried delete request.</para>
 /// </example>

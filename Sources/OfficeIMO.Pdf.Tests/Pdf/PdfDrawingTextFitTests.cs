@@ -24,7 +24,7 @@ public sealed class PdfDrawingTextFitTests {
             10, 10, 80, 15, lineHeight: 10, verticalAlignment: alignment, shrinkToFit: true);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             DefaultFont = font, PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
             }
         }).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();
@@ -49,7 +49,7 @@ public sealed class PdfDrawingTextFitTests {
             10, 10, 80, 15, lineHeight: 10, verticalAlignment: alignment, shrinkToFit: true);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
             }
         }.RenderingProfile(new OfficeRenderingProfile("fit", drawing.Fonts))).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();

@@ -24,9 +24,9 @@ namespace OfficeIMO.Examples.Visio {
             string gatePath = Path.Combine(galleryPath, "Quality Gate Example.vsdx");
             VisioDocument gateDocument = VisioDocument.Create(gatePath);
             VisioPage gatePage = gateDocument.AddPage("Quality Gate", OfficeLength.Inches(6), OfficeLength.Inches(4));
-            VisioShape source = gatePage.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(0.8), OfficeLength.Inches(0.5), "Source");
-            VisioShape target = gatePage.AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(0.8), OfficeLength.Inches(0.5), "Target");
-            gatePage.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left).Label = "Flow";
+            VisioShape source = gatePage.AddRectangle(OfficeLength.Inches(0.6), OfficeLength.Inches(1.75), OfficeLength.Inches(0.8), OfficeLength.Inches(0.5), "Source");
+            VisioShape target = gatePage.AddRectangle(OfficeLength.Inches(4.6), OfficeLength.Inches(1.75), OfficeLength.Inches(0.8), OfficeLength.Inches(0.5), "Target");
+            gatePage.AddConnector(source, target, new VisioConnectorOptions { Kind = OfficeConnectorKind.Straight, StartSide = VisioSide.Right, EndSide = VisioSide.Left, Label = "Flow" });
             gateDocument.EnsureVisualQuality();
             gateDocument.Save();
             Console.WriteLine("  - Quality gate example: clean");

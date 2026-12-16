@@ -6,6 +6,12 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 
 /// <summary>Creates native OneNoteLoadOptions settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeOneNoteLoadOptions</code></example>
+/// <example>
+///   <summary>Limit embedded files.</summary>
+///   <code>$options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200
+/// Open-OfficeOneNote -Path \\files\Team\Notebook\Meetings.one -LoadOptions $options</code>
+///   <para>Cap embedded asset sizes when reading sections from a shared drive.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeOneNoteLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.OneNote.OneNoteLoadOptions))]
 public sealed class NewOfficeOneNoteLoadOptionsCommand : OfficeCmdlet {

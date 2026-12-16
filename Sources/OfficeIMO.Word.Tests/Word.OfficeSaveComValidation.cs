@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests {
                 list.AddItem("Item added after reload");
                 WordTable table = document.AddTable(2, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Added";
-                document.AddParagraph("Comment target").AddComment("Reviewer", "RV", "Added after reload");
+                document.AddParagraph("Comment target").AddComment("Added after reload", "Reviewer", "RV");
                 document.Save();
             }
 
@@ -233,8 +233,8 @@ namespace OfficeIMO.Tests {
                 ? document.Styles["ValidationBody"]
                 : document.Styles.AddParagraphStyle("ValidationBody", "Validation Body");
             body.FontFamily = "Georgia";
-            body.LineSpacingAfter = OfficeLength.Points(6);
-            body.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
+            body.SpacingAfter = OfficeLength.Points(6);
+            body.ParagraphFillColor = OfficeColor.Parse("#FFF2CC");
             body.Borders.BottomStyle = WordBorderStyle.Single;
             body.Borders.BottomSize = OfficeLength.Points(1);
 
@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
             term.Bold = true;
             term.Color = OfficeColor.Parse("#C00000");
 
-            document.AddParagraph("Styles").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Styles").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Body text in a custom paragraph style with ").Style(body)
                 .AddText("a custom character style").CharacterStyle(term)
                 .AddText(" inside it.");
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteLists(WordDocument document) {
-            document.AddParagraph("Lists").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Lists").Style = WordParagraphStyle.Heading1;
             WordList bullets = document.AddList(WordListStyle.Bulleted);
             bullets.AddItem("First bullet");
             bullets.AddItem("Second bullet");
@@ -276,9 +276,9 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteTables(WordDocument document) {
-            document.AddParagraph("Tables").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Tables").Style = WordParagraphStyle.Heading1;
             WordTable table = document.AddTable(5, 4, WordTableStyle.TableGrid);
-            table.RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             string[] headers = { "Region", "Q1", "Q2", "Notes" };
             for (int column = 0; column < headers.Length; column++) {
                 table.Rows[0].Cells[column].Paragraphs[0].Text = headers[column];
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
             first.PageSetup.Header.AddParagraph("Section 1 default header");
             first.PageSetup.FirstPageHeader.AddParagraph("Section 1 first-page header");
             first.PageSetup.EvenPageHeader.AddParagraph("Section 1 even-page header");
-            first.PageSetup.Footer.AddParagraph("Section 1 default footer ").AddPageNumber(includeTotalPages: true);
+            first.PageSetup.Footer.AddParagraph("Section 1 default footer ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
             first.PageSetup.FirstPageFooter.AddParagraph("Section 1 first-page footer");
             first.PageSetup.EvenPageFooter.AddParagraph("Section 1 even-page footer");
             document.AddParagraph("Header and footer page one");
@@ -325,16 +325,16 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteComments(WordDocument document) {
-            document.AddParagraph("Comments").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Paragraph with a comment thread").AddComment("Author One", "AO", "Top-level comment");
+            document.AddParagraph("Comments").Style = WordParagraphStyle.Heading1;
+            document.AddParagraph("Paragraph with a comment thread").AddComment("Top-level comment", "Author One", "AO");
             WordComment parent = document.Comments.Last();
-            WordComment reply = parent.AddReply("Author Two", "AT", "First reply");
-            reply.AddReply("Author One", "AO", "Reply to the reply");
-            document.AddParagraph("Second commented paragraph").AddComment("Author Two", "AT", "Standalone comment");
+            WordComment reply = parent.AddReply("First reply", "Author Two", "AT");
+            reply.AddReply("Reply to the reply", "Author One", "AO");
+            document.AddParagraph("Second commented paragraph").AddComment("Standalone comment", "Author Two", "AT");
         }
 
         private static void WriteTrackedChanges(WordDocument document) {
-            document.AddParagraph("Tracked changes").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Tracked changes").Style = WordParagraphStyle.Heading1;
             WordParagraph paragraph = document.AddParagraph("Original text. ");
             paragraph.AddInsertedText("Inserted text. ", "Reviewer", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
             paragraph.AddDeletedText("Deleted text. ", "Reviewer", new DateTime(2026, 1, 2, 3, 4, 6, DateTimeKind.Utc));
@@ -346,12 +346,12 @@ namespace OfficeIMO.Tests {
         }
 
         private void WriteImages(WordDocument document) {
-            document.AddParagraph("Images").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Images").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Inline image: ")
                 .AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(80), OfficeLength.Pixels(40));
             WordParagraph floating = document.AddParagraph("Floating image anchored to this paragraph with square wrapping.");
             floating.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeLength.Pixels(100), OfficeLength.Pixels(100),
-                options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                options: new WordImageOptions { Wrapping = WordTextWrapping.Square });
             WordImage image = floating.Image!;
             image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             image.HorizontalPositionOffset = OfficeLength.Emus(914400);
@@ -359,19 +359,19 @@ namespace OfficeIMO.Tests {
             image.VerticalPositionOffset = OfficeLength.Emus(228600);
             document.AddParagraph("Image behind text: ")
                 .AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(60), OfficeLength.Pixels(30),
-                    options: new WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+                    options: new WordImageOptions { Wrapping = WordTextWrapping.BehindText });
         }
 
         private static void WriteFields(WordDocument document) {
-            document.AddTableOfContent();
-            document.AddParagraph("Fields").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Field heading two").Style = WordParagraphStyles.Heading2;
+            document.AddTableOfContents();
+            document.AddParagraph("Fields").Style = WordParagraphStyle.Heading1;
+            document.AddParagraph("Field heading two").Style = WordParagraphStyle.Heading2;
             document.AddParagraph("Page ").AddField(WordFieldType.Page);
             document.AddParagraph("Pages ").AddField(WordFieldType.NumPages);
             document.AddParagraph("Date ").AddField(WordFieldType.Date);
-            document.AddParagraph("External link: ").AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+            document.AddParagraph("External link: ").AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), new WordHyperlinkOptions { ApplyStyle = true });
             document.AddParagraph("Fields target").AddBookmark("FieldsTarget");
-            document.AddParagraph("Internal link: ").AddHyperlink("jump to target", "FieldsTarget");
+            document.AddParagraph("Internal link: ").AddBookmarkLink("jump to target", "FieldsTarget");
         }
 
         private static void WriteSections(WordDocument document) {
@@ -393,7 +393,7 @@ namespace OfficeIMO.Tests {
 
         private static void WriteComparisonInputs(string sourcePath, string targetPath) {
             using (WordDocument source = WordDocument.Create(sourcePath)) {
-                source.AddParagraph("Comparison heading").Style = WordParagraphStyles.Heading1;
+                source.AddParagraph("Comparison heading").Style = WordParagraphStyle.Heading1;
                 source.AddParagraph("This sentence stays the same.");
                 source.AddParagraph("This sentence will be removed.");
                 source.AddParagraph("Plain words become bold.");
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument target = WordDocument.Create(targetPath)) {
-                target.AddParagraph("Comparison heading").Style = WordParagraphStyles.Heading1;
+                target.AddParagraph("Comparison heading").Style = WordParagraphStyle.Heading1;
                 target.AddParagraph("This sentence stays the same.");
                 target.AddParagraph("Plain words become bold.").Bold = true;
                 target.AddParagraph("The quick red fox leaps.");

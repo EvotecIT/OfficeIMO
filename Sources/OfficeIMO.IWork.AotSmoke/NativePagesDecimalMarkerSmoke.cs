@@ -24,9 +24,9 @@ internal static class NativePagesDecimalMarkerSmoke {
         byte[] created = NativePagesNineLevelSmoke.Example(style).ToBytes();
         Require(created.Length == 22332 && Hash(created) == createdHash
             && created.SequenceEqual(NativePagesNineLevelSmoke.Example(style).ToBytes()), "Decimal marker creation changed.");
-        CheckWord(IWorkSourceDocument.Load(created), style);
+        CheckWord(IWorkDocument.Load(created), style);
         byte[] original = Read(name, "original"); Require(Hash(original) == originalHash, "Apple marker input changed.");
-        var source = IWorkSourceDocument.Load(original); var body = source.ReadPages().Body;
+        var source = IWorkDocument.Load(original); var body = source.ReadPages().Body;
         CheckWord(source, style);
         var edit = source.BeginEdit();
         foreach (string text in NativePagesNineLevelSmoke.LevelNames) {
@@ -38,12 +38,12 @@ internal static class NativePagesDecimalMarkerSmoke {
         Require(Hash(pending) == preservedHash && report.UpdatedRecords.Count == 1
             && report.UpdatedEntryPaths.Count == 1 && body.Paragraphs[1].Text == "Root seven",
             "Decimal marker text patch differs from independent/native evidence or mutates input.");
-        var preserved = IWorkSourceDocument.Load(pending);
+        var preserved = IWorkDocument.Load(pending);
         Require(preserved.ReadPages().Body.Paragraphs.Skip(1).Take(9).Select(p => p.Text)
             .SequenceEqual(NativePagesNineLevelSmoke.LevelNames.Select(text => text.ToUpperInvariant())), "A marker item lost its edit.");
         CheckWord(preserved, style);
         byte[] native = Read(name, "edited"); Require(Hash(native) == nativeHash, "Apple marker edit changed.");
-        var nativeSource = IWorkSourceDocument.Load(native); var nativeBody = nativeSource.ReadPages().Body;
+        var nativeSource = IWorkDocument.Load(native); var nativeBody = nativeSource.ReadPages().Body;
         Require(nativeBody.Paragraphs[1].Text == "Root novel" && nativeBody.Paragraphs[9].Text == "Level EIGHT"
             && nativeBody.Paragraphs.Any(p => p.Text == "Native deep two" && p.ListLevel == 8 && p.ListNumber == 2),
             "Native marker edit/insertion did not survive reopen.");
@@ -63,7 +63,7 @@ internal static class NativePagesDecimalMarkerSmoke {
             "Restoring marker text did not restore the original bytes.");
     }
 
-    private static void CheckWord(IWorkSourceDocument source, IWorkDecimalListMarkerStyle style, bool edited = false) {
+    private static void CheckWord(IWorkDocument source, IWorkDecimalListMarkerStyle style, bool edited = false) {
         var pages = source.ReadPages(); var items = pages.Body.Paragraphs.Where(p => p.ListNumber.HasValue).ToArray();
         int[] numbers = edited ? NativePagesNineLevelSmoke.Numbers.Concat(new[] { 2 }).ToArray() : NativePagesNineLevelSmoke.Numbers;
         int[] levels = edited ? NativePagesNineLevelSmoke.Levels.Concat(new[] { 8 }).ToArray() : NativePagesNineLevelSmoke.Levels;

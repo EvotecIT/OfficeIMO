@@ -164,7 +164,7 @@ public sealed class OutlookUserPropertyCollection : IReadOnlyCollection<OutlookU
         for (int index = _document.MapiProperties.Count - 1; index >= 0; index--) {
             if (_document.MapiProperties[index].Name == null ||
                 !_document.MapiProperties[index].Name!.Equals(name)) continue;
-            _document.MapiProperties.RemoveAt(index);
+            _document.MapiPropertyList.RemoveAt(index);
             removed++;
         }
         return removed;

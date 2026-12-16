@@ -26,6 +26,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Turns off refresh-on-open for pivot tables and connections in a month-end copy, so the archived figures stay as they were.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRefreshOnOpen", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelRefreshOnOpenResult))]
 public sealed class SetOfficeExcelRefreshOnOpenCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

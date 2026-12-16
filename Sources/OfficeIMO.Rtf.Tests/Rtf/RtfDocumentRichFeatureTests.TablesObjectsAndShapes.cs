@@ -250,7 +250,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableRow row = Assert.Single(table.Rows);
         Assert.Equal(1, row.BackgroundColorIndex);
@@ -266,7 +266,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableRow row = Assert.Single(table.Rows);
         Assert.Equal(120, row.PaddingTopTwips);
@@ -285,7 +285,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.False(table.Rows[0].AutoFit);
         Assert.Equal(RtfTableRowDirection.LeftToRight, table.Rows[0].Direction);
@@ -315,7 +315,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableRow row = Assert.Single(table.Rows);
         Assert.True(row.NoOverlap);
@@ -360,7 +360,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableCell cell = Assert.Single(Assert.Single(table.Rows).Cells);
         Assert.Equal(1, cell.BackgroundColorIndex);
@@ -375,7 +375,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.Collection(table.Rows[0].Cells,
             cell => Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottom, cell.TextFlow),
@@ -391,7 +391,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.Equal(RtfTableWidthUnit.Percent, table.Rows[0].Cells[0].PreferredWidthUnit);
         Assert.Equal(2500, table.Rows[0].Cells[0].PreferredWidthValue);
@@ -407,7 +407,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.True(table.Rows[0].Cells[0].NoWrap);
         Assert.True(table.Rows[0].Cells[0].FitText);
@@ -421,7 +421,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.Equal(360, table.Rows[0].LeftIndentTwips);
         Assert.Equal(RtfTableAlignment.Left, table.Rows[0].Alignment);
@@ -435,7 +435,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.Equal(120, table.Rows[0].CellGapTwips);
         Assert.Equal(360, table.Rows[1].CellGapTwips);
@@ -449,7 +449,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.True(table.Rows[0].KeepTogether);
         Assert.True(table.Rows[0].KeepWithNext);
@@ -463,7 +463,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.Equal(RtfTableWidthUnit.Percent, table.Rows[0].PreferredWidthUnit);
         Assert.Equal(4250, table.Rows[0].PreferredWidthValue);
@@ -477,7 +477,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableRow row = Assert.Single(table.Rows);
         Assert.Equal(RtfTableCellBorderStyle.Single, row.TopBorder.Style);
@@ -497,7 +497,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableCell cell = table.Rows[0].Cells[0];
         Assert.Equal(RtfTableCellBorderStyle.Single, cell.TopLeftToBottomRightBorder.Style);
@@ -513,7 +513,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         RtfTableCell padded = table.Rows[0].Cells[0];
         Assert.Equal(120, padded.PaddingTopTwips);
@@ -527,7 +527,7 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Png_Picture_Block_Without_Image_Dependencies() {
         byte[] pngSignature = { 0x89, 0x50, 0x4E, 0x47 };
         RtfDocument document = RtfDocument.Create();
-        RtfImage image = document.AddImage(RtfImageFormat.Png, pngSignature);
+        RtfImage image = document.AddImage(pngSignature, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         image.SourceWidth = 10;
         image.SourceHeight = 20;
         image.DesiredWidthTwips = 1440;
@@ -537,7 +537,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument read = RtfDocument.Parse(rtf);
 
         RtfImage readImage = Assert.IsType<RtfImage>(Assert.Single(read.Blocks));
-        Assert.Equal(RtfImageFormat.Png, readImage.Format);
+        Assert.Equal(OfficeImageFormat.Png, readImage.Format);
         Assert.Equal(pngSignature, readImage.Data);
         Assert.Equal(10, readImage.SourceWidth);
         Assert.Equal(20, readImage.SourceHeight);
@@ -551,7 +551,7 @@ public partial class RtfDocumentRichFeatureTests {
         byte[] pngSignature = { 0x89, 0x50, 0x4E, 0x47 };
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Before ");
-        RtfImage image = paragraph.AddImage(RtfImageFormat.Png, pngSignature);
+        RtfImage image = paragraph.AddImage(pngSignature, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         image.SourceWidth = 10;
         image.SourceHeight = 20;
         image.DesiredWidthTwips = 1440;
@@ -567,7 +567,7 @@ public partial class RtfDocumentRichFeatureTests {
             inline => Assert.Equal("Before ", Assert.IsType<RtfRun>(inline).Text),
             inline => {
                 RtfImage readImage = Assert.IsType<RtfImage>(inline);
-                Assert.Equal(RtfImageFormat.Png, readImage.Format);
+                Assert.Equal(OfficeImageFormat.Png, readImage.Format);
                 Assert.Equal(pngSignature, readImage.Data);
                 Assert.Equal(10, readImage.SourceWidth);
                 Assert.Equal(20, readImage.SourceHeight);
@@ -617,7 +617,7 @@ public partial class RtfDocumentRichFeatureTests {
 
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(rtf, read.ToRtfLossless());
+        Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Collection(read.Blocks,
             block => {
                 RtfShape shape = Assert.IsType<RtfShape>(block);

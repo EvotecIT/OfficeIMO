@@ -26,6 +26,14 @@ Export-OfficePdfLayoutOverlay -Path ./Report.pdf -OutputPath ./Order.svg -Option
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficePdfLayoutOverlayOptions -RegionColor '#FF00FF' -LineColor Black
+Export-OfficePdfLayoutOverlay -Path .\Reports\Brochure.pdf -OutputPath .\Debug\Brochure.png -Options $options
+```
+
+Draw regions in a color that stands out on a blue-themed report.
+
 ## PARAMETERS
 
 ### -LineColor

@@ -7,12 +7,12 @@ internal static class OpenProposal {
     internal static void Create(string folder) {
         OdtDocument document = OdtDocument.Create();
         var title = document.AddHeading("Service improvement proposal", 1);
-        title.FontFamily = "Carlito"; title.FontSize = OdfLength.Parse("26pt"); title.Color = OdfColor.Parse("#17365d");
+        title.FontFamily = "Carlito"; title.FontSize = OfficeLength.Parse("26pt"); title.Color = OfficeColor.Parse("#17365d");
         document.AddParagraph("NORTHWIND / OPERATIONS / PROPOSAL 014");
         document.AddHeading("The proposed outcome", 2);
         document.AddParagraph("Reduce avoidable request handoffs by giving each service a clear intake path, named owner and agreed escalation route.");
         var decision = document.AddParagraph();
-        var label = decision.AddRun("Decision requested: "); label.Bold = true; label.Color = OdfColor.Parse("#2563eb");
+        var label = decision.AddRun("Decision requested: "); label.Bold = true; label.Color = OfficeColor.Parse("#2563eb");
         decision.AddRun("approve a two-week discovery phase before committing to implementation.");
         document.AddHeading("Deliverables", 2);
         Deliverable("Current service map", "Operations", "Reviewed by the owners of each request queue.");
@@ -24,10 +24,10 @@ internal static class OpenProposal {
         document.AddParagraph("Name the sponsor, agree the discovery dates and confirm who accepts each deliverable.");
         foreach (var paragraph in document.Paragraphs) {
             paragraph.FontFamily = "Carlito";
-            paragraph.FontSize = OdfLength.Parse(paragraph.HeadingLevel == 1 ? "26pt" : paragraph.IsHeading ? "15pt" : "11pt");
-            paragraph.SpaceAbove = OdfLength.Parse(paragraph.IsHeading ? "12pt" : "0pt");
-            paragraph.SpaceBelow = OdfLength.Parse("7pt");
-            if (paragraph.IsHeading) paragraph.Color = OdfColor.Parse("#17365d");
+            paragraph.FontSize = OfficeLength.Parse(paragraph.HeadingLevel == 1 ? "26pt" : paragraph.IsHeading ? "15pt" : "11pt");
+            paragraph.SpaceAbove = OfficeLength.Parse(paragraph.IsHeading ? "12pt" : "0pt");
+            paragraph.SpaceBelow = OfficeLength.Parse("7pt");
+            if (paragraph.IsHeading) paragraph.Color = OfficeColor.Parse("#17365d");
         }
         document.Save(Path.Combine(folder, "example.odt"));
 

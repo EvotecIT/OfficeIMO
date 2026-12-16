@@ -19,7 +19,7 @@ public sealed class IWorkEverydayCorpusTests {
         string applePath = Corpus(manifest.GetProperty("export").GetString()!);
         Assert.Equal(manifest.GetProperty("sourceSha256").GetString(), Hash(path));
         Assert.Equal(manifest.GetProperty("exportSha256").GetString(), Hash(applePath));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel();
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         Assert.Empty(result.Report.SourceDeclarationIssues);
         IWorkTable table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
@@ -42,9 +42,8 @@ public sealed class IWorkEverydayCorpusTests {
                 var nativeStyle = reference.Cell(row + 1, column).GetStyle();
                 Assert.Equal(nativeStyle.Bold, style.Bold);
                 Assert.Equal(nativeStyle.FontSize, style.FontSize);
-                Assert.True(string.IsNullOrEmpty(nativeStyle.HorizontalAlignment)
-                    || nativeStyle.HorizontalAlignment == "general");
-                Assert.Equal("general", style.HorizontalAlignment);
+                Assert.True(nativeStyle.HorizontalAlignment is null or ExcelHorizontalAlignment.General);
+                Assert.Equal(ExcelHorizontalAlignment.General, style.HorizontalAlignment);
             }
         }
         Assert.Empty(actual.ValidateDocument());
@@ -63,7 +62,7 @@ public sealed class IWorkEverydayCorpusTests {
         var reference = apple.MainDocumentPart!.Document!.Body!;
         var expected = reference.Elements<Paragraph>().ToArray();
         Assert.Equal(3, expected.Length);
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord();
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord();
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Empty(result.Report.SourceDeclarationIssues);
         Assert.Equal(expected.Select(paragraph => paragraph.InnerText),

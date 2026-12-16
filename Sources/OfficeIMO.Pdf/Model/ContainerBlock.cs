@@ -24,7 +24,7 @@ internal sealed class ContainerBlock : IPdfBlock {
     internal ContainerBlock(TableBlock table) {
         PdfTableStyle source = table.Style!;
         PdfTableBorderFrame frame = source.BorderFrame!;
-        FrameTableIndent = source.LeftIndent.ToPoints();
+        FrameTableIndent = source.IndentStart.ToPoints();
         FrameTableHorizontalOffset = source.HorizontalOffset.ToPoints();
         FrameTableBorder = frame.Border?.Clone();
         FrameTableBorderInset = frame.HorizontalInset;
@@ -35,7 +35,7 @@ internal sealed class ContainerBlock : IPdfBlock {
         double topBorderThickness = frame.Border?.Top == true ? frame.Border.TopBorderSnapshot?.PaintThickness ?? 0D : 0D;
         Style = new PdfPanelStyle {
             Background = frame.Background,
-            PaddingX = global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), PaddingY = global::OfficeIMO.OfficeLength.Points(frame.Spacing),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing), global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing)),
             PaddingTopOverride = frame.Spacing + topBorderThickness,
             // A continued body row starts at half the gap; repeated headers
             // preserve the first fragment's complete leading spacing.
@@ -59,7 +59,7 @@ internal sealed class ContainerBlock : IPdfBlock {
         }
         PdfTableStyle innerStyle = source.Clone();
         innerStyle.BorderFrame = null;
-        innerStyle.LeftIndent = global::OfficeIMO.OfficeLength.Points(0D);
+        innerStyle.IndentStart = global::OfficeIMO.OfficeLength.Points(0D);
         innerStyle.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(0D);
         innerStyle.SpacingBefore = innerStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         innerStyle.KeepTogether = innerStyle.KeepWithNext = false;

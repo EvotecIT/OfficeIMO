@@ -26,7 +26,7 @@ namespace OfficeIMO.Archives.Tests {
         public void DisabledNestedArchiveWarningUsesTheContainingEntryPlatformTime() {
             byte[] bytes = CreateZip("nested.zip", CreateZip("test.txt", Encoding.UTF8.GetBytes("content"), out _), out DateTime expected);
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-                .AddArchiveHandler(readerArchiveOptions: new() { ReadNestedArchives = false }).Build();
+                .AddArchiveHandler(options: new() { ReadNestedArchives = false }).Build();
             using var input = new MemoryStream(bytes);
             var chunk = Assert.Single(reader.Enumerate(input, "input.zip", new() { ComputeHashes = false }));
             Assert.Equal(expected, chunk.SourceLastWriteUtc);

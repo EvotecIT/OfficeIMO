@@ -101,10 +101,7 @@ public sealed class PdfLogicalReadingOrderTests {
             "BT /F1 12 Tf 12 160 Td (Partially clipped reading-order marker) Tj ET",
             width: 300,
             height: 240);
-        byte[] croppedAndRotated = PdfDocument.Load(new System.IO.MemoryStream(source))
-            .Pages.SetCropBox(40, 0, 280, 240)
-            .Pages.Rotate(90, 1)
-            .ToBytes();
+        byte[] croppedAndRotated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => { copy.Pages.SetCropBox(40, 0, 280, 240); copy.Pages.Rotate(90, OfficePageSelector.From(1)); }).ToBytes();
         PdfLogicalPage page = Assert.Single(PdfDocumentReadResult.Load(croppedAndRotated).Pages);
 
         PdfLogicalReadingOrderItem item = Assert.Single(
@@ -124,7 +121,7 @@ public sealed class PdfLogicalReadingOrderTests {
             "BT /F1 12 Tf\n" +
             "1 0 0 1 30 180 Tm (Raw left) Tj\n" +
             "1 0 0 1 230 180 Tm (Raw right) Tj ET");
-        byte[] rotated = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(270, 1).ToBytes();
+        byte[] rotated = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Rotate(270, OfficePageSelector.From(1))).ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(rotated);
         PdfLogicalPage page = Assert.Single(logical.Pages);
 

@@ -8,10 +8,10 @@ internal static class TeamOrganisation {
     internal static void Create(string folder) {
         var theme = VisioStyleTheme.Modern();
         theme.Container.TextStyle!.VerticalAlignment = OfficeTextVerticalAlignment.Top;
-        theme.Container.TextStyle.TopMargin = 0.08;
+        theme.Container.TextStyle.TopMargin = OfficeLength.Inches(0.08);
         var document = VisioDocument.Create(Path.Combine(folder, "example.vsdx"))
             .OrgChartDiagram("Service team", org => org
-                .Theme(theme).Title("Service team").TeamBandPadding(0.45).Spacing(0.7, 1.1)
+                .Theme(theme).Title("Service team").TeamBandPadding(OfficeLength.Inches(0.45)).Spacing(OfficeLength.Inches(0.7), OfficeLength.Inches(1.1))
                 .Root("director", "Maya Ellis", "Service Director")
                 .Assistant("coordinator", "Leon Brooks", "Team Coordinator", "director")
                 .Manager("delivery", "Sofia Chen", "Delivery Lead", "director")
@@ -22,7 +22,7 @@ internal static class TeamOrganisation {
                 .Position("engineer", "Noah Reed", "Platform Engineer", "operations", "operations-team")
                 .Vacancy("support", "Support Specialist", "operations", "operations-team")
                 .External("adviser", "Jordan Lee", "Service Adviser", "delivery"));
-        document.Pages[0].FitToContent(0.4, 0.4);
+        document.Pages[0].FitToContent(OfficeLength.Inches(0.4), OfficeLength.Inches(0.4));
         document.Save();
     }
 }

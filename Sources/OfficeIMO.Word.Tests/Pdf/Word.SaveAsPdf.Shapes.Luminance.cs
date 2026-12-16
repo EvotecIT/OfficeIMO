@@ -14,7 +14,7 @@ public partial class Word {
     public void SaveAsPdf_DrawingMlLuminanceSequenceRetainsContinuousHslAcrossAlpha() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Before luminance shape");
-        document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112D), OfficeIMO.OfficeLength.Points(48D));
+        document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112D), OfficeIMO.OfficeLength.Points(48D));
         document.AddParagraph("After luminance shape");
         WordPartXml.EditDocument(document, root => {
             Wps.ShapeProperties properties = root.Descendants<Wps.ShapeProperties>().Single();

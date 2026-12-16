@@ -134,7 +134,7 @@ sheet frame identifiers are scoped to each member, so two attachments can each r
 ## Options
 
 `OfficeIMODocumentExtractionOptions` sets client defaults: `ReaderOptions` (limits, passwords, hashing),
-`IncludeImagePayloads` and `IncludeRegions`. Per call, pass reader options through
+`IncludeAssetPayloads` and `IncludeRegions`. Per call, pass reader options through
 `DocumentExtractionOptions.AdditionalProperties["officeimo.readerOptions"]`. `ExtractorName` and any other additional
 property are rejected with `NotSupportedException`, as the abstraction requires for unsupported settings.
 

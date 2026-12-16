@@ -134,7 +134,7 @@ namespace OfficeIMO.Word.Markdown {
                                 out _);
 
                             using var stream = new System.IO.MemoryStream(bytes, writable: false);
-                            paragraph.AddImage(stream, fileName, finalW, finalH, options: new OfficeIMO.Word.WordImageOptions { AltText = alt ?? string.Empty });
+                            paragraph.AddImage(stream, finalW, finalH, new OfficeIMO.Word.WordImageOptions { FileName = fileName, AltText = alt ?? string.Empty });
                         } catch (Exception ex) {
                             options.Warn($"Remote image '{uri}' could not be downloaded. {ex.Message}");
                             if (options.FallbackRemoteImagesToHyperlinks) {
@@ -291,7 +291,7 @@ namespace OfficeIMO.Word.Markdown {
 
             using var stream = new System.IO.MemoryStream(bytes, writable: false);
             try {
-                paragraph.AddImage(stream, fileName, finalW, finalH, options: new OfficeIMO.Word.WordImageOptions { AltText = alt ?? string.Empty });
+                paragraph.AddImage(stream, finalW, finalH, new OfficeIMO.Word.WordImageOptions { FileName = fileName, AltText = alt ?? string.Empty });
             } catch (Exception ex) when (IsRecoverableDataUriImageInsertionException(ex)) {
                 options.Warn($"Data URI image could not be inserted as a supported Word image. {ex.Message}");
                 AddImageFallbackText(paragraph, alt, string.Empty, options, format);

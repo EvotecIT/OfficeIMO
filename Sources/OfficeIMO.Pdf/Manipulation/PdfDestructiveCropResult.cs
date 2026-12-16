@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
-/// <summary>Destructively cropped PDF bytes plus planner and raster readback evidence.</summary>
-public sealed class PdfDestructiveCropResult {
+/// <summary>Planner and raster readback evidence of a destructive crop applied to a document.</summary>
+public sealed class PdfDestructiveCropResult : IPdfEditOutput {
     private readonly byte[] _pdf;
     internal PdfDestructiveCropResult(byte[] pdf, PdfMutationPlan pageTreePlan, PdfMutationPlan contentPlan, PdfRewritePreservationReport preservation, IReadOnlyList<PdfPageRenderResult> renders) { _pdf = (byte[])pdf.Clone(); PageTreePlan = pageTreePlan; ContentPlan = contentPlan; PreservationReport = preservation; Renders = renders; }
     /// <summary>Plan authorizing page-boundary and coordinate changes.</summary>
@@ -14,6 +14,8 @@ public sealed class PdfDestructiveCropResult {
     public IReadOnlyList<PdfPageRenderResult> Renders { get; }
     /// <summary>Returns a defensive copy of the destructively cropped PDF.</summary>
     public byte[] ToBytes() => (byte[])_pdf.Clone();
-    /// <summary>Opens the destructively cropped artifact.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions { get; }
 }

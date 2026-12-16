@@ -57,7 +57,7 @@ foreach (string task in new[] { "Validate the package", "Update the docs", "Publ
     page.DirectContent.Add(item);
 }
 
-section.Pages.Add(page);
+section.AddPage(page);
 section.Save();
 ```
 
@@ -93,7 +93,7 @@ $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc
 ### CLI
 
 ```sh
-officeimo reader read Planning.one --format markdown --output Planning.md
+officeimo reader read Planning.one --target markdown --output Planning.md
 ```
 
 ## Add a note to an existing page
@@ -136,7 +136,7 @@ Console.WriteLine($"{section.Pages.Count} pages");
 
 ```powershell
 $options = New-OfficeOneNoteLoadOptions -MaxInputBytes 67108864
-Open-OfficeOneNote -Path .\Planning.one -Options $options
+Open-OfficeOneNote -Path .\Planning.one -LoadOptions $options
 ```
 
 ## Save in FSSHTTP format

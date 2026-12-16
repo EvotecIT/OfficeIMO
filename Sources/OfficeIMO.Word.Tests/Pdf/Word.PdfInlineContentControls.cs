@@ -180,9 +180,9 @@ public sealed partial class WordPdfInlineContentControlTests {
         var tail = Assert.Single(initialPage.GetWords(), word => word.Text == "TAIL");
         Assert.InRange(Math.Abs(initialGlyph.Letters[0].StartBaseLine.Y - tail.Letters[0].StartBaseLine.Y), 0D, .05D);
 
-        byte[] filledBytes = PdfCore.PdfDocument.Load(bytes).Forms.Fill(new Dictionary<string, string> {
+        byte[] filledBytes = PdfCore.PdfDocument.Load(bytes).Edited(copy => copy.Forms.Fill(new Dictionary<string, string> {
             ["GlyphCheck"] = isChecked ? "Off" : "Yes"
-        }).ToBytes();
+        })).ToBytes();
         PdfCore.PdfFormField filledField = Assert.Single(PdfCore.PdfInspector.Inspect(filledBytes).FormFields);
         Assert.Equal(isChecked ? "Off" : "Yes", filledField.Value);
         using PdfPigDocument filled = OpenVisiblePdf(filledBytes);
@@ -305,8 +305,8 @@ public sealed partial class WordPdfInlineContentControlTests {
         AddText(referenceParagraph, " TAIL", 10);
         AddText(reference.AddParagraph(), "FOLLOW", 10);
         var options = new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(400)),
-            Margins = new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(400)),
+            Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24))
         };
         byte[] bytes = ConvertSavedDocument(source, options);
         using PdfPigDocument pdf = OpenVisiblePdf(bytes);
@@ -377,5 +377,5 @@ public sealed partial class WordPdfInlineContentControlTests {
     // operation to inspect the real widget appearances; retain the original PDF
     // bytes above for field values, states and widget placement assertions.
     private static PdfPigDocument OpenVisiblePdf(byte[] bytes) =>
-        PdfPigDocument.Open(PdfCore.PdfDocument.Load(bytes).Forms.Flatten().ToBytes());
+        PdfPigDocument.Open(PdfCore.PdfDocument.Load(bytes).Edited(copy => copy.Forms.Flatten()).ToBytes());
 }

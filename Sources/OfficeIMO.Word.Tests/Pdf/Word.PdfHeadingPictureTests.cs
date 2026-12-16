@@ -28,7 +28,7 @@ public partial class Word {
         byte[] expected = ConvertHeadingPictureDocument(reference, $"image-Normal-{content}");
 
         AssertHeadingPictureFramesMatch(bytes, expected, content == "anchor" ? 2 : 1);
-        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Outlines);
+        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect().Bookmarks);
         Assert.Empty(PdfCore.PdfInspector.Inspect(bytes).FormFields);
     }
 
@@ -40,7 +40,7 @@ public partial class Word {
         using WordDocument reference = CreateHeadingPictureDocument("Normal", "inline", atDocumentStart: true);
         byte[] bytes = ConvertHeadingPictureDocument(source, $"initial-{style}");
         AssertHeadingPictureFramesMatch(bytes, ConvertHeadingPictureDocument(reference, "initial-Normal"), 1);
-        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Outlines);
+        Assert.Empty(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect().Bookmarks);
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public partial class Word {
 
         // Widget appearance text is deliberately absent from raw page text, so
         // inspect the authored bookmark rather than infer headings from that text.
-        var headings = PdfCore.PdfReadDocument.Open(bytes).Outlines;
+        var headings = PdfCore.PdfReadDocument.Open(bytes).Bookmarks;
         if (style == "Heading1") {
             var heading = Assert.Single(headings);
             Assert.Equal(1, heading.Level);
@@ -105,7 +105,7 @@ public partial class Word {
         if (content == "whitespace") paragraph.AddText(" \t ");
         byte[] picture = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png);
         using (var image = new MemoryStream(picture)) {
-            paragraph.AddImage(image, "heading-picture.png", OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32));
+            paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "heading-picture.png" });
             if (content == "picture-control") {
                 // Exercise the separately owned picture-SDT path with the same
                 // valid inline image, without a temporary filesystem asset.
@@ -121,7 +121,7 @@ public partial class Word {
         if (content == "anchor") {
             byte[] pictureBytes = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(16, 16, OfficeColor.Blue), OfficeImageExportFormat.Png);
             using var image = new MemoryStream(pictureBytes);
-            WordImage anchored = paragraph.AddImage(image, "heading-anchor.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            WordImage anchored = paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "heading-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
             anchored.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             anchored.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             anchored.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(240 * 12700);

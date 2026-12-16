@@ -24,7 +24,7 @@ public partial class WordDocument {
         return null;
     }
 
-    internal WordMacroProject InstallVbaBinary(byte[] data) {
+    internal WordVbaProject InstallVbaBinary(byte[] data) {
         WordPackageModel model = Model;
         EnsureOwnedVbaWritable();
         using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
@@ -32,7 +32,7 @@ public partial class WordDocument {
         string id = AddVbaPart(model.Package, model.MainPartName, "vbaProject.bin", OfficeOpcContentTypes.VbaProject, OfficeOpcRelationshipTypes.VbaProject, (byte[])data.Clone());
         edit.Commit();
         model.MarkChanged();
-        return new WordMacroProject(this, id);
+        return new WordVbaProject(this, id);
     }
 
     internal void UpdateVbaBinary(byte[]? data, OfficeVbaEditOptions options, bool ensureVbaData = false) {

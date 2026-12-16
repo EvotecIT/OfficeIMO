@@ -6,7 +6,7 @@ public sealed class LegacyListTests {
     [Fact]
     public void PreservesLegacyListElementStructWithOneRepeatedChild() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Synthetic", "legacy-list.parquet");
-        using var reader = ParquetDocument.Open(path);
+        using var reader = ParquetFile.Open(path);
         Assert.True(reader.Read());
         Assert.True(reader.IsDBNull(0));
         Assert.True(reader.Read());

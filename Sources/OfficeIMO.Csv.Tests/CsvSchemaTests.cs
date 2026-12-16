@@ -18,7 +18,7 @@ public class CsvSchemaTests
             .Column("Name").AsString().Required()
             .Column("Age").AsInt32().Required());
 
-        doc.Validate(out var errors);
+        var errors = doc.Validate();
         Assert.NotEmpty(errors);
         Assert.Contains(errors, e => e.ColumnName == "Age");
     }
@@ -150,7 +150,7 @@ public class CsvSchemaTests
         Assert.Contains(detail, exception.ToString(), StringComparison.Ordinal);
         Assert.IsType<InvalidOperationException>(exception.InnerException);
 
-        document.Validate(out IReadOnlyList<CsvValidationError> validationErrors);
+        var validationErrors = document.Validate();
         Assert.Contains(detail, Assert.Single(validationErrors).Message, StringComparison.Ordinal);
     }
 
@@ -167,7 +167,7 @@ public class CsvSchemaTests
                 .Column("Converted").AsInt32().ConvertUsing(_ =>
                     throw new InvalidOperationException(converterDetail)));
 
-        document.Validate(out IReadOnlyList<CsvValidationError> errors);
+        var errors = document.Validate();
 
         Assert.Equal(2, errors.Count);
         string details = string.Join(Environment.NewLine, errors.Select(error => error.Message));
@@ -195,7 +195,7 @@ public class CsvSchemaTests
         var doc = CsvDocument.Parse("Id,Name\n1,Alice\n2,Bob\n")
             .EnsureInferredSchema();
 
-        doc.Validate(out var errors);
+        var errors = doc.Validate();
 
         Assert.Empty(errors);
     }
@@ -333,7 +333,7 @@ public class CsvSchemaTests
                 .ConvertUsing(value => string.Equals(Convert.ToString(value), "high", StringComparison.OrdinalIgnoreCase) ? 10 : 1)
                 .Validate(value => value is int score && score >= 10, "Score must be at least 10."));
 
-        doc.Validate(out var errors);
+        var errors = doc.Validate();
 
         Assert.Empty(errors);
     }
@@ -348,7 +348,7 @@ public class CsvSchemaTests
                 .Required()
                 .ConvertUsing(value => string.Equals(Convert.ToString(value), "N/A", StringComparison.OrdinalIgnoreCase) ? null : value));
 
-        doc.Validate(out var errors);
+        var errors = doc.Validate();
 
         var error = Assert.Single(errors);
         Assert.Equal("Code", error.ColumnName);

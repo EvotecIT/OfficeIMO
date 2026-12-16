@@ -21,7 +21,7 @@ Adds a generated-document text watermark.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
     Add-OfficePdfWatermark -Text 'DRAFT' -Size 72 -Opacity 0.12 -Rotation -35 -Color '#64748B'
     Add-OfficePdfHeading -Text 'Draft service review'
     Add-OfficePdfParagraph -Text 'This copy is not final.'
@@ -29,6 +29,17 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
 ```
 
 Adds a text watermark while generating the PDF.
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
+    PdfWatermark 'REVIEW COPY' -Size 64pt -Opacity 0.1 -Rotation -35 -Color TextMuted
+    PdfHeading 'Remote work policy'
+    PdfParagraph 'Version 3, for review by the works council.'
+}
+```
+
+Adds a large, faint, rotated watermark to a policy that is still under review.
 
 ## PARAMETERS
 
@@ -65,7 +76,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rotation
-Watermark rotation angle in degrees, counterclockwise. Defaults to -35.
+Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.
 
 ```yaml
 Type: Double
@@ -121,7 +132,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

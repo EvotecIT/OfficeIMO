@@ -14,31 +14,17 @@ public static partial class WordImageExportExtensions {
             return CreateImageExportBatchOperation(document, resolved).Export(cancellationToken);
         });
 
-    /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this WordDocument document, WordImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Word", () => {
-            WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-            return CreateImageExportBatchOperation(document, resolved).ExportAsync(cancellationToken);
-        });
-
-    /// <summary>Streams the selected page images to <paramref name="consumer"/> in page order without retaining earlier payloads.</summary>
-    public static void ToImages(this WordDocument document, OfficeImageExportConsumer consumer, WordImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "Word", consumer, each => {
-            ArgumentNullException.ThrowIfNull(consumer);
-            WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-            CreateImageExportBatchOperation(document, resolved).ExportEach(each, cancellationToken);
-        });
-
-    /// <summary>Asynchronously delivers the selected page images to <paramref name="consumer"/> in page order.</summary>
-    public static Task ToImagesAsync(this WordDocument document, OfficeImageExportAsyncConsumer consumer,
-        WordImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Word", consumer, each => {
-            ArgumentNullException.ThrowIfNull(consumer);
-            WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-            return CreateImageExportBatchOperation(document, resolved).ExportEachAsync(each, cancellationToken);
-        });
+    /// <summary>Renders a batch asynchronously and returns the images with their fidelity report.</summary>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this WordDocument document,
+        WordImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        WordImageExportOptions resolved = NormalizeImageExportOptions(options);
+        IReadOnlyList<OfficeImageExportResult> images = await CreateImageExportBatchOperation(document, resolved)
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("Word", resolved.Format, images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this WordDocument document, WordImageExportOptions? options = null,
@@ -56,16 +42,16 @@ public static partial class WordImageExportExtensions {
         return result;
     }
 
-    /// <summary>Renders the selected page with cancellation and returns the encoded image and its diagnostics.</summary>
-    public static Task<OfficeImageExportResult> ToImageAsync(this WordDocument document,
-        WordImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImageAsync(options, "Word", async () => {
-            cancellationToken.ThrowIfCancellationRequested();
-            WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-            OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
-                .ExportAsync(cancellationToken).ConfigureAwait(false);
-            return result;
-        });
+    /// <summary>Renders the selected page asynchronously and returns the encoded image with its fidelity report.</summary>
+    public static async Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(this WordDocument document,
+        WordImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        WordImageExportOptions resolved = NormalizeImageExportOptions(options);
+        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<OfficeImageExportResult>(result, OfficeImageExportEvidence.CreateReport("Word", result, timer.Elapsed));
+    }
 
     /// <summary>Writes the selected page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this WordDocument document, string path, WordImageExportOptions? options = null,

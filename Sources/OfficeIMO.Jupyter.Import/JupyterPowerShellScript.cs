@@ -8,7 +8,7 @@ namespace OfficeIMO.Jupyter.Import;
 /// <summary>Projects PowerShell and Markdown notebook cells into a static PowerShell script.</summary>
 /// <remarks>Import the generated script with <see cref="JupyterImportFormat.PowerShellScript"/> to recover the supported cells.
 /// Conversion reads saved source and never invokes PowerShell.</remarks>
-public static partial class JupyterPowerShellScript {
+internal static partial class JupyterPowerShellScript {
     private const string TargetFormat = "PowerShell script";
     private const int PreambleLength = 3;
     private const int MaximumDiagnosticDetails = 4_096;
@@ -17,7 +17,7 @@ public static partial class JupyterPowerShellScript {
     private static readonly Encoding ScriptEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
 
     /// <summary>Returns the script text and any omissions or approximations.</summary>
-    public static OfficeConversionResult<string> Convert(JupyterDocument notebook, JupyterPowerShellExportOptions? options = null,
+    internal static OfficeConversionResult<string> Convert(JupyterDocument notebook, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         (OfficeConversionResult<string> converted, _) = ConvertCore(notebook, JupyterPowerShellExportOptions.CreateEffective(options), cancellationToken);
@@ -88,7 +88,7 @@ public static partial class JupyterPowerShellScript {
     }
 
     /// <summary>Writes a UTF-8 PowerShell script with a byte-order mark and publishes it atomically.</summary>
-    public static OfficeConversionReport Save(JupyterDocument notebook, string path, JupyterPowerShellExportOptions? options = null,
+    internal static OfficeConversionReport Save(JupyterDocument notebook, string path, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -99,7 +99,7 @@ public static partial class JupyterPowerShellScript {
 
     /// <summary>Writes a UTF-8 PowerShell script with a byte-order mark and leaves the stream open.</summary>
     /// <remarks>A seekable destination is replaced and rewound.</remarks>
-    public static OfficeConversionReport Save(JupyterDocument notebook, Stream stream, JupyterPowerShellExportOptions? options = null,
+    internal static OfficeConversionReport Save(JupyterDocument notebook, Stream stream, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentNullException.ThrowIfNull(stream);
@@ -109,7 +109,7 @@ public static partial class JupyterPowerShellScript {
     }
 
     /// <summary>Asynchronously writes and publishes a UTF-8 PowerShell script with a byte-order mark.</summary>
-    public static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, string path, JupyterPowerShellExportOptions? options = null,
+    internal static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, string path, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -120,7 +120,7 @@ public static partial class JupyterPowerShellScript {
 
     /// <summary>Asynchronously writes a UTF-8 PowerShell script with a byte-order mark and leaves the stream open.</summary>
     /// <remarks>A seekable destination is replaced and rewound.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, Stream stream, JupyterPowerShellExportOptions? options = null,
+    internal static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, Stream stream, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentNullException.ThrowIfNull(stream);

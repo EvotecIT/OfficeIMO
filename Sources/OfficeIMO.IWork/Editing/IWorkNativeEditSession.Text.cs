@@ -12,7 +12,7 @@ public sealed partial class IWorkNativeEditSession {
             throw new ArgumentException("Replacement text must be one valid paragraph without inline object markers or line breaks.", nameof(text));
     }
 
-    private void ReplaceNativeParagraphText(IWorkSourceDocument view, IWorkTextContent content, int paragraph,
+    private void ReplaceNativeParagraphText(IWorkDocument view, IWorkTextContent content, int paragraph,
         string text, bool allowDecimalLists, CancellationToken cancellationToken) {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(paragraph, content.Paragraphs.Count);
         var selected = content.Paragraphs[paragraph - 1];

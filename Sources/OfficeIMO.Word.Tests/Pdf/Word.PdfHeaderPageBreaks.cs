@@ -14,7 +14,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         _ = document.PageSetup.Header;
         WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("TITLE");
-        header.IndentationBefore = OfficeIMO.OfficeLength.Points(72);
+        header.IndentStart = OfficeIMO.OfficeLength.Points(72);
         header.AddBreak(WordBreakType.Page);
         header.AddText("SUBTITLE");
         document.AddParagraph("BODY");

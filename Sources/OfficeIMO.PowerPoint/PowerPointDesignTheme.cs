@@ -31,9 +31,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Parses a six-digit RGB brand accent, optionally prefixed with '#', and creates readable defaults.
         /// </summary>
-        public static PowerPointDesignTheme FromBrand(string accentColor, string? name = null,
+        public static PowerPointDesignTheme FromBrand(OfficeColor accentColor, string? name = null,
             string headingFontFamily = "Poppins", string bodyFontFamily = "Lato") {
-            OfficeColor accent = OfficeColor.Parse(NormalizeHex(accentColor, nameof(accentColor)), OfficeColorSyntax.Hex);
+            OfficeColor accent = OfficeColor.FromRgb(accentColor.R, accentColor.G, accentColor.B);
             return new PowerPointDesignTheme {
                 Name = name ?? "OfficeIMO Brand Theme",
                 AccentColor = accent,
@@ -365,17 +365,6 @@ namespace OfficeIMO.PowerPoint {
 
         internal void SyncTypographyStyleToFonts() {
             TypographyStyle = InferTypographyStyle(HeadingFontFamily, BodyFontFamily);
-        }
-
-        private static string NormalizeHex(string value, string name) {
-            if (string.IsNullOrWhiteSpace(value)) {
-                throw new ArgumentException("Color cannot be null or empty.", name);
-            }
-            if (value.StartsWith("#", StringComparison.Ordinal)) {
-                value = value.Substring(1);
-            }
-            ValidateHex(value, name);
-            return value.ToUpperInvariant();
         }
 
         private static OfficeColor Shade(OfficeColor value, double amount) {

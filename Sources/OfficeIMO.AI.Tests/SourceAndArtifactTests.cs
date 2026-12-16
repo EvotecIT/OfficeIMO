@@ -16,7 +16,7 @@ public sealed class SourceAndArtifactTests {
             new[] { "Code", "Name", "Qty" },
             new[] { "A-100", "Alpha", "2" },
             new[] { "B-200", "Beta", "14" }
-        }, style: new PdfTableStyle { HeaderRowCount = 1 }))).ToBytes();
+        }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } }))).ToBytes();
         var document = await DocumentInputs.ReadAsync(source, "table.pdf", false, Array.Empty<int>(), new(), CancellationToken.None);
         Assert.Contains(document.Evidence, item => item.Kind == "table-row" && item.Text.Contains("A-100") && item.Text.Contains("Alpha"));
         Assert.DoesNotContain(document.Evidence, item => item.Text.Contains("Detected PDF table"));

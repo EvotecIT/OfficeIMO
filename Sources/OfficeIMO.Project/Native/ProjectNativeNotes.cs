@@ -146,7 +146,7 @@ internal sealed class ProjectNativeNotes {
     private static bool ReplaceLine(RtfParagraph paragraph, string original, string line) {
         var runs = paragraph.Inlines.Cast<RtfRun>().ToArray();
         // Unicode escapes can split otherwise identical runs.
-        if (runs.All(run => CompatibleText(runs[0], run))) return paragraph.ReplaceText(original, line) == 1;
+        if (runs.All(run => CompatibleText(runs[0], run))) return paragraph.ReplaceAll(original, line) == 1;
         int start = 0, suffix = 0, length = Math.Min(original.Length, line.Length);
         while (start < length && line[start] == original[start]) start++;
         while (suffix < length - start && original[original.Length - suffix - 1] == line[line.Length - suffix - 1]) suffix++;
@@ -170,19 +170,19 @@ internal sealed class ProjectNativeNotes {
         b.CharacterRevisionSaveId == null && b.InsertionRevisionSaveId == null && b.DeletionRevisionSaveId == null &&
         b.UseDefaultCharacterFormatting == a.UseDefaultCharacterFormatting && b.StyleId == a.StyleId &&
         b.DirectBold == a.DirectBold && b.DirectItalic == a.DirectItalic && b.DirectHidden == a.DirectHidden &&
-        b.DirectUnderlineStyle == a.DirectUnderlineStyle && b.UnderlineColorIndex == a.UnderlineColorIndex &&
+        b.DirectUnderlineStyle == a.DirectUnderlineStyle && b.UnderlineColor == a.UnderlineColor &&
         b.Strikethrough == a.Strikethrough && b.DoubleStrikethrough == a.DoubleStrikethrough &&
         b.Outline == a.Outline && b.Shadow == a.Shadow && b.Emboss == a.Emboss && b.Imprint == a.Imprint &&
         b.CapsStyle == a.CapsStyle && b.VerticalPosition == a.VerticalPosition &&
-        b.FontId == a.FontId && b.FontSize == a.FontSize && b.ForegroundColorIndex == a.ForegroundColorIndex &&
-        b.HighlightColorIndex == a.HighlightColorIndex && b.CharacterBackgroundColorIndex == a.CharacterBackgroundColorIndex &&
-        b.CharacterShadingForegroundColorIndex == a.CharacterShadingForegroundColorIndex &&
+        b.FontId == a.FontId && b.FontSize == a.FontSize && b.ForegroundColor == a.ForegroundColor &&
+        b.HighlightColor == a.HighlightColor && b.CharacterBackgroundColor == a.CharacterBackgroundColor &&
+        b.CharacterShadingForegroundColor == a.CharacterShadingForegroundColor &&
         b.CharacterShadingPatternPercent == a.CharacterShadingPatternPercent && b.CharacterShadingPattern == a.CharacterShadingPattern &&
         b.CharacterSpacing == a.CharacterSpacing && b.CharacterScalePercent == a.CharacterScalePercent &&
         b.Kerning == a.Kerning && b.CharacterOffset == a.CharacterOffset &&
         b.Direction == a.Direction && b.LanguageId == a.LanguageId &&
         b.CharacterBorder.Style == a.CharacterBorder.Style && b.CharacterBorder.Width == a.CharacterBorder.Width &&
-        b.CharacterBorder.ColorIndex == a.CharacterBorder.ColorIndex;
+        b.CharacterBorder.Color == a.CharacterBorder.Color;
 
     private static bool HasRichFeatures(RtfDocument result) =>
         result.Blocks.Any(block => block is not RtfParagraph) ||
@@ -224,11 +224,11 @@ internal sealed class ProjectNativeNotes {
     private static bool HasRichFormatting(RtfDocument document, RtfParagraph paragraph) {
         bool hasStyles = document.Styles.Count != 0;
         RtfParagraph effective = hasStyles ? document.ResolveParagraphFormatting(paragraph) : paragraph;
-        if (effective.Alignment != RtfTextAlignment.Left || effective.ListId is > 0 || effective.ListText != null
+        if (effective.Alignment != OfficeAlignment.Left || effective.ListId is > 0 || effective.ListText != null
             || effective.TabStops.Count > 0 || effective.LeftIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.RightIndent.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.SpaceBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpaceAfter.GetValueOrDefault() != OfficeLength.Zero
-            || effective.BackgroundColorIndex is > 0 || effective.StyleId is > 0) return true;
+            || effective.BackgroundColor.HasValue || effective.StyleId is > 0) return true;
 
         int? defaultFont = document.Settings.DefaultFontId ?? document.Fonts.FirstOrDefault()?.Id;
         foreach (IRtfInline inline in paragraph.Inlines) {
@@ -238,10 +238,10 @@ internal sealed class ProjectNativeNotes {
                 || format.Hidden || format.Outline || format.Shadow || format.Emboss || format.Imprint
                 || format.VerticalPosition != RtfVerticalPosition.Baseline || format.CapsStyle != RtfCapsStyle.None
                 || format.FontSize is { } fontSize && fontSize > OfficeLength.Zero && fontSize != OfficeLength.Points(12) || (format.FontId.HasValue && format.FontId != defaultFont)
-                || format.ForegroundColorIndex is > 0 || format.HighlightColorIndex is > 0
+                || format.ForegroundColor.HasValue || format.HighlightColor.HasValue
                 || format.CharacterScalePercent is not (null or 100) || format.CharacterOffset.GetValueOrDefault() != OfficeLength.Zero
                 || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfParagraphBorderStyle.None
-                || format.CharacterSpacing.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBackgroundColorIndex is > 0 || format.StyleId is > 0 || format.Hyperlink != null) return true;
+                || format.CharacterSpacing.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBackgroundColor.HasValue || format.StyleId is > 0 || format.Hyperlink != null) return true;
         }
         return false;
     }

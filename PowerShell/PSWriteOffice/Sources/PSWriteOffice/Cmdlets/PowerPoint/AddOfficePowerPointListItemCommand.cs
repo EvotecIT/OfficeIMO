@@ -10,6 +10,25 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a native paragraph to the enclosing list, optionally using styled runs.</summary>
 /// <example><summary>Write an emphasized list item.</summary>
 /// <code>PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPointText ': review weekly' } }</code></example>
+/// <example>
+///   <summary>Show sub-items and highlighted owners.</summary>
+///   <code>$workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
+/// New-OfficePowerPoint -Path .\Projects\Northwind-Plan.pptx {
+///     PowerPointSlide -Title 'Northwind plan' -Subtitle 'Workstreams and owners'
+///     PowerPointSlide -Title 'Workstreams' {
+///         PowerPointList {
+///             foreach ($workstream in $workstreams) {
+///                 PowerPointListItem $workstream.Name
+///                 PowerPointListItem -Level 2 {
+///                     PowerPointText 'Owner: '
+///                     PowerPointText $workstream.Owner -Bold
+///                 }
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Builds a two-level list of workstreams from data, with each owner in bold.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointListItem", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointParagraph))]
 [Alias("PowerPointListItem") ]
@@ -34,15 +53,15 @@ public sealed class AddOfficePowerPointListItemCommand : OfficeCmdlet {
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Gets or sets the native underline style.</summary>
     [Parameter(ParameterSetName = "Text")]
-    public PowerPointUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Gets or sets the text color or theme role.</summary>
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets the font family.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Font { get; set; }
@@ -64,7 +83,7 @@ public sealed class AddOfficePowerPointListItemCommand : OfficeCmdlet {
                 item.ClearInlineContent();
                 using (OfficeDocumentContext.Push(new PowerPointTextScope(scope, item))) Content.Invoke();
             } else foreach (var run in item.Runs)
-                PowerPointTextFormatting.Apply(run, scope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size);
+                PowerPointTextFormatting.Apply(run, scope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size);
             if (PassThru) WriteObject(item);
         } catch {
             PowerPointTextRun.DiscardContent(item.Element, item.OwnerPartRef, item.SlidePartRef);

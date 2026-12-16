@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies a reusable data label template to a specific point by series index.
         /// </summary>
         public PowerPointChart SetSeriesDataLabelTemplateForPoint(int seriesIndex, int pointIndex,
-            PowerPointChartDataLabelTemplate template) {
+            OfficeChartDataLabelTemplate template) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
             ArgumentNullException.ThrowIfNull(template);
@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies a reusable data label template to a specific point by series name.
         /// </summary>
         public PowerPointChart SetSeriesDataLabelTemplateForPoint(string seriesName, int pointIndex,
-            PowerPointChartDataLabelTemplate template, bool ignoreCase = true) {
+            OfficeChartDataLabelTemplate template, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
             ArgumentNullException.ThrowIfNull(template);

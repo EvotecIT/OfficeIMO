@@ -47,20 +47,20 @@ are always refused.
 
 ### EXAMPLE 1
 ```powershell
-PS> Remove-OfficeHiddenData -Path .\Proposal.docx
+Remove-OfficeHiddenData -Path .\Proposal.docx
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeHiddenDataOptions -Kind Default, Provenance
+$options = New-OfficeHiddenDataOptions -Kind Default, Provenance
 Get-ChildItem .\Outgoing -File | Remove-OfficeHiddenData -OutputDirectory .\Share -Options $options
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-PS> $options = New-OfficeHiddenDataOptions -TrackedChanges AcceptAll
+$options = New-OfficeHiddenDataOptions -TrackedChanges AcceptAll
 Remove-OfficeHiddenData -Path .\Contract.docx -OutputPath .\Contract-final.docx -Options $options -NoClobber
 ```
 
@@ -188,7 +188,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `PSWriteOffice.Models.OfficeHiddenDataFileReport`: Hidden data found in one file, what removal did with each item, and where the cleaned copy was written.
+- `OfficeIMO.OfficeHiddenDataReport`
 
 ## RELATED LINKS
 

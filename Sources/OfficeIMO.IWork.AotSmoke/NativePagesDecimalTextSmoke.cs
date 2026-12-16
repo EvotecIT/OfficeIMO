@@ -18,7 +18,7 @@ internal static class NativePagesDecimalTextSmoke {
             == "8E20D81E90F339CE7E7ACBC63D89A76F9B17CB8B656D9433F656865BE3D76AB7"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[1].Text == "Parent seven",
             "Decimal-item edit differs from independent/native proof or immutable source.");
-        Check(IWorkSourceDocument.Load(output), "Edited seven");
+        Check(IWorkDocument.Load(output), "Edited seven");
         var native = Open("pages-decimal-edited.pages");
         Require(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "pages-decimal-edited.pages"))))
             == "4E9BE6834D5544DEC4605DA1027CF7E448974657BB66E4F15AFDD2798A58501F", "Native-resaved decimal input changed.");
@@ -35,7 +35,7 @@ internal static class NativePagesDecimalTextSmoke {
         Console.WriteLine("PASS | native Pages decimal-item editing | four exact UTF-8 ranges, levels0..2, preserved numbering/indents/unknown bytes, Apple edit/reopen, saved DOCX, cancellation, length rejection and restoration");
     }
 
-    private static void Check(IWorkSourceDocument source, string parent) {
+    private static void Check(IWorkDocument source, string parent) {
         var pages = source.ReadPages(); int[] expected = [7, 1, 1, 2, 3, 2, 1, 5, 3, 6, 8, 1, 1, 4, 1, 1];
         Require(pages.HasEditableContent && pages.Body.IsFormattingComplete && pages.Diagnostics.Count == 0
             && pages.Paragraphs[1] == parent && pages.Paragraphs[2] == "Child two" && pages.Paragraphs[3] == "Grandchild six"
@@ -49,6 +49,6 @@ internal static class NativePagesDecimalTextSmoke {
             "Saved DOCX decimal counters changed.");
     }
 
-    private static IWorkSourceDocument Open(string name) => IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));
+    private static IWorkDocument Open(string name) => IWorkDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

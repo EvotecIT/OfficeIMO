@@ -30,7 +30,7 @@ internal static class ProjectRoadmap {
             });
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
-            .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "project roadmap")
+            .FromBrand(OfficeColor.Parse(OfficeTheme.Modern.Palette.Accent1.ToRgbHex()), "document", "project roadmap")
             .Identity(eyebrow: "Customer portal");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;

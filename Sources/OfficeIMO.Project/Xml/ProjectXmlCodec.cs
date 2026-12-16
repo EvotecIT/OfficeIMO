@@ -20,7 +20,7 @@ internal static partial class ProjectXmlCodec {
         if (bytes.Length >= 8 && bytes[0] == 0xd0 && bytes[1] == 0xcf && bytes[2] == 0x11 && bytes[3] == 0xe0)
             throw new NotSupportedException("This is a compound binary file. Native MPP loading is not supported by the XML document codec.");
         using var stream = new MemoryStream(bytes, false);
-        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = options.MaxCharacters };
+        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = options.MaxXmlCharacters };
         using var rawReader = XmlReader.Create(stream, settings);
         using var reader = new OfficeXmlLimitingReader(rawReader, "MSPDI", options.MaxDepth, options.MaxElements, options.MaxAttributes, cancellationToken);
         var xml = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);

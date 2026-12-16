@@ -32,7 +32,10 @@ public sealed class AsciiDocLoadOptions {
     /// <summary>
     /// Maximum accepted UTF-16 source length. Defaults to 64 MiB of characters. Set to null to disable the limit.
     /// </summary>
-    public int? MaxInputLength { get; set; } = 64 * 1024 * 1024;
+    public int? MaxInputCharacters { get; set; } = 64 * 1024 * 1024;
+
+    /// <summary>Maximum encoded bytes accepted by file and stream loading APIs. Defaults to 64 MiB.</summary>
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
 
     /// <summary>
     /// Maximum number of top-level source blocks. Defaults to 1,000,000. Set to null to disable the limit.

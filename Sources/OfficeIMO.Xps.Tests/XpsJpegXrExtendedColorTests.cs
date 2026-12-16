@@ -38,7 +38,7 @@ public sealed class XpsJpegXrExtendedColorTests {
             byte[] source = embedded ? OfficeIMO.TestAssets.JpegXrTestFixture.WithField(encoded, 0x8773, 7, profileBytes) : encoded;
             var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.OpenXps });
             string imageUri = document.AddResource("Images/source.jxr", source, "image/jxr");
-            var page = document.AddPage(19, 13).AddImage(imageUri, 0, 0, 19, 13).Page;
+            var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(19), global::OfficeIMO.OfficeLength.Pixels(13))).PlaceImageResource(imageUri, 0, 0, 19, 13).Page;
             if (!embedded) {
                 string profileUri = document.AddResource("Profiles/source.icc", profileBytes, "application/vnd.ms-color.iccprofile");
                 var markup = page.GetMarkup();

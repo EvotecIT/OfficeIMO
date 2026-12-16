@@ -116,7 +116,7 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         const string input = @"{\rtf1\ansi Body\chftn{\footnote\ftnalt\pard Endnote text\par}\par}";
         RtfDocument read = RtfDocument.Parse(input);
         Assert.Equal(RtfNoteKind.Endnote, Assert.Single(read.Notes).Kind);
-        Assert.Equal(input, read.ToRtfLossless());
+        Assert.Equal(input, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         string output = read.ToRtf();
         Assert.Contains(@"{\footnote\ftnalt", output, StringComparison.Ordinal);
         RtfDocument reopened = RtfDocument.Parse(output);

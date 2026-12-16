@@ -38,7 +38,8 @@ public partial class PdfDocumentVisualQualityTests {
         var body = new[] { "Original", (string)null! };
         var style = PdfTableStyles.Minimal();
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(2);
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(7);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7);
         style.RowSeparatorColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.11, 0.22, 0.33);
         style.RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0.8);
         style.HeaderSeparatorColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.44, 0.55, 0.66);
@@ -46,7 +47,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.FooterSeparatorColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.22, 0.33, 0.44);
         style.FooterSeparatorWidth = global::OfficeIMO.OfficeLength.Points(1.4);
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(160);
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(18);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(18);
 
         var block = new TableBlock(new[] {
             new[] { "Name", "Value" },
@@ -56,7 +57,8 @@ public partial class PdfDocumentVisualQualityTests {
         body[0] = "Mutated";
         body[1] = "AlsoMutated";
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(5);
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(20);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(20);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(20);
         style.RowSeparatorColor = global::OfficeIMO.OfficeColor.Black;
         style.RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(2);
         style.HeaderSeparatorColor = global::OfficeIMO.OfficeColor.White;
@@ -64,7 +66,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.FooterSeparatorColor = global::OfficeIMO.OfficeColor.White;
         style.FooterSeparatorWidth = global::OfficeIMO.OfficeLength.Points(4);
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(220);
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(30);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(30);
 
         Assert.False(block.Rows is List<string[]>);
         Assert.False(block.Cells is List<IReadOnlyList<PdfTableCell>>);
@@ -75,7 +77,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(1, block.Cells[1][0].ColumnSpan);
         Assert.Equal(1, block.Cells[1][0].RowSpan);
         Assert.Equal(2, block.Style!.BorderWidth.ToPoints());
-        Assert.Equal(7, block.Style.CellPaddingX.ToPoints());
+        Assert.Equal(7, block.Style.EffectiveCellPaddingLeft);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.11, 0.22, 0.33), block.Style.RowSeparatorColor);
         Assert.Equal(0.8, block.Style.RowSeparatorWidth.ToPoints());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.44, 0.55, 0.66), block.Style.HeaderSeparatorColor);
@@ -83,7 +85,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.22, 0.33, 0.44), block.Style.FooterSeparatorColor);
         Assert.Equal(1.4, block.Style.FooterSeparatorWidth.ToPoints());
         Assert.Equal(160, block.Style.MaxWidth?.ToPoints());
-        Assert.Equal(18, block.Style.LeftIndent.ToPoints());
+        Assert.Equal(18, block.Style.IndentStart.ToPoints());
     }
 
     [Fact]
@@ -105,14 +107,15 @@ public partial class PdfDocumentVisualQualityTests {
     public void PdfDocument_DefaultTableStyleAppliesToFollowingTablesAndSnapshotsInput() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         };
         var style = PdfTableStyles.Minimal();
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(22);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(22);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(22);
 
         byte[] bytes = PdfDocument.Create(options)
             .DefaultTableStyle(style)
@@ -122,7 +125,8 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .ToBytes();
 
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);
@@ -136,16 +140,18 @@ public partial class PdfDocumentVisualQualityTests {
     public void PdfDocument_ExplicitTableStyleOverridesDefaultTableStyle() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         };
         var defaultStyle = PdfTableStyles.Minimal();
-        defaultStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(24);
+        defaultStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(24);
+        defaultStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(24);
         var explicitStyle = PdfTableStyles.Minimal();
-        explicitStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2);
+        explicitStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2);
+        explicitStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2);
 
         byte[] bytes = PdfDocument.Create(options)
             .DefaultTableStyle(defaultStyle)

@@ -10,13 +10,25 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Creates an OfficeIMO-authored Visio-native container around existing shapes.</summary>
 /// <example>
 ///   <summary>Group related shapes in a container.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Architecture.vsdx {
-///     VisioRectangle -Key api -Text 'API' -X 2 -Y 4
-///     VisioRectangle -Key worker -Text 'Worker' -X 4 -Y 4
+///     VisioShape -Key api -Text 'API' -Left 2in -Top 1in
+///     VisioShape -Key worker -Text 'Worker' -Left 4in -Top 1in
 ///     VisioContainer -Key app -Text 'Application tier' -ShapeId api,worker -FillColor '#F8FAFC'
 /// }</code>
 ///   <para>Creates a native Visio container around previously keyed shapes.</para>
+/// </example>
+/// <example>
+///   <summary>Show network zones.</summary>
+///   <code>New-OfficeVisio -Path .\Diagrams\Zones.vsdx {
+///     VisioShape -Key proxy -Text 'Reverse proxy' -Left 1in -Top 1.5in
+///     VisioShape -Key waf -Text 'WAF' -Left 1in -Top 3in
+///     VisioShape -Key app -Text 'App servers' -Left 4.5in -Top 1.5in
+///     VisioShape -Key sql -Text 'SQL cluster' -Left 4.5in -Top 3in
+///     VisioContainer -Key dmz -Text 'DMZ' -ShapeId proxy, waf
+///     VisioContainer -Key internal -Text 'Internal network' -ShapeId app, sql -Margin 0.3in
+///     VisioConnector -From proxy -To app
+/// }</code>
+///   <para>Puts the shapes of each zone into their own container and connects across zones.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioContainer", DefaultParameterSetName = "Page")]
 [OutputType(typeof(VisioShape))]
@@ -61,16 +73,16 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? FillColor { get; set; }
 
-    /// <summary>Container line color.</summary>
+    /// <summary>Container outline color.</summary>
     [Parameter]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? LineColor { get; set; }
+    public OfficeColor? StrokeColor { get; set; }
 
-    /// <summary>Container line weight as a physical length; a number means points.</summary>
+    /// <summary>Container outline width as a physical length; a number means points.</summary>
     [Parameter]
     [OfficeLengthTransformation]
-    public OfficeLength? LineWeight { get; set; }
+    public OfficeLength? StrokeWidth { get; set; }
 
     /// <summary>Native Visio container gallery identifier. Zero selects the default/no explicit gallery style.</summary>
     [Parameter]
@@ -115,36 +127,36 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
             throw new PSArgumentException("At least one member shape is required.", nameof(InputObject));
         }
 
-        var options = BuildOptions(page.DefaultUnit);
+        var options = BuildOptions();
         var container = page.AddContainer(Key, Text, shapes, options);
         ApplyTextStyle(container);
         VisioDslContext.Current?.RegisterShape(page, Key, container);
         WritePassThru(container);
     }
 
-    private VisioContainerOptions BuildOptions(VisioMeasurementUnit unit) {
-        if (Margin?.ToPoints() < 0 || HeadingHeight?.ToPoints() < 0 || LineWeight?.ToPoints() < 0)
+    private VisioContainerOptions BuildOptions() {
+        if (Margin?.ToPoints() < 0 || HeadingHeight?.ToPoints() < 0 || StrokeWidth?.ToPoints() < 0)
             throw new PSArgumentOutOfRangeException(nameof(Margin), Margin, "Container lengths must be non-negative.");
         var options = new VisioContainerOptions();
 
         if (Margin.HasValue) {
-            options.Margin = ToPageUnits(Margin.Value, unit);
+            options.Margin = Margin.Value;
         }
 
         if (HeadingHeight.HasValue) {
-            options.HeadingHeight = ToPageUnits(HeadingHeight.Value, unit);
+            options.HeadingHeight = HeadingHeight.Value;
         }
 
         if (FillColor.HasValue) {
             options.FillColor = FillColor.Value.Resolve(OfficeTheme.Default);
         }
 
-        if (LineColor.HasValue) {
-            options.LineColor = LineColor.Value.Resolve(OfficeTheme.Default);
+        if (StrokeColor.HasValue) {
+            options.StrokeColor = StrokeColor.Value.Resolve(OfficeTheme.Default);
         }
 
-        if (LineWeight.HasValue) {
-            options.LineWeight = LineWeight.Value.ToInches();
+        if (StrokeWidth.HasValue) {
+            options.StrokeWidth = StrokeWidth.Value;
         }
 
         if (ContainerStyle.HasValue) {
@@ -161,12 +173,6 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
         options.NoRibbon = NoRibbon.IsPresent;
         return options;
     }
-
-    private static double ToPageUnits(OfficeLength length, VisioMeasurementUnit unit) => unit switch {
-        VisioMeasurementUnit.Centimeters => length.ToCentimeters(),
-        VisioMeasurementUnit.Millimeters => length.ToMillimeters(),
-        _ => length.ToInches()
-    };
 
     private void AddInput(object? value) {
         if (value == null) {

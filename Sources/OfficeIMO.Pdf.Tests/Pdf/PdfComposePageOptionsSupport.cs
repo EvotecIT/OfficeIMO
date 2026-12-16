@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Pdf {
             return new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray());
         }
 
-        private static void AssertMargins(PdfPageMargins margins, double left, double top, double right, double bottom) {
+        private static void AssertMargins(OfficeInsets margins, double left, double top, double right, double bottom) {
             Assert.Equal(left, margins.Left.ToPoints(), 6);
             Assert.Equal(top, margins.Top.ToPoints(), 6);
             Assert.Equal(right, margins.Right.ToPoints(), 6);

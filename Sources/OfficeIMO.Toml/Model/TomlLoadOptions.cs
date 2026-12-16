@@ -6,10 +6,13 @@ namespace OfficeIMO.Toml;
 /// as it is not modified while they run.
 /// </summary>
 public sealed class TomlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     private readonly TomlReaderOptions _reader;
 
     /// <summary>Creates options with the default limits.</summary>
-    public TomlLoadOptions() : this(new TomlReaderOptions()) {
+    public TomlLoadOptions() : this(new TomlReaderOptions { MaxInputBytes = DefaultMaxInputBytes }) {
     }
 
     /// <summary>Wraps reader options, sharing their limits.</summary>
@@ -59,12 +62,14 @@ public sealed class TomlLoadOptions {
     }
 
     /// <summary>
-    /// Gets or sets the maximum input size, or <see langword="null"/> (the default) for no limit. File and stream input
-    /// counts bytes; <see cref="TomlDocument.Parse(string, TomlLoadOptions?)"/> counts UTF-16 code units.
+    /// Gets or sets the maximum input size. Defaults to 256 MiB. File and stream input counts bytes;
+    /// <see cref="TomlDocument.Parse(string, TomlLoadOptions?, CancellationToken)"/> counts UTF-16 code units.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
-    public long? MaxInputBytes {
-        get => _reader.MaxInputBytes;
-        set => _reader.MaxInputBytes = value;
+    public long MaxInputBytes {
+        get => _reader.MaxInputBytes ?? long.MaxValue;
+        set => _reader.MaxInputBytes = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), value, "The limit must be positive.");
     }
+
+    internal const long DefaultMaxInputBytes = 256L * 1024 * 1024;
 }

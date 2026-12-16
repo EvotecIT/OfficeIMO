@@ -16,7 +16,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         // Bind directly so the 256 definitions are the entire dependency chain.
         shape.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", "Depth0");
         source.MarkPartDirty("content.xml");
-        var expected = OdfColor.Parse("2468AC");
+        var expected = OfficeColor.Parse("2468AC");
         Assert.Equal(expected, shape.FillColor);
         string[] sourceBefore = Parts(source);
 

@@ -9,7 +9,7 @@ internal static partial class PdfWriter {
         private (double Height, PdfKeepTogetherOverflowBehavior Overflow) MeasureListFirstVisual(
             PdfListBlock list, double frameWidth, double fontSize, ContainerClosingSpace closingSpace) {
             PdfListStyle? listStyle = ResolveListStyle(list, currentOpts);
-            double spacingBefore = listStyle?.SpacingBefore.ToPoints() ?? 0D;
+            double spacingBefore = listStyle?.SpacingBefore.GetValueOrDefault().ToPoints() ?? 0D;
             if (list.Items.Count == 0) return (spacingBefore, PdfKeepTogetherOverflowBehavior.Reject);
 
             double size = GetListFontSize(listStyle, fontSize);

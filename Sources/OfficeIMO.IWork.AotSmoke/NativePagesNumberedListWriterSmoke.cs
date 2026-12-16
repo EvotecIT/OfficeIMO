@@ -15,7 +15,7 @@ internal static class NativePagesNumberedListWriterSmoke {
         document.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Between list items"), "Values", OfficeLength.Points(180), OfficeLength.Points(28));
         list.AddItem("Parent ten"); list.AddItem("Reset child one", 1); list.AddItem("Child restart five", 1, 5);
         document.CreateNumberedList().AddItem("Separate parent three", restartAt: 3);
-        document.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "created-alpha.png")), OfficeLength.Points(72), OfficeLength.Points(48), "Between lists");
+        document.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "created-alpha.png")), OfficeLength.Points(72), OfficeLength.Points(48), new IWorkImageOptions { AltText = "Between lists" });
         list.AddItem("Resumed child six", 1); list.AddItem("Resumed parent eleven"); list.AddItem("Reset child one again", 1);
         list.AddItem("Parent restart four", restartAt: 4); list.AddItem("Parent five", layout: new(1.25f, OfficeLength.Points(3), OfficeLength.Points(6)));
         byte[] bytes = document.ToBytes();
@@ -33,7 +33,7 @@ internal static class NativePagesNumberedListWriterSmoke {
         onlyList.AddItem("Only parent"); onlyList.AddItem("Only child", 1);
         Require(Convert.ToHexString(SHA256.HashData(only.ToBytes())) == "C6BA923DA791EB24BCA60D58454CEBDDD6D52B84CA7AE7EA25EF638C7A2D9D26",
             "The Apple-accepted list-only profile changed.");
-        using var onlyWord = IWorkSourceDocument.Load(only.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var onlyWord = IWorkDocument.Load(only.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         onlyWord.RequireCompleteEditableReconstruction();
         foreach (string separator in new[] { "\u2028", "\u2029" }) {
             try {
@@ -51,7 +51,7 @@ internal static class NativePagesNumberedListWriterSmoke {
     }
 
     private static void VerifySavedWord(byte[] bytes, int[] expected) {
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Require(projection.Diagnostics.Count == 0 && projection.SourceDeclarationIssues.Count == 0
             && projection.SourceReferenceIssues.Count == 0 && projection.Body.IsFormattingComplete,
             "Pages lists contain unqualified source declarations.");

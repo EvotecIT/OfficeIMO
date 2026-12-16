@@ -209,7 +209,7 @@ public class PdfReverseConversionBenchmarks {
         var odpOutput = source.ToOdp(new PdfOdpExportOptions { PdfPowerPointOptions = PdfPowerPointExportOptions.CreateEditableContent() });
         byte[] odp = odpOutput.ToBytes();
         using var odpInput = new MemoryStream(odp, writable: false);
-        OdpPresentation odpDocument = OdpPresentation.Load(odpInput);
+        OdpDocument odpDocument = OdpDocument.Load(odpInput);
         if (odpDocument.Slides.Count != _scenario.PageCount) throw new InvalidOperationException($"ODP reverse conversion produced {odpDocument.Slides.Count} of {_scenario.PageCount} slides.");
         ValidateContent(ReadOpenDocumentText(odp), "ODP");
     }

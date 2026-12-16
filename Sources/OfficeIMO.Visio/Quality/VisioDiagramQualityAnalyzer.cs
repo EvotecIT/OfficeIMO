@@ -112,7 +112,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyDictionary<VisioShape, VisioShapeBounds> boundsByShape,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double tolerance = Math.Max(0D, options.PageBoundsTolerance);
+            double tolerance = Math.Max(0D, options.PageBoundsToleranceInches);
             foreach (KeyValuePair<VisioShape, VisioShapeBounds> entry in boundsByShape) {
                 VisioShapeBounds bounds = entry.Value;
                 if (bounds.LeftInches < -tolerance ||
@@ -135,7 +135,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyDictionary<VisioShape, VisioShapeBounds> boundsByShape,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double minimumRatio = Math.Max(0D, options.MinimumShapeOverlapRatio);
+            double minimumRatio = Math.Max(0D, options.MinShapeOverlapRatio);
             for (int i = 0; i < shapes.Count; i++) {
                 VisioShape first = shapes[i];
                 VisioShapeBounds firstBounds = boundsByShape[first];
@@ -206,7 +206,7 @@ namespace OfficeIMO.Visio {
                     ConnectorLabelBounds connectorLabel = new(connector, labelBounds);
                     connectorLabelBounds.Add(connectorLabel);
 
-                    if (IsOutsidePage(labelBounds, page, options.PageBoundsTolerance)) {
+                    if (IsOutsidePage(labelBounds, page, options.PageBoundsToleranceInches)) {
                         issues.Add(new VisioDiagramQualityIssue(
                             OfficeDiagnosticSeverity.Warning,
                             ConnectorLabelOutsidePageKind,
@@ -295,7 +295,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyList<ConnectorLabelBounds> connectorLabelBounds,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double minimumRatio = Math.Max(0D, options.MinimumConnectorLabelOverlapRatio);
+            double minimumRatio = Math.Max(0D, options.MinConnectorLabelOverlapRatio);
             foreach (ConnectorLabelBounds label in connectorLabelBounds) {
                 foreach (VisioShape shape in shapes) {
                     if (ReferenceEquals(shape, label.Connector.From) || ReferenceEquals(shape, label.Connector.To)) {
@@ -339,7 +339,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyList<ConnectorLabelBounds> connectorLabelBounds,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double minimumRatio = Math.Max(0D, options.MinimumConnectorLabelOverlapRatio);
+            double minimumRatio = Math.Max(0D, options.MinConnectorLabelOverlapRatio);
             for (int i = 0; i < connectorLabelBounds.Count; i++) {
                 ConnectorLabelBounds first = connectorLabelBounds[i];
                 for (int j = i + 1; j < connectorLabelBounds.Count; j++) {
@@ -388,8 +388,8 @@ namespace OfficeIMO.Visio {
 
         private static bool HasDeterministicRoute(VisioConnector connector) {
             return connector.Waypoints.Count > 0 ||
-                   connector.Kind == ConnectorKind.RightAngle ||
-                   connector.Kind == ConnectorKind.Straight;
+                   connector.RoutingKind == ConnectorKind.RightAngle ||
+                   connector.RoutingKind == ConnectorKind.Straight;
         }
 
         private static bool HasDeterministicLabelPlacement(
@@ -414,14 +414,14 @@ namespace OfficeIMO.Visio {
 
             Point pin = placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue
                 ? new Point(placement.AbsolutePinX.Value, placement.AbsolutePinY.Value)
-                : ResolvePathPoint(path, placement.Position).Offset(placement.OffsetX, placement.OffsetY);
+                : ResolvePathPoint(path, placement.Position).Offset(placement.OffsetXInches, placement.OffsetYInches);
             double locPinX = placement.GetLocPinX();
             double locPinY = placement.GetLocPinY();
             bounds = new VisioShapeBounds(
                 pin.X - locPinX,
                 pin.Y - locPinY,
-                pin.X - locPinX + placement.Width,
-                pin.Y - locPinY + placement.Height);
+                pin.X - locPinX + placement.WidthInches,
+                pin.Y - locPinY + placement.HeightInches);
             return true;
         }
 

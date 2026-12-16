@@ -69,7 +69,7 @@ public class PdfColorRenderingFinalReviewTests {
         PdfDocument document = PdfDocument.Load(pdf);
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(Assert.Single(document.Images.Placements()), 10, 0));
+            document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10, 0));
 
         Assert.Contains("output-managed", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

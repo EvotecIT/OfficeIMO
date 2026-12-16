@@ -90,12 +90,16 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets the source stencil default width, before caller placement scaling, when known.
         /// </summary>
-        public double? StencilDefaultWidth { get; internal set; }
+        public OfficeLength? StencilDefaultWidth { get => StencilDefaultWidthInches.HasValue ? OfficeLength.Inches(StencilDefaultWidthInches.Value) : null; internal set => StencilDefaultWidthInches = value?.ToInches(); }
+
+        internal double? StencilDefaultWidthInches { get; set; }
 
         /// <summary>
         /// Gets the source stencil default height, before caller placement scaling, when known.
         /// </summary>
-        public double? StencilDefaultHeight { get; internal set; }
+        public OfficeLength? StencilDefaultHeight { get => StencilDefaultHeightInches.HasValue ? OfficeLength.Inches(StencilDefaultHeightInches.Value) : null; internal set => StencilDefaultHeightInches = value?.ToInches(); }
+
+        internal double? StencilDefaultHeightInches { get; set; }
 
         /// <summary>
         /// Gets the unit for the source stencil default size, when known.
@@ -125,7 +129,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets the source preview image byte length, when known.
         /// </summary>
-        public long? StencilPreviewImageByteLength { get; internal set; }
+        public long? StencilPreviewImageLength { get; internal set; }
 
         internal IList<XAttribute> PreservedMasterAttributes { get; } = new List<XAttribute>();
 

@@ -26,10 +26,10 @@ internal sealed class ArchiveLinkPlan {
     internal int Count => _links.Count;
 
     /// <summary>Applies the link policy to one selected link member: refuses it, leaves it out, or records it.</summary>
-    internal void Add(ArchiveExtractionLinks policy, string path, ArchiveEntryKind kind, string? target, string format) {
+    internal void Add(ArchiveExtractionLink policy, string path, ArchiveEntryKind kind, string? target, string format) {
         string description = kind == ArchiveEntryKind.HardLink ? "hard link" : "symbolic link";
-        if (policy == ArchiveExtractionLinks.Skip) return;
-        if (policy == ArchiveExtractionLinks.Refuse)
+        if (policy == ArchiveExtractionLink.Skip) return;
+        if (policy == ArchiveExtractionLink.Refuse)
             throw new NotSupportedException(format + " member '" + path + "' is a " + description
                 + ". Set Links to Skip or Create, or exclude it with IncludeFile.");
         if (string.IsNullOrEmpty(target) || target!.IndexOf('\0') >= 0)
@@ -83,7 +83,7 @@ internal sealed class ArchiveLinkPlan {
     /// <summary>Checks the links against a destination that already holds files, before anything is merged into it: no
     /// link's folder or target may pass through an existing link, no folder may stand at a link's path, and a hard link
     /// may not name a file the merge keeps.</summary>
-    internal void CheckMerge(string staging, string destination, ArchiveExtractionOverwrite policy) {
+    internal void CheckMerge(string staging, string destination, ArchiveExtractionConflict policy) {
         foreach (Link link in _links) {
             CheckFilesystem(destination, link);
             RejectFolder(Full(destination, link.Path));
@@ -102,9 +102,9 @@ internal sealed class ArchiveLinkPlan {
 
     /// <summary>Creates the links under <paramref name="root"/>, the staging folder of a new destination or the destination a
     /// merge filled, and returns their relative paths. An existing entry at a link's path is replaced only under
-    /// <see cref="ArchiveExtractionOverwrite.Overwrite"/>: links carry no time to compare, so the other policies keep it.</summary>
+    /// <see cref="ArchiveExtractionConflict.Overwrite"/>: links carry no time to compare, so the other policies keep it.</summary>
     internal IReadOnlyList<string> Create(string root, IReadOnlyCollection<ExtractedArchiveFile> published,
-        ArchiveExtractionOverwrite policy, CancellationToken token) {
+        ArchiveExtractionConflict policy, CancellationToken token) {
         if (_links.Count == 0) return Array.Empty<string>();
         var available = new HashSet<string>(published.Select(file => file.RelativePath), StringComparer.Ordinal);
         List<Link> ordered = _links.OrderBy(link => link.Path, StringComparer.Ordinal).ToList();
@@ -125,7 +125,7 @@ internal sealed class ArchiveLinkPlan {
             string target = Full(root, link.Resolved);
             CheckFilesystem(root, link);
             if (File.Exists(path) || IsLink(path)) {
-                if (policy != ArchiveExtractionOverwrite.Overwrite) continue;
+                if (policy != ArchiveExtractionConflict.Overwrite) continue;
                 File.Delete(path);
             }
             if (link.Hard) {

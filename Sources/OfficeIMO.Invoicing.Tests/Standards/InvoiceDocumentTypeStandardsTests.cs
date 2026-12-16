@@ -24,8 +24,8 @@ public partial class InvoiceStandardsTests {
             invoice.Seller.ElectronicAddress = new("1234567890128", "0088");
             invoice.Buyer.ElectronicAddress = new("1234567890135", "0088");
         }
-        var contract = new InvoiceXmlOptions(release, syntax, profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        byte[] xml = InvoiceSerializer.Write(invoice, contract);
+        var contract = new InvoiceXmlOptions { Release = release, Syntax = syntax, Profile = profile, LossPolicy = OfficeLossPolicy.Report };
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, contract);
         var report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, release);
         Assert.True(report.IsValid, Report(report));
         var read = InvoiceParser.Read(xml);

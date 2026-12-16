@@ -125,8 +125,8 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Gets or sets the image's title.</summary>
-        public string? Title {
+        /// <summary>Gets or sets the image's accessible title.</summary>
+        public string? AltTextTitle {
             get => _title = FrameProperties.Attribute("title");
             set {
                 _title = value;
@@ -135,6 +135,45 @@ namespace OfficeIMO.Word {
                 SetPictureAttribute(PictureProperties, "title", token);
             }
         }
+
+        /// <summary>
+        /// Gets or sets whether the picture is decorative, so assistive technology skips it and accessibility checks
+        /// don't ask for alternative text. Only DrawingML pictures store the flag; VML pictures read as not decorative.
+        /// </summary>
+        public bool Decorative {
+            get {
+                if (_isVmlOccurrence) return false;
+                OfficeXmlNode flag = FrameProperties.Child(WordXml.A, "extLst").Elements(WordXml.A, "ext")
+                    .Where(extension => string.Equals(extension.Attribute("uri"), DecorativeExtensionUri, StringComparison.OrdinalIgnoreCase))
+                    .Select(extension => extension.Child(DecorativeNamespace, "decorative"))
+                    .FirstOrDefault(node => !node.IsNone);
+                return !flag.IsNone && WordXml.ParseBoolean(flag.Attribute("val")) == true;
+            }
+            set {
+                if (_isVmlOccurrence) {
+                    if (value) throw new NotSupportedException("Only DrawingML pictures can be marked decorative.");
+                    return;
+                }
+                OfficeXmlNode properties = EditFrameProperties();
+                if (properties.IsNone) return;
+                OfficeXmlNode list = properties.Child(WordXml.A, "extLst");
+                foreach (OfficeXmlNode extension in list.Elements(WordXml.A, "ext").ToList()) {
+                    if (string.Equals(extension.Attribute("uri"), DecorativeExtensionUri, StringComparison.OrdinalIgnoreCase)) extension.Remove();
+                }
+                if (value) {
+                    if (list.IsNone) list = properties.Append(properties.CreateElement(WordXml.A, "extLst"));
+                    OfficeXmlNode extension = list.Append(list.CreateElement(WordXml.A, "ext"));
+                    extension.SetAttribute("uri", DecorativeExtensionUri);
+                    extension.Append(extension.CreateElement(DecorativeNamespace, "decorative", "adec")).SetAttribute("val", "1");
+                } else if (!list.IsNone && !list.HasChildren()) {
+                    list.Remove();
+                }
+                MarkImageChanged();
+            }
+        }
+
+        private const string DecorativeExtensionUri = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
+        private const string DecorativeNamespace = "http://schemas.microsoft.com/office/drawing/2017/decorative";
 
         /// <summary>Gets or sets whether the picture is hidden.</summary>
         public bool? Hidden {
@@ -148,7 +187,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the shape type used to display the image.</summary>
-        public OfficePresetShapeType? Shape {
+        public OfficePresetShapeType? ShapeType {
             get {
                 string? token = ImageShapeProperties.Child(WordXml.A, "prstGeom").Attribute("prst");
                 return token == null ? null : WordXmlEdits.Token(
@@ -181,15 +220,15 @@ namespace OfficeIMO.Word {
             set => WriteFlip(value, "flipH");
         }
 
-        /// <summary>Gets or sets the image's rotation in degrees.</summary>
-        public int? Rotation {
-            get => ImageTransform.Int32Attribute("rot") / DrawingAngleUnitsPerDegree;
+        /// <summary>Gets or sets the image's clockwise rotation in degrees.</summary>
+        public double? Rotation {
+            get => ImageTransform.Int32Attribute("rot") is int rot ? rot / (double)DrawingAngleUnitsPerDegree : null;
             set {
                 if (!value.HasValue) {
                     SetPictureAttribute(ImageTransform, "rot", null);
                     return;
                 }
-                int angle = checked(value.Value * DrawingAngleUnitsPerDegree);
+                int angle = checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero));
                 OfficeXmlNode picture = ImagePicture;
                 OfficeXmlNode shape = ImageShapeProperties;
                 if (shape.IsNone && !picture.IsNone)

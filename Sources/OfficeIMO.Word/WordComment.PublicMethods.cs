@@ -7,16 +7,7 @@ namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordComment {
 
-        /// <summary>
-        /// Creates a new comment in the specified document.
-        /// </summary>
-        /// <param name="document">Document to which the comment will be added.</param>
-        /// <param name="author">Author of the comment.</param>
-        /// <param name="initials">Initials of the author.</param>
-        /// <param name="comment">Comment text.</param>
-        /// <param name="parent">Optional parent comment when creating a reply.</param>
-        /// <returns>The newly created <see cref="WordComment"/>.</returns>
-        public static WordComment Create(WordDocument document, string author, string initials, string comment, WordComment? parent = null) {
+        internal static WordComment Create(WordDocument document, string author, string initials, string comment, WordComment? parent = null) {
             OfficeXmlNode paragraph = OfficeXmlNode.None.CreateElement(W, "p");
             AddWordChild(AddWordChild(paragraph, "r"), "t").SetInnerText(comment);
             return Create(document, author, initials, new[] { paragraph }, parent);
@@ -105,12 +96,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>
-        /// Retrieves all comments from the provided document.
-        /// </summary>
-        /// <param name="document">Word document containing comments.</param>
-        /// <returns>List of <see cref="WordComment"/> objects.</returns>
-        public static IReadOnlyList<WordComment> GetAllComments(WordDocument document) {
+        internal static IReadOnlyList<WordComment> GetAllComments(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
             OfficeXmlNode comments = GetCommentRoot(document, extended: false, create: false);
             var result = new List<WordComment>();
@@ -148,12 +134,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Creates a reply to this comment.
         /// </summary>
+        /// <param name="text">Reply text.</param>
         /// <param name="author">Author of the reply.</param>
         /// <param name="initials">Initials of the author.</param>
-        /// <param name="comment">Reply text.</param>
         /// <returns>Newly created reply comment.</returns>
-        public WordComment AddReply(string author, string initials, string comment) {
-            return Create(_document, author, initials, comment, this);
+        public WordComment AddReply(string text, string author, string initials) {
+            return Create(_document, author, initials, text, this);
         }
 
         /// <summary>

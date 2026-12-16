@@ -25,6 +25,14 @@ $options = New-OfficeLatexLoadOptions
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8
+Open-OfficeLatex -Path .\Submissions\abstract.tex -LoadOptions $options
+```
+
+Cap tokens and expansion for files submitted through a portal.
+
 ## PARAMETERS
 
 ### -MacroExpansion

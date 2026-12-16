@@ -74,8 +74,8 @@ public class OpenDocumentOdgMarkerTrimmingTests {
     public void OpenCurveRetainsFillXmlWithoutPaintingItAndKeepsExactCurveCommands() {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", new OdfMarkerGeometry(new OdfViewBox(0, 0, 20, 30), "M10 0L0 30H20Z"));
         var page = document.AddPage("Curve", P(200), P(200));
-        var path = page.Shapes.AddPath(new OdfRect(P(30), P(30), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), "M0 0Q0 100 100 100");
-        path.FillColor = OdfColor.Parse("#88AAEE"); path.StrokeColor = OdfColor.Parse("#2244BB");
+        var path = page.Shapes.AddPath(new OfficeRect(P(30), P(30), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), "M0 0Q0 100 100 100");
+        path.FillColor = OfficeColor.Parse("#88AAEE"); path.StrokeColor = OfficeColor.Parse("#2244BB");
         path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20);
         string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
         var shaft = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
@@ -91,7 +91,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         var (document, page, _) = Line(120);
         var data = new System.Text.StringBuilder("M0 0");
         for (int i = 0; i < 200; i++) data.Append("C100000000 100000000 -100000000 100000000 ").Append(i + 1).Append(" 0");
-        var path = page.Shapes.AddPath(new OdfRect(P(20), P(20), P(100), P(50)), new OdfViewBox(0, 0, 100, 100), data.ToString(), "Bounded");
+        var path = page.Shapes.AddPath(new OfficeRect(P(20), P(20), P(100), P(50)), new OdfViewBox(0, 0, 100, 100), data.ToString(), "Bounded");
         path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20);
         string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
         Assert.Contains(result.Value.Elements.OfType<OfficeDrawingShape>(), shape => shape.Shape.PathCommands.Count == 201);
@@ -103,9 +103,9 @@ public class OpenDocumentOdgMarkerTrimmingTests {
     private static (OdgDocument Document, OdgPage Page, OdgShape Line) Line(double length) {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", new OdfMarkerGeometry(new OdfViewBox(0, 0, 20, 30), "M10 0L0 30H20Z"));
         var page = document.AddPage("Trim", P(200), P(100)); var line = page.Shapes.AddLine(P(40), P(50), P(40 + length), P(50));
-        line.StrokeColor = OdfColor.Parse("#2244BB"); line.StrokeWidth = P(2);
+        line.StrokeColor = OfficeColor.Parse("#2244BB"); line.StrokeWidth = P(2);
         line.StrokeStartMarkerName = line.StrokeEndMarkerName = "Arrow"; line.StrokeStartMarkerWidth = line.StrokeEndMarkerWidth = P(20);
         return (document, page, line);
     }
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
 }

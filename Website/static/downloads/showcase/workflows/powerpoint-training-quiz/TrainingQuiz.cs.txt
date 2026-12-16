@@ -29,7 +29,7 @@ internal static class TrainingQuiz {
             });
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
-            .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "training workshop")
+            .FromBrand(OfficeColor.Parse(OfficeTheme.Modern.Palette.Accent1.ToRgbHex()), "document", "training workshop")
             .Identity(eyebrow: "Incident training");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;

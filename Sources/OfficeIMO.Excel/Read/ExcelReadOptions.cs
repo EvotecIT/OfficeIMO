@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
         private long _maxXmlDataReaderBufferedCharacters = 32L * 1024L * 1024L;
 
         /// <summary>
-        /// Gets or sets the worksheet exposed by <see cref="ExcelDocument.OpenReader(string, ExcelReaderOptions?)"/>.
+        /// Gets or sets the worksheet exposed by <see cref="ExcelDocument.OpenReader(string, ExcelReaderOptions?, CancellationToken)"/>.
         /// When omitted, worksheets are exposed in workbook order through
         /// <see cref="System.Data.Common.DbDataReader.NextResult"/>.
         /// </summary>
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Maximum workbook bytes buffered by the Excel reader APIs. Default: 512 MiB.</summary>
-        /// <remarks>HTTP reader APIs apply the smaller of this value and ExcelLoadOptions.MaxBytes while downloading.
+        /// <remarks>HTTP reader APIs apply the smaller of this value and ExcelLoadOptions.Remote.MaxResponseBytes while downloading.
         /// Configured byte admission failures report the binding native limit through OfficeLimitExceededException.</remarks>
         public long MaxInputBytes {
             get => _maxInputBytes;
@@ -279,10 +279,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
 
-        /// <summary>
-        /// Cancellation observed while opening and streaming workbook data.
-        /// </summary>
-        public CancellationToken CancellationToken { get; set; }
+        /// <summary>Cancellation observed while opening and streaming workbook data; set from the call's token.</summary>
+        internal CancellationToken CancellationToken { get; set; }
 
         /// <summary>
         /// When true, matrix/range readers fill unspecified cells with nulls.
@@ -415,6 +413,8 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelReaderOptions WithCancellationToken(CancellationToken cancellationToken) {
+            // Without a caller token the reader keeps using these options as they are.
+            if (!cancellationToken.CanBeCanceled) return this;
             var clone = (ExcelReaderOptions)MemberwiseClone();
             clone.CancellationToken = cancellationToken;
             return clone;
@@ -425,7 +425,7 @@ namespace OfficeIMO.Excel {
             clone.SheetName = sheetName;
             clone.SheetIndex = null;
             clone.A1Range = a1Range;
-            clone.CancellationToken = cancellationToken;
+            if (cancellationToken.CanBeCanceled) clone.CancellationToken = cancellationToken;
             return clone;
         }
 

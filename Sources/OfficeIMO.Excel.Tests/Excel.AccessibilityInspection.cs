@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             sheet.AddTable("A1:B3", hasHeader: true, name: "BudgetTable");
             sheet.AddImage(5, 1, Png(), new ExcelImageOptions { ContentType = "image/png" }).AltText("Company logo");
             sheet.AddImage(5, 3, Png(), new ExcelImageOptions { ContentType = "image/png" }).Decorative();
-            sheet.SetHyperlink("C1", "https://officeimo.com", "OfficeIMO documentation");
+            sheet.SetHyperlink("C1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO documentation" });
 
             OfficeAccessibilityReport report = document.InspectAccessibility(ExcelAccessibilityOptions.ForProfile(OfficeAccessibilityPolicyProfile.Strict));
 
@@ -38,12 +38,12 @@ namespace OfficeIMO.Tests {
 
             picture.Decorative();
             chart.AltText("Sales rose from 1 to 2.");
-            Assert.True(picture.IsDecorative);
+            Assert.True(picture.Decorative);
             Assert.Equal("Sales rose from 1 to 2.", chart.AltText);
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText));
 
-            chart.Decorative();
-            Assert.True(chart.IsDecorative);
+            chart.Decorative = true;
+            Assert.True(chart.Decorative);
             Assert.Equal(string.Empty, chart.AltText);
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText));
         }
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             }
             stream.Position = 0;
             using ExcelDocument reloaded = ExcelDocument.Load(stream);
-            Assert.True(reloaded.Sheets[0].Images.Single().IsDecorative);
+            Assert.True(reloaded.Sheets[0].Images.Single().Decorative);
             Assert.Empty(Findings(reloaded, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText));
         }
 
@@ -125,9 +125,9 @@ namespace OfficeIMO.Tests {
         public void HyperlinkCellsNeedMeaningfulText() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Links");
-            sheet.SetHyperlink("A1", "https://officeimo.com", "click here");
-            sheet.SetHyperlink("A2", "https://officeimo.com/docs", "https://officeimo.com/docs");
-            sheet.SetHyperlink("A3", "https://officeimo.com/guide", "Excel accessibility guide");
+            sheet.SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
+            sheet.SetHyperlink("A2", new Uri("https://officeimo.com/docs"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "https://officeimo.com/docs" });
+            sheet.SetHyperlink("A3", new Uri("https://officeimo.com/guide"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Excel accessibility guide" });
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
             Assert.Equal(new[] { "Links!A1", "Links!A2" }, findings.Select(finding => finding.Location));
@@ -150,8 +150,8 @@ namespace OfficeIMO.Tests {
         public void HyperlinkCellsPastTheCellLimitAreNotReportedAsEmpty() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Links");
-            sheet.SetHyperlink("A1", "https://officeimo.com", "click here");
-            sheet.SetHyperlink("A2", "https://officeimo.com/docs", "click here");
+            sheet.SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
+            sheet.SetHyperlink("A2", new Uri("https://officeimo.com/docs"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
                 options: new ExcelAccessibilityOptions { MaxCellCount = 1 });
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
         public void HyperlinkRangesCheckEveryLinkedCellAndAbsentCellsAreEmpty() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Links");
-            sheet.SetHyperlink("A1", "https://officeimo.com", "Documentation");
+            sheet.SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Documentation" });
             sheet.Cell(2, 1).Value("click here");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 DocumentFormat.OpenXml.Spreadsheet.Hyperlinks links = package.WorkbookPart!.WorksheetParts.Single().Worksheet!
@@ -228,12 +228,12 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Colors");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).Value("Pale").Color(OfficeColor.FromRgb(0xCC, 0xCC, 0xCC)).FillColor(OfficeColor.White);
+                sheet.Cell(row, 1).Value("Pale").FontColor(OfficeColor.FromRgb(0xCC, 0xCC, 0xCC)).FillColor(OfficeColor.White);
             }
-            sheet.Cell(1, 2).Value("Readable").Color(OfficeColor.FromRgb(0x33, 0x33, 0x33)).FillColor(OfficeColor.White);
+            sheet.Cell(1, 2).Value("Readable").FontColor(OfficeColor.FromRgb(0x33, 0x33, 0x33)).FillColor(OfficeColor.White);
             // #949494 on white is about 3.03:1: too low for normal text, enough for large bold text.
-            sheet.Cell(1, 3).Value("Large").Color(OfficeColor.FromRgb(0x94, 0x94, 0x94)).Bold().FontSize(OfficeLength.Points(14));
-            sheet.Cell(2, 3).Value("Small").Color(OfficeColor.FromRgb(0x94, 0x94, 0x94));
+            sheet.Cell(1, 3).Value("Large").FontColor(OfficeColor.FromRgb(0x94, 0x94, 0x94)).Bold().FontSize(OfficeLength.Points(14));
+            sheet.Cell(2, 3).Value("Small").FontColor(OfficeColor.FromRgb(0x94, 0x94, 0x94));
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityLowContrast);
             Assert.Equal(2, findings.Count);

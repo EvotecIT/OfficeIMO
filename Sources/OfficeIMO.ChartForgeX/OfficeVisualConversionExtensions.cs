@@ -35,17 +35,15 @@ public static class OfficeVisualConversionExtensions {
 
         OfficeDrawing drawing;
         byte[] placementBytes = svgBytes;
-        OfficeVisualMediaFormat placementFormat = OfficeVisualMediaFormat.Svg;
+        OfficeImageFormat placementFormat = OfficeImageFormat.Svg;
         if (!imported || importedDrawing == null) {
-            if (options.SvgPolicy == OfficeVisualSvgPolicy.RequireVector) {
-                throw new InvalidOperationException("ChartForgeX SVG could not be imported as an Office drawing.");
-            }
-            report.Warn("SVG_RASTER_FALLBACK",
+            report.Warn(OfficeDiagnosticCodes.SvgRasterFallback,
                 "The SVG payload could not be imported as an Office drawing; the OfficeDrawing result uses PNG fallback.",
                 OfficeConversionLossKind.Approximation);
+            RefuseLossEarly(options, report);
             ThrowIfRasterFallbackIsUnsafe(svgBytes, readerOptions);
             placementBytes = RasterizeRenderedSvg(svgBytes, options);
-            placementFormat = OfficeVisualMediaFormat.Png;
+            placementFormat = OfficeImageFormat.Png;
             if (!artifact.NaturalSize.HasValue) {
                 RgbaImage raster = RasterImageDecoder.Decode(placementBytes);
                 sourceWidth = raster.Width;
@@ -54,29 +52,28 @@ public static class OfficeVisualConversionExtensions {
             }
             drawing = CreateRasterDrawing(placementBytes, widthPoints, heightPoints, ResolveAlternativeText(artifact));
             report.UsedRasterFallback = true;
-        } else if (unsupportedFeatureCount > 0 && options.SvgPolicy == OfficeVisualSvgPolicy.RequireVector) {
-            throw new NotSupportedException("ChartForgeX SVG contains " + unsupportedFeatureCount + " feature(s) that OfficeIMO.Drawing cannot preserve.");
         } else if (unsupportedFeatureCount > 0 && options.SvgPolicy == OfficeVisualSvgPolicy.RasterizeWhenNeeded) {
-            report.Warn("SVG_FEATURES_RASTERIZED",
+            report.Warn(OfficeDiagnosticCodes.SvgFeaturesRasterized,
                 "The SVG importer reported " + unsupportedFeatureCount + " unsupported feature(s); the OfficeDrawing result uses PNG fallback.",
                 OfficeConversionLossKind.Approximation);
+            RefuseLossEarly(options, report);
             ThrowIfRasterFallbackIsUnsafe(svgBytes, readerOptions);
             placementBytes = RasterizeRenderedSvg(svgBytes, options);
-            placementFormat = OfficeVisualMediaFormat.Png;
+            placementFormat = OfficeImageFormat.Png;
             drawing = CreateRasterDrawing(placementBytes, widthPoints, heightPoints, ResolveAlternativeText(artifact));
             report.UsedRasterFallback = true;
         } else {
             drawing = ScaleDrawing(importedDrawing, widthPoints, heightPoints);
             report.IsVector = true;
             if (unsupportedFeatureCount > 0) {
-                report.Warn("SVG_FEATURES_UNSUPPORTED",
+                report.Warn(OfficeDiagnosticCodes.SvgFeaturesUnsupported,
                     "The vector scene was preserved with " + unsupportedFeatureCount + " unsupported SVG feature(s). Inspect the Office output or choose RasterizeWhenNeeded.",
                     OfficeConversionLossKind.Omission);
             }
         }
 
         if (HasLinkedRegions(artifact)) {
-            report.Warn("VISUAL_REGION_LINKS_NOT_PROJECTED",
+            report.Warn(OfficeDiagnosticCodes.VisualRegionLinksNotProjected,
                 "Artifact region links are retained in the conversion result; image-based Office placements do not create per-region hyperlinks.",
                 OfficeConversionLossKind.Omission,
                 "regions");
@@ -96,6 +93,7 @@ public static class OfficeVisualConversionExtensions {
             ResolveAlternativeText(artifact),
             artifact.Accessibility.IsDecorative,
             options.SvgPolicy,
+            options.LossPolicy,
             ConvertRegions(artifact, sourceWidth, sourceHeight, widthPoints, heightPoints),
             report);
     }
@@ -108,7 +106,7 @@ public static class OfficeVisualConversionExtensions {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
         options = OfficeVisualConversionOptions.Snapshot(options);
-        byte[] svgBytes = source.GetSvgBytes();
+        byte[] svgBytes = source.SvgBytes;
         OfficeSvgDrawingReaderOptions readerOptions = CreateReaderOptions(options);
         bool imported = OfficeSvgDrawingReader.TryRead(svgBytes, readerOptions, out OfficeDrawing? importedDrawing, out int unsupportedFeatureCount);
         double sourceWidth = importedDrawing?.Width ?? 1D;
@@ -117,30 +115,28 @@ public static class OfficeVisualConversionExtensions {
         var report = new OfficeVisualConversionReport { UnsupportedSvgFeatureCount = unsupportedFeatureCount };
         OfficeDrawing drawing;
         byte[] placementBytes = svgBytes;
-        OfficeVisualMediaFormat placementFormat = OfficeVisualMediaFormat.Svg;
+        OfficeImageFormat placementFormat = OfficeImageFormat.Svg;
         bool rasterize = !imported || importedDrawing == null || (unsupportedFeatureCount > 0 && options.SvgPolicy == OfficeVisualSvgPolicy.RasterizeWhenNeeded);
-        if ((!imported || importedDrawing == null || unsupportedFeatureCount > 0) && options.SvgPolicy == OfficeVisualSvgPolicy.RequireVector) {
-            throw new NotSupportedException("SVG content cannot be fully preserved as an Office drawing.");
-        }
         if (rasterize) {
+            report.Warn(imported ? OfficeDiagnosticCodes.SvgFeaturesRasterized : OfficeDiagnosticCodes.SvgRasterFallback,
+                imported
+                    ? "The SVG importer reported " + unsupportedFeatureCount + " unsupported feature(s); the Office result uses PNG fallback."
+                    : "The SVG payload could not be imported as an Office drawing; the Office result uses PNG fallback.",
+                OfficeConversionLossKind.Approximation);
+            RefuseLossEarly(options, report);
             ThrowIfRasterFallbackIsUnsafe(svgBytes, readerOptions);
             placementBytes = SvgRasterizer.ToPng(svgBytes, options: options.RenderOptions?.Raster);
             if (!imported || importedDrawing == null) {
                 RgbaImage raster = RasterImageDecoder.Decode(placementBytes);
                 (widthPoints, heightPoints) = options.ResolveSize(raster.Width, raster.Height);
             }
-            placementFormat = OfficeVisualMediaFormat.Png;
+            placementFormat = OfficeImageFormat.Png;
             drawing = CreateRasterDrawing(placementBytes, widthPoints, heightPoints, ResolveAlternativeText(source));
             report.UsedRasterFallback = true;
-            report.Warn(imported ? "SVG_FEATURES_RASTERIZED" : "SVG_RASTER_FALLBACK",
-                imported
-                    ? "The SVG importer reported " + unsupportedFeatureCount + " unsupported feature(s); the Office result uses PNG fallback."
-                    : "The SVG payload could not be imported as an Office drawing; the Office result uses PNG fallback.",
-                OfficeConversionLossKind.Approximation);
         } else {
             drawing = ScaleDrawing(importedDrawing!, widthPoints, heightPoints);
             report.IsVector = true;
-            if (unsupportedFeatureCount > 0) report.Warn("SVG_FEATURES_UNSUPPORTED",
+            if (unsupportedFeatureCount > 0) report.Warn(OfficeDiagnosticCodes.SvgFeaturesUnsupported,
                 "The vector scene was preserved with " + unsupportedFeatureCount + " unsupported SVG feature(s). Inspect the Office output or choose RasterizeWhenNeeded.",
                 OfficeConversionLossKind.Omission);
         }
@@ -156,10 +152,16 @@ public static class OfficeVisualConversionExtensions {
             widthPoints,
             heightPoints,
             ResolveAlternativeText(source),
-            source.IsDecorative,
+            source.Decorative,
             options.SvgPolicy,
+            options.LossPolicy,
             Array.Empty<OfficeVisualRegion>(),
             report);
+    }
+
+    // A refused loss throws before the PNG fallback is rendered.
+    private static void RefuseLossEarly(OfficeVisualConversionOptions options, OfficeVisualConversionReport report) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
     }
 
     // The loss policy, the payload limit and progress apply once the conversion knows its result.
@@ -237,8 +239,8 @@ public static class OfficeVisualConversionExtensions {
     }
 
     private static string ResolveAlternativeText(OfficeVisualSource source) {
-        if (source.IsDecorative) return string.Empty;
-        if (!string.IsNullOrWhiteSpace(source.AlternativeText)) return source.AlternativeText;
+        if (source.Decorative) return string.Empty;
+        if (!string.IsNullOrWhiteSpace(source.AltText)) return source.AltText;
         if (!string.IsNullOrWhiteSpace(source.Title)) return source.Title;
         return source.Id;
     }

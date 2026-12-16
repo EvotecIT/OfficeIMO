@@ -106,8 +106,8 @@ namespace OfficeIMO.Tests {
                     Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Select(error => error.Description)));
                     PowerPointImage picture = reopened.Slides.SelectMany(slide => slide.Images).First();
                     Assert.Equal("Product dashboard showing deployment progress", picture.AltText);
-                    Assert.True(picture.CropLeftRatio > 0 || picture.CropRightRatio > 0 ||
-                        picture.CropTopRatio > 0 || picture.CropBottomRatio > 0);
+                    Assert.True(picture.Crop.Left > 0 || picture.Crop.Right > 0 ||
+                        picture.Crop.Top > 0 || picture.Crop.Bottom > 0);
                     Assert.Contains(reopened.Slides.SelectMany(slide => slide.TextBoxes),
                         textBox => textBox.Text.Contains("Source: OfficeIMO test asset"));
                 }
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                 .AddComparison("Choice two", null, comparisons)
                 .AddComparison("Choice three", null, comparisons)
                 .AddAppendixTable("Evidence", null, table);
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "rhythm-test");
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "rhythm-test");
 
             // The plan keeps the table whole; the slide layout splits it from the measured row height.
             PowerPointDeckPlan expanded = plan.WithContinuations();
@@ -185,11 +185,11 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape marker = Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>(),
                     shape => shape.Name == "Screenshot Annotation 1");
                 double expectedX = picture.Left.ToCentimeters() +
-                    (annotationX - picture.CropLeftRatio) /
-                    (1D - picture.CropLeftRatio - picture.CropRightRatio) * picture.Width.ToCentimeters();
+                    (annotationX - picture.Crop.Left) /
+                    (1D - picture.Crop.Left - picture.Crop.Right) * picture.Width.ToCentimeters();
                 double expectedY = picture.Top.ToCentimeters() +
-                    (annotationY - picture.CropTopRatio) /
-                    (1D - picture.CropTopRatio - picture.CropBottomRatio) * picture.Height.ToCentimeters();
+                    (annotationY - picture.Crop.Top) /
+                    (1D - picture.Crop.Top - picture.Crop.Bottom) * picture.Height.ToCentimeters();
 
                 Assert.InRange(Math.Abs(marker.CenterX.ToCentimeters() - expectedX), 0D, 0.01D);
                 Assert.InRange(Math.Abs(marker.CenterY.ToCentimeters() - expectedY), 0D, 0.01D);
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
                 new[] { "Adoption increased every quarter.", "The current gap to target is eight points." }) {
                 Caption = "Quarterly product adoption",
                 Provenance = "Customer success dataset",
-                AlternativeText = "Clustered columns comparing quarterly adoption with target",
+                AltText = "Clustered columns comparing quarterly adoption with target",
                 DataSummary = "Adoption rose from 28 to 72 percent while target rose from 35 to 80 percent."
             };
 

@@ -16,7 +16,7 @@
   "breaking": [
     "other-formats/opendocument-conversion-directions",
     "other-formats/opendocument-flat-xml-load-save",
-    "other-formats/opendocument-create-options",
+    "other-formats/odf-create-per-kind",
     "other-formats/opendocument-cancellation-last",
     "pswriteoffice/opendocument-option-cmdlet-directions"
   ]

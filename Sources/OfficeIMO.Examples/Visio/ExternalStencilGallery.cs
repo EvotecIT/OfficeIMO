@@ -29,13 +29,13 @@ namespace OfficeIMO.Examples.Visio {
                 Columns = 4,
                 MaxShapes = 16,
                 IdPrefix = "external-stencils",
-                CellWidth = 2.35D,
-                CellHeight = 1.38D,
-                IconMaxWidth = 0.86D,
-                IconMaxHeight = 0.66D
+                CellWidth = OfficeLength.Inches(2.35D),
+                CellHeight = OfficeLength.Inches(1.38D),
+                IconMaxWidth = OfficeLength.Inches(0.86D),
+                IconMaxHeight = OfficeLength.Inches(0.66D)
             });
 
-            VisioShape note = page.AddTextBox("source-packages", OfficeLength.Inches(page.Width.ToInches() / 2D), OfficeLength.Inches(0.36D), OfficeLength.Inches(page.Width.ToInches() - 1.2D), OfficeLength.Inches(0.28D), "Source packages: " + string.Join(", ", packagePaths.Select(Path.GetFileName)));
+            VisioShape note = page.AddTextBox(OfficeLength.Inches(0.6D), OfficeLength.Inches(page.Height.ToInches() - 0.5D), OfficeLength.Inches(page.Width.ToInches() - 1.2D), OfficeLength.Inches(0.28D), "Source packages: " + string.Join(", ", packagePaths.Select(Path.GetFileName)), "source-packages");
             note.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(8.2D),

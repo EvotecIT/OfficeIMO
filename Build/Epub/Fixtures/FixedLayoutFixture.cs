@@ -2,7 +2,7 @@ using OfficeIMO.Epub;
 
 internal static class FixedLayoutFixture {
     internal static EpubPublication Create(bool rightToLeft, bool packageLayout = true) {
-        var book = EpubPublication.Create(packageLayout ? "Fixed-layout package qualification" : "Fixed-layout item override qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:fixed-layout:" + (rightToLeft ? "rtl" : "ltr") + (packageLayout ? ":package" : ":item") });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = packageLayout ? "Fixed-layout package qualification" : "Fixed-layout item override qualification", Language = "en", Identifier = "urn:officeimo:fixture:fixed-layout:" + (rightToLeft ? "rtl" : "ltr") + (packageLayout ? ":package" : ":item") });
         if (packageLayout) book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         book.PageProgressionDirection = rightToLeft ? "rtl" : "ltr";
         book.Creator = "OfficeIMO validation";
@@ -34,7 +34,7 @@ internal static class FixedLayoutFixture {
     }
 
     internal static EpubPublication EscapedIdentifier() {
-        var book = EpubPublication.Create("Positioned identifier qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:fixed-layout:escaped-id" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Positioned identifier qualification", Language = "en", Identifier = "urn:officeimo:fixture:fixed-layout:escaped-id" });
         book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         book.AddChapter("page", "EPUB/page.xhtml", "Identifier-safe placement",
             "<section id='ordinary'><h1>Identifier-safe placement</h1><p>This box is positioned by a quoted CSS attribute selector.</p></section>");

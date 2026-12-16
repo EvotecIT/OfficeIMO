@@ -6,12 +6,19 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Gets cells from an OfficeIMO Word table.</summary>
 /// <example>
 ///   <summary>Read a specific status cell from the first table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$table = Get-OfficeWordTable -Path .\Report.docx | Select-Object -First 1
 /// $cell = $table | Get-OfficeWordTableCell -Row 1 -Column 2
 /// $cell.Paragraphs |
 ///     Select-Object -Property Text</code>
 ///   <para>Gets a one-based table cell from an OfficeIMO table object and inspects its paragraphs.</para>
+/// </example>
+/// <example>
+///   <summary>Read the header row.</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx -ReadOnly
+/// $table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
+/// Get-OfficeWordTableCell -Table $table -Row 1 | Select-Object -Property Text
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Returns the cells of row 1 so a script can check the column names before importing.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordTableCell", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTableCell))]
@@ -54,9 +61,9 @@ public sealed class GetOfficeWordTableCellCommand : PSCmdlet
             var row = Table.Rows[Row.Value - 1];
             if (Column.HasValue)
             {
-                if (Column.Value > row.CellsCount)
+                if (Column.Value > row.CellCount)
                 {
-                    throw new PSArgumentOutOfRangeException(nameof(Column), Column.Value, $"Row {Row.Value} contains {row.CellsCount} cells.");
+                    throw new PSArgumentOutOfRangeException(nameof(Column), Column.Value, $"Row {Row.Value} contains {row.CellCount} cells.");
                 }
 
                 yield return row.Cells[Column.Value - 1];
@@ -74,7 +81,7 @@ public sealed class GetOfficeWordTableCellCommand : PSCmdlet
         {
             if (Column.HasValue)
             {
-                if (Column.Value <= row.CellsCount)
+                if (Column.Value <= row.CellCount)
                 {
                     yield return row.Cells[Column.Value - 1];
                 }

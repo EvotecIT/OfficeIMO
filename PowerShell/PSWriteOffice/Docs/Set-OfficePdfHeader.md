@@ -11,12 +11,12 @@ Composes running PDF Header text, child runs or the native builder inside New-Of
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Set-OfficePdfHeader [-Text] <string> [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-FirstPage] [-EvenPage] [<CommonParameters>]
+Set-OfficePdfHeader [-Text] <string> [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-Type <OfficeHeaderFooterKind>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Set-OfficePdfHeader [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-FirstPage] [-EvenPage] [<CommonParameters>]
+Set-OfficePdfHeader [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-Type <OfficeHeaderFooterKind>] [<CommonParameters>]
 ```
 
 ### Builder
@@ -34,6 +34,19 @@ Composes running PDF Header text, child runs or the native builder inside New-Of
 New-OfficePdf ./Report.pdf { Set-OfficePdfHeader { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }
 ```
 
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Reports\Quarterly-Ops.pdf {
+    Set-OfficePdfHeader -Alignment Right {
+        PdfImage .\Branding\Logo.png -Height 0.8cm
+        PdfText ' Quarterly operations report' -Bold
+    }
+    PdfHeading 'Quarterly operations report'
+}
+```
+
+Combines a logo and a bold report name, aligned right, using child commands.
 
 ## PARAMETERS
 
@@ -85,38 +98,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -EvenPage
-Configure the even page variant.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -FirstPage
-Configure the first page variant.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Size
 Text size; bare numbers mean points.
 
@@ -144,6 +125,22 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Type
+Pages the header appears on: Default (every page without its own variant), First or Even.
+
+```yaml
+Type: OfficeHeaderFooterKind
+Parameter Sets: Text, Content
+Aliases: None
+Possible values: Default, First, Even
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

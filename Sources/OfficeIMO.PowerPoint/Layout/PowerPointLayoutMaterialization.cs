@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using Ns = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces;
 
-[assembly: InternalsVisibleTo("PSWriteOffice")]
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>

@@ -11,13 +11,13 @@ public sealed class PdfTextReplacementReviewTests {
             X = global::OfficeIMO.OfficeLength.Points(200), Y = global::OfficeIMO.OfficeLength.Points(300), Font = PdfStandardFont.Courier, FontSize = global::OfficeIMO.OfficeLength.Points(12), RotationDegrees = rotation
         });
         PdfDocument source = PdfDocument.Load(bytes);
-        PdfTextMatch match = Assert.Single(source.Text.Find("AAAA"));
-        Assert.Throws<NotSupportedException>(() => source.Text.Replace(match, "AAAAA",
+        PdfTextMatch match = Assert.Single(source.TextEditor.Find("AAAA"));
+        Assert.Throws<NotSupportedException>(() => source.TextEditor.Replace(match, "AAAAA",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
-        PdfTextEditResult result = source.Text.Replace(match, "AAAAA", new PdfTextEditOptions {
+        PdfTextEditResult result = source.TextEditor.Replace(match, "AAAAA", new PdfTextEditOptions {
             RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 1
         });
-        PdfTextMatch changed = Assert.Single(result.Document.Text.Find("AAAAA"));
+        PdfTextMatch changed = Assert.Single(result.Document.TextEditor.Find("AAAAA"));
         Assert.InRange(changed.FontSize, 9.58, 9.62);
         Assert.Contains("Unchanged", result.Document.Read().Text);
     }
@@ -25,7 +25,7 @@ public sealed class PdfTextReplacementReviewTests {
     [Fact]
     public void ClickingTextSelectsItsWordWithoutAdjacentWhitespaceOrWords() {
         PdfDocument source = Create("Before Account After");
-        PdfTextMatch match = Assert.Single(source.Text.Find("Account"));
+        PdfTextMatch match = Assert.Single(source.TextEditor.Find("Account"));
         PdfPageInteractionMap map = source.Render.Interactions(1);
         var word = map.SelectWord((match.VisualBounds.TopLeft.X + match.VisualBounds.BottomRight.X) / 2,
             (match.VisualBounds.TopLeft.Y + match.VisualBounds.BottomRight.Y) / 2);
@@ -44,33 +44,33 @@ public sealed class PdfTextReplacementReviewTests {
     [Fact]
     public void SelectedOccurrencesShareOneRewriteAndPreserveUnselectedText() {
         PdfDocument source = Create("Account alpha Account beta Account gamma");
-        PdfTextEditResult result = source.Text.ReplaceSelected("Account", "Record", new[] { 0, 2 });
+        PdfTextEditResult result = source.TextEditor.ReplaceSelected("Account", "Record", new[] { 0, 2 });
         Assert.Equal(2, result.AffectedCount);
-        Assert.Equal(2, result.Document.Text.Find("Record").Count);
-        Assert.Single(result.Document.Text.Find("Account"));
+        Assert.Equal(2, result.Document.TextEditor.Find("Record").Count);
+        Assert.Single(result.Document.TextEditor.Find("Account"));
         Assert.Contains("beta", result.Document.Read().Text);
-        Assert.Equal(3, source.Text.Find("Account").Count);
-        Assert.Throws<ArgumentException>(() => source.Text.ReplaceSelected("Account", "Record", new[] { 0, 0 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => source.Text.ReplaceSelected("Account", "Record", new[] { 3 }));
+        Assert.Same(source, result.Document);
+        Assert.Throws<ArgumentException>(() => source.TextEditor.ReplaceSelected("Account", "Record", new[] { 0, 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => source.TextEditor.ReplaceSelected("Account", "Record", new[] { 3 }));
     }
 
     [Fact]
     public void MatchFitPolicyRejectsOverflowOrShrinksOnlyReplacement() {
         PdfDocument source = Create("Before Account After");
-        PdfTextMatch match = Assert.Single(source.Text.Find("Account"));
+        PdfTextMatch match = Assert.Single(source.TextEditor.Find("Account"));
         const string replacement = "Longer account";
-        Assert.Throws<NotSupportedException>(() => source.Text.Replace(match, replacement,
+        Assert.Throws<NotSupportedException>(() => source.TextEditor.Replace(match, replacement,
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
-        PdfTextEditResult result = source.Text.Replace(match, replacement, new PdfTextEditOptions {
+        PdfTextEditResult result = source.TextEditor.Replace(match, replacement, new PdfTextEditOptions {
             RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 1
         });
-        PdfTextMatch changed = Assert.Single(result.Document.Text.Find(replacement));
+        PdfTextMatch changed = Assert.Single(result.Document.TextEditor.Find(replacement));
         Assert.True(changed.FontSize < match.FontSize);
         Assert.True(changed.Width <= match.Width + 0.1);
-        Assert.Equal(Assert.Single(source.Text.Find("Before")).FontSize,
-            Assert.Single(result.Document.Text.Find("Before")).FontSize, precision: 3);
-        Assert.Equal(Assert.Single(source.Text.Find("After")).FontSize,
-            Assert.Single(result.Document.Text.Find("After")).FontSize, precision: 3);
+        Assert.Equal(Assert.Single(source.TextEditor.Find("Before")).FontSize,
+            Assert.Single(result.Document.TextEditor.Find("Before")).FontSize, precision: 3);
+        Assert.Equal(Assert.Single(source.TextEditor.Find("After")).FontSize,
+            Assert.Single(result.Document.TextEditor.Find("After")).FontSize, precision: 3);
         Assert.NotEmpty(result.Warnings);
     }
 

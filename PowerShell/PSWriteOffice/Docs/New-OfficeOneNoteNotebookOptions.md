@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # New-OfficeOneNoteNotebookOptions
 ## SYNOPSIS
-Creates native OneNoteNotebookReaderOptions settings for document operations.
+Creates native OneNoteLoadOptions notebook settings for document operations.
 
 ## SYNTAX
 ### Default (Default)
@@ -24,6 +24,14 @@ Creates native OneNoteNotebookReaderOptions settings for document operations.
 $options = New-OfficeOneNoteNotebookOptions
 ```
 
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin
+Open-OfficeOneNote -Path .\Notebooks\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)
+```
+
+Stop at the first unreadable section and include the recycle bin.
 
 ## PARAMETERS
 
@@ -132,7 +140,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.OneNote.OneNoteNotebookReaderOptions`
+- `OfficeIMO.OneNote.OneNoteLoadOptions`
 
 ## RELATED LINKS
 

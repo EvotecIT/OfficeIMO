@@ -13,7 +13,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void Table_RendersConfiguredBodyColumnFills() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.BodyColumnFills = new List<global::OfficeIMO.OfficeColor?> {
             null,
             global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.11, 0.22, 0.33)
@@ -21,7 +21,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -43,7 +43,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void RowColumnTable_RendersConfiguredBodyColumnFills() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.BodyColumnFills = new List<global::OfficeIMO.OfficeColor?> {
             null,
             global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.11, 0.22, 0.33)
@@ -51,7 +51,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -64,7 +64,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Metric", "Status" },
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string contentStream = PdfTestContentText.ReadDecoded(bytes);
@@ -79,11 +79,11 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 2;
         style.HeaderFill = null;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.19, 0.29, 0.39);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.19, 0.29, 0.39);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -107,11 +107,11 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 2;
         style.HeaderFill = null;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.19, 0.29, 0.39);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.19, 0.29, 0.39);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -126,7 +126,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" },
                                     new[] { "Errors", "None" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -140,11 +140,11 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 1;
         style.HeaderFill = null;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.21, 0.31, 0.41);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.21, 0.31, 0.41);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -167,11 +167,11 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 1;
         style.HeaderFill = null;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.21, 0.31, 0.41);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.21, 0.31, 0.41);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -185,7 +185,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" },
                                     new[] { "Errors", "None" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -198,14 +198,14 @@ public partial class PdfDocumentVisualQualityTests {
     public void Table_RendersConfiguredCellFills() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
             [(2, 1)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.42, 0.18, 0.66)
         };
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -227,14 +227,14 @@ public partial class PdfDocumentVisualQualityTests {
     public void RowColumnTable_RendersConfiguredCellFills() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
             [(2, 1)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.42, 0.18, 0.66)
         };
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -247,7 +247,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Metric", "Status" },
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string contentStream = PdfTestContentText.ReadDecoded(bytes);
@@ -261,7 +261,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void Table_RendersConfiguredCellDataBarsBehindText() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellDataBars = new Dictionary<(int Row, int Column), PdfCellDataBar> {
             [(1, 1)] = new PdfCellDataBar {
                 Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.12, 0.34, 0.56),
@@ -271,7 +271,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -295,7 +295,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void RowColumnTable_RendersConfiguredCellDataBarsBehindText() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellDataBars = new Dictionary<(int Row, int Column), PdfCellDataBar> {
             [(1, 1)] = new PdfCellDataBar {
                 Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.12, 0.34, 0.56),
@@ -305,7 +305,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -318,7 +318,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Metric", "Status" },
                                     new[] { "Progress", "50" },
                                     new[] { "Done", "100" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string contentStream = PdfTestContentText.ReadDecoded(bytes);
@@ -334,7 +334,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void Table_RendersConfiguredCellIconsBeforeText() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellIcons = new Dictionary<(int Row, int Column), PdfCellIcon> {
             [(1, 1)] = new PdfCellIcon {
                 Kind = PdfCellIconKind.Circle,
@@ -350,7 +350,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -374,7 +374,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void RowColumnTable_RendersConfiguredCellIconsBeforeText() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellIcons = new Dictionary<(int Row, int Column), PdfCellIcon> {
             [(1, 1)] = new PdfCellIcon {
                 Kind = PdfCellIconKind.TriangleUp,
@@ -390,7 +390,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -403,7 +403,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Metric", "Status" },
                                     new[] { "Progress", "50" },
                                     new[] { "Done", "100" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string contentStream = PdfTestContentText.ReadDecoded(bytes);
@@ -419,7 +419,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void CanvasTable_RendersCellIndicatorsAfterOpaqueFillsAndBeforeText() {
         var style = PdfTableStyles.Minimal();
         style.HeaderFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
             [(0, 0)] = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.42, 0.18, 0.66)
         };
@@ -443,7 +443,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)) },
+                PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)) },
                 CompressContentStreams = false
             })
             .Canvas(canvas => canvas.Table(new[] {

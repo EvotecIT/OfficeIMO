@@ -20,7 +20,7 @@ namespace OfficeIMO.Pdf.Benchmarks {
                         item.Paragraph(text => text.AddText($"Before private account {number:000} after page {number:000}")))));
                 }
             });
-            if (rotation != 0) document = document.Pages.Rotate(rotation, Enumerable.Range(1, pages).ToArray());
+            if (rotation != 0) document.Pages.Rotate(rotation, global::OfficeIMO.OfficePageSelector.FromRange(1, pages));
             _input = document.ToBytes();
             _pattern = @"private account [0-9]{3}";
             _validateSyntheticNeighbors = true;

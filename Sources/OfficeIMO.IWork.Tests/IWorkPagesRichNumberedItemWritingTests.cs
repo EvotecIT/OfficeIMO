@@ -9,7 +9,7 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     [Fact]
     public void Rich_items_preserve_counters_character_resets_and_plain_markers_in_saved_Word() {
         var document = Example(); byte[] bytes = document.ToBytes(); Assert.Equal(bytes, document.ToBytes());
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         var authored = document.Paragraphs.Where(paragraph => paragraph.NumberedList != null).ToArray();
         var items = projection.Body.Paragraphs.Where(paragraph => paragraph.ListNumber.HasValue).ToArray();
@@ -21,9 +21,9 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
             Assert.Equal(authored[index].Runs.Select(run => (bool?)run.Italic), items[index].Runs.Select(run => run.Style.Italic));
             Assert.Equal(authored[index].Runs.Select(run => (bool?)run.Underline), items[index].Runs.Select(run => run.Style.Underline));
             Assert.Equal(authored[index].Runs.Select(run => (bool?)run.Strikethrough), items[index].Runs.Select(run => run.Style.Strikethrough));
-            Assert.Equal(authored[index].Runs.Select(run => run.Color.RgbHex), items[index].Runs.Select(run => run.Style.Color!.RgbHex));
+            Assert.Equal(authored[index].Runs.Select(run => run.Color.ToRgbHex()), items[index].Runs.Select(run => run.Style.Color!.Value.ToRgbHex()));
             var markerDefaults = items[index].Style.TextStyle;
-            Assert.Equal(12, markerDefaults.FontSizePoints); Assert.Equal("000000", markerDefaults.Color!.RgbHex);
+            Assert.Equal(12, markerDefaults.FontSizePoints); Assert.Equal("000000", markerDefaults.Color!.Value.ToRgbHex());
             Assert.False(markerDefaults.Bold); Assert.False(markerDefaults.Italic);
             Assert.False(markerDefaults.Underline); Assert.False(markerDefaults.Strikethrough);
         }
@@ -53,7 +53,7 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkTextRunData>)paragraph.Runs).Clear());
         var blank = list.AddRichItem(new[] { new IWorkTextRunData("", "Arial", OfficeLength.Points(12), italic: true) });
         Assert.Equal(2, blank.ListNumber); Assert.Single(blank.Runs); Assert.Equal("", blank.Text);
-        var projection = IWorkSourceDocument.Load(document.ToBytes()).ReadPages();
+        var projection = IWorkDocument.Load(document.ToBytes()).ReadPages();
         Assert.Equal(new int?[] { 1, 2 }, projection.Body.Paragraphs.Where(item => item.ListNumber.HasValue).Select(item => item.ListNumber));
     }
 
@@ -89,15 +89,15 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Rich numbered items 😀");
         var list = document.CreateNumberedList();
-        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", OfficeLength.Points(12), "003366", bold: true),
+        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"), bold: true),
             new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)) }, restartAt: 7);
-        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", OfficeLength.Points(12), "008000", italic: true),
-            new IWorkTextRunData(", underline", "Arial", OfficeLength.Points(12), "003366", underline: true),
+        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", OfficeLength.Points(12), OfficeColor.Parse("008000"), italic: true),
+            new IWorkTextRunData(", underline", "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"), underline: true),
             new IWorkTextRunData(", strike", "Arial", OfficeLength.Points(12), strikethrough: true) }, level: 1);
-        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", OfficeLength.Points(12), "660066", bold: true,
+        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", OfficeLength.Points(12), OfficeColor.Parse("660066"), bold: true,
             italic: true, underline: true, strikethrough: true), new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1, restartAt: 5);
         document.AddParagraph("Plain gap");
-        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", OfficeLength.Points(12), "CC0000"),
+        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", OfficeLength.Points(12), OfficeColor.Parse("CC0000")),
             new IWorkTextRunData(" parent eight", "Arial", OfficeLength.Points(12)) });
         list.AddRichItem(new[] { new IWorkTextRunData("Underlined child", "Arial", OfficeLength.Points(12), underline: true),
             new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1);

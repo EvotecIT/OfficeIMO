@@ -95,7 +95,7 @@ public sealed class RedactionReviewVisualTests {
                 compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(text => text.AddText("Before Private account 123 after")))));
                 compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(text => text.AddText("Before Private account 456 after")))));
             });
-            if (rotation != 0) document = document.Pages.Rotate(rotation, 1);
+            if (rotation != 0) document = document.Edited(copy => copy.Pages.Rotate(rotation, OfficePageSelector.From(1)));
             document.Save(source);
             using var app = TestAppBuilder.StartSession();
             await app.Dispatch(async () => {

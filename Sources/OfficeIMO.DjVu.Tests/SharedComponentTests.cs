@@ -44,7 +44,7 @@ public sealed class SharedComponentTests {
         byte[] index = File.ReadAllBytes(Path.Combine(Folder, "Indirect", "index.djvu"));
         var components = Components();
         Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(index, new DjVuLoadOptions {
-            MaxSourceBytes = index.Length, ComponentResolver = (id, _) => components[id]
+            MaxInputBytes = index.Length, ComponentResolver = (id, _) => components[id]
         }));
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
         Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].Render(new DjVuRenderOptions {

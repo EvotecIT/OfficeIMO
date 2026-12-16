@@ -14,7 +14,7 @@ public sealed class PdfDrawingNumericFontTests {
         var fonts = new OfficeFontFaceCollection().Add("Scoped", regular, new OfficeFontFaceDescriptor(400))
             .Add("Scoped", medium, new OfficeFontFaceDescriptor(500));
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } };
         options.RenderingProfile(new OfficeRenderingProfile("numeric", fonts));

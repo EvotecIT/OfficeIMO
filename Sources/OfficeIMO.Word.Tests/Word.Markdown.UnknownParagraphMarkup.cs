@@ -41,9 +41,9 @@ public sealed class WordMarkdownUnknownParagraphMarkupTests {
         using var document = WordDocument.Create();
         // The header holds no visible content of its own, so the omitted-header check reads only the wrapper.
         WordParagraph header = document.PageSetup.Header.AddParagraph();
-        WordParagraph heading = document.AddParagraph("Heading text").Style(WordParagraphStyles.Heading1);
+        WordParagraph heading = document.AddParagraph("Heading text").Style(WordParagraphStyle.Heading1);
         WordParagraph body = document.AddParagraph("Body text");
-        body.AddFootNote("Note text");
+        body.AddFootnote("Note text");
         WordParagraph rule = document.AddParagraph();
         rule.Borders.BottomStyle = WordBorderStyle.Single;
         WordTable table = document.AddTable(1, 1);

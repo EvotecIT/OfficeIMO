@@ -37,14 +37,14 @@ namespace OfficeIMO.Visio.Stencils {
             int rows = (int)Math.Ceiling(stencils.Count / (double)columns);
             double titleHeight = 0.46D;
             double titleGap = 0.28D;
-            double requiredWidth = effectiveOptions.Left * 2D
-                                   + (columns * effectiveOptions.CellWidth)
-                                   + Math.Max(0, columns - 1) * effectiveOptions.ColumnGap;
-            double requiredHeight = effectiveOptions.Top * 2D
+            double requiredWidth = effectiveOptions.LeftInches * 2D
+                                   + (columns * effectiveOptions.CellWidthInches)
+                                   + Math.Max(0, columns - 1) * effectiveOptions.ColumnGapInches;
+            double requiredHeight = effectiveOptions.TopInches * 2D
                                     + titleHeight
                                     + titleGap
-                                    + (rows * effectiveOptions.CellHeight)
-                                    + Math.Max(0, rows - 1) * effectiveOptions.RowGap;
+                                    + (rows * effectiveOptions.CellHeightInches)
+                                    + Math.Max(0, rows - 1) * effectiveOptions.RowGapInches;
             if (effectiveOptions.AutoResizePage) {
                 page.WidthInches = Math.Max(page.WidthInches, requiredWidth);
                 page.HeightInches = Math.Max(page.HeightInches, requiredHeight);
@@ -54,8 +54,8 @@ namespace OfficeIMO.Visio.Stencils {
             VisioShape titleShape = page.AddTextBoxInches(
                 ReserveId(reservedIds, effectiveOptions.IdPrefix, "title"),
                 page.WidthInches / 2D,
-                page.HeightInches - effectiveOptions.Top - (titleHeight / 2D),
-                Math.Max(1D, page.WidthInches - (effectiveOptions.Left * 2D)),
+                page.HeightInches - effectiveOptions.TopInches - (titleHeight / 2D),
+                Math.Max(1D, page.WidthInches - (effectiveOptions.LeftInches * 2D)),
                 titleHeight,
                 title,
                 VisioMeasurementUnit.Inches);
@@ -69,31 +69,31 @@ namespace OfficeIMO.Visio.Stencils {
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
-            double gridTop = page.HeightInches - effectiveOptions.Top - titleHeight - titleGap;
+            double gridTop = page.HeightInches - effectiveOptions.TopInches - titleHeight - titleGap;
             List<VisioShape> placed = new();
             for (int i = 0; i < stencils.Count; i++) {
                 VisioStencilShape stencil = stencils[i];
                 int row = i / columns;
                 int column = i % columns;
-                double cellLeft = effectiveOptions.Left + column * (effectiveOptions.CellWidth + effectiveOptions.ColumnGap);
-                double cellTop = gridTop - row * (effectiveOptions.CellHeight + effectiveOptions.RowGap);
-                double centerX = cellLeft + (effectiveOptions.CellWidth / 2D);
-                double centerY = cellTop - (effectiveOptions.CellHeight / 2D);
+                double cellLeft = effectiveOptions.LeftInches + column * (effectiveOptions.CellWidthInches + effectiveOptions.ColumnGapInches);
+                double cellTop = gridTop - row * (effectiveOptions.CellHeightInches + effectiveOptions.RowGapInches);
+                double centerX = cellLeft + (effectiveOptions.CellWidthInches / 2D);
+                double centerY = cellTop - (effectiveOptions.CellHeightInches / 2D);
                 string itemPrefix = SafeId(effectiveOptions.IdPrefix, i.ToString(CultureInfo.InvariantCulture));
 
                 VisioShape cell = new VisioShape(
                     ReserveId(reservedIds, itemPrefix, "cell"),
                     centerX,
                     centerY,
-                    effectiveOptions.CellWidth,
-                    effectiveOptions.CellHeight,
+                    effectiveOptions.CellWidthInches,
+                    effectiveOptions.CellHeightInches,
                     string.Empty) {
                     NameU = "Rectangle"
                 };
                 cell.FillColor = effectiveOptions.CellFillColor;
                 cell.LineColor = effectiveOptions.CellBorderColor;
                 cell.LineWeight = 0.01D;
-                page.Shapes.Add(cell);
+                page.ShapeList.Add(cell);
 
                 FitStencil(stencil, effectiveOptions, out double iconWidth, out double iconHeight);
                 double iconY = cellTop - 0.44D;
@@ -112,9 +112,9 @@ namespace OfficeIMO.Visio.Stencils {
 
                 placed.Add(icon);
 
-                AddLabel(page, ReserveId(reservedIds, itemPrefix, "name"), centerX, cellTop - 1.05D, effectiveOptions.CellWidth - 0.22D, 0.3D, stencil.Name, 9.2D, true, OfficeColor.FromRgb(28, 38, 48));
+                AddLabel(page, ReserveId(reservedIds, itemPrefix, "name"), centerX, cellTop - 1.05D, effectiveOptions.CellWidthInches - 0.22D, 0.3D, stencil.Name, 9.2D, true, OfficeColor.FromRgb(28, 38, 48));
                 if (effectiveOptions.ShowCategory) {
-                    AddLabel(page, ReserveId(reservedIds, itemPrefix, "category"), centerX, cellTop - 1.27D, effectiveOptions.CellWidth - 0.22D, 0.22D, stencil.Category, 7.5D, false, OfficeColor.FromRgb(88, 102, 116));
+                    AddLabel(page, ReserveId(reservedIds, itemPrefix, "category"), centerX, cellTop - 1.27D, effectiveOptions.CellWidthInches - 0.22D, 0.22D, stencil.Category, 7.5D, false, OfficeColor.FromRgb(88, 102, 116));
                 }
             }
 
@@ -161,10 +161,11 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         private static string FormatDefaultSize(VisioStencilShape stencil) {
-            string unit = stencil.DefaultUnit?.ToString() ?? "PageUnit";
-            return stencil.DefaultWidth.ToString("0.###", CultureInfo.InvariantCulture) +
+            VisioMeasurementUnit recordedUnit = stencil.DefaultUnit ?? VisioMeasurementUnit.Inches;
+            string unit = recordedUnit.ToString();
+            return VisioMeasurementUnitExtensions.FromInches(stencil.DefaultWidthInches, recordedUnit).ToString("0.###", CultureInfo.InvariantCulture) +
                    " x " +
-                   stencil.DefaultHeight.ToString("0.###", CultureInfo.InvariantCulture) +
+                   VisioMeasurementUnitExtensions.FromInches(stencil.DefaultHeightInches, recordedUnit).ToString("0.###", CultureInfo.InvariantCulture) +
                    " " +
                    unit;
         }
@@ -185,10 +186,9 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         private static void FitStencil(VisioStencilShape stencil, VisioStencilGalleryOptions options, out double width, out double height) {
-            VisioMeasurementUnit sourceUnit = stencil.DefaultUnit ?? VisioMeasurementUnit.Inches;
-            width = stencil.DefaultWidth.ToInches(sourceUnit);
-            height = stencil.DefaultHeight.ToInches(sourceUnit);
-            double scale = Math.Min(options.IconMaxWidth / width, options.IconMaxHeight / height);
+            width = stencil.DefaultWidthInches;
+            height = stencil.DefaultHeightInches;
+            double scale = Math.Min(options.IconMaxWidthInches / width, options.IconMaxHeightInches / height);
             if (scale < 1D) {
                 width *= scale;
                 height *= scale;
@@ -226,14 +226,14 @@ namespace OfficeIMO.Visio.Stencils {
             if (string.IsNullOrWhiteSpace(options.IdPrefix)) throw new ArgumentException("Gallery id prefix cannot be null or whitespace.", nameof(options));
             if (options.MaxShapes <= 0) throw new ArgumentOutOfRangeException(nameof(options.MaxShapes), "Maximum gallery shape count must be positive.");
             if (options.Columns <= 0) throw new ArgumentOutOfRangeException(nameof(options.Columns), "Gallery column count must be positive.");
-            ValidatePositive(options.Left, nameof(options.Left));
-            ValidatePositive(options.Top, nameof(options.Top));
-            ValidateNonNegative(options.ColumnGap, nameof(options.ColumnGap));
-            ValidateNonNegative(options.RowGap, nameof(options.RowGap));
-            ValidatePositive(options.CellWidth, nameof(options.CellWidth));
-            ValidatePositive(options.CellHeight, nameof(options.CellHeight));
-            ValidatePositive(options.IconMaxWidth, nameof(options.IconMaxWidth));
-            ValidatePositive(options.IconMaxHeight, nameof(options.IconMaxHeight));
+            ValidatePositive(options.LeftInches, nameof(options.Left));
+            ValidatePositive(options.TopInches, nameof(options.Top));
+            ValidateNonNegative(options.ColumnGapInches, nameof(options.ColumnGap));
+            ValidateNonNegative(options.RowGapInches, nameof(options.RowGap));
+            ValidatePositive(options.CellWidthInches, nameof(options.CellWidth));
+            ValidatePositive(options.CellHeightInches, nameof(options.CellHeight));
+            ValidatePositive(options.IconMaxWidthInches, nameof(options.IconMaxWidth));
+            ValidatePositive(options.IconMaxHeightInches, nameof(options.IconMaxHeight));
         }
 
         private static void ValidatePositive(double value, string name) {

@@ -146,7 +146,7 @@ internal sealed class PdfTestPki : IDisposable {
         if (timestampTime.HasValue) options.SignatureTimestampProvider = TimestampClient(timestampTime.Value).GetTimestamp;
         using var cmsSigner = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, signer,
             signingOptions: options, certificateChain: new[] { Root });
-        return PdfDocument.Create().Meta(title: "OfficeIMO revocation test")
+        return PdfDocument.Create().WithInfo(title: "OfficeIMO revocation test")
             .Paragraph(paragraph => paragraph.AddText("Long-term validation"))
             .Security.SignExternal(cmsSigner, new PdfExternalSignatureOptions {
                 SubFilter = PdfExternalSignatureSubFilter.CadesDetached,

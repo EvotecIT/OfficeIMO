@@ -11,11 +11,11 @@ namespace OfficeIMO.Excel {
         /// Enumerates worksheet images anchored in the drawing layer.
         /// </summary>
         /// <remarks>Pictures inside a group are listed by the group's <see cref="ExcelGroupShape.Children"/>.</remarks>
-        public IEnumerable<ExcelImage> Images {
+        public IReadOnlyList<ExcelImage> Images {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
                 OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;
-                if (worksheetDrawing.IsNone) return Enumerable.Empty<ExcelImage>();
+                if (worksheetDrawing.IsNone) return Array.Empty<ExcelImage>();
 
                 var images = new List<ExcelImage>();
                 foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
                         images.Add(new ExcelImage(picture, anchor, drawingPart, this));
                     }
                 }
-                return images;
+                return images.AsReadOnly();
             }
         }
 

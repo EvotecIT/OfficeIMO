@@ -11,13 +11,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <para>Returns PowerShell-friendly node records by default. Use <c>-Raw</c> to emit the underlying OfficeIMO nodes.</para>
 /// <example>
 ///   <summary>Inspect the Markdown object tree.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"</code>
 ///   <para>Parses Markdown text and returns the document, block, and inline object tree.</para>
 /// </example>
 /// <example>
 ///   <summary>Inspect a parsed document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table*'</code>
 ///   <para>Returns matching nodes from an existing Markdown document.</para>
 /// </example>
@@ -42,9 +40,9 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
     /// <summary>Markdown source text.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetText), AllowEmptyString]
     public string Text { get; set; } = string.Empty;
-    /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
-    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? LoadOptions { get; set; }
+    /// <summary>Load options, or a hashtable of their properties.</summary>
+    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText), OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
+    public MarkdownLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Optional wildcard pattern matched against node type names.</summary>
     [Parameter]
@@ -125,7 +123,7 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
         return node switch {
             HeadingBlock heading => heading.Text,
             CodeBlock code => code.Content,
-            ImageBlock image => image.Alt,
+            ImageBlock image => image.AltText,
             _ => null
         };
     }

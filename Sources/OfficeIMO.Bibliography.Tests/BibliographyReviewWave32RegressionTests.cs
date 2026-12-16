@@ -8,7 +8,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Empty_structured_name_components_are_diagnosed_before_strict_output(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = string.Empty, Family = "Doe" }));
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
@@ -22,7 +22,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
 
     [Fact]
     public void CSL_preserves_empty_structured_name_components() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = string.Empty, Family = "Doe" }));
         document.Items.Add(item);
@@ -36,7 +36,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
 
     [Fact]
     public void Lowercase_CSL_identifier_schemes_are_diagnosed_before_strict_output() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Identifiers.Add(new BibliographyIdentifier("doi", "10.1000/example"));
         document.Items.Add(item);
@@ -53,7 +53,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Literal_date_trailing_whitespace_round_trips_strictly(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "n.d. " });
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
@@ -70,7 +70,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
     [InlineData(BibliographyFormat.Ris)]
     [InlineData(BibliographyFormat.Nbib)]
     public void Tagged_whitespace_only_literal_dates_are_diagnosed_when_the_destination_trims_them(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = " " });
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
@@ -84,7 +84,7 @@ public sealed class BibliographyReviewWave32RegressionTests {
 
     [Fact]
     public void CSL_preserves_literal_date_surrounding_whitespace() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = " n.d. " });
         document.Items.Add(item);

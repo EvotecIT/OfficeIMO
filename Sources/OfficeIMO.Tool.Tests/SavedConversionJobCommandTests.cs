@@ -20,7 +20,7 @@ public sealed class SavedConversionJobCommandTests {
         Assert.False(Directory.Exists(files.Output));
         Assert.False(Directory.Exists(files.State));
         OfficeBatchOptions definition = OfficeBatchOptions.Load(files.Job);
-        Assert.Equal(4, definition.ConversionOptions.PlainText!.TabSize);
+        Assert.Equal(4, definition.ConversionOptions.PlainTextPdf!.TabSize);
         using (var document = JsonDocument.Parse(File.ReadAllText(files.Job)))
             Assert.False(Path.IsPathFullyQualified(document.RootElement.GetProperty("batch").GetProperty("inputDirectory").GetString()!));
         Assert.Equal(files.Input, definition.InputDirectory);

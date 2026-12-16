@@ -15,10 +15,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape accent = slide.AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20), "Decorative accent");
-                    accent.Title = "Decorative accent";
+                    accent.AltTextTitle = "Decorative accent";
                     accent.Decorative = true;
                     PowerPointTextBox text = slide.AddTextBox("Accessible documentation",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(30));
-                    text.Title = "Slide title";
+                    text.AltTextTitle = "Slide title";
                     text.AltText = "Documentation link";
                     text.Language("en-GB");
                     PowerPointTextRun run = text.Paragraphs.Single().Runs.Single();
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                     PowerPointTextBox text = presentation.Slides[0].TextBoxes.Single();
                     PowerPointAutoShape accent = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single();
-                    Assert.Equal("Slide title", text.Title);
+                    Assert.Equal("Slide title", text.AltTextTitle);
                     Assert.Equal("Documentation link", text.AltText);
                     Assert.Equal("en-GB", text.Language);
                     Assert.True(accent.Decorative);
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             link.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             link.FillColor = OfficeColor.Parse("FFFFFF");
             link.Paragraphs.Single().Runs.Single().Hyperlink("https://example.test");
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(60));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(70), Width = global::OfficeIMO.OfficeLength.Points(180), Height = global::OfficeIMO.OfficeLength.Points(60) });
             table.GetCell(0, 0).Text = "Metric";
             table.GetCell(0, 1).Text = "Value";
             table.GetCell(1, 0).Text = "Users";
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox inheritedTitle = presentation.EnsureLayoutPlaceholderTextBox(0, slide.LayoutIndex,
-                PowerPointPlaceholderType.Title, bounds: new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(1D),OfficeIMO.OfficeLength.Centimeters(1D),OfficeIMO.OfficeLength.Centimeters(20D),OfficeIMO.OfficeLength.Centimeters(2D)));
+                PowerPointPlaceholderType.Title, bounds: new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1D),OfficeIMO.OfficeLength.Centimeters(1D),OfficeIMO.OfficeLength.Centimeters(20D),OfficeIMO.OfficeLength.Centimeters(2D)));
             inheritedTitle.Text = "Click to add title";
 
             OfficeAccessibilityReport report = presentation.InspectAccessibility();
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(50),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(70));
+            PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(50), Width = global::OfficeIMO.OfficeLength.Points(180), Height = global::OfficeIMO.OfficeLength.Points(70) });
             table.HeaderRow = false;
             PowerPointAutoShape anchor = slide.AddRectangle(OfficeIMO.OfficeLength.Points(210), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Group anchor");
             slide.GroupShapes(new PowerPointShape[] { table, anchor }, "Accessibility group");
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             OfficeAccessibilityReport report = presentation.InspectAccessibility(
                 new PowerPointAccessibilityOptions {
                     RequireSlideTitles = false,
-                    RequireAlternativeText = false,
+                    RequireAltText = false,
                     RequireLanguage = false,
                     CheckContrast = false,
                     CheckMeaningfulLinks = false,
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
                 new PowerPointAccessibilityOptions {
                     RequireSlideTitles = false,
                     RequireLanguage = false,
-                    RequireAlternativeText = false,
+                    RequireAltText = false,
                     RequireTableHeaders = false,
                     CheckMeaningfulLinks = false,
                     CheckColorOnlyMeaning = false

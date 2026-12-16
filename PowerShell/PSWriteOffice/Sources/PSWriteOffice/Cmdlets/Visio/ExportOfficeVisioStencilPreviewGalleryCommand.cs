@@ -9,10 +9,23 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Exports preview artwork from a Visio stencil package into a browsable HTML gallery.</summary>
 /// <example>
 ///   <summary>Create a stencil preview gallery.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$gallery = Export-OfficeVisioStencilPreviewGallery -Path .\MyShapes.vssx -OutputDirectory .\StencilGallery -Title 'Custom stencil previews' -PassThru
 /// $gallery | Select-Object PackagePath, IndexPath, BrowserRenderableCount, ThumbnailCount</code>
 ///   <para>Extracts preview artwork from package-backed masters and writes preview files plus an HTML index.</para>
+/// </example>
+/// <example>
+///   <summary>Publish previews for all company stencils.</summary>
+///   <code>Get-ChildItem -Path .\Stencils -Filter *.vssx | ForEach-Object {
+///     $gallery = @{
+///         LiteralPath = $_.FullName
+///         OutputDirectory = Join-Path .\StencilPreview $_.BaseName
+///         Title = "$($_.BaseName) stencils"
+///         ThumbnailWidth = 240
+///         ThumbnailHeight = 180
+///     }
+///     Export-OfficeVisioStencilPreviewGallery @gallery -PassThru
+/// }</code>
+///   <para>Builds one titled gallery per package with larger thumbnails for the design team.</para>
 /// </example>
 [Cmdlet(VerbsData.Export, "OfficeVisioStencilPreviewGallery", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(VisioStencilPreviewGallery))]
@@ -20,7 +33,6 @@ public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet
 {
     /// <summary>Visio package path, such as .vsdx, .vssx, or .vstx.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
-    [Alias("FilePath")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Literal Visio package path.</summary>
@@ -109,8 +121,8 @@ public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet
             NoLearnMasterDimensions.IsPresent,
             noPreviewImageMetadata: false,
             noConnectionPointMetadata: true,
-            DefaultWidth.ToInches(),
-            DefaultHeight.ToInches());
+            DefaultWidth,
+            DefaultHeight);
 
         var galleryOptions = new VisioStencilPreviewGalleryOptions
         {

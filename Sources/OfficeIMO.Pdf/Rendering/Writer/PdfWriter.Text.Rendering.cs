@@ -640,7 +640,7 @@ internal static partial class PdfWriter {
                     var stColor = (s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor) ?? global::OfficeIMO.OfficeColor.Black;
                     double yLine = baselineY + runFontSize * 0.32;
                     (strikes ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
-                        .Add((lineXOrigin + segmentStartX, lineXOrigin + segmentStartX + wSeg, yLine, stColor, s.StrikeStyle));
+                        .Add((lineXOrigin + segmentStartX, lineXOrigin + segmentStartX + wSeg, yLine, stColor, s.StrikethroughStyle));
                 }
                 if (hasLinkTarget) {
                     var fontForMetrics = s.Font;

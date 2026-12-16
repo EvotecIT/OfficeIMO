@@ -35,18 +35,18 @@ namespace OfficeIMO.Examples.Word {
                 paragraph = document.AddParagraph("Some paragraph");
                 paragraph.Bold = true;
                 paragraph = paragraph.AddText(" continue?");
-                paragraph.Underline = WordUnderlineStyle.DashLong;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DashedLong;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 paragraph = document.AddParagraph("2nd paragraph");
                 paragraph.Bold = true;
                 paragraph = paragraph.AddText(" continue?");
-                paragraph.Underline = WordUnderlineStyle.DashLong;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DashedLong;
                 paragraph = paragraph.AddText(" More text");
                 paragraph.Color = OfficeIMO.OfficeColor.CornflowerBlue;
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraph = document.AddParagraph("2nd paragraph");
                 paragraph.Bold = true;
                 paragraph = paragraph.AddText(" continue?");
-                paragraph.Underline = WordUnderlineStyle.DashLong;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DashedLong;
                 paragraph = paragraph.AddText(" More text");
                 paragraph.Color = OfficeIMO.OfficeColor.CornflowerBlue;
 

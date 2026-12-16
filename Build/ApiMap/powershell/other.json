@@ -161,17 +161,17 @@
         {
           "title": "Create a diagram",
           "description": "Writes a diagram with one process box and saves it when the block ends.",
-          "code": "New-OfficeVisio -Path .\\Flow.vsdx {\n    VisioRectangle 'Start'\n}"
+          "code": "New-OfficeVisio -Path .\\Flow.vsdx {\n    VisioShape 'Start'\n}"
         },
         {
           "title": "Draw an order flow",
           "description": "Places three keyed shapes and connects them with labelled connectors.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Order-Flow.vsdx -Title 'Order flow' -PageName 'Overview' {\n    VisioRectangle -Key web -Text 'Web shop' -X 1.5in -Y 5in\n    VisioRectangle -Key api -Text 'Orders API' -X 4.25in -Y 5in\n    VisioRectangle -Key db -Text 'Orders DB' -X 7in -Y 5in\n    VisioConnector -From web -To api -Label 'HTTPS'\n    VisioConnector -From api -To db -Label 'SQL'\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Order-Flow.vsdx -Title 'Order flow' -PageName 'Overview' {\n    VisioShape -Key web -Text 'Web shop' -Left 0.5in -Top 2in\n    VisioShape -Key api -Text 'Orders API' -Left 3.25in -Top 2in\n    VisioShape -Key db -Text 'Orders DB' -Left 6in -Top 2in\n    VisioConnector -From web -To api -Label 'HTTPS'\n    VisioConnector -From api -To db -Label 'SQL'\n}"
         },
         {
           "title": "Keep the diagram open and save it later",
           "description": "Without a block the live diagram is returned; pages are added to it and Save-OfficeVisio names the file.",
-          "code": "$diagram = New-OfficeVisio -PageName 'Site A' -Width 11in -Height 8.5in\nAdd-OfficeVisioPage -Document $diagram -Name 'Site B' {\n    VisioRectangle -Key fw -Text 'Firewall' -X 2in -Y 4in\n    VisioRectangle -Key core -Text 'Core switch' -X 5in -Y 4in\n    VisioConnector -From fw -To core\n}\nSave-OfficeVisio -Document $diagram -Path .\\Diagrams\\Sites.vsdx"
+          "code": "$diagram = New-OfficeVisio -PageName 'Site A' -Width 11in -Height 8.5in\nAdd-OfficeVisioPage -Document $diagram -Name 'Site B' {\n    VisioShape -Key fw -Text 'Firewall' -Left 1in -Top 4in\n    VisioShape -Key core -Text 'Core switch' -Left 4in -Top 4in\n    VisioConnector -From fw -To core\n}\nSave-OfficeVisio -Document $diagram -Path .\\Diagrams\\Sites.vsdx"
         }
       ]
     },
@@ -180,10 +180,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Opens an existing .vsdx diagram; with a content block it edits, saves and closes it.",
-      "outputType": [
-        "OfficeIMO.Visio.VisioDocument",
-        "System.IO.FileInfo"
-      ],
+      "outputType": "OfficeIMO.Visio.VisioDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -211,6 +208,16 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Visio.VisioLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false
             }
@@ -244,8 +251,19 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Visio.VisioLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Replaces Get-OfficeVisio. Inside the block the DSL targets the first page; VisioPage adds pages. ShouldProcess covers the save that a content block performs.",
@@ -258,7 +276,7 @@
         {
           "title": "Add a disaster-recovery page",
           "description": "Adds a new page to an existing diagram and saves it when the block ends.",
-          "code": "Open-OfficeVisio -Path .\\Diagrams\\Network.vsdx {\n    VisioPage 'DR site' {\n        VisioRectangle -Key fw -Text 'Firewall' -X 1.5in -Y 4in\n        VisioRectangle -Key core -Text 'Core switch' -X 4.5in -Y 4in\n        VisioRectangle -Key hosts -Text 'VM hosts' -X 7.5in -Y 4in\n        VisioConnector -From fw -To core\n        VisioConnector -From core -To hosts\n    }\n}"
+          "code": "Open-OfficeVisio -Path .\\Diagrams\\Network.vsdx {\n    VisioPage 'DR site' {\n        VisioShape -Key fw -Text 'Firewall' -Left 0.5in -Top 2in\n        VisioShape -Key core -Text 'Core switch' -Left 3.5in -Top 2in\n        VisioShape -Key hosts -Text 'VM hosts' -Left 6.5in -Top 2in\n        VisioConnector -From fw -To core\n        VisioConnector -From core -To hosts\n    }\n}"
         }
       ]
     },
@@ -308,6 +326,16 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Visio.VisioSaveOptions",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
@@ -321,7 +349,7 @@
         {
           "title": "Save a copy and open it",
           "description": "Saves the edited diagram under a new name and opens it in Visio.",
-          "code": "$diagram = Open-OfficeVisio -Path .\\Diagrams\\Network.vsdx\nAdd-OfficeVisioPage -Document $diagram -Name 'Change 4711' {\n    VisioTextBox 'Planned for 14 November' -X 1in -Y 7.5in\n}\nSave-OfficeVisio -Document $diagram -Path .\\Diagrams\\Network-Change-4711.vsdx -Show"
+          "code": "$diagram = Open-OfficeVisio -Path .\\Diagrams\\Network.vsdx\nAdd-OfficeVisioPage -Document $diagram -Name 'Change 4711' {\n    VisioTextBox 'Planned for 14 November' -Left 1in -Top 0.5in\n}\nSave-OfficeVisio -Document $diagram -Path .\\Diagrams\\Network-Change-4711.vsdx -Show"
         }
       ]
     },
@@ -330,7 +358,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases a live diagram without saving it.",
-      "outputType": [],
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Document",
@@ -361,8 +389,8 @@
       ]
     },
     {
-      "name": "Add-OfficeVisioRectangle",
-      "alias": "VisioRectangle",
+      "name": "Add-OfficeVisioShape",
+      "alias": "VisioShape",
       "status": "existing",
       "synopsis": "Adds a rectangle (process box) to the current page.",
       "outputType": [
@@ -393,16 +421,6 @@
               "position": 0
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false
@@ -428,30 +446,9 @@
               "mandatory": false
             },
             {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
               "name": "FillPattern",
               "type": "int",
               "mandatory": false
-            },
-            {
-              "name": "Angle",
-              "type": "double",
-              "mandatory": false,
-              "notes": "Degrees."
             },
             {
               "name": "PassThru",
@@ -503,6 +500,48 @@
             {
               "name": "Alignment",
               "type": "OfficeIMO.OfficeAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Type",
+              "type": "OfficeIMO.Drawing.OfficePresetShapeType",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -514,338 +553,12 @@
         {
           "title": "Add a process box",
           "description": "Places a rectangle at the default position and size.",
-          "code": "New-OfficeVisio -Path .\\Box.vsdx {\n    VisioRectangle 'Collect logs'\n}"
+          "code": "New-OfficeVisio -Path .\\Box.vsdx {\n    VisioShape 'Collect logs'\n}"
         },
         {
           "title": "Draw a deployment pipeline",
-          "description": "Places one keyed box per stage from left to right and connects each stage to the next.",
-          "code": "$stages = 'Build', 'Test', 'Staging', 'Production'\nNew-OfficeVisio -Path .\\Diagrams\\Pipeline.vsdx {\n    for ($i = 0; $i -lt $stages.Count; $i++) {\n        VisioRectangle -Key $stages[$i] -Text $stages[$i] -X \"$(1.5 + $i * 2.5)in\" -Y 5in -Width 2in -Height 1in\n    }\n    for ($i = 1; $i -lt $stages.Count; $i++) {\n        VisioConnector -From $stages[$i - 1] -To $stages[$i]\n    }\n}"
-        }
-      ]
-    },
-    {
-      "name": "Add-OfficeVisioEllipse",
-      "alias": "VisioEllipse",
-      "status": "existing",
-      "synopsis": "Adds an ellipse to the current page.",
-      "outputType": [
-        "OfficeIMO.Visio.VisioShape"
-      ],
-      "parameterSets": [
-        {
-          "name": "Page",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Page",
-              "type": "VisioPage",
-              "mandatory": false,
-              "pipeline": "value",
-              "notes": "Target page outside a content block; inside a block the current page is used."
-            },
-            {
-              "name": "Key",
-              "type": "string",
-              "mandatory": false,
-              "notes": "Name used by VisioConnector, VisioContainer and VisioLayout to refer to the shape."
-            },
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": false,
-              "position": 0
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Width",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Height",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Name",
-              "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "NameU",
-              "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "FillColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "FillPattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "Angle",
-              "type": "double",
-              "mandatory": false,
-              "notes": "Degrees."
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "Bold",
-              "type": "System.Management.Automation.SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Italic",
-              "type": "System.Management.Automation.SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Strikethrough",
-              "type": "System.Management.Automation.SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Underline",
-              "type": "OfficeIMO.Drawing.OfficeTextDecorationStyle",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Font",
-              "type": "System.String",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Size",
-              "type": "OfficeIMO.OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Color",
-              "type": "OfficeIMO.OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Alignment",
-              "type": "OfficeIMO.OfficeAlignment",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Geometry is OfficeLength: a bare number means points, so scripts that relied on the old implicit inches write units (-X 1in -Width 2in). Physical defaults are unchanged (X 1in, Y 1in, 1in x 1in). -Unit is removed. All four basic shapes share one style parameter list (Name, NameU, FillColor, LineColor, LineWeight, LinePattern, FillPattern, Angle); Ellipse, Diamond and TextBox gain the ones only Rectangle had.",
-      "examples": [
-        {
-          "title": "Add an ellipse",
-          "description": "Places an ellipse at the default position.",
-          "code": "New-OfficeVisio -Path .\\Start.vsdx {\n    VisioEllipse 'Start'\n}"
-        },
-        {
-          "title": "Mark the start and end of a process",
-          "description": "Uses ellipses for the terminators of an onboarding flow.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Onboarding.vsdx {\n    VisioEllipse -Key start -Text 'Offer signed' -X 1.5in -Y 5in -Width 1.75in -Height 0.9in\n    VisioRectangle -Key accounts -Text 'Create accounts' -X 4.25in -Y 5in\n    VisioEllipse -Key done -Text 'First day' -X 7in -Y 5in -Width 1.75in -Height 0.9in\n    VisioConnector -From start -To accounts\n    VisioConnector -From accounts -To done\n}"
-        }
-      ]
-    },
-    {
-      "name": "Add-OfficeVisioDiamond",
-      "alias": "VisioDiamond",
-      "status": "existing",
-      "synopsis": "Adds a decision diamond to the current page.",
-      "outputType": [
-        "OfficeIMO.Visio.VisioShape"
-      ],
-      "parameterSets": [
-        {
-          "name": "Page",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Page",
-              "type": "VisioPage",
-              "mandatory": false,
-              "pipeline": "value",
-              "notes": "Target page outside a content block; inside a block the current page is used."
-            },
-            {
-              "name": "Key",
-              "type": "string",
-              "mandatory": false,
-              "notes": "Name used by VisioConnector, VisioContainer and VisioLayout to refer to the shape."
-            },
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": false,
-              "position": 0
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Width",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Height",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Name",
-              "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "NameU",
-              "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "FillColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "FillPattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "Angle",
-              "type": "double",
-              "mandatory": false,
-              "notes": "Degrees."
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "Bold",
-              "type": "System.Management.Automation.SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Italic",
-              "type": "System.Management.Automation.SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Strikethrough",
-              "type": "System.Management.Automation.SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Underline",
-              "type": "OfficeIMO.Drawing.OfficeTextDecorationStyle",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Font",
-              "type": "System.String",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Size",
-              "type": "OfficeIMO.OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Color",
-              "type": "OfficeIMO.OfficeColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Alignment",
-              "type": "OfficeIMO.OfficeAlignment",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Geometry is OfficeLength: a bare number means points, so scripts that relied on the old implicit inches write units (-X 1in -Width 2in). Physical defaults are unchanged (X 1in, Y 1in, 1in x 1in). -Unit is removed. All four basic shapes share one style parameter list (Name, NameU, FillColor, LineColor, LineWeight, LinePattern, FillPattern, Angle); Ellipse, Diamond and TextBox gain the ones only Rectangle had.",
-      "examples": [
-        {
-          "title": "Add a decision",
-          "description": "Places a decision diamond.",
-          "code": "New-OfficeVisio -Path .\\Decision.vsdx {\n    VisioDiamond 'Approved?'\n}"
-        },
-        {
-          "title": "Draw a change-approval flow",
-          "description": "Branches from a decision diamond to two outcomes with labelled connectors.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Change-Approval.vsdx {\n    VisioRectangle -Key review -Text 'CAB review' -X 1.5in -Y 5in\n    VisioDiamond -Key approved -Text 'Approved?' -X 4.25in -Y 5in -Width 1.6in -Height 1.2in\n    VisioRectangle -Key deploy -Text 'Deploy' -X 7in -Y 5in\n    VisioRectangle -Key rework -Text 'Rework request' -X 4.25in -Y 2.75in\n    VisioConnector -From review -To approved\n    VisioConnector -From approved -To deploy -Label 'Yes'\n    VisioConnector -From approved -To rework -Label 'No' -FromSide Bottom -ToSide Top\n}"
+          "description": "Places one keyed box per stage from left to right on a landscape page and connects each stage to the next.",
+          "code": "$stages = 'Build', 'Test', 'Staging', 'Production'\nNew-OfficeVisio -Path .\\Diagrams\\Pipeline.vsdx -Width 11in -Height 8.5in {\n    for ($i = 0; $i -lt $stages.Count; $i++) {\n        VisioShape -Key $stages[$i] -Text $stages[$i] -Left \"$(0.5 + $i * 2.5)in\" -Top 3in -Width 2in -Height 1in\n    }\n    for ($i = 1; $i -lt $stages.Count; $i++) {\n        VisioConnector -From $stages[$i - 1] -To $stages[$i]\n    }\n}"
         }
       ]
     },
@@ -882,16 +595,6 @@
               "position": 0
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false
@@ -917,30 +620,9 @@
               "mandatory": false
             },
             {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
               "name": "FillPattern",
               "type": "int",
               "mandatory": false
-            },
-            {
-              "name": "Angle",
-              "type": "double",
-              "mandatory": false,
-              "notes": "Degrees."
             },
             {
               "name": "PassThru",
@@ -994,6 +676,42 @@
               "type": "OfficeIMO.OfficeAlignment",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1008,7 +726,7 @@
         {
           "title": "Title and annotate a diagram",
           "description": "Adds a page title and a footnote around the diagram shapes.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Backup.vsdx {\n    VisioTextBox 'Backup topology' -X 4.25in -Y 7.75in -Width 6in -Height 0.6in\n    VisioRectangle -Key app -Text 'App servers' -X 2in -Y 5in\n    VisioRectangle -Key vault -Text 'Backup vault' -X 6.5in -Y 5in\n    VisioConnector -From app -To vault -Label 'Nightly'\n    VisioTextBox 'Retention: 35 days daily, 12 months monthly' -X 4.25in -Y 1in -Width 6in\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Backup.vsdx {\n    VisioTextBox 'Backup topology' -Left 1.25in -Top 0.5in -Width 6in -Height 0.6in\n    VisioShape -Key app -Text 'App servers' -Left 1in -Top 2.5in\n    VisioShape -Key vault -Text 'Backup vault' -Left 5.25in -Top 2.5in\n    VisioConnector -From app -To vault -Label 'Nightly'\n    VisioTextBox 'Retention: 35 days daily, 12 months monthly' -Left 1.25in -Top 4.5in -Width 6in\n}"
         }
       ]
     },
@@ -1071,12 +789,12 @@
         {
           "title": "Add a page",
           "description": "Adds a second page with its own shapes.",
-          "code": "New-OfficeVisio -Path .\\Diagram.vsdx {\n    VisioPage 'Details' {\n        VisioRectangle 'Queue'\n    }\n}"
+          "code": "New-OfficeVisio -Path .\\Diagram.vsdx {\n    VisioPage 'Details' {\n        VisioShape 'Queue'\n    }\n}"
         },
         {
           "title": "Draw one page per site",
           "description": "Reads the site list and draws each site's devices on its own page.",
-          "code": "$devices = Import-OfficeCsv -Path .\\Data\\Network-Devices.csv\nNew-OfficeVisio -Path .\\Diagrams\\Sites.vsdx -PageName 'Index' {\n    VisioTextBox 'One page per site' -X 4.25in -Y 7.5in -Width 6in\n    foreach ($site in $devices | Group-Object Site) {\n        VisioPage $site.Name -Width 11in -Height 8.5in {\n            $x = 1.5\n            foreach ($device in $site.Group) {\n                VisioRectangle -Key $device.Name -Text \"$($device.Name)`n$($device.Role)\" -X \"$($x)in\" -Y 4in\n                $x += 2.5\n            }\n        }\n    }\n}"
+          "code": "$devices = Import-OfficeCsv -Path .\\Data\\Network-Devices.csv\nNew-OfficeVisio -Path .\\Diagrams\\Sites.vsdx -PageName 'Index' {\n    VisioTextBox 'One page per site' -Left 1.25in -Top 0.5in -Width 6in\n    foreach ($site in $devices | Group-Object Site) {\n        VisioPage $site.Name -Width 11in -Height 8.5in {\n            $left = 0.5\n            foreach ($device in $site.Group) {\n                VisioShape -Key $device.Name -Text \"$($device.Name)`n$($device.Role)\" -Left \"$($left)in\" -Top 4in\n                $left += 2.5\n            }\n        }\n    }\n}"
         }
       ]
     },
@@ -1113,7 +831,7 @@
             },
             {
               "name": "Kind",
-              "type": "ConnectorKind",
+              "type": "OfficeIMO.Drawing.OfficeConnectorKind",
               "mandatory": false
             },
             {
@@ -1132,33 +850,33 @@
               "mandatory": false
             },
             {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "BeginArrow",
-              "type": "EndArrow",
-              "mandatory": false
-            },
-            {
               "name": "EndArrow",
-              "type": "EndArrow",
+              "type": "OfficeLineMarkerKind",
               "mandatory": false
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false
+            },
+            {
+              "name": "StartArrow",
+              "type": "OfficeIMO.Drawing.OfficeLineMarkerKind",
               "mandatory": false
             }
           ]
@@ -1169,12 +887,12 @@
         {
           "title": "Connect two shapes",
           "description": "Links two keyed shapes with a routed connector.",
-          "code": "New-OfficeVisio -Path .\\Link.vsdx {\n    VisioRectangle -Key client -Text 'Client' -X 1.5in -Y 4in\n    VisioRectangle -Key server -Text 'Server' -X 5in -Y 4in\n    VisioConnector -From client -To server\n}"
+          "code": "New-OfficeVisio -Path .\\Link.vsdx {\n    VisioShape -Key client -Text 'Client' -Left 0.5in -Top 2in\n    VisioShape -Key server -Text 'Server' -Left 4in -Top 2in\n    VisioConnector -From client -To server\n}"
         },
         {
           "title": "Draw an integration with right-angle routing",
           "description": "Connects shapes side to side with right-angle connectors, labels and arrowheads.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Integration.vsdx {\n    VisioRectangle -Key crm -Text 'CRM' -X 1.5in -Y 6in\n    VisioRectangle -Key bus -Text 'Service bus' -X 4.25in -Y 4in\n    VisioRectangle -Key erp -Text 'ERP' -X 7in -Y 6in\n    VisioConnector -From crm -To bus -Kind RightAngle -FromSide Bottom -ToSide Left -Label 'Customer events' -EndArrow Triangle\n    VisioConnector -From bus -To erp -Kind RightAngle -FromSide Right -ToSide Bottom -Label 'Orders' -EndArrow Triangle\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Integration.vsdx {\n    VisioShape -Key crm -Text 'CRM' -Left 0.5in -Top 1in\n    VisioShape -Key bus -Text 'Service bus' -Left 3.25in -Top 3in\n    VisioShape -Key erp -Text 'ERP' -Left 6in -Top 1in\n    VisioConnector -From crm -To bus -Kind Elbow -FromSide Bottom -ToSide Left -Label 'Customer events' -EndArrow Triangle\n    VisioConnector -From bus -To erp -Kind Elbow -FromSide Right -ToSide Bottom -Label 'Orders' -EndArrow Triangle\n}"
         }
       ]
     },
@@ -1213,9 +931,6 @@
               "name": "Key",
               "type": "string",
               "mandatory": true,
-              "aliases": [
-                "Id"
-              ],
               "notes": "Key of the container itself, like -Key on shapes."
             },
             {
@@ -1236,16 +951,6 @@
             {
               "name": "FillColor",
               "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
               "mandatory": false
             },
             {
@@ -1330,6 +1035,18 @@
               "type": "OfficeIMO.OfficeAlignment",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1338,18 +1055,18 @@
         {
           "title": "Group shapes in a container",
           "description": "Wraps two keyed shapes in a titled Visio container.",
-          "code": "New-OfficeVisio -Path .\\Tier.vsdx {\n    VisioRectangle -Key api -Text 'API' -X 2in -Y 4in\n    VisioRectangle -Key worker -Text 'Worker' -X 4.5in -Y 4in\n    VisioContainer -Key app -Text 'Application tier' -ShapeId api, worker\n}"
+          "code": "New-OfficeVisio -Path .\\Tier.vsdx {\n    VisioShape -Key api -Text 'API' -Left 1in -Top 2in\n    VisioShape -Key worker -Text 'Worker' -Left 3.5in -Top 2in\n    VisioContainer -Key app -Text 'Application tier' -ShapeId api, worker\n}"
         },
         {
           "title": "Show network zones",
           "description": "Puts the shapes of each zone into their own container and connects across zones.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Zones.vsdx {\n    VisioRectangle -Key proxy -Text 'Reverse proxy' -X 2in -Y 5in\n    VisioRectangle -Key waf -Text 'WAF' -X 2in -Y 3.5in\n    VisioRectangle -Key app -Text 'App servers' -X 5.5in -Y 5in\n    VisioRectangle -Key sql -Text 'SQL cluster' -X 5.5in -Y 3.5in\n    VisioContainer -Key dmz -Text 'DMZ' -ShapeId proxy, waf\n    VisioContainer -Key internal -Text 'Internal network' -ShapeId app, sql -Margin 0.3in\n    VisioConnector -From proxy -To app\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Zones.vsdx {\n    VisioShape -Key proxy -Text 'Reverse proxy' -Left 1in -Top 1.5in\n    VisioShape -Key waf -Text 'WAF' -Left 1in -Top 3in\n    VisioShape -Key app -Text 'App servers' -Left 4.5in -Top 1.5in\n    VisioShape -Key sql -Text 'SQL cluster' -Left 4.5in -Top 3in\n    VisioContainer -Key dmz -Text 'DMZ' -ShapeId proxy, waf\n    VisioContainer -Key internal -Text 'Internal network' -ShapeId app, sql -Margin 0.3in\n    VisioConnector -From proxy -To app\n}"
         }
       ]
     },
     {
       "name": "Add-OfficeVisioStencilShape",
-      "alias": "VisioStencil",
+      "alias": "VisioStencilShape",
       "status": "existing",
       "synopsis": "Places a shape from a stencil catalog on the current page.",
       "outputType": [
@@ -1391,16 +1108,6 @@
               "position": 1
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1427,28 +1134,8 @@
               "mandatory": false
             },
             {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
               "name": "FillPattern",
               "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "Angle",
-              "type": "double",
               "mandatory": false
             },
             {
@@ -1501,6 +1188,42 @@
             {
               "name": "Alignment",
               "type": "OfficeIMO.OfficeAlignment",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1539,16 +1262,6 @@
               "position": 1
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
               "name": "Width",
               "type": "OfficeLength",
               "mandatory": false,
@@ -1575,28 +1288,8 @@
               "mandatory": false
             },
             {
-              "name": "LineColor",
-              "type": "OfficeColor",
-              "mandatory": false
-            },
-            {
-              "name": "LineWeight",
-              "type": "OfficeLength",
-              "mandatory": false
-            },
-            {
-              "name": "LinePattern",
-              "type": "int",
-              "mandatory": false
-            },
-            {
               "name": "FillPattern",
               "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "Angle",
-              "type": "double",
               "mandatory": false
             },
             {
@@ -1651,8 +1344,45 @@
               "type": "OfficeIMO.OfficeAlignment",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeWidth",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StrokeDashStyle",
+              "type": "OfficeIMO.Drawing.OfficeStrokeDashStyle",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "-Catalog takes a registered name or a catalog object (like -Sheet takes a name or a sheet), replacing the CatalogName/CatalogObject sets. Alias stays VisioStencil: the Visio term for the item dropped on the page.",
@@ -1660,12 +1390,12 @@
         {
           "title": "Place a built-in stencil shape",
           "description": "Drops the flowchart process shape on the page.",
-          "code": "New-OfficeVisio -Path .\\Stencil.vsdx {\n    VisioStencil 'flow.process' -BuiltIn Flowchart -Text 'Intake'\n}"
+          "code": "New-OfficeVisio -Path .\\Stencil.vsdx {\n    VisioStencilShape 'flow.process' -BuiltIn Flowchart -Text 'Intake'\n}"
         },
         {
           "title": "Draw a flowchart from registered stencils",
           "description": "Registers the flowchart catalog as the default, then places stencil shapes by ID.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Ticket-Triage.vsdx -UseMastersByDefault {\n    Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default\n    VisioStencil 'flow.start-end' -Key new -Text 'Ticket raised' -X 1.5in -Y 5in\n    VisioStencil 'flow.decision' -Key p1 -Text 'Priority 1?' -X 4.25in -Y 5in\n    VisioStencil 'flow.process' -Key page -Text 'Page on-call' -X 7in -Y 5in\n    VisioStencil 'flow.process' -Key queue -Text 'Add to queue' -X 4.25in -Y 2.75in\n    VisioConnector -From new -To p1\n    VisioConnector -From p1 -To page -Label 'Yes'\n    VisioConnector -From p1 -To queue -Label 'No'\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Ticket-Triage.vsdx -UseMastersByDefault {\n    Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default\n    VisioStencilShape 'flow.start-end' -Key new -Text 'Ticket raised' -Left 0.5in -Top 2in\n    VisioStencilShape 'flow.decision' -Key p1 -Text 'Priority 1?' -Left 3.25in -Top 2in\n    VisioStencilShape 'flow.process' -Key page -Text 'Page on-call' -Left 6in -Top 2in\n    VisioStencilShape 'flow.process' -Key queue -Text 'Add to queue' -Left 3.25in -Top 4.25in\n    VisioConnector -From new -To p1\n    VisioConnector -From p1 -To page -Label 'Yes'\n    VisioConnector -From p1 -To queue -Label 'No'\n}"
         }
       ]
     },
@@ -1707,7 +1437,7 @@
             },
             {
               "name": "HorizontalAlignment",
-              "type": "VisioHorizontalAlignment",
+              "type": "OfficeAlignment",
               "mandatory": false
             },
             {
@@ -1788,7 +1518,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "HorizontalStack",
@@ -1836,7 +1567,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "VerticalStack",
@@ -1884,7 +1616,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "-Grid, -HorizontalStack and -VerticalStack were exclusive at run time (first one won); they become parameter sets, and -Columns / -PreserveFirstShapeCenter appear only with -Grid. Spacing defaults stay 0.5in.",
@@ -1892,17 +1625,17 @@
         {
           "title": "Align shapes on one line",
           "description": "Lines up three keyed shapes on their vertical centers.",
-          "code": "New-OfficeVisio -Path .\\Aligned.vsdx {\n    VisioRectangle -Key a -Text 'Plan' -X 1.5in -Y 4in\n    VisioRectangle -Key b -Text 'Build' -X 4in -Y 4.3in\n    VisioRectangle -Key c -Text 'Run' -X 6.5in -Y 3.8in\n    Set-OfficeVisioShapeLayout -ShapeId a, b, c -VerticalAlignment Middle -Distribute Horizontal\n}"
+          "code": "New-OfficeVisio -Path .\\Aligned.vsdx {\n    VisioShape -Key a -Text 'Plan' -Left 0.5in -Top 2in\n    VisioShape -Key b -Text 'Build' -Left 3in -Top 1.7in\n    VisioShape -Key c -Text 'Run' -Left 5.5in -Top 2.2in\n    Set-OfficeVisioShapeLayout -ShapeId a, b, c -VerticalAlignment Middle -Distribute Horizontal\n}"
         },
         {
           "title": "Arrange servers in a grid",
           "description": "Places one shape per server, then lays them out in a three-column grid.",
-          "code": "$servers = Import-OfficeCsv -Path .\\Data\\Servers.csv\nNew-OfficeVisio -Path .\\Diagrams\\Server-Grid.vsdx {\n    foreach ($server in $servers) {\n        VisioRectangle -Key $server.Name -Text $server.Name\n    }\n    Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in\n}"
+          "code": "$servers = Import-OfficeCsv -Path .\\Data\\Servers.csv\nNew-OfficeVisio -Path .\\Diagrams\\Server-Grid.vsdx {\n    foreach ($server in $servers) {\n        VisioShape -Key $server.Name -Text $server.Name\n    }\n    Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in\n}"
         },
         {
           "title": "Stack shapes vertically",
           "description": "The VerticalStack set places shapes in a column with even spacing.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Layers.vsdx {\n    VisioRectangle -Key ui -Text 'User interface'\n    VisioRectangle -Key logic -Text 'Business logic'\n    VisioRectangle -Key data -Text 'Data access'\n    Set-OfficeVisioShapeLayout -ShapeId ui, logic, data -VerticalStack -VerticalSpacing 0.3in\n}"
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Layers.vsdx {\n    VisioShape -Key ui -Text 'User interface'\n    VisioShape -Key logic -Text 'Business logic'\n    VisioShape -Key data -Text 'Data access'\n    Set-OfficeVisioShapeLayout -ShapeId ui, logic, data -VerticalStack -VerticalSpacing 0.3in\n}"
         }
       ]
     },
@@ -2019,7 +1752,8 @@
               "mandatory": false,
               "notes": "Inside a diagram block: make it the default catalog."
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "LiteralPath",
@@ -2104,7 +1838,8 @@
               "mandatory": false,
               "notes": "Inside a diagram block: make it the default catalog."
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "Installed",
@@ -2179,7 +1914,8 @@
               "mandatory": false,
               "notes": "Inside a diagram block: make it the default catalog."
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "Catalog",
@@ -2202,7 +1938,8 @@
               "mandatory": false,
               "notes": "Inside a diagram block: make it the default catalog."
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "One command for loading catalogs: Get-OfficeVisioStencilCatalog (load anywhere) and Import-OfficeVisioStencil (load and register inside New-OfficeVisio) merge. Outside a block it returns the catalog; -Name/-Default outside a block are an error. Import-OfficeVisioStencil -LoadCatalogName becomes -CatalogName; its -Name keeps meaning the registration key and loses the CatalogName/Key parameter aliases.",
@@ -2214,8 +1951,8 @@
         },
         {
           "title": "Register a catalog inside a diagram",
-          "description": "Registers the network catalog as the default so later VisioStencil calls need only the shape ID.",
-          "code": "New-OfficeVisio -Path .\\Diagrams\\Branch-Office.vsdx -UseMastersByDefault {\n    Import-OfficeVisioStencilCatalog -BuiltIn Network -Name Net -Default\n    VisioStencil 'net.firewall' -Key fw -Text 'Firewall' -X 1.5in -Y 4in\n    VisioStencil 'net.router' -Key router -Text 'Router' -X 4.25in -Y 4in\n    VisioStencil 'net.switch' -Key switch -Text 'Access switch' -X 7in -Y 4in\n    VisioConnector -From fw -To router\n    VisioConnector -From router -To switch\n}"
+          "description": "Registers the network catalog as the default so later VisioStencilShape calls need only the shape ID.",
+          "code": "New-OfficeVisio -Path .\\Diagrams\\Branch-Office.vsdx -UseMastersByDefault {\n    Import-OfficeVisioStencilCatalog -BuiltIn Network -Name Net -Default\n    VisioStencilShape 'net.firewall' -Key fw -Text 'Firewall' -Left 0.5in -Top 2in\n    VisioStencilShape 'net.router' -Key router -Text 'Router' -Left 3.25in -Top 2in\n    VisioStencilShape 'net.switch' -Key switch -Text 'Access switch' -Left 6in -Top 2in\n    VisioConnector -From fw -To router\n    VisioConnector -From router -To switch\n}"
         },
         {
           "title": "Load company stencils from files",
@@ -2276,7 +2013,8 @@
               "type": "int",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "-CatalogName merges into -Catalog, which takes a name or an object, as on VisioStencil. Not a content command, so it has no alias.",
@@ -2483,7 +2221,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -2547,7 +2286,7 @@
       ]
     },
     {
-      "name": "New-OfficeVisioImageOptions",
+      "name": "New-OfficeVisioImageExportOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates the Visio-specific settings that Export-OfficeDocumentImage -Options applies to .vsdx input.",
@@ -2640,8 +2379,8 @@
               "mandatory": false
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false
             }
           ]
@@ -2652,12 +2391,12 @@
         {
           "title": "Render only the first page",
           "description": "Creates image options for page 1 without connector labels.",
-          "code": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageOptions -Content ShapeText, StencilArtwork)"
+          "code": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageExportOptions -Content ShapeText, StencilArtwork)"
         },
         {
           "title": "Render diagrams for documentation",
           "description": "Uses the documentation font, supersampling for smooth lines and a white background.",
-          "code": "$image = New-OfficeVisioImageOptions -FontPath .\\Fonts\\Inter.ttf -Supersampling 2\nGet-ChildItem -Path .\\Diagrams -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\\Docs\\images -Format Png -BackgroundColor White -Dpi 192 -Options $image"
+          "code": "$image = New-OfficeVisioImageExportOptions -FontPath .\\Fonts\\Inter.ttf -Supersampling 2\nGet-ChildItem -Path .\\Diagrams -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\\Docs\\images -Format Png -BackgroundColor White -Dpi 192 -Options $image"
         }
       ]
     },
@@ -2692,12 +2431,6 @@
               "mandatory": false
             },
             {
-              "name": "PixelsPerInch",
-              "type": "double",
-              "mandatory": false,
-              "notes": "Scale for interpreting the artifact's pixel coordinates; not a length."
-            },
-            {
               "name": "NoTitle",
               "type": "switch",
               "mandatory": false
@@ -2716,6 +2449,11 @@
               "name": "NoHyperlinks",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "Dpi",
+              "type": "double",
+              "mandatory": false
             }
           ]
         }
@@ -2730,7 +2468,7 @@
         {
           "title": "Edit a converted topology before saving",
           "description": "Converts the artifact, adds a note page and saves the result as .vsdx.",
-          "code": "$visual = Get-Content -Path .\\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize\n$visual.Report\nAdd-OfficeVisioPage -Document $visual.Document -Name 'Notes' {\n    VisioTextBox 'Generated from the monitoring export on 26 October 2026' -X 1in -Y 7.5in -Width 6in\n}\nSave-OfficeVisio -Document $visual.Document -Path .\\Diagrams\\Topology.vsdx"
+          "code": "$visual = Get-Content -Path .\\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize\n$visual.Report\nAdd-OfficeVisioPage -Document $visual.Document -Name 'Notes' {\n    VisioTextBox 'Generated from the monitoring export on 26 October 2026' -Left 1in -Top 0.5in -Width 6in\n}\nSave-OfficeVisio -Document $visual.Document -Path .\\Diagrams\\Topology.vsdx"
         }
       ]
     },
@@ -2773,12 +2511,6 @@
               "mandatory": false
             },
             {
-              "name": "PixelsPerInch",
-              "type": "double",
-              "mandatory": false,
-              "notes": "Scale for interpreting the artifact's pixel coordinates; not a length."
-            },
-            {
               "name": "NoTitle",
               "type": "switch",
               "mandatory": false
@@ -2813,6 +2545,11 @@
               "type": "switch",
               "mandatory": false,
               "notes": "Returns the conversion result instead of the FileInfo."
+            },
+            {
+              "name": "Dpi",
+              "type": "double",
+              "mandatory": false
             }
           ]
         }
@@ -2836,10 +2573,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates a project (MSPDI XML or MPP by extension); with a content block it builds, saves and closes it.",
-      "outputType": [
-        "OfficeIMO.Project.ProjectDocument",
-        "System.IO.FileInfo"
-      ],
+      "outputType": "OfficeIMO.Project.ProjectDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -2920,7 +2654,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Gains -Path and a content block for the shared lifecycle. Without a block (Live set) -Path is optional and the live project is returned; nothing is written until Save-OfficeProject. With a block (Content set) -Path is required. -Name is no longer positional.",
@@ -2942,10 +2677,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Opens a .mpp, .mpt or MSPDI .xml project without calculating or executing it; with a content block it edits, saves and closes it.",
-      "outputType": [
-        "OfficeIMO.Project.ProjectDocument",
-        "System.IO.FileInfo"
-      ],
+      "outputType": "OfficeIMO.Project.ProjectDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -2973,11 +2705,6 @@
               "notes": "With a content block the block runs and nothing is saved."
             },
             {
-              "name": "MaxInputBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
               "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
@@ -2985,6 +2712,16 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Project.ProjectLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false
             }
@@ -3016,11 +2753,6 @@
               "notes": "With a content block the block runs and nothing is saved."
             },
             {
-              "name": "MaxInputBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
               "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
@@ -3030,8 +2762,19 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Project.ProjectLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -3084,17 +2827,22 @@
               "mandatory": false
             },
             {
-              "name": "Force",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Project.ProjectSaveOptions",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false
             }
@@ -3120,7 +2868,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Closes a project without saving it.",
-      "outputType": [],
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Document",
@@ -3702,7 +3450,7 @@
       ],
       "parameterSets": [
         {
-          "name": "Document",
+          "name": "Calculated",
           "default": true,
           "parameters": [
             {
@@ -3718,21 +3466,22 @@
               "mandatory": false
             },
             {
-              "name": "StoredDates",
-              "type": "switch",
-              "mandatory": false,
-              "notes": "Show the stored dates instead of calculating."
-            },
-            {
               "name": "Kind",
               "type": "ProjectViewKind",
               "mandatory": false,
               "notes": "Layout: Gantt (default), TaskUsage, ResourceUsage, ResourceHistogram, Network, Timeline or Table. Overrides the Kind stored in an -Options object."
+            },
+            {
+              "name": "Options",
+              "type": "OfficeIMO.Project.ProjectViewOptions",
+              "mandatory": false,
+              "notes": "ProjectViewOptions from New-OfficeProjectViewOptions (hashtables accepted): selection, timescale, columns, page layout and limits.",
+              "pipeline": "none"
             }
           ]
         },
         {
-          "name": "Options",
+          "name": "StoredDates",
           "default": false,
           "parameters": [
             {
@@ -3743,21 +3492,21 @@
               "notes": "Mandatory outside a New-/Open-OfficeProject content block; inside one the enclosing project is used."
             },
             {
-              "name": "Schedule",
-              "type": "ProjectScheduleResult",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "StoredDates",
               "type": "switch",
-              "mandatory": false,
+              "mandatory": true,
               "notes": "Show the stored dates instead of calculating."
+            },
+            {
+              "name": "Kind",
+              "type": "ProjectViewKind",
+              "mandatory": false,
+              "notes": "Layout: Gantt (default), TaskUsage, ResourceUsage, ResourceHistogram, Network, Timeline or Table. Overrides the Kind stored in an -Options object."
             },
             {
               "name": "Options",
               "type": "OfficeIMO.Project.ProjectViewOptions",
-              "mandatory": true,
+              "mandatory": false,
               "notes": "ProjectViewOptions from New-OfficeProjectViewOptions (hashtables accepted): selection, timescale, columns, page layout and limits.",
               "pipeline": "none"
             }
@@ -4258,7 +4007,7 @@
           "code": "$project = Open-OfficeProject -Path .\\Plans\\Website.mpp\nInvoke-OfficeProjectSchedule -Document $project -CalculateAssignments -Apply | Out-Null\nSet-OfficeProjectBaseline -Document $project -Number 1 -Force\nSave-OfficeProject -Document $project\nClose-OfficeProject -Document $project"
         }
       ],
-      "shouldProcess": true
+      "shouldProcess": false
     },
     {
       "name": "Compare-OfficeProject",
@@ -4483,7 +4232,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Gains -Path and a content block. -Format is replaced by the .accdb/.mdb extension. Without a block (Live set) -Path is optional and the live database is returned unsaved; with a block (Content set) -Path is required.",
@@ -4536,22 +4286,6 @@
               "notes": "Prevents changes."
             },
             {
-              "name": "TableName",
-              "type": "string[]",
-              "mandatory": false,
-              "notes": "Load only these tables."
-            },
-            {
-              "name": "MaxInputBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxRows",
-              "type": "long",
-              "mandatory": false
-            },
-            {
               "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
@@ -4559,6 +4293,21 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Table",
+              "type": "string[]",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Access.AccessLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false
             }
@@ -4590,22 +4339,6 @@
               "notes": "Prevents changes."
             },
             {
-              "name": "TableName",
-              "type": "string[]",
-              "mandatory": false,
-              "notes": "Load only these tables."
-            },
-            {
-              "name": "MaxInputBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxRows",
-              "type": "long",
-              "mandatory": false
-            },
-            {
               "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
@@ -4615,8 +4348,24 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "Table",
+              "type": "string[]",
+              "mandatory": false
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Access.AccessLoadOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Opens for editing unless -ReadOnly is set. -TableName loads part of the database, which cannot be edited.",
@@ -4629,7 +4378,7 @@
         {
           "title": "Export one table to Excel",
           "description": "Loads only the Customers table and writes its rows to a workbook.",
-          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb -ReadOnly -TableName Customers\nGet-OfficeAccessRow -Document $database -TableName Customers |\n    Export-OfficeExcel -Path .\\Reports\\Customers.xlsx -Sheet Customers\nClose-OfficeAccess -Document $database"
+          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb -ReadOnly -Table Customers\nGet-OfficeAccessRow -Document $database -Table Customers |\n    Export-OfficeExcel -Path .\\Reports\\Customers.xlsx -Sheet Customers\nClose-OfficeAccess -Document $database"
         }
       ]
     },
@@ -4666,11 +4415,6 @@
               "mandatory": false
             },
             {
-              "name": "Force",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
@@ -4683,6 +4427,16 @@
             {
               "name": "ReportVariable",
               "type": "string",
+              "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Access.AccessSaveOptions",
+              "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
               "mandatory": false
             }
           ]
@@ -4698,7 +4452,7 @@
         {
           "title": "Save a legacy .mdb copy",
           "description": "Writes the same model as an Access 2003 database for an older line-of-business tool.",
-          "code": "Save-OfficeAccess -Document $database -Path .\\Export\\Contacts.mdb -AllowLoss -Force -PassThru"
+          "code": "Save-OfficeAccess -Document $database -Path .\\Export\\Contacts.mdb -AllowLoss -PassThru"
         }
       ]
     },
@@ -4707,7 +4461,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Closes a database without saving it.",
-      "outputType": [],
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "Document",
@@ -4920,7 +4674,7 @@
         }
       ],
       "notes": "Alias AccessRow. Inside an Add-OfficeAccessTable content block the rows go to that table.",
-      "shouldProcess": true
+      "shouldProcess": false
     },
     {
       "name": "Set-OfficeAccessRow",
@@ -4930,7 +4684,7 @@
       "outputType": [
         "OfficeIMO.Access.AccessTable"
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -4963,9 +4717,9 @@
       ],
       "examples": [
         {
-          "title": "Preview the change",
-          "description": "Shows the affected key without changing the table.",
-          "code": "Set-OfficeAccessRow -Table $table -Key 42 -InputObject @{ DisplayName = 'Anna' } -WhatIf"
+          "title": "Update a contact",
+          "description": "Changes the display name for key 12 in memory. Save the database to persist the edit.",
+          "code": "Set-OfficeAccessRow -Table $table -Key 12 -InputObject @{ DisplayName = 'Ada' }"
         },
         {
           "title": "Edit a loaded table",
@@ -4982,7 +4736,7 @@
       "outputType": [
         "OfficeIMO.Access.AccessTable"
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -5009,9 +4763,9 @@
       ],
       "examples": [
         {
-          "title": "Preview the change",
-          "description": "Shows the affected key without changing the table.",
-          "code": "Remove-OfficeAccessRow -Table $table -Key 42 -WhatIf"
+          "title": "Remove a contact",
+          "description": "Deletes key 12 in memory. Save the database to persist the edit.",
+          "code": "Remove-OfficeAccessRow -Table $table -Key 12"
         },
         {
           "title": "Edit a loaded table",
@@ -5067,9 +4821,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Streams a table's rows as objects.",
-      "outputType": [
-        "PSCustomObject"
-      ],
+      "outputType": "System.Management.Automation.PSObject",
       "parameterSets": [
         {
           "name": "Document",
@@ -5083,15 +4835,16 @@
               "notes": "Mandatory outside a New-OfficeAccess or Open-OfficeAccess content block; inside one the enclosing database is used."
             },
             {
-              "name": "TableName",
-              "type": "string",
-              "mandatory": true,
-              "position": 0
-            },
-            {
               "name": "MaxRows",
               "type": "long",
               "mandatory": false
+            },
+            {
+              "name": "Table",
+              "type": "object",
+              "mandatory": true,
+              "pipeline": "none",
+              "position": 0
             }
           ]
         },
@@ -5100,7 +4853,7 @@
           "parameters": [
             {
               "name": "Table",
-              "type": "AccessTable",
+              "type": "object",
               "mandatory": true,
               "pipeline": "value"
             },
@@ -5109,19 +4862,20 @@
               "type": "long",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
         {
           "title": "Read the rows of a table",
           "description": "Streams the rows of the Contacts table as objects.",
-          "code": "Get-OfficeAccessRow -Document $database -TableName Contacts"
+          "code": "Get-OfficeAccessRow -Document $database -Table Contacts"
         },
         {
           "title": "Sample a large table",
           "description": "Reads the first 1000 orders and shows the biggest ones.",
-          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb\nGet-OfficeAccessRow -Document $database -TableName Orders -MaxRows 1000 |\n    Sort-Object Total -Descending |\n    Select-Object -First 10 OrderId, CustomerId, Total"
+          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb\nGet-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |\n    Sort-Object Total -Descending |\n    Select-Object -First 10 OrderId, CustomerId, Total"
         }
       ]
     },
@@ -5130,11 +4884,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Opens a message (.eml, .msg, TNEF, .emlx) as an EmailDocument, or its read result with diagnostics.",
-      "outputType": [
-        "OfficeIMO.Email.EmailDocument",
-        "OfficeIMO.Email.EmailReadResult",
-        "OfficeIMO.Email.Store.EmailStoreReadResult"
-      ],
+      "outputType": "OfficeIMO.Email.EmailDocument, System.IO.FileInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -5155,14 +4905,24 @@
               "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
-              "name": "StoreOptions",
-              "type": "EmailStoreReaderOptions",
+              "name": "Content",
+              "type": "ScriptBlock",
               "mandatory": false,
-              "notes": "Apple Mail .emlx only."
+              "position": 1
             },
             {
-              "name": "AsResult",
+              "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5187,17 +4947,28 @@
               "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
-              "name": "StoreOptions",
-              "type": "EmailStoreReaderOptions",
+              "name": "Content",
+              "type": "ScriptBlock",
               "mandatory": false,
-              "notes": "Apple Mail .emlx only."
+              "position": 1
             },
             {
-              "name": "AsResult",
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Replaces Get-OfficeEmail. Email has no authoring model, so it has Open-/Save- but no New-/Close-.",
@@ -5214,20 +4985,18 @@
         },
         {
           "title": "Inspect read diagnostics",
-          "description": "-AsResult returns the read result with diagnostics instead of only the message.",
-          "code": "$result = Open-OfficeEmail -Path .\\Quarantine\\suspicious.eml -AsResult\n$result.Diagnostics"
+          "description": "-ReportVariable stores the load report, with the diagnostics found while reading, next to the returned message.",
+          "code": "$message = Open-OfficeEmail -Path .\\Quarantine\\suspicious.eml -ReportVariable report\n$report.NativeDiagnostics"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
       "name": "Open-OfficeEmailMailbox",
       "alias": null,
       "status": "renamed",
       "synopsis": "Opens an mbox mailbox as an EmailMailbox, or its read result with diagnostics.",
-      "outputType": [
-        "OfficeIMO.Email.EmailMailbox",
-        "OfficeIMO.Email.EmailMailboxReadResult"
-      ],
+      "outputType": "OfficeIMO.Email.EmailMailbox, System.IO.FileInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -5248,8 +5017,24 @@
               "notes": "Options from New-OfficeEmailMailboxLoadOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
-              "name": "AsResult",
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5274,11 +5059,28 @@
               "notes": "Options from New-OfficeEmailMailboxLoadOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
-              "name": "AsResult",
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Kept separate from Open-OfficeEmail: it returns a container of messages with its own reader options.",
@@ -5293,7 +5095,8 @@
           "description": "Reads up to 10,000 messages and counts messages per sender.",
           "code": "$options = New-OfficeEmailMailboxLoadOptions -MessageOptions (New-OfficeEmailLoadOptions -NoAttachmentContent) -MaxMessageCount 10000\n$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox -LoadOptions $options\n$mailbox.Messages | Group-Object { \"$($_.Document.From)\" } | Sort-Object Count -Descending | Select-Object -First 10 Name, Count"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
       "name": "Save-OfficeEmail",
@@ -5318,7 +5121,7 @@
             {
               "name": "Path",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0
             },
             {
@@ -5346,11 +5149,16 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
       ],
-      "notes": "-Path stays mandatory: an opened message does not keep a writable source path.",
+      "notes": "Omit -Path to use the file the document was created for or opened from.",
       "examples": [
         {
           "title": "Save a message as .eml",
@@ -5387,7 +5195,7 @@
             {
               "name": "Path",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0
             },
             {
@@ -5410,6 +5218,11 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
@@ -5425,7 +5238,8 @@
           "description": "Saves a copy that quotes From lines unambiguously for long-term storage.",
           "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -SaveOptions $options -PassThru"
         }
-      ]
+      ],
+      "notes": "Omit -Path to use the file the document was created for or opened from."
     },
     {
       "name": "Get-OfficeEmailMigrationPlan",
@@ -5454,11 +5268,6 @@
               "position": 1
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false
-            },
-            {
               "name": "MaxItems",
               "type": "int",
               "mandatory": false
@@ -5471,6 +5280,11 @@
             {
               "name": "CheckpointInterval",
               "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false
             }
           ]
@@ -5494,11 +5308,6 @@
               "position": 1
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false
-            },
-            {
               "name": "MaxItems",
               "type": "int",
               "mandatory": false
@@ -5512,8 +5321,14 @@
               "name": "CheckpointInterval",
               "type": "int",
               "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -5525,7 +5340,7 @@
         {
           "title": "Inspect an interrupted migration",
           "description": "Checks the plan with the same options used to create the checkpoint.",
-          "code": "Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -LossPolicy Report -CheckpointInterval 32 -Resume"
+          "code": "Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -AllowLoss -CheckpointInterval 32 -Resume"
         }
       ]
     },
@@ -5557,11 +5372,6 @@
               "position": 1
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false
-            },
-            {
               "name": "MaxItems",
               "type": "int",
               "mandatory": false
@@ -5574,6 +5384,11 @@
             {
               "name": "CheckpointInterval",
               "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false
             }
           ]
@@ -5597,11 +5412,6 @@
               "position": 1
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false
-            },
-            {
               "name": "MaxItems",
               "type": "int",
               "mandatory": false
@@ -5615,8 +5425,14 @@
               "name": "CheckpointInterval",
               "type": "int",
               "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -5628,7 +5444,7 @@
         {
           "title": "Resume a migration",
           "description": "Continues from the durable checkpoint using the same options as the interrupted migration.",
-          "code": "Convert-OfficeEmailStore -Path Archive.pst -OutputDirectory Migrated -LossPolicy Report -CheckpointInterval 32 -Resume"
+          "code": "Convert-OfficeEmailStore -Path Archive.pst -OutputDirectory Migrated -AllowLoss -CheckpointInterval 32 -Resume"
         }
       ]
     },
@@ -5637,10 +5453,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reopens a published mailbox bundle and verifies its contents against the migration manifest.",
-      "outputType": [
-        "OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification",
-        "bool"
-      ],
+      "outputType": "OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification, System.Boolean",
       "parameterSets": [
         {
           "name": "Path",
@@ -5677,7 +5490,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -5793,163 +5607,7 @@
         {
           "title": "Read untrusted messages with limits",
           "description": "Caps message size, attachment size and MIME depth before reading quarantined mail.",
-          "code": "$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50\nGet-ChildItem -Path .\\Quarantine -Filter *.eml | ForEach-Object {\n    Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -AsResult\n}"
-        }
-      ]
-    },
-    {
-      "name": "New-OfficeEmailStoreReaderOptions",
-      "alias": null,
-      "status": "existing",
-      "synopsis": "Creates read limits for mail stores (.emlx and store archives), including a store password.",
-      "outputType": [
-        "OfficeIMO.Email.Store.EmailStoreReaderOptions"
-      ],
-      "parameterSets": [
-        {
-          "name": "Options",
-          "default": true,
-          "parameters": [
-            {
-              "name": "MaxInputBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxNodeCount",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxBTreeDepth",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxCachedBTreePages",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxFolderCount",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxItemCount",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxPropertiesPerItem",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxDecodedPropertyBytesPerItem",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxAttachmentsPerItem",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxAttachmentBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxTotalAttachmentBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "NoAttachmentContent",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "notes": "PST password. A plain string is accepted with a warning, per the shared -Password rule."
-            },
-            {
-              "name": "PasswordEncoding",
-              "type": "Encoding",
-              "mandatory": false
-            },
-            {
-              "name": "IncludeAssociatedItems",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "IncludeOrphanedItems",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "MaxNestedMessageDepth",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxArchiveEntries",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxArchiveEntryBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxArchiveDecodedBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxXmlCharactersPerItem",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxMessageBytes",
-              "type": "long",
-              "mandatory": false
-            },
-            {
-              "name": "MaxDirectoryDepth",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxDirectoryFileCount",
-              "type": "int",
-              "mandatory": false
-            },
-            {
-              "name": "MaxDecodedTableBytes",
-              "type": "long",
-              "mandatory": false
-            }
-          ]
-        }
-      ],
-      "notes": "-Password also accepts a plain string (with a warning) or a PSCredential (its password).",
-      "examples": [
-        {
-          "title": "Provide a store password",
-          "description": "Prompts for the password of a protected mail store.",
-          "code": "$storeOptions = New-OfficeEmailStoreReaderOptions -Password (Read-Host -Prompt 'Store password' -AsSecureString)"
-        },
-        {
-          "title": "Read an Apple Mail message with store limits",
-          "description": "Limits the store reader before opening an .emlx message from a mail store.",
-          "code": "$storeOptions = New-OfficeEmailStoreReaderOptions -MaxItemCount 5000 -MaxAttachmentBytes 10MB -NoAttachmentContent\nOpen-OfficeEmail -Path .\\Mail\\12345.emlx -StoreOptions $storeOptions"
+          "code": "$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50\nGet-ChildItem -Path .\\Quarantine -Filter *.eml | ForEach-Object {\n    $message = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -ReportVariable report\n    [pscustomobject]@{ Subject = $message.Subject; Diagnostics = $report.NativeDiagnostics }\n}"
         }
       ]
     },
@@ -6049,7 +5707,7 @@
               "mandatory": false
             },
             {
-              "name": "MaxMailboxBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false
             }
@@ -6065,7 +5723,7 @@
         {
           "title": "Read a large archive safely",
           "description": "Combines per-message limits with a mailbox size cap.",
-          "code": "$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB\n$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxMailboxBytes 2GB -Variant Auto\nOpen-OfficeEmailMailbox -Path .\\Archive\\2025.mbox -LoadOptions $options -AsResult"
+          "code": "$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB\n$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxInputBytes 2GB -Variant Auto\nOpen-OfficeEmailMailbox -Path .\\Archive\\2025.mbox -LoadOptions $options -ReportVariable report"
         }
       ]
     },
@@ -6106,6 +5764,214 @@
           "title": "Write a mailbox with message settings",
           "description": "Uses the preserved raw source of each message where possible.",
           "code": "$message = New-OfficeEmailSaveOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -SaveOptions $options"
+        }
+      ]
+    },
+    {
+      "name": "Close-OfficeEmailMailbox",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Closes an mbox mailbox without saving it.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Email.EmailMailbox",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Close a mailbox after reading it.",
+          "description": "",
+          "code": "$mailbox | Close-OfficeEmailMailbox"
+        },
+        {
+          "title": "Close the file even if inspection fails",
+          "description": "Releases the open file in the finally block.",
+          "code": "$mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox\ntry { $mailbox.Messages.Count } finally { Close-OfficeEmailMailbox -Document $mailbox }"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeEmailMailbox",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Creates an mbox mailbox, or builds one in a content block and saves it.",
+      "outputType": "OfficeIMO.Email.EmailMailbox, System.IO.FileInfo",
+      "parameterSets": [
+        {
+          "name": "Live",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": false,
+              "position": 0
+            },
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Content",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Collect saved messages into one mailbox.",
+          "description": "",
+          "code": "New-OfficeEmailMailbox -Path .\\Archive.mbox {\n                $mailbox = $_\n                Get-ChildItem .\\Messages -Filter *.eml | ForEach-Object {\n                    $null = $mailbox.AddMessage([OfficeIMO.Email.EmailMailboxEntry]::new((Open-OfficeEmail -LiteralPath $_.FullName)))\n                }\n            }"
+        },
+        {
+          "title": "Start a mailbox in memory",
+          "description": "Chooses the file name when saving the mailbox.",
+          "code": "$mailbox = New-OfficeEmailMailbox\ntry { $mailbox | Save-OfficeEmailMailbox -Path ./Archive.mbox }\nfinally { $mailbox | Close-OfficeEmailMailbox }"
+        }
+      ]
+    },
+    {
+      "name": "Close-OfficeEmail",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Closes an email message without saving it, deleting any temporary attachment files it holds.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Email.EmailDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Close a message after reading it.",
+          "description": "",
+          "code": "$message | Close-OfficeEmail"
+        },
+        {
+          "title": "Close the file even if inspection fails",
+          "description": "Releases the open file in the finally block.",
+          "code": "$message = Open-OfficeEmail -Path ./Update.eml\ntry { $message.Subject } finally { Close-OfficeEmail -Document $message }"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeEmail",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Creates an email message, or builds one in a content block and saves it.",
+      "outputType": "OfficeIMO.Email.EmailDocument, System.IO.FileInfo",
+      "parameterSets": [
+        {
+          "name": "Live",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": false,
+              "position": 0
+            },
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Content",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Write a plain-text notice.",
+          "description": "",
+          "code": "New-OfficeEmail -Path .\\Notice.eml {\n                $_.Subject = 'Maintenance on Saturday'\n                $_.Body.Text = 'The file servers restart at 22:00.'\n            }"
+        },
+        {
+          "title": "Save a draft message",
+          "description": "Saves the message to the path associated with it at creation.",
+          "code": "$draft = New-OfficeEmail -Path ./Draft.eml\ntry {\n    $draft.Subject = 'Agenda'\n    $draft.Body.Text = 'Review the May forecast.'\n    $draft | Save-OfficeEmail\n} finally { $draft | Close-OfficeEmail }"
         }
       ]
     },
@@ -6191,7 +6057,8 @@
               "type": "int",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -6218,11 +6085,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets pages by ID or lists them by space and title, as page objects or projected to Markdown or HTML.",
-      "outputType": [
-        "OfficeIMO.Confluence.ConfluencePage",
-        "OfficeIMO.Confluence.ConfluencePageBatch",
-        "OfficeIMO.Confluence.ConfluenceContentConversionResult`1[System.String]"
-      ],
+      "outputType": "OfficeIMO.Confluence.ConfluencePage, OfficeIMO.Confluence.ConfluencePageBatch, System.String",
       "parameterSets": [
         {
           "name": "List",
@@ -6307,7 +6170,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -6437,7 +6301,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "CreatePlan",
@@ -6483,7 +6348,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "UpdatePlan",
@@ -6535,7 +6401,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "-PlanOnly is kept rather than mapped to -WhatIf: it returns the exact request (ConfluencePageWritePlan) as an object and needs no session, which -WhatIf cannot do. -WhatIf still previews a live call. Live and plan calls become parameter sets, so -Session is mandatory where it is used and the 'Provide -Session or use -PlanOnly' run-time error disappears. ShouldProcess stays because the command changes remote content. The Update set increments the version automatically when -VersionNumber is omitted (one extra read of the page); UpdatePlan still requires it. OfficeConfluenceContentFormat: Markdown, Html, AtlasDocFormat, Storage.",
@@ -6629,7 +6496,8 @@
               "mandatory": false,
               "pipeline": "none"
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Same plan treatment as Publish-OfficeConfluencePage.",
@@ -6656,17 +6524,11 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists a page's attachments, or downloads one to bytes or a file.",
-      "outputType": [
-        "OfficeIMO.Confluence.ConfluenceAttachment",
-        "OfficeIMO.Confluence.ConfluenceAttachmentBatch",
-        "System.Byte[]",
-        "System.IO.FileInfo"
-      ],
-      "shouldProcess": true,
+      "outputType": "OfficeIMO.Confluence.ConfluenceAttachment, OfficeIMO.Confluence.ConfluenceAttachmentBatch",
+      "shouldProcess": false,
       "parameterSets": [
         {
-          "name": "List",
-          "default": true,
+          "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Session",
@@ -6694,37 +6556,6 @@
               "mandatory": false
             }
           ]
-        },
-        {
-          "name": "Download",
-          "parameters": [
-            {
-              "name": "Session",
-              "type": "ConfluenceSession",
-              "mandatory": true
-            },
-            {
-              "name": "PageId",
-              "type": "string",
-              "mandatory": true
-            },
-            {
-              "name": "AttachmentId",
-              "type": "string",
-              "mandatory": true
-            },
-            {
-              "name": "OutputPath",
-              "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "Force",
-              "type": "switch",
-              "mandatory": false,
-              "notes": "Replace an existing -OutputPath; without it the download refuses, as today."
-            }
-          ]
         }
       ],
       "notes": "ShouldProcess applies to writing -OutputPath only.",
@@ -6736,8 +6567,8 @@
         },
         {
           "title": "Download the latest report",
-          "description": "Finds the workbook attached to the page and saves it locally.",
-          "code": "$attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'\nGet-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId $attachment.Id -OutputPath .\\Downloads\\Capacity.xlsx -Force"
+          "description": "Finds the workbook attached to the page and saves it locally, replacing an older download.",
+          "code": "$attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'\nExport-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId $attachment.Id -OutputPath .\\Downloads\\Capacity.xlsx"
         }
       ]
     },
@@ -6841,7 +6672,8 @@
               "mandatory": false,
               "notes": "Uploads are minor edits by default (was -MinorEdit:$false)."
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "notes": "Gains Path/LiteralPath sets so Get-ChildItem output can be piped in.",
@@ -6913,6 +6745,63 @@
           "code": "$page = Get-OfficeConfluencePage -Session $session -PageId 12345 -BodyFormat Storage\n$table = Get-Service | Where-Object Status -eq 'Stopped' | Select-Object Name, DisplayName | ConvertTo-Html -Fragment\n$section = Set-OfficeConfluenceManagedSection -ExistingBody $page.Body.Storage.Value -SectionId stopped-services -Replacement ($table -join '') -AppendIfMissing\n$update = @{\n    Session = $session\n    PageId = $page.Id\n    Title = $page.Title\n    Content = $section.UpdatedBody\n    ContentFormat = 'Storage'\n}\nPublish-OfficeConfluencePage @update"
         }
       ]
+    },
+    {
+      "name": "Export-OfficeConfluenceAttachment",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Downloads a Confluence page attachment to a file.",
+      "outputType": "System.IO.FileInfo",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Session",
+              "type": "OfficeIMO.Confluence.ConfluenceSession",
+              "mandatory": true
+            },
+            {
+              "name": "PageId",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "AttachmentId",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Download an attachment.",
+          "description": "Streams the attachment to the file, replacing an earlier download only once the new one is complete.",
+          "code": "Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\\Downloads\\Runbook.pdf"
+        },
+        {
+          "title": "Keep an earlier download",
+          "description": "Returns the downloaded file and refuses to overwrite an existing plan.",
+          "code": "Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath ./Plan.pdf -NoClobber -PassThru"
+        }
+      ],
+      "shouldProcess": true
     }
   ],
   "map": [
@@ -6927,7 +6816,7 @@
         "Open": "Show",
         "Unit": "DisplayUnit"
       },
-      "hint": "New-OfficeVisio -Path .\\Map.vsdx { VisioRectangle 'API' -X 1in -Y 4in }; leave out the block instead of -NoSave.",
+      "hint": "New-OfficeVisio -Path .\\Map.vsdx { VisioShape 'API' -Left 1in -Top 1in }; leave out the block instead of -NoSave.",
       "reason": "Shared lifecycle: -NoSave is removed (leave out the content block to keep the document open; -Path is then optional), -Open becomes -Show, -Force guards existing files, and page size is OfficeLength."
     },
     {
@@ -6963,38 +6852,38 @@
     {
       "old": "Add-OfficeVisioRectangle",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Add-OfficeVisioRectangle",
+      "action": "merge",
+      "new": "Add-OfficeVisioShape",
       "parameterSet": "Page",
       "parameters": {
         "Unit": null
       },
-      "hint": "VisioRectangle 'Text' -X 1in -Y 4in -Width 2in -Height 1in  (a bare number is now points)",
-      "reason": "Geometry and line weight become OfficeLength and colors OfficeColor, so -Unit is removed; the four shape commands share one style parameter list."
+      "hint": "Add-OfficeVisioShape -Type Rectangle",
+      "reason": "One command adds every Visio shape; -Type picks the shape."
     },
     {
       "old": "Add-OfficeVisioEllipse",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Add-OfficeVisioEllipse",
+      "action": "merge",
+      "new": "Add-OfficeVisioShape",
       "parameterSet": "Page",
       "parameters": {
         "Unit": null
       },
-      "hint": "VisioEllipse 'Text' -X 1in -Y 4in -Width 2in -Height 1in  (a bare number is now points)",
-      "reason": "Geometry and line weight become OfficeLength and colors OfficeColor, so -Unit is removed; the four shape commands share one style parameter list."
+      "hint": "Add-OfficeVisioShape -Type Ellipse",
+      "reason": "One command adds every Visio shape; -Type picks the shape."
     },
     {
       "old": "Add-OfficeVisioDiamond",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Add-OfficeVisioDiamond",
+      "action": "merge",
+      "new": "Add-OfficeVisioShape",
       "parameterSet": "Page",
       "parameters": {
         "Unit": null
       },
-      "hint": "VisioDiamond 'Text' -X 1in -Y 4in -Width 2in -Height 1in  (a bare number is now points)",
-      "reason": "Geometry and line weight become OfficeLength and colors OfficeColor, so -Unit is removed; the four shape commands share one style parameter list."
+      "hint": "Add-OfficeVisioShape -Type Diamond",
+      "reason": "One command adds every Visio shape; -Type picks the shape."
     },
     {
       "old": "Add-OfficeVisioTextBox",
@@ -7043,7 +6932,7 @@
         "CatalogObject": "Catalog",
         "ShapeName": "Name"
       },
-      "hint": "VisioStencil process -Catalog Flow -Key intake -Text 'Intake' -X 1.5in -Y 4in",
+      "hint": "VisioStencilShape process -Catalog Flow -Key intake -Text 'Intake' -Left 1in -Top 1in",
       "reason": "-Catalog takes a registered name or a catalog object, replacing the CatalogName/CatalogObject sets; -ShapeName becomes -Name as on other shapes."
     },
     {
@@ -7108,8 +6997,8 @@
     {
       "old": "New-OfficeVisioImageOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeVisioImageOptions",
+      "action": "rename",
+      "new": "New-OfficeVisioImageExportOptions",
       "parameters": {
         "RenderText": "Content",
         "RenderStencilArtwork": "Content",
@@ -7123,8 +7012,8 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Options (New-OfficeVisioImageOptions -Content ShapeText, StencilArtwork)",
-      "reason": "What the image draws is chosen with -Content; font selection from ConvertTo-OfficeVisioPng moves here. Page selection (1-based -Page), scale, background color and DPI are parameters of the image commands, so the factory no longer repeats them."
+      "hint": "Use New-OfficeVisioImageExportOptions.",
+      "reason": "The options configure image export, like the engine type they create."
     },
     {
       "old": "ConvertTo-OfficeVisioVisual",
@@ -7156,18 +7045,18 @@
         "PixelsPerInch": "Dpi",
         "BackgroundColor": "BackgroundColor",
         "Transparent": "BackgroundColor",
-        "NoText": "New-OfficeVisioImageOptions -Content",
-        "NoStencilArtwork": "New-OfficeVisioImageOptions -Content",
-        "NoConnectorLabels": "New-OfficeVisioImageOptions -Content",
-        "NoConnectorLabelOverlapResolution": "New-OfficeVisioImageOptions -NoConnectorLabelOverlapResolution",
+        "NoText": "New-OfficeVisioImageExportOptions -Content",
+        "NoStencilArtwork": "New-OfficeVisioImageExportOptions -Content",
+        "NoConnectorLabels": "New-OfficeVisioImageExportOptions -Content",
+        "NoConnectorLabelOverlapResolution": "New-OfficeVisioImageExportOptions -NoConnectorLabelOverlapResolution",
         "Open": null,
-        "Supersampling": "New-OfficeVisioImageOptions -Supersampling",
-        "FontFilePath": "New-OfficeVisioImageOptions -FontPath",
-        "FontFaceName": "New-OfficeVisioImageOptions -Font",
-        "FontCollectionIndex": "New-OfficeVisioImageOptions -FontCollectionIndex"
+        "Supersampling": "New-OfficeVisioImageExportOptions -Supersampling",
+        "FontFilePath": "New-OfficeVisioImageExportOptions -FontPath",
+        "FontFaceName": "New-OfficeVisioImageExportOptions -Font",
+        "FontCollectionIndex": null
       },
       "hint": "ConvertTo-OfficeDocumentImage -Path .\\Map.vsdx -Format Png -Dpi 144   # to a file: Export-OfficeDocumentImage -Path .\\Map.vsdx -OutputPath .\\Map.png",
-      "reason": "Image rendering is cross-format: ConvertTo-OfficeDocumentImage -Format Png returns the image as an object (Bytes), as this command did without -OutputPath, and Export-OfficeDocumentImage -OutputPath writes the file. Visio-only settings travel in -Options (New-OfficeVisioImageOptions). -PageIndex (0-based) becomes the 1-based -Page; -PixelsPerInch becomes -Dpi; -Transparent becomes -BackgroundColor Transparent. -Open is removed; open a written file with Invoke-Item."
+      "reason": "Image rendering is cross-format: ConvertTo-OfficeDocumentImage -Format Png returns the image as an object (Bytes), as this command did without -OutputPath, and Export-OfficeDocumentImage -OutputPath writes the file. Visio-only settings travel in -Options (New-OfficeVisioImageExportOptions). -PageIndex (0-based) becomes the 1-based -Page; -PixelsPerInch becomes -Dpi; -Transparent becomes -BackgroundColor Transparent. -Open is removed; open a written file with Invoke-Item."
     },
     {
       "old": "ConvertTo-OfficeVisioSvg",
@@ -7181,15 +7070,15 @@
         "PixelsPerInch": "Dpi",
         "BackgroundColor": "BackgroundColor",
         "Transparent": "BackgroundColor",
-        "NoText": "New-OfficeVisioImageOptions -Content",
-        "NoStencilArtwork": "New-OfficeVisioImageOptions -Content",
-        "NoConnectorLabels": "New-OfficeVisioImageOptions -Content",
-        "NoConnectorLabelOverlapResolution": "New-OfficeVisioImageOptions -NoConnectorLabelOverlapResolution",
+        "NoText": "New-OfficeVisioImageExportOptions -Content",
+        "NoStencilArtwork": "New-OfficeVisioImageExportOptions -Content",
+        "NoConnectorLabels": "New-OfficeVisioImageExportOptions -Content",
+        "NoConnectorLabelOverlapResolution": "New-OfficeVisioImageExportOptions -NoConnectorLabelOverlapResolution",
         "Open": null,
-        "IncludeXmlDeclaration": "New-OfficeVisioImageOptions -IncludeSvgXmlDeclaration"
+        "IncludeXmlDeclaration": "New-OfficeVisioImageExportOptions -IncludeSvgXmlDeclaration"
       },
       "hint": "ConvertTo-OfficeDocumentImage -Path .\\Map.vsdx -Format Svg -BackgroundColor Transparent   # to a file: Export-OfficeDocumentImage -Path .\\Map.vsdx -OutputPath .\\Map.svg",
-      "reason": "Image rendering is cross-format: ConvertTo-OfficeDocumentImage -Format Svg returns the image as an object (SvgText), as this command did without -OutputPath, and Export-OfficeDocumentImage -OutputPath writes the file. Visio-only settings travel in -Options (New-OfficeVisioImageOptions). -PageIndex (0-based) becomes the 1-based -Page; -PixelsPerInch becomes -Dpi; -Transparent becomes -BackgroundColor Transparent. -Open is removed; open a written file with Invoke-Item."
+      "reason": "Image rendering is cross-format: ConvertTo-OfficeDocumentImage -Format Svg returns the image as an object (SvgText), as this command did without -OutputPath, and Export-OfficeDocumentImage -OutputPath writes the file. Visio-only settings travel in -Options (New-OfficeVisioImageExportOptions). -PageIndex (0-based) becomes the 1-based -Page; -PixelsPerInch becomes -Dpi; -Transparent becomes -BackgroundColor Transparent. -Open is removed; open a written file with Invoke-Item."
     },
     {
       "old": "Export-OfficeVisioImage",
@@ -7200,7 +7089,7 @@
       "parameters": {
         "OutputPath": "OutputDirectory"
       },
-      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageOptions)",
+      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageExportOptions)",
       "reason": "One of the eight Export-Office*Image commands replaced by Export-OfficeDocumentImage; -OutputPath was a folder and becomes -OutputDirectory."
     },
     {
@@ -7218,28 +7107,34 @@
     {
       "old": "VisioRectangle",
       "kind": "alias",
-      "action": "keep",
-      "new": "VisioRectangle"
+      "action": "merge",
+      "new": "VisioShape",
+      "hint": "VisioShape 'API' -Left 1in -Top 1in",
+      "reason": "One command, Add-OfficeVisioShape (alias VisioShape), draws every basic shape; -Type picks the geometry and defaults to Rectangle."
     },
     {
       "old": "VisioRect",
       "kind": "alias",
       "action": "merge",
-      "new": "VisioRectangle",
-      "hint": "VisioRectangle",
-      "reason": "Spelling twin; one alias per DSL command."
+      "new": "VisioShape",
+      "hint": "VisioShape 'API' -Left 1in -Top 1in",
+      "reason": "One command, Add-OfficeVisioShape (alias VisioShape), draws every basic shape; -Type picks the geometry and defaults to Rectangle."
     },
     {
       "old": "VisioEllipse",
       "kind": "alias",
-      "action": "keep",
-      "new": "VisioEllipse"
+      "action": "merge",
+      "new": "VisioShape",
+      "hint": "VisioShape -Type Ellipse 'Start' -Left 1in -Top 1in",
+      "reason": "One command, Add-OfficeVisioShape (alias VisioShape), draws every basic shape; -Type picks the geometry and defaults to Rectangle."
     },
     {
       "old": "VisioDiamond",
       "kind": "alias",
-      "action": "keep",
-      "new": "VisioDiamond"
+      "action": "merge",
+      "new": "VisioShape",
+      "hint": "VisioShape -Type Diamond 'Approved?' -Left 4in -Top 1in",
+      "reason": "One command, Add-OfficeVisioShape (alias VisioShape), draws every basic shape; -Type picks the geometry and defaults to Rectangle."
     },
     {
       "old": "VisioTextBox",
@@ -7276,8 +7171,10 @@
     {
       "old": "VisioStencil",
       "kind": "alias",
-      "action": "keep",
-      "new": "VisioStencil"
+      "action": "rename",
+      "new": "VisioStencilShape",
+      "hint": "VisioStencilShape 'flow.process' -Key intake -Text 'Intake' -Left 1in -Top 1in",
+      "reason": "The DSL alias follows the command name, Add-OfficeVisioStencilShape."
     },
     {
       "old": "VisioLayout",
@@ -7536,7 +7433,7 @@
       "kind": "cmdlet",
       "action": "keep",
       "new": "Get-OfficeProjectView",
-      "parameterSet": "Document",
+      "parameterSet": "Calculated",
       "reason": "-Kind and -Options combine in one set: -Kind picks the layout, -Options (New-OfficeProjectViewOptions) carries selection and page settings. -Document becomes optional inside a New-/Open-OfficeProject content block."
     },
     {
@@ -7682,15 +7579,15 @@
     {
       "old": "New-OfficeEmailStoreReaderOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailStoreReaderOptions",
+      "action": "remove",
+      "new": null,
       "parameters": {
         "ExcludeAttachmentContent": "NoAttachmentContent",
         "PstPassword": "Password",
         "PstPasswordEncoding": "PasswordEncoding"
       },
-      "hint": "New-OfficeEmailStoreReaderOptions -Password (Read-Host -AsSecureString)",
-      "reason": "Passwords use the shared SecureString -Password; on-by-default features use -No{Feature}."
+      "hint": "Pass -LoadOptions to Open-OfficeEmailMailbox.",
+      "reason": "No command accepted the options it created; Open-OfficeEmailMailbox takes -LoadOptions."
     },
     {
       "old": "New-OfficeEmailWriterOptions",
@@ -7767,13 +7664,12 @@
       "kind": "cmdlet",
       "action": "keep",
       "new": "Get-OfficeConfluenceAttachment",
-      "parameterSet": "List",
       "parameters": {
         "AsPage": "AsBatch",
-        "OutFile": "OutputPath"
+        "OutFile": "Export-OfficeConfluenceAttachment -OutputPath"
       },
-      "hint": "Get-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att1 -OutputPath .\\report.xlsx",
-      "reason": "Shared parameter names: the written file is -OutputPath; an API batch is -AsBatch."
+      "hint": "Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att1 -OutputPath .\\report.xlsx",
+      "reason": "Get-OfficeConfluenceAttachment lists attachments; Export-OfficeConfluenceAttachment writes one to -OutputPath. An API batch is -AsBatch."
     },
     {
       "old": "Send-OfficeConfluenceAttachment",

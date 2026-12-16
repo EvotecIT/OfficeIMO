@@ -54,7 +54,7 @@ public sealed class IWorkGeometry {
         TopPoints = topPoints;
         WidthPoints = widthPoints;
         HeightPoints = heightPoints;
-        RotationDegrees = rotationDegrees;
+        Rotation = rotationDegrees;
     }
 
     internal double LeftPoints { get; }
@@ -70,7 +70,7 @@ public sealed class IWorkGeometry {
     /// <summary>Gets the height.</summary>
     public OfficeLength Height => IWorkUnits.FromPoints(HeightPoints);
     /// <summary>Gets clockwise rotation in degrees.</summary>
-    public double RotationDegrees { get; }
+    public double Rotation { get; }
 }
 
 /// <summary>Two-dimensional canvas size recovered from an iWork document.</summary>
@@ -93,11 +93,11 @@ public sealed class IWorkImageAsset {
 
     internal IWorkImageAsset(string fileName, string packagePath, string mediaType,
         byte[] bytes, int? pixelWidth, int? pixelHeight, IWorkGeometry? geometry,
-        bool hasMask, string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null,
+        bool hasMask, string? hyperlink, string? altText, IWorkObjectIdentity? sourceIdentity = null,
         OfficeImageSourceCrop sourceCrop = default) {
         FileName = fileName;
         PackagePath = packagePath;
-        MediaType = mediaType;
+        ContentType = mediaType;
         _bytes = bytes;
         PixelWidth = pixelWidth;
         PixelHeight = pixelHeight;
@@ -105,7 +105,7 @@ public sealed class IWorkImageAsset {
         HasMask = hasMask;
         SourceCrop = sourceCrop;
         Hyperlink = hyperlink;
-        AccessibilityDescription = accessibilityDescription;
+        AltText = altText;
         SourceIdentity = sourceIdentity;
     }
 
@@ -116,7 +116,7 @@ public sealed class IWorkImageAsset {
     /// <summary>Gets the native image drawable identity.</summary>
     public IWorkObjectIdentity? SourceIdentity { get; }
     /// <summary>Gets the detected media type.</summary>
-    public string MediaType { get; }
+    public string ContentType { get; }
     /// <summary>Gets the embedded byte count.</summary>
     public long Length => _bytes.LongLength;
     /// <summary>Gets validated raster width, when available.</summary>
@@ -131,9 +131,9 @@ public sealed class IWorkImageAsset {
     /// <summary>Gets a drawable hyperlink target.</summary>
     public string? Hyperlink { get; }
     /// <summary>Gets source accessibility description text.</summary>
-    public string? AccessibilityDescription { get; }
+    public string? AltText { get; }
     /// <summary>Returns a defensive copy of the embedded bytes.</summary>
-    public byte[] GetBytes() => _bytes.ToArray();
+    public byte[] ToBytes() => _bytes.ToArray();
 }
 
 /// <summary>The native anchor of a Keynote text box whose height depends on text layout.</summary>
@@ -158,12 +158,12 @@ public sealed class IWorkTextBoxAutoHeightAnchor {
 /// <summary>A positioned rich-text box recovered from an iWork canvas.</summary>
 public sealed class IWorkTextBox {
     internal IWorkTextBox(IWorkTextContent content, IWorkGeometry? geometry,
-        string? hyperlink, string? accessibilityDescription, IWorkObjectIdentity? sourceIdentity = null,
+        string? hyperlink, string? altText, IWorkObjectIdentity? sourceIdentity = null,
         IWorkTextBoxLayout? layout = null, IWorkTextBoxAutoHeightAnchor? autoHeightAnchor = null) {
         Content = content;
         Geometry = geometry;
         Hyperlink = hyperlink;
-        AccessibilityDescription = accessibilityDescription;
+        AltText = altText;
         SourceIdentity = sourceIdentity;
         Layout = layout;
         AutoHeightAnchor = autoHeightAnchor;
@@ -182,5 +182,5 @@ public sealed class IWorkTextBox {
     /// <summary>Gets a drawable hyperlink target.</summary>
     public string? Hyperlink { get; }
     /// <summary>Gets source accessibility description text.</summary>
-    public string? AccessibilityDescription { get; }
+    public string? AltText { get; }
 }

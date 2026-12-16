@@ -11,14 +11,14 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Basic Auto Width Table (Default Behavior) ---
-            document.AddParagraph("Table 1: Default Table (Auto width, visually fits window)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 1: Default Table (Auto width, visually fits window)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Default";
             Console.WriteLine($"Table 1 - Default Layout: {wordTable.LayoutMode}");
             document.AddParagraph();
 
             // --- Percentage Width & Alignment ---
-            document.AddParagraph("Table 2: Percentage Width (Invalid Value) & Centered").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 2: Percentage Width (Invalid Value) & Centered").Style = WordParagraphStyle.Heading1;
             WordTable wordTable1 = document.AddTable(2, 6, WordTableStyle.PlainTable1);
             wordTable1.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
             wordTable1.Rows[1].Cells[0].Paragraphs[0].Text = "Longer text example to show wrapping...";
@@ -30,14 +30,14 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Default Width (AutoFit to Window Visual) ---
-            document.AddParagraph("Table 3: Explicitly Default (Visually AutoFit to Window)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 3: Explicitly Default (Visually AutoFit to Window)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable2 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable2.Rows[0].Cells[0].Paragraphs[0].Text = "Default";
             Console.WriteLine($"Table 3 - Explicit Default Layout: {wordTable2.LayoutMode}");
             document.AddParagraph();
 
             // --- Full Width (100% Percentage) ---
-            document.AddParagraph("Table 4: Full Width (100% Pct)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 4: Full Width (100% Pct)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable3 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable3.Width = WordTableWidth.Percent(100); // 5000 = 100%
             wordTable3.Rows[0].Cells[0].Paragraphs[0].Text = "100%";
@@ -45,7 +45,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Specific Percentage Width ---
-            document.AddParagraph("Table 5: 50% Width (Pct)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 5: 50% Width (Pct)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable4 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable4.Width = WordTableWidth.Percent(50); // 50 * 50 = 2500 = 50%
             wordTable4.Rows[0].Cells[0].Paragraphs[0].Text = "50%";
@@ -53,7 +53,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Setting Width and then AutoFitting to Window ---
-            document.AddParagraph("Table 6: Initially 50%, then AutoFit to Window").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 6: Initially 50%, then AutoFit to Window").Style = WordParagraphStyle.Heading1;
             WordTable wordTable5 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable5.Width = WordTableWidth.Percent(50); // Set to 50%
             Console.WriteLine($"Table 6 - Before AutoFit Window: {wordTable5.LayoutMode}");
@@ -63,14 +63,14 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Using SetFixedWidth Method ---
-            document.AddParagraph("Table 7: Set Fixed Width 50% (Method)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 7: Set Fixed Width 50% (Method)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable6 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable6.FixedWidth(50);
             wordTable6.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed 50%";
             Console.WriteLine($"Table 7 - SetFixedWidth(50): {wordTable6.LayoutMode}");
             document.AddParagraph();
 
-            document.AddParagraph("Table 8: Set Fixed Width 75% (Method)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 8: Set Fixed Width 75% (Method)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable7 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable7.FixedWidth(75);
             wordTable7.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed 75%";
@@ -78,7 +78,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Setting Individual Column Widths (May interfere with table-level settings) ---
-            document.AddParagraph("Table 9: Individual Column Widths (Pct)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 9: Individual Column Widths (Pct)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable8 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable8.Rows[0].Cells[0].Paragraphs[0].Text = "Col Widths";
             // Setting individual widths often requires careful management
@@ -89,7 +89,7 @@ internal static partial class Tables {
             Console.WriteLine($"Table 9 - Individual Pct Cols: {wordTable8.LayoutMode}");
             document.AddParagraph();
 
-            document.AddParagraph("Table 10: More Individual Column Widths (Pct)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 10: More Individual Column Widths (Pct)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable9 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable9.Rows[0].Cells[0].Paragraphs[0].Text = "More Cols";
             wordTable9.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) };
@@ -99,7 +99,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- AutoFit Window after setting column widths ---
-            document.AddParagraph("Table 11: Set Col Widths, then AutoFit Window").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 11: Set Col Widths, then AutoFit Window").Style = WordParagraphStyle.Heading1;
             WordTable wordTable10 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable10.Rows[0].Cells[0].Paragraphs[0].Text = "Cols then Fit";
             wordTable10.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) };
@@ -109,7 +109,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Manually setting distributed widths ---
-            document.AddParagraph("Table 12: Manually Distributed Columns (Approx 41%)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 12: Manually Distributed Columns (Approx 41%)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable11 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable11.Rows[0].Cells[0].Paragraphs[0].Text = "Manual Dist";
             // Sum = 2748 (approx 55%), let's aim for 4 columns at ~13.75% = 687.5, use 687
@@ -120,7 +120,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Setting 100% via equal Column Widths ---
-            document.AddParagraph("Table 13: 100% via Equal Column Widths").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 13: 100% via Equal Column Widths").Style = WordParagraphStyle.Heading1;
             WordTable wordTable12 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable12.Rows[0].Cells[0].Paragraphs[0].Text = "100% via Cols";
             wordTable12.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(25), WordTableWidth.Percent(25), WordTableWidth.Percent(25), WordTableWidth.Percent(25) }; // 4 * 1250 = 5000 (100%)
@@ -130,7 +130,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
             // --- Demonstrating layout changes with LayoutMode ---
-            document.AddParagraph("Table 14: Demonstrate Layout Changes (AutoFit)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 14: Demonstrate Layout Changes (AutoFit)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable13 = document.AddTable(4, 4, WordTableStyle.PlainTable1);
             wordTable13.Rows[0].Cells[0].Paragraphs[0].Text = "Content";
             wordTable13.Rows[1].Cells[1].Paragraphs[0].Text = "More Content";
@@ -144,7 +144,7 @@ internal static partial class Tables {
             Console.WriteLine($"Table 14 - After LayoutMode=AutoFitToContents: {wordTable13.LayoutMode}");
             document.AddParagraph();
 
-            document.AddParagraph("Table 15: Demonstrate Layout Changes (Fixed 50%)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 15: Demonstrate Layout Changes (Fixed 50%)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable14 = document.AddTable(4, 4, WordTableStyle.PlainTable1);
             wordTable14.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed Content";
             Console.WriteLine($"Table 15 - Initial: {wordTable14.LayoutMode}");
@@ -159,7 +159,7 @@ internal static partial class Tables {
             Console.WriteLine($"Table 15 - After SetFixedWidth(50) again: {wordTable14.LayoutMode}");
             document.AddParagraph();
 
-            document.AddParagraph("Table 16: Demonstrate Layout Changes (Window/Content)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 16: Demonstrate Layout Changes (Window/Content)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable15 = document.AddTable(4, 4, WordTableStyle.PlainTable1);
             wordTable15.Rows[0].Cells[0].Paragraphs[0].Text = "Content";
             wordTable15.Rows[1].Cells[1].Paragraphs[0].Text = "More Content";
@@ -175,7 +175,7 @@ internal static partial class Tables {
             document.AddParagraph();
 
 
-            document.AddParagraph("Table 17: Demonstrate Layout Changes (Window)").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 17: Demonstrate Layout Changes (Window)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable16 = document.AddTable(4, 4, WordTableStyle.PlainTable1);
             wordTable16.Rows[0].Cells[0].Paragraphs[0].Text = "Content";
             wordTable16.Rows[1].Cells[1].Paragraphs[0].Text = "More Content";
@@ -188,7 +188,7 @@ internal static partial class Tables {
             // Set via new property
             document.AddParagraph();
 
-            document.AddParagraph("Table 18: Column Percentages Helper").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Table 18: Column Percentages Helper").Style = WordParagraphStyle.Heading1;
             WordTable wordTable17 = document.AddTable(2, 3, WordTableStyle.PlainTable1);
             wordTable17.ColumnWidthsPercentage(10, 30, 60);
             wordTable17.Rows[0].Cells[0].Paragraphs[0].Text = "10%";

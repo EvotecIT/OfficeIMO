@@ -84,7 +84,7 @@ static async Task<object[]> VerifyOdfAsync(JsonElement manifest, HttpClient clie
         Require(bytes.Length >= minBytes && bytes.Length <= maxBytes, id + " package size left its recorded range");
 
         var loadOptions = new OdfLoadOptions {
-            MaxPackageBytes = Math.Max(maxBytes, 8 * 1024 * 1024),
+            MaxInputBytes = Math.Max(maxBytes, 8 * 1024 * 1024),
             MaxEntries = 2048,
             MaxEntryUncompressedBytes = 32 * 1024 * 1024,
             MaxTotalUncompressedBytes = 96 * 1024 * 1024,

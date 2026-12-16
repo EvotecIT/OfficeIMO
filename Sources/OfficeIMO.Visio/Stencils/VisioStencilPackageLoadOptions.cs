@@ -4,6 +4,9 @@ namespace OfficeIMO.Visio.Stencils {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilPackageLoadOptions {
+        /// <summary>Receives the report once for the completed catalog.</summary>
+        public Action<OfficeConversionReport>? OnReport { get; set; }
+
         /// <summary>
         /// Gets or sets the catalog display name. Defaults to the package file name.
         /// </summary>
@@ -61,13 +64,17 @@ namespace OfficeIMO.Visio.Stencils {
         public bool ExtractConnectionPointMetadata { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets the default stencil width in the caller's placement unit.
+        /// Gets or sets the default stencil width used when a master's size is not learned. Defaults to 1.8 inches.
         /// </summary>
-        public double DefaultWidth { get; set; } = 1.8;
+        public OfficeLength DefaultWidth { get => OfficeLength.Inches(DefaultWidthInches); set => DefaultWidthInches = value.ToInches(); }
+
+        internal double DefaultWidthInches { get; set; } = 1.8;
 
         /// <summary>
-        /// Gets or sets the default stencil height in the caller's placement unit.
+        /// Gets or sets the default stencil height used when a master's size is not learned. Defaults to 0.9 inches.
         /// </summary>
-        public double DefaultHeight { get; set; } = 0.9;
+        public OfficeLength DefaultHeight { get => OfficeLength.Inches(DefaultHeightInches); set => DefaultHeightInches = value.ToInches(); }
+
+        internal double DefaultHeightInches { get; set; } = 0.9;
     }
 }

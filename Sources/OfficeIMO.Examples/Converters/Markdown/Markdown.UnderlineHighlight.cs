@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Markdown {
             using var doc = WordDocument.Create();
 
             var paragraph = doc.AddParagraph();
-            paragraph.AddText("underlined").Underline = WordUnderlineStyle.Single;
+            paragraph.AddText("underlined").UnderlineStyle = OfficeTextDecorationStyle.Single;
             paragraph.AddText(" and ");
             paragraph.AddText("highlighted").Highlight = WordHighlightColor.Yellow;
 

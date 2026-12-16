@@ -10,7 +10,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_OrdinaryRunningStoryAdmissionPreservesCollapsedSpacingAndHiddenMarks(bool hiddenMarks) {
         using WordDocument document = CreateJoinedParagraphDocument();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(18D);
         document.AddParagraph("BODY");
         WordHeaderFooter story = document.PageSetup.Header;

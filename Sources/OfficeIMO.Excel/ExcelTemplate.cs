@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
                 OffsetX = OffsetX,
                 OffsetY = OffsetY,
                 Name = Name,
-                Description = AltText,
+                AltText = AltText,
                 LockAspectRatio = LockAspectRatio
             });
             return true;

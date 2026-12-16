@@ -32,7 +32,7 @@ public partial class Word {
 
         byte[] saved;
         using (WordDocument loaded = WordDocument.Load(new MemoryStream(bytes))) {
-            loaded.Sections[0].RemoveSection();
+            loaded.Sections[0].Remove();
             saved = loaded.ToBytes();
         }
 

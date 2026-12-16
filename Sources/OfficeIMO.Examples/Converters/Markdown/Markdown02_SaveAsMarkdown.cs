@@ -9,10 +9,10 @@ namespace OfficeIMO.Examples.Word.Converters {
             using var doc = WordDocument.Create();
             
             // Add content
-            doc.AddParagraph("Main Title").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("Main Title").Style = WordParagraphStyle.Heading1;
             doc.AddParagraph("This is a regular paragraph with some text.");
             
-            doc.AddParagraph("Features").Style = WordParagraphStyles.Heading2;
+            doc.AddParagraph("Features").Style = WordParagraphStyle.Heading2;
 
             var paragraph = doc.AddParagraph("This has ");
             paragraph.AddText("bold text").Bold = true;

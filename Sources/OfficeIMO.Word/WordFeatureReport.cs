@@ -357,11 +357,11 @@ namespace OfficeIMO.Word {
             int repeatedFootnoteReferences = CountRepeatedNoteReferences(footnoteReferences);
             int repeatedEndnoteReferences = CountRepeatedNoteReferences(endnoteReferences);
             Add(features, "Content", "Footnotes", OfficeFeatureSupportLevel.PartiallyEditable,
-                Math.Max(Math.Max(FootNotes.Count, footnoteReferences.Length),
+                Math.Max(Math.Max(Footnotes.Count, footnoteReferences.Length),
                     footnoteDefinitions + repeatedFootnoteReferences), null,
                 "Footnotes can be authored, inspected, and removed; advanced note numbering and cross-format workflows remain partial.");
             Add(features, "Content", "Endnotes", OfficeFeatureSupportLevel.PartiallyEditable,
-                Math.Max(Math.Max(EndNotes.Count, endnoteReferences.Length),
+                Math.Max(Math.Max(Endnotes.Count, endnoteReferences.Length),
                     endnoteDefinitions + repeatedEndnoteReferences), null,
                 "Endnotes can be authored, inspected, and removed; advanced note numbering and cross-format workflows remain partial.");
             int externalHyperlinks = allParts.Sum(part => part.Relationships.Count(link => link.IsExternal &&

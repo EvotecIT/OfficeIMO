@@ -63,7 +63,7 @@ using OfficeIMO.Csv;
 
 var rows = new[] { new { Product = "Widget", Price = 9.99m } };
 
-CsvDocument.FromObjects(rows, delimiter: ';', culture: new CultureInfo("de-DE"))
+CsvDocument.FromObjects(rows, new CsvSaveOptions { Delimiter = ';', Culture = new CultureInfo("de-DE") })
     .Save("prices-de.csv");
 ```
 

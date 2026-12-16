@@ -10,6 +10,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Permanently removes (redacts) text, pattern matches or areas from a PDF and writes a new PDF.</summary>
 /// <example><summary>Use the native OfficePdfContent command.</summary><code>Remove-OfficePdfContent -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Redacted.pdf -Text 'Contoso Ltd'</code></example>
+/// <example>
+///   <summary>Redact a signature area.</summary>
+///   <code>Remove-OfficePdfContent -Path .\Contracts\Signed-NDA.pdf -OutputPath .\Contracts\Signed-NDA-Shareable.pdf -Page 3 -X 72 -Y 90 -Width 240 -Height 60 -Label 'Signature'</code>
+///   <para>Removes everything inside a rectangle on page 3, measured in points from the bottom-left corner of the page.</para>
+/// </example>
 [Cmdlet("Remove", "OfficePdfContent", DefaultParameterSetName = "Text", SupportsShouldProcess = true)]
 [OutputType(typeof(object))]
 public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
@@ -309,23 +314,22 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber)) {
             if (!ShouldProcess(pair.Output, "Remove PDF content permanently")) continue;
-            using var document = PdfDocument.Load(pair.Input, PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions))));
-            var options = new PdfRedactionApplyOptions { FillColor = FillColor ?? OfficeColor.Black, PaintUnmatchedAreas = !OnlyPaintMatches };
-            PdfDocument result;
-            if (Text != null || Pattern != null || Entity != null) {
-                var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent, Entity, MinimumConfidence);
-                var plan = document.Redactions.Search(search);
-                if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
-                result = document.Redactions.Apply(plan, options).ThrowIfUnverified().ToDocument();
-            } else result = document.Redactions.Apply(Area ?? new[] { new PdfRedactionArea(Page!.Value, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label) }, options);
-            PdfCommandUtilities.EnsureDirectory(pair.Output);
+            var document = PdfDocument.Load(pair.Input, PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions))));
             bool transferred = false;
             try {
-                result.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
+                var options = new PdfRedactionApplyOptions { FillColor = FillColor ?? OfficeColor.Black, PaintUnmatchedAreas = !OnlyPaintMatches };
+                if (Text != null || Pattern != null || Entity != null) {
+                    var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent, Entity, MinimumConfidence);
+                    var plan = document.Redactions.Search(search);
+                    if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
+                    document.Redactions.Apply(plan, options).ThrowIfUnverified();
+                } else document.Redactions.Apply(Area ?? new[] { new PdfRedactionArea(Page!.Value, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label) }, options);
+                PdfCommandUtilities.EnsureDirectory(pair.Output);
+                document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
                     ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
-                WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
+                WriteObject(PassThru ? (object)document : new FileInfo(pair.Output));
                 transferred = PassThru.IsPresent;
-            } finally { if (!transferred) result.Dispose(); }
+            } finally { if (!transferred) document.Dispose(); }
         }
     }
 }

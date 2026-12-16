@@ -15,7 +15,7 @@ internal static class ReaderComparisonScorer {
             () => document?.EnumerateContent().ToArray() ?? Array.Empty<OfficeDocumentContentItem>());
         var transported = new Lazy<OfficeDocumentReadResult?>(() => document == null
             ? null
-            : OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)));
+            : OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)));
         return probes.Select(probe => ScoreOfficeProbe(markdown, document, content, transported, probe, rejected)).ToArray();
     }
 

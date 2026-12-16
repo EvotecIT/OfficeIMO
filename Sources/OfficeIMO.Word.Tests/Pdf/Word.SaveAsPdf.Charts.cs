@@ -16,16 +16,16 @@ public partial class Word {
         string beforePdfPath = Path.Combine(_directoryWithFiles, "PdfNativeWordChartParagraphSpacingBefore.pdf");
         var options = new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(520)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(520)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddParagraph("BeforeChartSpacingProbe").LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            WordChart chart = document.AddEmptyChart("ChartSpacingProbe",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
-            document.Paragraphs.Last().LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            chart.AddPie("Passed", 4);
-            chart.AddPie("Failed", 2);
+            document.AddParagraph("BeforeChartSpacingProbe").SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 4, 2 }) }),
+                new WordChartOptions { Title = "ChartSpacingProbe", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(180) });
+            document.Paragraphs.Last().SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             document.AddParagraph("AfterChartSpacingProbe");
 
             document.Save();
@@ -42,13 +42,13 @@ public partial class Word {
         Assert.True(chartTitle.BoundingBox.Bottom > afterChart.BoundingBox.Top);
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddParagraph("BeforeChartSpacingProbe").LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            WordChart chart = document.AddEmptyChart("ChartSpacingProbe",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
-            document.Paragraphs.Last().LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
-            chart.AddPie("Passed", 4);
-            chart.AddPie("Failed", 2);
+            document.AddParagraph("BeforeChartSpacingProbe").SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 4, 2 }) }),
+                new WordChartOptions { Title = "ChartSpacingProbe", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(180) });
+            document.Paragraphs.Last().SpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
             WordParagraph after = document.AddParagraph("AfterChartSpacingProbe");
-            after.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            after.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
             document.Save();
             document.SaveAsPdf(spacedPdfPath, options);
         }
@@ -58,12 +58,12 @@ public partial class Word {
         Assert.InRange(afterChart.BoundingBox.Top - spacedText.BoundingBox.Top, 20D, 28D);
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddParagraph("BeforeChartSpacingProbe").LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
-            WordChart chart = document.AddEmptyChart("ChartSpacingProbe",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
-            document.Paragraphs.Last().LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(24D);
-            document.Paragraphs.Last().LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            chart.AddPie("Passed", 4);
-            chart.AddPie("Failed", 2);
+            document.AddParagraph("BeforeChartSpacingProbe").SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.Pie,
+                new OfficeIMO.OfficeChartData(new[] { "Passed", "Failed" }, new[] { new OfficeIMO.OfficeSeries("Values", new double[] { 4, 2 }) }),
+                new WordChartOptions { Title = "ChartSpacingProbe", Width = OfficeIMO.OfficeLength.Pixels(360), Height = OfficeIMO.OfficeLength.Pixels(180) });
+            document.Paragraphs.Last().SpacingBefore = global::OfficeIMO.OfficeLength.Points(24D);
+            document.Paragraphs.Last().SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             document.AddParagraph("AfterChartSpacingProbe");
             document.Save();
             document.SaveAsPdf(beforePdfPath, options);

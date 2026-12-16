@@ -21,7 +21,7 @@ public partial class Word {
         document.AddParagraph("Body");
         WordHeader header = document.PageSetup.Header;
         header.AddParagraph("HeaderLine");
-        WordTextBox box = header.AddTextBox("Boxed words wrap inside the header text box across lines", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = header.AddTextBox("Boxed words wrap inside the header text box across lines", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = global::OfficeIMO.OfficeLength.Points(300);
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -50,7 +50,7 @@ public partial class Word {
     public void SaveAsPdf_HeaderTextBoxHyperlinkCoversItsText() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        WordTextBox box = document.PageSetup.Header.AddTextBox("Visit ", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = document.PageSetup.Header.AddTextBox("Visit ", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = global::OfficeIMO.OfficeLength.Points(300);
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -78,7 +78,7 @@ public partial class Word {
         document.AddParagraph("Body");
         WordHeader header = document.PageSetup.Header;
         WordParagraph line = header.AddParagraph("Header words keep clear of the box and wrap beside it on the right side of the page");
-        WordTextBox box = line.AddTextBox("Box", WordImageTextWrapping.Square);
+        WordTextBox box = line.AddTextBox("Box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = global::OfficeIMO.OfficeLength.Points(72);
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -100,7 +100,7 @@ public partial class Word {
     public void SaveAsPdf_HeaderTextBoxOverBodyPaintsUnderTheBodyText() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("BODYTEXT runs under the header box");
-        WordTextBox box = document.PageSetup.Header.AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = document.PageSetup.Header.AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = global::OfficeIMO.OfficeLength.Points(60);
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -129,7 +129,7 @@ public partial class Word {
     public void SaveAsPdf_HeaderTextBoxParagraphShadingPaintsInsideTheBox() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        WordTextBox box = document.PageSetup.Header.AddTextBox("Shaded box text", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = document.PageSetup.Header.AddTextBox("Shaded box text", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = global::OfficeIMO.OfficeLength.Points(300);
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -138,7 +138,7 @@ public partial class Word {
         box.Height = global::OfficeIMO.OfficeLength.Points(40);
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
-        box.Paragraphs.Single().ShadingFillColor = global::OfficeIMO.OfficeColor.Parse("FF0000");
+        box.Paragraphs.Single().ParagraphFillColor = global::OfficeIMO.OfficeColor.Parse("FF0000");
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -172,9 +172,9 @@ public partial class Word {
         Assert.True(letters.Single(letter => letter.Value == "n").StartBaseLine.Y < letters[script].StartBaseLine.Y - 5D);
     }
 
-    private static WordTextBox AddPlacedHeaderBox(WordParagraph host, string text, WordImageTextWrapping wrap,
+    private static WordTextBox AddPlacedHeaderBox(WordParagraph host, string text, WordTextWrapping wrap,
         double left = 300D, double top = 24D, double width = 150D, double height = 60D) {
-        WordTextBox box = host.AddTextBox(text, wrap);
+        WordTextBox box = host.AddTextBox(text, new WordTextBoxOptions { Wrapping = wrap });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         box.HorizontalPositionOffset = global::OfficeIMO.OfficeLength.Points(left);
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -197,7 +197,7 @@ public partial class Word {
                 new W.StyleParagraphProperties(new W.PageBreakBefore())) { Type = W.StyleValues.Paragraph, StyleId = "BreakBefore" }));
         }
         document.AddParagraph("Body");
-        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "First", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "First", WordTextWrapping.InFrontOfText);
         WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => {
             W.Paragraph second = (W.Paragraph)content.Elements<W.Paragraph>().Single().CloneNode(true);
             second.Descendants<W.Text>().Single().Text = "Second";
@@ -221,10 +221,10 @@ public partial class Word {
     public void SaveAsPdf_HeaderTextBoxWithOversizedIndentsKeepsFlowedLayout() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordImageTextWrapping.InFrontOfText, width: 75D);
+        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordTextWrapping.InFrontOfText, width: 75D);
         WordParagraph inner = box.Paragraphs.Single();
-        inner.IndentationBefore = global::OfficeIMO.OfficeLength.Points(45);
-        inner.IndentationAfter = global::OfficeIMO.OfficeLength.Points(25);
+        inner.IndentStart = global::OfficeIMO.OfficeLength.Points(45);
+        inner.IndentEnd = global::OfficeIMO.OfficeLength.Points(25);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -236,15 +236,15 @@ public partial class Word {
     public void SaveAsPdf_OutlinedHeaderTextBoxCountsTheOutlineAgainstItsIndents() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordImageTextWrapping.InFrontOfText, width: 75D);
+        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordTextWrapping.InFrontOfText, width: 75D);
         WordNodeXml.Edit<Wps.ShapeProperties>(document, box.ShapePropertiesNode, properties => {
             properties.RemoveAllChildren<A.Outline>();
             properties.Append(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 25400 });
         });
         // 75pt less the 7.2pt default insets leaves 0.6pt beside 45pt and 15pt indents; the 2pt outline takes the rest.
         WordParagraph inner = box.Paragraphs.Single();
-        inner.IndentationBefore = global::OfficeIMO.OfficeLength.Points(45);
-        inner.IndentationAfter = global::OfficeIMO.OfficeLength.Points(15);
+        inner.IndentStart = global::OfficeIMO.OfficeLength.Points(45);
+        inner.IndentEnd = global::OfficeIMO.OfficeLength.Points(15);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -254,9 +254,9 @@ public partial class Word {
     // As in Word, a box in front of text paints over the header text it overlaps, including later header
     // paragraphs, while a box behind text stays under it.
     [Theory]
-    [InlineData(WordImageTextWrapping.InFrontOfText)]
-    [InlineData(WordImageTextWrapping.BehindText)]
-    public void SaveAsPdf_HeaderTextBoxStacksAgainstTheHeaderText(WordImageTextWrapping wrap) {
+    [InlineData(WordTextWrapping.InFrontOfText)]
+    [InlineData(WordTextWrapping.BehindText)]
+    public void SaveAsPdf_HeaderTextBoxStacksAgainstTheHeaderText(WordTextWrapping wrap) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         WordHeader header = document.PageSetup.Header;
@@ -272,7 +272,7 @@ public partial class Word {
         int followingText = order.IndexOf("FOLLOWINGLINE", StringComparison.Ordinal);
         int bodyText = order.IndexOf("Body", StringComparison.Ordinal);
         Assert.True(boxText >= 0 && anchorText >= 0 && followingText >= 0 && bodyText >= 0, order);
-        if (wrap == WordImageTextWrapping.InFrontOfText)
+        if (wrap == WordTextWrapping.InFrontOfText)
             Assert.True(boxText > anchorText && boxText > followingText, $"The box paints after the header text: {order}");
         else
             Assert.True(boxText < anchorText && boxText < followingText, $"The box paints under the header text: {order}");
@@ -282,9 +282,9 @@ public partial class Word {
     // Word stacks a header's boxes by z-order across paragraphs: with the first paragraph's box in front,
     // Word's own PDF paints the second paragraph's box first, so the first one covers the overlap.
     [Theory]
-    [InlineData(WordImageTextWrapping.Square)]
-    [InlineData(WordImageTextWrapping.InFrontOfText)]
-    public void SaveAsPdf_HeaderTextBoxesInSeparateParagraphsStackByZOrder(WordImageTextWrapping wrap) {
+    [InlineData(WordTextWrapping.Square)]
+    [InlineData(WordTextWrapping.InFrontOfText)]
+    public void SaveAsPdf_HeaderTextBoxesInSeparateParagraphsStackByZOrder(WordTextWrapping wrap) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         WordHeader header = document.PageSetup.Header;
@@ -315,7 +315,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         WordParagraph line = document.PageSetup.Header.AddParagraph("Header words keep clear of the box and wrap beside it on the right side of the page");
-        WordTextBox box = AddPlacedHeaderBox(line, "Box", WordImageTextWrapping.Square, left: 72D, top: 30D, height: 60D);
+        WordTextBox box = AddPlacedHeaderBox(line, "Box", WordTextWrapping.Square, left: 72D, top: 30D, height: 60D);
         WordNodeXml.Edit<Wps.ShapeProperties>(document, box.ShapePropertiesNode, properties => {
             properties.RemoveAllChildren<A.SolidFill>();
             properties.RemoveAllChildren<A.Outline>();
@@ -339,7 +339,7 @@ public partial class Word {
     public void SaveAsPdf_HeaderTextBoxLinksStayInsideTheVisibleFrame() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Shown ", WordImageTextWrapping.InFrontOfText, height: 22D);
+        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Shown ", WordTextWrapping.InFrontOfText, height: 22D);
         WordParagraph inner = box.Paragraphs.Single();
         inner.AddHyperlink("SHOWNLINK", new Uri("https://example.com/shown"));
         WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => content.Append(
@@ -360,7 +360,7 @@ public partial class Word {
     public void SaveAsPdf_HeaderTextBoxPaintDecidesThePlacedRouteBeforeLayout(bool gradient) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
-        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "PAINTED", WordImageTextWrapping.InFrontOfText);
+        WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "PAINTED", WordTextWrapping.InFrontOfText);
         WordNodeXml.Edit<Wps.ShapeProperties>(document, box.ShapePropertiesNode, properties => {
             properties.RemoveAllChildren<A.SolidFill>();
             properties.RemoveAllChildren<A.NoFill>();
@@ -394,8 +394,8 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         WordParagraph anchorParagraph = document.PageSetup.Header.AddParagraph("Shaded header");
-        anchorParagraph.ShadingFillColor = global::OfficeIMO.OfficeColor.Parse("00FF00");
-        AddPlacedHeaderBox(anchorParagraph, "Box", WordImageTextWrapping.InFrontOfText);
+        anchorParagraph.ParagraphFillColor = global::OfficeIMO.OfficeColor.Parse("00FF00");
+        AddPlacedHeaderBox(anchorParagraph, "Box", WordTextWrapping.InFrontOfText);
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");

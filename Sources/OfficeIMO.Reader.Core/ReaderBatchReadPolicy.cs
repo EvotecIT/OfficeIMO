@@ -30,7 +30,7 @@ internal sealed class ReaderBatchReadPolicy {
         }
         OfficeDocumentReadResult document = await read(path, options, token).ConfigureAwait(false);
         if (_remaining.HasValue) {
-            long? length = document.Source?.LengthBytes;
+            long? length = document.Source?.Length;
             if (!length.HasValue || length.Value < 0 || length.Value > _remaining.Value)
                 throw new InvalidDataException("A byte-bounded batch requires the reader to report a source length within its remaining input allowance.");
             _remaining -= length.Value;

@@ -26,6 +26,7 @@ dotnet add package OfficeIMO.Word.ChartForgeX
 ```
 
 ```csharp
+using ChartForgeX;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
@@ -50,7 +51,7 @@ document.Save();
 
 With the Excel and PowerPoint packages, the same artifact can be passed to `sheet.AddVisualArtifact("B4:I18", artifact)` and `slide.AddVisualArtifact(...)`. Word fits an unsized visual to the paragraph's available content width.
 
-Limits: the default `RasterizeWhenNeeded` policy falls back to PNG when SVG import is incomplete, which is reported as an approximation and loses vector editability; choose `PreserveVector` or `RequireVector` to change that. Cropped `Cover` fitting is not supported. Native Visio output does not draw static watermarks and recomputes the layout of flow and sequence diagrams; both are reported. See the [OfficeIMO.ChartForgeX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX/README.md).
+Limits: the default `RasterizeWhenNeeded` policy falls back to PNG when SVG import is incomplete, which is reported as an approximation and loses vector editability; choose `PreserveVector` to keep the vector scene, or set `LossPolicy = OfficeLossPolicy.Fail` to refuse the fallback. Cropped `Cover` fitting is not supported. Native Visio output does not draw static watermarks and recomputes the layout of flow and sequence diagrams; both are reported. See the [OfficeIMO.ChartForgeX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX/README.md).
 
 ## QR codes and barcodes with CodeGlyphX
 
@@ -63,6 +64,7 @@ dotnet add package OfficeIMO.Word.CodeGlyphX
 ```csharp
 using CodeGlyphX;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 
 using WordDocument document = WordDocument.Create("Order.docx");
 document.AddParagraph("Track your order:");
@@ -71,7 +73,7 @@ document.AddBarcode(SymbolFormat.Code128, "ORD-2026-0042");
 document.Save();
 ```
 
-The same calls exist for worksheets (`sheet.AddQrCode("B2", payload)`), slides (`slide.AddQrCode(payload, box)`) and PDF content (`content.AddQrCode(payload)`). `AddBarcode` takes any CodeGlyphX `SymbolFormat`, including Code 128, GS1-128, EAN, UPC-A, Data Matrix, PDF417 and Aztec. An optional callback sets the size, quiet zone, colors, QR error correction, the text under linear barcodes and the alternative text, which defaults to the symbology and the payload.
+The same calls exist for worksheets (`sheet.AddQrCode("B2", payload)`), slides (`slide.AddQrCode(payload, box)`) and PDF content (`content.QrCode(payload)`). `AddBarcode` takes any CodeGlyphX `SymbolFormat`, including Code 128, GS1-128, EAN, UPC-A, Data Matrix, PDF417 and Aztec. An optional callback sets the size, quiet zone, colors, QR error correction, the text under linear barcodes and the alternative text, which defaults to the symbology and the payload.
 
 Word, Excel and PowerPoint receive an SVG picture with a PNG fallback, as Office writes it, and PDF receives vector paths. When OfficeIMO converts a Word, Excel or PowerPoint file to PDF, the code is placed as a print-resolution image with the same module geometry. See the [OfficeIMO.CodeGlyphX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md) for the defaults.
 
@@ -103,7 +105,7 @@ using OfficeIMO.Word.Markdown;
 
 MarkdownDocument document = MermaidMarkdownAdapter.Materialize(
     MarkdownDocument.Parse(File.ReadAllText("report.md")),
-    diagnostic => Console.WriteLine(diagnostic.Message));
+    diagnostic: diagnostic => Console.WriteLine(diagnostic.Message));
 
 using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("report.docx");

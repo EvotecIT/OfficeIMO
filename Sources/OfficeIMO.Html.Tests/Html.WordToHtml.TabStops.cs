@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_LeftTabs_StartTheTextAtEachStopAfterTheIndent() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Name:");
-            paragraph.IndentationBefore = OfficeLength.Points(36);
+            paragraph.IndentStart = OfficeLength.Points(36);
             paragraph.AddTabStop(OfficeLength.Points(144));
             paragraph.AddTabStop(OfficeLength.Points(288));
             paragraph.AddTab();
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             foreach (bool clear in new[] { false, true }) {
                 WordParagraph paragraph = source.AddParagraph("Left");
-                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.Style = WordParagraphStyle.ListParagraph;
                 if (clear) paragraph.AddTabStop(OfficeLength.Points(468)).Alignment = WordTabAlignment.Clear;
                 paragraph.AddTab();
                 paragraph.AddText("Right");
@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddTabStop(OfficeLength.Points(288));
             using (var picture = new MemoryStream(Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))) {
-                paragraph.AddImage(picture, "wide.png", OfficeLength.Points(216), OfficeLength.Points(12));
+                paragraph.AddImage(picture, OfficeLength.Points(216), OfficeLength.Points(12), new OfficeIMO.Word.WordImageOptions { FileName = "wide.png" });
             }
             paragraph.AddTab();
             paragraph.AddText("After");
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_PositionalTabLine_StartsWhereTheExportedLinesStart() {
             using WordDocument source = WordDocument.Create();
             WordParagraph paragraph = source.AddParagraph(new string('W', 60));
-            paragraph.IndentationBefore = OfficeLength.Points(36);
+            paragraph.IndentStart = OfficeLength.Points(36);
             paragraph.Borders.LeftStyle = WordBorderStyle.Single;
             paragraph.AddTabStop(OfficeLength.Points(144));
             paragraph.AddText("B");
@@ -351,7 +351,7 @@ namespace OfficeIMO.Tests {
             item.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right);
             item.AddTab();
             item.AddText("9");
-            double levelIndent = list.Numbering.Levels[0].IndentationLeft.ToPoints();
+            double levelIndent = list.Numbering.Levels[0].LeftIndent.ToPoints();
             Assert.True(levelIndent > 0);
 
             IElement box = TabBoxes(document).Single();
@@ -390,7 +390,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_TabLayout_DoesNotRepeatTheFirstLineIndent() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Name");
-            paragraph.IndentationFirstLine = OfficeLength.Points(18);
+            paragraph.FirstLineIndent = OfficeLength.Points(18);
             paragraph.AddTabStop(OfficeLength.Points(144), WordTabAlignment.Center);
             paragraph.AddTab();
             paragraph.AddText("Mid");
@@ -414,8 +414,8 @@ namespace OfficeIMO.Tests {
                 document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
             }
             WordParagraph paragraph = document.AddParagraph("A");
-            paragraph.IndentationBefore = OfficeLength.Points(36);
-            paragraph.IndentationHanging = OfficeLength.Points(18);
+            paragraph.IndentStart = OfficeLength.Points(36);
+            paragraph.HangingIndent = OfficeLength.Points(18);
             paragraph.AddTabStop(OfficeLength.Points(144));
             paragraph.AddTab();
             paragraph.AddText("B");
@@ -431,7 +431,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_PositionalTabRelativeToTheIndent_StopsAtTheIndentedEdge() {
             using WordDocument source = WordDocument.Create();
             WordParagraph paragraph = source.AddParagraph("A");
-            paragraph.IndentationAfter = OfficeLength.Points(36);
+            paragraph.IndentEnd = OfficeLength.Points(36);
             paragraph.AddText("B");
             using WordDocument document = WordPackageFixture.Edit(source, package => {
                 Run run = WordPackageFixture.Body(package).Descendants<Run>().Single(_ => _.InnerText == "B");

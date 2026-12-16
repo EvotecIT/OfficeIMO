@@ -13,14 +13,12 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </para>
 /// <example>
 ///   <summary>Find a text box and replace its text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePowerPointShape -Document $ppt -Text 'Draft' -Kind TextBox |
 ///     Set-OfficePowerPointShapeText -Text 'Ready'</code>
 ///   <para>Accepts shape metadata returned by <c>Get-OfficePowerPointShape</c>.</para>
 /// </example>
 /// <example>
 ///   <summary>Update a status banner in a loaded deck.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$ppt = Open-OfficePowerPoint -Path .\Release.pptx
 /// Get-OfficePowerPointShape -Document $ppt -Text 'Status marker' -Kind TextBox |
 ///     Set-OfficePowerPointShapeText -Text 'Status marker: Ready for launch'
@@ -29,19 +27,20 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///   <para>Searches the existing deck, edits the matched text box, and saves the presentation.</para>
 /// </example>
 /// <example>
-///   <summary>Fill the current slide's title.</summary>
-///   <prefix>PS&gt; </prefix>
-///   <code>Set-OfficePowerPointShapeText -Type Title 'Quarterly review'</code>
+///   <summary>Update an existing title placeholder on slide one.</summary>
+///   <code>Open-OfficePowerPoint -Path ./Review.pptx {
+///     Set-OfficePowerPointShapeText -Slide 1 -Type Title -Text 'Quarterly review'
+/// }</code>
 /// </example>
 /// <example>
-///   <summary>Fill a body placeholder with native rich paragraphs.</summary>
-///   <prefix>PS&gt; </prefix>
+///   <summary>Fill an existing Body placeholder on slide two with rich paragraphs.</summary>
 ///   <code>Open-OfficePowerPoint -Path ./Review.pptx {
-///     Set-OfficePowerPointShapeText -Slide 2 -Type Body {
+///     Set-OfficePowerPointShapeText -Slide 2 -Type Body -Content {
 ///         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
 ///         PowerPointParagraph 'All regions are operational.'
 ///     }
 /// }</code>
+///   <para>Use <c>Get-OfficePowerPointPlaceholder -Slide 2</c> inside the open presentation to check the placeholder types in your template.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointShapeText", DefaultParameterSetName = ParameterSetText)]
 [OutputType(typeof(PowerPointTextBox))]

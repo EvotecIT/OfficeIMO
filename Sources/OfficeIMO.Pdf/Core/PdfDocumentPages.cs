@@ -3,7 +3,9 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Fluent page extraction and editing operations for a <see cref="PdfDocument"/>.
+/// Page extraction and editing operations for a <see cref="PdfDocument"/>. Edits change the document in place.
+/// Edit methods take one-based page numbers (page 1 is the first page) through <see cref="OfficePageSelector"/>,
+/// while the indexer and enumerator read the zero-based page list.
 /// </summary>
 public sealed partial class PdfDocumentPages {
     private readonly PdfDocument _document;
@@ -139,13 +141,6 @@ public sealed partial class PdfDocumentPages {
             options);
     }
 
-    /// <summary>
-    /// Creates a new PDF with selected pages deleted.
-    /// </summary>
-    public PdfDocument Delete(params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.DeletePagesWithReadOptions(input, _document.ReadOptions, pageNumbers));
-    }
-
     private PdfDocument Delete(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.DeletePagesWithReadOptions(input, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -162,15 +157,6 @@ public sealed partial class PdfDocumentPages {
     /// </summary>
     internal PdfOperationResult<PdfDocument> DeleteResult(string pageRanges, PdfLoadOptions? options = null) {
         return _document.TryMutationOperation("Delete pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Delete(PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with every page copied in the specified one-based order. The result holds the
-    /// rewritten document and the object numbers needed to retain annotation or object selections.
-    /// </summary>
-    public PdfPageRewriteResult Reorder(params int[] pageNumbers) {
-        Guard.NotNull(pageNumbers, nameof(pageNumbers));
-        return Reorder(_ => pageNumbers, _document.ReadOptions, CancellationToken.None);
     }
 
     private PdfPageRewriteResult Reorder(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
@@ -200,13 +186,6 @@ public sealed partial class PdfDocumentPages {
         return _document.TryMutationOperation("Reorder pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Reorder(PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions).ToDocument(), options);
     }
 
-    /// <summary>
-    /// Creates a new PDF with selected pages duplicated immediately after each source page.
-    /// </summary>
-    public PdfDocument Duplicate(params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.DuplicatePagesWithReadOptions(input, _document.ReadOptions, pageNumbers));
-    }
-
     private PdfDocument Duplicate(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.DuplicatePagesWithReadOptions(input, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -223,14 +202,6 @@ public sealed partial class PdfDocumentPages {
     /// </summary>
     internal PdfOperationResult<PdfDocument> DuplicateResult(string pageRanges, PdfLoadOptions? options = null) {
         return _document.TryMutationOperation("Duplicate pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Duplicate(PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with selected pages moved before the supplied one-based page number.
-    /// Use page count + 1 to move pages to the end.
-    /// </summary>
-    public PdfDocument Move(int insertBeforePageNumber, params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.MovePagesWithReadOptions(input, insertBeforePageNumber, _document.ReadOptions, pageNumbers));
     }
 
     private PdfDocument Move(int insertBeforePageNumber, PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
@@ -251,13 +222,6 @@ public sealed partial class PdfDocumentPages {
         return _document.TryMutationOperation("Move pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Move(insertBeforePageNumber, PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions), options);
     }
 
-    /// <summary>
-    /// Creates a new PDF with selected pages rotated. Supplying no page numbers rotates every page.
-    /// </summary>
-    public PdfDocument Rotate(int rotationDegrees, params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.RotatePagesWithReadOptions(input, rotationDegrees, _document.ReadOptions, pageNumbers));
-    }
-
     private PdfDocument Rotate(int rotationDegrees, PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.RotatePagesWithReadOptions(input, rotationDegrees, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -276,63 +240,30 @@ public sealed partial class PdfDocumentPages {
         return _document.TryMutationOperation("Rotate pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.RotatePages, () => Rotate(rotationDegrees, PdfPageSelection.Parse(pageRanges), options ?? _document.ReadOptions), options);
     }
 
-    /// <summary>Sets a typed boundary box for selected pages, or every page when no page numbers are supplied.</summary>
-    public PdfDocument SetPageBox(PdfPageBoundaryBox box, double left, double bottom, double right, double top, params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.SetPageBoxWithReadOptions(input, box, left, bottom, right, top, _document.ReadOptions, pageNumbers));
-    }
-
-    /// <summary>Resizes selected pages to the supplied page size.</summary>
-    public PdfDocument Resize(PdfPageSize pageSize, params int[] pageNumbers) {
-        return _document.ApplyMutation(input => PdfPageEditor.ResizePages(input, pageSize, _document.ReadOptions, pageNumbers));
-    }
-
     /// <summary>Resizes selected pages, or every page when <paramref name="selector"/> is null, with explicit fit, fill, alignment, and scaling settings.</summary>
 #pragma warning disable RS0027 // The page-size overloads keep their established shape beside the options form.
-    public PdfDocument Resize(PdfPageResizeOptions options, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) {
+    public void Resize(PdfPageResizeOptions options, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(options, nameof(options));
         PdfPageSelection? selection = ResolveOptionalSelector(selector, cancellationToken);
-        return _document.ApplyMutation(input => PdfPageEditor.ResizePages(input, options, _document.ReadOptions, selection, cancellationToken), cancellationToken: cancellationToken);
+        _document.Adopt(_document.ApplyMutation(input => PdfPageEditor.ResizePages(input, options, _document.ReadOptions, selection, cancellationToken), cancellationToken: cancellationToken));
     }
 
-    /// <summary>Sets the media box for selected pages.</summary>
-    public PdfDocument SetMediaBox(double left, double bottom, double right, double top, params int[] pageNumbers) =>
-        SetPageBox(PdfPageBoundaryBox.MediaBox, left, bottom, right, top, pageNumbers);
-
-    /// <summary>Sets the crop box for selected pages.</summary>
-    public PdfDocument SetCropBox(double left, double bottom, double right, double top, params int[] pageNumbers) =>
-        SetPageBox(PdfPageBoundaryBox.CropBox, left, bottom, right, top, pageNumbers);
-
-    /// <summary>
-    /// Non-destructively crops selected pages and translates the chosen source rectangle to a zero-based page origin.
-    /// Content outside the rectangle remains in source streams but is clipped from display.
-    /// </summary>
-    public PdfDocument CropAndTranslate(double left, double bottom, double right, double top, params int[] pageNumbers) =>
-        _document.ApplyMutation(input => PdfPageEditor.CropAndTranslatePages(
-            input, left, bottom, right, top, _document.ReadOptions, default, pageNumbers));
-
     /// <summary>Destructively crops selected pages, or every page when <paramref name="selector"/> is null, by replacing the retained visual rectangle with a validated opaque raster page.</summary>
-    public PdfDestructiveCropResult DestructiveCrop(double left, double bottom, double right, double top, PdfDestructiveCropOptions? options = null, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
-        PdfPageEditor.DestructiveCropPages(_document.GetBytesForOperation(cancellationToken), left, bottom, right, top,
+    /// <returns>The plans, preservation evidence and page renders of the crop, which is already applied to this document.</returns>
+    public PdfDestructiveCropResult DestructiveCrop(double left, double bottom, double right, double top, PdfDestructiveCropOptions? options = null, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) {
+        byte[] input = _document.GetBytesForOperation(cancellationToken);
+        PdfDestructiveCropResult result = PdfPageEditor.DestructiveCropPages(input, left, bottom, right, top,
             PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken), _document.ReadOptions, PdfPageSelection.ToPageNumbers(ResolveOptionalSelector(selector, cancellationToken)));
+        _document.AdoptBytes(input, result.PdfBytes, null, nameof(DestructiveCrop), cancellationToken);
+        return result;
+    }
 #pragma warning restore RS0027
 
-    /// <summary>Sets the bleed box for selected pages.</summary>
-    public PdfDocument SetBleedBox(double left, double bottom, double right, double top, params int[] pageNumbers) =>
-        SetPageBox(PdfPageBoundaryBox.BleedBox, left, bottom, right, top, pageNumbers);
-
-    /// <summary>Sets the trim box for selected pages.</summary>
-    public PdfDocument SetTrimBox(double left, double bottom, double right, double top, params int[] pageNumbers) =>
-        SetPageBox(PdfPageBoundaryBox.TrimBox, left, bottom, right, top, pageNumbers);
-
-    /// <summary>Sets the art box for selected pages.</summary>
-    public PdfDocument SetArtBox(double left, double bottom, double right, double top, params int[] pageNumbers) =>
-        SetPageBox(PdfPageBoundaryBox.ArtBox, left, bottom, right, top, pageNumbers);
-
     private static PdfBookmarkPageRange[] BuildBookmarkPageRanges(PdfDocumentInfo info, CancellationToken cancellationToken, int? level = null) {
-        var outlines = new List<PdfOutlineItem>();
-        FlattenOutlines(info.Outlines, outlines, cancellationToken);
+        var outlines = new List<PdfBookmarkItem>();
+        FlattenOutlines(info.Bookmarks, outlines, cancellationToken);
 
-        var anchors = new List<PdfOutlineItem>();
+        var anchors = new List<PdfBookmarkItem>();
         for (int i = 0; i < outlines.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             if ((!level.HasValue || outlines[i].Level <= level.Value) && outlines[i].PageNumber.HasValue) {
@@ -354,7 +285,7 @@ public sealed partial class PdfDocumentPages {
         var ranges = new List<PdfBookmarkPageRange>(anchors.Count);
         for (int i = 0; i < anchors.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfOutlineItem anchor = anchors[i];
+            PdfBookmarkItem anchor = anchors[i];
             if (level.HasValue && anchor.Level != level.Value) continue;
             int firstPage = anchor.PageNumber!.Value;
             int lastPage = info.PageCount;
@@ -376,10 +307,10 @@ public sealed partial class PdfDocumentPages {
         return ranges.ToArray();
     }
 
-    private static void FlattenOutlines(IReadOnlyList<PdfOutlineItem> source, List<PdfOutlineItem> destination, CancellationToken cancellationToken) {
+    private static void FlattenOutlines(IReadOnlyList<PdfBookmarkItem> source, List<PdfBookmarkItem> destination, CancellationToken cancellationToken) {
         for (int i = 0; i < source.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfOutlineItem outline = source[i];
+            PdfBookmarkItem outline = source[i];
             destination.Add(outline);
             if (outline.Children.Count > 0) {
                 FlattenOutlines(outline.Children, destination, cancellationToken);

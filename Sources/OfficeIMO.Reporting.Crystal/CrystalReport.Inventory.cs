@@ -14,7 +14,7 @@ public static partial class CrystalReport {
         if (options is null) throw new ArgumentNullException(nameof(options));
         options.Validate();
         return CreateFormat(options.FormatKey, options.MarginTwips, options.SubstitutePrinterFonts,
-            options.Limits?.Clone(), options.PaperTwips);
+            options.EffectiveLimits(), options.PaperTwips);
     }
 
     internal static ReportFormat CreateFormat(byte[]? formatKey, int defaultPrintMarginTwips = 200,

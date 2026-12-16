@@ -106,10 +106,10 @@ internal static class RtfBenchmarkBudgetRunner {
 
         if (string.Equals(operation, "Parse", StringComparison.OrdinalIgnoreCase)) {
             RtfDocument result = RtfDocument.Parse(fixture.Rtf);
-            outputBytes = Encoding.UTF8.GetByteCount(result.ToRtfLossless());
+            outputBytes = Encoding.UTF8.GetByteCount(result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         } else if (string.Equals(operation, "ParseUntrusted", StringComparison.OrdinalIgnoreCase)) {
             RtfDocument result = RtfDocument.Parse(fixture.Rtf, RtfLoadOptions.UntrustedDefaults);
-            outputBytes = Encoding.UTF8.GetByteCount(result.ToRtfLossless());
+            outputBytes = Encoding.UTF8.GetByteCount(result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         } else if (string.Equals(operation, "Lossless", StringComparison.OrdinalIgnoreCase)) {
             outputBytes = Encoding.UTF8.GetByteCount(RtfDocument.Parse(fixture.Rtf).EditLossless().ToRtf());
         } else if (string.Equals(operation, "SemanticWrite", StringComparison.OrdinalIgnoreCase)) {

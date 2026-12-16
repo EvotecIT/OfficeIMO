@@ -12,11 +12,11 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Accessible", 1, 1, 42d)
         }, includePreview: true, tableDrawable: Message(StringField(8, "Source table")));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         IWorkTable sourceTable = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
 
         Assert.True(result.IsVisualFallback);
-        Assert.Equal("Source table", sourceTable.AccessibilityDescription);
+        Assert.Equal("Source table", sourceTable.AltText);
         Assert.Contains(result.Projection.Diagnostics,
             diagnostic => diagnostic.Code == "IWORK_NUMBERS_TABLE_ACCESSIBILITY_UNSUPPORTED");
     }
@@ -27,14 +27,14 @@ public sealed partial class IWorkBoundaryTests {
             0f, 0f, 0f, 0f, 0f, includePreview: false,
             accessibilityDescription: "Source table");
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
         using WordDocument reopened = WordDocument.Load(saved);
 
         Assert.False(result.IsVisualFallback);
-        Assert.Equal("Source table", Assert.Single(result.Projection.Tables).AccessibilityDescription);
+        Assert.Equal("Source table", Assert.Single(result.Projection.Tables).AltText);
         Assert.Equal("Source table", Assert.Single(reopened.Tables).Description);
     }
 
@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
             rows: 1, columns: 1, defaultRowHeight: 20d, defaultColumnWidth: 40d,
             accessibilityDescription: "Source table");
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
@@ -52,7 +52,7 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.False(result.IsVisualFallback);
         Assert.Equal("Source table", Assert.Single(Assert.Single(
-            result.Projection.Slides).Tables).AccessibilityDescription);
+            result.Projection.Slides).Tables).AltText);
         Assert.Equal("Source table", Assert.Single(Assert.Single(reopened.Slides).Tables).AltText);
     }
 
@@ -62,7 +62,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Malformed", 1, 1, 42d)
         }, includePreview: true, tableDrawable: Message(VarintField(8, 1)));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics,
@@ -84,7 +84,7 @@ public sealed partial class IWorkBoundaryTests {
 
             foreach (string sourcePath in new[] { fifo, link }) {
                 Task<Exception?> open = Task.Run<Exception?>(() => Record.Exception(() =>
-                    IWorkSourceDocument.Load(sourcePath, IWorkDocumentKind.Pages)));
+                    IWorkDocument.Load(sourcePath, IWorkDocumentKind.Pages)));
                 bool completedWithoutWriter = ReferenceEquals(
                     await Task.WhenAny(open, Task.Delay(TimeSpan.FromSeconds(2))), open);
                 if (!completedWithoutWriter) {
@@ -117,7 +117,7 @@ public sealed partial class IWorkBoundaryTests {
                     ArchiveRecord(1, 1, Message()))));
             }
 
-            IWorkSourceDocument source = IWorkSourceDocument.Load(
+            IWorkDocument source = IWorkDocument.Load(
                 directory, IWorkDocumentKind.Numbers);
 
             Assert.Equal(IWorkContainerKind.DirectoryBundle, source.ContainerKind);
@@ -132,7 +132,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_import_reports_count_metadata_only_title_and_text_shapes() {
         using MemoryStream package = CreateKeynotePackageWithMetadataOnlyTextBoxes();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
 
         Assert.False(result.IsVisualFallback);
         Assert.Equal(3, result.Report.ReconstructedItemCount);

@@ -26,8 +26,8 @@ public partial class PdfPageEditorTests {
         Assert.Equal(3, info.PageCount);
         Assert.Equal(300, info.Pages[0].Width);
         Assert.Equal(500, info.Pages[0].Height);
-        Assert.Equal(595, info.Pages[1].Width);
-        Assert.Equal(842, info.Pages[1].Height);
+        Assert.Equal(595.276, info.Pages[1].Width, 3);
+        Assert.Equal(841.89, info.Pages[1].Height, 2);
         Assert.Equal(612, info.Pages[2].Width);
         Assert.Equal(792, info.Pages[2].Height);
     }
@@ -66,8 +66,8 @@ public partial class PdfPageEditorTests {
         Assert.Equal(792, info.Pages[0].Height);
         Assert.Equal(300, info.Pages[1].Width);
         Assert.Equal(500, info.Pages[1].Height);
-        Assert.Equal(595, info.Pages[2].Width);
-        Assert.Equal(842, info.Pages[2].Height);
+        Assert.Equal(595.276, info.Pages[2].Width, 3);
+        Assert.Equal(841.89, info.Pages[2].Height, 2);
     }
 
     [Fact]
@@ -87,8 +87,8 @@ public partial class PdfPageEditorTests {
         Assert.Equal(3, info.PageCount);
         Assert.Equal(300, info.Pages[0].Width);
         Assert.Equal(500, info.Pages[0].Height);
-        Assert.Equal(595, info.Pages[1].Width);
-        Assert.Equal(842, info.Pages[1].Height);
+        Assert.Equal(595.276, info.Pages[1].Width, 3);
+        Assert.Equal(841.89, info.Pages[1].Height, 2);
         Assert.Equal(612, info.Pages[2].Width);
         Assert.Equal(792, info.Pages[2].Height);
     }

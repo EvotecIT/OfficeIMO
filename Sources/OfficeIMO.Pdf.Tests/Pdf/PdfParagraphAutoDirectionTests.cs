@@ -42,7 +42,7 @@ public class PdfParagraphAutoDirectionTests {
         PdfCreateOptions options = CreateOptions();
         PdfDocument document = PdfDocument.Create(options);
         PdfParagraph paragraph = document.AddParagraph(text);
-        paragraph.WithBaseDirection(direction);
+        paragraph.BaseDirection(direction);
         paragraph.AddLineBreak();
         paragraph.AddText("AAAA");
 
@@ -72,7 +72,7 @@ public class PdfParagraphAutoDirectionTests {
                 ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '!', '.', '1', '2', '3', '4', '5', 'A')));
         }
         var document = PdfDocument.Create(options);
-        document.AddParagraph(logical).WithBaseDirection(OfficeTextDirection.RightToLeft);
+        document.AddParagraph(logical).BaseDirection(OfficeTextDirection.RightToLeft);
         byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -88,7 +88,7 @@ public class PdfParagraphAutoDirectionTests {
     public void AuthoredRightToLeftDirectionResolvesWeakAndNeutralCharactersAcrossStyles(
         string first, string second, string visual) {
         var document = PdfDocument.Create();
-        PdfParagraph paragraph = document.AddParagraph().WithBaseDirection(OfficeTextDirection.RightToLeft);
+        PdfParagraph paragraph = document.AddParagraph().BaseDirection(OfficeTextDirection.RightToLeft);
         paragraph.AddText(first).SetBold();
         paragraph.AddText(second);
         byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -121,7 +121,7 @@ public class PdfParagraphAutoDirectionTests {
         });
         var options = new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures", font));
         var document = PdfDocument.Create(options);
-        document.AddParagraph("123)").WithBaseDirection(OfficeTextDirection.RightToLeft);
+        document.AddParagraph("123)").BaseDirection(OfficeTextDirection.RightToLeft);
         byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -136,7 +136,7 @@ public class PdfParagraphAutoDirectionTests {
             ['('] = 900, [')'] = 250
         });
         var document = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures", font)));
-        document.AddParagraph(")").WithBaseDirection(OfficeTextDirection.RightToLeft);
+        document.AddParagraph(")").BaseDirection(OfficeTextDirection.RightToLeft);
         byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Equal(")", PdfDocument.Load(bytes).ExtractText().Trim());
@@ -146,12 +146,12 @@ public class PdfParagraphAutoDirectionTests {
     public void AuthoredRightToLeftDirectionKeepsNeutralResolutionAcrossSoftWraps() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(187), OfficeLength.Points(792)),
+                Size = new OfficePageSize(OfficeLength.Points(187), OfficeLength.Points(792)),
                 Margins = { Left = OfficeLength.Points(72), Right = OfficeLength.Points(72) }
             }
         };
         var document = PdfDocument.Create(options);
-        document.AddParagraph("A 123! BBBB").WithBaseDirection(OfficeTextDirection.RightToLeft);
+        document.AddParagraph("A 123! BBBB").BaseDirection(OfficeTextDirection.RightToLeft);
         byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);

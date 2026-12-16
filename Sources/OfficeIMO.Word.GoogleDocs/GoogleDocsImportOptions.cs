@@ -26,7 +26,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>Import mode, tab/suggestion selection, and bounded projection limits.</summary>
     public sealed class GoogleDocsImportOptions {
         /// <summary>Default response-size limit for Drive-exported DOCX or native Docs JSON, in bytes.</summary>
-        public static long DefaultMaxResponseBytes => 64L * 1024L * 1024L;
+        public static long DefaultMaxInputBytes => 64L * 1024L * 1024L;
         /// <summary>Gets or sets Drive-export or native Docs import; defaults to Drive export.</summary>
         public GoogleWorkspaceImportMode Mode { get; set; } = GoogleWorkspaceImportMode.DriveExport;
         /// <summary>Gets or sets native tab handling; defaults to flattening with headings.</summary>
@@ -40,21 +40,21 @@ namespace OfficeIMO.Word.GoogleDocs {
         /// <summary>Gets or sets an optional observer for Drive-export transfer progress.</summary>
         public IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress>? Progress { get; set; }
         /// <summary>Gets or sets the positive byte limit for Drive-exported DOCX or native API response.</summary>
-        public long MaxResponseBytes { get; set; } = DefaultMaxResponseBytes;
+        public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
         /// <summary>Gets or sets the positive maximum number of tabs accepted by native import.</summary>
         public int MaxTabs { get; set; } = 100;
         /// <summary>Gets or sets the positive structural-element limit for body content across all returned tabs, including unselected tabs.</summary>
-        /// <remarks>Header, footer, and footnote segments are not counted here; <see cref="MaxResponseBytes"/> bounds the complete response.</remarks>
+        /// <remarks>Header, footer, and footnote segments are not counted here; <see cref="MaxInputBytes"/> bounds the complete response.</remarks>
         public int MaxStructuralElements { get; set; } = 100_000;
         /// <summary>
         /// Maximum aggregate rectangular table-cell projection in body content across all returned
         /// tabs, including unselected tabs. The same ceiling independently bounds aggregate table rows
         /// so sparse tables cannot allocate unbounded document rows.
         /// </summary>
-        /// <remarks>Header, footer, and footnote segments are not counted here; <see cref="MaxResponseBytes"/> bounds the complete response.</remarks>
+        /// <remarks>Header, footer, and footnote segments are not counted here; <see cref="MaxInputBytes"/> bounds the complete response.</remarks>
         public int MaxTableCells { get; set; } = 1_000_000;
         /// <summary>Gets or sets the positive text-character limit for body content across all returned tabs, including unselected tabs.</summary>
-        /// <remarks>Header, footer, and footnote segments are not counted here; <see cref="MaxResponseBytes"/> bounds the complete response.</remarks>
+        /// <remarks>Header, footer, and footnote segments are not counted here; <see cref="MaxInputBytes"/> bounds the complete response.</remarks>
         public long MaxTextCharacters { get; set; } = 10_000_000L;
     }
 

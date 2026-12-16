@@ -62,7 +62,7 @@ public sealed class PdfSyntheticFontWeightTests {
     [InlineData((byte)128, true)]
     public void SyntheticDrawingWeightUsesTheForegroundAlpha(byte alpha, bool tagged) {
         var options = new PdfCreateOptions { EmbedDefaultFonts = false, PageSetup = {
-            Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(120)),
+            Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(120)),
             Margins = { Left = OfficeLength.Points(0), Top = OfficeLength.Points(0), Right = OfficeLength.Points(0), Bottom = OfficeLength.Points(0) }
         } }.RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily("Weight proof", Font("Regular")));
@@ -119,7 +119,7 @@ public sealed class PdfSyntheticFontWeightTests {
     public void SyntheticWatermarkAppliesOpacityOnce(double opacity, bool tagged) {
         var options = new PdfCreateOptions {
             EmbedDefaultFonts = false, PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(120)),
+                Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(120)),
                 Margins = { Left = OfficeLength.Points(0), Top = OfficeLength.Points(0), Right = OfficeLength.Points(0), Bottom = OfficeLength.Points(0) }
             },
             Watermark = PdfTestWatermarks.Text("WAVE", rotationDegrees: 0D, color: OfficeColor.FromRgb(25, 140, 77), opacity: opacity)

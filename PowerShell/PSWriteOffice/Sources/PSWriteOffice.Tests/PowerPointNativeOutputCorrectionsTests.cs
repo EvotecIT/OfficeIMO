@@ -235,7 +235,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         Assert.Equal(text + " small tail", string.Concat(bodies.SelectMany(b => b.Paragraphs).Select(p => p.Text)));
         foreach (var paragraph in bodies.SelectMany(b => b.Paragraphs)) {
             double maximum = paragraph.Runs.Max(r => r.FontSize?.ToPoints() ?? 0);
-            Assert.True(paragraph.LineSpacing?.ToPoints() >= maximum);
+            Assert.True(paragraph.LineSpacing?.Height?.ToPoints() >= maximum);
         }
         Assert.All(bodies.SelectMany(b => b.Paragraphs).SelectMany(p => p.Runs).Where(r => r.FontSize?.ToPoints() == 24), r => Assert.True(r.Italic));
         Assert.Empty(saved.ValidateDocument());
@@ -264,7 +264,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                             }
                             $item.SpaceBefore = [OfficeIMO.OfficeLength]::Points(14)
                             $item.SpaceAfter = [OfficeIMO.OfficeLength]::Points(18)
-                            $item.LineSpacingMultiplier = 1.3
+                            $item.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Multiple(1.3)
                         }
                     }
                 } else {
@@ -274,7 +274,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                     if ($nativeEdits) { $large.FontSize = [OfficeIMO.OfficeLength]::Points(72); $large.FontFamily = 'Verdana' }
                     $paragraph.SpaceBefore = [OfficeIMO.OfficeLength]::Points(14)
                     $paragraph.SpaceAfter = [OfficeIMO.OfficeLength]::Points(18)
-                    $paragraph.LineSpacingMultiplier = 1.3
+                    $paragraph.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Multiple(1.3)
                 }
             }
             """);
@@ -287,7 +287,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             Assert.All(paragraph.Runs, r => { Assert.Equal(72, r.FontSize?.ToPoints()); Assert.Equal("Verdana", r.FontFamily); Assert.True(r.Bold); });
             Assert.Equal(14, paragraph.SpaceBefore?.ToPoints());
             Assert.Equal(18, paragraph.SpaceAfter?.ToPoints());
-            Assert.Equal(1.3, paragraph.LineSpacingMultiplier);
+            Assert.Equal(1.3, paragraph.LineSpacing?.MultipleValue);
         }
         foreach (var frame in frames) {
             Assert.Equal(PowerPointTextAutoFit.None, frame.TextAutoFit);

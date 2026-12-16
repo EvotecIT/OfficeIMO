@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a generated-document text watermark.</summary>
 /// <example>
 ///   <summary>Add a draft watermark to every generated page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
 ///     Add-OfficePdfWatermark -Text 'DRAFT' -Size 72 -Opacity 0.12 -Rotation -35 -Color '#64748B'
 ///     Add-OfficePdfHeading -Text 'Draft service review'
@@ -18,7 +17,17 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code>
 ///   <para>Adds a text watermark while generating the PDF.</para>
 /// </example>
+/// <example>
+///   <summary>Watermark a review copy.</summary>
+///   <code>New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
+///     PdfWatermark 'REVIEW COPY' -Size 64pt -Opacity 0.1 -Rotation -35 -Color TextMuted
+///     PdfHeading 'Remote work policy'
+///     PdfParagraph 'Version 3, for review by the works council.'
+/// }</code>
+///   <para>Adds a large, faint, rotated watermark to a policy that is still under review.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfWatermark", DefaultParameterSetName = ParameterSetContext)]
+[OutputType(typeof(void))]
 [Alias("PdfWatermark") ]
 public sealed class AddOfficePdfWatermarkCommand : PSCmdlet
 {
@@ -37,7 +46,7 @@ public sealed class AddOfficePdfWatermarkCommand : PSCmdlet
     [Parameter]
     public double? Opacity { get; set; }
 
-    /// <summary>Watermark rotation angle in degrees, counterclockwise. Defaults to -35.</summary>
+    /// <summary>Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.</summary>
     [Parameter]
     public double? Rotation { get; set; }
 
@@ -50,7 +59,8 @@ public sealed class AddOfficePdfWatermarkCommand : PSCmdlet
     /// <inheritdoc />
     protected override void ProcessRecord()
     {
-        var watermark = new PdfWatermarkOptions { Text = Text, RotationDegrees = -(Rotation ?? -35D) };
+        var watermark = new PdfWatermarkOptions { Text = Text };
+        if (Rotation.HasValue) watermark.RotationDegrees = Rotation.Value;
         if (Size.HasValue) watermark.FontSize = Size.Value;
         if (Color.HasValue) watermark.Color = Color.Value;
         if (Opacity.HasValue) watermark.Opacity = Opacity.Value;

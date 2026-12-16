@@ -5,27 +5,27 @@ namespace OfficeIMO.Reader.Xps;
 internal static partial class XpsReaderAdapter {
     internal static OfficeDocumentReadResult Read(string path, ReaderOptions reader, ReaderXpsOptions options, CancellationToken token) {
         var limits = Limits(reader, options);
-        var input = DocumentReaderEngine.ReadAdapterInput(path, reader, token, limits.Limits.MaxInputBytes);
+        var input = DocumentReaderEngine.ReadAdapterInput(path, reader, token, limits.MaxInputBytes);
         var result = Project(XpsDocument.Load(input.Bytes, limits, token), input.Source, reader, options, token);
         foreach (var chunk in result.Chunks) DocumentReaderEngine.ApplyAdapterSource(chunk, input, reader.ComputeHashes);
         return result;
     }
     internal static OfficeDocumentReadResult Read(Stream stream, string? sourceName, ReaderOptions reader, ReaderXpsOptions options, CancellationToken token) {
         var limits = Limits(reader, options);
-        var input = DocumentReaderEngine.ReadAdapterInput(stream, sourceName ?? "document.xps", reader, token, limits.Limits.MaxInputBytes);
+        var input = DocumentReaderEngine.ReadAdapterInput(stream, sourceName ?? "document.xps", reader, token, limits.MaxInputBytes);
         var result = Project(XpsDocument.Load(input.Bytes, limits, token), input.Source, reader, options, token);
         foreach (var chunk in result.Chunks) DocumentReaderEngine.ApplyAdapterSource(chunk, input, reader.ComputeHashes);
         return result;
     }
     private static XpsLoadOptions Limits(ReaderOptions reader, ReaderXpsOptions options) {
         var limits = options.ReadOptions.Clone();
-        if (reader.MaxInputBytes is long maximum) limits.Limits.MaxInputBytes = (int)Math.Min(limits.Limits.MaxInputBytes, maximum);
+        if (reader.MaxInputBytes is long maximum) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, maximum);
         return limits;
     }
 
     internal static OfficeDocumentReadResult Project(XpsDocument document, OfficeDocumentSource source, ReaderOptions reader,
         ReaderXpsOptions options, CancellationToken token) {
-        var model = document.ToOfficeDocumentModel(source.Path, options.IncludeSvgPreviewAssets, token);
+        var model = document.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = source.Path, IncludeSvgPreviewAssets = options.IncludeSvgPreviewAssets }, token);
         var chunks = new List<ReaderChunk>();
         foreach (var block in model.Blocks) {
             token.ThrowIfCancellationRequested(); var parts = DocumentReaderEngine.SplitAdapterProjection(block.Text, reader.MaxChars);
@@ -35,7 +35,7 @@ internal static partial class XpsReaderAdapter {
                 var chunk = new ReaderChunk { Id = id, Kind = ReaderInputKind.Xps, Location = location,
                     Text = parts[index], Markdown = parts[index], ContinuesPreviousChunk = index > 0,
                     SourceId = source.SourceId, SourceHash = source.SourceHash,
-                    SourceLastWriteUtc = source.LastWriteUtc, SourceLengthBytes = source.LengthBytes,
+                    SourceLastWriteUtc = source.LastWriteUtc, SourceLength = source.Length,
                     TokenEstimate = Math.Max(1, (parts[index].Length + 3) / 4) };
                 if (reader.ComputeHashes) chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
                 chunks.Add(chunk);
@@ -52,7 +52,7 @@ internal static partial class XpsReaderAdapter {
         });
         var assets = model.Assets.ToDictionary(a => a, a => new OfficeDocumentAsset {
             Id = a.Id, Kind = a.Kind, MediaType = a.MediaType, Extension = a.Extension, SourceObjectId = a.SourceObjectId, Title = a.Title, AltText = a.AltText,
-            PayloadBytes = a.PayloadBytes, PayloadHash = a.PayloadHash, LengthBytes = a.LengthBytes, Location = Map(a.Location)
+            PayloadBytes = a.PayloadBytes, PayloadHash = a.PayloadHash, Length = a.LengthBytes, Location = Map(a.Location)
         });
         var links = model.Links.ToDictionary(link => link, link => new OfficeDocumentLink { Id = link.Id, Kind = link.Kind,
             Uri = link.Uri, DestinationName = link.DestinationName, DestinationPageNumber = link.DestinationPageNumber,

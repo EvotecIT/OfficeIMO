@@ -11,7 +11,7 @@ public class HtmlOfficeAdaptersPowerPointOrder {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("Origin text",global::OfficeIMO.OfficeLength.Points(0),global::OfficeIMO.OfficeLength.Points(0),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(35));
-        PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(0),global::OfficeIMO.OfficeLength.Points(0),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60));
+        PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) });
         table.GetCell(0, 0).Text = "Origin table";
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
@@ -38,10 +38,10 @@ public class HtmlOfficeAdaptersPowerPointOrder {
         PowerPointTextBox firstText = slide.AddTextBox("First text",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(35));
         using (var image = new MemoryStream(Convert.FromBase64String(
                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNg+P//HwAF/gL9HjcXBgAAAABJRU5ErkJggg=="))) {
-            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(70), OfficeIMO.OfficeLength.Points(50)).Name = "Middle picture";
+            slide.AddImage(image, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(70), OfficeIMO.OfficeLength.Points(50)).Name = "Middle picture";
         }
 
-        PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(150),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60));
+        PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(90), Top = global::OfficeIMO.OfficeLength.Points(150), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(60) });
         table.GetCell(0, 0).Text = "Ordered table";
         PowerPointTextBox lastText = slide.AddTextBox("Last text",global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(230),global::OfficeIMO.OfficeLength.Points(190),global::OfficeIMO.OfficeLength.Points(40));
         table.MoveToReadingOrder(0);

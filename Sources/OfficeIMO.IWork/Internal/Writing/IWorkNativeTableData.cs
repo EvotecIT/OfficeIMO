@@ -3,7 +3,7 @@ namespace OfficeIMO.IWork.Internal;
 /// <summary>Shared immutable scalar table snapshot consumed by the native table graph owner.</summary>
 internal sealed class IWorkNativeTableData {
     internal IWorkNativeTableData(IWorkTableData data, float left, float top, float width, float height,
-        string name, string fontName, float fontSize, IWorkColor color) {
+        string name, string fontName, float fontSize, OfficeColor color) {
         ArgumentNullException.ThrowIfNull(data);
         IWorkCreationValidation.ValidateFinite(left, nameof(left));
         IWorkCreationValidation.ValidateFinite(top, nameof(top));
@@ -26,14 +26,14 @@ internal sealed class IWorkNativeTableData {
     internal IWorkGeometry Geometry { get; }
     internal string FontName { get; }
     internal float FontSizePoints { get; }
-    internal IWorkColor Color { get; }
+    internal OfficeColor Color { get; }
 
     internal IWorkProtoWriter ModelFields(int maximumBytes, System.Threading.CancellationToken cancellationToken) {
         IWorkProtoWriter P() => new(maximumBytes, cancellationToken);
         var data = P().UInt(1, (uint)RowCount).UInt(2, (uint)ColumnCount).String(3, Name)
             .Float(4, (float)Geometry.LeftPoints).Float(5, (float)Geometry.TopPoints)
             .Float(6, (float)Geometry.WidthPoints).Float(7, (float)Geometry.HeightPoints)
-            .String(8, FontName).Float(9, FontSizePoints).String(10, Color.RgbHex);
+            .String(8, FontName).Float(9, FontSizePoints).String(10, Color.ToRgbHex());
         foreach (IWorkTableCell cell in Cells) {
             cancellationToken.ThrowIfCancellationRequested();
             var value = P().UInt(1, (uint)cell.Row).UInt(2, (uint)cell.Column).UInt(3, (uint)cell.Kind);

@@ -13,15 +13,15 @@ public partial class Word {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordStyle accent = document.Styles.AddParagraphStyle("AccentHeading");
-            accent.ThemeColor = WordThemeColor.Accent2;
+            accent.ThemeColor = OfficeColorRole.Accent2;
             accent.ThemeFont = WordThemeFont.Major;
             WordParagraph styled = document.AddParagraph("Theme text").Style(accent);
-            styled.AddText(" accent run").ThemeColor = WordThemeColor.Accent1;
+            styled.AddText(" accent run").ThemeColor = OfficeColorRole.Accent1;
             styled.Borders.BottomStyle = WordBorderStyle.Single;
-            styled.Borders.BottomThemeColor = WordThemeColor.Accent1;
+            styled.Borders.BottomThemeColor = OfficeColorRole.Accent1;
 
-            document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#123456"))
-                .Color(WordThemeColor.Accent2, OfficeColor.Parse("#ABCDEF"));
+            document.Theme.Color(OfficeColorRole.Accent1, OfficeColor.Parse("#123456"))
+                .Color(OfficeColorRole.Accent2, OfficeColor.Parse("#ABCDEF"));
             document.Theme.MajorFont = "Georgia";
             document.Theme.MinorFont = "Verdana";
             document.Theme.Name = "Contoso";
@@ -31,7 +31,7 @@ public partial class Word {
         stream.Position = 0;
         using WordDocument reopened = WordDocument.Load(stream);
         Assert.Equal("Contoso", reopened.Theme.Name);
-        Assert.Equal(OfficeColor.Parse("#123456"), reopened.Theme.GetColor(WordThemeColor.Accent1));
+        Assert.Equal(OfficeColor.Parse("#123456"), reopened.Theme.GetColor(OfficeColorRole.Accent1));
         Assert.Equal("Georgia", reopened.Theme.MajorFont);
         Assert.Equal("Verdana", reopened.Theme.MinorFont);
 
@@ -69,8 +69,8 @@ public partial class Word {
         }
         source.Position = 0;
         using WordDocument document = WordDocument.Load(source);
-        Assert.Null(document.Theme.GetColor(WordThemeColor.Accent6));
-        document.Theme.Color(WordThemeColor.Accent6, OfficeColor.Parse("123456"));
+        Assert.Null(document.Theme.GetColor(OfficeColorRole.Accent6));
+        document.Theme.Color(OfficeColorRole.Accent6, OfficeColor.Parse("123456"));
         using var saved = new MemoryStream(document.ToBytes());
 
         using var result = new ZipArchive(saved, ZipArchiveMode.Read);
@@ -89,7 +89,7 @@ public partial class Word {
         WordTableStyle additional = Enum.GetValues(typeof(WordTableStyle)).Cast<WordTableStyle>()
             .First(style => style != WordTableStyle.OfficeIMOModern && !document.Styles.Contains(WordTableStyles.GetStyleId(style)));
 
-        document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("123456"));
+        document.Theme.Color(OfficeColorRole.Accent1, OfficeColor.Parse("123456"));
         string before = ReadHeadingColor(document.ToBytes());
 
         document.AddTable(2, 2, additional);
@@ -112,7 +112,7 @@ public partial class Word {
             new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.Styles.AddCharacterStyle("Accent").ThemeColor = WordThemeColor.Accent1;
+            document.Styles.AddCharacterStyle("Accent").ThemeColor = OfficeColorRole.Accent1;
             document.Theme.Import(template);
             Assert.Throws<InvalidOperationException>(() => template.Theme.MajorFont = "Georgia");
             document.Save();
@@ -121,8 +121,8 @@ public partial class Word {
         stream.Position = 0;
         using WordDocument reopened = WordDocument.Load(stream);
         Assert.Equal(template.Theme.Name, reopened.Theme.Name);
-        Assert.Equal(OfficeColor.Parse("#5B9BD5"), reopened.Theme.GetColor(WordThemeColor.Accent1));
-        Assert.Equal(template.Theme.GetColor(WordThemeColor.Text1), reopened.Theme.GetColor(WordThemeColor.Dark1));
+        Assert.Equal(OfficeColor.Parse("#5B9BD5"), reopened.Theme.GetColor(OfficeColorRole.Accent1));
+        Assert.Equal(template.Theme.GetColor(OfficeColorRole.Text), reopened.Theme.GetColor(OfficeColorRole.Text));
         Assert.Equal("Calibri Light", reopened.Theme.MajorFont);
         Assert.Equal("Calibri", reopened.Theme.MinorFont);
         Assert.Equal(OfficeColor.Parse("#5B9BD5"), reopened.Styles["Accent"].Color);

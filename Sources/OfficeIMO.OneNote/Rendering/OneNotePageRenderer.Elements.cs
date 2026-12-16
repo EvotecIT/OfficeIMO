@@ -22,7 +22,7 @@ internal static partial class OneNotePageRenderer {
     private sealed partial class RenderContext {
         private const double DefaultParagraphHeight = 20D;
         private readonly OfficeDrawing _drawing;
-        private readonly OneNotePageRenderingOptions _options;
+        private readonly OneNoteImageExportOptions _options;
         private readonly IList<OfficeDiagnostic> _diagnostics;
         private readonly IDictionary<OneNoteImage, ImageRenderData> _imageCache;
         private readonly OfficeTextMeasurer _measurer;
@@ -31,7 +31,7 @@ internal static partial class OneNotePageRenderer {
 
         internal RenderContext(
             OfficeDrawing drawing,
-            OneNotePageRenderingOptions options,
+            OneNoteImageExportOptions options,
             IList<OfficeDiagnostic> diagnostics,
             bool pageRightToLeft,
             IDictionary<OneNoteImage, ImageRenderData> imageCache) {
@@ -204,7 +204,7 @@ internal static partial class OneNotePageRenderer {
                             // A linked run keeps its PDF/SVG link through the rich text path.
                             if (item.RichText.Baseline == OfficeTextBaseline.Normal && item.RichText.LinkUri == null) {
                                 _drawing.AddText(item.Text, cursorX, cursorY, drawableWidth, drawableHeight, CreateFont(item.Run),
-                                    ResolveColor(item.Run.Style.ColorArgb), OfficeAlignment.Left, item.Height, wrapText: false);
+                                    ResolveColor(item.Run.Style.Color), OfficeAlignment.Left, item.Height, wrapText: false);
                             } else {
                                 _drawing.AddRichText(
                                     new[] { item.RichText },
@@ -360,10 +360,10 @@ internal static partial class OneNotePageRenderer {
             }
         }
 
-        private static double AlignmentOffset(OneNoteParagraphAlignment? alignment, bool rightToLeft, double available, double used) {
+        private static double AlignmentOffset(OfficeAlignment? alignment, bool rightToLeft, double available, double used) {
             double remaining = Math.Max(0D, available - used);
-            if (alignment == OneNoteParagraphAlignment.Right || (!alignment.HasValue && rightToLeft)) return remaining;
-            if (alignment == OneNoteParagraphAlignment.Center) return remaining / 2D;
+            if (alignment == OfficeAlignment.Right || (!alignment.HasValue && rightToLeft)) return remaining;
+            if (alignment == OfficeAlignment.Center) return remaining / 2D;
             return 0D;
         }
 
@@ -422,7 +422,7 @@ internal static partial class OneNotePageRenderer {
                     double cellWidth = Math.Min(columns[column], Math.Max(1D, _drawing.Width - cursorX));
                     OneNoteTableCell? cell = column < row.Cells.Count ? row.Cells[column] : null;
                     OfficeShape frame = OfficeShape.Rectangle(cellWidth, rowHeight);
-                    frame.FillColor = cell?.ShadingColorArgb.HasValue == true ? ResolveColor(cell.ShadingColorArgb) : OfficeColor.White;
+                    frame.FillColor = cell?.ShadingColor.HasValue == true ? ResolveColor(cell.ShadingColor) : OfficeColor.White;
                     frame.StrokeColor = table.BordersVisible ? OfficeColor.FromRgb(166, 166, 166) : null;
                     frame.StrokeWidth = table.BordersVisible ? 0.75D : 0D;
                     _drawing.AddShape(frame, cursorX, cursorY);
@@ -510,13 +510,13 @@ internal static partial class OneNotePageRenderer {
                 return false;
             }
             ImageRenderData? failure = null;
-            if (image.Payload == null) {
+            if (image.Bytes == null) {
                 failure = new ImageRenderData(
                     "ONENOTE_RENDER_IMAGE_PAYLOAD_MISSING",
                     "A OneNote image could not be rendered because its payload is unresolved.");
             } else {
                 try {
-                    bytes = image.Payload.ToArray(_options.MaxImageBytes);
+                    bytes = image.Bytes.ToArray(_options.MaxImageBytes);
                 } catch (Exception exception) when (exception is IOException || exception is InvalidOperationException) {
                     failure = new ImageRenderData("ONENOTE_RENDER_IMAGE_PAYLOAD_FAILED", exception.Message);
                 }
@@ -684,20 +684,20 @@ internal static partial class OneNotePageRenderer {
             OfficeMathRenderOptions options = _options.Math.Clone();
             options.Padding = 0D;
             options.Font = CreateFont(run);
-            options.Color = ResolveColor(run.Style.ColorArgb);
+            options.Color = ResolveColor(run.Style.Color);
             return options;
         }
 
         private OfficeRichTextRun CreateRichTextRun(OneNoteTextRun run, string text) => new OfficeRichTextRun(
             OneNoteTextNormalizer.Normalize(text),
             OfficeLength.Points(run.Style.FontSizePoints ?? _options.DefaultFont.Size),
-            ResolveColor(run.Style.ColorArgb),
+            ResolveColor(run.Style.Color),
             run.Style.Bold == true,
             run.Style.Italic == true,
             run.Style.Underline == true || !string.IsNullOrWhiteSpace(run.Hyperlink),
             run.Style.FontFamily ?? _options.DefaultFont.FamilyName,
             run.Style.Strikethrough == true,
-            run.Style.HighlightColorArgb.HasValue ? ResolveColor(run.Style.HighlightColorArgb) : (OfficeColor?)null,
+            run.Style.HighlightColor.HasValue ? ResolveColor(run.Style.HighlightColor) : (OfficeColor?)null,
             baseline: run.Style.Superscript == true
                 ? OfficeTextBaseline.Superscript
                 : run.Style.Subscript == true ? OfficeTextBaseline.Subscript : OfficeTextBaseline.Normal) { LinkUri = CanvasLinkUri(run.Hyperlink) };
@@ -722,11 +722,11 @@ internal static partial class OneNotePageRenderer {
         private double MeasureTextPoints(string text, OfficeFontInfo font) =>
             _measurer.MeasureWidth(text, _measurer.CreateStyle(font)) * 72D / OfficeTextMeasurer.DefaultDpi;
 
-        private static OfficeAlignment MapAlignment(OneNoteParagraphAlignment? alignment, bool rightToLeft) {
+        private static OfficeAlignment MapAlignment(OfficeAlignment? alignment, bool rightToLeft) {
             switch (alignment) {
-                case OneNoteParagraphAlignment.Center: return OfficeAlignment.Center;
-                case OneNoteParagraphAlignment.Right: return OfficeAlignment.Right;
-                case OneNoteParagraphAlignment.Justify: return OfficeAlignment.Justify;
+                case OfficeAlignment.Center: return OfficeAlignment.Center;
+                case OfficeAlignment.Right: return OfficeAlignment.Right;
+                case OfficeAlignment.Justify: return OfficeAlignment.Justify;
                 default: return rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left;
             }
         }
@@ -765,12 +765,7 @@ internal static partial class OneNotePageRenderer {
             return index;
         }
 
-        private static OfficeColor ResolveColor(uint? argb) {
-            if (!argb.HasValue) return OfficeColor.Black;
-            uint value = argb.Value;
-            byte alpha = (byte)(value >> 24);
-            return OfficeColor.FromRgba((byte)(value >> 16), (byte)(value >> 8), (byte)value, alpha);
-        }
+        private static OfficeColor ResolveColor(OfficeColor? color) => color ?? OfficeColor.Black;
 
         private void AddDiagnostic(string code, string message, string? source) =>
             _diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, code, message, source));

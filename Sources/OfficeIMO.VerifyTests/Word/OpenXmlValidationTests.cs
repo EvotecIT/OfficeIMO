@@ -15,10 +15,10 @@ public class OpenXmlValidationTests {
         using var document = WordDocument.Create();
 
         document.AddCoverPage(WordCoverPageTemplate.Austin);
-        document.AddTableOfContent(WordTableOfContentsStyle.Template2);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template2);
         document.AddPageBreak();
         document.AddParagraph("Section");
-        document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.Roman);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.Roman });
 
         using var cloneStream = new MemoryStream();
         byte[] saved = document.ToBytes();

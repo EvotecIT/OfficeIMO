@@ -6,16 +6,16 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Visio`. [All 4.0 changes](README.md)
 
 ## Visio `Set...` methods
 
-Configuration methods of shapes, connectors, pages, comments and document properties drop the `Set` prefix, except `SetFont`, which becomes `FontFamily`.
+Configuration methods of shapes, connectors, pages, comments and document properties drop the `Set` prefix and follow the property names: `SetFont` becomes `FontFamily`, `SetFill` becomes `FillColor`, `SetStroke` becomes `StrokeColor`, `SetArrowEnd` becomes `EndArrow`.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `shape.SetText(...)` | `shape.Text("Start")` |  |
-| `shape.SetFill(...)` | `shape.Fill(color)` |  |
-| `shape.SetStroke(...)` | `shape.Stroke(color)` |  |
+| `shape.SetFill(...)` | `shape.FillColor(color)` |  |
+| `shape.SetStroke(...)` | `shape.StrokeColor(color)` |  |
 | `SetFont(name)` | `FontFamily(name)` |  |
-| `connector.SetKind(...)` | `connector.Kind(ConnectorKind.RightAngle)` |  |
-| `connector.SetArrowEnd(...)` | `connector.ArrowEnd(EndArrow.Triangle)` |  |
+| `connector.SetKind(...)` | `connector.Kind(OfficeConnectorKind.Elbow)` |  |
+| `connector.SetArrowEnd(...)` | `connector.EndArrow(OfficeLineMarkerKind.Triangle)` |  |
 | `connector.SetLabel(...)` | `connector.Label("Yes")` |  |
 | `page.SetConnectorRouteStyle(...)` | `page.ConnectorRouteStyle(style)` |  |
 | `SetMoveShapesAwayOnDrop()` | `MoveShapesAwayOnDrop()` | Also takes `null` to clear the page value. |
@@ -29,8 +29,8 @@ connector.SetKind(ConnectorKind.RightAngle).SetLabel("Yes");
 shape.SetLayer("Data");
 
 // After
-shape.Text("Start").Fill(color);
-connector.Kind(ConnectorKind.RightAngle).Label("Yes");
+shape.Text("Start").FillColor(color);
+connector.Kind(OfficeConnectorKind.Elbow).Label("Yes");
 shape.AddToLayer("Data");
 ```
 
@@ -115,7 +115,7 @@ document.Save("shapes.vssx");
 
 ## Legacy binary import limits are on `VisioLoadOptions.Limits`
 
-Binary `.vsd`, `.vss` and `.vst` files load through `VisioDocument.Load`, so their budgets sit with the other load limits. The record, item, text and input budgets are `Limits.LegacyBinary`; the decoded-stream and nesting budgets are `MaxLegacyBinaryDecompressedBytes` and `MaxLegacyBinaryDepth`. `Limits.MaxInputBytes` also caps the binary input.
+Binary `.vsd`, `.vss` and `.vst` files load through `VisioDocument.Load`, so their budgets sit with the other load limits. The record, item, text and input budgets are `Limits.LegacyBinary`; the decoded-stream and nesting budgets are `MaxLegacyBinaryDecompressedBytes` and `MaxLegacyBinaryDepth`. `VisioLoadOptions.MaxInputBytes` also caps the binary input.
 
 | Before | After |
 | --- | --- |
@@ -217,3 +217,369 @@ VisioStencilCatalogManifest.Save(catalog, "shapes.xml");
 // After
 catalog.Save("shapes.xml");
 ```
+
+## Visio image export returns conversion results
+
+`ToImagesAsync` and `ToImageAsync` return the images with their conversion report, like `ToPdfAsync`. Read `.Value` for the images and `.Report` for diagnostics. The overloads that streamed each image to a callback are removed; `SaveAsImages` writes pages to a folder without keeping them in memory.
+
+| Before | After |
+| --- | --- |
+| `await document.ToImagesAsync(options)` | `(await document.ToImagesAsync(options)).Value` |
+
+## The Visio input size limit is `VisioLoadOptions.MaxInputBytes`
+
+The input size cap sits on the load options, as in the other formats. It is a `long` with the same 512 MiB default.
+
+| Before | After |
+| --- | --- |
+| `new VisioLoadOptions { Limits = { MaxInputBytes = n } }` | `new VisioLoadOptions { MaxInputBytes = n }` |
+
+## Visio limit properties use `Max` and `Min`
+
+Limits are named `Max...` and `Min...` across the libraries.
+
+| Before | After |
+| --- | --- |
+| `Maximum` | `Max` |
+| `Minimum` | `Min` |
+
+## Visio queries go through `Select...` methods
+
+Each query is one `Select...` method that returns a selection you edit directly; the callback forms that took shape ids are removed. `GetShape(id)` finds a shape anywhere on the page, including inside groups, and returns null when it is missing. Selections are created by the page, so their constructors are internal.
+
+| Before | After |
+| --- | --- |
+| `page.FindShapeById(id)` | `page.GetShape(id)` |
+| `page.ShapesWithData(key, value, s => s.Fill(color))` | `page.SelectWithData(key, value).Fill(color)` |
+| `page.OutgoingConnectors("api", s => ...)` | `page.SelectOutgoingConnectors(page.GetShape("api")!)...` |
+
+```csharp
+// Before
+page.ShapesWithData("Owner", "Ops", selection => selection.Fill(Color.LightBlue));
+
+// After
+page.SelectWithData("Owner", "Ops").Fill(OfficeColor.Parse("ADD8E6"));
+```
+
+## Visio callback and shape-id authoring overloads are removed
+
+Each operation has one entry point that takes the shapes themselves. Get a shape with `page.GetShape(id)` or a selection with a `Select...` method, then call the operation on it. Pages are returned by `AddPage` and `GetPage`; edit them directly instead of through a callback. Document properties are set on `document.Properties`.
+
+| Before | After |
+| --- | --- |
+| `document.AddPage("Flow", page => { ... })` | `VisioPage page = document.AddPage("Flow"); ...` |
+| `page.AddConnector("a", "b")` | `page.AddConnector(page.GetShape("a")!, page.GetShape("b")!)` |
+| `page.AlignShapes(alignment, ids)` | `page.SelectShapes(shape => ids.Contains(shape.Id)).Align(alignment)` |
+| `document.ConfigureProperties(p => p.Title("X"))` | `document.Properties.Title = "X"` |
+
+```csharp
+// Before
+document.AddPage("Flow", page => {
+    page.AddRectangle("a", 1, 1, 2, 1, "A");
+    page.AddRectangle("b", 4, 1, 2, 1, "B");
+    page.AddConnector("a", "b");
+});
+
+// After
+VisioPage page = document.AddPage("Flow");
+VisioShape a = page.AddRectangle(OfficeLength.Inches(0), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "A");
+VisioShape b = page.AddRectangle(OfficeLength.Inches(3), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "B");
+page.AddConnector(a, b);
+```
+
+## Timeline builder `AddMilestone` is `Milestone`
+
+The timeline builder names items without an `Add` prefix, like the other diagram builders.
+
+| Before | After |
+| --- | --- |
+| `.AddMilestone(` | `.Milestone(` |
+
+## Stencil preview images save with a report
+
+`Save` and `SaveAsync` take `VisioStencilPreviewSaveOptions` (an `OfficeOutputOptions`, so `FileConflict` and `MaxOutputBytes` apply) and return the conversion report. The directory helpers are removed: loop over `ExtractPreviewImages` and save each image to the path you choose. Sizes are `long Length`. The stencil loaders take a trailing `CancellationToken`.
+
+| Before | After |
+| --- | --- |
+| `image.SaveToDirectory(folder)` | `image.Save(Path.Combine(folder, image.FileName))` |
+| `ByteLength` | `Length` |
+| `StencilPreviewImageByteLength` | `StencilPreviewImageLength` |
+
+## Visio showcase generators are internal
+
+The showcase generators build OfficeIMO's own sample documents and are no longer public. Use the diagram builders and `VisioGallery` for sample diagrams.
+
+## `VisioStencilMigrationPlan.SaveText` and `LoadText` are removed
+
+Write and read the text yourself.
+
+| Before | After |
+| --- | --- |
+| `plan.SaveText(path)` | `File.WriteAllText(path, plan.ToText())` |
+| `VisioStencilMigrationPlan.LoadText(path)` | `VisioStencilMigrationPlan.FromText(File.ReadAllText(path))` |
+
+## `ToDrawing` and `ToDrawings` return drawings
+
+The projection returns the drawing directly. `VisioDrawingOptions` derives from `OfficeOutputOptions`: `LossPolicy = Fail` throws on loss, and `OnReport` receives the `VisioDrawingConversionReport`.
+
+| Before | After |
+| --- | --- |
+| `page.ToDrawing().Value` | `page.ToDrawing()` |
+| `page.ToDrawing().Report` | `new VisioDrawingOptions { OnReport = report => ... }` |
+
+## `AddPage` takes optional name and lengths
+
+`AddPage()` names the page `Page-N` when no name is given. The `scaleUnit` parameter is removed; set `page.DefaultUnit` and `page.ScaleMeasurementUnit` when the drawing scale needs another unit. Pages are created through the document, so the `VisioPage` constructors are internal.
+
+| Before | After |
+| --- | --- |
+| `AddPage(name, width, height, VisioMeasurementUnit.Centimeters)` | `AddPage(name, width, height) then page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters` |
+
+## Visio `Add...` shape methods place shapes by their top-left corner
+
+Every `Add{Kind}` method (Rectangle, Process, Ellipse, Diamond, Decision, Data, Preparation, Parallelogram, Hexagon, Trapezoid, Pentagon, ManualOperation, OffPageReference, Triangle, TextBox, Square, Circle, Shape, Container, and `AddStencilShape`) takes the position of the shape's top-left corner measured from the page's top-left corner, then the size, text and an optional id. The old forms took the shape's centre measured up from the page's bottom edge and the id first. To keep a centre position, set `PinX` and `PinY` after adding the shape. Shapes are created through the page, so the `VisioShape` constructors are internal.
+
+| Before | After |
+| --- | --- |
+| `page.AddRectangle("api", pinX, pinY, width, height, "API")` | `page.AddRectangle(left, top, width, height, "API", "api")` |
+| `page.AddStencilShape(stencil, "db", pinX, pinY, "DB")` | `page.AddStencilShape(stencil, left, top, "DB", "db")` |
+
+```csharp
+// Before
+VisioShape api = page.AddRectangle("api", OfficeLength.Inches(2), OfficeLength.Inches(10), OfficeLength.Inches(2), OfficeLength.Inches(1), "API");
+
+// After
+VisioShape api = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "API", "api");
+```
+
+## Visio shape rotation and outline use shared drawing types
+
+`Rotation` is clockwise degrees; Visio's counterclockwise radians stay internal. The outline is `StrokeColor`, `StrokeWidth` (`OfficeLength`) and `StrokeDashStyle` (`OfficeStrokeDashStyle`, null for no outline), the same names as the other drawing engines. `NativeLinePattern` keeps the exact Visio line pattern number. Text sizes are `OfficeLength`. The fluent methods that duplicated a property setter are removed; use the property's fluent method.
+
+| Before | After |
+| --- | --- |
+| `shape.Angle = Math.PI / 6` | `shape.Rotation = -30` |
+| `LineColor` | `StrokeColor` |
+| `LineWeight = 0.02` | `StrokeWidth = OfficeLength.Inches(0.02)` |
+| `LinePattern = 2` | `StrokeDashStyle = OfficeStrokeDashStyle.Dash` |
+| `shape.FontSize(11)` | `shape.FontSize(OfficeLength.Points(11))` |
+| `shape.SetText("A")` | `shape.Text("A")` |
+
+## Visio connectors use shared line and arrow types
+
+`Kind` is an `OfficeConnectorKind` (`Straight`, `Elbow`, `Curved`); Visio's dynamic connector is `DynamicRouting = true`, the default between shapes. Arrowheads are `OfficeLineMarkerKind` (`None`, `Arrow`, `Triangle`, `Oval`, `Diamond`; `Stealth` saves as Visio's triangle), and the `EndArrow` enum is removed. The ends are named start and end throughout. Line properties match shapes: `StrokeColor`, `StrokeWidth`, `StrokeDashStyle`, `NativeLinePattern`. Free endpoints are `StartX`, `StartY`, `EndX` and `EndY`, measured from the page's left and bottom edges as Visio does. Connectors are created by `AddConnector`, which takes a `VisioConnectorOptions` for the id, kind, sides, arrows, line and label.
+
+| Before | After |
+| --- | --- |
+| `ConnectorKind.RightAngle` | `OfficeConnectorKind.Elbow` |
+| `ConnectorKind.Dynamic` | `DynamicRouting = true` |
+| `EndArrow.Triangle` | `OfficeLineMarkerKind.Triangle` |
+| `BeginArrow` | `StartArrow` |
+| `connector.From` | `connector.StartShape` |
+| `connector.To` | `connector.EndShape` |
+| `FromSide(side)` | `StartSide(side)` |
+| `ToSide(side)` | `EndSide(side)` |
+| `page.AddConnector(a, b, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left)` | `page.AddConnector(a, b, new VisioConnectorOptions { Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left })` |
+| `LeaderKind = ConnectorKind.RightAngle` | `LeaderKind = OfficeConnectorKind.Elbow` |
+
+```csharp
+// Before
+VisioConnector c = page.AddConnector(api, db, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
+c.EndArrow = EndArrow.Triangle;
+c.LineColor = Color.DarkBlue;
+
+// After
+VisioConnector c = page.AddConnector(api, db, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow,
+    StartSide = VisioSide.Right,
+    EndSide = VisioSide.Left,
+    EndArrow = OfficeLineMarkerKind.Triangle,
+    StrokeColor = OfficeColor.Parse("00008B")
+});
+```
+
+## Visio page and shape collections are read-only
+
+The collections are `IReadOnlyList<T>`. Add items through the `Add...` methods and remove them with `Remove()` on the shape or connector, or `RemoveLayer` and `RemoveComment` on the page. `GroupShapes` groups top-level shapes and `Ungroup` puts the children back on the page at the position they had in the group.
+
+| Before | After |
+| --- | --- |
+| `page.Shapes.Remove(shape)` | `shape.Remove()` |
+| `group.Children.Add(child)` | `group.AddChild(child)` |
+| `page.UngroupShape("group")` | `page.GetShape("group")!.Ungroup()` |
+
+## Visio comment helpers are page and comment members
+
+Comments are added for a shape or connector object, found with `GetComment` and `GetComments`, and edited on the comment itself. Filter `page.Comments` for resolved, unresolved or per-author lists.
+
+| Before | After |
+| --- | --- |
+| `page.AddCommentToShape("api", text, ...)` | `page.AddComment(page.GetShape("api")!, text, ...)` |
+| `page.ResolveComment(id)` | `page.GetComment(id)!.Resolve()` |
+| `page.UnresolvedComments()` | `page.Comments.Where(c => !c.Done)` |
+| `page.RemoveComment(id)` | `page.RemoveComment(page.GetComment(id)!)` |
+
+## One Visio page and shape duplication method each
+
+Duplication settings, including the copy name and the offsets, go in the options object. Offsets are `OfficeLength`.
+
+| Before | After |
+| --- | --- |
+| `document.DuplicatePage(page, "Copy")` | `document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" })` |
+| `page.Duplicate("Copy")` | `document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" })` |
+| `selection.Duplicate(1.5, -0.75)` | `selection.Duplicate(new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(1.5), OffsetY = OfficeLength.Inches(-0.75) })` |
+
+## Diagram builder `PageSize` takes lengths
+
+All diagram builders take the page size as `OfficeLength`, like their other lengths (see the diagram builder lengths entry).
+
+| Before | After |
+| --- | --- |
+| `.PageSize(20, 12, VisioMeasurementUnit.Centimeters)` | `.PageSize(OfficeLength.Centimeters(20), OfficeLength.Centimeters(12))` |
+
+## `VisioHorizontalAlignment` is `OfficeAlignment`
+
+Horizontal alignment of selections uses the shared enum. `Justify` is not valid for shape alignment.
+
+| Before | After |
+| --- | --- |
+| `VisioHorizontalAlignment.Center` | `OfficeAlignment.Center` |
+
+## `GetAbsolutePoint` takes and returns lengths
+
+The local point and the returned page point are `OfficeLength` values.
+
+| Before | After |
+| --- | --- |
+| `shape.GetAbsolutePoint(0, 0).X` | `shape.GetAbsolutePoint(OfficeLength.Zero, OfficeLength.Zero).X.ToInches()` |
+
+## `MasterRelationshipContent.Data` is `Bytes`
+
+Byte payload properties are named `Bytes` across the libraries.
+
+| Before | After |
+| --- | --- |
+| `Data` | `Bytes` |
+
+## Diagram builder margins, spacing, sizes and callouts take lengths
+
+The architecture, block, dependency, flowchart, graph, network, network topology, org chart, sequence, swimlane and timeline builders take every length as `OfficeLength`. Optional lengths are `null` by default and keep the same defaults as before, in inches. Wrap a number in `OfficeLength.Inches(...)`, or use centimeters, millimeters or points directly.
+
+```csharp
+// Before
+document.Flowchart("Flow", flow => flow
+    .Spacing(0.6)
+    .Title("Order flow", height: 0.5)
+    .Callout("review", "Check totals", VisioSide.Right, 0.4));
+
+// After
+document.Flowchart("Flow", flow => flow
+    .Spacing(OfficeLength.Inches(0.6))
+    .Title("Order flow", height: OfficeLength.Inches(0.5))
+    .Callout("review", "Check totals", VisioSide.Right, OfficeLength.Centimeters(1)));
+```
+
+## Diagram layout options, placements and callout records use lengths
+
+Layout options, `VisioGraphPlacement`, `VisioGraphRoute.Points`, `VisioNetworkCalloutRecord` (`PinX`, `PinY`, `Gap`, `Width`, `Height`) and `VisioCalloutOptions` (`Width`, `Height`, `RouteOffset`) are `OfficeLength`. `VisioCalloutOptions` sizes are physical now: they no longer follow the page's display unit, so `Width = OfficeLength.Inches(2.2)` is 2.2 inches on a metric page too.
+
+```csharp
+// Before
+new VisioFlowchartLayoutOptions { ProcessWidth = 2.6 };
+new VisioCalloutOptions { Width = 2.4, Height = 0.7 };
+
+// After
+new VisioFlowchartLayoutOptions { ProcessWidth = OfficeLength.Inches(2.6) };
+new VisioCalloutOptions { Width = OfficeLength.Inches(2.4), Height = OfficeLength.Inches(0.7) };
+```
+
+## Stencil default sizes, connection points and gallery options use lengths
+
+Stencil default sizes, connection point positions and source sizes, package load defaults, gallery layout and the master's stencil default size are `OfficeLength`. A stencil's default size is physical: `DefaultUnit` only records the unit the source catalog used, and a stencil without one is read as inches instead of following the page's display unit. Connection point `DirX` and `DirY` stay numbers because they are direction components.
+
+```csharp
+// Before
+builder.Add("custom.cache", "Cache", "Database", "Custom", 1.4, 0.8, "redis");
+double width = stencil.DefaultWidth;
+
+// After
+builder.Add("custom.cache", "Cache", "Database", "Custom", OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "redis");
+double width = stencil.DefaultWidth.ToInches();
+```
+
+## Stencil usage and family profiles report lengths
+
+Placed and source default sizes in stencil profiles are `OfficeLength`. Call `ToInches()` or `ToCentimeters()` where a number is needed. The text profile output is unchanged.
+
+| Before | After |
+| --- | --- |
+| `profile.PlacedWidthMaximum` | `profile.PlacedWidthMaximum.ToInches()` |
+
+## Visio layout and relayout helpers take `OfficeLength`
+
+Margins, spacings, paddings, minimum and maximum sizes, search steps and offsets in the layout helpers and their options are `OfficeLength` values instead of numbers in inches. Optional length parameters default to null and keep the documented defaults, so `FitToContent()` still uses a 0.5 inch margin.
+
+`VisioDiagramPolishOptions` (`FitHorizontalMargin`, `FitVerticalMargin`, `ShapeHorizontalPadding`, `ShapeVerticalPadding`, `MinShapeWidth`, `MinShapeHeight`, `ConnectorLabelHorizontalPadding`, `ConnectorLabelVerticalPadding`, `MinConnectorLabelWidth`, `MinConnectorLabelHeight`, `MaxConnectorLabelWidth`, `ConnectorLabelStep`, `ConnectorRoutingObstaclePadding`, `ShapeOverlapStep`), `VisioFitToContentOptions` margins, `VisioSelectionLayoutOptions` spacings, `VisioWholeDiagramRelayoutOptions.LayerSpacing` and `NodeSpacing`, `VisioSwimlaneRelayoutOptions.ActivityGap` and `RoutingPadding`, and `VisioDiagramQualityOptions.PageBoundsTolerance` follow the same rule.
+
+Fractions along a connector (`positionStep`, `ConnectorLabelPositionStep`) and overlap ratios stay numbers.
+
+```csharp
+// Before
+page.FitToContent(0.7, 0.55);
+selection.RelayoutAsGrid(columns: 3, horizontalSpacing: 0.4);
+new VisioDiagramPolishOptions { FitHorizontalMargin = 0.6 };
+
+// After
+page.FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
+selection.RelayoutAsGrid(columns: 3, horizontalSpacing: OfficeLength.Centimeters(1));
+new VisioDiagramPolishOptions { FitHorizontalMargin = OfficeLength.Inches(0.6) };
+```
+
+## Visio connector labels, routes and waypoints take `OfficeLength`
+
+Connector label offsets, pins and box sizes, routing offsets, clearances and padding, and waypoint coordinates are `OfficeLength` values. The position along the connector stays a number from 0 to 1. Optional lengths default to null and keep the documented defaults: a 1.25 by 0.3 inch label box, a 0.35 inch self-loop clearance and 0.15 inch obstacle padding.
+
+```csharp
+// Before
+connector.PlaceLabel(0.25, offsetY: 0.2, width: 1.4);
+connector.RouteThrough(VisioConnectorWaypoint.At(3, 2));
+
+// After
+connector.PlaceLabel(0.25, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(1.4));
+connector.RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(3), OfficeLength.Inches(2)));
+```
+
+## Visio text blocks, connection points, containers, data graphics and page layout cells use `OfficeLength`
+
+Text block margins, pins and sizes, connection point coordinates, container margins and heading heights, data-graphic gaps and item sizes, the data-graphic legend position and width, the page view center, and the page connector spacing and layout grid cells are `OfficeLength` values. `TextAngle`, `BackgroundTransparency`, the connection point direction (`DirX`, `DirY`), `ViewScale` and data-graphic values stay numbers.
+
+Container margins and heading heights and data-graphic sizes used to be read in the page's default unit. They are now physical lengths, so pass `OfficeLength.Centimeters(...)` where you used centimeter numbers on a metric page. `ConnectorSpacing` and `LayoutGridSizing` no longer take a unit argument; the cells are written in the page's `DefaultUnit`, like the print margins.
+
+```csharp
+// Before
+style.LeftMargin = 0.1;
+page.ConnectorSpacing(8, 10, VisioMeasurementUnit.Millimeters);
+new VisioContainerOptions { Margin = 1.27 }; // centimeters on a metric page
+
+// After
+style.LeftMargin = OfficeLength.Inches(0.1);
+page.DefaultUnit = VisioMeasurementUnit.Millimeters;
+page.ConnectorSpacing(OfficeLength.Millimeters(8), OfficeLength.Millimeters(10));
+new VisioContainerOptions { Margin = OfficeLength.Centimeters(1.27) };
+```
+
+## Visio inspection snapshots report `OfficeLength`
+
+Lengths in `VisioDocument.Inspect()` snapshots are `OfficeLength` values. Angles, connector label positions and connection point directions stay numbers. The snapshot text and the Visio reader's topology JSON still write these values as inches.
+
+```csharp
+// Before
+double width = snapshot.Pages[0].Shapes[0].Width;
+
+// After
+double width = snapshot.Pages[0].Shapes[0].Width.ToInches();
+```
+
+## Use the diagram builders for individual Visio samples
+
+Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one diagram, start with `VisioDocument.Create(path)` and the data-driven builders in `Sources/OfficeIMO.Visio/Gallery/VisioGallerySamples.cs` and the accompanying gallery files.

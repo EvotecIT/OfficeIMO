@@ -129,9 +129,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
     public void TableContinuations_CompareColumnsAfterCropOriginNormalization() {
         byte[] first = BuildSinglePageTablePdf(marginLeft: 30D);
         byte[] second = BuildSinglePageTablePdf(marginLeft: 50D);
-        byte[] merged = PdfDocument.Merge(PdfDocument.Load(first), PdfDocument.Load(second))
-            .Pages.SetCropBox(20D, 0D, 320D, 220D, 2)
-            .ToBytes();
+        byte[] merged = PdfDocument.Merge(PdfDocument.Load(first), PdfDocument.Load(second)).Edited(copy => copy.Pages.SetCropBox(20D, 0D, 320D, 220D, OfficePageSelector.From(2))).ToBytes();
         PdfDocumentReadResult document = PdfDocumentReadResult.Load(merged);
 
         Assert.True(PdfLogicalTableContinuations.HasCompatibleColumns(
@@ -145,9 +143,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
     [Fact]
     public void TableContinuations_RejectRawColumnsShiftedByCropOrigin() {
         byte[] page = BuildSinglePageTablePdf(marginLeft: 30D);
-        byte[] merged = PdfDocument.Merge(PdfDocument.Load(page), PdfDocument.Load(page))
-            .Pages.SetCropBox(20D, 0D, 320D, 220D, 2)
-            .ToBytes();
+        byte[] merged = PdfDocument.Merge(PdfDocument.Load(page), PdfDocument.Load(page)).Edited(copy => copy.Pages.SetCropBox(20D, 0D, 320D, 220D, OfficePageSelector.From(2))).ToBytes();
         PdfDocumentReadResult document = PdfDocumentReadResult.Load(merged);
 
         Assert.False(PdfLogicalTableContinuations.HasCompatibleColumns(
@@ -382,7 +378,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
 
         return PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -391,8 +387,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
                 HeaderRowCount = 2,
                 RepeatHeaderRowCount = 2,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
     }
@@ -400,7 +396,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
     private static byte[] BuildSlashPaginationTablePdf() {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(320)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(320)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -418,8 +414,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
                 HeaderRowCount = 1,
                 HeaderBold = true,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
             })
             .PageBreak()
             .Table(new[] {
@@ -431,8 +427,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
                 HeaderRowCount = 1,
                 HeaderBold = true,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
             })
             .ToBytes();
     }
@@ -440,7 +436,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
     private static byte[] BuildNativeTableThenBlankPagePdf() {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -461,8 +457,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
             }, style: new PdfTableStyle {
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2D)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2D)
             })
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Scanned page placeholder."))
@@ -476,7 +472,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
         double pageWidth = 320D) =>
         PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(marginLeft), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
@@ -488,8 +484,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
             }, style: new PdfTableStyle {
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(firstColumnWidth), global::OfficeIMO.OfficeLength.Points(secondColumnWidth) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
             })
             .ToBytes();
 

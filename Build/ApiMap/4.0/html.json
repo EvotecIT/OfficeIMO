@@ -23,7 +23,7 @@
       "renames": [
         {
           "old": "html.RenderToPdfBytes(request)",
-          "new": "html.RenderPdf(request).ToBytes()"
+          "new": "html.RenderPdf(request).Value.ToBytes()"
         },
         {
           "old": "html.RenderToPdfResult(request)",
@@ -46,7 +46,7 @@
       "example": {
         "language": "csharp",
         "before": "byte[] pdf = html.RenderToPdfBytes(request);",
-        "after": "byte[] pdf = html.RenderPdf(request).ToBytes();"
+        "after": "byte[] pdf = html.RenderPdf(request).Value.ToBytes();"
       }
     },
     {
@@ -129,7 +129,7 @@
         },
         {
           "old": "new HtmlDocumentEngine(provider)",
-          "new": "HtmlConversionDocumentOptions.ParserProvider"
+          "new": "HtmlLoadOptions.ParserProvider"
         }
       ]
     },
@@ -137,7 +137,7 @@
       "id": "html-converter-option-collections",
       "title": "HTML converter option collections",
       "action": "readonly",
-      "replacement": "These are interfaces now, so `AddRange(...)` and other `List<T>`/`HashSet<T>` members are gone. Add items in a loop or with the generated method, such as `options.StylesheetPaths(paths)`:\n\n- `HtmlWordExportOptions`: `StylesheetPaths` and `StylesheetContents` are `IList<string>`, `ClassStyles` is `IDictionary<string, WordParagraphStyles>`, and `AllowedImageContentTypes`, `AllowedImageUriSchemes`, `AllowedImageHosts`, `AllowedStylesheetUriSchemes`, `AllowedStylesheetHosts` and `AllowedStylesheetContentTypes` are `ISet<string>`.\n- `WordHtmlExportOptions`: `AdditionalMetaTags` and `AdditionalLinkTags` are `IList<...>` of the same tuples.\n- `HtmlMarkdownExportOptions`: `DocumentTransforms`, `ElementBlockConverters`, `InlineElementConverters`, `VisualElementRoundTripHints` and `ElementFilters` are `IList<...>`, `ExcludeSelectors` and `PassThroughTags` are `ISet<string>`, and `TagAliases` is `IDictionary<string, string>`."
+      "replacement": "These are interfaces now, so `AddRange(...)` and other `List<T>`/`HashSet<T>` members are gone. Add items in a loop or with the generated method, such as `options.StylesheetPaths(paths)`:\n\n- `HtmlWordExportOptions`: `StylesheetPaths` and `StylesheetContents` are `IList<string>`, `ClassStyles` is `IDictionary<string, WordParagraphStyle>`, and `AllowedImageContentTypes`, `AllowedImageUriSchemes`, `AllowedImageHosts`, `AllowedStylesheetUriSchemes`, `AllowedStylesheetHosts` and `AllowedStylesheetContentTypes` are `ISet<string>`.\n- `WordHtmlExportOptions`: `AdditionalMetaTags` and `AdditionalLinkTags` are `IList<...>` of the same tuples.\n- `HtmlMarkdownExportOptions`: `DocumentTransforms`, `ElementBlockConverters`, `InlineElementConverters`, `VisualElementRoundTripHints` and `ElementFilters` are `IList<...>`, `ExcludeSelectors` and `PassThroughTags` are `ISet<string>`, and `TagAliases` is `IDictionary<string, string>`."
     },
     {
       "id": "sealed-word-html-options",
@@ -270,7 +270,7 @@
         "ExcelHtmlExportOptions.Heading",
         "ExcelHtmlExportOptions.SheetHeadings"
       ],
-      "replacement": "- `ExcelHtmlExportOptions` derives from `OfficeOutputOptions` and is sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new ExcelHtmlExportOptions()` and a call without options now write what `CreateSemanticTablesProfile()` wrote: built-in styles on and the first row as the header. For the earlier plain output set `DefaultStyles = None` and `HeaderMode = None`.\n- `CreateVisualReviewProfile()` → `ExportProfile = VisualReview` with `Style = OfficeVisualThemeKind.Report`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- New `Heading` and `SheetHeadings` leave out the page and worksheet headings.",
+      "replacement": "- `ExcelHtmlExportOptions` derives from `OfficeOutputOptions` and is sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeHtmlStyle`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new ExcelHtmlExportOptions()` and a call without options now write what `CreateSemanticTablesProfile()` wrote: built-in styles on and the first row as the header. For the earlier plain output set `DefaultStyles = None` and `HeaderMode = None`.\n- `CreateVisualReviewProfile()` → `ExportProfile = VisualReview` with `Style = OfficeHtmlStyle.Report`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- New `Heading` and `SheetHeadings` leave out the page and worksheet headings.",
       "renames": [
         {
           "old": "ExcelHtmlExportOptions.Title",
@@ -320,7 +320,7 @@
       "example": {
         "language": "csharp",
         "before": "var options = ExcelHtmlExportOptions.CreateVisualReviewProfile();\noptions.Title = \"Operations\";\noptions.FailOnLoss = true;",
-        "after": "var options = new ExcelHtmlExportOptions {\n    ExportProfile = ExcelHtmlExportProfile.VisualReview,\n    Style = OfficeVisualThemeKind.Report,\n    DocumentOutput = { Title = \"Operations\" },\n    LossPolicy = OfficeLossPolicy.Fail\n};"
+        "after": "var options = new ExcelHtmlExportOptions {\n    ExportProfile = ExcelHtmlExportProfile.VisualReview,\n    Style = OfficeHtmlStyle.Report,\n    DocumentOutput = { Title = \"Operations\" },\n    LossPolicy = OfficeLossPolicy.Fail\n};"
       }
     },
     {
@@ -345,7 +345,7 @@
       "new": [
         "OfficeHeadingMode"
       ],
-      "replacement": "- `PowerPointHtmlExportOptions` derives from `OfficeOutputOptions` and is sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new PowerPointHtmlExportOptions()` and a call without options now include the built-in styles, as `CreateSemanticSlidesProfile()` did.\n- `CreateVisualReviewProfile()` → `ExportProfile = VisualReview` with `Style = OfficeVisualThemeKind.Report`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- `IncludeHeading = false` and `IncludeSlideHeadings = false` → `Heading = OfficeHeadingMode.Omit` and `SlideHeadings = OfficeHeadingMode.Omit`.",
+      "replacement": "- `PowerPointHtmlExportOptions` derives from `OfficeOutputOptions` and is sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeHtmlStyle`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new PowerPointHtmlExportOptions()` and a call without options now include the built-in styles, as `CreateSemanticSlidesProfile()` did.\n- `CreateVisualReviewProfile()` → `ExportProfile = VisualReview` with `Style = OfficeHtmlStyle.Report`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- `IncludeHeading = false` and `IncludeSlideHeadings = false` → `Heading = OfficeHeadingMode.Omit` and `SlideHeadings = OfficeHeadingMode.Omit`.",
       "renames": [
         {
           "old": "PowerPointHtmlExportOptions.Title",
@@ -424,7 +424,7 @@
         "WordHtmlExportOptions.ImageDirectory",
         "WordHtmlExportOptions.Clone"
       ],
-      "replacement": "- `WordHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new WordHtmlExportOptions()` and a call without options now write the document with its fonts, list styles, paragraph spacing and indentation, table columns and image details, plus the built-in stylesheet, as `CreateSemanticDocumentProfile()` did. Turn off what you don't need, for example `IncludeFontStyles = false`.\n- `UseSharedDocumentShell` is gone. `Style = WordLike`, the default, leaves tables as the Word document formats them; pick another `Style` for a fully styled page.\n- `EmbedImagesAsBase64 = false` → `ImageExportMode = OfficeImageExportMode.Files`. It now writes the image files, to `<name>.assets` beside the saved HTML or to `ImageDirectory`, and links them. Before, the page named files that did not exist.\n- `CreateDocumentRoundTripProfile()` and `CreatePrintReviewProfile()` stay; their parameter is named `style`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- The `Export…` switches for footnotes, endnotes, comments, and headers and footers start with `Include`, like the rest.\n- Linked SVG images are exported as links instead of failing.",
+      "replacement": "- `WordHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeHtmlStyle`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new WordHtmlExportOptions()` and a call without options now write the document with its fonts, list styles, paragraph spacing and indentation, table columns and image details, plus the built-in stylesheet, as `CreateSemanticDocumentProfile()` did. Turn off what you don't need, for example `IncludeFontStyles = false`.\n- `UseSharedDocumentShell` is gone. `Style = WordLike`, the default, leaves tables as the Word document formats them; pick another `Style` for a fully styled page.\n- `EmbedImagesAsBase64 = false` → `ImageExportMode = OfficeImageExportMode.Files`. It now writes the image files, to `<name>.assets` beside the saved HTML or to `ImageDirectory`, and links them. Before, the page named files that did not exist.\n- `CreateDocumentRoundTripProfile()` and `CreatePrintReviewProfile()` stay; their parameter is named `style`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- The `Export…` switches for footnotes, endnotes, comments, and headers and footers start with `Include`, like the rest.\n- Linked SVG images are exported as links instead of failing.",
       "renames": [
         {
           "old": "WordHtmlExportOptions.Title",
@@ -606,7 +606,7 @@
         "RtfHtmlExportOptions.Title"
       ],
       "new": [],
-      "replacement": "- `RtfHtmlExportOptions` and `HtmlRtfExportOptions` derive from `OfficeOutputOptions` and are sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new RtfHtmlExportOptions()` and a call without options write a complete, styled page. Set `Shell = OfficeHtmlShell.Fragment` for the earlier fragment.\n- `EmbedImagesAsDataUri = true` → `ImageExportMode = OfficeImageExportMode.Embedded`. Images stay out by default.\n- `CreateWebSafeProfile()` → `new RtfHtmlExportOptions()`; `CreatePrintReviewProfile()` → `ExportProfile = RtfHtmlExportProfile.PrintReview`. `CreateRoundTripProfile()` stays. `HtmlRtfExportOptions.CreateOfficeIMOProfile()` → `new HtmlRtfExportOptions()`.\n- `UrlPolicy` and `Output` are never null; assigning null throws.",
+      "replacement": "- `RtfHtmlExportOptions` and `HtmlRtfExportOptions` derive from `OfficeOutputOptions` and are sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeHtmlStyle`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new RtfHtmlExportOptions()` and a call without options write a complete, styled page. Set `Shell = OfficeHtmlShell.Fragment` for the earlier fragment.\n- `EmbedImagesAsDataUri = true` → `ImageExportMode = OfficeImageExportMode.Embedded`. Images stay out by default.\n- `CreateWebSafeProfile()` → `new RtfHtmlExportOptions()`; `CreatePrintReviewProfile()` → `ExportProfile = RtfHtmlExportProfile.PrintReview`. `CreateRoundTripProfile()` stays. `HtmlRtfExportOptions.CreateOfficeIMOProfile()` → `new HtmlRtfExportOptions()`.\n- `UrlPolicy` and `Output` are never null; assigning null throws.",
       "renames": [
         {
           "old": "RtfHtmlExportOptions.Title",
@@ -691,7 +691,7 @@
       "example": {
         "language": "csharp",
         "before": "var options = PdfHtmlExportOptions.CreateSemanticProfile(OfficeVisualThemeKind.TechnicalDocument);\noptions.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;",
-        "after": "var options = new PdfHtmlExportOptions {\n    Style = OfficeVisualThemeKind.TechnicalDocument,\n    ImageExportMode = OfficeImageExportMode.Placeholder\n};"
+        "after": "var options = new PdfHtmlExportOptions {\n    Style = OfficeHtmlStyle.TechnicalDocument,\n    ImageExportMode = OfficeImageExportMode.Placeholder\n};"
       }
     },
     {
@@ -795,6 +795,48 @@
         "HtmlRenderArchiveResult.Save(Stream)"
       ],
       "replacement": "Each is one method with `CancellationToken cancellationToken = default` last. Calls compile unchanged."
+    },
+    {
+      "id": "html-render-alt-text",
+      "title": "HTML render items use `AltText`",
+      "action": "rename",
+      "old": [
+        "HtmlRenderImage.AlternativeText",
+        "HtmlRenderDrawing.AlternativeText",
+        "HtmlRenderSemanticGroup.AlternativeText"
+      ],
+      "new": [
+        "HtmlRenderImage.AltText",
+        "HtmlRenderDrawing.AltText",
+        "HtmlRenderSemanticGroup.AltText"
+      ],
+      "replacement": "The constructor parameters are `altText` as well."
+    },
+    {
+      "id": "html-document-constructor",
+      "title": "`HtmlDocument` is created by the parser",
+      "action": "internalize",
+      "old": [
+        "HtmlDocument..ctor"
+      ],
+      "new": [
+        "HtmlConversionDocument.Parse"
+      ],
+      "replacement": "Parse HTML to get a document; the constructor was used only by the parser."
+    },
+    {
+      "id": "body-contents",
+      "title": "Selecting the HTML body",
+      "action": "rename",
+      "old": [
+        "HtmlLoadOptions.UseBodyContentsOnly",
+        "HtmlNormalizationOptions.UseBodyContentsOnly"
+      ],
+      "new": [
+        "HtmlLoadOptions.BodyContentsOnly",
+        "HtmlNormalizationOptions.BodyContentsOnly"
+      ],
+      "replacement": "Use `BodyContentsOnly` for loading and normalization as well as Markdown export. It still defaults to `true`. Set it to `false` to include the document root."
     }
   ]
 }

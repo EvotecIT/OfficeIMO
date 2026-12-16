@@ -25,6 +25,23 @@ $table = $database | Add-OfficeAccessTable -Name Contacts -PassThru
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficeAccess -Path .\Data\Orders.accdb -Title 'Orders' {
+    AccessTable Customers {
+        AccessColumn CustomerId -Type AutoNumber
+        AccessColumn Name -MaxLength 100
+    }
+    AccessTable Orders {
+        AccessColumn OrderId -Type AutoNumber -AutoNumberSeed 1000
+        AccessColumn CustomerId -Type Int32
+        AccessColumn Total -Type Currency
+    }
+}
+```
+
+Creates a customers table and an orders table with their fields.
+
 ## PARAMETERS
 
 ### -Content

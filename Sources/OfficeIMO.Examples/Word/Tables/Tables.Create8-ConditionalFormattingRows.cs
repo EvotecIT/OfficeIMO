@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Tables8.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 document.AddParagraph();
 
@@ -26,9 +26,9 @@ namespace OfficeIMO.Examples.Word {
                 wordTable.Rows[1].Cells[3].Paragraphs[0].Text = "Test 2";
                 wordTable.Rows[2].Cells[3].Paragraphs[0].Text = "Test 3";
 
-                wordTable.ConditionalFormattingFirstRow = true;
-                wordTable.ConditionalFormattingLastRow = true;
-                wordTable.ConditionalFormattingFirstColumn = false;
+                wordTable.FirstRow = true;
+                wordTable.LastRow = true;
+                wordTable.FirstColumn = false;
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

@@ -20,7 +20,7 @@ public partial class PdfPageFootnoteTests {
             })).ToArray();
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
             body.Paragraph("BeforeTable", style: Style());
-            body.Table(rows, style: tableStyle);
+            body.Table(rows, new PdfTableOptions { Style = tableStyle });
             body.Paragraph("AfterTable", style: Style());
         }, new PdfFootnoteOptions {
             ContinuationNotice = body => body.Paragraph("TableContinues", style: Style())
@@ -77,7 +77,7 @@ public partial class PdfPageFootnoteTests {
         }
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(new[] { new[] {
             new PdfTableCell(runs, namedDestinationName: "NoteCell"), new PdfTableCell("ShortNeighbor")
-        } }, style: NoteGridStyle()));
+        } }, new PdfTableOptions { Style = NoteGridStyle() }));
         document.Content.Paragraph("PreviousBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(60));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
@@ -96,7 +96,7 @@ public partial class PdfPageFootnoteTests {
             Assert.Single(pages.SelectMany(page => page.GetWords()), word => word.Text == "ShortNeighbor");
             Assert.Single(pages.SelectMany(page => page.GetHyperlinks()));
             Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
-            Assert.Single(PdfDocumentReadResult.Load(bytes).NamedDestinations, destination => destination.Name == "NoteCell");
+            Assert.Single(PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "NoteCell");
             string syntax = Encoding.ASCII.GetString(bytes);
             Assert.Contains("/Type /StructElem /S /Note", syntax, StringComparison.Ordinal);
             Assert.Contains("/Type /StructElem /S /Table", syntax, StringComparison.Ordinal);
@@ -118,7 +118,7 @@ public partial class PdfPageFootnoteTests {
             new[] { PdfTableCell.Span("FinalWide", 3) }
         };
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
-            body.Table(rows, style: NoteGridStyle());
+            body.Table(rows, new PdfTableOptions { Style = NoteGridStyle() });
             body.Paragraph("NoteAfterMergedTable", style: Style());
         });
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
@@ -144,14 +144,14 @@ public partial class PdfPageFootnoteTests {
         var otherNote = document.Content.DefineFootnote(body => body.Paragraph("OtherNote", style: Style()));
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.Table(new[] { new[] {
             new PdfTableCell(new[] { PdfTextRun.Create("Recursive").WithFootnoteReference(otherNote) })
-        } }, style: NoteGridStyle())));
+        } }, new PdfTableOptions { Style = NoteGridStyle() })));
 
         PdfTableStyle style = NoteGridStyle();
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) };
         style.RowAllowBreakAcrossPages = new List<bool?> { false };
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(new[] {
             new[] { "CannotFit" }
-        }, style: style));
+        }, new PdfTableOptions { Style = style }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
@@ -169,10 +169,10 @@ public partial class PdfPageFootnoteTests {
             panel.Paragraph("TableHeading", style: heading);
             panel.Table(new[] { new[] {
                 new PdfTableCell(string.Join("\n", Enumerable.Range(0, 22).Select(index => "PanelCell" + index.ToString("00"))))
-            } }, style: NoteGridStyle());
+            } }, new PdfTableOptions { Style = NoteGridStyle() });
             panel.Paragraph("PanelAfterTable", style: Style());
         }, new PdfPanelStyle {
-            PaddingX = global::OfficeIMO.OfficeLength.Points(horizontalPadding), PaddingY = global::OfficeIMO.OfficeLength.Points(verticalPadding), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(horizontalPadding), global::OfficeIMO.OfficeLength.Points(verticalPadding), global::OfficeIMO.OfficeLength.Points(horizontalPadding), global::OfficeIMO.OfficeLength.Points(verticalPadding)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .2D, .2D), BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D)
         }));
         document.Content.Paragraph("PreviousBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(60));
@@ -208,7 +208,7 @@ public partial class PdfPageFootnoteTests {
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.Table(new[] {
             new[] { merged, new PdfTableCell("FirstNeighbor") },
             new[] { new PdfTableCell("SecondNeighbor") }
-        }, style: NoteGridStyle())));
+        }, new PdfTableOptions { Style = NoteGridStyle() })));
     }
 
     [Theory]
@@ -228,10 +228,10 @@ public partial class PdfPageFootnoteTests {
             new[] { new PdfTableCell("SecondNeighbor") }
         };
         if (!supported) {
-            Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.Table(rows, style: style)));
+            Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.Table(rows, new PdfTableOptions { Style = style })));
             return;
         }
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(rows, style: style));
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(rows, new PdfTableOptions { Style = style }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
@@ -247,7 +247,7 @@ public partial class PdfPageFootnoteTests {
 
     private static PdfTableStyle NoteGridStyle() => new() {
         HeaderRowCount = 0, RepeatHeaderRowCount = 0, MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0,
-        FontSize = global::OfficeIMO.OfficeLength.Points(8), LineHeight = 1.25D, CellPaddingX = global::OfficeIMO.OfficeLength.Points(2), CellPaddingY = global::OfficeIMO.OfficeLength.Points(1),
+        FontSize = global::OfficeIMO.OfficeLength.Points(8), LineHeight = 1.25D, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(1), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(1),
         BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .2D, .2D), BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
     };
 }

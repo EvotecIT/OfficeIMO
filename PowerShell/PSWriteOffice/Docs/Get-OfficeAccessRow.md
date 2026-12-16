@@ -11,12 +11,12 @@ Streams native or modeled table rows as PowerShell objects.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeAccessRow [-TableName] <string> [-Document <AccessDocument>] [-MaxRows <long>] [<CommonParameters>]
+Get-OfficeAccessRow [-Table] <Object> [-Document <AccessDocument>] [-MaxRows <long>] [<CommonParameters>]
 ```
 
 ### Table
 ```powershell
-Get-OfficeAccessRow -Table <AccessTable> [-MaxRows <long>] [<CommonParameters>]
+Get-OfficeAccessRow -Table <Object> [-MaxRows <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,9 +26,19 @@ Streams native or modeled table rows as PowerShell objects.
 
 ### EXAMPLE 1
 ```powershell
-$database | Get-OfficeAccessRow -TableName Contacts | Export-Csv ./contacts.csv -NoTypeInformation
+$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation
 ```
 
+
+### EXAMPLE 2
+```powershell
+$database = Open-OfficeAccess -Path .\Data\Sales.accdb
+Get-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |
+    Sort-Object Total -Descending |
+    Select-Object -First 10 OrderId, CustomerId, Total
+```
+
+Reads the first 1000 orders and shows the biggest ones.
 
 ## PARAMETERS
 
@@ -65,34 +75,18 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-Table to read, for example from Get-OfficeAccessTable.
+Table to read: its name, or the table itself, for example from Get-OfficeAccessTable.
 
 ```yaml
-Type: AccessTable
-Parameter Sets: Table
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
-### -TableName
-Table name.
-
-```yaml
-Type: String
-Parameter Sets: Document
+Type: Object
+Parameter Sets: Document, Table
 Aliases: None
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 

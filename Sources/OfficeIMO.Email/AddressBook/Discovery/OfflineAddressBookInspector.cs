@@ -10,7 +10,7 @@ public static class OfflineAddressBookInspector {
         string path,
         OfflineAddressBookReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
-        OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
+        OfflineAddressBookReaderOptions effective = (options ?? OfflineAddressBookReaderOptions.Defaults).Validated();
         OabDiscoveryResult result = OabFileDiscovery.Discover(path, effective, cancellationToken);
         return new OfflineAddressBookDiscoveryReport(result.Files, result.Diagnostics);
     }
@@ -22,7 +22,7 @@ public static class OfflineAddressBookInspector {
         OfflineAddressBookReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
+        OfflineAddressBookReaderOptions effective = (options ?? OfflineAddressBookReaderOptions.Defaults).Validated();
         OabSource source = OabSource.FromStream(stream, sourceName);
         if (source.Length > effective.MaxInputBytes) {
             throw OfflineAddressBookLimit.Exceeded(

@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
         var expected = decoded.RootElement;
         Assert.Equal(expected.GetProperty("sourceSha256").GetString(), BorderCorpusHash(source));
         Assert.Equal(expected.GetProperty("nativeXlsxSha256").GetString(), BorderCorpusHash(reference));
-        using var result = IWorkSourceDocument.Load(source, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(source, IWorkDocumentKind.Numbers).ConvertToExcel();
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
         result.Report.RequireCompleteEditableReconstruction();
         Assert.False(result.IsVisualFallback);
@@ -55,8 +55,8 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(width == 0 ? "none" : width == 1 ? "thin" : "medium", savedSide?.Style ?? "none");
                 Assert.Equal(nativeSide?.Style ?? "none", savedSide?.Style ?? "none");
                 if (width > 0) {
-                    Assert.Equal("FF" + rgb, savedSide!.ColorArgb, ignoreCase: true);
-                    Assert.Equal(nativeSide!.ColorArgb, savedSide.ColorArgb, ignoreCase: true);
+                    Assert.Equal("FF" + rgb, savedSide!.Color?.ToArgbHex(), ignoreCase: true);
+                    Assert.Equal(nativeSide!.Color?.ToArgbHex(), savedSide.Color?.ToArgbHex(), ignoreCase: true);
                 }
                 edges++;
             }

@@ -298,16 +298,16 @@ public static partial class PdfPowerPointConverterExtensions {
                 ? OfficeColorTransforms.ModulateAlpha(source.FillColor.Value, source.FillOpacity ?? 1D)
                 : OfficeColor.Transparent;
         }
-        target.OutlineColor = source.StrokeColor.HasValue
+        target.StrokeColor = source.StrokeColor.HasValue
             ? OfficeColorTransforms.ModulateAlpha(source.StrokeColor.Value, source.StrokeOpacity ?? 1D)
             : OfficeColor.Transparent;
-        target.OutlineWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, source.StrokeWidth));
-        target.OutlineDash = source.StrokeDashStyle switch {
-            OfficeStrokeDashStyle.Dash => PptCore.PowerPointLineDashStyle.Dash,
-            OfficeStrokeDashStyle.Dot => PptCore.PowerPointLineDashStyle.Dot,
-            OfficeStrokeDashStyle.DashDot => PptCore.PowerPointLineDashStyle.DashDot,
-            OfficeStrokeDashStyle.DashDotDot => PptCore.PowerPointLineDashStyle.LargeDashDotDot,
-            _ => PptCore.PowerPointLineDashStyle.Solid
+        target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, source.StrokeWidth));
+        target.StrokeDashStyle = source.StrokeDashStyle switch {
+            OfficeStrokeDashStyle.Dash => OfficeStrokeDashStyle.Dash,
+            OfficeStrokeDashStyle.Dot => OfficeStrokeDashStyle.Dot,
+            OfficeStrokeDashStyle.DashDot => OfficeStrokeDashStyle.DashDot,
+            OfficeStrokeDashStyle.DashDotDot => OfficeStrokeDashStyle.LongDashDotDot,
+            _ => OfficeStrokeDashStyle.Solid
         };
     }
 
@@ -382,13 +382,12 @@ public static partial class PdfPowerPointConverterExtensions {
                 using var stream = new MemoryStream(imageBytes, writable: false);
                 PptCore.PowerPointImage picture = slide.AddImage(
                     stream,
-                    imageFormat,
                     OfficeIMO.OfficeLength.Points(bounds.Left),
                     OfficeIMO.OfficeLength.Points(bounds.Top),
                     OfficeIMO.OfficeLength.Points(bounds.Width),
                     OfficeIMO.OfficeLength.Points(bounds.Height));
                 // Preserve the PDF frame independently of the image's intrinsic pixel ratio.
-                picture.Size(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
+                picture.Resize(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
                 picture.Position(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
                 if (pageRotation > 0.01D) {
                     picture.Rotation = pageRotation;
@@ -396,7 +395,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 picture.HorizontalFlip = sourcePlacement.A < 0D;
                 picture.VerticalFlip = sourcePlacement.D < 0D;
                 if (assessment.HasNonDefaultOpacity) {
-                    picture.FillTransparency = assessment.MappedTransparencyPercent;
+                    picture.FillOpacity = (100D - assessment.MappedTransparencyPercent) / 100D;
                 }
                 AddEditableImagePlacementWarning(warnings, image, assessment);
                 imported++;
@@ -576,9 +575,9 @@ public static partial class PdfPowerPointConverterExtensions {
             textBox.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
             textBox.DisableTextWrapping();
             textBox.FillColor = OfficeColor.White;
-            textBox.FillTransparency = 100;
-            textBox.OutlineColor = OfficeColor.White;
-            textBox.OutlineTransparency = 100;
+            textBox.FillOpacity = 0D;
+            textBox.StrokeColor = OfficeColor.White;
+            textBox.StrokeOpacity = 0D;
             ApplyEditableTextRuns(
                 textBox,
                 block,
@@ -681,8 +680,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 EditableBounds bounds = primary
                     ? (tableBounds.TryGetValue(extraction.Table, out EditableBounds sourceBounds) ? sourceBounds : MapTableBounds(page, extraction.Table, placement))
                     : GetContinuationTableBounds(presentation, options);
-                PptCore.PowerPointTable table = slide.AddTable(
-                    rowCount,                    segment.ColumnCount,                    ResolveReconstructedTableStyle(options.TableStyle),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Left)),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Top)),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Width))),                    global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Height))));
+                PptCore.PowerPointTable table = slide.AddTableAt(rowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Left)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(bounds.Top)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Width))), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(Math.Max(1D, bounds.Height))));
+                table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
                 PopulateTable(table, extraction.Table, data, segment, headerRowIncluded, options, cancellationToken);
                 ApplyEditableTableTypography(
                     table,
@@ -877,7 +876,7 @@ public static partial class PdfPowerPointConverterExtensions {
         string.Concat((value ?? string.Empty).Where(static ch => !char.IsWhiteSpace(ch)));
 
     private static OfficeImageFormat ResolveImageFormat(PdfCore.PdfExtractedImage image) =>
-        image.MimeType?.ToLowerInvariant() switch {
+        image.ContentType?.ToLowerInvariant() switch {
             "image/png" => OfficeImageFormat.Png,
             "image/jpeg" => OfficeImageFormat.Jpeg,
             "image/gif" => OfficeImageFormat.Gif,

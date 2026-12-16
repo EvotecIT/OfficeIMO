@@ -17,7 +17,7 @@ internal static partial class PdfWriter {
                 run.Underline,
                 run.Color,
                 run.Italic,
-                run.Strike,
+                run.Strikethrough,
                 run.FontSize,
                 run.StandardFont,
                 baseline: run.Baseline,
@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
                 backgroundColor: run.BackgroundColor,
                 fontFamily: run.FontFamily,
                 underlineStyle: run.UnderlineStyle,
-                strikeStyle: run.StrikeStyle,
+                strikethroughStyle: run.StrikethroughStyle,
                 decorationColor: run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection));
@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
     }
 
     private static double GetParagraphSpacingBefore(PdfParagraphStyle? style) {
-        double spacingBefore = style?.SpacingBefore.ToPoints() ?? 0;
+        double spacingBefore = style?.SpacingBefore.GetValueOrDefault().ToPoints() ?? 0;
         if (spacingBefore < 0 || double.IsNaN(spacingBefore) || double.IsInfinity(spacingBefore)) {
             throw new ArgumentException("Paragraph spacing before must be a non-negative finite value.");
         }
@@ -227,8 +227,8 @@ internal static partial class PdfWriter {
     }
 
     private static (double X, double Width, double FirstLineX, double FirstLineWidth) GetParagraphTextFrame(PdfParagraphStyle? style, double x, double width) {
-        double leftIndent = style?.LeftIndent.ToPoints() ?? 0;
-        double rightIndent = style?.RightIndent.ToPoints() ?? 0;
+        double leftIndent = style?.IndentStart.ToPoints() ?? 0;
+        double rightIndent = style?.IndentEnd.ToPoints() ?? 0;
         double firstLineIndent = style?.FirstLineIndent.ToPoints() ?? 0;
         if (double.IsNaN(leftIndent) || double.IsInfinity(leftIndent)) {
             throw new ArgumentException("Paragraph left indent must be a finite value.");

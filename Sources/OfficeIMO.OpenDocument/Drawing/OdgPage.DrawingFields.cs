@@ -29,7 +29,7 @@ public sealed partial class OdgPage {
         internal OdfDateTimeFieldProjection DateTimeFields { get; }
         internal HashSet<XElement> TextFlowParticipants { get; }
         internal Dictionary<XElement, TextFrameProjection> PreparedTextFrames { get; } = new();
-        internal Dictionary<XElement, OdfRect> ProjectedFrameBounds { get; } = new();
+        internal Dictionary<XElement, OdfPointBounds> ProjectedFrameBounds { get; } = new();
     }
 
     private sealed class DrawingFieldResolver {

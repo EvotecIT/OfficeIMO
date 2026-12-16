@@ -56,7 +56,7 @@ internal static class MarkdownInlineToLatexConverter {
                 case ImageInline image:
                     state.Packages.Add("graphicx");
                     output.Append("\\includegraphics{").Append(EscapeArgument(image.Src)).Append('}');
-                    if (!string.IsNullOrEmpty(image.PlainAlt) || !string.IsNullOrEmpty(image.Title)) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
+                    if (!string.IsNullOrEmpty(image.PlainAltText) || !string.IsNullOrEmpty(image.Title)) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
                         "MDLATEX025", LatexMarkdownConversionOutcome.Omitted, "image-metadata",
                         "Inline image alternate text and title have no bounded LaTeX representation and were omitted.", null, owner.SourceSpan));
                     break;

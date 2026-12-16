@@ -5,7 +5,19 @@ namespace PSWriteOffice.Foundation;
 /// <summary>Resolves filesystem provider paths without interpreting literal bracket characters as wildcards.</summary>
 public static class OfficePath {
     /// <summary>Compares physical filesystem identities, including directory aliases and links.</summary>
-    public static bool AreEquivalent(string left, string right) => OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(left, right);
+    public static bool AreEquivalent(string left, string right) => OfficeIMO.OfficeFile.IsSamePath(left, right);
+
+    /// <summary>The path of <paramref name="path"/> relative to <paramref name="folder"/>, which contains it.</summary>
+    internal static string GetRelativePath(string folder, string path) {
+#if NET
+        return System.IO.Path.GetRelativePath(folder, path);
+#else
+        string root = System.IO.Path.GetFullPath(folder).TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)
+            + System.IO.Path.DirectorySeparatorChar;
+        string full = System.IO.Path.GetFullPath(path);
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full.Substring(root.Length) : full;
+#endif
+    }
 
     /// <summary>Reads literal input paths when object pipeline binding precedes LiteralPath property binding.</summary>
     internal static IReadOnlyList<string>? GetPipelineLiteralPaths(object input) {

@@ -41,7 +41,7 @@ public sealed class PdfGeneratedNavigationRegressionTests {
     public void ForwardOnlyNamedLinksCompleteWithOrWithoutAStructureTarget(bool taggedTarget, bool strict) {
         var options = strict ? StrictOptions() : TaggedOptions();
         options.ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly;
-        byte[] bytes = PdfDocument.Create(options).Meta(title: "Forward-only navigation").Canvas(canvas => {
+        byte[] bytes = PdfDocument.Create(options).WithInfo(title: "Forward-only navigation").Canvas(canvas => {
             if (taggedTarget) canvas.Structure(PdfCanvasStructureRole.Section, section => section
                 .NamedDestination("target", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20)).Text("Target", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)));
             else canvas.NamedDestination("target", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20)).Text("Target", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20));
@@ -62,9 +62,9 @@ public sealed class PdfGeneratedNavigationRegressionTests {
     public void FullyClippedDeferredObjectsDoNotClaimTheNextVisibleBookmarkTarget(string kind) {
         byte[] image = PdfPngTestImages.CreateRgbPng(2, 2);
         var style = new PdfFormFieldStyle { AlternateName = "Hidden control" };
-        var document = PdfDocument.Create(StrictOptions()).Meta(title: "Clipped target").Bookmark("target").Canvas(canvas => canvas
+        var document = PdfDocument.Create(StrictOptions()).WithInfo(title: "Clipped target").Bookmark("target").Canvas(canvas => canvas
             .Clip(global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), clipped => {
-                if (kind == "image") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), alternativeText: "Hidden image");
+                if (kind == "image") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Hidden image");
                 else if (kind == "radio") clipped.RadioButton("hidden", "Yes", true, global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), style: style);
                 else clipped.TextField("hidden", "", global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), style: style);
             }))
@@ -86,13 +86,13 @@ public sealed class PdfGeneratedNavigationRegressionTests {
     public void ClippedTargetsFallForwardToTheirFirstSurvivingSiblingInsideTheClip(string hidden, string visible, string expectedRole) {
         byte[] image = PdfPngTestImages.CreateRgbPng(2, 2);
         var style = new PdfFormFieldStyle { AlternateName = "Named control" };
-        byte[] bytes = PdfDocument.Create(StrictOptions()).Meta(title: "Clipped sibling target").Bookmark("target")
+        byte[] bytes = PdfDocument.Create(StrictOptions()).WithInfo(title: "Clipped sibling target").Bookmark("target")
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), clipped => {
-                if (hidden == "image" || hidden == "mixed") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), alternativeText: "Clipped figure");
+                if (hidden == "image" || hidden == "mixed") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Clipped figure");
                 if (hidden == "field" || hidden == "mixed") clipped.TextField("hidden", "", global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), style: style);
                 if (hidden == "radio") clipped.RadioButton("hidden", "Yes", true, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), style: style);
                 if (visible == "text") clipped.Text("Visible sibling", global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(20));
-                else if (visible == "image") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), alternativeText: "Visible sibling");
+                else if (visible == "image") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Visible sibling");
                 else clipped.CheckBox("visible", false, global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), style: style);
             }))
             .Paragraph(p => { p.AddText("Later outside paragraph "); p.AddBookmarkLink("Return", "target"); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });

@@ -582,7 +582,6 @@ public sealed partial class PdfDocument {
         return PdfMerger.MergeOwned(bytes, readOptions, readDocumentFactories, cancellationToken).ToDocument();
     }
 
-
     private PdfDocument MergeWith(PdfDocument document, PdfLoadOptions targetReadOptions, CancellationToken cancellationToken = default) {
         byte[] input = GetBytesForOperation(cancellationToken);
         PdfMergeResult result = PdfMerger.MergeOwned(
@@ -601,22 +600,14 @@ public sealed partial class PdfDocument {
         return TryMutationOperation("Merge documents", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.MergeDocuments, _ => MergeWith(document, options ?? ReadOptions), options: options);
     }
 
-    /// <summary>
-    /// Creates a new PDF with this PDF followed by another PDF byte payload.
-    /// The input is consumed synchronously and is not retained by the returned document.
-    /// </summary>
-    public PdfDocument Append(byte[] pdf) {
-        Guard.NotNull(pdf, nameof(pdf));
-        return MergeWith(pdf, ReadOptions);
-    }
-
-    private PdfDocument MergeWith(byte[] pdf, PdfLoadOptions targetReadOptions) {
-        byte[] input = GetBytesForOperation();
+    private PdfDocument MergeWith(byte[] pdf, PdfLoadOptions targetReadOptions, CancellationToken cancellationToken = default) {
+        byte[] input = GetBytesForOperation(cancellationToken);
         PdfMergeResult result = PdfMerger.MergeOwned(
             new[] { input, pdf },
             new[] { targetReadOptions, PdfLoadOptions.Default },
-            new Func<PdfReadDocument>?[] { GetOpenedReadDocumentFactory(targetReadOptions), null });
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument());
+            new Func<PdfReadDocument>?[] { GetOpenedReadDocumentFactory(targetReadOptions, cancellationToken), null },
+            cancellationToken);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -626,14 +617,6 @@ public sealed partial class PdfDocument {
     internal PdfOperationResult<PdfDocument> MergeWithResult(byte[] pdf, PdfLoadOptions? options = null) {
         Guard.NotNull(pdf, nameof(pdf));
         return TryMutationOperation("Merge documents", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.MergeDocuments, _ => MergeWith(pdf, options ?? ReadOptions), options: options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with this PDF followed by another PDF file.
-    /// </summary>
-    public PdfDocument Append(string path) {
-        Guard.NotNullOrWhiteSpace(path, nameof(path));
-        return MergeWith(path, ReadOptions);
     }
 
     private PdfDocument MergeWith(string path, PdfLoadOptions targetReadOptions) {
@@ -646,14 +629,6 @@ public sealed partial class PdfDocument {
     internal PdfOperationResult<PdfDocument> MergeWithResult(string path, PdfLoadOptions? options = null) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
         return TryMutationOperation("Merge documents", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.MergeDocuments, _ => MergeWith(path, options ?? ReadOptions), options: options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with this PDF followed by another readable PDF stream.
-    /// </summary>
-    public PdfDocument Append(Stream stream) {
-        Guard.NotNull(stream, nameof(stream));
-        return MergeWith(stream, ReadOptions);
     }
 
     private PdfDocument MergeWith(Stream stream, PdfLoadOptions targetReadOptions) {
@@ -673,11 +648,10 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF with visual annotation appearance streams painted into page content where supported.
+    /// Paints visual annotation appearance streams into page content where supported and removes the annotations.
     /// </summary>
-    public PdfDocument FlattenVisualAnnotations(CancellationToken cancellationToken = default) {
-        return FlattenVisualAnnotationsWithReadOptions(ReadOptions, cancellationToken);
-    }
+    public void FlattenVisualAnnotations(CancellationToken cancellationToken = default) =>
+        Adopt(FlattenVisualAnnotationsWithReadOptions(ReadOptions, cancellationToken));
 
     /// <summary>
     /// Attempts to flatten visual annotation appearance streams, returning diagnostics when blocked or failed.
@@ -700,12 +674,6 @@ public sealed partial class PdfDocument {
         return WithBytes(input, result.Bytes, result.OutputReadOptions,
             operationName: nameof(FlattenVisualAnnotations), cancellationToken: cancellationToken);
     }
-
-    /// <summary>
-    /// Appends a metadata-only incremental revision without rewriting the existing PDF bytes.
-    /// </summary>
-    public PdfDocument AppendMetadataRevision(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false, CancellationToken cancellationToken = default) =>
-        AppendMetadataRevision(title, author, subject, keywords, ReadOptions, createXmpMetadata, cancellationToken);
 
     /// <summary>
     /// Attempts to append a metadata-only incremental revision, returning diagnostics when blocked or failed.
@@ -789,21 +757,48 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF with updated metadata. Null values preserve existing fields; empty strings clear fields.
+    /// Changes the title, author, subject and keywords. Null values keep the current value; empty strings clear it.
     /// </summary>
-    public PdfDocument UpdateProperties(string? title = null, string? author = null, string? subject = null, string? keywords = null, CancellationToken cancellationToken = default) =>
-        UpdateMetadata(title, author, subject, keywords, ReadOptions, cancellationToken);
+    /// <param name="changes">The properties to change. Only <see cref="PdfDocumentProperties.Title"/>,
+    /// <see cref="PdfDocumentProperties.Author"/>, <see cref="PdfDocumentProperties.Subject"/> and
+    /// <see cref="PdfDocumentProperties.Keywords"/> can be changed here; use <see cref="ReplaceProperties"/> for the others.</param>
+    /// <param name="options">Whether a loaded PDF gets an incremental revision and whether XMP is updated too.
+    /// A generated document applies the values to its next save and ignores these settings.</param>
+    /// <param name="cancellationToken">Cancels the edit before the document changes.</param>
+    public void UpdateProperties(PdfDocumentProperties changes, PdfMetadataUpdateOptions? options = null, CancellationToken cancellationToken = default) {
+        Guard.NotNull(changes, nameof(changes));
+        if (changes.TrappingStatus is not null || changes.Created is not null || changes.Modified is not null ||
+            changes.PdfXVersion is not null || changes.PdfXConformance is not null) {
+            throw new ArgumentException("UpdateProperties changes the title, author, subject and keywords. Use ReplaceProperties to set the other properties.", nameof(changes));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_source is null) {
+            EnsureGeneratedDocument();
+            if (changes.Title is not null) _title = changes.Title.Length == 0 ? null : changes.Title;
+            if (changes.Author is not null) _author = changes.Author.Length == 0 ? null : changes.Author;
+            if (changes.Subject is not null) _subject = changes.Subject.Length == 0 ? null : changes.Subject;
+            if (changes.Keywords is not null) _keywords = changes.Keywords.Length == 0 ? null : changes.Keywords;
+            return;
+        }
+
+        PdfLoadOptions readOptions = ReadOptions;
+        bool appendRevision = options?.AppendRevision == true;
+        bool synchronizeXmp = options?.SynchronizeXmp == true;
+        PdfDocument edited = appendRevision
+            ? synchronizeXmp
+                ? ApplyMutation(input => PdfIncrementalUpdater.SynchronizeMetadata(input, changes.Title, changes.Author, changes.Subject, changes.Keywords, readOptions, createXmpMetadata: true),
+                    readOptions, nameof(UpdateProperties), cancellationToken)
+                : AppendMetadataRevision(changes.Title, changes.Author, changes.Subject, changes.Keywords, readOptions, createXmpMetadata: false, cancellationToken)
+            : synchronizeXmp
+                ? SynchronizeMetadata(changes.Title, changes.Author, changes.Subject, changes.Keywords, createXmpMetadata: true, readOptions, cancellationToken)
+                : UpdateMetadata(changes.Title, changes.Author, changes.Subject, changes.Keywords, readOptions, cancellationToken);
+        Adopt(edited);
+    }
 
     private PdfDocument UpdateMetadata(string? title, string? author, string? subject, string? keywords, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         ApplyMutation(input => PdfMetadataEditor.UpdateMetadata(input, title, author, subject, keywords, readOptions, cancellationToken),
             readOptions, cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// Creates a normalized full-rewrite PDF whose Info dictionary and XMP packet share the supplied common fields.
-    /// Null values preserve existing values and empty strings clear them.
-    /// </summary>
-    public PdfDocument SynchronizeMetadata(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = true, CancellationToken cancellationToken = default) =>
-        SynchronizeMetadata(title, author, subject, keywords, createXmpMetadata, ReadOptions, cancellationToken);
 
     private PdfDocument SynchronizeMetadata(
         string? title,
@@ -901,11 +896,11 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF with exactly the supplied metadata.
+    /// Replaces the document properties with exactly the supplied values; properties left null are removed.
     /// </summary>
-    public PdfDocument ReplaceProperties(PdfDocumentProperties metadata, CancellationToken cancellationToken = default) {
+    public void ReplaceProperties(PdfDocumentProperties metadata, CancellationToken cancellationToken = default) {
         Guard.NotNull(metadata, nameof(metadata));
-        return ReplaceMetadata(metadata, ReadOptions, cancellationToken);
+        Adopt(ReplaceMetadata(metadata, ReadOptions, cancellationToken));
     }
 
     private PdfDocument ReplaceMetadata(PdfDocumentProperties metadata, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>

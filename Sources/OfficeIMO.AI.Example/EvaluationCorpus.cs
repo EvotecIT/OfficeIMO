@@ -23,7 +23,7 @@ internal static class EvaluationCorpus {
         }).Single().Bytes;
         byte[] scannedPdf = PdfDocument.Create(builder => builder.Content(content => content.Image(scan, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(566))), fontOptions).ToBytes();
         using PdfDocument rotated = PdfDocument.Load(new MemoryStream(scannedPdf));
-        rotated.Pages.Rotate(90, 1);
+        rotated.Pages.Rotate(90, global::OfficeIMO.OfficePageSelector.From(1));
         byte[] mixed = PdfDocument.Create(builder => builder.Content(content => content.Paragraph("Dispatch note: shipment BOX-204.")
             .PageBreak().Image(scan, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(566))), fontOptions).ToBytes();
         OfficeAiRequest fields = ExampleOptions.InvoiceRequest;

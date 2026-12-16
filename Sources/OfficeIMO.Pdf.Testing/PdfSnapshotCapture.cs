@@ -38,7 +38,8 @@ internal sealed class PdfSnapshotCapture {
         }
 
         PdfDocumentReadResult read = document.Read();
-        return new PdfSnapshotCapture(BuildStructure(read, rendered, fonts), pages);
+        PdfDocumentInfo info = document.Inspect();
+        return new PdfSnapshotCapture(BuildStructure(read, info, rendered, fonts), pages);
     }
 
     /// <summary>Returns the page count a structure file records, or zero when it records none.</summary>
@@ -79,7 +80,7 @@ internal sealed class PdfSnapshotCapture {
             + "or set PdfSnapshotOptions.AllowHostFonts = true when the test always runs on the same machine image.");
     }
 
-    private static string BuildStructure(PdfDocumentReadResult read, IReadOnlyList<PdfPageRenderResult> rendered, IReadOnlyList<PdfFontDiagnostic> fonts) {
+    private static string BuildStructure(PdfDocumentReadResult read, PdfDocumentInfo info, IReadOnlyList<PdfPageRenderResult> rendered, IReadOnlyList<PdfFontDiagnostic> fonts) {
         var json = new StringBuilder();
         json.Append("{\n");
         json.Append("  \"format\": \"officeimo.pdf.snapshot/1\",\n");
@@ -102,17 +103,17 @@ internal sealed class PdfSnapshotCapture {
         json.Append(read.Pages.Count == 0 ? "],\n" : "\n  ],\n");
         AppendArray(json, "  ", "fonts", DescribeFonts(fonts), trailingComma: true);
         var outline = new List<string>();
-        AppendOutline(outline, read.Outlines, depth: 0);
+        AppendOutline(outline, info.Bookmarks, depth: 0);
         AppendArray(json, "  ", "outline", outline, trailingComma: true);
-        AppendArray(json, "  ", "formFields", read.FormFields
+        AppendArray(json, "  ", "formFields", info.FormFields
             .Select(static field => (field.Name ?? "(unnamed)") + " (" + field.Kind.ToString() + ")")
             .OrderBy(static field => field, StringComparer.Ordinal), trailingComma: false);
         json.Append("}\n");
         return json.ToString();
     }
 
-    private static void AppendOutline(List<string> lines, IReadOnlyList<PdfOutlineItem> items, int depth) {
-        foreach (PdfOutlineItem item in items) {
+    private static void AppendOutline(List<string> lines, IReadOnlyList<PdfBookmarkItem> items, int depth) {
+        foreach (PdfBookmarkItem item in items) {
             string target = item.PageNumber is int page ? " -> page " + page.ToString(CultureInfo.InvariantCulture) : string.Empty;
             lines.Add(new string(' ', depth * 2) + item.Title + target);
             AppendOutline(lines, item.Children, depth + 1);

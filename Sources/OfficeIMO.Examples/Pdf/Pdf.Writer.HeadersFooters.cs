@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Pdf {
                 }
             };
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Headers and page numbers", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("The first page includes a header and the total page count."))
                 .PanelParagraph(
@@ -19,15 +19,13 @@ namespace OfficeIMO.Examples.Pdf {
                     new PdfPanelStyle {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                    })
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
                 .PageBreak()
                 .H2("Continuation Page", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("Page numbers stay correct after an explicit page break."))
-                .Paragraph(p => p.AddText("Right-aligned continuation note."), OfficeAlignment.Right, OfficeColor.FromRgb(80, 80, 80))), options)
-                .Meta(title: "OfficeIMO.Pdf Headers and Footers", author: "OfficeIMO")
-                .Save(path);
+                .Paragraph(p => p.AddText("Right-aligned continuation note."), OfficeAlignment.Right, OfficeColor.FromRgb(80, 80, 80))), options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Headers and Footers", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }
     }

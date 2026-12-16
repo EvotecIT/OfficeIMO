@@ -7,10 +7,13 @@ namespace OfficeIMO.Markup;
 /// Resolves markup chart tokens to the shared chart contract used by every exporter and emitter.
 /// </summary>
 internal static class OfficeMarkupChartKindResolver {
-    internal static OfficeChartType Resolve(string chartType) {
+    internal static OfficeChartType Resolve(string chartType) => TryResolve(chartType) ?? OfficeChartType.ColumnClustered;
+
+    internal static OfficeChartType? TryResolve(string chartType) {
         string normalized = new string((chartType ?? string.Empty)
             .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
         return normalized switch {
+            "column" or "clusteredcolumn" or "columnclustered" => OfficeChartType.ColumnClustered,
             "line" => OfficeChartType.Line,
             "bar" or "clusteredbar" or "barclustered" => OfficeChartType.BarClustered,
             "stackedbar" or "barstacked" => OfficeChartType.BarStacked,
@@ -19,7 +22,7 @@ internal static class OfficeMarkupChartKindResolver {
             "doughnut" or "donut" => OfficeChartType.Doughnut,
             "scatter" or "xy" => OfficeChartType.Scatter,
             "area" => OfficeChartType.Area,
-            _ => OfficeChartType.ColumnClustered
+            _ => null
         };
     }
 

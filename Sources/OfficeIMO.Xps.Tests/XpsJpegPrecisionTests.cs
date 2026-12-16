@@ -43,7 +43,7 @@ public sealed class XpsJpegPrecisionTests {
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string uri = document.AddResource(tiff ? "Images/source.tif" : "Images/source.jpg", jpeg, tiff ? "image/tiff" : "image/jpeg");
             int width = source!.Width, height = source.Height;
-            document.AddPage(width * 3, height * 3).AddImage(uri, 0, 0, width * 3, height * 3);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(width * 3), global::OfficeIMO.OfficeLength.Pixels(height * 3))).PlaceImageResource(uri, 0, 0, width * 3, height * 3);
             if (profiled) {
                 string profileUri = document.AddResource("Profiles/source.icc", profileBytes!, "application/vnd.ms-color.iccprofile");
                 var markup = document.Pages[0].GetMarkup();

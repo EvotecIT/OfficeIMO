@@ -15,7 +15,7 @@ public sealed class IWorkPagesMixedFontListTests {
                 new IWorkTextRunData("Same body", "Times New Roman", OfficeLength.Points(12), bold: true)
             });
             byte[] bytes = document.ToBytes(); Assert.Equal(bytes, document.ToBytes());
-            Assert.Equal(markerFont, IWorkSourceDocument.Load(bytes).ReadPages().Body.Paragraphs[0].ListFontName);
+            Assert.Equal(markerFont, IWorkDocument.Load(bytes).ReadPages().Body.Paragraphs[0].ListFontName);
             using var package = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
             using var identifier = new StreamReader(package.GetEntry("Metadata/DocumentIdentifier")!.Open());
             identities.Add(identifier.ReadToEnd());
@@ -28,7 +28,7 @@ public sealed class IWorkPagesMixedFontListTests {
         var document = Example();
         byte[] bytes = document.ToBytes();
         Assert.Equal(bytes, document.ToBytes());
-        var source = IWorkSourceDocument.Load(bytes);
+        var source = IWorkDocument.Load(bytes);
         var projection = source.ReadPages();
         Assert.True(projection.Body.IsFormattingComplete);
         Assert.Empty(projection.Diagnostics);
@@ -44,12 +44,12 @@ public sealed class IWorkPagesMixedFontListTests {
             Assert.Equal(model.NumberedList!.FontName, items[index].ListFontName);
             Assert.Equal(model.NumberedList.FontName, items[index].Style.TextStyle.FontName);
             Assert.Equal(12, items[index].Style.TextStyle.FontSizePoints);
-            Assert.Equal("000000", items[index].Style.TextStyle.Color!.RgbHex);
+            Assert.Equal("000000", items[index].Style.TextStyle.Color!.Value.ToRgbHex());
             Assert.False(items[index].Style.TextStyle.Bold);
             Assert.False(items[index].Style.TextStyle.Italic);
             Assert.Equal(model.Runs.Select(run => run.Text), items[index].Runs.Select(run => run.Text));
             Assert.Equal(model.Runs.Select(run => run.FontName), items[index].Runs.Select(run => run.Style.FontName));
-            Assert.Equal(model.Runs.Select(run => run.Color.RgbHex), items[index].Runs.Select(run => run.Style.Color!.RgbHex));
+            Assert.Equal(model.Runs.Select(run => run.Color.ToRgbHex()), items[index].Runs.Select(run => run.Style.Color!.Value.ToRgbHex()));
         }
         using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
@@ -68,7 +68,7 @@ public sealed class IWorkPagesMixedFontListTests {
             var runs = numbered[index].Elements<W.Run>().Where(run => run.InnerText.Length > 0).ToArray();
             Assert.Equal(authored[index].Runs.Select(run => run.FontName),
                 runs.Select(run => run.RunProperties!.RunFonts!.Ascii!.Value));
-            Assert.Equal(authored[index].Runs.Select(run => run.Color.RgbHex),
+            Assert.Equal(authored[index].Runs.Select(run => run.Color.ToRgbHex()),
                 runs.Select(run => run.RunProperties!.Color!.Val!.Value));
         }
     }
@@ -95,8 +95,8 @@ public sealed class IWorkPagesMixedFontListTests {
     }
 
     private static IWorkTextRunData[] Runs(string text) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(12), "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(12), "008000", italic: true),
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(12), OfficeColor.Parse("003366"), bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(12), OfficeColor.Parse("008000"), italic: true),
         new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(12))
     };
 }

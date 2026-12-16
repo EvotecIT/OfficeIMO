@@ -120,7 +120,7 @@ public sealed class ReaderIntegrityRegressionsTests {
         string xml = limit == "depth" ? string.Concat(Enumerable.Repeat("<r>", 64)) + string.Concat(Enumerable.Repeat("</r>", 64))
             : limit == "nodes" ? "<r>" + string.Concat(Enumerable.Repeat("<x/>", 100)) + "</r>"
             : "<r>" + new string('x', 5000) + "</r>";
-        var options = new XmlReadOptions {
+        var options = new ReaderXmlOptions {
             MaxDepth = limit == "depth" ? 8 : 128,
             MaxNodes = limit == "nodes" ? 4 : 200_000,
             MaxScalarLength = limit == "scalar" ? 8 : 1_048_576

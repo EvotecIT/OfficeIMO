@@ -11,7 +11,7 @@ Creates bounded mbox reader settings through ordinary PowerShell parameters.
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailMailboxLoadOptions [-MessageOptions <EmailLoadOptions>] [-Variant <MboxVariant>] [-MaxMessageCount <int>] [-MaxMailboxBytes <long>] [<CommonParameters>]
+New-OfficeEmailMailboxLoadOptions [-MessageOptions <EmailLoadOptions>] [-Variant <MboxVariant>] [-MaxMessageCount <int>] [-MaxInputBytes <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,15 +21,24 @@ Creates bounded mbox reader settings through ordinary PowerShell parameters.
 
 ### EXAMPLE 1
 ```powershell
-PS> $messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
+$messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
 $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
-Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult
+Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariable report
 ```
 
 
+### EXAMPLE 2
+```powershell
+$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB
+$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxInputBytes 2GB -Variant Auto
+Open-OfficeEmailMailbox -Path .\Archive\2025.mbox -LoadOptions $options -ReportVariable report
+```
+
+Combines per-message limits with a mailbox size cap.
+
 ## PARAMETERS
 
-### -MaxMailboxBytes
+### -MaxInputBytes
 Maximum aggregate source bytes consumed from one mailbox.
 
 ```yaml

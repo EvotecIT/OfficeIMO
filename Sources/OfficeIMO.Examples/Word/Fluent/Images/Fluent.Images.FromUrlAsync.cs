@@ -12,8 +12,8 @@ namespace OfficeIMO.Examples.Word
             using (WordDocument document = WordDocument.Create(filePath))
             {
                 var image = await document.AddImageAsync(new Uri("https://raw.githubusercontent.com/EvotecIT/OfficeIMO/master/Sources/OfficeIMO.Examples/Images/Kulek.jpg"));
-                image.WrapText = WordImageTextWrapping.Tight;
-                image.Paragraph.Alignment = WordParagraphAlignment.Right;
+                image.WrapText = WordTextWrapping.Tight;
+                image.Paragraph.Alignment = OfficeAlignment.Right;
                 document.Save();
             }
 

@@ -134,7 +134,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 out LegacyDocCharacterFormat characterFormat);
             if (styleIndex == 0) characterFormat = characterFormat.WithDefaultFont(defaultFont);
 
-            if (TryMapBuiltInParagraphStyle(sti, name!, out WordParagraphStyles builtInStyle)) {
+            if (TryMapBuiltInParagraphStyle(sti, name!, out WordParagraphStyle builtInStyle)) {
                 style = LegacyDocParagraphStyle.ForBuiltIn(styleIndex, name!, builtInStyle, basedOnStyleIndex, nextParagraphStyleIndex, paragraphFormat, characterFormat);
                 return true;
             }
@@ -238,7 +238,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             return LegacyDocParagraphFormattingReader.ReadGrpprl(bytes, grpprlOffset, grpprlLength);
         }
 
-        private static bool TryMapBuiltInParagraphStyle(ushort sti, string name, out WordParagraphStyles style) {
+        private static bool TryMapBuiltInParagraphStyle(ushort sti, string name, out WordParagraphStyle style) {
             if (TryMapBuiltInParagraphStyleIndex(sti, out style)) {
                 return true;
             }
@@ -246,34 +246,34 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             string normalized = NormalizeStyleName(name);
             switch (normalized) {
                 case "normal":
-                    style = WordParagraphStyles.Normal;
+                    style = WordParagraphStyle.Normal;
                     return true;
                 case "heading1":
-                    style = WordParagraphStyles.Heading1;
+                    style = WordParagraphStyle.Heading1;
                     return true;
                 case "heading2":
-                    style = WordParagraphStyles.Heading2;
+                    style = WordParagraphStyle.Heading2;
                     return true;
                 case "heading3":
-                    style = WordParagraphStyles.Heading3;
+                    style = WordParagraphStyle.Heading3;
                     return true;
                 case "heading4":
-                    style = WordParagraphStyles.Heading4;
+                    style = WordParagraphStyle.Heading4;
                     return true;
                 case "heading5":
-                    style = WordParagraphStyles.Heading5;
+                    style = WordParagraphStyle.Heading5;
                     return true;
                 case "heading6":
-                    style = WordParagraphStyles.Heading6;
+                    style = WordParagraphStyle.Heading6;
                     return true;
                 case "heading7":
-                    style = WordParagraphStyles.Heading7;
+                    style = WordParagraphStyle.Heading7;
                     return true;
                 case "heading8":
-                    style = WordParagraphStyles.Heading8;
+                    style = WordParagraphStyle.Heading8;
                     return true;
                 case "heading9":
-                    style = WordParagraphStyles.Heading9;
+                    style = WordParagraphStyle.Heading9;
                     return true;
                 default:
                     style = default;
@@ -281,37 +281,37 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             }
         }
 
-        private static bool TryMapBuiltInParagraphStyleIndex(ushort sti, out WordParagraphStyles style) {
+        private static bool TryMapBuiltInParagraphStyleIndex(ushort sti, out WordParagraphStyle style) {
             switch (sti) {
                 case 0:
-                    style = WordParagraphStyles.Normal;
+                    style = WordParagraphStyle.Normal;
                     return true;
                 case 1:
-                    style = WordParagraphStyles.Heading1;
+                    style = WordParagraphStyle.Heading1;
                     return true;
                 case 2:
-                    style = WordParagraphStyles.Heading2;
+                    style = WordParagraphStyle.Heading2;
                     return true;
                 case 3:
-                    style = WordParagraphStyles.Heading3;
+                    style = WordParagraphStyle.Heading3;
                     return true;
                 case 4:
-                    style = WordParagraphStyles.Heading4;
+                    style = WordParagraphStyle.Heading4;
                     return true;
                 case 5:
-                    style = WordParagraphStyles.Heading5;
+                    style = WordParagraphStyle.Heading5;
                     return true;
                 case 6:
-                    style = WordParagraphStyles.Heading6;
+                    style = WordParagraphStyle.Heading6;
                     return true;
                 case 7:
-                    style = WordParagraphStyles.Heading7;
+                    style = WordParagraphStyle.Heading7;
                     return true;
                 case 8:
-                    style = WordParagraphStyles.Heading8;
+                    style = WordParagraphStyle.Heading8;
                     return true;
                 case 9:
-                    style = WordParagraphStyles.Heading9;
+                    style = WordParagraphStyle.Heading9;
                     return true;
                 default:
                     style = default;
@@ -346,7 +346,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             ushort index,
             string name,
             string? styleId,
-            WordParagraphStyles? builtInStyle,
+            WordParagraphStyle? builtInStyle,
             ushort? basedOnStyleIndex,
             ushort? nextStyleIndex,
             LegacyDocParagraphFormat paragraphFormat,
@@ -367,7 +367,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         internal string? StyleId { get; }
 
-        internal WordParagraphStyles? BuiltInStyle { get; }
+        internal WordParagraphStyle? BuiltInStyle { get; }
 
         internal ushort? BasedOnStyleIndex { get; }
 
@@ -380,7 +380,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         internal static LegacyDocParagraphStyle ForBuiltIn(
             ushort index,
             string name,
-            WordParagraphStyles style,
+            WordParagraphStyle style,
             ushort? basedOnStyleIndex,
             ushort? nextStyleIndex,
             LegacyDocParagraphFormat paragraphFormat,

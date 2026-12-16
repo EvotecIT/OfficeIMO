@@ -38,8 +38,8 @@ using OfficeIMO;
 using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Create();
-int accent = document.AddColor(0x3E, 0x63, 0xDD);
-document.AddParagraph().AddText("Maintenance window, 14 November").Bold().ForegroundColorIndex = accent;
+OfficeColor accent = OfficeColor.FromRgb(0x3E, 0x63, 0xDD);
+document.AddParagraph().AddText("Maintenance window, 14 November").Bold().ForegroundColor = accent;
 document.AddParagraph("The file service is unavailable between 22:00 and 23:30.");
 document.AddParagraph("Save open files before 21:45. Mail and chat keep working.");
 
@@ -72,7 +72,7 @@ File.WriteAllText("contract.rtf", template.ToRtf());
 
 RtfDocument document = RtfDocument.Load("contract.rtf");
 document.InsertParagraph(0, "Confidential");
-document.ReplaceText("Contoso Ltd.", "Contoso Europe");
+document.ReplaceAll("Contoso Ltd.", "Contoso Europe");
 
 File.WriteAllText("contract-updated.rtf", document.ToRtf());
 ```
@@ -93,16 +93,16 @@ source.AddParagraph("Status: Draft");
 File.WriteAllText("input.rtf", source.ToRtf());
 
 RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
-editor.ReplaceText("Draft", "Final");
+editor.ReplaceAll("Draft", "Final");
 editor.Info(RtfDocumentInfoField.Title, "Status report");
 editor.InsertRootParagraph(editor.RootNodeCount, "Approved by the review board.");
-editor.SaveLossless("output.rtf");
+editor.Save("output.rtf");
 ```
 
 ### PowerShell
 
 ```powershell
-Update-OfficeRtfText -Path .\Input.rtf -OutputPath .\Output.rtf -OldText Draft -NewText Final -PassThru
+Update-OfficeRtfText -Path .\Input.rtf -Pattern Draft -Replacement Final -SimpleMatch
 ```
 
 ## Merge RTF documents

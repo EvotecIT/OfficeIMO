@@ -1,0 +1,247 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+
+namespace OfficeIMO.OpenXml.Internal;
+
+/// <summary>
+/// Writes <see cref="OfficeChartDataLabelTemplate"/> settings into native <c>c:dLbls</c> and <c>c:dLbl</c> elements.
+/// Template members left null keep the current setting.
+/// </summary>
+internal static class OfficeOpenXmlChartDataLabels {
+    // Elements that follow c:dLbls in a series, in the order the insertion point is looked up.
+    private static readonly string[] SeriesChildrenAfterLabels = {
+        "trendline", "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth", "extLst"
+    };
+
+    // Elements that follow c:dLbls in a chart group, in the order the insertion point is looked up.
+    private static readonly string[] GroupChildrenAfterLabels = {
+        "gapWidth", "gapDepth", "overlap", "bubble3D", "bubbleScale", "showNegBubbles", "sizeRepresents", "firstSliceAng",
+        "holeSize", "dropLines", "hiLowLines", "upDownBars", "marker", "smooth", "shape", "axId", "extLst"
+    };
+
+    /// <summary>Rejects templates that cannot be written: empty number formats, invalid text, shape or leader-line settings.</summary>
+    /// <param name="template">The template.</param>
+    /// <param name="singlePoint">Whether the template targets one point, which cannot carry leader lines.</param>
+    internal static void Validate(OfficeChartDataLabelTemplate template, bool singlePoint) {
+        if (template is null) throw new ArgumentNullException(nameof(template));
+        if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat))
+            throw new ArgumentException("Number format cannot be empty.", nameof(template));
+        if (template.FontSize is OfficeLength size) {
+            if (size <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(template), "Font size must be greater than zero.");
+            _ = NativeFontSize(size);
+        }
+        if (template.FontFamily != null && string.IsNullOrWhiteSpace(template.FontFamily))
+            throw new ArgumentException("Font name cannot be empty.", nameof(template));
+        OfficeChartStyleBounds.ValidateLineWidth(template.LineWidth, nameof(template));
+        if (template.NoFill && template.FillColor != null)
+            throw new ArgumentException("Cannot set both a fill color and no fill.", nameof(template));
+        if (template.NoLine && (template.LineColor != null || template.LineWidth != null))
+            throw new ArgumentException("Cannot set a line color or width with no line.", nameof(template));
+        bool leaderLines = template.ShowLeaderLines != null || template.LeaderLineColor != null || template.LeaderLineWidth != null;
+        if (leaderLines && singlePoint)
+            throw new ArgumentException("Leader lines are set for a whole series or chart, not for one point.", nameof(template));
+        OfficeChartStyleBounds.ValidateLineWidth(template.LeaderLineWidth, nameof(template));
+    }
+
+    /// <summary>The <c>c:dLbls</c> of a chart group or series, added in its schema position when missing.</summary>
+    internal static OfficeXmlNode EnsureLabels(OfficeXmlNode owner) {
+        OfficeXmlNode labels = owner.Child(NsC, "dLbls");
+        if (!labels.IsNone) return labels;
+        labels = owner.CreateElement(NsC, "dLbls");
+        string[] following = owner.Is(NsC, "ser") ? SeriesChildrenAfterLabels : GroupChildrenAfterLabels;
+        foreach (OfficeXmlNode child in owner.Children()) {
+            if (child.NamespaceId == NsC && Array.IndexOf(following, child.LocalName) >= 0) return owner.InsertBefore(labels, child);
+        }
+        return owner.Append(labels);
+    }
+
+    /// <summary>The <c>c:dLbl</c> override for one point of a series, added after the existing overrides when missing.</summary>
+    internal static OfficeXmlNode EnsureLabel(OfficeXmlNode series, int pointIndex) {
+        OfficeXmlNode labels = EnsureLabels(series);
+        uint index = checked((uint)pointIndex);
+        OfficeXmlNode insertBefore = default;
+        foreach (OfficeXmlNode child in labels.Children()) {
+            if (!child.Is(NsC, "dLbl")) {
+                insertBefore = child;
+                break;
+            }
+            if (child.Child(NsC, "idx").UIntVal() == index) return child;
+        }
+        OfficeXmlNode label = labels.CreateElement(NsC, "dLbl");
+        label.AppendVal(NsC, "idx", Text(index));
+        return insertBefore.IsNone ? labels.Append(label) : labels.InsertBefore(label, insertBefore);
+    }
+
+    /// <summary>Writes the template into a <c>c:dLbls</c> container or a point's <c>c:dLbl</c>.</summary>
+    /// <param name="labels">The container or point label.</param>
+    /// <param name="template">The validated template.</param>
+    /// <param name="theme">The theme theme-slot colors resolve against when they cannot be written as scheme colors.</param>
+    internal static void Apply(OfficeXmlNode labels, OfficeChartDataLabelTemplate template, OfficeTheme? theme = null) {
+        bool point = labels.Is(NsC, "dLbl");
+        OfficeXmlChildOrder order = point ? CDLblView.Order : CDLblsView.Order;
+        // c:delete and the label settings are the two branches of one choice; setting anything leaves the settings branch.
+        labels.RemoveChildren(NsC, "delete");
+
+        if (template.NumberFormat != null) {
+            OfficeXmlNode format = labels.CreateElement(NsC, "numFmt");
+            format.SetAttribute("formatCode", template.NumberFormat);
+            format.SetAttribute("sourceLinked", Text(template.SourceLinked));
+            SetOrdered(labels, format, order);
+        }
+
+        if (template.NoFill || template.NoLine || template.FillColor != null || template.LineColor != null || template.LineWidth != null) {
+            OfficeXmlNode properties = ChildOrAdd(labels, NsC, "spPr", order);
+            if (template.NoFill) SetOrdered(properties, properties.CreateElement(NsA, "noFill"), DmlShapePropertiesView.Order);
+            else if (template.FillColor is OfficeColor fill) SetOrdered(properties, SolidFill(properties, fill, theme), DmlShapePropertiesView.Order);
+            if (template.NoLine) {
+                OfficeXmlNode outline = ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order);
+                SetOrdered(outline, outline.CreateElement(NsA, "noFill"), DmlLinePropertiesView.Order);
+            } else if (template.LineColor != null || template.LineWidth != null) {
+                ApplyLine(ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order), template.LineColor, template.LineWidth, theme);
+            }
+        }
+
+        if (template.FontSize != null || template.Bold != null || template.Italic != null || template.TextColor != null || template.FontFamily != null) {
+            OfficeXmlNode run = TextRunProperties(labels, order);
+            if (template.FontSize is OfficeLength size) run.SetAttribute("sz", Text(NativeFontSize(size)));
+            if (template.Bold is bool bold) run.SetAttribute("b", Text(bold));
+            if (template.Italic is bool italic) run.SetAttribute("i", Text(italic));
+            if (template.TextColor is OfficeColor color) SetOrdered(run, SolidFill(run, color, theme), DmlTextCharacterPropertiesView.Order);
+            if (template.FontFamily is string family) {
+                OfficeXmlNode latin = run.CreateElement(NsA, "latin");
+                latin.SetAttribute("typeface", family);
+                SetOrdered(run, latin, DmlTextCharacterPropertiesView.Order);
+            }
+        }
+
+        if (template.Position is OfficeChartDataLabelPosition position) {
+            labels.RemoveChildren(NsC, "dLblPos");
+            if (NormalizePosition(labels, position) is OfficeChartDataLabelPosition written)
+                SetOrdered(labels, labels.CreateVal(NsC, "dLblPos", PositionToken(written)), order);
+        }
+
+        SetFlag(labels, "showLegendKey", template.ShowLegendKey, order);
+        SetFlag(labels, "showVal", template.ShowValue, order);
+        SetFlag(labels, "showCatName", template.ShowCategoryName, order);
+        SetFlag(labels, "showSerName", template.ShowSeriesName, order);
+        SetFlag(labels, "showPercent", template.ShowPercent, order);
+        SetFlag(labels, "showBubbleSize", template.ShowBubbleSize, order);
+
+        if (template.Separator != null) {
+            OfficeXmlNode separator = labels.CreateElement(NsC, "separator");
+            separator.SetInnerText(template.Separator);
+            SetOrdered(labels, separator, order);
+        }
+
+        if (!point && (template.ShowLeaderLines != null || template.LeaderLineColor != null || template.LeaderLineWidth != null)) {
+            bool show = template.ShowLeaderLines ?? true;
+            SetOrdered(labels, labels.CreateVal(NsC, "showLeaderLines", Text(show)), order);
+            if (template.LeaderLineColor != null || template.LeaderLineWidth != null) {
+                OfficeXmlNode leaderLines = ChildOrAdd(labels, NsC, "leaderLines", order);
+                OfficeXmlNode properties = ChildOrAdd(leaderLines, NsC, "spPr", CChartLinesView.Order);
+                ApplyLine(ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order), template.LeaderLineColor, template.LeaderLineWidth, theme);
+            }
+        }
+    }
+
+    // Office expects every content flag in the settings branch. Materialize the nearest inherited value
+    // so applying formatting alone preserves the point, series and chart group settings.
+    private static void SetFlag(OfficeXmlNode labels, string name, bool? value, OfficeXmlChildOrder order) {
+        if (value is bool flag) {
+            SetOrdered(labels, labels.CreateVal(NsC, name, Text(flag)), order);
+        } else if (labels.Child(NsC, name).IsNone) {
+            bool inherited = InheritedFlag(labels, name);
+            SetOrdered(labels, labels.CreateVal(NsC, name, Text(inherited)), order);
+        }
+    }
+
+    private static bool InheritedFlag(OfficeXmlNode labels, string name) {
+        if (labels.Is(NsC, "dLbl")) {
+            labels = labels.Parent;
+            OfficeXmlNode seriesFlag = labels.Child(NsC, name);
+            if (!seriesFlag.IsNone) return seriesFlag.BoolVal() != false;
+        }
+
+        OfficeXmlNode owner = labels.Parent;
+        if (!owner.Is(NsC, "ser")) return false;
+        OfficeXmlNode groupFlag = owner.Parent.Child(NsC, "dLbls").Child(NsC, name);
+        return !groupFlag.IsNone && groupFlag.BoolVal() != false;
+    }
+
+    private static OfficeXmlNode ChildOrAdd(OfficeXmlNode parent, int namespaceId, string localName, OfficeXmlChildOrder order) {
+        OfficeXmlNode child = parent.Child(namespaceId, localName);
+        return child.IsNone ? parent.InsertOrdered(parent.CreateElement(namespaceId, localName), order) : child;
+    }
+
+    // The a:defRPr of the label text, adding c:txPr with its required body and paragraph when missing.
+    private static OfficeXmlNode TextRunProperties(OfficeXmlNode labels, OfficeXmlChildOrder order) {
+        OfficeXmlNode text = labels.Child(NsC, "txPr");
+        if (text.IsNone) {
+            text = labels.CreateElement(NsC, "txPr");
+            text.AppendNew(NsA, "bodyPr");
+            text.AppendNew(NsA, "lstStyle");
+            text.AppendNew(NsA, "p").AppendNew(NsA, "pPr").AppendNew(NsA, "defRPr");
+            text.Child(NsA, "p").AppendNew(NsA, "endParaRPr");
+            text = labels.InsertOrdered(text, order);
+        }
+        OfficeXmlNode paragraph = text.Child(NsA, "p");
+        if (paragraph.IsNone) paragraph = text.AppendNew(NsA, "p");
+        OfficeXmlNode paragraphProperties = paragraph.Child(NsA, "pPr");
+        if (paragraphProperties.IsNone) paragraphProperties = paragraph.InsertBefore(paragraph.CreateElement(NsA, "pPr"), paragraph.FirstChild);
+        OfficeXmlNode run = paragraphProperties.Child(NsA, "defRPr");
+        return run.IsNone ? paragraphProperties.InsertOrdered(paragraphProperties.CreateElement(NsA, "defRPr"), DmlTextParagraphPropertiesView.Order) : run;
+    }
+
+    private static void ApplyLine(OfficeXmlNode outline, OfficeColor? color, OfficeLength? width, OfficeTheme? theme) {
+        if (width is OfficeLength lineWidth) outline.SetAttribute("w", Text(lineWidth.ToEmus()));
+        if (color is OfficeColor lineColor) SetOrdered(outline, SolidFill(outline, lineColor, theme), DmlLinePropertiesView.Order);
+    }
+
+    // A detached a:solidFill: a scheme color for a theme slot, otherwise RGB with its alpha when not opaque.
+    private static OfficeXmlNode SolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme? theme) {
+        OfficeXmlNode fill = context.CreateElement(NsA, "solidFill");
+        if (color.ThemeSlot is string slot) {
+            fill.AppendVal(NsA, "schemeClr", slot);
+            return fill;
+        }
+        color = color.Resolve(theme ?? OfficeTheme.Default);
+        OfficeXmlNode rgb = fill.AppendVal(NsA, "srgbClr", color.ToRgbHex());
+        if (color.A < 255) rgb.AppendVal(NsA, "alpha", Text((int)Math.Round(color.A * 100000D / 255D)));
+        return fill;
+    }
+
+    // DrawingML text sizes are hundredths of a point.
+    private static int NativeFontSize(OfficeLength size) {
+        int value = checked((int)Math.Round(size.ToPoints() * 100D, MidpointRounding.AwayFromZero));
+        if (value <= 0) throw new ArgumentOutOfRangeException(nameof(size), "Font size must remain positive at DrawingML precision.");
+        return value;
+    }
+
+    // Positions the chart group cannot take are mapped to the nearest it can, or left out (null) for doughnut best fit.
+    private static OfficeChartDataLabelPosition? NormalizePosition(OfficeXmlNode labels, OfficeChartDataLabelPosition position) {
+        for (OfficeXmlNode current = labels; !current.IsNone; current = current.Parent) {
+            if (current.Is(NsC, "doughnutChart")) return position == OfficeChartDataLabelPosition.BestFit ? null : position;
+            if (position == OfficeChartDataLabelPosition.OutsideEnd && (current.Is(NsC, "lineChart") || current.Is(NsC, "line3DChart")))
+                return OfficeChartDataLabelPosition.Top;
+            if (position == OfficeChartDataLabelPosition.OutsideEnd && current.Is(NsC, "barChart")) {
+                string? grouping = current.ChildVal(NsC, "grouping");
+                if (grouping is "stacked" or "percentStacked") return OfficeChartDataLabelPosition.Center;
+            }
+        }
+        return position;
+    }
+
+    private static string PositionToken(OfficeChartDataLabelPosition position) => position switch {
+        OfficeChartDataLabelPosition.BestFit => "bestFit",
+        OfficeChartDataLabelPosition.Bottom => "b",
+        OfficeChartDataLabelPosition.Center => "ctr",
+        OfficeChartDataLabelPosition.InsideBase => "inBase",
+        OfficeChartDataLabelPosition.InsideEnd => "inEnd",
+        OfficeChartDataLabelPosition.Left => "l",
+        OfficeChartDataLabelPosition.OutsideEnd => "outEnd",
+        OfficeChartDataLabelPosition.Right => "r",
+        OfficeChartDataLabelPosition.Top => "t",
+        _ => throw new ArgumentOutOfRangeException(nameof(position))
+    };
+}

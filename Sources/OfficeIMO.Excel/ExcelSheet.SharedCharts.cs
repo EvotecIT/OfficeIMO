@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
@@ -7,16 +8,25 @@ namespace OfficeIMO.Excel {
         /// and primary or secondary axis assignments.
         /// </summary>
         /// <remarks>
-        /// Histogram, Pareto, funnel and waterfall charts are calculated from the data's single series and written as classic
-        /// charts that every version of Excel can edit. <see cref="ExcelChartOptions"/> holds their settings. A histogram
-        /// counts the series values and ignores the categories. Pass an <see cref="ExcelModernChartType"/> for the charts
-        /// introduced in Excel 2016.
+        /// Funnel, waterfall, histogram, Pareto, box-and-whisker, treemap and sunburst charts are written in the Excel 2016
+        /// chart format, with their data on the workbook's hidden chart data sheet. With
+        /// <see cref="ExcelChartOptions.UseClassicChart"/>, histogram, Pareto, funnel and waterfall charts are instead
+        /// calculated from the data's single series and written as classic charts that every version of Excel can edit and
+        /// the PDF, HTML and image exports draw; <see cref="ExcelChartOptions"/> holds their settings.
         /// </remarks>
         [PowerForge.Fluent.FluentScope]
 #pragma warning disable RS0026 // The other AddChart overload takes a worksheet range, so no call is ambiguous.
         public ExcelChart AddChart(OfficeChartType type, OfficeChartData data, OfficeChartOptions? options = null) {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(data);
+            if (OfficeOpenXmlChartExWriter.IsChartExKind(type)
+                && !(IsCalculatedChartType(type) && options is ExcelChartOptions { UseClassicChart: true })) {
+                foreach (OfficeSeries series in data.Series) {
+                    if (series.ChartType is { } own && own != type)
+                        throw new NotSupportedException($"{type} charts cannot be mixed with other chart types, but series '{series.Name}' asks for {own}.");
+                }
+                return AddChartExChart(type, data, options);
+            }
             if (IsCalculatedChartType(type)) {
                 OfficeSeries source = SingleCalculatedSeries(type, data.Series, series => series.ChartType);
                 if (source.PointExplosions != null)

@@ -21,10 +21,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             uint nextId = firstObjectId;
             foreach (PowerPointSlide slide in slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                foreach (PowerPointOleObject shape in slide
+                foreach (PowerPointEmbeddedObject shape in slide
                              .EnumerateShapesDeep(slide.Shapes,
                                  includeHidden: true)
-                             .OfType<PowerPointOleObject>()) {
+                             .OfType<PowerPointEmbeddedObject>()) {
                     if (!TryReadOleObject(view, slidePart, shape, nextId,
                             out LegacyPptWriterOleObject? ole, out reason)
                         || ole == null) {
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static bool TryReadOleObject(LegacyPptPackageView view,
             LegacyPptPartView slidePart,
-            PowerPointOleObject shape, uint id,
+            PowerPointEmbeddedObject shape, uint id,
             out LegacyPptWriterOleObject? result, out string? reason) {
             result = null;
             reason = null;
@@ -137,7 +137,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static bool TryReadOlePreview(LegacyPptPackageView view,
             LegacyPptPartView slidePart,
-            PowerPointOleObject shape, out LegacyPptWriterOlePreview? preview,
+            PowerPointEmbeddedObject shape, out LegacyPptWriterOlePreview? preview,
             out byte[] imageBytes, out string? contentType,
             out string? reason) {
             preview = null;

@@ -30,6 +30,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Starts from the data-table print preset, repeats the header row on every page and limits printing to the table area with narrow margins.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelPageSetup", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelPageSetupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
@@ -131,7 +132,7 @@ public sealed class SetOfficeExcelPageSetupCommand : PSCmdlet {
         if (MarginPreset.HasValue) page.Margins(MarginPreset.Value);
         if (MarginLeft.HasValue || MarginRight.HasValue || MarginTop.HasValue || MarginBottom.HasValue || MarginHeader.HasValue || MarginFooter.HasValue) {
             var margins = page.Margins;
-            page.Margins(MarginLeft ?? margins?.Left ?? OfficeLength.Inches(0.7), MarginRight ?? margins?.Right ?? OfficeLength.Inches(0.7), MarginTop ?? margins?.Top ?? OfficeLength.Inches(0.75), MarginBottom ?? margins?.Bottom ?? OfficeLength.Inches(0.75), MarginHeader ?? margins?.Header, MarginFooter ?? margins?.Footer);
+            page.Margins(MarginLeft ?? margins?.Left ?? OfficeLength.Inches(0.7), MarginRight ?? margins?.Right ?? OfficeLength.Inches(0.7), MarginTop ?? margins?.Top ?? OfficeLength.Inches(0.75), MarginBottom ?? margins?.Bottom ?? OfficeLength.Inches(0.75), MarginHeader ?? margins?.HeaderDistance, MarginFooter ?? margins?.FooterDistance);
         }
         if (FitToWidth.HasValue) page.FitToWidth = FitToWidth;
         if (FitToHeight.HasValue) page.FitToHeight = FitToHeight;

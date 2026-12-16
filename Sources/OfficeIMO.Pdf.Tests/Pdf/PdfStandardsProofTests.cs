@@ -32,13 +32,13 @@ public sealed class PdfStandardsProofTests {
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");
         if (archival == PdfComplianceProfile.PdfA4F) {
-            options.AddEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes("Archival attachment proof"),
-                "text/plain", PdfAssociatedFileRelationship.Data);
+            options.AddEmbeddedFile(new PdfEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes("Archival attachment proof"),
+                "text/plain", PdfAssociatedFileRelationship.Data));
             options.SetEmbeddedFileModificationDate("evidence.txt", new DateTimeOffset(2026, 10, 16, 0, 0, 0, TimeSpan.Zero));
         }
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "OfficeIMO standards proof", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO standards proof", author: "OfficeIMO")
             .Header(header => header.Text("OfficeIMO standards proof"))
             .Footer(footer => footer.Text("Page {page} of {pages}"))
             .H1("Standards proof")

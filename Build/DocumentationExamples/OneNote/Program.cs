@@ -9,7 +9,7 @@ var item = new OneNoteParagraph {
 };
 item.Runs.Add(new OneNoteTextRun { Text = "Validate the packaged artifact" });
 page.DirectContent.Add(item);
-section.Pages.Add(page);
+section.AddPage(page);
 
 section.Save();
 #endregion

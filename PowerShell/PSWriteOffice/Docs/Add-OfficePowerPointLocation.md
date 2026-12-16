@@ -21,9 +21,27 @@ Adds a named location to a coverage slide.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePowerPointLocation -Name 'Name' -MapLeft 1 -MapTop 1
+PowerPointSlide -Title 'Regional coverage' {
+    PowerPointLocation 'Dublin' -MapLeft 0.45 -MapTop 0.3 -Detail 'Primary operations'
+}
 ```
 
+Adds a location, which gives the slide the Coverage layout; the map position is a fraction of the map area.
+
+### EXAMPLE 2
+```powershell
+$sites = Import-OfficeExcel -Path .\Inventory\Sites.xlsx -Sheet 'Data centers'
+New-OfficePowerPoint -Path .\Inventory\Coverage.pptx {
+    PowerPointSlide -Title 'Where we run' -Subtitle 'Data centers and roles'
+    PowerPointSlide -Title 'Data centers' {
+        foreach ($site in $sites) {
+            PowerPointLocation $site.City -MapLeft $site.MapLeft -MapTop $site.MapTop -Detail $site.Role
+        }
+    }
+}
+```
+
+Pins every data center from a worksheet with its role as the detail text.
 
 ## PARAMETERS
 
@@ -100,7 +118,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

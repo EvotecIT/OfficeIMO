@@ -9,9 +9,19 @@ schema: 2.0.0
 Updates a template layout placeholder's geometry, text margins and text style.
 
 ## SYNTAX
-### Document (Default)
+### Default (Default)
 ```powershell
-Set-OfficePowerPointLayoutPlaceholder -TemplateLayout <PowerPointLayoutSelector> -Type <PowerPointPlaceholderType> [-Master <int>] [-Index <UInt32>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextMargin <OfficeLength[]>] [-Style <string>] [-Size <OfficeLength>] [-Font <string>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Bold] [-Italic] [-Underline <PowerPointUnderlineStyle>] [-Level <Int32>] [-BulletChar <string>] [-Numbering <PowerPointNumberingScheme>] [-CreateIfMissing] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
+Set-OfficePowerPointLayoutPlaceholder -TemplateLayout <PowerPointLayoutSelector> -Type <PowerPointPlaceholderType> [-Master <int>] [-Index <UInt32>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextMargin <OfficeLength[]>] [-Style <string>] [-Size <OfficeLength>] [-Font <string>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Level <Int32>] [-CreateIfMissing] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
+```
+
+### Bullet
+```powershell
+Set-OfficePowerPointLayoutPlaceholder -TemplateLayout <PowerPointLayoutSelector> -Type <PowerPointPlaceholderType> [-Master <int>] [-Index <UInt32>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextMargin <OfficeLength[]>] [-Style <string>] [-Size <OfficeLength>] [-Font <string>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Level <Int32>] [-BulletChar <string>] [-CreateIfMissing] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
+```
+
+### Numbering
+```powershell
+Set-OfficePowerPointLayoutPlaceholder -TemplateLayout <PowerPointLayoutSelector> -Type <PowerPointPlaceholderType> [-Master <int>] [-Index <UInt32>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextMargin <OfficeLength[]>] [-Style <string>] [-Size <OfficeLength>] [-Font <string>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Level <Int32>] [-Numbering <PowerPointNumberingScheme>] [-CreateIfMissing] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,18 +32,54 @@ Numbers mean points; text margins use one, two or four values in CSS order.
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and Content' -Type Title -X 2cm -Width 24cm -TextMargin 6pt,8pt -Size 32pt -Bold
+Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and Content' -Type Title -Left 2cm -Width 24cm -TextMargin 6pt,8pt -Size 32pt -Bold
 ```
 
 
+### EXAMPLE 2
+```powershell
+$deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
+$title = @{
+    Document       = $deck
+    TemplateLayout = 'Title and Content'
+    Type           = 'Title'
+    X              = '2cm'
+    Y              = '1cm'
+    Width          = '29.9cm'
+    Height         = '2.5cm'
+    TextMargin     = '6pt', '8pt'
+}
+Set-OfficePowerPointLayoutPlaceholder @title
+Save-OfficePowerPoint -Document $deck
+Close-OfficePowerPoint -Document $deck
+```
+
+Moves and resizes the title placeholder of a named layout and sets its text margins, so every slide using that layout follows.
+
 ## PARAMETERS
+
+### -BackgroundColor
+Gets or sets the text background (highlight) color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Default, Bullet, Numbering
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Bold
 Gets or sets bold formatting; an explicitly false switch clears it.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -45,11 +91,11 @@ Accept wildcard characters: False
 ```
 
 ### -BulletChar
-Gets or sets a single bullet character, exclusive with Numbering.
+Gets or sets a single bullet character.
 
 ```yaml
 Type: String
-Parameter Sets: Document
+Parameter Sets: Bullet
 Aliases: None
 Possible values:
 
@@ -65,7 +111,7 @@ Gets or sets text color, resolving theme roles against the selected master.
 
 ```yaml
 Type: OfficeColor
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -81,7 +127,7 @@ Gets or sets whether to create a missing placeholder.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -97,7 +143,7 @@ Gets or sets an explicit live document; omission uses the enclosing content bloc
 
 ```yaml
 Type: PowerPointDocument
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -113,7 +159,7 @@ Gets or sets the Latin font family.
 
 ```yaml
 Type: String
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -129,23 +175,7 @@ Gets or sets the positive placeholder height.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Highlight
-Gets or sets the highlight color.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -161,7 +191,7 @@ Gets or sets the optional native placeholder index.
 
 ```yaml
 Type: UInt32
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -177,7 +207,23 @@ Gets or sets italic formatting; an explicitly false switch clears it.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Gets or sets the left position; negative positions are allowed.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -193,7 +239,7 @@ Gets or sets the paragraph list level, 1 to 9; 1 is the top level.
 
 ```yaml
 Type: Int32
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -209,7 +255,7 @@ Gets or sets the one-based master position, defaulting to the first or to the la
 
 ```yaml
 Type: Int32
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -221,11 +267,11 @@ Accept wildcard characters: False
 ```
 
 ### -Numbering
-Gets or sets the native numbering scheme, exclusive with BulletChar.
+Gets or sets the native numbering scheme.
 
 ```yaml
 Type: PowerPointNumberingScheme
-Parameter Sets: Document
+Parameter Sets: Numbering
 Aliases: None
 Possible values: AlphaLowerCharacterParenBoth, AlphaUpperCharacterParenBoth, AlphaLowerCharacterParenR, AlphaUpperCharacterParenR, AlphaLowerCharacterPeriod, AlphaUpperCharacterPeriod, ArabicParenBoth, ArabicParenR, ArabicPeriod, ArabicPlain, RomanLowerCharacterParenBoth, RomanUpperCharacterParenBoth, RomanLowerCharacterParenR, RomanUpperCharacterParenR, RomanLowerCharacterPeriod, RomanUpperCharacterPeriod, CircleNumberDoubleBytePlain, CircleNumberWingdingsBlackPlain, CircleNumberWingdingsWhitePlain, ArabicDoubleBytePeriod, ArabicDoubleBytePlain, EastAsianSimplifiedChinesePeriod, EastAsianSimplifiedChinesePlain, EastAsianTraditionalChinesePeriod, EastAsianTraditionalChinesePlain, EastAsianJapaneseDoubleBytePeriod, EastAsianJapaneseKoreanPlain, EastAsianJapaneseKoreanPeriod, Arabic1Minus, Arabic2Minus, Hebrew2Minus, ThaiAlphaPeriod, ThaiAlphaParenthesisRight, ThaiAlphaParenthesisBoth, ThaiNumberPeriod, ThaiNumberParenthesisRight, ThaiNumberParenthesisBoth, HindiAlphaPeriod, HindiNumPeriod, HindiNumberParenthesisRight, HindiAlpha1Period
 
@@ -241,7 +287,7 @@ Gets or sets whether to emit the updated native text box.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -257,7 +303,7 @@ Gets or sets the font size, from one through 4000 points.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -273,7 +319,7 @@ Gets or sets a native text preset.
 
 ```yaml
 Type: String
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values: Title, Subtitle, Body, Caption, Emphasis
 
@@ -289,7 +335,7 @@ Gets or sets a layout name, one-based position, native type or returned layout m
 
 ```yaml
 Type: PowerPointLayoutSelector
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -305,7 +351,23 @@ Gets or sets margins: all; vertical,horizontal; or top,right,bottom,left.
 
 ```yaml
 Type: OfficeLength[]
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Top
+Gets or sets the top position; negative positions are allowed.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 
@@ -321,7 +383,7 @@ Gets or sets the placeholder type.
 
 ```yaml
 Type: PowerPointPlaceholderType
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values: Title, Body, CenteredTitle, SubTitle, DateAndTime, SlideNumber, Footer, Header, Object, Chart, Table, ClipArt, Diagram, Media, SlideImage, Picture
 
@@ -336,10 +398,10 @@ Accept wildcard characters: False
 Gets or sets the native underline style; None removes underlining.
 
 ```yaml
-Type: PowerPointUnderlineStyle
-Parameter Sets: Document
+Type: OfficeTextDecorationStyle
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
-Possible values: None, Words, Single, Double, Heavy, Dotted, HeavyDotted, Dash, DashHeavy, DashLong, DashLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, Wavy, WavyHeavy, WavyDouble
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named
@@ -353,39 +415,7 @@ Gets or sets the positive placeholder width.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Gets or sets the left position; negative positions are allowed.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Gets or sets the top position; negative positions are allowed.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Document
+Parameter Sets: Default, Bullet, Numbering
 Aliases: None
 Possible values:
 

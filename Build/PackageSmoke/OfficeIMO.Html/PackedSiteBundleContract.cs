@@ -46,9 +46,10 @@ internal static class PackedSiteBundleContract {
             bundle.RenderPdf(pdfRequest),
             bundle.RenderPdfAsync(pdfRequest).GetAwaiter().GetResult()
         }) {
-            using var pdfInput = new MemoryStream(result.ToBytes());
+            using var rendered = result.Value;
+            using var pdfInput = new MemoryStream(rendered.ToBytes());
             using var pdf = PdfDocument.Load(pdfInput);
-            if (!pdf.ExtractText().Contains("Packed site") || !pdf.ExtractImages().Any(image => image.IsImageFile))
+            if (!pdf.ExtractText().Contains("Packed site") || !pdf.Images.Extract().Any(image => image.IsImageFile))
                 throw new InvalidOperationException("Packed site-bundle PDF lost text or archive images.");
         }
     }

@@ -47,8 +47,8 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         Assert.Equal(expected, text);
         using MarkdownDocument reparsed = MarkdownDocument.Parse(text);
-        string reparsedHtml = reparsed.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, Style = MarkdownHtmlStyle.Plain, ArticleClass = null });
-        Assert.Equal(HtmlConversionDocument.Parse(html).ToMarkdown().ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, Style = MarkdownHtmlStyle.Plain, ArticleClass = null }), reparsedHtml);
+        string reparsedHtml = reparsed.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, Style = OfficeHtmlStyle.Plain, ArticleClass = null });
+        Assert.Equal(HtmlConversionDocument.Parse(html).ToMarkdown().ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, Style = OfficeHtmlStyle.Plain, ArticleClass = null }), reparsedHtml);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         });
 
         string markdown = document.ToMarkdown().Replace("\r\n", "\n");
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("\\# not heading", markdown, StringComparison.Ordinal);
         Assert.Contains("\\- not a list", markdown, StringComparison.Ordinal);
@@ -242,7 +242,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://cdn.example.test/photo.png", image.Path);
-        Assert.Equal("Photo", image.Alt);
+        Assert.Equal("Photo", image.AltText);
         Assert.DoesNotContain("data:image/png", document.ToMarkdown(), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -261,7 +261,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://cdn.example.test/photo.webp", image.Path);
-        Assert.Equal("Photo", image.Alt);
+        Assert.Equal("Photo", image.AltText);
         Assert.DoesNotContain("data:image", document.ToMarkdown(), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -365,7 +365,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://cdn.example.test/photo.webp", image.Path);
         Assert.Equal("https://cdn.example.test/fallback.png", image.PictureFallbackPath);
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<img src=\"https://cdn.example.test/fallback.png\"", renderedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("<img src=\"https://cdn.example.test/fallback@2x.png\"", renderedHtml, StringComparison.Ordinal);
     }
@@ -384,7 +384,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://cdn.example.test/photo.webp", image.Path);
         Assert.Equal("https://cdn.example.test/fallback.png", image.PictureFallbackPath);
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<img src=\"https://cdn.example.test/fallback.png\"", renderedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("about:blank", renderedHtml, StringComparison.OrdinalIgnoreCase);
     }
@@ -578,7 +578,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             });
 
             var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
-            Assert.Equal("Inline data", image.Alt);
+            Assert.Equal("Inline data", image.AltText);
             Assert.EndsWith(".png", image.Path, StringComparison.OrdinalIgnoreCase);
             Assert.True(File.Exists(image.Path));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(image.Path));
@@ -748,7 +748,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
             var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
             Assert.Equal("https://example.test/docs", image.LinkUrl);
-            Assert.Equal("Data", image.Alt);
+            Assert.Equal("Data", image.AltText);
             Assert.Equal("image_0.png", Path.GetFileName(image.Path));
             Assert.True(File.Exists(image.Path));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(image.Path));
@@ -808,7 +808,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         string html = "<p><strong> LDAP/Kerberos health on all DCs </strong> next</p>";
 
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong>LDAP/Kerberos health on all DCs</strong> next", renderedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("** LDAP/Kerberos health on all DCs **", renderedHtml, StringComparison.Ordinal);
@@ -905,7 +905,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://example.com/assets/images/demo.png", image.Path);
-        Assert.Equal("Demo", image.Alt);
+        Assert.Equal("Demo", image.AltText);
     }
 
     [Fact]
@@ -929,7 +929,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         string markdown = document.ToMarkdown();
         Assert.Contains("[Read more](https://example.com/docs/hero \"Hero docs\")", markdown, StringComparison.Ordinal);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<a href=\"https://example.com/docs/hero\" title=\"Hero docs\" target=\"_blank\" rel=\"", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("nofollow", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("sponsored", renderedHtml, StringComparison.Ordinal);
@@ -986,7 +986,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Contains(paragraph.Inlines.Nodes, inline => inline is HtmlRawInline raw && raw.Html.Contains("<custom-inline", StringComparison.Ordinal));
 
         string markdown = document.ToMarkdown();
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<custom-inline", markdown, StringComparison.Ordinal);
         Assert.Contains("<custom-inline", renderedHtml, StringComparison.Ordinal);
     }
@@ -1004,7 +1004,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Contains(paragraph.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "sup");
 
         string markdown = document.ToMarkdown();
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<q>quoted</q>", markdown, StringComparison.Ordinal);
         Assert.Contains("<sub>2</sub>", markdown, StringComparison.Ordinal);
         Assert.Contains("<ins>inserted</ins>", markdown, StringComparison.Ordinal);
@@ -1225,7 +1225,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://example.com/img/demo.png", image.Path);
-        Assert.Equal("Demo", image.Alt);
+        Assert.Equal("Demo", image.AltText);
         Assert.Equal("Example caption", image.Caption);
     }
 
@@ -1270,7 +1270,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             block => {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/img/demo.png", image.Path);
-                Assert.Equal("Demo", image.Alt);
+                Assert.Equal("Demo", image.AltText);
                 Assert.Equal("Caption", image.Caption);
             },
             block => Assert.IsType<QuoteBlock>(block));
@@ -1297,7 +1297,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             block => {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/img/hero.webp", image.Path);
-                Assert.Equal("Hero", image.Alt);
+                Assert.Equal("Hero", image.AltText);
                 Assert.Equal("Hero image", image.Caption);
             },
             block => Assert.Equal("Photo credit: Team", Assert.IsType<ParagraphBlock>(block).Inlines.RenderMarkdown()));
@@ -1324,7 +1324,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://example.com/img/hero.png", image.Path);
-        Assert.Equal("Hero", image.Alt);
+        Assert.Equal("Hero", image.AltText);
         Assert.Equal("View hero", image.Title);
         Assert.Equal("https://example.com/docs/hero", image.LinkUrl);
         Assert.Equal("Hero page", image.LinkTitle);
@@ -1335,7 +1335,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         string markdown = document.ToMarkdown();
         Assert.Contains("[![Hero](https://example.com/img/hero.png \"View hero\")](https://example.com/docs/hero \"Hero page\")", markdown, StringComparison.Ordinal);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<a href=\"https://example.com/docs/hero\" title=\"Hero page\" target=\"_blank\" rel=\"", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("nofollow", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("sponsored", renderedHtml, StringComparison.Ordinal);
@@ -1368,7 +1368,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             block => {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/img/hero.webp", image.Path);
-                Assert.Equal("Hero", image.Alt);
+                Assert.Equal("Hero", image.AltText);
                 Assert.Equal("https://example.com/docs/hero", image.LinkUrl);
                 Assert.Equal("Hero image", image.Caption);
             },
@@ -1402,7 +1402,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             block => {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/img/hero.png", image.Path);
-                Assert.Equal("Hero", image.Alt);
+                Assert.Equal("Hero", image.AltText);
                 Assert.Equal("View hero", image.Title);
                 Assert.Equal("https://example.com/docs/hero", image.LinkUrl);
                 Assert.Equal("Hero image", image.Caption);
@@ -1431,7 +1431,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         string markdown = document.ToMarkdown();
         Assert.Contains("First<br><br>Second", markdown, StringComparison.Ordinal);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<td><p>First</p><p>Second</p></td>", renderedHtml, StringComparison.Ordinal);
     }
 
@@ -1483,7 +1483,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
 
-        Assert.Equal(new[] { MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right }, table.Alignments);
+        Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Center, OfficeAlignment.Right }, table.Alignments);
 
         string markdown = document.ToMarkdown();
         Assert.Contains("| :---: | ---: |", markdown, StringComparison.Ordinal);
@@ -1507,7 +1507,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
 
-        Assert.Equal(new[] { MarkdownColumnAlignment.None, MarkdownColumnAlignment.Right }, table.Alignments);
+        Assert.Equal(new OfficeAlignment?[] { null, OfficeAlignment.Right }, table.Alignments);
 
         string markdown = document.ToMarkdown();
         Assert.Contains("| --- | ---: |", markdown, StringComparison.Ordinal);
@@ -1537,7 +1537,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
 
-        Assert.Equal(new[] { MarkdownColumnAlignment.None, MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right }, table.Alignments);
+        Assert.Equal(new OfficeAlignment?[] { null, OfficeAlignment.Center, OfficeAlignment.Right }, table.Alignments);
 
         string markdown = document.ToMarkdown();
         Assert.Contains("| --- | :---: | ---: |", markdown, StringComparison.Ordinal);
@@ -1588,7 +1588,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
 
-        Assert.Equal(new[] { MarkdownColumnAlignment.None, MarkdownColumnAlignment.Center, MarkdownColumnAlignment.Right }, table.Alignments);
+        Assert.Equal(new OfficeAlignment?[] { null, OfficeAlignment.Center, OfficeAlignment.Right }, table.Alignments);
         Assert.Equal(3, table.ColumnWidths.Count);
         Assert.Null(table.ColumnWidths[0]);
         Assert.Equal(50D, table.ColumnWidths[1]!.Value.ToPoints());
@@ -1666,8 +1666,8 @@ public sealed class MarkdownHtmlToMarkdownTests {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
 
-        Assert.Equal("#663399", table.HeaderCells[0].BackgroundColor);
-        Assert.Equal("#e0f2fe", table.RowCells[0][0].BackgroundColor);
+        Assert.Equal(OfficeColor.Parse("#663399"), table.HeaderCells[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("#e0f2fe"), table.RowCells[0][0].FillColor);
 
         string renderedHtml = ((IMarkdownBlock)table).RenderHtml();
         Assert.Contains("<th style=\"background-color:#663399\">Item</th>", renderedHtml, StringComparison.Ordinal);
@@ -1687,7 +1687,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
         TableCell styledCell = table.RowCells[0][1];
 
-        Assert.Equal("#663399", styledCell.TextColor);
+        Assert.Equal(OfficeColor.Parse("#663399"), styledCell.TextColor);
         Assert.True(styledCell.Bold);
         Assert.True(styledCell.Italic);
         Assert.True(styledCell.Underline);
@@ -1710,8 +1710,8 @@ public sealed class MarkdownHtmlToMarkdownTests {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
 
-        Assert.Equal(MarkdownColumnAlignment.Right, table.RowCells[0][1].Alignment);
-        Assert.Equal(MarkdownColumnAlignment.Center, table.RowCells[1][1].Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.RowCells[0][1].Alignment);
+        Assert.Equal(OfficeAlignment.Center, table.RowCells[1][1].Alignment);
 
         string renderedHtml = ((IMarkdownBlock)table).RenderHtml();
         Assert.Contains("<td style=\"text-align:right\">125.50</td>", renderedHtml, StringComparison.Ordinal);
@@ -1728,7 +1728,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://example.com/img/demo.png", image.Path);
-        Assert.Equal("Demo", image.Alt);
+        Assert.Equal("Demo", image.AltText);
         Assert.Equal(640d, image.Width?.ToPixels());
         Assert.Equal(480d, image.Height?.ToPixels());
 
@@ -1752,7 +1752,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://example.com/img/hero.webp", image.Path);
-        Assert.Equal("Hero", image.Alt);
+        Assert.Equal("Hero", image.AltText);
     }
 
     [Fact]
@@ -1773,7 +1773,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://example.com/img/diagram.png", image.Path);
-        Assert.Equal("Diagram", image.Alt);
+        Assert.Equal("Diagram", image.AltText);
         Assert.Equal("Architecture overview", image.Caption);
     }
 
@@ -1788,7 +1788,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             block => Assert.Equal("Intro", Assert.IsType<ParagraphBlock>(block).Inlines.RenderMarkdown()),
             block => Assert.IsType<QuoteBlock>(block));
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<td><p>Intro</p><blockquote><p>Quoted</p></blockquote></td>", renderedHtml, StringComparison.Ordinal);
     }
 
@@ -1818,7 +1818,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 > Body
 """);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         MarkdownDocument roundtripped = OfficeIMO.Html.HtmlConversionDocument.Parse(renderedHtml).ToMarkdown();
 
         var callout = Assert.IsType<CalloutBlock>(Assert.Single(roundtripped.Blocks));
@@ -1847,7 +1847,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         string markdown = document.ToMarkdown();
         Assert.Contains("[!WARNING] Watch", markdown, StringComparison.Ordinal);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("class=\"callout warning\"", renderedHtml, StringComparison.Ordinal);
     }
 
@@ -1859,7 +1859,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 | > [!WARNING]<br>> Body |
 """);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         MarkdownDocument roundtripped = OfficeIMO.Html.HtmlConversionDocument.Parse(renderedHtml).ToMarkdown();
         var table = Assert.IsType<TableBlock>(Assert.Single(roundtripped.Blocks));
 
@@ -1883,7 +1883,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
 
         Assert.Equal("https://example.com/wp-content/uploads/2015/08/GPO_RegistryAdd.png", image.Path);
-        Assert.Equal("GPO Registry Add", image.Alt);
+        Assert.Equal("GPO Registry Add", image.AltText);
         Assert.Equal(440d, image.Width?.ToPixels());
         Assert.Equal(482d, image.Height?.ToPixels());
         Assert.Equal("https://example.com/wp-content/uploads/2015/08/GPO_RegistryAdd.png", image.LinkUrl);
@@ -1904,7 +1904,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
 
         Assert.Equal("https://example.com/wp-content/uploads/2025/06/Automating-Network-Diagnostics-with-Globalping-PowerShell-Module-thegem-post-thumb-large.jpg", image.Path);
-        Assert.Equal("Automating Network Diagnostics with Globalping PowerShell Module", image.Alt);
+        Assert.Equal("Automating Network Diagnostics with Globalping PowerShell Module", image.AltText);
         Assert.Equal(256d, image.Width?.ToPixels());
         Assert.Equal(256d, image.Height?.ToPixels());
         Assert.Equal("https://example.com/automating-network-diagnostics-with-globalping-powershell-module/", image.LinkUrl);
@@ -2153,7 +2153,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Equal("Alpha", list.Entries[0].Term.RenderMarkdown());
         Assert.Equal("Shared definition", Assert.IsType<ParagraphBlock>(Assert.Single(list.Entries[0].DefinitionBlocks)).Inlines.RenderMarkdown());
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         int alphaIndex = renderedHtml.IndexOf("<dt>Alpha</dt>", StringComparison.Ordinal);
         int betaIndex = renderedHtml.IndexOf("<dt>Beta</dt>", StringComparison.Ordinal);
         int sharedIndex = renderedHtml.IndexOf("<dd>Shared definition</dd>", StringComparison.Ordinal);
@@ -2683,7 +2683,7 @@ x^2 + 1
             block => {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/news/2026/media/storm-center.webp", image.Path);
-                Assert.Equal("Flooded street at dawn", image.Alt);
+                Assert.Equal("Flooded street at dawn", image.AltText);
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
@@ -2742,7 +2742,7 @@ Inspect the [flood map](https://example.com/news/maps/flood-zones.html) for the 
             block => {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/news/2026/media/storm-center.webp", image.Path);
-                Assert.Equal("Flooded street at dawn", image.Alt);
+                Assert.Equal("Flooded street at dawn", image.AltText);
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
@@ -2794,7 +2794,7 @@ Photo credit: City Desk
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/news/2026/media/storm-wide.webp", image.Path);
                 Assert.Equal("https://example.com/news/2026/media/storm-fallback.jpg", image.PictureFallbackPath);
-                Assert.Equal("Flooded street at dawn", image.Alt);
+                Assert.Equal("Flooded street at dawn", image.AltText);
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
@@ -2816,7 +2816,7 @@ Photo credit: City Desk
                     });
             });
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<picture>", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("<source srcset=\"https://example.com/news/2026/media/storm-wide.webp 1x, https://example.com/news/2026/media/storm-wide@2x.webp 2x\" media=\"(min-width: 960px)\" type=\"image/webp\" sizes=\"100vw\" />", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("<source srcset=\"https://example.com/news/2026/media/storm-mobile.webp 1x, https://example.com/news/2026/media/storm-mobile@2x.webp 2x\" media=\"(max-width: 959px)\" type=\"image/webp\" sizes=\"100vw\" />", renderedHtml, StringComparison.Ordinal);
@@ -2887,7 +2887,7 @@ _Residents navigate floodwater after the overnight storm._
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://cdn.example.net/images/storm-wide.avif", image.Path);
                 Assert.Equal("https://example.com/news/2026/media/storm-fallback.jpg", image.PictureFallbackPath);
-                Assert.Equal("Flooded street at dawn", image.Alt);
+                Assert.Equal("Flooded street at dawn", image.AltText);
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
@@ -2913,7 +2913,7 @@ _Residents navigate floodwater after the overnight storm._
         Assert.DoesNotContain("data:image/gif", renderedMarkdown, StringComparison.Ordinal);
         Assert.Contains("https://cdn.example.net/images/storm-wide.avif", renderedMarkdown, StringComparison.Ordinal);
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<source srcset=\"https://cdn.example.net/images/storm-wide.avif 1x, https://cdn.example.net/images/storm-wide@2x.avif 2x\" media=\"(min-width: 960px)\" type=\"image/avif\" sizes=\"100vw\" />", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("<source srcset=\"https://example.com/news/2026/media/storm-mobile.webp 1x, https://example.com/news/2026/media/storm-mobile@2x.webp 2x\" media=\"(max-width: 959px)\" type=\"image/webp\" sizes=\"100vw\" />", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("<img src=\"https://example.com/news/2026/media/storm-fallback.jpg\" alt=\"Flooded street at dawn\" title=\"Open full photo\" width=\"1280\" height=\"720\"", renderedHtml, StringComparison.Ordinal);
@@ -2933,7 +2933,7 @@ _Residents navigate floodwater after the overnight storm._
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/news/2026/media/storm-wide.webp?fit=cover&crop=10,20,300,400", image.Path);
                 Assert.Equal("https://example.com/news/2026/media/storm-fallback.jpg?download=1", image.PictureFallbackPath);
-                Assert.Equal("Flooded street at dawn", image.Alt);
+                Assert.Equal("Flooded street at dawn", image.AltText);
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
@@ -2955,7 +2955,7 @@ _Residents navigate floodwater after the overnight storm._
                     });
             });
 
-        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        string renderedHtml = document.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<source srcset=\"https://example.com/news/2026/media/storm-wide.webp?fit=cover&amp;crop=10,20,300,400 640w, https://example.com/news/2026/media/storm-wide.webp?fit=cover&amp;crop=20,40,600,800 1280w\" media=\"(min-width: 960px)\" type=\"image/webp\" sizes=\"(min-width: 960px) 90vw, 100vw\" />", renderedHtml, StringComparison.Ordinal);
         Assert.Contains("<source srcset=\"https://example.com/news/2026/media/storm-mobile.webp?fit=cover&amp;crop=5,10,200,250 320w, https://example.com/news/2026/media/storm-mobile.webp?fit=cover&amp;crop=10,20,400,500 640w\" media=\"(max-width: 959px)\" type=\"image/webp\" sizes=\"100vw\" />", renderedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("%20", renderedHtml, StringComparison.Ordinal);

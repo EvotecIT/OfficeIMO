@@ -14,7 +14,7 @@ public partial class Word {
         OfficePageOrientation? orientation, uint width, uint height) {
         using var document = WordDocument.Create();
         var size = document.Sections[0].PageSetup.Size;
-        size.PageSize = WordPageSize.A4;
+        size.PaperSize = WordPaperSize.A4;
         size.Orientation = OfficePageOrientation.Landscape;
         size.SetSize(OfficeIMO.OfficePageSizes.Letter, orientation);
         using var stream = new MemoryStream(document.ToBytes());
@@ -28,7 +28,7 @@ public partial class Word {
         }
         stream.Position = 0;
         using var reopened = WordDocument.Load(stream);
-        Assert.Equal(WordPageSize.Letter, reopened.Sections[0].PageSetup.Size.PageSize);
+        Assert.Equal(WordPaperSize.Letter, reopened.Sections[0].PageSetup.Size.PaperSize);
         Assert.Equal(orientation ?? OfficePageOrientation.Landscape, reopened.Sections[0].PageSetup.Orientation);
     }
 
@@ -41,11 +41,11 @@ public partial class Word {
         section.PageSetup.Margins.HeaderDistance = OfficeLength.Points(18.03);
         section.PageSetup.Size.Width = OfficeLength.Points(612.03);
         WordParagraph paragraph = document.AddParagraph("Physical dimensions");
-        paragraph.IndentationBefore = OfficeLength.Points(-18.03);
-        paragraph.LineSpacingBefore = OfficeLength.Points(6.03);
+        paragraph.IndentStart = OfficeLength.Points(-18.03);
+        paragraph.SpacingBefore = OfficeLength.Points(6.03);
         WordTableRow row = document.AddTable(1, 1).Rows[0];
         row.MinimumHeight = OfficeLength.Points(20.03);
-        row.Cells[0].MarginLeft = OfficeLength.Points(3.03);
+        row.Cells[0].PaddingLeft = OfficeLength.Points(3.03);
 
         using var bytes = new MemoryStream(document.ToBytes());
         using (var saved = WordprocessingDocument.Open(bytes, false)) {
@@ -67,9 +67,9 @@ public partial class Word {
 
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
-        Assert.Equal(OfficeLength.Points(-18.05), reopened.Paragraphs[0].IndentationBefore);
+        Assert.Equal(OfficeLength.Points(-18.05), reopened.Paragraphs[0].IndentStart);
         Assert.Equal(OfficeLength.Points(20.05), reopened.Tables[0].Rows[0].MinimumHeight);
-        Assert.Equal(OfficeLength.Points(3.05), reopened.Tables[0].Rows[0].Cells[0].MarginLeft);
+        Assert.Equal(OfficeLength.Points(3.05), reopened.Tables[0].Rows[0].Cells[0].PaddingLeft);
     }
 
     [Fact]

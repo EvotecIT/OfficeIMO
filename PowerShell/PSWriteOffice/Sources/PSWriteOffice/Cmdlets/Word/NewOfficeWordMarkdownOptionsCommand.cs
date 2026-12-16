@@ -9,6 +9,13 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example><summary>Retain underline and highlight markup in a runbook.</summary>
 /// <code>$options = New-OfficeWordMarkdownOptions -IncludeUnderline -IncludeHighlight
 /// Convert-OfficeDocument -Path ./Runbook.docx -To Markdown -OutputPath ./Runbook.md -Options $options</code></example>
+/// <example>
+///   <summary>Move runbooks into a Git repository.</summary>
+///   <code>$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\docs\images
+/// Get-ChildItem -Path .\Runbooks -Filter *.docx |
+///     Convert-OfficeDocument -To Markdown -OutputDirectory .\docs -Options $options</code>
+///   <para>Converts each runbook to Markdown and writes its images as files next to the pages.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordMarkdownOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordMarkdownExportOptions))]
 public sealed class NewOfficeWordMarkdownOptionsCommand : OfficeCmdlet {

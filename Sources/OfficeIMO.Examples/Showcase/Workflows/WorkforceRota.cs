@@ -18,7 +18,7 @@ internal static class WorkforceRota {
         ExcelSheet sheet = document.AddSheet("Rota");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Weekly support rota").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Week of 21 September 2026. D is desk, R is remote, a dash is a day off.");
 
         ExcelTable table = sheet.AddTable(rota, [

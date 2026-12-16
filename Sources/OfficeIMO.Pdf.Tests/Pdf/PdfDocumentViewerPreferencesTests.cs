@@ -27,7 +27,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         byte[] bytes = PdfDocument.Create(options)
-            .Meta(title: "Viewer preference proof")
+            .WithInfo(title: "Viewer preference proof")
             .ViewerPreferences(preferences => {
                 preferences.CenterWindow = true;
                 preferences.HideMenubar = false;

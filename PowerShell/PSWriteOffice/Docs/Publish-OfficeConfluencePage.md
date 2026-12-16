@@ -36,14 +36,14 @@ Plans, creates, or updates a Confluence Cloud page.
 
 ### EXAMPLE 1
 ```powershell
-PS> Publish-OfficeConfluencePage -SpaceId 42 -Title 'Daily status' -Content $markdown -PlanOnly
+Publish-OfficeConfluencePage -SpaceId 42 -Title 'Daily status' -Content $markdown -PlanOnly
 ```
 
 Returns a serializable request plan and performs no network operation.
 
 ### EXAMPLE 2
 ```powershell
-PS> Publish-OfficeConfluencePage -Session $session -PageId 123 -Title 'Daily status' -VersionNumber 8 -Content $markdown -VersionMessage 'automation refresh'
+Publish-OfficeConfluencePage -Session $session -PageId 123 -Title 'Daily status' -VersionNumber 8 -Content $markdown -VersionMessage 'automation refresh'
 ```
 
 The version number must be the next Confluence page version.

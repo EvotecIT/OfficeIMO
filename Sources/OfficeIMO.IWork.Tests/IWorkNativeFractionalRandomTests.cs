@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
         var fixture = Assert.Single(manifest.RootElement.GetProperty("fixtures").EnumerateArray());
         foreach (var artifact in fixture.GetProperty("artifacts").EnumerateArray())
             Assert.Equal(artifact.GetProperty("sha256").GetString(), HashFile(CorpusFixture("native-exports/" + artifact.GetProperty("path").GetString())));
-        using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/" + fixture.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(CorpusFixture("native-exports/" + fixture.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         var sourceSheet = Assert.Single(result.Projection.Sheets);
         Assert.Single(sourceSheet.Drawables); // No unrelated text boxes in the native fixture.
         var table = Assert.Single(sourceSheet.Tables);

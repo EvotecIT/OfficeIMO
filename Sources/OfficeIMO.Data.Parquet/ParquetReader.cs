@@ -9,6 +9,7 @@ public sealed class ParquetReader : DbDataReader {
     private readonly Stream _source;
     private readonly Footer _footer;
     private readonly ParquetReadOptions _options;
+    private readonly bool _leaveOpen;
     private readonly SchemaNode[] _columns;
     private readonly int[] _groups;
     private readonly CellSlice[][] _slices;
@@ -28,9 +29,9 @@ public sealed class ParquetReader : DbDataReader {
     private int _row;
     private int _groupRows;
     private bool _closed;
-    internal ParquetReader OwnFile() { _options.LeaveOpen = false; return this; }
 
-    internal ParquetReader(Stream source, Footer footer, ParquetReadOptions options, CancellationToken token) {
+    internal ParquetReader(Stream source, Footer footer, ParquetReadOptions options, bool leaveOpen, CancellationToken token) {
+        _leaveOpen = leaveOpen;
         _source = source;
         _footer = footer;
         _options = options;
@@ -292,7 +293,7 @@ public sealed class ParquetReader : DbDataReader {
         _current = null;
         _loaded = null;
         ReleaseRow();
-        if (!_options.LeaveOpen) _source.Dispose();
+        if (!_leaveOpen) _source.Dispose();
     }
 
     // The reused row arrays and slices reference the group's decoded columns, so they are cleared with it.

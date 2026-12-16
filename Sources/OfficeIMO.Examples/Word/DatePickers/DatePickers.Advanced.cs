@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Updating date picker in existing document");
             string filePath = Path.Combine(folderPath, "DocumentWithDatePicker.docx");
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var picker = Guard.NotNull(document.GetDatePickerByTag("DateTag"), "Date picker with tag 'DateTag' was not found.");
+                var picker = Guard.NotNull(document.GetContentControl<WordDatePicker>("DateTag", WordContentControlFormKey.Tag), "Date picker with tag 'DateTag' was not found.");
                 Console.WriteLine($"Current date: {picker.Date}");
                 picker.Date = DateTime.Today.AddDays(1);
                 document.Save();

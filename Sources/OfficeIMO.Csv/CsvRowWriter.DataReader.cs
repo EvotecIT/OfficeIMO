@@ -13,11 +13,12 @@ public sealed partial class CsvRowWriter
     /// the deleted ones, each value from the row's current version, as writing the table's data reader does.
     /// </summary>
     /// <param name="table">Source table with at least one column.</param>
-    public void WriteDataTable(DataTable table)
+    /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
+    public void WriteDataTable(DataTable table, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(table);
         using var reader = new CsvDataTableRowReader(table);
-        WriteDataReader(reader, CancellationToken.None);
+        WriteDataReader(reader, cancellationToken);
     }
 
     /// <summary>
@@ -26,9 +27,22 @@ public sealed partial class CsvRowWriter
     /// <param name="reader">Source data reader positioned before the first row.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
     /// <remarks>
-    /// The method streams rows without materializing a document and reuses one row buffer for the whole reader.
+    /// The method streams rows without materializing a document and reuses one row buffer for the whole reader. With
+    /// <see cref="CsvSaveOptions.ParallelProcessing"/> set, the reader is still consumed by one thread and only detached
+    /// row formatting runs in parallel, in bounded batches, so providers do not need to support concurrent access.
     /// </remarks>
     public void WriteDataReader(IDataReader reader, CancellationToken cancellationToken = default)
+    {
+        if (_options.ParallelProcessing is { } parallel)
+        {
+            WriteDataReaderParallel(reader, parallel, cancellationToken);
+            return;
+        }
+
+        WriteDataReaderSequential(reader, cancellationToken);
+    }
+
+    private void WriteDataReaderSequential(IDataReader reader, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(reader);

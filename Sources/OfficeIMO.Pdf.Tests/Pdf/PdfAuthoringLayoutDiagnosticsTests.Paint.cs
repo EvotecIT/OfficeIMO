@@ -115,7 +115,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Effect(
             new OfficeTransform(scale, 0, 0, scale, 0, 0), opacity, effect => effect.TextBox(
                 new[] { PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(8), borderColor: global::OfficeIMO.OfficeColor.Black, borderWidth: global::OfficeIMO.OfficeLength.Points(2))) },
-                global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18), new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0) }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+                global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18), new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0) }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.Equal(expected, report.Warnings.Any(warning => warning.Code == "canvas-text-box-paint-clipped"));
     }
@@ -143,7 +143,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] Render(bool diagnose) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9),
@@ -156,7 +156,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             if (frame == "annotation") return PdfDocument.Create(options).Canvas(canvas =>
                 canvas.FreeTextAnnotation("ABC\nZ", global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(10), fontSize: global::OfficeIMO.OfficeLength.Points(9), padding: global::OfficeIMO.OfficeLength.Points(0))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             if (frame == "textbox") return PdfDocument.Create(options).Canvas(canvas => canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18),
-                new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0) })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+                new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0) })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             PdfTableStyle style = CreateTableStyle(18);
             style.ClipTextToCellBounds = true;
             return RenderPaintTable(frame, options, new PdfTableCell(runs).WithNoWrap(), style);
@@ -194,7 +194,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var runs = inline
             ? new[] { PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(5.004D), global::OfficeIMO.OfficeLength.Points(8), borderColor: global::OfficeIMO.OfficeColor.Black, borderWidth: global::OfficeIMO.OfficeLength.Points(2))) }
             : new[] { PdfTextRun.Create("T", fontSize: global::OfficeIMO.OfficeLength.Points(9), standardFont: PdfStandardFont.TimesItalic) };
-        var style = new PdfParagraphStyle { RightIndent = global::OfficeIMO.OfficeLength.Points(212D - 5.004D) };
+        var style = new PdfParagraphStyle { IndentEnd = global::OfficeIMO.OfficeLength.Points(212D - 5.004D) };
         if (column) document.Row(row => row.PercentColumn(100, content =>
             content.Paragraph(paragraph => paragraph.AddRuns(runs), style: style)));
         else document.Paragraph(paragraph => paragraph.AddRuns(runs), style: style);
@@ -210,7 +210,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var report = new PdfConversionReport();
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.TextBox(new[] {
             PdfTextRun.Create("   "), PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(40)))
-        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(4), new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0) })).ToBytes();
+        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(4), new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0) })).ToBytes();
         Assert.NotEmpty(bytes);
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-box-paint-clipped");
     }
@@ -249,7 +249,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         return frame switch {
             "flow" => document.Table(rows, style: style).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             "column" => document.Compose(compose => compose.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style })))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             "canvas" => document.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18), style)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             _ => throw new ArgumentOutOfRangeException(nameof(frame))
         };

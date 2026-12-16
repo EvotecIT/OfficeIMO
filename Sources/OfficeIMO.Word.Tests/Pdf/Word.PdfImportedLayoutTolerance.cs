@@ -5,6 +5,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -114,7 +115,7 @@ public partial class Word {
     public void SaveAsPdf_ShapeWiderThanTheColumnIsScaledToTheColumn() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Before");
-        document.AddShape(WordShapeType.Rectangle, OfficeLength.Points(1000), OfficeLength.Points(50), OfficeColor.Black);
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(1000), OfficeLength.Points(50), new WordShapeOptions { FillColor = OfficeColor.Black, Vml = true });
         document.AddParagraph("After");
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
@@ -132,7 +133,7 @@ public partial class Word {
         WordParagraph paragraph = inTable ? document.AddTable(1, 3).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
         paragraph.AddText("Before");
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 1));
-        paragraph.AddImage(image, "wide.png", OfficeLength.Points(800), OfficeLength.Points(200));
+        paragraph.AddImage(image, OfficeLength.Points(800), OfficeLength.Points(200), new OfficeIMO.Word.WordImageOptions { FileName = "wide.png" });
         paragraph.AddText("After");
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
@@ -151,7 +152,7 @@ public partial class Word {
         using (WordDocument authored = WordDocument.Create()) {
             WordParagraph paragraph = authored.AddParagraph("Text");
             using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-            paragraph.AddImage(image, "tracked.png", OfficeLength.Points(40), OfficeLength.Points(20));
+            paragraph.AddImage(image, OfficeLength.Points(40), OfficeLength.Points(20), new OfficeIMO.Word.WordImageOptions { FileName = "tracked.png" });
             authored.Save(package);
         }
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {

@@ -14,7 +14,7 @@ public sealed partial class PrintJob {
         foreach (var sheet in Plan.Sheets) {
             token.ThrowIfCancellationRequested();
             double width = sheet.PaperSize.Width.ToPoints(), height = sheet.PaperSize.Height.ToPoints();
-            var page = package.AddPage(width * 96 / 72, height * 96 / 72);
+            var page = package.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)));
             bool degraded = false;
             var drawing = source.Pages[sheet.SheetNumber - 1].ToDrawing(token, maximumFunctionPixels: MaxPixelsPerImage,
                 reportRenderDegradations: issues => degraded |= issues.Count > 0, printing: true);
@@ -27,8 +27,7 @@ public sealed partial class PrintJob {
                 byte[] png = RenderSheet(sheet.SheetNumber, render, token).ToBytes();
                 used += png.Length;
                 if (used > MaxContentBytes) return null;
-                string image = package.AddResource($"Resources/Images/{sheet.SheetNumber}.png", png, "image/png");
-                page.AddImage(image, 0, 0, page.Width, page.Height);
+                page.AddImage(png, OfficeLength.Zero, OfficeLength.Zero, page.Width, page.Height);
             }
             if (used > MaxContentBytes) return null;
         }

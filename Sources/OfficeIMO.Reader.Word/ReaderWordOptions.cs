@@ -21,4 +21,10 @@ public sealed class ReaderWordOptions {
     /// </summary>
     public WordImageExportOptions? PageLocationOptions { get; set; }
 
+    /// <summary>
+    /// Import options for the legacy word-processing handlers (including content-routed Word for DOS <c>.doc</c>).
+    /// Used by <see cref="OfficeDocumentReaderBuilderWordExtensions.AddLegacyWordHandler"/> and
+    /// <see cref="OfficeDocumentReaderBuilderWordExtensions.AddWordAndLegacyHandlers"/>.
+    /// </summary>
+    public global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? LegacyImport { get; set; }
 }

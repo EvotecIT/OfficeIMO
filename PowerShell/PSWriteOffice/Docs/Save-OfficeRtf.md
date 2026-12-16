@@ -11,7 +11,7 @@ Saves an RtfDocument to its original path or to a new path.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeRtf [[-Path] <string>] -Document <RtfDocument> [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeRtf [[-Path] <string>] -Document <RtfDocument> [-SaveOptions <RtfSaveOptions>] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -24,6 +24,16 @@ Unlike the other Save-Office commands, this one saves even when something in the
 Save-OfficeRtf -Document $rtf -Path .\Copy.rtf
 ```
 
+
+### EXAMPLE 2
+```powershell
+Get-ChildItem -Path .\Export -Filter *.rtf | ForEach-Object {
+                $rtf = Open-OfficeRtf -LiteralPath $_.FullName
+                Save-OfficeRtf -Document $rtf.Document -Path (Join-Path .\Archive $_.Name) -PassThru
+            }
+```
+
+Reads each exported file and writes a clean copy into the archive folder.
 
 ## PARAMETERS
 
@@ -40,6 +50,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -82,6 +108,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options, or a hashtable of their properties. RTF saves keep going when content can't be kept and name it in a warning, unless the options set LossPolicy to Fail.
+
+```yaml
+Type: RtfSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

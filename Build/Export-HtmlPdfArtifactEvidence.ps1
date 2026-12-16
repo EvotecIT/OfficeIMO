@@ -381,7 +381,7 @@ function Test-PngDecode {
         if ($Bytes[$i] -ne $signature[$i]) { return $false }
     }
     $decoded = $null
-    if (-not [OfficeIMO.Drawing.OfficeRasterImageDecoder]::TryDecode($Bytes, [ref] $decoded) -or $null -eq $decoded) {
+    if (-not [OfficeIMO.Drawing.OfficeRasterImage]::TryLoad([System.ReadOnlyMemory[byte]]::new($Bytes), [ref] $decoded) -or $null -eq $decoded) {
         return $false
     }
     $Image.Value = $decoded

@@ -43,7 +43,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Reused_storage_declarations_are_reported_once_under_the_source_limit(IWorkDocumentKind kind) {
         using MemoryStream package = SelectedRichTextPackage(kind, BytesField(8, new byte[] { 0x80 }), aliases: true);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
         IReadOnlyList<IWorkSourceDeclarationIssue> issues = kind switch {
             IWorkDocumentKind.Pages => source.ReadPages().SourceDeclarationIssues,
@@ -62,7 +62,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedRichTextPackage(kind,
             Message(BytesField(5, new byte[] { 0x80 }), BytesField(8, new byte[] { 0x80 })));
         var options = new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 };
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind, options);
+        IWorkDocument source = IWorkDocument.Load(package, kind, options);
         options.MaxSourceDeclarationIssues = 10;
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, kind));
         Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
@@ -136,7 +136,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(
             ArchiveRecord(1, kind == IWorkDocumentKind.Pages ? 10000u : 1u, new byte[] { 0x80 }))),
             ("preview.png", ValidPreviewPng()));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         IWorkConversionReport report = kind switch {
             IWorkDocumentKind.Pages => source.ReadPages().CreateConversionReport(IWorkProjectionKind.VisualFallback, source.PreferredRasterPreview),
             IWorkDocumentKind.Numbers => source.ReadNumbers().CreateConversionReport(IWorkProjectionKind.VisualFallback, source.PreferredRasterPreview),
@@ -161,7 +161,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Attribute_field_limit_is_not_downgraded_to_declaration_evidence(IWorkDocumentKind kind) {
         using MemoryStream package = SelectedRichTextPackage(kind,
             AttributeTable(8, Enumerable.Range(0, 9).Select(_ => AttributeEntry(0, Message())).ToArray()));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
         Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
@@ -186,7 +186,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Declaration_evidence_does_not_require_retained_source_payloads() {
         using MemoryStream package = SelectedRichTextPackage(IWorkDocumentKind.Numbers,
             BytesField(8, new byte[] { 0x80 }));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             new IWorkLoadOptions { PreserveSourceRecords = false });
         IWorkConversionReport report = source.ReadNumbers().CreateConversionReport(
             IWorkProjectionKind.VisualFallback, source.PreferredRasterPreview);
@@ -204,7 +204,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] entry = Message(VarintField(1, 0),
             Message(Enumerable.Range(3, 8).Select(field => VarintField(field, 0)).ToArray()));
         using MemoryStream package = SelectedRichTextPackage(kind, AttributeTable(8, entry));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
         Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
@@ -215,7 +215,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Nested_protobuf_depth_limit_remains_fatal(IWorkDocumentKind kind) {
         using MemoryStream package = SelectedRichTextPackage(kind, AttributeTable(8, AttributeEntry(0, Message())));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufDepth = 1 });
         Assert.Contains("depth", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufDepth), () => ReadSelectedRichTable(source, kind)).Message);
     }
@@ -224,7 +224,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Numbers_text_budget_failure_is_not_malformed_storage_even_with_an_empty_sheet_name() {
         using MemoryStream package = CreateNumbersPackage(Array.Empty<TableSpec>(), textBox: "12345",
             sheetNameBytes: Array.Empty<byte>());
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 4 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
@@ -238,7 +238,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedRichTextPackage(kind,
             AttributeTable(7, AttributeEntry(0, ReferenceField(2, 19))),
             additionalRecords: ArchiveRecord(19, 2023, Message(BytesField(11, Enumerable.Repeat((byte)2, 9).ToArray()))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
         Assert.Contains("value", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
@@ -254,7 +254,7 @@ public sealed partial class IWorkBoundaryTests {
                 BytesField(11, Message(VarintField(1, 100))))),
             ArchiveRecord(50, 11006, Message(BytesField(4, metadataEntry)))))),
             ("Data/image.png", ValidPreviewPng()));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
         Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => source.ReadPages()).Message);
     }

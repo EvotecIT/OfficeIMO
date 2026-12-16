@@ -17,8 +17,8 @@ namespace OfficeIMO.Examples.Word
                     row2.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Name") ?? string.Empty;
                     row2.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Role") ?? string.Empty;
                     row2.Cells[2].Paragraphs[0].Text = System.Convert.ToString("Score") ?? string.Empty;
-                    row2.RepeatHeaderRowAtTheTopOfEachPage = true;
-                    table1.ConditionalFormattingFirstRow = true;
+                    row2.RepeatHeaderRow = true;
+                    table1.FirstRow = true;
                     var row3 = table1.AddRow();
                     row3.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Alice") ?? string.Empty;
                     row3.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Dev") ?? string.Empty;
@@ -30,8 +30,8 @@ namespace OfficeIMO.Examples.Word
                     table1.Style = WordTableStyle.TableGrid;
                     table1.Alignment = WordTableAlignment.Center;
                     table1.Width = WordTableWidth.Percent(100);
-                    var table5 = document.AddTable(new object[, ] { { "Q", "Revenue", "Churn" }, { "Q1", "1.1M", "2.1%" }, { "Q2", "1.3M", "1.8%" } });
-                    table5.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+                    var table5 = document.AddTable(new[] { new[] { "Q", "Revenue", "Churn" }, new[] { "Q1", "1.1M", "2.1%" }, new[] { "Q2", "1.3M", "1.8%" } });
+                    table5.Rows[0].RepeatHeaderRow = true;
                     var table6 = document.AddTable(2, 3);
                     for (int row = 0; row < table6.Rows.Count; row++)
                         for (int column = 0; column < table6.Rows[row].Cells.Count; column++)
@@ -39,10 +39,10 @@ namespace OfficeIMO.Examples.Word
                     (table6.Rows[1 - 1].Cells[3 - 1]).AddParagraph("Last", true);
                     table6.InsertRow(3 - 1, "A", "B", "C");
                     table6.InsertColumn(4 - 1, "X", "Y", "Z");
-                    foreach (WordTableCell c in table6.Rows[0].Cells) c.ShadingFillColor = OfficeColor.Parse("ffcccc");
+                    foreach (WordTableCell c in table6.Rows[0].Cells) c.FillColor = OfficeColor.Parse("ffcccc");
                     foreach (var row in table6.Rows)
                     {
-                        (row.Cells[2 - 1]).ShadingFillColor = OfficeColor.Parse("ccffcc");
+                        (row.Cells[2 - 1]).FillColor = OfficeColor.Parse("ccffcc");
                     }
 
                     document.Save();

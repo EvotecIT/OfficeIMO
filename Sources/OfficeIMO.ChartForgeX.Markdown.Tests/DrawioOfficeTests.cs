@@ -28,7 +28,8 @@ public sealed class DrawioOfficeTests {
         var rendered = ParseFixture().Pages.Single(page => page.Id == "review").Render();
         var placement = rendered.Artifact.ToOfficeVisual(new OfficeVisualConversionOptions {
             Width = OfficeLength.Points(360),
-            SvgPolicy = OfficeVisualSvgPolicy.RequireVector
+            SvgPolicy = OfficeVisualSvgPolicy.PreserveVector,
+            LossPolicy = OfficeLossPolicy.Fail
         });
         Assert.True(placement.Report.IsVector);
         Assert.False(placement.Report.UsedRasterFallback);
@@ -91,7 +92,7 @@ public sealed class DrawioOfficeTests {
         DrawioMarkdownAdapter.Materialize(document, diagnostic: diagnostics.Add);
 
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
-        Assert.Contains("Review steps", image.PlainAlt);
+        Assert.Contains("Review steps", image.PlainAltText);
         Assert.Equal("Review workflow", image.Caption);
         string embeddedSvg = ReadEmbeddedSvg(image.Path);
         Assert.Contains("Approve request", embeddedSvg);
@@ -114,7 +115,7 @@ public sealed class DrawioOfficeTests {
         Assert.Empty(reopenedPdf.Images.Extract());
 
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
-        reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(DrawioMarkdownImageFormat.Png));
+        reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(OfficeImageExportFormat.Png));
         using var word = MarkdownDocument.Parse(selected, reader).ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         var png = Assert.Single(word.Images);
         Assert.Equal("image/png", png.ContentType);
@@ -176,13 +177,13 @@ public sealed class DrawioOfficeTests {
         var envelope = rendered.Topology.ToInterchangeEnvelope();
         var route = Assert.Single(envelope.Edges).ResolvedRoute;
         const double pixelsPerInch = 96;
-        var visio = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
-            PixelsPerInch = pixelsPerInch,
+        var visio = envelope.ToVisio(new OfficeVisioVisualOptions {
+            Dpi = pixelsPerInch,
             PageName = "Review steps",
             LayoutMode = OfficeVisioVisualLayoutMode.Preserve
         });
         Assert.True(visio.Report.AllProjectedObjectsEditable);
-        Assert.DoesNotContain(visio.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        Assert.DoesNotContain(visio.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
 
         string file = Path.Combine(Path.GetTempPath(), "OfficeIMO-drawio-" + Guid.NewGuid().ToString("N") + ".vsdx");
         try {
@@ -195,8 +196,8 @@ public sealed class DrawioOfficeTests {
             Assert.True(from.PinX.ToInches() < to.PinX.ToInches());
             Assert.True(from.PinY.ToInches() > to.PinY.ToInches());
             var connector = Assert.Single(page.Connectors);
-            Assert.Same(from, connector.From);
-            Assert.Same(to, connector.To);
+            Assert.Same(from, connector.StartShape);
+            Assert.Same(to, connector.EndShape);
             Assert.Equal("Complete", connector.Label);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
             // The interior samples include each bend, including any rounded corners.
@@ -205,8 +206,8 @@ public sealed class DrawioOfficeTests {
             Assert.Equal(route.Count - 2, connector.Waypoints.Count);
             for (int i = 0; i < connector.Waypoints.Count; i++) {
                 var point = route[i + 1];
-                Assert.Equal(point.X / pixelsPerInch, connector.Waypoints[i].X, precision: 5);
-                Assert.Equal((envelope.Height!.Value - point.Y) / pixelsPerInch, connector.Waypoints[i].Y, precision: 5);
+                Assert.Equal(point.X / pixelsPerInch, connector.Waypoints[i].X.ToInches(), precision: 5);
+                Assert.Equal((envelope.Height!.Value - point.Y) / pixelsPerInch, connector.Waypoints[i].Y.ToInches(), precision: 5);
             }
         } finally {
             if (File.Exists(file)) File.Delete(file);

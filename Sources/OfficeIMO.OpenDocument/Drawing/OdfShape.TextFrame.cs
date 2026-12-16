@@ -54,15 +54,15 @@ public abstract partial class OdfShape {
     /// Native lexical lengths, including pixels, are retained. Pixels remain outside point-based shared drawing projection.
     /// </remarks>
     /// <exception cref="ArgumentException">An assigned side is not a finite nonnegative absolute ODF schema length.</exception>
-    public OdfInsets? TextPadding {
+    public OfficeInsets? TextPadding {
         get {
             string? top = ReadGraphicProperty(OdfNamespaces.Fo + "padding-top", OdfNamespaces.Fo + "padding");
             string? right = ReadGraphicProperty(OdfNamespaces.Fo + "padding-right", OdfNamespaces.Fo + "padding");
             string? bottom = ReadGraphicProperty(OdfNamespaces.Fo + "padding-bottom", OdfNamespaces.Fo + "padding");
             string? left = ReadGraphicProperty(OdfNamespaces.Fo + "padding-left", OdfNamespaces.Fo + "padding");
             return top == null && right == null && bottom == null && left == null ? null
-                : new OdfInsets(OdfLength.Parse(top ?? "0cm"), OdfLength.Parse(right ?? "0cm"),
-                    OdfLength.Parse(bottom ?? "0cm"), OdfLength.Parse(left ?? "0cm"));
+                : new OfficeInsets(OdfLength.Parse(left ?? "0cm").ToOfficeLength(), OdfLength.Parse(top ?? "0cm").ToOfficeLength(),
+                    OdfLength.Parse(right ?? "0cm").ToOfficeLength(), OdfLength.Parse(bottom ?? "0cm").ToOfficeLength());
         }
         set {
             if (value.HasValue) {

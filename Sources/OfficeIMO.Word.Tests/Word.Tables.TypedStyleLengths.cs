@@ -97,8 +97,8 @@ public partial class Word {
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(5), actual.StyleDetails.MarginDefaultLeft);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.5), actual.StyleDetails.GetBorderProperties(WordTableBorderSide.InsideHorizontal).Size);
         WordParagraph paragraph = actual.Rows[0].Cells[0].Paragraphs[0];
-        Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), paragraph.LineSpacingBefore);
-        Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), paragraph.LineSpacingAfter);
-        Assert.Equal(WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(11)), paragraph.LineSpacing);
+        Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), paragraph.SpacingBefore);
+        Assert.Equal(global::OfficeIMO.OfficeLength.Points(2), paragraph.SpacingAfter);
+        Assert.Equal(OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(11)), paragraph.LineSpacing);
     }
 }

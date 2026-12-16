@@ -65,7 +65,7 @@ public sealed partial class ReaderMediaAdapterTests {
     public void ImageAdapter_EmitsMetadataAssetAndOcrCandidateWithoutRunningOcr() {
         byte[] png = CreatePng(3, 2);
         using var stream = new MemoryStream(png, writable: false);
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true }).Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(stream, "diagram.png");
 
@@ -88,7 +88,7 @@ public sealed partial class ReaderMediaAdapterTests {
         using Stream snapshot = ReaderInputLimits.EnsureSeekableReadStream(
             source, png.Length, out bool ownsSnapshot, CancellationToken.None);
         Assert.True(ownsSnapshot);
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler(new ReaderImageOptions { IncludeAssetPayloads = true }).Build();
 
         OfficeDocumentAsset asset = Assert.Single(reader.ReadDocument(snapshot, "diagram.png").Assets);
         snapshot.Position = 0;
@@ -103,7 +103,7 @@ public sealed partial class ReaderMediaAdapterTests {
         byte[] png = CreatePng(1, 1);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddImageHandler(new ReaderImageOptions {
-                IncludePayload = false,
+                IncludeAssetPayloads = false,
                 CreateOcrCandidate = false
             })
             .Build();

@@ -13,7 +13,7 @@ public sealed class ReaderPublisherTableTests {
     [InlineData(true)]
     public void NativeCellLabelsSurviveStructuredMarkdownAndSemanticPdf(bool transport) {
         OfficeDocumentReadResult result = Read(PublisherTableFixture.WithBulletParagraphs(Fixture()));
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         Assert.Equal("• Table on page 2", table.Rows[0][0]);
         Assert.Contains("• Table on page 2", table.ToMarkdownTable());
@@ -40,7 +40,7 @@ public sealed class ReaderPublisherTableTests {
         Assert.False(native.Pages[1].Tables[0].HasTextMapping);
         Assert.True(native.Pages[1].Tables[1].HasTextMapping);
         OfficeDocumentReadResult result = Read(input);
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         Assert.Equal(0, table.Location!.TableIndex);
         Assert.Equal(1, table.Location.SourceBlockIndex);
@@ -58,7 +58,7 @@ public sealed class ReaderPublisherTableTests {
         PublisherTextStory story = Assert.Single(native.TextStories, item => item.Id == nativeTable.StoryId);
         Assert.Empty(story.Text); Assert.Empty(story.Paragraphs);
         OfficeDocumentReadResult result = Read(input);
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable rich = Assert.Single(result.EnumerateTables());
         ReaderTable chunk = Assert.Single(DocumentReaderEngine.ExtractTables(result.Chunks));
         Assert.Equal(rich.Location!.BlockAnchor, chunk.Location!.BlockAnchor);
@@ -72,7 +72,7 @@ public sealed class ReaderPublisherTableTests {
     [InlineData(true)]
     public void NativeCellsHaveGenericColumnsAndOneCanonicalTableAcrossRichAndChunkViews(bool transport) {
         OfficeDocumentReadResult result = Read(Fixture());
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         Assert.Equal(new[] { "Column 1", "Column 2" }, table.Columns);
         Assert.Equal(new[] { "Table on page 2", "Top right", "P2 table left", "P2 table right", "Bottom Left", "Bottom Right" }, table.Rows.SelectMany(row => row));
@@ -96,7 +96,7 @@ public sealed class ReaderPublisherTableTests {
     [InlineData(true, PdfProjectionPagePolicy.PreserveSourcePages)]
     public void SemanticPdfDoesNotRepeatNativeTableTextAlongsideItsStoryBlock(bool transport, PdfProjectionPagePolicy policy) {
         OfficeDocumentReadResult result = Read(Fixture());
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = policy, IncludeMetadata = false
         }).ToBytes()).ExtractText();
@@ -111,7 +111,7 @@ public sealed class ReaderPublisherTableTests {
     [InlineData(true, 1)]
     public void PageMarkdownRendersStructuredRowsOnceAndRetainsTheReportedRowLimit(bool transport, int maximumRows) {
         OfficeDocumentReadResult result = Read(Fixture(), new ReaderOptions { MaxTableRows = maximumRows });
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         foreach (string markdown in new[] { result.GetPageMarkdown()[1].Markdown, result.ToPageMarkedMarkdown() }) {
             Assert.Single(Regex.Matches(markdown, "Table on page 2"));
             Assert.Single(Regex.Matches(markdown, "Top right"));
@@ -155,7 +155,7 @@ public sealed class ReaderPublisherTableTests {
         Assert.Single(table.Rows.SelectMany(row => row), value => value.Contains("Top right"));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_TABLE_SPANS_FLATTENED"
             && diagnostic.Attributes["lossKind"] == OfficeConversionLossKind.Approximation.ToString());
-        OfficeDocumentReadResult transported = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(result.ToJson());
         Assert.Equal(table.Rows[0][0], Assert.Single(transported.EnumerateTables()).Rows[0][0]);
     }
 
@@ -199,7 +199,7 @@ public sealed class ReaderPublisherTableTests {
         Assert.Equal(2, native.MasterPages.Count);
         Assert.All(native.MasterPages, page => Assert.Single(page.Tables));
         OfficeDocumentReadResult result = Read(input);
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable[] tables = result.EnumerateTables().ToArray();
         Assert.Equal(2, tables.Length); Assert.All(tables, table => Assert.Null(table.Location!.Page));
         var exports = DocumentReaderEngine.ExportTables(tables);
@@ -222,7 +222,7 @@ public sealed class ReaderPublisherTableTests {
         Assert.Equal(2, nativeTables.Length);
         Assert.Single(nativeTables.Select(table => table.StoryId).Distinct());
         OfficeDocumentReadResult result = Read(input);
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         string markdown = result.ToPageMarkedMarkdown();
         Assert.Equal(2, Regex.Matches(markdown, "Table on page 2").Count);
         Assert.Equal(2, Regex.Matches(markdown, "Top right").Count);
@@ -250,7 +250,7 @@ public sealed class ReaderPublisherTableTests {
         PublisherDocument native = PublisherDocument.Load(input);
         Assert.Single(native.Pages[0].Tables); Assert.Single(Assert.Single(native.MasterPages).Tables);
         OfficeDocumentReadResult result = Read(input, new ReaderOptions { MaxTableRows = 1 });
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         foreach (ReaderTable[] tables in new[] { result.EnumerateTables().ToArray(), DocumentReaderEngine.ExtractTables(result.Chunks).ToArray() }) {
             Assert.Equal(2, tables.Length);
             ReaderTable master = Assert.Single(tables, table => table.Location!.SourceBlockKind == "publisher-master-table");

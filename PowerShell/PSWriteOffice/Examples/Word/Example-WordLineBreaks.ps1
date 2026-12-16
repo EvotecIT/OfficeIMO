@@ -15,6 +15,7 @@ Add-OfficeWordText -Paragraph $paragraph -Text 'Line 3 still in the same paragra
 Add-OfficeWordParagraph -Document $document
 Add-OfficeWordParagraph -Document $document -Text 'This text comes after an empty paragraph break.'
 
-Close-OfficeWord -Document $document -Save
+Save-OfficeWord -Document $document
+Close-OfficeWord -Document $document
 
 Write-Host "Document saved to $path"

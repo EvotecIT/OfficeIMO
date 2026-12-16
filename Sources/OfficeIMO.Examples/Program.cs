@@ -727,9 +727,9 @@ namespace OfficeIMO.Examples {
             // Word.Fonts.Example_EmbeddedFontStyle(templatesPath, folderPath, false);
             // Word.Fonts.Example_EmbedFont(templatesPath, folderPath, false);
             // Word.Fonts.Example_EmbedFontWithStyle(templatesPath, folderPath, false);
-            // // Word/FootNotes
-            // Word.FootNotes.Example_DocumentWithFootNotes(folderPath, false);
-            // Word.FootNotes.Example_DocumentWithFootNotesEmpty(folderPath, false);
+            // // Word/Footnotes
+            // Word.Footnotes.Example_DocumentWithFootNotes(folderPath, false);
+            // Word.Footnotes.Example_DocumentWithFootNotesEmpty(folderPath, false);
             // // Word/HeadersAndFooters
             // Word.HeadersAndFooters.Example_BasicWordWithHeaderAndFooter(folderPath, false);
             // Word.HeadersAndFooters.Example_BasicWordWithHeaderAndFooter0(folderPath, false);

@@ -87,9 +87,9 @@ public class HtmlOfficeAdaptersExcelMergedCells {
         Assert.True(Assert.Single(runs, run => run.Text == "italic").Italic);
         Assert.True(Assert.Single(runs, run => run.Text == "under").Underline);
         Assert.True(Assert.Single(runs, run => run.Text == "strike").Strikethrough);
-        Assert.Equal(ExcelVerticalTextAlignment.Superscript,
+        Assert.Equal(OfficeTextBaseline.Superscript,
             Assert.Single(runs, run => run.Text == "2").VerticalTextAlignment);
-        Assert.Equal(ExcelVerticalTextAlignment.Subscript,
+        Assert.Equal(OfficeTextBaseline.Subscript,
             Assert.Single(runs, run => run.Text == "3").VerticalTextAlignment);
     }
 

@@ -24,13 +24,14 @@ public partial class ExcelSheet {
         return result;
     }
 
-    /// <summary>Renders the worksheet with cancellation and returns the encoded image and its diagnostics.</summary>
-    public Task<OfficeImageExportResult> ToImageAsync(ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImageAsync(options, "Excel", async () => {
-            cancellationToken.ThrowIfCancellationRequested();
-            ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
-            return await CreateImageExportOperation(resolved).ExportAsync(cancellationToken).ConfigureAwait(false);
-        });
+    /// <summary>Renders the worksheet on a worker thread and returns the encoded image with its conversion report. The report is returned in the result, not passed to <see cref="OfficeOutputOptions.OnReport"/>.</summary>
+    public async Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        OfficeImageExportResult image = await CreateImageExportOperation(resolved).ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<OfficeImageExportResult>(image, OfficeImageExportEvidence.CreateReport("Excel", image, timer.Elapsed));
+    }
 
     /// <summary>Writes the worksheet to a file and returns its fidelity report.</summary>
     public OfficeConversionReport SaveAsImage(string path, ExcelImageExportOptions? options = null,

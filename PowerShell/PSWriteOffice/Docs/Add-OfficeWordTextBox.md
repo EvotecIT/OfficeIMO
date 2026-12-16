@@ -11,7 +11,7 @@ Adds an OfficeIMO Word text box to the current Word DSL location.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeWordTextBox [-Text] <string> [-Wrap <WordImageTextWrapping>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-X <OfficeLength>] [-Y <OfficeLength>] [-HorizontalAlignment <WordTextBoxHorizontalAlignment>] [-HorizontalPositionRelativeFrom <WordHorizontalRelativePosition>] [-VerticalPositionRelativeFrom <WordVerticalRelativePosition>] [-AutoFit <WordTextBoxAutoFitType>] [-AutoFitToTextSize] [-PassThru] [<CommonParameters>]
+Add-OfficeWordTextBox [-Text] <string> [-Wrap <WordTextWrapping>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-HorizontalAlignment <WordTextBoxHorizontalAlignment>] [-HorizontalPositionRelativeFrom <WordHorizontalRelativePosition>] [-VerticalPositionRelativeFrom <WordVerticalRelativePosition>] [-AutoFit <WordTextBoxAutoFitType>] [-AutoFitToTextSize] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,12 +21,23 @@ Adds an OfficeIMO Word text box to the current Word DSL location.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\Report.docx {
-    WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -X 1.5cm -Y 1cm -AutoFitToTextSize
+New-OfficeWord -Path .\Report.docx {
+    WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -Left 1.5cm -Top 1cm -AutoFitToTextSize
 }
 ```
 
 Creates a native OfficeIMO Word text box and applies sizing/positioning through OfficeIMO's text-box API.
+
+### EXAMPLE 2
+```powershell
+New-OfficeWord -Path .\Reports\Annual-IT-Review.docx {
+    WordHeading 'Annual IT review'
+    WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Top 1cm
+    WordParagraph 'This year the team completed the data centre move, retired 140 legacy servers and moved email to the cloud.'
+}
+```
+
+Positions a right-aligned call-out that the body text wraps around.
 
 ## PARAMETERS
 
@@ -110,6 +121,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Left
+Horizontal offset; numbers mean points and unit suffixes are accepted.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Emit the created text box.
 
@@ -137,6 +164,22 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Top
+Vertical offset; numbers mean points and unit suffixes are accepted.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -178,42 +221,10 @@ Accept wildcard characters: False
 Word text wrapping mode.
 
 ```yaml
-Type: WordImageTextWrapping
+Type: WordTextWrapping
 Parameter Sets: Default
 Aliases: None
 Possible values: InLineWithText, Square, Tight, Through, TopAndBottom, BehindText, InFrontOfText
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Horizontal offset; numbers mean points and unit suffixes are accepted.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Vertical offset; numbers mean points and unit suffixes are accepted.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
 
 Required: False
 Position: named

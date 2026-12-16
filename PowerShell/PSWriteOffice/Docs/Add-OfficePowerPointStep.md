@@ -21,9 +21,30 @@ Adds a process step to the current designed slide.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePowerPointStep -Title 'Value'
+PowerPointSlide -Title 'Operating rhythm' {
+    PowerPointStep 'Collect' 'Gather health signals'
+    PowerPointStep 'Review' 'Confirm decisions with owners'
+    PowerPointStep 'Act' 'Track actions to closure'
+}
 ```
 
+Adds steps to a slide, which gives it the Process layout.
+
+### EXAMPLE 2
+```powershell
+New-OfficePowerPoint -Path .\Projects\Mail-Migration.pptx {
+    PowerPointSlide -Title 'Mail migration' -Subtitle 'Plan for November'
+    PowerPointSlide -Title 'Five-week plan' {
+        PowerPointStep 'Pilot' 'IT and two volunteer teams' -Number 'Week 1'
+        PowerPointStep 'Wave 1' 'Head office, 400 mailboxes' -Number 'Week 2'
+        PowerPointStep 'Wave 2' 'Regional offices, 650 mailboxes' -Number 'Week 3'
+        PowerPointStep 'Shared mailboxes' 'Rooms and team mailboxes' -Number 'Week 4'
+        PowerPointStep 'Decommission' 'Retire the old mail servers' -Number 'Week 5'
+    }
+}
+```
+
+Shows the migration as numbered weeks with what happens in each.
 
 ## PARAMETERS
 
@@ -84,7 +105,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

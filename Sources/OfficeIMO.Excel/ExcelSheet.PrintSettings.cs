@@ -13,10 +13,10 @@ namespace OfficeIMO.Excel {
         public OfficeLength Top { get; internal set; }
         /// <summary>Bottom physical margin.</summary>
         public OfficeLength Bottom { get; internal set; }
-        /// <summary>Header physical margin.</summary>
-        public OfficeLength Header { get; internal set; }
-        /// <summary>Footer physical margin.</summary>
-        public OfficeLength Footer { get; internal set; }
+        /// <summary>Distance from the top of the page to the header.</summary>
+        public OfficeLength HeaderDistance { get; internal set; }
+        /// <summary>Distance from the bottom of the page to the footer.</summary>
+        public OfficeLength FooterDistance { get; internal set; }
     }
 
     /// <summary>

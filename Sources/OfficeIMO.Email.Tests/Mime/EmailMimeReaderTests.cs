@@ -102,8 +102,9 @@ public sealed class EmailMimeReaderTests {
         const string eml = "Subject: malformed\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n%%%\r\n";
 
-        EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
-            includeAttachmentContent: includeAttachmentContent)).ReadDocument(Encoding.ASCII.GetBytes(eml));
+        EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions {
+            IncludeAttachmentContent = includeAttachmentContent
+        }).ReadDocument(Encoding.ASCII.GetBytes(eml));
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BASE64_INVALID" &&
@@ -418,7 +419,7 @@ public sealed class EmailMimeReaderTests {
             "Content-Disposition: attachment; filename=person.vcf\r\n\r\n" +
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\nEND:VCARD\r\n--x--\r\n";
 
-        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false))
+        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions { IncludeAttachmentContent = false })
             .ReadDocument(Encoding.ASCII.GetBytes(eml)).Document;
 
         Assert.Equal(OutlookItemKind.Message, document.OutlookItemKind);
@@ -613,9 +614,9 @@ public sealed class EmailMimeReaderTests {
         byte[] data = Encoding.ASCII.GetBytes(eml);
 
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions(maxPartCount: 20)).ReadDocument(data));
+            new EmailDocumentReader(new EmailLoadOptions { MaxPartCount = 20 }).ReadDocument(data));
         Assert.Equal(nameof(EmailLoadOptions.MaxPartCount), failure.LimitName);
-        new EmailDocumentReader(new EmailLoadOptions(maxPartCount: 100)).ReadDocument(data);
+        new EmailDocumentReader(new EmailLoadOptions { MaxPartCount = 100 }).ReadDocument(data);
     }
 
     [Fact]

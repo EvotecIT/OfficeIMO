@@ -149,8 +149,8 @@ public partial class HtmlWordToHtml {
     public void WordToHtml_ParagraphSpacing_SpacesNoteParagraphsAlike() {
         var input = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
-            WordParagraph reference = source.AddParagraph("Hello").AddFootNote("Lead").Paragraph;
-            reference.FootNote!.Paragraphs!.Last().AddParagraph("Plain note").AddParagraph("Aligned note");
+            WordParagraph reference = source.AddParagraph("Hello").AddFootnote("Lead").Paragraph;
+            reference.Footnote!.Paragraphs!.Last().AddParagraph("Plain note").AddParagraph("Aligned note");
             source.Save(input);
         }
         input.Position = 0;
@@ -226,7 +226,7 @@ public partial class HtmlWordToHtml {
     [Fact]
     public void LinkedStylesKeepExplicitZeroAndFragmentsLeaveHostSpacingAlone() {
         using var document = LoadSpacingDocument();
-        document.Paragraphs[0].LineSpacingBefore = OfficeLength.Zero;
+        document.Paragraphs[0].SpacingBefore = OfficeLength.Zero;
         var options = new WordHtmlExportOptions {
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "site.css" }
         };
@@ -261,7 +261,7 @@ public partial class HtmlWordToHtml {
     public void ATextBoxInAListKeepsTheSameParagraphMarginsAsAnIndependentStory() {
         using var document = LoadSpacingDocument();
         var item = document.AddList(WordListStyle.Bulleted).AddItem("List");
-        item.AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+        item.AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
 
         var html = new HtmlParser().ParseDocument(document.ToHtml());
         var box = html.QuerySelector("li .officeimo-textbox p");

@@ -8,9 +8,21 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>By default this creates a soft line break, equivalent to Shift+Enter in Word.</para>
 /// <example>
 ///   <summary>Add a same-paragraph line break.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText 'Line 1'; Add-OfficeWordBreak; Add-OfficeWordText 'Line 2' }</code>
 ///   <para>Writes both lines in the same paragraph separated by a soft break.</para>
+/// </example>
+/// <example>
+///   <summary>Write an address block with line breaks.</summary>
+///   <code>New-OfficeWord -Path .\Letters\Site-Visit.docx {
+///     WordParagraph {
+///         WordText 'Contoso Data Centre'
+///         WordBreak
+///         WordText '1 Harbour Street'
+///         WordBreak
+///         WordText 'Gdansk 80-001'
+///     }
+/// }</code>
+///   <para>Keeps the address in one paragraph by separating its lines with line breaks.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordBreak", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]

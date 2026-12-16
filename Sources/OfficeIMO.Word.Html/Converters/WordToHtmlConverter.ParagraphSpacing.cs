@@ -52,14 +52,14 @@ namespace OfficeIMO.Word.Html {
             ResolveSpacing(DefaultParagraphSources(document));
 
         /// <summary>The line spacing of a paragraph of the default paragraph style outside a table.</summary>
-        private static WordLineSpacing DefaultLineSpacing(WordDocument document) =>
+        private static OfficeLineSpacing DefaultLineSpacing(WordDocument document) =>
             ResolveLineSpacing(DefaultParagraphSources(document));
 
         /// <summary>
         /// The line spacing of <paramref name="paragraph"/>, through its direct formatting, paragraph style, table style
         /// and the document defaults.
         /// </summary>
-        private static WordLineSpacing ParagraphLineSpacing(WordParagraph paragraph) =>
+        private static OfficeLineSpacing ParagraphLineSpacing(WordParagraph paragraph) =>
             ResolveLineSpacing(WordRunFormatting.EnumerateEffectiveParagraphPropertySources(paragraph));
 
         private static IEnumerable<OfficeXmlNode> DefaultParagraphSources(WordDocument document) {
@@ -70,19 +70,19 @@ namespace OfficeIMO.Word.Html {
         }
 
         // The first source that sets the line decides it. Word lays out single lines where none does.
-        private static WordLineSpacing ResolveLineSpacing(IEnumerable<OfficeXmlNode> sources) {
+        private static OfficeLineSpacing ResolveLineSpacing(IEnumerable<OfficeXmlNode> sources) {
             foreach (OfficeXmlNode properties in sources) {
                 OfficeXmlNode spacing = properties.WChild("spacing");
                 string? line = spacing.WAttr("line");
-                if (line != null && WordLineSpacing.Read(line, spacing.WAttr("lineRule")) is WordLineSpacing lineSpacing) {
+                if (line != null && WordLineSpacing.Read(line, spacing.WAttr("lineRule")) is OfficeLineSpacing lineSpacing) {
                     return lineSpacing;
                 }
             }
-            return WordLineSpacing.Multiple(1);
+            return OfficeLineSpacing.Multiple(1);
         }
 
         /// <summary>The CSS <c>line-height</c> of Word's line spacing in lines of <paramref name="singleLineRatio"/>, or null for none.</summary>
-        private static string? LineHeightCss(WordLineSpacing lineSpacing, double singleLineRatio) {
+        private static string? LineHeightCss(OfficeLineSpacing lineSpacing, double singleLineRatio) {
             if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
                 return WordLineHeight.ToCssLineHeight(multiple, singleLineRatio).ToString("0.####", CultureInfo.InvariantCulture);
             }

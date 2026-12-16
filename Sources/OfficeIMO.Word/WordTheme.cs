@@ -50,17 +50,17 @@ public sealed class WordTheme {
     }
 
     /// <summary>Gets a colour of the colour scheme, or <see langword="null"/> when the document has no theme.</summary>
-    /// <param name="color">The scheme slot. Text and background aliases read the dark and light slots.</param>
-    public OfficeColor? GetColor(WordThemeColor color) =>
-        OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(ColorScheme, SlotToken(color));
+    /// <param name="role">The colour role. Text roles read the dark slots and background roles the light slots.</param>
+    public OfficeColor? GetColor(OfficeColorRole role) =>
+        OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(ColorScheme, SlotToken(WordTextFormattingMaps.ToWord(role)));
 
     /// <summary>Sets a colour of the colour scheme.</summary>
-    /// <param name="color">The scheme slot. Text and background aliases set the dark and light slots.</param>
+    /// <param name="role">The colour role. Text roles set the dark slots and background roles the light slots.</param>
     /// <param name="value">The new colour.</param>
     /// <returns>This theme.</returns>
     [PowerForge.Fluent.FluentMutator]
-    internal WordTheme SetColor(WordThemeColor color, OfficeColor value) {
-        string token = SlotToken(color);
+    internal WordTheme SetColor(OfficeColorRole role, OfficeColor value) {
+        string token = SlotToken(WordTextFormattingMaps.ToWord(role));
         OfficeXmlNode scheme = EnsureScheme("clrScheme");
         SetSchemeColor(scheme, token, value);
         RefreshFallbacks();

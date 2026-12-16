@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Topology;
 using global::ChartForgeX.VisualArtifacts;
@@ -15,7 +16,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         byte[] oversizedJson = new byte[VisualArtifactInterchangeEnvelope.MaximumJsonUtf8Bytes + 1];
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            oversizedJson.ToOfficeVisio());
+            oversizedJson.ToVisio());
 
         Assert.Contains("must not exceed", exception.Message, StringComparison.Ordinal);
         Assert.Contains(VisualArtifactInterchangeEnvelope.MaximumJsonUtf8Bytes.ToString(), exception.Message, StringComparison.Ordinal);
@@ -28,7 +29,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Nodes.AddRange(Enumerable.Repeat(node, 50_001));
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            envelope.ToOfficeVisio());
+            envelope.ToVisio());
 
         Assert.Contains("nodes must not exceed 50000", exception.Message, StringComparison.Ordinal);
     }
@@ -43,7 +44,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Nodes.Add(node);
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            envelope.ToOfficeVisio());
+            envelope.ToVisio());
 
         Assert.Contains("node extensions entries must not exceed 544", exception.Message, StringComparison.Ordinal);
     }
@@ -52,7 +53,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     public void TopologyEnvelopeCreatesEditableValidatedVsdxWithShapeDataAndLinks() {
         VisualArtifactInterchangeEnvelope envelope = CreateTopologyEnvelope();
 
-        OfficeVisioVisualConversionResult result = envelope.ToUtf8Json().ToOfficeVisio(
+        OfficeVisioVisualConversionResult result = envelope.ToUtf8Json().ToVisio(
             new OfficeVisioVisualOptions { PageName = "Service topology" });
 
         Assert.True(result.Report.AllProjectedObjectsEditable);
@@ -72,8 +73,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("Secondary", api.GetShapeDataValue("Extension.owner [2]"));
         Assert.Equal("caller-owned", api.GetShapeDataValue("Extension.Metric.latency"));
         Assert.Equal("42 ms", api.GetShapeDataValue("Metric.latency"));
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.ExtensionKeyRenamed &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Equal("443", api.GetShapeDataValue("Detail.1.Port"));
         Assert.Equal("health", api.GetShapeDataValue("Detail.1.Icon"));
@@ -104,15 +105,15 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Value = "Redis"
         });
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape api = result.Page.Shapes.Single(shape => shape.Id == "api");
         Assert.Equal("Redis", api.GetShapeDataValue("Detail.2.Field.Icon"));
         Assert.Null(api.GetShapeDataValue("Detail.2.Icon"));
         Assert.Equal("Icon", api.GetShapeDataValue("Detail.2.Label"));
         Assert.Equal("Redis", api.GetShapeDataValue("Detail.2.Value"));
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.DetailFieldRenamed &&
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.DetailFieldRenamed &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Information &&
             diagnostic.Message.Contains("Detail.2.Field.Icon"));
     }
@@ -125,11 +126,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         node.Extensions["owner"] = "Secondary";
         envelope.Nodes.Add(node);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.False(result.Report.HasLoss);
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.ExtensionKeyRenamed &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Equal("Platform", result.Page.Shapes.Single(shape => shape.Id == "service").GetShapeDataValue("Extension.Owner"));
         Assert.Equal("Secondary", result.Page.Shapes.Single(shape => shape.Id == "service").GetShapeDataValue("Extension.owner [2]"));
@@ -186,7 +187,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Sequence = new VisualArtifactInterchangeSequenceAnnotation { BlockKind = SequenceArtifactBlockKind.Alt }
         });
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.Equal(OfficeVisioVisualProjectionKind.Sequence, result.Report.Projection);
         Assert.Equal(VisualArtifactKind.Mermaid, result.Report.ArtifactKind);
@@ -198,7 +199,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains(result.Page.Shapes, shape => shape.Id == "retry-note");
         Assert.Contains(result.Page.Shapes, shape => shape.Id == "alt-block");
         Assert.Contains(result.Page.Connectors, connector => connector.Id == "request");
-        Assert.Contains(result.Page.Connectors, connector => connector.Id == "response" && connector.LinePattern == 2);
+        Assert.Contains(result.Page.Connectors, connector => connector.Id == "response" && connector.NativeLinePattern == 2);
         Assert.Equal(2, result.Report.AnnotationCount);
         VisioShape api = result.Page.Shapes.Single(shape => shape.Id == "api");
         VisioShape retryNote = result.Page.Shapes.Single(shape => shape.Id == "retry-note");
@@ -223,8 +224,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains(requestConnector.Hyperlinks, link => link.Address == "https://example.test/create-order" && link.Description == "Create order contract");
         Assert.Equal("Checkout user", result.Page.Shapes.Single(shape => shape.Id == "customer").GetShapeDataValue("CFX.Tooltip"));
         Assert.Equal("Created response", result.Page.Connectors.Single(connector => connector.Id == "response").GetShapeDataValue("CFX.Tooltip"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Sequence participant 'customer'") && warning.Contains("retained as Shape Data"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Sequence message 'response'") && warning.Contains("retained as Shape Data"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Sequence participant 'customer'") && warning.Contains("retained as Shape Data"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Sequence message 'response'") && warning.Contains("retained as Shape Data"));
         Assert.True(retryNote.PinX.ToInches() - retryNote.Width.ToInches() / 2D > api.PinX.ToInches() + api.Width.ToInches() / 2D);
     }
 
@@ -236,7 +237,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Edges.Add(Message("z-first-message", "z-first", "a-second", "First message", 0));
         envelope.Edges.Add(Message("a-second-message", "a-second", "z-first", "Second message", 0));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.True(result.Page.Shapes.Single(shape => shape.Id == "z-first").PinX.ToInches() < result.Page.Shapes.Single(shape => shape.Id == "a-second").PinX.ToInches());
         Assert.Equal(new[] { "z-first-message", "a-second-message" }, result.Page.Connectors
@@ -259,22 +260,22 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Edges[2].Sequence!.LineStyle = SequenceArtifactMessageLineStyle.Dashed;
         envelope.Edges[3].Sequence!.Kind = SequenceArtifactMessageKind.Event;
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioConnector forward = result.Page.Connectors.Single(connector => connector.Id == "forward");
         VisioConnector backward = result.Page.Connectors.Single(connector => connector.Id == "backward");
         VisioConnector both = result.Page.Connectors.Single(connector => connector.Id == "both");
         VisioConnector none = result.Page.Connectors.Single(connector => connector.Id == "none");
-        Assert.Equal(EndArrow.None, forward.BeginArrow);
-        Assert.Equal(EndArrow.Triangle, forward.EndArrow);
-        Assert.Equal(EndArrow.None, backward.BeginArrow);
-        Assert.Equal(EndArrow.Arrow, backward.EndArrow);
-        Assert.Equal(EndArrow.None, both.BeginArrow);
-        Assert.Equal(EndArrow.Arrow, both.EndArrow);
-        Assert.Equal(EndArrow.None, none.BeginArrow);
-        Assert.Equal(EndArrow.Arrow, none.EndArrow);
-        Assert.Equal(1, backward.LinePattern);
-        Assert.Equal(2, both.LinePattern);
+        Assert.Equal(OfficeLineMarkerKind.None, forward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, forward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, backward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Arrow, backward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, both.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Arrow, both.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, none.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Arrow, none.EndArrow);
+        Assert.Equal(1, backward.NativeLinePattern);
+        Assert.Equal(2, both.NativeLinePattern);
     }
 
     [Fact]
@@ -290,7 +291,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(note);
         envelope.Annotations.Add(SequenceBlock("late-block", "Later block", SequenceArtifactBlockKind.Opt, 4, 6));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.Equal("5", result.Page.Shapes.Single(shape => shape.Id == "late-note").GetUserCellValue("OfficeIMO.SequenceRowIndex"));
         Assert.Equal("4", result.Page.Shapes.Single(shape => shape.Id == "late-block").GetUserCellValue("OfficeIMO.SequenceStartRowIndex"));
@@ -309,7 +310,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(SequenceActivation("start", "service", true, 0));
         envelope.Annotations.Add(SequenceActivation("stop", "service", false, 1));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape activation = result.Page.Shapes.Single(shape => shape.GetUserCellValue("OfficeIMO.SequenceParticipantId") == "service" &&
             shape.GetUserCellValue("OfficeIMO.SequenceStartRowIndex") == "0" &&
@@ -331,7 +332,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(SequenceActivation("worker-start", "worker", true, 1));
         envelope.Annotations.Add(SequenceActivation("worker-stop", "worker", false, 3));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape[] activations = result.Page.Shapes
             .Where(shape => shape.GetUserCellValue("OfficeIMO.SequenceParticipantId") != null)
@@ -353,7 +354,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(SequenceActivation("inner-start", "service", true, 3));
         envelope.Annotations.Add(SequenceActivation("inner-stop", "service", false, 4));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape[] activations = result.Page.Shapes
             .Where(shape => shape.GetUserCellValue("OfficeIMO.SequenceParticipantId") == "service")
@@ -371,12 +372,12 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Nodes.Add(Participant("service", "Service", SequenceArtifactParticipantKind.Control, 0));
         envelope.Annotations.Add(SequenceNote("orphan", "Original participant was removed", SequenceArtifactNotePlacement.RightOf, 0));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.DoesNotContain(result.Page.Shapes, shape => shape.Id == "orphan");
         Assert.Equal(0, result.Report.AnnotationCount);
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.AnnotationNotProjected &&
-            diagnostic.EntityId == "orphan" && diagnostic.Feature == "noteTarget");
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.AnnotationNotProjected &&
+            diagnostic.EntityId() == "orphan" && diagnostic.Feature() == "noteTarget");
     }
 
     [Fact]
@@ -384,7 +385,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisualArtifactInterchangeEnvelope envelope = SequenceEnvelope("unknown-kind");
         envelope.Nodes.Add(Participant("participant", "Participant", (SequenceArtifactParticipantKind)999, 0));
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => envelope.ToOfficeVisio());
+        Assert.Throws<ArgumentOutOfRangeException>(() => envelope.ToVisio());
     }
 
     [Fact]
@@ -397,14 +398,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var fragment = SequenceBlock("fragment", "cached", SequenceArtifactBlockKind.Opt, 0, 0);
         envelope.Annotations.Add(fragment);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.Equal(2, result.Report.AnnotationCount);
         Assert.Contains(result.Page.Shapes, shape => shape.Id == "note");
         Assert.Contains(result.Page.Shapes, shape => shape.Id == "fragment");
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("note") && warning.Contains("Over") && warning.Contains("right-side note placement"));
-        Assert.Single(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.NoteNormalized && diagnostic.EntityId == "note");
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("note") && warning.Contains("Over") && warning.Contains("right-side note placement"));
+        Assert.Single(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.NoteNormalized && diagnostic.EntityId() == "note");
     }
 
     [Fact]
@@ -417,8 +418,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         note.TargetIds.Add("service");
         envelope.Annotations.Add(note);
 
-        OfficeVisioVisualConversionResult fitted = envelope.ToOfficeVisio();
-        OfficeVisioVisualConversionResult natural = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true, PixelsPerInch = 100D });
+        OfficeVisioVisualConversionResult fitted = envelope.ToVisio();
+        OfficeVisioVisualConversionResult natural = envelope.ToVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true, Dpi = 100D });
 
         Assert.True(fitted.Page.Width.ToInches() < natural.Page.Width.ToInches());
         Assert.True(fitted.Page.Width.ToInches() < 9D);
@@ -433,9 +434,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisualArtifactInterchangeEnvelope envelope = SequenceEnvelope("compact-sequence", width: 400, height: 300);
         envelope.Nodes.Add(Participant("service", "Service", SequenceArtifactParticipantKind.Control, 0));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+        OfficeVisioVisualConversionResult result = envelope.ToVisio(new OfficeVisioVisualOptions {
             UseNaturalPageSize = true,
-            PixelsPerInch = 100D
+            Dpi = 100D
         });
 
         Assert.InRange(result.Page.Width.ToInches(), 4D, 4.5D);
@@ -454,7 +455,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         topology.Nodes.Add(new TopologyNode { Id = "target", Label = "Target", GroupId = "shared", X = 220, Y = 70, Width = 100, Height = 50 });
         topology.Edges.Add(new TopologyEdge { Id = "shared", SourceNodeId = "shared", TargetNodeId = "target" });
 
-        OfficeVisioVisualConversionResult result = topology.ToVisualArtifact().ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = topology.ToVisualArtifact().ToVisio();
 
         Assert.Equal(result.Envelope.Groups.Count + result.Envelope.Nodes.Count + result.Envelope.Edges.Count,
             result.Envelope.Groups.Select(group => group.Id)
@@ -483,7 +484,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         };
         envelope.Annotations.Add(fragment);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape api = result.Page.Shapes.Single(shape => shape.Id == "api");
         VisioShape worker = result.Page.Shapes.Single(shape => shape.GetShapeDataValue("CFX.Id") == "api-lifeline");
@@ -492,17 +493,17 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.NotEqual("api-lifeline", worker.Id);
         Assert.NotEqual("api-lifeline-end", message.Id);
         Assert.NotEqual("message-api-lifeline-end-from", nativeFragment.Id);
-        Assert.NotNull(message.From);
-        Assert.NotNull(message.To);
-        Assert.Equal(message.Id + "-from", message.From.Id);
-        Assert.Equal(message.Id + "-to", message.To.Id);
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.IdRemapped &&
+        Assert.NotNull(message.StartShape);
+        Assert.NotNull(message.EndShape);
+        Assert.Equal(message.Id + "-from", message.StartShape.Id);
+        Assert.Equal(message.Id + "-to", message.EndShape.Id);
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.IdRemapped &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Equal("api", api.GetShapeDataValue("CFX.Id"));
         Assert.Equal("api-lifeline", result.Envelope.Nodes.Single(node => node.Label == "Worker").Id);
 
-        OfficeVisioVisualConversionResult withoutShapeData = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
+        OfficeVisioVisualConversionResult withoutShapeData = envelope.ToVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
         Assert.Equal("api-lifeline", withoutShapeData.Page.Shapes.Single(shape => shape.Id != "api" && shape.Data.ContainsKey("CFX.Id") && shape.Data["CFX.Id"] == "api-lifeline").Data["CFX.Id"]);
         Assert.Equal("api-lifeline-end", withoutShapeData.Page.Connectors.Single(connector => connector.Data.TryGetValue("CFX.Id", out string? id) && id == "api-lifeline-end").Data["CFX.Id"]);
         Assert.Equal("message-api-lifeline-end-from", withoutShapeData.Page.Shapes.Single(shape => shape.Data.TryGetValue("CFX.Id", out string? id) && id == "message-api-lifeline-end-from").Data["CFX.Id"]);
@@ -528,12 +529,12 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         fragment.Kind = "custom-block-kind";
         envelope.Annotations.Add(fragment);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.Contains(result.Page.Shapes, shape => shape.GetShapeDataValue("CFX.Id") == "fragment");
         Assert.Equal(result.Page.Shapes.Count, result.Page.Shapes.Select(shape => shape.Id).Distinct(StringComparer.Ordinal).Count());
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.IdRemapped &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Annotation && diagnostic.EntityId == "fragment");
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.IdRemapped &&
+            diagnostic.EntityKind() == "Annotation" && diagnostic.EntityId() == "fragment");
     }
 
     [Fact]
@@ -548,14 +549,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(SequenceBranch("branch", "Primary", SequenceArtifactBlockKind.Alt, "Primary", 0, 0, 0));
         envelope.Annotations.Add(SequenceBranch("partition", "Alternate", SequenceArtifactBlockKind.Alt, "Else", 1, 1, 0));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         Assert.Equal(result.Page.Shapes.Count, result.Page.Shapes.Select(shape => shape.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(result.Page.Connectors.Count, result.Page.Connectors.Select(connector => connector.Id).Distinct(StringComparer.Ordinal).Count());
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.IdRemapped &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Annotation && diagnostic.EntityId == "branch");
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.IdRemapped &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Annotation && diagnostic.EntityId == "partition");
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.IdRemapped &&
+            diagnostic.EntityKind() == "Annotation" && diagnostic.EntityId() == "branch");
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.IdRemapped &&
+            diagnostic.EntityKind() == "Annotation" && diagnostic.EntityId() == "partition");
     }
 
     [Fact]
@@ -566,17 +567,17 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Edges.Add(TopologyEdge("backward", VisualLinkDirection.Backward));
         envelope.Edges.Add(TopologyEdge("both", VisualLinkDirection.Bidirectional));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioConnector forward = result.Page.Connectors.Single(connector => connector.Id == "forward");
         VisioConnector backward = result.Page.Connectors.Single(connector => connector.Id == "backward");
         VisioConnector both = result.Page.Connectors.Single(connector => connector.Id == "both");
-        Assert.Equal(EndArrow.None, forward.BeginArrow);
-        Assert.Equal(EndArrow.Triangle, forward.EndArrow);
-        Assert.Equal(EndArrow.Triangle, backward.BeginArrow);
-        Assert.Equal(EndArrow.None, backward.EndArrow);
-        Assert.Equal(EndArrow.Triangle, both.BeginArrow);
-        Assert.Equal(EndArrow.Triangle, both.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, forward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, forward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, backward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, backward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, both.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, both.EndArrow);
     }
 
     [Fact]
@@ -597,36 +598,36 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Edges.Add(dashed);
         envelope.Edges.Add(TopologyEdge("dotted", VisualLinkDirection.Forward, TopologyEdgeLineStyle.Dotted));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
-        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").LinePattern);
-        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").LinePattern);
-        Assert.Equal(3, result.Page.Connectors.Single(connector => connector.Id == "dotted").LinePattern);
-        Assert.Equal(Color.Parse("#112233"), result.Page.Shapes.Single(shape => shape.Id == "api").LineColor);
+        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").NativeLinePattern);
+        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").NativeLinePattern);
+        Assert.Equal(3, result.Page.Connectors.Single(connector => connector.Id == "dotted").NativeLinePattern);
+        Assert.Equal(Color.Parse("#112233"), result.Page.Shapes.Single(shape => shape.Id == "api").StrokeColor);
         Assert.Equal(Color.Parse("#445566"), result.Page.Shapes.Single(shape => shape.Id == "api").FillColor);
-        Assert.Equal(Color.Parse("#778899"), result.Page.Shapes.Single(shape => shape.Id == "data-zone").LineColor);
-        Assert.Equal(Color.Parse("#AABBCC"), result.Page.Connectors.Single(connector => connector.Id == "solid").LineColor);
+        Assert.Equal(Color.Parse("#778899"), result.Page.Shapes.Single(shape => shape.Id == "data-zone").StrokeColor);
+        Assert.Equal(Color.Parse("#AABBCC"), result.Page.Connectors.Single(connector => connector.Id == "solid").StrokeColor);
         Assert.Equal("API runbook", result.Page.Shapes.Single(shape => shape.Id == "api").GetShapeDataValue("CFX.Tooltip"));
         Assert.Equal("Database owner", result.Page.Shapes.Single(shape => shape.Id == "database").GetShapeDataValue("CFX.Tooltip"));
         Assert.Equal("Data boundary", result.Page.Shapes.Single(shape => shape.Id == "data-zone").GetShapeDataValue("CFX.Tooltip"));
         Assert.Equal("Retry path", result.Page.Connectors.Single(connector => connector.Id == "dashed").GetShapeDataValue("CFX.Tooltip"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Node 'api'") && warning.Contains("retained as Shape Data"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Group 'data-zone'") && warning.Contains("retained as Shape Data"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Edge 'dashed'") && warning.Contains("retained as Shape Data"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Edge 'dashed'") && warning.Contains("endpoint labels") && warning.Contains("retained as Shape Data"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Node 'api'") && warning.Contains("retained as Shape Data"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Group 'data-zone'") && warning.Contains("retained as Shape Data"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Edge 'dashed'") && warning.Contains("retained as Shape Data"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Edge 'dashed'") && warning.Contains("endpoint labels") && warning.Contains("retained as Shape Data"));
 
-        OfficeVisioVisualConversionResult withoutShapeData = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
-        Assert.Contains(withoutShapeData.Report.Warnings, warning => warning.Contains("Node 'api'") && warning.Contains("remains only in the CFX envelope"));
-        Assert.Contains(withoutShapeData.Report.Warnings, warning => warning.Contains("Group 'data-zone'") && warning.Contains("remains only in the CFX envelope"));
-        Assert.Contains(withoutShapeData.Report.Warnings, warning => warning.Contains("Edge 'dashed'") && warning.Contains("remains only in the CFX envelope"));
-        Assert.Contains(withoutShapeData.Report.Warnings, warning => warning.Contains("Edge 'dashed'") && warning.Contains("endpoint labels") && warning.Contains("remain only in the CFX envelope"));
+        OfficeVisioVisualConversionResult withoutShapeData = envelope.ToVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
+        Assert.Contains(withoutShapeData.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Node 'api'") && warning.Contains("remains only in the CFX envelope"));
+        Assert.Contains(withoutShapeData.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Group 'data-zone'") && warning.Contains("remains only in the CFX envelope"));
+        Assert.Contains(withoutShapeData.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Edge 'dashed'") && warning.Contains("remains only in the CFX envelope"));
+        Assert.Contains(withoutShapeData.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Edge 'dashed'") && warning.Contains("endpoint labels") && warning.Contains("remain only in the CFX envelope"));
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
         try {
             result.Document.Save(path);
             Assert.Empty(VisioValidator.Validate(path));
             VisioDocument loaded = VisioDocument.Load(path);
-            Assert.Equal(3, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dotted").LinePattern);
+            Assert.Equal(3, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dotted").NativeLinePattern);
             Assert.Equal("Database owner", loaded.Pages[0].Shapes.Single(shape => shape.Id == "database").GetShapeDataValue("CFX.Tooltip"));
             Assert.Equal("Retry path", loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").GetShapeDataValue("CFX.Tooltip"));
         } finally {
@@ -647,12 +648,12 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         dashedMessage.Color = "#336699";
         envelope.Edges.Add(dashedMessage);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
-        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").LinePattern);
-        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").LinePattern);
-        Assert.Equal(Color.Parse("#336699"), result.Page.Connectors.Single(connector => connector.Id == "dashed").LineColor);
-        Assert.Equal(Color.Parse("#123456"), result.Page.Shapes.Single(shape => shape.Id == "caller").LineColor);
+        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").NativeLinePattern);
+        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").NativeLinePattern);
+        Assert.Equal(Color.Parse("#336699"), result.Page.Connectors.Single(connector => connector.Id == "dashed").StrokeColor);
+        Assert.Equal(Color.Parse("#123456"), result.Page.Shapes.Single(shape => shape.Id == "caller").StrokeColor);
         Assert.Equal(Color.Parse("#ABCDEF"), result.Page.Shapes.Single(shape => shape.Id == "caller").FillColor);
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -660,9 +661,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             result.Document.Save(path);
             Assert.Empty(VisioValidator.Validate(path));
             VisioDocument loaded = VisioDocument.Load(path);
-            Assert.Equal(2, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").LinePattern);
-            Assert.Equal(Color.Parse("#336699"), loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").LineColor);
-            Assert.Equal(Color.Parse("#123456"), loaded.Pages[0].Shapes.Single(shape => shape.Id == "caller").LineColor);
+            Assert.Equal(2, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").NativeLinePattern);
+            Assert.Equal(Color.Parse("#336699"), loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").StrokeColor);
+            Assert.Equal(Color.Parse("#123456"), loaded.Pages[0].Shapes.Single(shape => shape.Id == "caller").StrokeColor);
             Assert.Equal(Color.Parse("#ABCDEF"), loaded.Pages[0].Shapes.Single(shape => shape.Id == "caller").FillColor);
         } finally {
             if (File.Exists(path)) File.Delete(path);
@@ -674,22 +675,22 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var matrix = TopologyEnvelope("matrix", TopologyLayoutMode.Matrix);
         for (int index = 0; index < 4; index++) matrix.Nodes.Add(TopologyNode("node-" + index, "Node " + index));
 
-        OfficeVisioVisualConversionResult matrixResult = matrix.ToOfficeVisio();
+        OfficeVisioVisualConversionResult matrixResult = matrix.ToVisio();
         Assert.True(matrixResult.Page.Shapes.Where(shape => shape.Id.StartsWith("node-", StringComparison.Ordinal)).Select(shape => shape.PinX.ToInches()).Distinct().Count() > 1);
         Assert.True(matrixResult.Page.Shapes.Where(shape => shape.Id.StartsWith("node-", StringComparison.Ordinal)).Select(shape => shape.PinY.ToInches()).Distinct().Count() > 1);
 
         matrix.Topology!.LayoutMode = TopologyLayoutMode.Geographic;
         matrix.Topology.LayoutDirection = TopologyLayoutDirection.RightToLeft;
-        OfficeVisioVisualConversionResult geographicResult = matrix.ToOfficeVisio();
-        Assert.Contains(geographicResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.LayoutNormalized);
-        Assert.Contains(geographicResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.DirectionNormalized);
+        OfficeVisioVisualConversionResult geographicResult = matrix.ToVisio();
+        Assert.Contains(geographicResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.LayoutNormalized);
+        Assert.Contains(geographicResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.DirectionNormalized);
 
         VisualArtifactInterchangeEnvelope force = TopologyEnvelope("force", TopologyLayoutMode.ForceDirected);
         force.Nodes.Add(TopologyNode("source", "Source"));
         force.Nodes.Add(TopologyNode("target", "Target"));
-        OfficeVisioVisualConversionResult forceResult = force.ToOfficeVisio();
-        Assert.Contains(forceResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.LayoutNormalized &&
-            diagnostic.EntityId == "force" && diagnostic.Feature == "layoutMode");
+        OfficeVisioVisualConversionResult forceResult = force.ToVisio();
+        Assert.Contains(forceResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.LayoutNormalized &&
+            diagnostic.EntityId() == "force" && diagnostic.Feature() == "layoutMode");
     }
 
     [Fact]
@@ -700,7 +701,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Title = "Sales"
         };
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => envelope.ToOfficeVisio());
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => envelope.ToVisio());
         Assert.Contains("separately rendered SVG", exception.Message);
     }
 
@@ -714,13 +715,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         service.Ports.Add(new VisualArtifactInterchangePort { Id = "request", Side = TopologyEdgePort.Left });
         envelope.Nodes.Add(service);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
+        OfficeVisioVisualConversionResult result = envelope.ToVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
 
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Sequence-level extensions") && warning.Contains("Shape Data projection was disabled"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("participant coordinates and dimensions") && warning.Contains("recomputed"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("participant ports") && warning.Contains("remain only in the CFX envelope") && warning.Contains("Shape Data projection was disabled"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Sequence-level extensions") && warning.Contains("Shape Data projection was disabled"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("participant coordinates and dimensions") && warning.Contains("recomputed"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("participant ports") && warning.Contains("remain only in the CFX envelope") && warning.Contains("Shape Data projection was disabled"));
         Assert.True(result.Report.HasLoss);
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ShapeDataDisabled);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ShapeDataDisabled);
     }
 
     [Fact]
@@ -731,33 +732,33 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         api.Extensions["Owner"] = "Platform";
         api.Metrics.Add(new VisualArtifactInterchangeMetric { Name = "Latency", Value = "42 ms" });
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+        OfficeVisioVisualConversionResult result = envelope.ToVisio(new OfficeVisioVisualOptions {
             IncludeShapeData = false,
             IncludeHyperlinks = false
         });
 
         Assert.True(result.Report.HasLoss);
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ShapeDataDisabled &&
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ShapeDataDisabled &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.HyperlinkNotProjected &&
-            diagnostic.EntityId == "api" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.HyperlinkNotProjected &&
+            diagnostic.EntityId() == "api" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]
     public void VisioOptionsRejectInvalidPageAndPixelDensity() {
-        Assert.Throws<ArgumentException>(() => new OfficeVisioVisualOptions { PageName = " " });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisioVisualOptions { PixelsPerInch = 0D });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisioVisualOptions { PixelsPerInch = double.NaN });
+        Assert.Throws<ArgumentException>(() => new OfficeVisioVisualOptions { PageName = " " }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisioVisualOptions { Dpi = 0D }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisioVisualOptions { Dpi = double.NaN }.Validate());
     }
 
     [Fact]
     public void NaturalPageSizingIsExplicitInsteadOfAddingDefaultCanvasWhitespace() {
         VisualArtifactInterchangeEnvelope envelope = CreateTopologyEnvelope();
 
-        OfficeVisioVisualConversionResult fitted = envelope.ToOfficeVisio();
-        OfficeVisioVisualConversionResult natural = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+        OfficeVisioVisualConversionResult fitted = envelope.ToVisio();
+        OfficeVisioVisualConversionResult natural = envelope.ToVisio(new OfficeVisioVisualOptions {
             UseNaturalPageSize = true,
-            PixelsPerInch = 100D
+            Dpi = 100D
         });
 
         Assert.True(fitted.Page.Width.ToInches() < natural.Page.Width.ToInches());
@@ -773,9 +774,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Height = 144;
         envelope.Nodes.Add(TopologyNode("service", "Service"));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+        OfficeVisioVisualConversionResult result = envelope.ToVisio(new OfficeVisioVisualOptions {
             UseNaturalPageSize = true,
-            PixelsPerInch = 96D
+            Dpi = 96D
         });
 
         Assert.InRange(result.Page.Width.ToInches(), 3.2D, 3.5D);
@@ -795,13 +796,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Text = "Retained only in the semantic envelope"
         });
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { IncludeGroups = false });
+        OfficeVisioVisualConversionResult result = envelope.ToVisio(new OfficeVisioVisualOptions { IncludeGroups = false });
 
         Assert.Equal(0, result.Report.GroupCount);
         Assert.Equal(0, result.Report.AnnotationCount);
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("graph-note"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("Artifact-level extensions"));
-        Assert.Contains(result.Report.Warnings, warning => warning.Contains("native Visio graph layout selected connector sides"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("graph-note"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("Artifact-level extensions"));
+        Assert.Contains(result.Report.Diagnostics.Select(item => item.Message), warning => warning.Contains("native Visio graph layout selected connector sides"));
         VisioConnector edge = result.Page.Connectors.Single(connector => connector.Id == "api-db");
         Assert.Equal("out", edge.GetShapeDataValue("CFX.SourcePortId"));
         Assert.Equal("0", edge.GetShapeDataValue("CFX.Order"));
@@ -820,7 +821,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(SequenceBranch("primary", "Accepted", SequenceArtifactBlockKind.Alt, "Primary", 0, 0, 0));
         envelope.Annotations.Add(SequenceBranch("fallback", "Rejected", SequenceArtifactBlockKind.Alt, "Else", 1, 2, 0));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape outer = Assert.Single(result.Page.Shapes, shape => shape.Id == "outer");
         VisioShape inner = Assert.Single(result.Page.Shapes, shape => shape.Id == "inner");
@@ -845,7 +846,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(SequenceBlock("peer", "Peer", SequenceArtifactBlockKind.Opt, 1, 1, depth: 0));
         envelope.Annotations.Add(SequenceBlock("nested", "Nested", SequenceArtifactBlockKind.Loop, 1, 1, depth: 1));
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape peer = Assert.Single(result.Page.Shapes, shape => shape.Id == "peer");
         VisioShape nested = Assert.Single(result.Page.Shapes, shape => shape.Id == "nested");
@@ -863,10 +864,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         node.Badge = "Primary";
         envelope.Nodes.Add(node);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ArtworkNotProjected &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node && diagnostic.EntityId == "service" && diagnostic.Feature == "nodeAdornment");
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ArtworkNotProjected &&
+            diagnostic.EntityKind() == "Node" && diagnostic.EntityId() == "service" && diagnostic.Feature() == "nodeAdornment");
         Assert.True(result.Report.HasLoss);
     }
 
@@ -886,7 +887,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Annotations.Add(start);
         envelope.Annotations.Add(stop);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape activation = Assert.Single(result.Page.Shapes, shape => shape.Id == "activation-start");
         Assert.Equal("activation-start,activation-stop", activation.GetShapeDataValue("CFX.ActivationEventIds"));
@@ -895,9 +896,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("Secondary", activation.GetShapeDataValue("CFX.ActivationEvent.1.Extension.owner [2]"));
         Assert.Equal("Complete", activation.GetShapeDataValue("CFX.ActivationEvent.2.Extension.Reason"));
         Assert.Equal("False", activation.GetShapeDataValue("CFX.ActivationEvent.2.State"));
-        Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
-            diagnostic.EntityKind == OfficeVisioVisualEntityKind.Artifact &&
+        Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == OfficeDiagnosticCodes.ExtensionKeyRenamed &&
+            diagnostic.EntityKind() == "Artifact" &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Information);
     }
 
@@ -910,12 +911,12 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.TargetId = "api";
         envelope.Edges.Add(edge);
 
-        OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = envelope.ToVisio();
 
         VisioShape api = Assert.Single(result.Page.Shapes, shape => shape.Id == "api");
         VisioConnector retry = Assert.Single(result.Page.Connectors, connector => connector.Id == "retry");
-        Assert.Contains(retry.Waypoints, point => point.X > api.PinX.ToInches() + (api.Width.ToInches() / 2D));
-        Assert.Contains(retry.Waypoints, point => point.Y > api.PinY.ToInches() + (api.Height.ToInches() / 2D));
+        Assert.Contains(retry.Waypoints, point => point.X.ToInches() > api.PinX.ToInches() + (api.Width.ToInches() / 2D));
+        Assert.Contains(retry.Waypoints, point => point.Y.ToInches() > api.PinY.ToInches() + (api.Height.ToInches() / 2D));
     }
 
     [Fact]
@@ -936,10 +937,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         retry.TargetId = "api";
         graph.Edges.Add(retry);
 
-        OfficeVisioVisualConversionResult graphResult = graph.ToOfficeVisio();
-        Assert.Contains(graphResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected && diagnostic.EntityId == "zone" && diagnostic.Feature == "colorAlpha");
-        Assert.Contains(graphResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected && diagnostic.EntityId == "api" && diagnostic.Feature == "colorAlpha");
-        Assert.Contains(graphResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected && diagnostic.EntityId == "retry" && diagnostic.Feature == "colorAlpha");
+        OfficeVisioVisualConversionResult graphResult = graph.ToVisio();
+        Assert.Contains(graphResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ColorNotProjected && diagnostic.EntityId() == "zone" && diagnostic.Feature() == "colorAlpha");
+        Assert.Contains(graphResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ColorNotProjected && diagnostic.EntityId() == "api" && diagnostic.Feature() == "colorAlpha");
+        Assert.Contains(graphResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ColorNotProjected && diagnostic.EntityId() == "retry" && diagnostic.Feature() == "colorAlpha");
 
         VisualArtifactInterchangeEnvelope sequence = SequenceEnvelope("alpha-sequence");
         VisualArtifactInterchangeNode client = Participant("client", "Client", SequenceArtifactParticipantKind.Actor, 0);
@@ -949,9 +950,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisualArtifactInterchangeEdge message = Message("call", "client", "service", "Call", 0);
         message.Color = "transparent";
         sequence.Edges.Add(message);
-        OfficeVisioVisualConversionResult sequenceResult = sequence.ToOfficeVisio();
-        Assert.Contains(sequenceResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected && diagnostic.EntityId == "client" && diagnostic.Feature == "colorAlpha");
-        Assert.Contains(sequenceResult.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected && diagnostic.EntityId == "call" && diagnostic.Feature == "colorAlpha");
+        OfficeVisioVisualConversionResult sequenceResult = sequence.ToVisio();
+        Assert.Contains(sequenceResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ColorNotProjected && diagnostic.EntityId() == "client" && diagnostic.Feature() == "colorAlpha");
+        Assert.Contains(sequenceResult.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ColorNotProjected && diagnostic.EntityId() == "call" && diagnostic.Feature() == "colorAlpha");
     }
 
     private static VisualArtifactInterchangeEnvelope CreateTopologyEnvelope() {

@@ -37,8 +37,8 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Optional native fill color. Null keeps the theme-derived fill.</summary>
         public OfficeColor? FillColor { get; set; }
 
-        /// <summary>Optional native line color. Null keeps the theme-derived line color.</summary>
-        public OfficeColor? LineColor { get; set; }
+        /// <summary>Optional outline color. Null keeps the theme-derived color.</summary>
+        public OfficeColor? StrokeColor { get; set; }
 
         /// <summary>Optional stencil catalog used with <see cref="StencilQueries"/>.</summary>
         public VisioStencilCatalog? StencilCatalog { get; set; }
@@ -102,17 +102,17 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Whether the generated edge should be directed.</summary>
         public bool Directed { get; set; } = true;
 
-        /// <summary>Optional arrow style at the source end. Null keeps the theme-derived style.</summary>
-        public EndArrow? BeginArrow { get; set; }
+        /// <summary>Optional arrowhead at the start. Null keeps the theme-derived arrowhead.</summary>
+        public OfficeLineMarkerKind? StartArrow { get; set; }
 
-        /// <summary>Optional arrow style at the target end. Null keeps the theme-derived style.</summary>
-        public EndArrow? EndArrow { get; set; }
+        /// <summary>Optional arrowhead at the end. Null keeps the theme-derived arrowhead.</summary>
+        public OfficeLineMarkerKind? EndArrow { get; set; }
 
-        /// <summary>Optional reusable stroke dash style. Null keeps the theme-derived pattern.</summary>
-        public OfficeStrokeDashStyle? LineStyle { get; set; }
+        /// <summary>Optional dash style. Null keeps the theme-derived pattern.</summary>
+        public OfficeStrokeDashStyle? StrokeDashStyle { get; set; }
 
-        /// <summary>Optional native connector line color. Null keeps the theme-derived line color.</summary>
-        public OfficeColor? LineColor { get; set; }
+        /// <summary>Optional line color. Null keeps the theme-derived color.</summary>
+        public OfficeColor? StrokeColor { get; set; }
 
         /// <summary>Shape Data rows to apply to the generated connector.</summary>
         public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
@@ -169,8 +169,8 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Optional native background fill color. Null keeps the theme-derived fill.</summary>
         public OfficeColor? FillColor { get; set; }
 
-        /// <summary>Optional native background line color. Null keeps the theme-derived line color.</summary>
-        public OfficeColor? LineColor { get; set; }
+        /// <summary>Optional background outline color. Null keeps the theme-derived color.</summary>
+        public OfficeColor? StrokeColor { get; set; }
 
         /// <summary>Shape Data rows to apply to the generated cluster background.</summary>
         public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);

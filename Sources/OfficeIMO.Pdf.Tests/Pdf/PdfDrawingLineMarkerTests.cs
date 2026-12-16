@@ -76,7 +76,7 @@ public sealed class PdfDrawingLineMarkerTests {
         shape.ClipPath = OfficeClipPath.Rectangle(80, 40);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(400)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(400)),
                 Margins = { Top = global::OfficeIMO.OfficeLength.Points(100), Bottom = global::OfficeIMO.OfficeLength.Points(100), Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
             }
         }).Compose(compose => compose.Page(page => {
@@ -101,7 +101,7 @@ public sealed class PdfDrawingLineMarkerTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null,
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
                 Header = { Offset = global::OfficeIMO.OfficeLength.Points(0) },
                 Footer = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
@@ -136,7 +136,7 @@ public sealed class PdfDrawingLineMarkerTests {
     public void RunningGradientArrowReportsPhysicalPageClipping(bool radial) {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             Header = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -162,7 +162,7 @@ public sealed class PdfDrawingLineMarkerTests {
     public void RunningPaintBoundsUseTheEffectiveRadialGradient(bool radialVisible, bool marker) {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             Header = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -193,7 +193,7 @@ public sealed class PdfDrawingLineMarkerTests {
     public void RunningGradientArrowReportsDefaultRoundCapClipping() {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(31), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             Header = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -214,7 +214,7 @@ public sealed class PdfDrawingLineMarkerTests {
     public void FreeformMarkerClipRetainsOnlyPaintInsideThePage(bool gradient) {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             Footer = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -238,7 +238,7 @@ public sealed class PdfDrawingLineMarkerTests {
     public void RunningGradientShaftReportsPhysicalPageClipping() {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(1), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             Header = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -261,7 +261,7 @@ public sealed class PdfDrawingLineMarkerTests {
         shape.ClipPath = OfficeClipPath.Path(commands);
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             Header = { Offset = global::OfficeIMO.OfficeLength.Points(0) }
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -326,7 +326,7 @@ public sealed class PdfDrawingLineMarkerTests {
         else shape.StrokeGradient = new OfficeLinearGradient(0, 0, 1, 1,
             new OfficeGradientStop(0, OfficeColor.Red), new OfficeGradientStop(1, OfficeColor.Blue));
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(1000), global::OfficeIMO.OfficeLength.Points(1000)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(1000), global::OfficeIMO.OfficeLength.Points(1000)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10) }
         } }).Shape(shape).ToBytes();
         Assert.DoesNotContain("/Subtype /Image", System.Text.Encoding.ASCII.GetString(bytes));
@@ -343,7 +343,7 @@ public sealed class PdfDrawingLineMarkerTests {
         shape.StrokeStartMarker = new OfficeLineMarker(OfficeLineMarkerKind.Triangle, 1, 1);
         shape.StrokeEndMarker = new OfficeLineMarker(OfficeLineMarkerKind.Arrow, 1, 1);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(1000), global::OfficeIMO.OfficeLength.Points(1000)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(1000), global::OfficeIMO.OfficeLength.Points(1000)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(10), Right = global::OfficeIMO.OfficeLength.Points(10) }
         } }).Shape(shape).ToBytes();
         string text = OfficeIMO.Tests.Pdf.PdfTestContentText.ReadDecoded(bytes);
@@ -363,7 +363,7 @@ public sealed class PdfDrawingLineMarkerTests {
             new OfficeGradientStop(1, new OfficeColor(0, 0, 255, 128)));
         shape.StrokeEndMarker = new OfficeLineMarker(OfficeLineMarkerKind.Diamond, shaft ? 2 : 40, shaft ? 2 : 40);
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
         } };
         byte[] bytes = PdfDocument.Create(options).Shape(shape, linkUri: "https://example.test/marker").ToBytes();

@@ -70,7 +70,7 @@ public class PackageAssetsModernCsvBenchmarks {
     [Benchmark]
     public CsvReadObservation CsvHelper() {
         using var input = new MemoryStream(_input, writable: false);
-        using var reader = global::CsvHelper.CsvReader.Create(input, new global::CsvHelper.CsvLoadOptions {
+        using var reader = global::CsvHelper.CsvReader.Create(input, new global::CsvHelper.CsvReaderOptions {
             FormatProvider = CultureInfo.InvariantCulture,
             HasHeader = false,
             TrimWhitespace = Trim

@@ -101,7 +101,7 @@ public class PdfPageInteractionMapTests {
             (image.Quad.Top + image.Quad.Bottom) / 2D));
 
         PdfImageEditResult removed = withImage.Images.Remove(image.ImagePlacement);
-        Assert.Empty(removed.Document.Images.Placements());
+        Assert.Empty(removed.Document.Images.GetPlacements());
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class PdfPageInteractionMapTests {
             "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF"
         }));
 
-        PdfImagePlacement placement = Assert.Single(PdfDocument.Load(source).Images.Placements());
+        PdfImagePlacement placement = Assert.Single(PdfDocument.Load(source).Images.GetPlacements());
         Assert.NotNull(placement.Clip);
         Assert.True(placement.Clip!.IsRectangle);
         Assert.True(placement.Clip.IsExact);
@@ -213,7 +213,7 @@ public class PdfPageInteractionMapTests {
             "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF"
         }));
 
-        PdfImagePlacement placement = Assert.Single(PdfDocument.Load(source).Images.Placements());
+        PdfImagePlacement placement = Assert.Single(PdfDocument.Load(source).Images.GetPlacements());
         Assert.NotNull(placement.Clip);
         Assert.False(placement.Clip!.IsRectangle);
         Assert.True(placement.Clip.IsExact);

@@ -44,7 +44,7 @@ public sealed class PdfRunningContentTests {
     [InlineData(true, 2)]
     public void ImportedFooterFirstLineOverlapRetainsHeaderWithoutChangingOrdinaryFlow(bool allowOverlap, int pages) {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(300)); options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72);
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(300)); options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(72);
         var document = PdfDocument.Create(options);
         document.Header(header => header.Text("FALLBACK").Content(content => content.Spacer(global::OfficeIMO.OfficeLength.Points(96)), global::OfficeIMO.OfficeLength.Points(36)));
         document.Footer(footer => footer.Content(content => content.Spacer(global::OfficeIMO.OfficeLength.Points(96)), global::OfficeIMO.OfficeLength.Points(36)));
@@ -96,13 +96,13 @@ public sealed class PdfRunningContentTests {
     public void ImportedHeaderFitReservesActiveContainerPaddingAcrossExplicitBreaks(bool breakEndsPanel, bool repeatDecoration) {
         var document = PdfDocument.Create(Options());
         document.Header(header => header.Text("TEXT")
-            .Content(content => content.Table(new[] { new[] { "TALL" } }, style: TableStyle(230)), global::OfficeIMO.OfficeLength.Points(18))
-            .FirstPageContent(content => content.Table(new[] { new[] { "FIRST HEADER" } }, style: TableStyle(24)), global::OfficeIMO.OfficeLength.Points(18)));
+            .Content(content => content.Table(new[] { new[] { "TALL" } }, new PdfTableOptions { Style = TableStyle(230) }), global::OfficeIMO.OfficeLength.Points(18))
+            .FirstPageContent(content => content.Table(new[] { new[] { "FIRST HEADER" } }, new PdfTableOptions { Style = TableStyle(24) }), global::OfficeIMO.OfficeLength.Points(18)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
         document.Panel(panel => {
             panel.Paragraph(paragraph => paragraph.AddText("FIRST")).PageBreak();
             if (!breakEndsPanel) panel.Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(20)));
-        }, new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(12), PaddingY = global::OfficeIMO.OfficeLength.Points(20), RepeatFragmentDecoration = repeatDecoration, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+        }, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(20)), RepeatFragmentDecoration = repeatDecoration, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         if (breakEndsPanel) document.Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(20)));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -124,9 +124,9 @@ public sealed class PdfRunningContentTests {
         };
         var document = PdfDocument.Create(options);
         document.Header(header => header.Text("TEXT").Content(content =>
-            content.Table(new[] { new[] { "TALL" } }, style: TableStyle(230)), global::OfficeIMO.OfficeLength.Points(18)));
+            content.Table(new[] { new[] { "TALL" } }, new PdfTableOptions { Style = TableStyle(230) }), global::OfficeIMO.OfficeLength.Points(18)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
-        var style = new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(12), PaddingY = global::OfficeIMO.OfficeLength.Points(0), FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(nested ? 10 : 20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
+        var style = new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(0)), FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(nested ? 10 : 20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         document.Panel(panel => {
             if (nested) panel.Panel(inner => inner.Paragraph(paragraph =>
                 { paragraph.AddText("SMALL"); paragraph.AddLineBreak(); paragraph.AddText("LARGE").FontSize(global::OfficeIMO.OfficeLength.Points(20)); }), style);
@@ -148,13 +148,13 @@ public sealed class PdfRunningContentTests {
     public void ImportedHeaderFitSkipsLeadingNonvisualContent(int leadingKind) {
         var document = PdfDocument.Create(Options());
         document.Header(header => header.Text("TEXT").Content(content =>
-            content.Table(new[] { new[] { "FLOW" } }, style: TableStyle(246)), global::OfficeIMO.OfficeLength.Points(18)));
+            content.Table(new[] { new[] { "FLOW" } }, new PdfTableOptions { Style = TableStyle(246) }), global::OfficeIMO.OfficeLength.Points(18)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
         if (leadingKind == 2) {
             document.Page(page => page.Content(content => content.Panel(panel => panel
                 .Semantic(PdfSemanticRole.Division, empty => { })
                 .Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(40))),
-                new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })));
+                new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(2)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })));
         } else if (leadingKind == 1) {
             document.Page(page => page.Content(content => content
                 .Semantic(PdfSemanticRole.Division, empty => { })
@@ -177,7 +177,7 @@ public sealed class PdfRunningContentTests {
         };
         var document = PdfDocument.Create(options);
         document.Header(header => header.Text("TEXT").Content(content =>
-            content.Table(new[] { new[] { "FLOW" } }, style: TableStyle(246)), global::OfficeIMO.OfficeLength.Points(18)));
+            content.Table(new[] { new[] { "FLOW" } }, new PdfTableOptions { Style = TableStyle(246) }), global::OfficeIMO.OfficeLength.Points(18)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
         document.Paragraph(paragraph => { paragraph.AddText("SMALL"); paragraph.AddLineBreak(); paragraph.AddText("LARGE").FontSize(global::OfficeIMO.OfficeLength.Points(40)); });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -192,8 +192,8 @@ public sealed class PdfRunningContentTests {
     public void ImportedTextFallbackIsLocalToThePageVariantAndReservesTheBodyLine() {
         var document = PdfDocument.Create(Options());
         document.Header(header => header.Text("DEFAULT TEXT").FirstPageText("FIRST TEXT")
-            .Content(content => content.Table(new[] { new[] { "FLOW" } }, style: TableStyle(24)), global::OfficeIMO.OfficeLength.Points(18))
-            .FirstPageContent(content => content.Table(new[] { new[] { "TALL" } }, style: TableStyle(246)), global::OfficeIMO.OfficeLength.Points(18)));
+            .Content(content => content.Table(new[] { new[] { "FLOW" } }, new PdfTableOptions { Style = TableStyle(24) }), global::OfficeIMO.OfficeLength.Points(18))
+            .FirstPageContent(content => content.Table(new[] { new[] { "TALL" } }, new PdfTableOptions { Style = TableStyle(246) }), global::OfficeIMO.OfficeLength.Points(18)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
         document.Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(40))).PageBreak()
             .Paragraph(paragraph => paragraph.AddText("BODY"));
@@ -212,7 +212,7 @@ public sealed class PdfRunningContentTests {
 
     private static PdfCreateOptions Options(long memoryLimit = 1024 * 1024) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(32), Bottom = global::OfficeIMO.OfficeLength.Points(32), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         }, DefaultFont = PdfStandardFont.Helvetica,
         DefaultFontSize = global::OfficeIMO.OfficeLength.Points(11), PageContentMemoryLimitBytes = memoryLimit
@@ -223,7 +223,8 @@ public sealed class PdfRunningContentTests {
         style.HeaderRowCount = 0;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(height) };
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(3); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(3); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(3); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(1);
         return style;
     }
@@ -235,7 +236,7 @@ public sealed class PdfRunningContentTests {
         var document = PdfDocument.Create(Options(memoryLimit));
         var cell = new PdfTableCell(new[] { PdfTextRun.Create("HEAD") }, paragraphs: null,
             linkUri: "https://example.com/running-header", textRotation: -90);
-        document.Header(header => header.Content(content => content.Table(new[] { new[] { cell } }, style: TableStyle(80)), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(6)));
+        document.Header(header => header.Content(content => content.Table(new[] { new[] { cell } }, new PdfTableOptions { Style = TableStyle(80) }), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(6)));
         document.Paragraph(paragraph => paragraph.AddText("BODY")).PageBreak()
             .Paragraph(paragraph => paragraph.AddText("BODY"));
         byte[] bytes = document.ToBytes();
@@ -256,7 +257,7 @@ public sealed class PdfRunningContentTests {
     public void Selected_variants_reserve_their_own_height_and_materialize_final_page_fields() {
         var document = PdfDocument.Create(Options());
         Action<PdfContentBuilder> Compose(PdfRunningContentContext context, string label, double height) =>
-            content => content.Table(new[] { new[] { $"{label}{context.PageNumber}/{context.DocumentPages}" } }, style: TableStyle(height));
+            content => content.Table(new[] { new[] { $"{label}{context.PageNumber}/{context.DocumentPages}" } }, new PdfTableOptions { Style = TableStyle(height) });
         document.Header(header => header.Content(context => Compose(context, "Default", 120), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(6))
             .FirstPageContent(context => Compose(context, "First", 24), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(6))
             .EvenPagesContent(context => Compose(context, "Even", 72), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(6)));

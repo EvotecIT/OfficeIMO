@@ -59,7 +59,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 
 ## PowerShell cmdlets
 
-80 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+82 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### PDF
 
@@ -70,7 +70,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Create, open and save | [`New-OfficePdfRedactionArea`](/api/powershell/new-officepdfredactionarea/) | Creates a redaction area for Remove-OfficePdfContent and Get-OfficePdfRedactionPlan -Area. |
 | Create, open and save | [`New-OfficePdfSignature`](/api/powershell/new-officepdfsignature/) | Prepare external PDF signature using native byte-range and signature-placeholder operations. |
 | Create, open and save | [`New-OfficePdfTableCell`](/api/powershell/new-officepdftablecell/) | Creates a native PDF cell containing text, images or form fields. |
-| Create, open and save | [`Open-OfficePdf`](/api/powershell/open-officepdf/) | Opens native PDF documents or atomically saves a completed editing block. |
+| Create, open and save | [`Open-OfficePdf`](/api/powershell/open-officepdf/) | Opens PDF documents, or edits each one in a content block and saves it back when the block ends. |
 | Create, open and save | [`Save-OfficePdf`](/api/powershell/save-officepdf/) | Saves a live PDF to its associated path or a new destination without closing it. |
 | Add content | [`Add-OfficePdfAttachment`](/api/powershell/add-officepdfattachment/) | Adds an embedded file attachment to a generated PDF document. |
 | Add content | [`Add-OfficePdfBackgroundShape`](/api/powershell/add-officepdfbackgroundshape/) | Adds a decorative generated PDF page background shape or band. |
@@ -96,17 +96,17 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Add content | [`Add-OfficePdfText`](/api/powershell/add-officepdftext/) | Adds one styled run inside a PDF paragraph or running header/footer, or a standalone paragraph. |
 | Add content | [`Add-OfficePdfWatermark`](/api/powershell/add-officepdfwatermark/) | Adds a generated-document text watermark. |
 | Read and inspect | [`Get-OfficePdfAnnotation`](/api/powershell/get-officepdfannotation/) | Gets page annotations and action evidence from a PDF. |
-| Read and inspect | [`Get-OfficePdfAttachment`](/api/powershell/get-officepdfattachment/) | Lists embedded files, or extracts them with -OutputDirectory. |
+| Read and inspect | [`Get-OfficePdfAttachment`](/api/powershell/get-officepdfattachment/) | Lists the files embedded in a PDF. Use Export-OfficePdfAttachment to write them to files. |
 | Read and inspect | [`Get-OfficePdfDiagnostic`](/api/powershell/get-officepdfdiagnostic/) | Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics. |
 | Read and inspect | [`Get-OfficePdfFont`](/api/powershell/get-officepdffont/) | Lists fonts with embedding and ToUnicode diagnostics. |
 | Read and inspect | [`Get-OfficePdfFormField`](/api/powershell/get-officepdfformfield/) | Gets simple AcroForm fields from a PDF. |
-| Read and inspect | [`Get-OfficePdfImage`](/api/powershell/get-officepdfimage/) | Lists image resources, or extracts them with -OutputDirectory. |
+| Read and inspect | [`Get-OfficePdfImage`](/api/powershell/get-officepdfimage/) | Lists the image resources of a PDF. Use Export-OfficePdfImage to write them to files. |
 | Read and inspect | [`Get-OfficePdfInteractionMap`](/api/powershell/get-officepdfinteractionmap/) | Builds text-selection and interactive hit regions for one page. |
 | Read and inspect | [`Get-OfficePdfRedactionPlan`](/api/powershell/get-officepdfredactionplan/) | Previews explicit, literal-text or bounded regular-expression redaction selections without changing PDF content. |
 | Read and inspect | [`Get-OfficePdfSignature`](/api/powershell/get-officepdfsignature/) | Reports signature fields, byte ranges, DocMDP, DSS/LTV evidence and preservation markers. |
 | Read and inspect | [`Import-OfficePdfXfdf`](/api/powershell/import-officepdfxfdf/) | Imports bounded DTD-free XFDF into native PDF forms, with atomic file output or a caller-owned live result. |
 | Edit and organize | [`Copy-OfficePdfPage`](/api/powershell/copy-officepdfpage/) | Copy PDF pages through the native PDF engine. |
-| Edit and organize | [`Move-OfficePdfPage`](/api/powershell/move-officepdfpage/) | Move PDF pages through the native PDF engine. |
+| Edit and organize | [`Move-OfficePdfPage`](/api/powershell/move-officepdfpage/) | Moves PDF pages to a new position, in a live document, an editing block or file copies. |
 | Edit and organize | [`Optimize-OfficePdf`](/api/powershell/optimize-officepdf/) | Writes a smaller or sanitized copy of a PDF. |
 | Edit and organize | [`Remove-OfficePdfAnnotation`](/api/powershell/remove-officepdfannotation/) | Removes native annotations selected by identity, page and subtype. |
 | Edit and organize | [`Remove-OfficePdfContent`](/api/powershell/remove-officepdfcontent/) | Permanently removes (redacts) text, pattern matches or areas from a PDF and writes a new PDF. |
@@ -114,22 +114,24 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Edit and organize | [`Set-OfficePdfAnnotation`](/api/powershell/set-officepdfannotation/) | Updates native annotation contents, styling and actions by identity or target URI. |
 | Edit and organize | [`Set-OfficePdfBackground`](/api/powershell/set-officepdfbackground/) | Sets or clears color, image and shape backgrounds in the enclosing PDF composition. |
 | Edit and organize | [`Set-OfficePdfCompliance`](/api/powershell/set-officepdfcompliance/) | Sets generated PDF compliance profile and readiness groundwork. |
+| Edit and organize | [`Set-OfficePdfDocumentProperty`](/api/powershell/set-officepdfdocumentproperty/) | Sets the title, author, subject and keywords of a generated PDF, an open editing block, or file copies. |
 | Edit and organize | [`Set-OfficePdfFooter`](/api/powershell/set-officepdffooter/) | Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf. |
 | Edit and organize | [`Set-OfficePdfFormField`](/api/powershell/set-officepdfformfield/) | Fills existing AcroForm fields from a hashtable, optionally flattening the result. |
 | Edit and organize | [`Set-OfficePdfHeader`](/api/powershell/set-officepdfheader/) | Composes running PDF Header text, child runs or the native builder inside New-OfficePdf. |
-| Edit and organize | [`Set-OfficePdfMetadata`](/api/powershell/set-officepdfmetadata/) | Updates metadata on a generated PDF, an open editing block, or file copies. |
 | Edit and organize | [`Set-OfficePdfPage`](/api/powershell/set-officepdfpage/) | Rotates pages, sets boundary boxes or resizes pages through the native PDF engine. |
 | Edit and organize | [`Set-OfficePdfPageBorder`](/api/powershell/set-officepdfpageborder/) | Sets or clears the generated PDF page border decoration. |
 | Edit and organize | [`Set-OfficePdfPageSetup`](/api/powershell/set-officepdfpagesetup/) | Sets physical dimensions, orientation and margins in the enclosing PDF composition. |
 | Edit and organize | [`Set-OfficePdfSignature`](/api/powershell/set-officepdfsignature/) | Complete external PDF signature using native byte-range and signature-placeholder operations. |
 | Edit and organize | [`Update-OfficePdf`](/api/powershell/update-officepdf/) | Flattens forms or annotations, or adds a searchable OCR text layer, writing a new PDF. |
+| Convert, export and publish | [`Export-OfficePdfAttachment`](/api/powershell/export-officepdfattachment/) | Writes the files embedded in a PDF to a folder and returns the files. |
+| Convert, export and publish | [`Export-OfficePdfImage`](/api/powershell/export-officepdfimage/) | Writes the image resources of a PDF to files in a folder and returns the files. |
 | Convert, export and publish | [`Export-OfficePdfLayoutOverlay`](/api/powershell/export-officepdflayoutoverlay/) | Exports native PDF word, line, region and reading-order diagnostics as PNG or SVG. |
 | Convert, export and publish | [`Export-OfficePdfXfdf`](/api/powershell/export-officepdfxfdf/) | Exports native PDF form values as XFDF XML or atomically published XFDF files. |
 | Settings for other commands | [`New-OfficePdfEncryptionOptions`](/api/powershell/new-officepdfencryptionoptions/) | Creates PDF encryption settings; Protect-OfficeDocument supplies the actual passwords. |
 | Settings for other commands | [`New-OfficePdfExcelOptions`](/api/powershell/new-officepdfexceloptions/) | Creates discoverable PDF-table-to-Excel reconstruction settings. |
 | Settings for other commands | [`New-OfficePdfFormFillOptions`](/api/powershell/new-officepdfformfilloptions/) | Creates native XFDF field/value limits and appearance behavior for Import-OfficePdfXfdf. |
 | Settings for other commands | [`New-OfficePdfHtmlOptions`](/api/powershell/new-officepdfhtmloptions/) | Creates native semantic or positioned PDF-to-HTML export settings. |
-| Settings for other commands | [`New-OfficePdfImageOptions`](/api/powershell/new-officepdfimageoptions/) | Creates discoverable page rendering settings for Export-OfficeDocumentImage. |
+| Settings for other commands | [`New-OfficePdfImageExportOptions`](/api/powershell/new-officepdfimageexportoptions/) | Creates discoverable page rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePdfInteractionOptions`](/api/powershell/new-officepdfinteractionoptions/) | Creates native region limits and invisible-text policy for Get-OfficePdfInteractionMap. |
 | Settings for other commands | [`New-OfficePdfLayoutOverlayOptions`](/api/powershell/new-officepdflayoutoverlayoptions/) | Creates native PDF layout-overlay layers, colors and resource limits. |
 | Settings for other commands | [`New-OfficePdfLoadOptions`](/api/powershell/new-officepdfloadoptions/) | Creates settings for opening and reading PDF files. |

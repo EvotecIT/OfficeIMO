@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelShapeOptions {
         /// <summary>Gets or sets the preset geometry. Defaults to a rectangle.</summary>
-        public OfficePresetShapeType Preset { get; set; } = OfficePresetShapeType.Rectangle;
+        public OfficePresetShapeType ShapeType { get; set; } = OfficePresetShapeType.Rectangle;
         /// <summary>Gets or sets whether Excel treats the shape as a text box. Defaults to false.</summary>
         public bool TextBox { get; set; }
         /// <summary>Gets or sets the width. Defaults to 2 inches; a range anchor sets its own size. A line may have zero width.</summary>
@@ -21,34 +21,40 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the vertical offset of a two-cell ending marker.</summary>
         public OfficeLength EndOffsetY { get; set; }
         /// <summary>Gets or sets how a two-cell anchor responds to cell moves and resizes.</summary>
-        public ExcelImagePlacement Placement { get; set; } = ExcelImagePlacement.MoveAndSize;
+        public ExcelDrawingPlacement Placement { get; set; } = ExcelDrawingPlacement.MoveAndSize;
         /// <summary>Gets or sets the drawing name used by Excel's selection pane.</summary>
         public string? Name { get; set; }
         /// <summary>Gets or sets the alternative text description.</summary>
-        public string? Description { get; set; }
+        public string? AltText { get; set; }
         /// <summary>Gets or sets the alternative text title.</summary>
-        public string? Title { get; set; }
+        public string? AltTextTitle { get; set; }
         /// <summary>
         /// Gets or sets the fill: a color (converted to a solid fill), a gradient, a pattern or a picture; null leaves
         /// the shape unfilled.
         /// </summary>
         public OfficeShapeFill? Fill { get; set; }
         /// <summary>Gets or sets the outline color; null draws no outline.</summary>
-        public OfficeColor? OutlineColor { get; set; }
+        public OfficeColor? StrokeColor { get; set; }
         /// <summary>Gets or sets the outline width. Defaults to 0.75 points.</summary>
-        public OfficeLength OutlineWidth { get; set; } = OfficeLength.Points(0.75);
+        public OfficeLength StrokeWidth { get; set; } = OfficeLength.Points(0.75);
         /// <summary>Gets or sets the outline dash pattern.</summary>
-        public OfficeStrokeDashStyle OutlineDashStyle { get; set; } = OfficeStrokeDashStyle.Solid;
+        public OfficeStrokeDashStyle StrokeDashStyle { get; set; } = OfficeStrokeDashStyle.Solid;
         /// <summary>Gets or sets plain text. Each <c>\n</c> starts a new paragraph. Ignored when <see cref="TextRuns"/> has runs.</summary>
         public string? Text { get; set; }
         /// <summary>Gets or sets formatted text runs. Each <c>\n</c> in a run's text starts a new paragraph.</summary>
-        public IList<ExcelRichTextRun>? TextRuns { get; set; }
+        public IReadOnlyList<ExcelRichTextRun>? TextRuns { get; set; }
         /// <summary>Gets or sets the horizontal alignment of every paragraph.</summary>
         public OfficeAlignment TextAlignment { get; set; } = OfficeAlignment.Left;
         /// <summary>Gets or sets where the text sits vertically in the shape.</summary>
         public OfficeTextVerticalAlignment TextVerticalAlignment { get; set; } = OfficeTextVerticalAlignment.Top;
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
-        public double RotationDegrees { get; set; }
+        public double Rotation { get; set; }
+        /// <summary>Mirrors the shape left to right.</summary>
+        public bool HorizontalFlip { get; set; }
+        /// <summary>Mirrors the shape top to bottom.</summary>
+        public bool VerticalFlip { get; set; }
+        /// <summary>Direction of the shape's text; null leaves it horizontal.</summary>
+        public OfficeDrawingTextDirection? TextDirection { get; set; }
 
         internal ExcelShapeOptions Snapshot() {
             var copy = (ExcelShapeOptions)MemberwiseClone();

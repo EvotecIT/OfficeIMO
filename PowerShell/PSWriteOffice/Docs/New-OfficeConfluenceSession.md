@@ -26,10 +26,18 @@ Creates an in-memory Confluence Cloud session.
 
 ### EXAMPLE 1
 ```powershell
-PS> $session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -UserName 'ada@example.com' -Password (Read-Host -AsSecureString 'API token')
+$session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -UserName 'ada@example.com' -Password (Read-Host -AsSecureString 'API token')
 ```
 
 Use the Atlassian email as the user name and the API token as the password.
+
+### EXAMPLE 2
+```powershell
+$token = Read-Host -Prompt 'OAuth access token' -AsSecureString
+$session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -AccessToken $token -CloudId $env:CONFLUENCE_CLOUD_ID -ApplicationName 'Status publisher'
+```
+
+The Bearer set uses an OAuth 2.0 token and the site's cloud ID.
 
 ## PARAMETERS
 

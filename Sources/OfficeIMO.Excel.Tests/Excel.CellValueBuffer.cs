@@ -131,8 +131,8 @@ namespace OfficeIMO.Tests {
                 WriteBufferedRows(sheet, firstRow: 1, rows: 100);
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
                 sheet.Range("E1:F2").Merge();
-                sheet.SetComment(1, 1, "note");
-                sheet.SetHyperlink(90, 1, "https://example.org", "Home");
+                sheet.AddComment(1, 1, "note");
+                sheet.SetHyperlink(90, 1, new Uri("https://example.org"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Home" });
                 Assert.True(document.HasPendingDirectCellValues);
             }, options: null);
 
@@ -333,7 +333,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).Value("Amount");
                 sheet.Cell(1, 3).Value("When");
                 WriteBufferedRows(sheet, firstRow: 2, rows: 200);
-                sheet.RowHeight(150, ExcelColumnWidth.Characters(30));
+                sheet.RowHeight(150, OfficeLength.Points(45));
                 sheet.RowHidden(151, true);
                 sheet.AddTable("A1:C201", true, "Sales", ExcelTableStyle.TableStyleMedium2);
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
@@ -400,7 +400,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteBufferedRows(sheet, firstRow: 1, rows: 100);
             sheet.Range("E1:F2").Merge();
-            sheet.SetComment(1, 1, "note");
+            sheet.AddComment(1, 1, "note");
 
             using var output = new MemoryStream();
             document.Save(output);

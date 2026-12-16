@@ -12,7 +12,7 @@ internal static partial class PdfBenchmarkValidation {
     private static void ValidateHtmlLogicalSourceOrder(byte[] bytes, PdfBenchmarkScenario scenario, string engine) {
         using var sourceStream = new MemoryStream(bytes, writable: false);
         using PdfDocument source = PdfDocument.Load(sourceStream);
-        PdfTaggedContentInfo tagged = source.TaggedContent
+        PdfTaggedContentInfo tagged = source.Inspect().TaggedContent
             ?? throw new InvalidDataException($"{engine} has no report structure tree.");
         int objectLimit = checked(1024 + scenario.PageCount * (scenario.RowsPerPage + 1) * 64);
         if (objectLimit > 100_000) throw Reject("the fixture exceeds the 100000-object admission limit");

@@ -104,7 +104,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = ReferenceIssuePackage(kind,
             field => Message(ReferenceField(field, 999), ReferenceField(field, 999)));
         var options = new IWorkLoadOptions { MaxSourceReferenceIssues = 1 };
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind, options);
+        IWorkDocument source = IWorkDocument.Load(package, kind, options);
         options.MaxSourceReferenceIssues = 100;
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (kind == IWorkDocumentKind.Pages) source.ReadPages();
@@ -138,7 +138,7 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(1, 1, Message(ReferenceField(1, 2), ReferenceField(1, 3))),
             ArchiveRecord(2, 2, Message(ReferenceField(2, 999), ReferenceField(2, 998))),
             ArchiveRecord(3, 2, Message(ReferenceField(2, 997), ReferenceField(2, 996)))))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 3 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal("MaxSourceReferenceIssues", error.LimitName);

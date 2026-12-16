@@ -290,11 +290,12 @@ internal static partial class HtmlPdfRenderedConverter {
             || rendered.Metadata.Keywords != null) {
             // Values set on PdfOptions.Metadata already seeded the document and replace the HTML document's own.
             PdfCore.PdfDocumentMetadata configured = documentOptions.Metadata;
-            pdf.Meta(
-                title: configured.Title == null ? rendered.Metadata.Title : null,
-                author: configured.Author == null ? rendered.Metadata.Author : null,
-                subject: configured.Subject == null ? rendered.Metadata.Subject : null,
-                keywords: configured.Keywords == null ? rendered.Metadata.Keywords : null);
+            pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
+                Title = configured.Title == null ? rendered.Metadata.Title : null,
+                Author = configured.Author == null ? rendered.Metadata.Author : null,
+                Subject = configured.Subject == null ? rendered.Metadata.Subject : null,
+                Keywords = configured.Keywords == null ? rendered.Metadata.Keywords : null
+            });
         }
         if ((string.IsNullOrWhiteSpace(documentOptions.Language)
              || string.Equals(documentOptions.Language, "und", StringComparison.OrdinalIgnoreCase))
@@ -389,8 +390,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     double trimInset = renderedPage.PrintProduction.TrimInset * PointsPerCssPixel * printLayoutScale;
                     double bleedInset = renderedPage.PrintProduction.BleedInset * PointsPerCssPixel * printLayoutScale;
                     page.PrintProductionPageBoxes(new PdfCore.PdfPrintProductionPageBoxes(
-                        PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(trimInset)),
-                        PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(bleedInset))));
+                        global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(trimInset)),
+                        global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(bleedInset))));
                 }
                 page.Canvas(canvas => {
                     // The retained HTML surface already clips its paint at the page edge.
@@ -916,12 +917,6 @@ internal static partial class HtmlPdfRenderedConverter {
         if (semanticRole == "heading-6") return PdfCore.PdfCanvasTextStructureRole.Heading6;
         return semanticRole == "span" ? PdfCore.PdfCanvasTextStructureRole.Span : PdfCore.PdfCanvasTextStructureRole.Paragraph;
     }
-
-    private static PdfCore.PdfTextBaseline MapTextBaseline(OfficeTextBaseline baseline) => baseline switch {
-        OfficeTextBaseline.Superscript => PdfCore.PdfTextBaseline.Superscript,
-        OfficeTextBaseline.Subscript => PdfCore.PdfTextBaseline.Subscript,
-        _ => PdfCore.PdfTextBaseline.Normal
-    };
 
     private static void ReportImagePayloadOmitted(PdfCore.PdfConversionReport report, HtmlRenderImage image, string reason) {
         report.Add(new PdfCore.PdfConversionWarning(

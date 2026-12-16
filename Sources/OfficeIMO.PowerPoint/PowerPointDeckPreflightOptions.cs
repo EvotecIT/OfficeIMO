@@ -54,11 +54,11 @@ namespace OfficeIMO.PowerPoint {
         public bool AllowDecorativeShapeBleed { get; set; } = true;
 
         /// <summary>Maximum intentional decorative bleed beyond any slide edge.</summary>
-        public OfficeLength MaximumDecorativeBleed {
+        public OfficeLength MaxDecorativeBleed {
             get => _maximumDecorativeBleed;
             set {
                 if (value < OfficeLength.Zero) {
-                    throw new ArgumentOutOfRangeException(nameof(MaximumDecorativeBleed),
+                    throw new ArgumentOutOfRangeException(nameof(MaxDecorativeBleed),
                         "Decorative bleed must be a non-negative length.");
                 }
                 _maximumDecorativeBleed = value;
@@ -127,7 +127,7 @@ namespace OfficeIMO.PowerPoint {
             IncludeVisualSnapshotDiagnostics = IncludeVisualSnapshotDiagnostics,
             IgnoreContainedShapeCollisions = IgnoreContainedShapeCollisions,
             AllowDecorativeShapeBleed = AllowDecorativeShapeBleed,
-            MaximumDecorativeBleed = MaximumDecorativeBleed,
+            MaxDecorativeBleed = MaxDecorativeBleed,
             MinimumReadableFontSize = MinimumReadableFontSize,
             DefaultFontSize = DefaultFontSize,
             MinimumCollisionOverlapRatio = MinimumCollisionOverlapRatio,

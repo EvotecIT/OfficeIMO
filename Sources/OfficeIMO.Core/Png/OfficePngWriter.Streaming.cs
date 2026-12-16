@@ -5,7 +5,7 @@ using System.IO.Compression;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     private const int StreamingIdatChunkSize = 64 * 1024;
 
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>

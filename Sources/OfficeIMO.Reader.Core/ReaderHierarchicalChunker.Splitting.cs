@@ -284,7 +284,7 @@ internal static partial class ReaderHierarchicalChunker {
             SourceHash = source.SourceHash,
             ChunkHash = ComputeSegmentHash(chunkId, output),
             SourceLastWriteUtc = source.SourceLastWriteUtc,
-            SourceLengthBytes = source.SourceLengthBytes,
+            SourceLength = source.SourceLength,
             TokenEstimate = outputTokens,
             Text = output,
             Markdown = markdownSelected ? output : null,

@@ -2,8 +2,11 @@ namespace OfficeIMO.DjVu;
 
 /// <summary>Limits applied to the owned source, document structure and expanded codec data.</summary>
 public sealed class DjVuLoadOptions {
-    /// <summary>Maximum aggregate source bytes, including explicitly resolved components.</summary>
-    public long MaxSourceBytes { get; set; } = 256L * 1024 * 1024;
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
+    /// <summary>Maximum aggregate input bytes, including explicitly resolved components (default 256 MiB, at most 2 GiB).</summary>
+    public long MaxInputBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum number of component files in the document.</summary>
     public int MaxComponents { get; set; } = 50_000;
     /// <summary>Maximum number of pages.</summary>
@@ -60,7 +63,7 @@ public sealed class DjVuLoadOptions {
     }
 
     internal void Validate() {
-        if (MaxSourceBytes <= 0 || MaxSourceBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxSourceBytes));
+        if (MaxInputBytes <= 0 || MaxInputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxComponents);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPages);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxChunks);

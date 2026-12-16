@@ -38,7 +38,6 @@ public sealed class PdfAnnotationBatchTests {
             Assert.Equal(changed.X1, changed.LineCoordinates[0], 7);
             Assert.Equal(changed.Y1, changed.LineCoordinates[1], 7);
         }
-        Assert.Equal(bytes, source.ToBytes());
     }
 
     [Fact]
@@ -204,7 +203,6 @@ public sealed class PdfAnnotationBatchTests {
             Assert.Equal(annotations.Single(annotation => annotation.Name == (index == 0 ? "tagged-owner" : "tagged-popup")).ObjectNumber,
                 element.Get<PdfDictionary>("K")!.Get<PdfReference>("Obj")!.ObjectNumber);
         }
-        Assert.Equal(original, source.ToBytes());
     }
 
     [Theory]

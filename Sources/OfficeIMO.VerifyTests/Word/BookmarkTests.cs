@@ -18,7 +18,7 @@ public class BookmarkTests {
             paragraph = paragraph.AddText(text);
             paragraph.Bold = true;
             paragraph.Italic = true;
-            paragraph.Underline = WordUnderlineStyle.DashDotDotHeavy;
+            paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDotDashHeavy;
         }
 
         document.AddPageBreak();

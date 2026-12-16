@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 using Color = OfficeIMO.OfficeColor;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -30,7 +31,7 @@ namespace OfficeIMO.Tests {
         public void Test_SectionStillExposesShapesAfterReadOnlyDocumentIsDisposed() {
             string path = Path.Combine(_directoryWithFiles, "SectionShapeAfterDispose.docx");
             using (WordDocument source = WordDocument.Create(path)) {
-                source.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
+                source.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
                 source.Save();
             }
 
@@ -526,7 +527,7 @@ namespace OfficeIMO.Tests {
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                section1.PageSetup.Size.PageSize = WordPageSize.A4;
+                section1.PageSetup.Size.PaperSize = WordPaperSize.A4;
                 section1.AddParagraph("Test 1");
 
                 Assert.True(section1.PageSetup.Orientation == OfficePageOrientation.Landscape);
@@ -572,7 +573,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, document.Sections.Count);
                 Assert.Equal(3, document.Lists.Count);
 
-                document.RemoveSection(1);
+                document.Sections[1].Remove();
 
                 Assert.Equal(2, document.Sections.Count);
                 Assert.Equal(2, document.Lists.Count);
@@ -597,7 +598,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_AddSectionAfterRemovingTheOnlySection() {
             using WordDocument document = WordDocument.Create();
-            document.RemoveSection(0);
+            document.Sections[0].Remove();
             WordSection section = document.AddSection(WordSectionBreakType.Continuous);
 
             Assert.Same(section, Assert.Single(document.Sections));
@@ -612,7 +613,7 @@ namespace OfficeIMO.Tests {
             middle.AddParagraph("Remove me");
             document.AddSection().AddParagraph("After");
 
-            middle.RemoveSection();
+            middle.Remove();
 #if NET
 #endif
             using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -635,7 +636,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(3, document.Sections.Count);
-                var clone = document.Sections[1].CloneSection();
+                var clone = document.Sections[1].Duplicate();
 #if NET
 #endif
                 document.Save();

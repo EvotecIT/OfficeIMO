@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Uses a built-in style and colour preset for a chart that sits on a branded dashboard.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChart", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -53,7 +54,7 @@ public sealed class SetOfficeExcelChartCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        Chart.ApplyStylePreset(Style, ColorStyle);
+        Chart.ApplyStylePreset(new ExcelChartStylePreset(Style, ColorStyle));
         if (PassThru) WriteObject(Chart);
     }
 

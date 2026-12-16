@@ -38,6 +38,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportCallout", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportCallout")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportCalloutCommand : PSCmdlet {
     /// <summary>Metadata kind to add.</summary>
     [Parameter(ParameterSetName = "Default", Position = 0)]

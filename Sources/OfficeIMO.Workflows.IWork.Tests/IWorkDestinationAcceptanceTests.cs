@@ -12,7 +12,7 @@ public sealed partial class IWorkWorkflowTests {
     public async Task Known_destination_omission_requires_partial_acceptance_before_publication(bool allowPartial) {
         using var files = new Files("numbers", "xlsx");
         WriteAsymmetricNumbersPadding(files.Input, 4);
-        Assert.True(IWorkSourceDocument.Load(files.Input).ReadNumbers().HasEditableContent);
+        Assert.True(IWorkDocument.Load(files.Input).ReadNumbers().HasEditableContent);
         var request = files.Request("numbers-xlsx");
         request.RouteOptions = allowPartial ? new IWorkWorkflowOptions {
             ConversionOptions = new IWorkConversionOptions { KeepPartialEditableContent = true }

@@ -12,7 +12,7 @@ public class PdfComplianceReadbackTests {
                 IncludeStandardFontToUnicodeMaps = true
             })
             .PdfAIdentification(3, "B")
-            .Meta(title: "Readback PDF/A", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/A", author: "OfficeIMO")
             .Language("en-US")
             .SrgbOutputIntent()
             .Paragraph(paragraph => paragraph.AddText("Readback PDF/A groundwork"))
@@ -35,7 +35,7 @@ public class PdfComplianceReadbackTests {
                 IncludeStandardFontToUnicodeMaps = true
             })
             .PdfAIdentification(3, "B")
-            .Meta(title: "Readback PDF/A attachment", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/A attachment", author: "OfficeIMO")
             .Language("en-US")
             .SrgbOutputIntent()
             .AttachFile("source-data.xml", Encoding.UTF8.GetBytes("<source />"), "application/xml", PdfAssociatedFileRelationship.Data)
@@ -54,7 +54,7 @@ public class PdfComplianceReadbackTests {
                 IncludeStandardFontToUnicodeMaps = true
             })
             .PdfAIdentification(3, "B")
-            .Meta(title: "Readback PDF/A", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/A", author: "OfficeIMO")
             .Language("en-US")
             .SrgbOutputIntent()
             .Paragraph(paragraph => paragraph.AddText("Readback effective version groundwork"))
@@ -80,7 +80,7 @@ public class PdfComplianceReadbackTests {
                 IncludeStandardFontToUnicodeMaps = true
             })
             .PdfAIdentification(3, "B")
-            .Meta(title: "Readback PDF/A", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/A", author: "OfficeIMO")
             .Language("en-US")
             .SrgbOutputIntent()
             .Paragraph(paragraph => paragraph.AddText("Readback effective version groundwork"))
@@ -100,7 +100,7 @@ public class PdfComplianceReadbackTests {
     public void AssessReadback_ReportsPdfA4GroundworkFromSavedPdf() {
         byte[] pdf = PdfDocument.Create()
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA4F, "en-US")
-            .Meta(title: "Readback PDF/A-4", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/A-4", author: "OfficeIMO")
             .Paragraph(paragraph => paragraph.AddText("Readback PDF/A-4 groundwork"))
             .ToBytes();
 
@@ -116,7 +116,7 @@ public class PdfComplianceReadbackTests {
     public void AssessReadback_UsesCatalogVersionOverrideForPdfA4() {
         byte[] pdf = PdfDocument.Create()
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA4F, "en-US")
-            .Meta(title: "Catalog version PDF/A-4", author: "OfficeIMO")
+            .WithInfo(title: "Catalog version PDF/A-4", author: "OfficeIMO")
             .Paragraph(paragraph => paragraph.AddText("Catalog version override"))
             .ToBytes();
         string raw = PdfEncoding.Latin1GetString(pdf)
@@ -140,7 +140,7 @@ public class PdfComplianceReadbackTests {
                 IncludeStandardFontToUnicodeMaps = true
             })
             .ConfigurePdfUaGroundwork("en-US")
-            .Meta(title: "Readback PDF/UA", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/UA", author: "OfficeIMO")
             .H1("Readback PDF/UA")
             .Paragraph(paragraph => paragraph.AddText("Readback PDF/UA groundwork"))
             .ToBytes();
@@ -163,7 +163,7 @@ public class PdfComplianceReadbackTests {
     public void AssessReadback_ReportsPdfUa2GroundworkFromSavedPdf() {
         byte[] pdf = PdfDocument.Create()
             .ConfigurePdfUaGroundwork(PdfComplianceProfile.PdfUa2, "en-US")
-            .Meta(title: "Readback PDF/UA-2", author: "OfficeIMO")
+            .WithInfo(title: "Readback PDF/UA-2", author: "OfficeIMO")
             .H1("Readback PDF/UA-2")
             .Paragraph(paragraph => paragraph.AddText("Readback PDF/UA-2 groundwork"))
             .ToBytes();

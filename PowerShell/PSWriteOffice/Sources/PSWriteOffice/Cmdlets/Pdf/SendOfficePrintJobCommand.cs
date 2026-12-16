@@ -2,8 +2,8 @@ using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
+#if !FRAMEWORK
 using OfficeIMO.Workflows;
 #endif
 using PSWriteOffice.Services.Pdf;
@@ -16,20 +16,18 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Without PrinterName the document goes to the default printer.</para>
 /// <para>Without PaperSize, sheets use the printer's own paper. A setting the printer does not support is left out, written as a warning and listed in the receipt's IgnoredSettings; RequireExactSettings refuses the job instead.</para>
 /// <para>The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.</para>
-/// <example><summary>Print a document on the default printer.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Print a document on the default printer.</summary>
 /// <code>Send-OfficePrintJob -Path .\Report.pdf</code></example>
-/// <example><summary>Print selected PDF pages as two pages per sheet.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Print selected PDF pages as two pages per sheet.</summary>
 /// <code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge</code></example>
-/// <example><summary>Print a Word document to an IPP printer and wait for it to finish.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Print a Word document to an IPP printer and wait for it to finish.</summary>
 /// <code>Send-OfficePrintJob -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait</code></example>
-/// <example><summary>Staple a report at the top left in high quality on a printer that asks for a password.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Staple a report at the top left in high quality on a printer that asks for a password.</summary>
 /// <code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)</code></example>
-/// <example><summary>Print odd pages four to a sheet in grayscale.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Print odd pages four to a sheet in grayscale.</summary>
 /// <code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</code></example>
 [Cmdlet(VerbsCommunications.Send, "OfficePrintJob", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
-#if !FRAMEWORK
 [OutputType(typeof(PrintSubmission))]
-#endif
 public sealed class SendOfficePrintJobCommand : OfficePrintCommandBase {
     /// <inheritdoc />
     protected override bool ValidateOnly => false;
@@ -37,12 +35,15 @@ public sealed class SendOfficePrintJobCommand : OfficePrintCommandBase {
 
 /// <summary>Checks print settings against the printer and estimates physical sheets without printing the document. Requires PowerShell 7.6 or newer.</summary>
 /// <para>The result lists every requested setting with the value the printer is expected to use, and IsIgnored for those it does not support.</para>
-/// <example><summary>Check duplex support for a document.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Check duplex support for a document.</summary>
 /// <code>Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge</code></example>
+/// <example>
+///   <summary>Check a draft before printing.</summary>
+///   <code>Test-OfficePrintJob -Path ./Draft.pdf -PrinterName Reception -Grayscale -Copies 2</code>
+///   <para>Checks whether the selected printer can produce two grayscale copies.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficePrintJob", DefaultParameterSetName = "Path")]
-#if !FRAMEWORK
 [OutputType(typeof(PrintPreflight))]
-#endif
 public sealed class TestOfficePrintJobCommand : OfficePrintCommandBase {
     /// <inheritdoc />
     protected override bool ValidateOnly => true;
@@ -164,14 +165,14 @@ public abstract class OfficePrintCommandBase : OfficePrinterCommandBase {
                 Alignment = (PrintAlignment)Enum.Parse(typeof(PrintAlignment), Alignment, true),
                 PageSubset = (PrintPageSubset)Enum.Parse(typeof(PrintPageSubset), PageSubset, true),
                 ColorMode = Grayscale ? PrintColorMode.Grayscale : PrintColorMode.Color,
-                PaperSize = PaperSize is { } paper ? new PdfPageSize(paper.Width, paper.Height) : null
+                PaperSize = PaperSize is { } paper ? new OfficePageSize(paper.Width, paper.Height) : null
             };
             PrintDeliveryOptions delivery = request.Delivery;
             delivery.Copies = Copies;
             delivery.Duplex = (PrintDuplex)Enum.Parse(typeof(PrintDuplex), Duplex, true);
             delivery.PaperSourceId = PaperSourceId;
             delivery.OutputFilePath = output;
-            delivery.MaximumRasterDpi = Dpi;
+            delivery.MaxRasterDpi = Dpi;
             delivery.RasterizeGrayscale = RasterizeGrayscale;
             delivery.Finishings = Finishing.Select(item => (PrintFinishing)Enum.Parse(typeof(PrintFinishing), item, true)).ToList();
             delivery.Quality = (PrintQuality)Enum.Parse(typeof(PrintQuality), Quality, true);

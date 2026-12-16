@@ -21,7 +21,7 @@ public partial class Word {
         bool atTop, bool onRight, int startNumber, WordFileFormat format) {
         using WordDocument document = WordDocument.Create();
         var section = document.Sections[0];
-        section.PageSetup.Size.PageSize = WordPageSize.Letter;
+        section.PageSetup.Size.PaperSize = WordPaperSize.Letter;
         section.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(40D); section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(70D);
         section.PageSetup.Margins.Gutter = global::OfficeIMO.OfficeLength.Points(20D);
         section.RtlGutter = onRight;

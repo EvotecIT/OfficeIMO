@@ -7,7 +7,7 @@ public static class OfficeDocumentReaderBuilderOpmlExtensions {
     /// <summary>Stable handler identifier.</summary>
     public const string HandlerId = "officeimo.reader.opml";
     /// <summary>Adds .opml path and stream ingestion.</summary>
-    public static OfficeDocumentReaderBuilder AddOpmlHandler(this OfficeDocumentReaderBuilder builder, ReaderOpmlOptions? options = null, bool replaceExisting = true) {
+    public static OfficeDocumentReaderBuilder AddOpmlHandler(this OfficeDocumentReaderBuilder builder, ReaderOpmlOptions? options = null, bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderOpmlOptions registered = ReaderOpmlOptionsCloner.Clone(options);
         return builder.AddHandler(new ReaderHandlerRegistration {

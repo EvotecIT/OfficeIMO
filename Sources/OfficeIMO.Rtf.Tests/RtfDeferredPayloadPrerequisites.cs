@@ -46,10 +46,10 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
         RtfParagraph paragraph = result.Paragraphs[0];
         RtfImage picture = Assert.Single(paragraph.Inlines.OfType<RtfImage>());
         RtfObject embedded = Assert.Single(paragraph.Inlines.OfType<RtfObject>());
-        Assert.Equal(3, picture.PayloadLength); Assert.Equal(3, embedded.PayloadLength);
+        Assert.Equal(3, picture.Length); Assert.Equal(3, embedded.Length);
         Assert.Equal(new byte[] { 65, 66, 67 }, picture.Data);
         Assert.Equal(new byte[] { 68, 69, 70 }, embedded.Data);
-        Assert.Equal(source, result.ToRtfLossless());
+        Assert.Equal(source, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         picture.Data = new byte[] { 71, 72 };
         RtfDocument reopened = RtfDocument.Parse(result.ToRtf(), new RtfLoadOptions { ReadEmbeddedObjects = true });
         Assert.Equal(new byte[] { 71, 72 }, reopened.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
@@ -87,7 +87,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
         Assert.Throws<OperationCanceledException>(() => inspection.OpenRead(0, opening.Token)); Assert.Equal(0, inspection.ReadBytes);
         using Stream selected = inspection.OpenRead(0);
         Assert.Equal(Encoding.ASCII.GetBytes("ABC"), Read(selected));
-        Assert.Equal(@"{\rtf1 text{\pict\pngblip\bin3 ABC}}", Encoding.ASCII.GetString(result.ToBytesLossless()));
+        Assert.Equal(@"{\rtf1 text{\pict\pngblip\bin3 ABC}}", Encoding.ASCII.GetString(result.ToBytes(new RtfSaveOptions { PreserveSource = true })));
         RtfBinary binary = result.SyntaxTree.Root.Children.OfType<RtfGroup>().Single(group => group.Destination == "pict").Children.OfType<RtfBinary>().Single();
         Assert.Equal(3, binary.Length); Assert.Equal(Encoding.ASCII.GetBytes("ABC"), binary.Data);
     }

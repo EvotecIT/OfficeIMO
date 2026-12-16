@@ -45,7 +45,7 @@ public sealed class EpubCssRewritePreservationContracts {
     [InlineData(false)]
     [InlineData(true)]
     public void ChapterMergeAndAssetMovePreserveSelectorMeaningThroughReopen(bool merge) {
-        var book = EpubPublication.Create("CSS preservation", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "CSS preservation", Language = "en" });
         book.AddResource("image", "EPUB/old.svg", "image/svg+xml", Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"));
         book.AddStylesheet("style", "EPUB/style.css", "#heading/**/.lead {color:#13579b;background:url('old.svg')} /* retain */");
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<h1 id='heading' class='lead'>First</h1>", new[] { "style" });

@@ -13,7 +13,7 @@ public sealed class ThunderbirdSummaryReaderTests {
         Assert.Equal("Inbox", folder.Name);
         Assert.Equal(3, folder.MessageCount);
         Assert.Equal(1, folder.UnreadCount);
-        Assert.Equal(0x1F40, folder.FolderSize);
+        Assert.Equal(0x1F40, folder.FolderLength);
         Assert.Equal(0x200, folder.ExpungedBytes);
         Assert.Equal(3u, folder.HighWaterMessageKey);
         Assert.Equal("UTF-8", folder.CharacterSet);
@@ -26,7 +26,7 @@ public sealed class ThunderbirdSummaryReaderTests {
         Assert.Equal("report-1@example.com", first.MessageId);
         Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(0x65A00000), first.Date);
         Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(0x65A00010), first.ReceivedDate);
-        Assert.Equal(1234, first.Size);
+        Assert.Equal(1234, first.Length);
         Assert.Equal(12, first.LineCount);
         Assert.Equal("0", first.StoreToken);
         Assert.Equal(ThunderbirdMessageFlags.Read, first.Flags);
@@ -187,7 +187,7 @@ public sealed class ThunderbirdSummaryReaderTests {
             "{1:^80 {(k^83:c)} [1(^81==?x-unknown?B?SGVsbG8=?=)] [2(^81==?x-unknown?B?SGVsbG8=?=)] }\n";
 
         Assert.NotEmpty(Read(text).Diagnostics);
-        Assert.Single(Read(text, new ThunderbirdSummaryReaderOptions(maxDiagnostics: 1)).Diagnostics);
+        Assert.Single(Read(text, new ThunderbirdSummaryReaderOptions { MaxDiagnostics = 1 }).Diagnostics);
     }
 
     [Fact]
@@ -196,13 +196,13 @@ public sealed class ThunderbirdSummaryReaderTests {
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
             "{1:^80 {(k^83:c)} [1(^81=First)] [2(^81=Second)] }\n");
         var diagnostics = new List<EmailStoreDiagnostic>();
-        var parser = new MorkParser(data, ThunderbirdSummaryReaderOptions.Default, diagnostics);
+        var parser = new MorkParser(data, ThunderbirdSummaryReaderOptions.Defaults, diagnostics);
         parser.Parse(CancellationToken.None);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
         Assert.ThrowsAny<OperationCanceledException>(() => ThunderbirdSummaryReader.Project(parser, diagnostics,
-            ThunderbirdSummaryReaderOptions.Default, cancellation.Token));
+            ThunderbirdSummaryReaderOptions.Defaults, cancellation.Token));
     }
 
     [Fact]
@@ -237,12 +237,12 @@ public sealed class ThunderbirdSummaryReaderTests {
             "{1:^80 [1(^81=a)] [2(^81=b)] }\n";
 
         var rows = Assert.Throws<OfficeLimitExceededException>(() =>
-            Read(text, new ThunderbirdSummaryReaderOptions(maxRows: 1)));
+            Read(text, new ThunderbirdSummaryReaderOptions { MaxRows = 1 }));
         Assert.Equal(nameof(ThunderbirdSummaryReaderOptions.MaxRows), rows.LimitName);
         Assert.Throws<OfficeLimitExceededException>(() =>
-            Read(text, new ThunderbirdSummaryReaderOptions(maxInputBytes: 16)));
+            Read(text, new ThunderbirdSummaryReaderOptions { MaxInputBytes = 16 }));
         Assert.Throws<OfficeLimitExceededException>(() =>
-            Read(text, new ThunderbirdSummaryReaderOptions(maxValueBytes: 4)));
+            Read(text, new ThunderbirdSummaryReaderOptions { MaxValueBytes = 4 }));
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public sealed class ThunderbirdSummaryReaderTests {
             "{1:^80 {(k^83:c)} [1(^81=Kept)] }\n" +
             "@$${2{@[1(^81=Half written)]";
 
-        ThunderbirdSummary summary = Read(text, new ThunderbirdSummaryReaderOptions(maxDiagnostics: 0));
+        ThunderbirdSummary summary = Read(text, new ThunderbirdSummaryReaderOptions { MaxDiagnostics = 0 });
 
         Assert.Equal("Kept", Assert.Single(summary.Messages).Subject);
         Assert.Empty(summary.Diagnostics);
@@ -310,10 +310,10 @@ public sealed class ThunderbirdSummaryReaderTests {
         ThunderbirdSummaryFolderInfo folder = Assert.IsType<ThunderbirdSummaryFolderInfo>(summary.FolderInfo);
         Assert.Null(folder.MessageCount);
         Assert.Null(folder.HighWaterMessageKey);
-        Assert.Null(folder.FolderSize);
+        Assert.Null(folder.FolderLength);
         ThunderbirdSummaryMessage message = Assert.Single(summary.Messages);
         Assert.Null(message.ThreadParentKey);
-        Assert.Null(message.Size);
+        Assert.Null(message.Length);
         Assert.Equal(uint.MaxValue, message.ThreadId);
     }
 

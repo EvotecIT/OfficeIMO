@@ -23,8 +23,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(Math.Max(0.5, bottom - top)),
             "OfficeIMO Markup Chart Panel");
         panel.FillColor = OfficeColor.Parse("F8FAFC");
-        panel.OutlineColor = OfficeColor.Parse("D9E2EF");
-        panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+        panel.StrokeColor = OfficeColor.Parse("D9E2EF");
+        panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
     }
 
     private static void ApplyChartStyle(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartType type, OfficeChartData data) {
@@ -321,7 +321,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         SlideCanvasMetrics metrics) {
         if (!TryCreateChartData(chart, out var data)) {
             if (options.IncludeUnsupportedBlocksAsText) {
-                AddText(slide, $"Chart: {chart.Title ?? chart.ChartType}", cursor, height: 0.55);
+                AddText(slide, $"Chart: {chart.Title ?? chart.ChartTypeText}", cursor, height: 0.55);
             }
 
             return;
@@ -332,7 +332,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             AddChartPanel(slide, box, metrics);
         }
 
-        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartType, data.Categories);
+        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartTypeText, data.Categories);
         if (type is OfficeChartType.Pie or OfficeChartType.Doughnut) data = FirstSeriesOnly(data);
         var nativeChart = slide.AddChart(type, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Inches(box.Left), Top = global::OfficeIMO.OfficeLength.Inches(box.Top), Width = global::OfficeIMO.OfficeLength.Inches(box.Width), Height = global::OfficeIMO.OfficeLength.Inches(box.Height) });
         if (!string.IsNullOrWhiteSpace(chart.Title)) {

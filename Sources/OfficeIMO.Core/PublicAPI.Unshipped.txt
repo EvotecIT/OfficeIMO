@@ -645,6 +645,7 @@
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportTimeoutException
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportTimeoutException.OfficeImageExportTimeoutException(System.TimeSpan timeout, System.Exception? innerException = null) -> void
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportTimeoutException.Timeout.get -> System.TimeSpan
+*REMOVED*OfficeIMO.Drawing.OfficeImageFileWriter
 *REMOVED*OfficeIMO.Drawing.OfficeImageFit
 *REMOVED*OfficeIMO.Drawing.OfficeImageFit.Contain = 1 -> OfficeIMO.Drawing.OfficeImageFit
 *REMOVED*OfficeIMO.Drawing.OfficeImageFit.Cover = 2 -> OfficeIMO.Drawing.OfficeImageFit
@@ -733,6 +734,19 @@
 *REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.get -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeInkStroke.GetTransformedTipDimensions() -> (double Width, double Height)
+*REMOVED*OfficeIMO.Drawing.OfficeJpegEncodeOptions.DpiX.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeJpegEncodeOptions.DpiX.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegEncodeOptions.DpiY.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeJpegEncodeOptions.DpiY.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegEncodeOptions.Metadata.get -> OfficeIMO.Drawing.OfficeJpegMetadata
+*REMOVED*OfficeIMO.Drawing.OfficeJpegEncodeOptions.Metadata.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata.Exif.get -> byte[]?
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata.HasData.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata.Icc.get -> byte[]?
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata.OfficeJpegMetadata() -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata.OfficeJpegMetadata(byte[]? exif = null, byte[]? xmp = null, byte[]? icc = null) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeJpegMetadata.Xmp.get -> byte[]?
 *REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.Dpi.get -> double
 *REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.Dpi.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.get -> bool
@@ -747,7 +761,13 @@
 *REMOVED*OfficeIMO.Drawing.OfficePageSize.ToPixelWidth(double dpi, double scale = 1) -> int
 *REMOVED*OfficeIMO.Drawing.OfficePageSize.Width.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Drawing.OfficePageSizes
+*REMOVED*OfficeIMO.Drawing.OfficePngEncodeOptions.DpiX.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficePngEncodeOptions.DpiX.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficePngEncodeOptions.DpiY.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficePngEncodeOptions.DpiY.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficePngWriter
 *REMOVED*OfficeIMO.Drawing.OfficeRasterContainerInfo.Format.get -> OfficeIMO.Drawing.OfficeImageFormat
+*REMOVED*OfficeIMO.Drawing.OfficeRasterContainerInspector
 *REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeInfo.Format.get -> OfficeIMO.Drawing.OfficeImageFormat
 *REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeOptions.CancellationToken.get -> System.Threading.CancellationToken
 *REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeOptions.CancellationToken.set -> void
@@ -761,18 +781,41 @@
 *REMOVED*OfficeIMO.Drawing.OfficeRasterEncodingResult.Metadata.get -> OfficeIMO.Drawing.OfficeImageMetadata!
 *REMOVED*OfficeIMO.Drawing.OfficeRasterEncodingResult.OmittedProfiles.get -> OfficeIMO.Drawing.OfficeImageMetadataProfileKinds
 *REMOVED*OfficeIMO.Drawing.OfficeRasterEncodingResult.RequireMetadataPreservation() -> byte[]!
+*REMOVED*OfficeIMO.Drawing.OfficeRasterFilters
 *REMOVED*OfficeIMO.Drawing.OfficeRasterFormatCapabilities.Format.get -> OfficeIMO.Drawing.OfficeImageFormat
 *REMOVED*OfficeIMO.Drawing.OfficeRasterFrames.Resize(OfficeIMO.Drawing.OfficeRasterResizeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), long additionalRetainedBytes = 0) -> OfficeIMO.Drawing.OfficeRasterFrames!
 *REMOVED*OfficeIMO.Drawing.OfficeRasterFrames.Resize(int percentage, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), long additionalRetainedBytes = 0) -> OfficeIMO.Drawing.OfficeRasterFrames!
 *REMOVED*OfficeIMO.Drawing.OfficeRasterFrames.Transform(System.Func<OfficeIMO.Drawing.OfficeRasterImage!, OfficeIMO.Drawing.OfficeRasterImage!>! transform, System.Func<OfficeIMO.Drawing.OfficeRasterImage!, (int Width, int Height)>? outputSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), long additionalRetainedBytes = 0) -> OfficeIMO.Drawing.OfficeRasterFrames!
+*REMOVED*OfficeIMO.Drawing.OfficeRasterImageDecoder
+*REMOVED*OfficeIMO.Drawing.OfficeRasterImageEncoder
 *REMOVED*OfficeIMO.Drawing.OfficeRasterOverflowBehavior
 *REMOVED*OfficeIMO.Drawing.OfficeRasterOverflowBehavior.ReduceScale = 0 -> OfficeIMO.Drawing.OfficeRasterOverflowBehavior
 *REMOVED*OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw = 1 -> OfficeIMO.Drawing.OfficeRasterOverflowBehavior
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResampler
 *REMOVED*OfficeIMO.Drawing.OfficeRasterResizeOptions.Fit.get -> OfficeIMO.Drawing.OfficeImageFit
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizeOptions.Height.get -> int?
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizeOptions.Height.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizeOptions.Width.get -> int?
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizeOptions.Width.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.AdditionalWorkingBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.ColorSpace.get -> OfficeIMO.Drawing.OfficeRasterResamplingColorSpace
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.CropX.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.CropY.get -> int
 *REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.Fit.get -> OfficeIMO.Drawing.OfficeImageFit
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.Height.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.ResamplingMode.get -> OfficeIMO.Drawing.OfficeRasterResamplingMode
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.ResizeHeight.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.ResizeWidth.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.SourceHeight.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.SourceWidth.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.Width.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterResizePlan.WorkingSetBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeRasterText
 *REMOVED*OfficeIMO.Drawing.OfficeRasterTextOptions.DiagnosticSink.get -> System.Collections.Generic.ICollection<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>?
 *REMOVED*OfficeIMO.Drawing.OfficeRasterTextOptions.HorizontalAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
 *REMOVED*OfficeIMO.Drawing.OfficeRasterTextOptions.VerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
+*REMOVED*OfficeIMO.Drawing.OfficeRasterTransforms
 *REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions
 *REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.AllowPrivateNetworkAddresses.get -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.AllowPrivateNetworkAddresses.set -> void
@@ -866,6 +909,10 @@
 *REMOVED*OfficeIMO.Drawing.OfficeTextVerticalAlignment.Bottom = 2 -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 *REMOVED*OfficeIMO.Drawing.OfficeTextVerticalAlignment.Center = 1 -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 *REMOVED*OfficeIMO.Drawing.OfficeTextVerticalAlignment.Top = 0 -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
+*REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiX.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiX.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiY.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiY.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind.Compact = 4 -> OfficeIMO.Drawing.OfficeVisualThemeKind
@@ -874,6 +921,10 @@
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind.Report = 5 -> OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind.TechnicalDocument = 2 -> OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind.WordLike = 1 -> OfficeIMO.Drawing.OfficeVisualThemeKind
+*REMOVED*OfficeIMO.Drawing.OfficeWebpEncodeOptions.DpiX.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeWebpEncodeOptions.DpiX.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeWebpEncodeOptions.DpiY.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeWebpEncodeOptions.DpiY.set -> void
 *REMOVED*OfficeIMO.Entities.EntityFinder.Find(System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityTextSegment>! segments) -> OfficeIMO.Entities.EntityFindResult!
 *REMOVED*OfficeIMO.Entities.EntityFinder.Find(System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityTextSegment>! segments, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Entities.EntityFindResult!
 *REMOVED*OfficeIMO.Entities.EntityFinder.Find(string! text) -> OfficeIMO.Entities.EntityFindResult!
@@ -1071,6 +1122,7 @@
 *REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalRasterPixels = 500000000 -> long
 *REMOVED*const OfficeIMO.Drawing.OfficeImageSourceCrop.MinimumVisibleRatio = 0.001 -> double
 *REMOVED*const OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaximumParseDepth = 128 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeRasterImageDecoder.SupportedFormatDescription = "PNG and APNG frames, JPEG, bounded classic TIFF pages, unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB JPEG XR, uncompressed BMP, explicitly selected GIF frames, lossless VP8L WebP, lossy VP8 WebP image bytes with optional raw or compressed alpha, bounded 8/10-bit YUV420 or monochrome AVIF still items with optional straight alpha, bounded PNG/DIB icon entries, portable bitmap/graymap/pixmap, and the managed TGA subset" -> string!
 *REMOVED*const OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaximumBytes = 10485760 -> long
 *REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons = 32 -> int
 *REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels = 33554432 -> long
@@ -1128,6 +1180,8 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptions.ValidateScale(double scale, string! paramName = "scale") -> void
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.UseRenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.UseQuality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
+*REMOVED*static OfficeIMO.Drawing.OfficeImageFileWriter.WriteAllBytes(string! path, byte[]! encodedImage, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*static OfficeIMO.Drawing.OfficeImageFileWriter.WriteAllBytesAsync(string! path, byte[]! encodedImage, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*static OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(string? contentType) -> OfficeIMO.Drawing.OfficeImageFormat
 *REMOVED*static OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageFormat format) -> string!
 *REMOVED*static OfficeIMO.Drawing.OfficeImageInfo.GetMimeType(OfficeIMO.Drawing.OfficeImageFormat format) -> string!
@@ -1193,9 +1247,14 @@
 *REMOVED*static OfficeIMO.Drawing.OfficePageSizes.Letter.get -> OfficeIMO.Drawing.OfficePageSize
 *REMOVED*static OfficeIMO.Drawing.OfficePageSizes.Statement.get -> OfficeIMO.Drawing.OfficePageSize
 *REMOVED*static OfficeIMO.Drawing.OfficePageSizes.Tabloid.get -> OfficeIMO.Drawing.OfficePageSize
+*REMOVED*static OfficeIMO.Drawing.OfficePngWriter.CreateFromCompressedScanlines(int width, int height, int bitDepth, int colorType, byte[]! compressedScanlines) -> byte[]!
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> byte[]!
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficePngEncodeOptions! options) -> byte[]!
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, System.Threading.CancellationToken cancellationToken, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeRgba(int width, int height, byte[]! rgba, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeRgba(int width, int height, byte[]! rgba, OfficeIMO.Drawing.OfficePngEncodeOptions! options) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeRgba64(int width, int height, ushort[]! rgba, OfficeIMO.Drawing.OfficePngEncodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeScanlines(int width, int height, int bitDepth, int colorType, byte[]! scanlines, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> byte[]!
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> void
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficePngEncodeOptions! options) -> void
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.IO.Stream! destination, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> void
@@ -1204,6 +1263,36 @@
 *REMOVED*static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal) -> void
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterContainerInspector.TryInspect(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container) -> bool
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterContainerInspector.TryInspect(byte[]? encodedBytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterContainerInspector.TryInspect(byte[]? encodedBytes, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.AdaptiveThreshold(OfficeIMO.Drawing.OfficeRasterImage! source, int radius = 15, double contrast = 0.15, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.BokehBlur(OfficeIMO.Drawing.OfficeRasterImage! source, int radius = 5, double gamma = 3, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.BoxBlur(OfficeIMO.Drawing.OfficeRasterImage! source, int radius = 7, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Brightness(OfficeIMO.Drawing.OfficeRasterImage! source, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.ColorMatrix(OfficeIMO.Drawing.OfficeRasterImage! source, OfficeIMO.Drawing.OfficeRasterColorMatrix! matrix, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Contrast(OfficeIMO.Drawing.OfficeRasterImage! source, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Convolve(OfficeIMO.Drawing.OfficeRasterImage! source, double[]! kernel, int kernelWidth, int kernelHeight, bool normalize = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Dither(OfficeIMO.Drawing.OfficeRasterImage! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.EstimateAdaptiveThresholdAdditionalWorkingBytes(int width, int height, int radius = 15, double contrast = 0.15) -> long
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.EstimateBoxBlurAdditionalWorkingBytes(int width, int height, int radius = 7) -> long
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.EstimateGaussianBlurAdditionalWorkingBytes(int width, int height, double sigma = 3) -> long
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.EstimateGaussianSharpenAdditionalWorkingBytes(int width, int height, double sigma = 3) -> long
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.GaussianBlur(OfficeIMO.Drawing.OfficeRasterImage! source, double sigma = 3, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.GaussianSharpen(OfficeIMO.Drawing.OfficeRasterImage! source, double sigma = 3, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Grayscale(OfficeIMO.Drawing.OfficeRasterImage! source, OfficeIMO.Drawing.OfficeRasterGrayscaleMode mode = OfficeIMO.Drawing.OfficeRasterGrayscaleMode.Bt709, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.HistogramEqualization(OfficeIMO.Drawing.OfficeRasterImage! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Hue(OfficeIMO.Drawing.OfficeRasterImage! source, double degrees, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Invert(OfficeIMO.Drawing.OfficeRasterImage! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Kodachrome(OfficeIMO.Drawing.OfficeRasterImage! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Lightness(OfficeIMO.Drawing.OfficeRasterImage! source, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Lomograph(OfficeIMO.Drawing.OfficeRasterImage! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.OilPaint(OfficeIMO.Drawing.OfficeRasterImage! source, int levels = 10, int brushSize = 15, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Opacity(OfficeIMO.Drawing.OfficeRasterImage! source, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Pixelate(OfficeIMO.Drawing.OfficeRasterImage! source, int size = 4, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Polaroid(OfficeIMO.Drawing.OfficeRasterImage! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Saturate(OfficeIMO.Drawing.OfficeRasterImage! source, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Sepia(OfficeIMO.Drawing.OfficeRasterImage! source, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Threshold(OfficeIMO.Drawing.OfficeRasterImage! source, double threshold = 0.5, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterFilters.Vignette(OfficeIMO.Drawing.OfficeRasterImage! source, OfficeIMO.OfficeColor? color = null, double amount = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null) -> OfficeIMO.Drawing.OfficeRasterImage!
@@ -1233,9 +1322,29 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.GetMaximumDimension(OfficeIMO.Drawing.OfficeImageExportFormat format) -> int
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.GetMaximumPixelCount(OfficeIMO.Drawing.OfficeImageExportFormat format) -> long
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterImageFormats.GetCapabilities(OfficeIMO.Drawing.OfficeImageFormat format) -> OfficeIMO.Drawing.OfficeRasterFormatCapabilities!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.GetResizeWorkingSetBytes(int sourceWidth, int sourceHeight, int width, int height, OfficeIMO.Drawing.OfficeRasterResamplingMode mode = OfficeIMO.Drawing.OfficeRasterResamplingMode.Bilinear, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> long
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.PlanResize(int sourceWidth, int sourceHeight, OfficeIMO.Drawing.OfficeRasterResizeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterResizePlan!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.Resize(OfficeIMO.Drawing.OfficeRasterImage! source, OfficeIMO.Drawing.OfficeRasterResizeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.Resize(OfficeIMO.Drawing.OfficeRasterImage! source, OfficeIMO.Drawing.OfficeRasterResizePlan! plan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.Resize(OfficeIMO.Drawing.OfficeRasterImage! source, int width, int height, OfficeIMO.Drawing.OfficeRasterResamplingMode mode = OfficeIMO.Drawing.OfficeRasterResamplingMode.Bilinear) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.Resize(OfficeIMO.Drawing.OfficeRasterImage! source, int width, int height, OfficeIMO.Drawing.OfficeRasterResamplingMode mode, OfficeIMO.Drawing.OfficeRasterResamplingColorSpace colorSpace) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.Resize(OfficeIMO.Drawing.OfficeRasterImage! source, int width, int height, OfficeIMO.Drawing.OfficeRasterResamplingMode mode, OfficeIMO.Drawing.OfficeRasterResamplingColorSpace colorSpace, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterResampler.Transform(OfficeIMO.Drawing.OfficeRasterImage! source, OfficeIMO.Drawing.OfficeTransform sourceToDestination, int width, int height, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterText.Draw(OfficeIMO.Drawing.OfficeRasterImage! target, string? text, double x, double y, double width, double height, OfficeIMO.OfficeColor color, OfficeIMO.Drawing.OfficeRasterTextOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterText.Draw(OfficeIMO.Drawing.OfficeRasterImage! target, string? text, double x, double y, double width, double height, OfficeIMO.OfficeColor color, double fontSize = 16, string? fontFamily = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterText.EstimateAdditionalWorkingBytes(int width, int height, OfficeIMO.Drawing.OfficeRasterTextOptions! options) -> long
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterText.Measure(string? text, OfficeIMO.Drawing.OfficeRasterTextOptions! options, double? wrapWidth = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeTextBlockLayout!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterText.Measure(string? text, double fontSize = 16, string? fontFamily = null, double? wrapWidth = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeTextBlockLayout!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.AutoOrient(OfficeIMO.Drawing.OfficeRasterImage! source, int orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.Crop(OfficeIMO.Drawing.OfficeRasterImage! source, int x, int y, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.Flip(OfficeIMO.Drawing.OfficeRasterImage! source, bool horizontal, bool vertical, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.GetRotatedSize(OfficeIMO.Drawing.OfficeRasterImage! source, double degrees) -> (int Width, int Height)
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.GetSkewedSize(OfficeIMO.Drawing.OfficeRasterImage! source, double degreesX, double degreesY) -> (int Width, int Height)
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.MaskEllipse(OfficeIMO.Drawing.OfficeRasterImage! source, double x, double y, double width, double height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.MaskPolygon(OfficeIMO.Drawing.OfficeRasterImage! source, System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>! points, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.MaskRoundedRectangle(OfficeIMO.Drawing.OfficeRasterImage! source, double radius, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.Rotate(OfficeIMO.Drawing.OfficeRasterImage! source, double degrees, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterTransforms.Skew(OfficeIMO.Drawing.OfficeRasterImage! source, double degreesX, double degreesY, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 *REMOVED*static OfficeIMO.Drawing.OfficeShapePresets.TryCreate(string? presetName, double width, double height, bool horizontalFlip, bool verticalFlip, out OfficeIMO.Drawing.OfficeShape? shape) -> bool
 *REMOVED*static OfficeIMO.Drawing.OfficeShapePresets.TryCreate(string? presetName, double width, double height, out OfficeIMO.Drawing.OfficeShape? shape) -> bool
 *REMOVED*static OfficeIMO.Drawing.OfficeSvgDrawingReader.InspectContentSafety(byte[]! svgBytes, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? readerOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
@@ -1349,7 +1458,6 @@ OfficeIMO.Drawing.OfficeDrawing.AddImage(byte[]! bytes, string? contentType, Off
 OfficeIMO.Drawing.OfficeDrawing.AddImagePattern(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImagePatternLayout layout, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddLink(string! uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, double? textAdvanceWidth = null) -> OfficeIMO.Drawing.OfficeDrawing!
-OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, double? textAdvanceWidth, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, double? textAdvanceWidth, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline, int baselineLevel) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeImageFrameTransform frameTransform, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, double? textAdvanceWidth = null) -> OfficeIMO.Drawing.OfficeDrawing!
@@ -1360,7 +1468,6 @@ OfficeIMO.Drawing.OfficeDrawing.AddRichTextParagraphs(System.Collections.Generic
 OfficeIMO.Drawing.OfficeDrawing.AddStyledText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeIMO.Drawing.OfficeTextPadding? padding, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddStyledText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeIMO.Drawing.OfficeTextPadding? padding, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline, int baselineLevel) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.OfficeTextVerticalAlignment.Top, double rotationDegrees = 0, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeIMO.Drawing.OfficeTextPadding? padding = null, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null) -> OfficeIMO.Drawing.OfficeDrawing!
-OfficeIMO.Drawing.OfficeDrawing.AddText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddTextBehindContent(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.OfficeTextVerticalAlignment.Top, double rotationDegrees = 0, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeIMO.Drawing.OfficeTextPadding? padding = null, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, bool repeatX, bool repeatY, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
@@ -1411,9 +1518,6 @@ OfficeIMO.Drawing.OfficeDrawingRichText.OfficeDrawingRichText(System.Collections
 OfficeIMO.Drawing.OfficeDrawingRichText.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
 OfficeIMO.Drawing.OfficeDrawingText.Alignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Drawing.OfficeDrawingText.Baseline.get -> OfficeIMO.OfficeTextBaseline
-OfficeIMO.Drawing.OfficeDrawingText.OfficeDrawingText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.OfficeTextVerticalAlignment.Top, double rotationDegrees = 0, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeIMO.Drawing.OfficeTextPadding? padding = null, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null) -> void
-OfficeIMO.Drawing.OfficeDrawingText.OfficeDrawingText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight) -> void
-OfficeIMO.Drawing.OfficeDrawingText.OfficeDrawingText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeIMO.Drawing.OfficeTextPadding? padding, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline) -> void
 OfficeIMO.Drawing.OfficeDrawingText.StrikethroughStyle.get -> OfficeIMO.OfficeTextDecorationStyle
 OfficeIMO.Drawing.OfficeDrawingText.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle
 OfficeIMO.Drawing.OfficeDrawingText.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
@@ -1448,6 +1552,11 @@ OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxPixels.get -> long
 OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxPixels.set -> void
 OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.get -> int
 OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.set -> void
+OfficeIMO.Drawing.OfficeImageEncodeOptions
+OfficeIMO.Drawing.OfficeImageEncodeOptions.DpiX.get -> double
+OfficeIMO.Drawing.OfficeImageEncodeOptions.DpiX.set -> void
+OfficeIMO.Drawing.OfficeImageEncodeOptions.DpiY.get -> double
+OfficeIMO.Drawing.OfficeImageEncodeOptions.DpiY.set -> void
 OfficeIMO.Drawing.OfficeImageMetadata.EncodeExifProfile(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]?
 OfficeIMO.Drawing.OfficeImageMetadata.PrepareForEncoding(OfficeIMO.OfficeImageFormat format, out OfficeIMO.Drawing.OfficeImageMetadataProfileKinds omittedProfiles) -> OfficeIMO.Drawing.OfficeImageMetadata!
 OfficeIMO.Drawing.OfficeImageMetadataInspection.Format.get -> OfficeIMO.OfficeImageFormat
@@ -1490,6 +1599,8 @@ OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.get -> bool
 OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
 OfficeIMO.Drawing.OfficeMathRenderOptions.Scale.get -> double
 OfficeIMO.Drawing.OfficeMathRenderOptions.Scale.set -> void
+OfficeIMO.Drawing.OfficePixelFormat
+OfficeIMO.Drawing.OfficePixelFormat.Rgba32 = 0 -> OfficeIMO.Drawing.OfficePixelFormat
 OfficeIMO.Drawing.OfficePresetPatternType
 OfficeIMO.Drawing.OfficePresetPatternType.Cross = 22 -> OfficeIMO.Drawing.OfficePresetPatternType
 OfficeIMO.Drawing.OfficePresetPatternType.DarkDownwardDiagonal = 27 -> OfficeIMO.Drawing.OfficePresetPatternType
@@ -1559,14 +1670,44 @@ OfficeIMO.Drawing.OfficeRasterEncodingOptions.Metadata.get -> OfficeIMO.Drawing.
 OfficeIMO.Drawing.OfficeRasterEncodingOptions.Metadata.set -> void
 OfficeIMO.Drawing.OfficeRasterEncodingOptions.RequireMetadataPreservation.get -> bool
 OfficeIMO.Drawing.OfficeRasterEncodingOptions.RequireMetadataPreservation.set -> void
+OfficeIMO.Drawing.OfficeRasterFilter
+OfficeIMO.Drawing.OfficeRasterFilter.Name.get -> string!
 OfficeIMO.Drawing.OfficeRasterFormatCapabilities.Format.get -> OfficeIMO.OfficeImageFormat
 OfficeIMO.Drawing.OfficeRasterFrames.DecodeInfo.get -> OfficeIMO.Drawing.OfficeRasterDecodeInfo?
-OfficeIMO.Drawing.OfficeRasterFrames.Resize(OfficeIMO.Drawing.OfficeRasterResizeOptions! options, long additionalRetainedBytes = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
-OfficeIMO.Drawing.OfficeRasterFrames.Resize(int percentage, long additionalRetainedBytes = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+OfficeIMO.Drawing.OfficeRasterFrames.Resize(int width, int height, OfficeIMO.Drawing.OfficeRasterResizeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+OfficeIMO.Drawing.OfficeRasterFrames.Save(System.IO.Stream! stream, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterFrames.Save(string! path, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterFrames.SaveAsync(System.IO.Stream! stream, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Drawing.OfficeRasterFrames.SaveAsync(string! path, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Drawing.OfficeRasterFrames.Scale(int percentage, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+OfficeIMO.Drawing.OfficeRasterFrames.ToBytes(OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Drawing.OfficeRasterFrames.Transform(System.Func<OfficeIMO.Drawing.OfficeRasterImage!, OfficeIMO.Drawing.OfficeRasterImage!>! transform, System.Func<OfficeIMO.Drawing.OfficeRasterImage!, (int Width, int Height)>? outputSize = null, long additionalRetainedBytes = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+OfficeIMO.Drawing.OfficeRasterImage.Apply(OfficeIMO.Drawing.OfficeRasterFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.AutoOrient(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.CopyPixels(System.Span<byte> destination) -> void
+OfficeIMO.Drawing.OfficeRasterImage.Crop(int x, int y, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 OfficeIMO.Drawing.OfficeRasterImage.DecodeInfo.get -> OfficeIMO.Drawing.OfficeRasterDecodeInfo?
+OfficeIMO.Drawing.OfficeRasterImage.DrawText(string? text, double x, double y, double width, double height, OfficeIMO.OfficeColor color, OfficeIMO.Drawing.OfficeRasterTextOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.Flip(bool horizontal, bool vertical, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.GetPixelRow(int y) -> System.Span<byte>
+OfficeIMO.Drawing.OfficeRasterImage.MaskEllipse(double x, double y, double width, double height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.MaskPolygon(System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>! points, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.MaskRoundedRectangle(double radius, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.Metadata.get -> OfficeIMO.Drawing.OfficeImageMetadata?
+OfficeIMO.Drawing.OfficeRasterImage.Metadata.set -> void
+OfficeIMO.Drawing.OfficeRasterImage.Orient(OfficeIMO.Drawing.OfficeImageOrientation orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.PixelFormat.get -> OfficeIMO.Drawing.OfficePixelFormat
+OfficeIMO.Drawing.OfficeRasterImage.Resize(int width, int height, OfficeIMO.Drawing.OfficeRasterResizeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.Rotate(double degrees, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.RowLength.get -> int
+OfficeIMO.Drawing.OfficeRasterImage.Save(System.IO.Stream! stream, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.Save(string! path, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.SaveAsync(System.IO.Stream! stream, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Drawing.OfficeRasterImage.SaveAsync(string! path, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Drawing.OfficeRasterImage.Skew(double degreesX, double degreesY, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.Drawing.OfficeRasterImage.ToBytes(OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Drawing.OfficeRasterImage.Transform(OfficeIMO.Drawing.OfficeTransform sourceToDestination, int width, int height, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 OfficeIMO.Drawing.OfficeRasterResizeOptions.Fit.get -> OfficeIMO.OfficeImageFit
-OfficeIMO.Drawing.OfficeRasterResizePlan.Fit.get -> OfficeIMO.OfficeImageFit
 OfficeIMO.Drawing.OfficeRasterTextOptions.DiagnosticSink.get -> System.Collections.Generic.ICollection<OfficeIMO.OfficeDiagnostic!>?
 OfficeIMO.Drawing.OfficeRasterTextOptions.HorizontalAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Drawing.OfficeRasterTextOptions.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
@@ -1578,9 +1719,6 @@ OfficeIMO.Drawing.OfficeRichTextParagraph.OfficeRichTextParagraph(System.Collect
 OfficeIMO.Drawing.OfficeRichTextRun.Baseline.get -> OfficeIMO.OfficeTextBaseline
 OfficeIMO.Drawing.OfficeRichTextRun.EffectiveFontSize.get -> OfficeIMO.OfficeLength
 OfficeIMO.Drawing.OfficeRichTextRun.FontSize.get -> OfficeIMO.OfficeLength
-OfficeIMO.Drawing.OfficeRichTextRun.OfficeRichTextRun(string? text, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color, bool bold = false, bool italic = false, bool underline = false, string? fontFamily = null, bool strikethrough = false, OfficeIMO.OfficeColor? backgroundColor = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextBaseline baseline = OfficeIMO.OfficeTextBaseline.Normal) -> void
-OfficeIMO.Drawing.OfficeRichTextRun.OfficeRichTextRun(string? text, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color, bool bold, bool italic, bool underline, string? fontFamily, bool strikethrough, OfficeIMO.OfficeColor? backgroundColor) -> void
-OfficeIMO.Drawing.OfficeRichTextRun.OfficeRichTextRun(string? text, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color, bool bold, bool italic, bool underline, string? fontFamily, bool strikethrough, OfficeIMO.OfficeColor? backgroundColor, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent) -> void
 OfficeIMO.Drawing.OfficeRichTextRun.StrikethroughStyle.get -> OfficeIMO.OfficeTextDecorationStyle
 OfficeIMO.Drawing.OfficeRichTextRun.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle
 OfficeIMO.Drawing.OfficeRichTextSegment.Baseline.get -> OfficeIMO.OfficeTextBaseline
@@ -1657,13 +1795,11 @@ OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.set -> void
-OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.get -> int
-OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxItems.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxItems.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.set -> void
-OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.get -> long
 OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters.set -> void
@@ -1822,6 +1958,7 @@ OfficeIMO.OfficeChartErrorBars.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.OfficeChartErrorBars.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle?
 OfficeIMO.OfficeChartErrorBars.Direction.get -> OfficeIMO.OfficeChartErrorBarDirection
 OfficeIMO.OfficeChartErrorBars.EndCap.get -> bool
+OfficeIMO.OfficeChartErrorBars.OfficeChartErrorBars(OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, bool endCap = true, string? plusReference = null, string? minusReference = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? width = null) -> void
 OfficeIMO.OfficeChartErrorBars.MinusReference.get -> string?
 OfficeIMO.OfficeChartErrorBars.MinusValues.get -> System.Collections.Generic.IReadOnlyList<double>?
 OfficeIMO.OfficeChartErrorBars.PlusReference.get -> string?
@@ -2836,6 +2973,7 @@ OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxPrefixExpansions.get -> i
 OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxPrefixExpansions.set -> void
 OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.get -> int
 OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.set -> void
+abstract OfficeIMO.Drawing.OfficeImageEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 abstract OfficeIMO.OfficeOutputOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 abstract OfficeIMO.OfficeOutputOptions.ValidateCore() -> void
 const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
@@ -2890,6 +3028,11 @@ const OfficeIMO.OfficeLimitOwners.Word = "word" -> string!
 const OfficeIMO.OfficeLimitOwners.Xps = "xps" -> string!
 const OfficeIMO.OfficeLimitOwners.Yaml = "yaml" -> string!
 const OfficeIMO.OfficeVbaProjectInfo.DefaultMaxProjectBytes = 67108864 -> long
+override OfficeIMO.Drawing.OfficeJpegEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
+override OfficeIMO.Drawing.OfficePngEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
+override OfficeIMO.Drawing.OfficeRasterFilter.ToString() -> string!
+override OfficeIMO.Drawing.OfficeTiffEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
+override OfficeIMO.Drawing.OfficeWebpEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 override OfficeIMO.Legacy.LegacyImportReport.HasLoss.get -> bool
 override OfficeIMO.OfficeBorderSide.Equals(object? obj) -> bool
 override OfficeIMO.OfficeBorderSide.GetHashCode() -> int
@@ -2935,27 +3078,49 @@ static OfficeIMO.Drawing.OfficeMathMarkup.FromMathMl(string! mathMl, int maxDept
 static OfficeIMO.Drawing.OfficeMathRenderer.AddToDrawing(OfficeIMO.Drawing.OfficeDrawing! drawing, OfficeIMO.Drawing.OfficeMathExpression! expression, double x, double y, OfficeIMO.Drawing.OfficeMathRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeMathLayoutMetrics
 static OfficeIMO.Drawing.OfficeMathRenderer.Measure(OfficeIMO.Drawing.OfficeMathExpression! expression, OfficeIMO.Drawing.OfficeMathRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeMathLayoutMetrics
 static OfficeIMO.Drawing.OfficeMathRenderer.Render(OfficeIMO.Drawing.OfficeMathExpression! expression, OfficeIMO.Drawing.OfficeMathRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
-static OfficeIMO.Drawing.OfficePngWriter.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
-static OfficeIMO.Drawing.OfficePngWriter.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficePngEncodeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
-static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.IO.Stream! destination, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.IO.Stream! destination, OfficeIMO.Drawing.OfficePngEncodeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-static OfficeIMO.Drawing.OfficeRasterContainerInspector.TryInspect(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-static OfficeIMO.Drawing.OfficeRasterContainerInspector.TryInspect(byte[]? encodedBytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecode(System.IO.Stream! stream, out OfficeIMO.Drawing.OfficeRasterImage? image, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecode(byte[]? bytes, out OfficeIMO.Drawing.OfficeRasterImage? image, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(System.IO.Stream! stream, out OfficeIMO.Drawing.OfficeRasterFrames? frames, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(byte[]? bytes, out OfficeIMO.Drawing.OfficeRasterFrames? frames, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-static OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
-static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeFrames(System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRasterImage!>! images, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
-static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.OfficeImageExportFormat format, System.IO.Stream! destination, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-static OfficeIMO.Drawing.OfficeRasterImageEncoder.GetMaximumDimension(OfficeIMO.OfficeImageExportFormat format) -> int
-static OfficeIMO.Drawing.OfficeRasterImageEncoder.GetMaximumPixelCount(OfficeIMO.OfficeImageExportFormat format) -> long
+static OfficeIMO.Drawing.OfficeRasterFilter.AdaptiveThreshold(int radius = 15, double contrast = 0.15) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.BokehBlur(int radius = 5, double gamma = 3) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.BoxBlur(int radius = 7) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Brightness(double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.ColorMatrix(OfficeIMO.Drawing.OfficeRasterColorMatrix! matrix) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Contrast(double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Convolve(double[]! kernel, int kernelWidth, int kernelHeight, bool normalize = true) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Dither() -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.GaussianBlur(double sigma = 3) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.GaussianSharpen(double sigma = 3) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Grayscale(OfficeIMO.Drawing.OfficeRasterGrayscaleMode mode = OfficeIMO.Drawing.OfficeRasterGrayscaleMode.Bt709) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.HistogramEqualization() -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Hue(double degrees) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Invert() -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Kodachrome() -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Lightness(double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Lomograph() -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.OilPaint(int levels = 10, int brushSize = 15) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Opacity(double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Pixelate(int size = 4) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Polaroid() -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Saturate(double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Sepia(double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Threshold(double threshold = 0.5) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFilter.Vignette(OfficeIMO.OfficeColor? color = null, double amount = 1) -> OfficeIMO.Drawing.OfficeRasterFilter!
+static OfficeIMO.Drawing.OfficeRasterFrames.Load(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterFrames.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterFrames.Load(string! path, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterFrames.LoadAsync(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeRasterFrames!>!
+static OfficeIMO.Drawing.OfficeRasterFrames.LoadAsync(string! path, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeRasterFrames!>!
+static OfficeIMO.Drawing.OfficeRasterFrames.TryLoad(System.ReadOnlyMemory<byte> bytes, out OfficeIMO.Drawing.OfficeRasterFrames? frames, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeRasterImage.Inspect(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterContainerInfo!
+static OfficeIMO.Drawing.OfficeRasterImage.Inspect(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterContainerInfo!
+static OfficeIMO.Drawing.OfficeRasterImage.Inspect(string! path, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterContainerInfo!
+static OfficeIMO.Drawing.OfficeRasterImage.Load(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+static OfficeIMO.Drawing.OfficeRasterImage.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+static OfficeIMO.Drawing.OfficeRasterImage.Load(string! path, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
+static OfficeIMO.Drawing.OfficeRasterImage.LoadAsync(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeRasterImage!>!
+static OfficeIMO.Drawing.OfficeRasterImage.LoadAsync(string! path, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeRasterImage!>!
+static OfficeIMO.Drawing.OfficeRasterImage.MeasureText(string? text, OfficeIMO.Drawing.OfficeRasterTextOptions? options = null, double? wrapWidth = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeTextBlockLayout!
+static OfficeIMO.Drawing.OfficeRasterImage.TryInspect(System.ReadOnlyMemory<byte> bytes, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeRasterImage.TryLoad(System.ReadOnlyMemory<byte> bytes, out OfficeIMO.Drawing.OfficeRasterImage? image, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 static OfficeIMO.Drawing.OfficeRasterImageFormats.GetCapabilities(OfficeIMO.OfficeImageFormat format) -> OfficeIMO.Drawing.OfficeRasterFormatCapabilities!
-static OfficeIMO.Drawing.OfficeRasterResampler.Resize(OfficeIMO.Drawing.OfficeRasterImage! source, int width, int height, OfficeIMO.Drawing.OfficeRasterResamplingMode mode = OfficeIMO.Drawing.OfficeRasterResamplingMode.Bilinear, OfficeIMO.Drawing.OfficeRasterResamplingColorSpace colorSpace = OfficeIMO.Drawing.OfficeRasterResamplingColorSpace.EncodedSrgb, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops, bool rotateWithShape = true) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.None.get -> OfficeIMO.Drawing.OfficeShapeFill!
@@ -3151,3 +3316,79 @@ static OfficeIMO.Provenance.OfficeProvenanceLifecycle.FinalizeFile(string! sourc
 virtual OfficeIMO.Drawing.OfficeImageExportAsyncConsumer.Invoke(OfficeIMO.OfficeImageExportResult! result, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.OfficeImageExportResult! result) -> void
 virtual OfficeIMO.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
+OfficeIMO.OfficeHtmlStyle.ChatAuto = 11 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.ChatDark = 10 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.ChatLight = 9 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.Clean = 6 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.GitHubDark = 8 -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.OfficeHtmlStyle.GitHubLight = 7 -> OfficeIMO.OfficeHtmlStyle
+const OfficeIMO.OfficeDiagnosticCodes.SvgRasterFallback = "svg-raster-fallback" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.SvgFeaturesRasterized = "svg-features-rasterized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.SvgFeaturesUnsupported = "svg-features-unsupported" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.VisualRegionLinksNotProjected = "visual-region-links-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.WatermarkNotProjected = "watermark-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.LayoutRecomputed = "layout-recomputed" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.LayoutNormalized = "layout-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.DirectionNormalized = "direction-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.LineStyleNormalized = "line-style-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ColorNotProjected = "color-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.TooltipRetainedAsShapeData = "tooltip-retained-as-shape-data" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.TooltipNotProjected = "tooltip-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ExtensionKeyRenamed = "extension-key-renamed" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.MetricNameRenamed = "metric-name-renamed" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.DetailFieldRenamed = "detail-field-renamed" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.IdRemapped = "id-remapped" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.GroupNotProjected = "group-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.AnnotationNotProjected = "annotation-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ExtensionsNotProjected = "extensions-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.AccessibilityNotProjected = "accessibility-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.PresentationNotProjected = "presentation-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ScenarioNotProjected = "scenario-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ArtworkNotProjected = "artwork-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.EdgePresentationNormalized = "edge-presentation-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.PortAttachmentNormalized = "port-attachment-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.EndpointLabelsNotRendered = "endpoint-labels-not-rendered" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.NoteNormalized = "note-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ShapeDataDisabled = "shape-data-disabled" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.HyperlinkNotProjected = "hyperlink-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.SemanticLoss = "semantic-loss" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.DetailsNotRendered = "details-not-rendered" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.NodeKindNormalized = "node-kind-normalized" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.TitleNotProjected = "title-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.GeometryOutsidePage = "geometry-outside-page" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.ActivationNotProjected = "activation-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.BranchDividerNotProjected = "branch-divider-not-projected" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.NodeShapeNormalized = "node-shape-normalized" -> string!
+OfficeIMO.OfficeFile
+static OfficeIMO.OfficeFile.IsSameOrInside(string! path, string! folder) -> bool
+static OfficeIMO.OfficeFile.IsSamePath(string! path, string! otherPath) -> bool
+static OfficeIMO.OfficeFile.PathComparer.get -> System.Collections.Generic.IEqualityComparer<string!>!
+static OfficeIMO.OfficeFile.Publish(string! completedPath, string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> string!
+static OfficeIMO.OfficeFile.Save(string! path, System.Action<string!>! save, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> string!
+static OfficeIMO.OfficeFile.Write(string! path, System.Action<System.IO.Stream!>! write, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OfficeFile.WriteAsync(string! path, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! write, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+OfficeIMO.OfficeConversionReport.WithOutputPath(string! path) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeFile.ToSafeFileName(string! name, int maxLength = 120) -> string!
+OfficeIMO.OfficePackageSecurityOptions.Clone() -> OfficeIMO.OfficePackageSecurityOptions!
+OfficeIMO.OfficeChartImageExportOptions.OfficeChartImageExportOptions(OfficeIMO.OfficeImageExportOptions! shared) -> void
+static OfficeIMO.OfficeImageReader.KnownExtensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeHiddenDataReport.OutputPath.get -> string?
+OfficeIMO.OfficeHiddenDataReport.Path.get -> string?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingQualityOptions.OfficeDrawingQualityOptions(double boundsTolerance = 0.01, double overlapTolerance = 0.01, bool detectTextOverlap = true) -> void
+*REMOVED*OfficeIMO.IOfficePublicationGuard.CanPublishAsync(string! path, bool isDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+*REMOVED*OfficeIMO.IOfficeStagingGuard.EnsureStagingDirectoryAllowedAsync(string! directory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+*REMOVED*static OfficeIMO.Drawing.OfficeDrawingQualityOptions.Default.get -> OfficeIMO.Drawing.OfficeDrawingQualityOptions!
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.BoundsTolerance.set -> void
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.DetectTextOverlap.set -> void
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.OfficeDrawingQualityOptions() -> void
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.OverlapTolerance.set -> void
+OfficeIMO.IOfficePublicationGuard.CanPublishAsync(string! path, bool isDirectory, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+OfficeIMO.IOfficeStagingGuard.EnsureStagingDirectoryAllowedAsync(string! directory, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Drawing.OfficeImagePatternLayout.OfficeImagePatternLayout(OfficeIMO.Drawing.OfficeImagePlacement area, OfficeIMO.Drawing.OfficeImagePlacement tile, bool repeatX, bool repeatY) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRichTextLine.OfficeRichTextLine(System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRichTextSegment!>! segments) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRichTextRun.WithAutomaticPairKerningThreshold(double? thresholdPoints) -> OfficeIMO.Drawing.OfficeRichTextRun!
+*REMOVED*OfficeIMO.Drawing.OfficeRichTextSegment.OfficeRichTextSegment(string! text, double width, double fontSize, OfficeIMO.OfficeColor color, bool bold, bool italic, bool underline, string! fontFamily, bool strikethrough, OfficeIMO.OfficeColor? backgroundColor) -> void
+*REMOVED*OfficeIMO.OfficeConversionCapability.OfficeConversionCapability(string! id, string! source, string! target, OfficeIMO.OfficeConversionInputKind inputKind, System.Collections.Generic.IEnumerable<string!>! sourceExtensions, string! targetExtension, string! packageId, string! api, string! description, OfficeIMO.OfficeConversionFidelityKind fidelity, string! resultContract, bool browserAvailable, bool agentDiscoverable, OfficeIMO.OfficeConversionSupportLevel supportLevel, string! supportEvidence, string! knownLimitations) -> void
+OfficeIMO.Drawing.OfficeDrawingText.OfficeDrawingText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.OfficeTextVerticalAlignment.Top, double rotationDegrees = 0, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeIMO.Drawing.OfficeTextPadding? padding = null, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextBaseline baseline = OfficeIMO.OfficeTextBaseline.Normal) -> void
+OfficeIMO.Drawing.OfficeRichTextRun.OfficeRichTextRun(string? text, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color, bool bold = false, bool italic = false, bool underline = false, string? fontFamily = null, bool strikethrough = false, OfficeIMO.OfficeColor? backgroundColor = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextBaseline baseline = OfficeIMO.OfficeTextBaseline.Normal, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null) -> void
+OfficeIMO.Drawing.OfficeRichTextRun.WithAutomaticPairKerningThreshold(double? threshold) -> OfficeIMO.Drawing.OfficeRichTextRun!

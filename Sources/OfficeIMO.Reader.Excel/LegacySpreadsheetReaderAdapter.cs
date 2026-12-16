@@ -8,6 +8,7 @@ internal static class LegacySpreadsheetReaderAdapter {
     internal static SpreadsheetImportOptions? Clone(SpreadsheetImportOptions? source) {
         if (source == null) return null;
         return new SpreadsheetImportOptions {
+            MaxInputBytes = source.MaxInputBytes,
             Limits = (source.Limits ?? new LegacyImportLimits()).Clone(),
             FormatHint = source.FormatHint,
             SourceName = source.SourceName,
@@ -38,7 +39,7 @@ internal static class LegacySpreadsheetReaderAdapter {
         try {
             SpreadsheetImportOptions configured = Prepare(importOptions, sourceName, readerOptions);
             long remaining = stream.Length - position;
-            if (remaining < 0 || remaining > configured.Limits.MaxInputBytes || remaining > int.MaxValue) return false;
+            if (remaining < 0 || remaining > configured.MaxInputBytes || remaining > int.MaxValue) return false;
             var data = new byte[(int)remaining];
             int total = 0;
             while (total < data.Length) {
@@ -67,10 +68,12 @@ internal static class LegacySpreadsheetReaderAdapter {
 
     private static SpreadsheetImportOptions Prepare(SpreadsheetImportOptions? source, string? sourceName, ReaderOptions readerOptions) {
         LegacyImportLimits limits = (source?.Limits ?? new LegacyImportLimits()).Clone();
+        long maxInputBytes = source?.MaxInputBytes ?? new SpreadsheetImportOptions().MaxInputBytes;
         if (readerOptions.MaxInputBytes.HasValue) {
-            limits.MaxInputBytes = (int)Math.Min(limits.MaxInputBytes, Math.Min(int.MaxValue, readerOptions.MaxInputBytes.Value));
+            maxInputBytes = Math.Min(maxInputBytes, Math.Min(int.MaxValue, readerOptions.MaxInputBytes.Value));
         }
         return new SpreadsheetImportOptions {
+            MaxInputBytes = maxInputBytes,
             Limits = limits,
             FormatHint = source?.FormatHint,
             SourceName = string.IsNullOrWhiteSpace(source?.SourceName) ? sourceName : source!.SourceName,

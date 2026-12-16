@@ -17,7 +17,7 @@ public partial class VisioDocument {
         }
         else if (fields.Length == 5 && fields[0] == "v1" && fields[1] == "path" &&
             TryLabelNumber(fields[2], out double position) && TryLabelNumber(fields[3], out double x) && TryLabelNumber(fields[4], out double y)) {
-            placement.Position = position; placement.OffsetX = x; placement.OffsetY = y;
+            placement.Position = position; placement.OffsetXInches = x; placement.OffsetYInches = y;
             placement.AnchorKind = VisioConnectorLabelAnchorKind.Path;
         } else return false; // Unknown producer data remains ordinary, preserved Shape Data.
         connector.Data.Remove(ConnectorLabelPlacementPropName);
@@ -39,7 +39,7 @@ public partial class VisioDocument {
         string value = placement.AnchorKind == VisioConnectorLabelAnchorKind.Native ? "v1;native;page-angle" :
             placement.AnchorKind == VisioConnectorLabelAnchorKind.Page ? "v1;page" :
             "v1;path;" + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(placement.Position, CultureInfo.InvariantCulture) + ";" +
-            OfficeIMO.Core.Internal.OfficeRoundTripText.Format(placement.OffsetX, CultureInfo.InvariantCulture) + ";" + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(placement.OffsetY, CultureInfo.InvariantCulture);
+            OfficeIMO.Core.Internal.OfficeRoundTripText.Format(placement.OffsetXInches, CultureInfo.InvariantCulture) + ";" + OfficeIMO.Core.Internal.OfficeRoundTripText.Format(placement.OffsetYInches, CultureInfo.InvariantCulture);
         return new Dictionary<string, string>(connector.Data) { [ConnectorLabelPlacementPropName] = value };
     }
 

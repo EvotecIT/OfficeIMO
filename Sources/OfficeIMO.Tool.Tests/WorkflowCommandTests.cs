@@ -14,9 +14,9 @@ public sealed class WorkflowCommandTests {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Path, "drawing" + extension), output = Path.Combine(scope.Path, "PDF");
         var drawing = OfficeIMO.OpenDocument.OdgDocument.Create();
-        drawing.AddPage("Caption", OfficeIMO.OpenDocument.OdfLength.Points(360), OfficeIMO.OpenDocument.OdfLength.Points(220))
-            .Shapes.AddTextBox(OfficeIMO.OpenDocument.OdfRect.FromCentimeters(1, 1, 5, 2), "ToolCaption");
-        drawing.AddPage("Blank", OfficeIMO.OpenDocument.OdfLength.Points(180), OfficeIMO.OpenDocument.OdfLength.Points(120));
+        drawing.AddPage("Caption", OfficeIMO.OfficeLength.Points(360), OfficeIMO.OfficeLength.Points(220))
+            .Shapes.AddTextBox(new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(5), OfficeIMO.OfficeLength.Centimeters(2)), "ToolCaption");
+        drawing.AddPage("Blank", OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(120));
         if (extension == ".fodg") drawing.Save(input, new OfficeIMO.OpenDocument.OdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(input);
         ToolResult result = await RunAsync(["workflow", "batch", input, "--output-directory", output, "--target", "pdf"]);
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);
@@ -39,7 +39,7 @@ public sealed class WorkflowCommandTests {
             for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++)
                 image.SetPixel(x, y, new OfficeIMO.OfficeColor((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
             using var stream = new MemoryStream(OfficeIMO.Drawing.OfficeJpegCodec.Encode(image));
-            word.AddParagraph("Retained text").AddImage(stream, "picture.jpg", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+            word.AddParagraph("Retained text").AddImage(stream, OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48), new OfficeIMO.Word.WordImageOptions { FileName = "picture.jpg" });
             word.Save(input);
         }
         byte[] before = File.ReadAllBytes(input);
@@ -165,7 +165,7 @@ public sealed class WorkflowCommandTests {
     [Theory]
     [InlineData("assemble", "--image-format", "png", "--image-format is not valid with assemble")]
     [InlineData("export-pages", "--format", "webp", "Use --image-format webp")]
-    [InlineData("optimize-images", "--format", "pdf", "Use --output-format pdf")]
+    [InlineData("optimize-images", "--format", "pdf", "Use --target pdf")]
     public async Task InvalidWorkflowOptionsReturnSharedUsageCode(string command, string option, string value, string expected) {
         ToolResult result = await RunAsync(["workflow", command, "source.pdf", option, value, "--output", "result"]);
 

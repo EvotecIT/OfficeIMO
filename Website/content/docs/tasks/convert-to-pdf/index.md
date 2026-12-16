@@ -27,7 +27,7 @@ search_terms:
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| Convert one file | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions) |
+| Convert one file | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions-threading-cancellationtoken) |
 | Convert a folder | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.ConvertAsync`](/api/officeimo/officeimo-officeconverter/#method-convertasync-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions-threading-cancellationtoken) |
 | Check which routes exist | [`Get-OfficeDocumentCapability`](/api/powershell/get-officedocumentcapability/) | [`OfficeConversionCapabilityCatalog`](/api/core/officeimo-officeconversioncapabilitycatalog/) |
 
@@ -59,7 +59,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 
 ## Formats and platforms
 
-- **Formats:** AsciiDoc, Binary Visio, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, Compiled HTML Help, DjVu, DOC, DOCX, Email, EPUB, FictionBook 2, HEIC, HTML, Jupyter Notebook, Keynote, LaTeX, Markdown, MHTML, Mobipocket and Kindle, Notebook source, Numbers, ODG/FODG, ODP, ODS, ODT, OneNote, Pages, Plain text, PPT, PPTX, Project, Publisher, RTF, Visio, XLS, XLSB, XLSX, XPS/OpenXPS
+- **Formats:** AsciiDoc, Binary Visio, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, Compiled HTML Help, DjVu, DOC, DOCX, Email, EPUB, FictionBook 2, HEIC, HTML, Jupyter Notebook, Keynote, LaTeX, Markdown, MHTML, Mobipocket and Kindle, Notebook source, Numbers, ODG/FODG, ODP, ODS, ODT, OneNote, Pages, Plain text, PPT, PPTX, Project, Publisher, Report definition, RTF, Visio, XLS, XLSB, XLSX, XPS/OpenXPS
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
 - **Support matrix:** [OfficeIMO support](/compatibility/#package-officeimo)

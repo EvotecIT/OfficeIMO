@@ -13,7 +13,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
 
     [Fact]
     public void Pages09DefaultRunningStoriesSurviveEditableWordSaveAndReopen() {
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture("header+footer.pages"));
+        using IWorkDocument source = IWorkDocument.Load(Fixture("header+footer.pages"));
         IWorkPagesProjection projection = source.ReadPages();
         IWorkPagesSection section = Assert.Single(projection.Sections);
         string expectedHeader = ReferenceStory("header");
@@ -78,7 +78,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
             else if (selection == "unresolved-style") section.SetAttributeValue(Sf + "style", "missing-style");
             else body.Add(new XElement(section));
         });
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(input);
+        using IWorkDocument source = IWorkDocument.Load(input);
         IWorkPagesProjection projection = source.ReadPages();
         Assert.Empty(projection.Sections);
         Assert.All(projection.Body.Paragraphs, paragraph => Assert.Equal("Body control", paragraph.Text));
@@ -103,7 +103,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
                     story.Descendants(Sf + "p").Single().Value = "Inactive story";
             }
         });
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(input);
+        using IWorkDocument source = IWorkDocument.Load(input);
         IWorkPagesProjection projection = source.ReadPages();
         IWorkPagesSection section = Assert.Single(projection.Sections);
         Assert.Empty(section.SelectedHeaderContents);
@@ -131,7 +131,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
             if (storage == "missing") selected.Remove();
             else headers.Add(new XElement(selected));
         });
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(input);
+        using IWorkDocument source = IWorkDocument.Load(input);
         IWorkPagesProjection projection = source.ReadPages();
         IWorkPagesSection section = Assert.Single(projection.Sections);
         Assert.Empty(section.SelectedHeaderContents);
@@ -142,11 +142,11 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
 
     [Fact]
     public void Pages09RunningStoriesShareTheBodyProjectionTextBudget() {
-        using IWorkSourceDocument boundary = IWorkSourceDocument.Load(Fixture("header+footer.pages"),
+        using IWorkDocument boundary = IWorkDocument.Load(Fixture("header+footer.pages"),
             new IWorkLoadOptions { MaxProjectedTextCharacters = 14 });
         Assert.Equal(2, boundary.ReadPages().Sections.Single().SelectedHeaderContents.Count
             + boundary.ReadPages().Sections.Single().SelectedFooterContents.Count);
-        using IWorkSourceDocument limited = IWorkSourceDocument.Load(Fixture("header+footer.pages"),
+        using IWorkDocument limited = IWorkDocument.Load(Fixture("header+footer.pages"),
             new IWorkLoadOptions { MaxProjectedTextCharacters = 13 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => limited.ReadPages());
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);

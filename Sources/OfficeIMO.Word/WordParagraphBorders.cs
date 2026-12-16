@@ -119,9 +119,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the left border theme color.</summary>
-        public WordThemeColor? LeftThemeColor {
-            get => ReadEdgeToken<WordThemeColor>("left", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue);
-            set => SetEdgeAttribute("left", "themeColor", value?.ToOpenXmlToken());
+        public OfficeColorRole? LeftThemeColor {
+            get => ReadEdgeToken<WordThemeColor>("left", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue) is { } color ? WordTextFormattingMaps.ToOffice(color) : null;
+            set => SetEdgeAttribute("left", "themeColor", value == null ? null : WordTextFormattingMaps.ToWord(value.Value).ToOpenXmlToken());
         }
 
         /// <summary>Gets or sets the left border style.</summary>
@@ -169,9 +169,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the right border theme color.</summary>
-        public WordThemeColor? RightThemeColor {
-            get => ReadEdgeToken<WordThemeColor>("right", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue);
-            set => SetEdgeAttribute("right", "themeColor", value?.ToOpenXmlToken());
+        public OfficeColorRole? RightThemeColor {
+            get => ReadEdgeToken<WordThemeColor>("right", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue) is { } color ? WordTextFormattingMaps.ToOffice(color) : null;
+            set => SetEdgeAttribute("right", "themeColor", value == null ? null : WordTextFormattingMaps.ToWord(value.Value).ToOpenXmlToken());
         }
 
         /// <summary>Gets or sets the right border style.</summary>
@@ -219,9 +219,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the top border theme color.</summary>
-        public WordThemeColor? TopThemeColor {
-            get => ReadEdgeToken<WordThemeColor>("top", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue);
-            set => SetEdgeAttribute("top", "themeColor", value?.ToOpenXmlToken());
+        public OfficeColorRole? TopThemeColor {
+            get => ReadEdgeToken<WordThemeColor>("top", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue) is { } color ? WordTextFormattingMaps.ToOffice(color) : null;
+            set => SetEdgeAttribute("top", "themeColor", value == null ? null : WordTextFormattingMaps.ToWord(value.Value).ToOpenXmlToken());
         }
 
         /// <summary>Gets or sets the top border style.</summary>
@@ -269,9 +269,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the bottom border theme color.</summary>
-        public WordThemeColor? BottomThemeColor {
-            get => ReadEdgeToken<WordThemeColor>("bottom", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue);
-            set => SetEdgeAttribute("bottom", "themeColor", value?.ToOpenXmlToken());
+        public OfficeColorRole? BottomThemeColor {
+            get => ReadEdgeToken<WordThemeColor>("bottom", "themeColor", WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue) is { } color ? WordTextFormattingMaps.ToOffice(color) : null;
+            set => SetEdgeAttribute("bottom", "themeColor", value == null ? null : WordTextFormattingMaps.ToWord(value.Value).ToOpenXmlToken());
         }
 
         /// <summary>Gets or sets the bottom border style.</summary>

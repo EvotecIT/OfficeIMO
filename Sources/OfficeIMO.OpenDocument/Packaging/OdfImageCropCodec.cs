@@ -4,35 +4,37 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.OpenDocument;
 
 internal static class OdfImageCropCodec {
-    internal static OdfInsets? Parse(string? lexical) {
+    internal static OfficeInsets? Parse(string? lexical) {
         if (lexical == null) return null;
         lexical = lexical.Trim();
-        if (lexical == "auto") return default(OdfInsets);
+        if (lexical == "auto") return default(OfficeInsets);
         if (!lexical.StartsWith("rect(", StringComparison.Ordinal) || !lexical.EndsWith(")", StringComparison.Ordinal))
             throw new InvalidDataException("Image crop must be auto or rect(top right bottom left).");
         string[] edges = lexical.Substring(5, lexical.Length - 6).Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         if (edges.Length != 4) throw new InvalidDataException("Image crop requires four edge offsets.");
-        var values = edges.Select(edge => edge == "auto" ? default : OdfLength.Parse(edge)).ToArray();
-        var crop = new OdfInsets(values[0], values[1], values[2], values[3]);
-        Validate(crop); return crop;
+        var values = edges.Select(ParseEdge).ToArray();
+        // ODF orders the offsets top, right, bottom, left.
+        return new OfficeInsets(values[3], values[0], values[1], values[2]);
     }
 
-    internal static string? Serialize(OdfInsets? crop) {
-        if (!crop.HasValue) return null;
-        Validate(crop.Value);
-        return "rect(" + crop.Value.Top + ", " + crop.Value.Right + ", " + crop.Value.Bottom + ", " + crop.Value.Left + ")";
-    }
-
-    private static void Validate(OdfInsets crop) {
-        if (new[] { crop.Top, crop.Right, crop.Bottom, crop.Left }.Any(edge =>
-            !Regex.IsMatch(edge.ToString(), @"\A-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:cm|mm|in|pt|pc)\z", RegexOptions.CultureInvariant) || !edge.TryToPoints(out _)))
+    private static OfficeLength ParseEdge(string edge) {
+        if (edge == "auto") return OfficeLength.Zero;
+        if (!Regex.IsMatch(edge, @"\A-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:cm|mm|in|pt|pc)\z", RegexOptions.CultureInvariant) ||
+            !OdfLength.Parse(edge).TryToOfficeLength(out OfficeLength length))
             throw new InvalidDataException("Image crop offsets must be finite absolute ODF lengths.");
+        return length;
     }
 
-    internal static OfficeImageProjection? Project(OdfInsets? crop, OfficeImageInfo image, double width, double height) {
+    internal static string? Serialize(OfficeInsets? crop) {
+        if (!crop.HasValue) return null;
+        OfficeInsets c = crop.Value;
+        return "rect(" + OdfLength.From(c.Top) + ", " + OdfLength.From(c.Right) + ", " + OdfLength.From(c.Bottom) + ", " + OdfLength.From(c.Left) + ")";
+    }
+
+    internal static OfficeImageProjection? Project(OfficeInsets? crop, OfficeImageInfo image, double width, double height) {
         var frame = new OfficeImagePlacement(0, 0, width, height);
         if (!crop.HasValue) return new OfficeImageProjection(frame);
-        OdfInsets c = crop.Value; Validate(c);
+        OfficeInsets c = crop.Value;
         double left = c.Left.ToPoints(), top = c.Top.ToPoints(), right = c.Right.ToPoints(), bottom = c.Bottom.ToPoints();
         if (left == 0 && top == 0 && right == 0 && bottom == 0) return new OfficeImageProjection(frame);
         GetIntrinsicSize(image, out double intrinsicWidth, out double intrinsicHeight);
@@ -56,12 +58,12 @@ internal static class OdfImageCropCodec {
 
     /// <summary>Converts source-image fractions to native ODF offsets, independent of the displayed frame.</summary>
     /// <remarks>Only nonnegative crops that leave a visible raster source region are supported.</remarks>
-    internal static OdfInsets? FromSourceFractions(OfficeImageInfo image, double left, double top, double right, double bottom) {
+    internal static OfficeInsets? FromSourceFractions(OfficeImageInfo image, double left, double top, double right, double bottom) {
         ValidateSourceFractions(left, top, right, bottom);
         if (left == 0 && top == 0 && right == 0 && bottom == 0) return null;
         GetIntrinsicSize(image, out double width, out double height);
-        var crop = new OdfInsets(OdfLength.Points(top * height), OdfLength.Points(right * width),
-            OdfLength.Points(bottom * height), OdfLength.Points(left * width));
+        var crop = new OfficeInsets(OfficeLength.Points(left * width), OfficeLength.Points(top * height),
+            OfficeLength.Points(right * width), OfficeLength.Points(bottom * height));
         // Absolute ODF lengths have finite stored precision. Recheck the serialized offsets
         // so a very narrow source window cannot become a collapsed native crop.
         _ = ToSourceFractions(crop, image);
@@ -70,8 +72,7 @@ internal static class OdfImageCropCodec {
 
     /// <summary>Converts native ODF offsets to strict source-image fractions, independent of the displayed frame.</summary>
     /// <remarks>Negative offsets add blank margins and cannot be expressed by this source-crop-only profile.</remarks>
-    internal static OfficeImageSourceCrop ToSourceFractions(OdfInsets crop, OfficeImageInfo image) {
-        Validate(crop);
+    internal static OfficeImageSourceCrop ToSourceFractions(OfficeInsets crop, OfficeImageInfo image) {
         double left = crop.Left.ToPoints(), top = crop.Top.ToPoints(), right = crop.Right.ToPoints(), bottom = crop.Bottom.ToPoints();
         if (left == 0 && top == 0 && right == 0 && bottom == 0) return default;
         GetIntrinsicSize(image, out double width, out double height);

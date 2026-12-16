@@ -38,18 +38,19 @@ Console.WriteLine(result.ExtractMarkdown());
 ## Compose existing documents
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("Service-review.pdf")
-    .Append("Appendix.pdf")
-    .Pages.Rotate(90, 2)
-    .Save("Review-pack.pdf");
+using var pack = PdfDocument.Load("Service-review.pdf");
+pack.Append("Appendix.pdf");
+pack.Pages.Rotate(90, OfficePageSelector.From(2));
+pack.Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
 ```
 
-Page operations return a new document and do not overwrite the source; save the result to a different path to keep the original. `first.Append(others, options)` combines several loaded documents under an explicit structure policy and returns the merge report with the merged document, and `pdf.Pages.SplitForProduction(...)` splits by page count, boundary text or target size.
+Append and rotate update the loaded document in memory. Save to a different path to keep the original file. Use `PdfMergeOptions.OnReport` to collect the merge report. `pdf.Pages.SplitForProduction(...)` splits by page count, boundary text or target size.
 
 Stamp and watermark operations support text, images and imported pages. Annotation editors, page operations, metadata changes, and optimization produce mutation evidence where signatures or structural constraints matter.
 
@@ -72,7 +73,7 @@ try {
 
 Conversion targets PDF/A-2b, 2u, 3b, 3u, 4 or 4f. It fixes what it can without moving anything on the page and lists every change in `Report.Changes`. When something cannot be made compliant without changing the content, nothing is produced and `PdfAConversionException.Report.Violations` lists every reason by location and object number. `ToPdfA` returns the converted document instead of writing it, and `SaveAsPdfAAsync` writes without blocking.
 
-The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO.Workflows`, as `officeimo pdf convert-to-pdfa` in the command-line tool, and as the `officeimo_pdf_convert_to_pdfa` MCP tool.
+The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO.Workflows`, as `officeimo pdf convert-to-pdfa` in the command-line tool, and as the `officeimo_convert_pdf_to_pdfa` MCP tool.
 
 ## Print a PDF
 
@@ -126,14 +127,14 @@ PdfDocument handout = PdfDocument.Create(pdf => pdf.Content(content => content
         new[] { "Count the till", "" },
         new[] { "Set the alarm", "" },
         new[] { "Lock the front door", "" } })),
-    new PdfCreateOptions { Theme = OfficeTheme.Modern, PageSetup = { Size = PdfPageSizes.A5 } });
+    new PdfCreateOptions { Theme = OfficeTheme.Modern, PageSetup = { Size = OfficePageSizes.A5 } });
 
 PrintJob job = PrintJob.Create(handout, new PrintLayoutOptions { PagesPerSheet = 2 });
 File.WriteAllBytes("sheet-1.png", job.RenderSheet(1, dpi: 96).ToBytes());
 Console.WriteLine($"{job.Plan.SourcePageCount} pages on {job.Plan.Sheets.Count} sheet");
 ```
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-print-sheet.webp" data-pf-media><img src="/images/docs/pdf-print-sheet.webp" alt="Two checklist pages side by side on one sheet of paper" width="975" height="223" loading="lazy" decoding="async" /></a><figcaption>Two pages on one A4 sheet, as the printer will receive it.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/pdf-print-sheet.webp" data-pf-media><img src="/images/docs/pdf-print-sheet.webp" alt="Two checklist pages side by side on one sheet of paper" width="974" height="223" loading="lazy" decoding="async" /></a><figcaption>Two pages on one A4 sheet, as the printer will receive it.</figcaption></figure>
 
 A setting the printer doesn't support is left out and listed in `IgnoredSettings`. Set `RequireExactSettings` to refuse the job instead.
 

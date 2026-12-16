@@ -36,21 +36,19 @@ Gets footnotes of a document or section.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordFootnote -Document 'Value'
+Get-OfficeWordFootnote -Path .\Reports\Q3-Summary.docx
 ```
 
+Returns the footnotes of the document.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordFootnote -LiteralPath @('C:\Path')
+Get-OfficeWordFootnote -Path .\Reports\Q3-Summary.docx |
+                Select-Object -Property ReferenceId, Text |
+                Export-Csv -Path .\Reports\Q3-Sources.csv -NoTypeInformation
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordFootnote -Path @('C:\Path')
-```
-
+Collects footnote numbers and text into a CSV for the editor.
 
 ## PARAMETERS
 

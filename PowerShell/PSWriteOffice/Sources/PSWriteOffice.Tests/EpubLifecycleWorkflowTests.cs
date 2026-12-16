@@ -16,7 +16,7 @@ public sealed class EpubLifecycleWorkflowTests {
             string source = Path.Combine(root, "weather.epub");
             string requested = Path.Combine(root, "reader.kepub.epub");
             string renamed = Path.Combine(root, "reader (1).kepub.epub");
-            using var book = EpubPublication.Create("Weather");
+            using var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather" });
             book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Rain is expected.</p>");
             book.Save(source);
             File.WriteAllText(requested, "keep");
@@ -28,7 +28,7 @@ public sealed class EpubLifecycleWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddCommand("Convert-OfficeDocument").AddParameter("LiteralPath", source)
-                .AddParameter("OutputPath", requested).AddParameter("EpubReaderProfile", "Kobo").AddParameter("AutoRename");
+                .AddParameter("OutputPath", requested).AddParameter("Options", new object[] { new System.Collections.Hashtable { ["ReaderProfile"] = "Kobo" } }).AddParameter("AutoRename");
             shell.Invoke();
 
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
@@ -44,7 +44,7 @@ public sealed class EpubLifecycleWorkflowTests {
         Directory.CreateDirectory(root);
         try {
             string source = Path.Combine(root, "weather.epub"), requested = Path.Combine(root, "book.epub");
-            using (var book = EpubPublication.Create("Weather")) {
+            using (var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Weather" })) {
                 book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Rain is expected.</p>");
                 book.Save(source);
             }
@@ -56,7 +56,7 @@ public sealed class EpubLifecycleWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddCommand("Convert-OfficeDocument").AddParameter("LiteralPath", source)
-                .AddParameter("OutputPath", requested).AddParameter("EpubReaderProfile", "Kobo");
+                .AddParameter("OutputPath", requested).AddParameter("Options", new object[] { new System.Collections.Hashtable { ["ReaderProfile"] = "Kobo" } });
             Exception? error = Record.Exception(() => shell.Invoke());
 
             Assert.Contains(".kepub.epub", error?.Message ?? string.Join(Environment.NewLine, shell.Streams.Error));

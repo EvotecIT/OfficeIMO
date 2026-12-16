@@ -20,8 +20,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(320)),
-                Margins = new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(320)),
+                Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36))
             });
         }
 
@@ -45,8 +45,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(240)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(240)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36))
             });
         }
 
@@ -67,13 +67,13 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordSection firstSection = document.Sections[0];
-            firstSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+            firstSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             firstSection.PageSetup.Orientation = OfficePageOrientation.Portrait;
             firstSection.PageSetup.Margins.Type = WordMargin.Narrow;
             document.AddParagraph("NarrowMarginMarker starts from the Word section margin.");
 
             WordSection secondSection = document.AddSection();
-            secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+            secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
             secondSection.PageSetup.Margins.Type = WordMargin.Wide;
             secondSection.AddParagraph("WideMarginMarker starts from the wider Word section margin.");

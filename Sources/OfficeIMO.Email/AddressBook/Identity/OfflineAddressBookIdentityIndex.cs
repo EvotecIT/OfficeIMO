@@ -41,8 +41,8 @@ public sealed class OfflineAddressBookIdentityIndex {
         string? addressType = null,
         OfflineAddressBookIdentityResolutionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(identity);
-        OfflineAddressBookIdentityResolutionOptions effective = options ??
-            new OfflineAddressBookIdentityResolutionOptions();
+        OfflineAddressBookIdentityResolutionOptions effective = (options ??
+            new OfflineAddressBookIdentityResolutionOptions()).Validated();
         IdentityLookup lookup = IdentityLookup.Create(identity, addressType, effective);
         var byReference = new Dictionary<string, OfflineAddressBookIdentityCandidate>(StringComparer.Ordinal);
         foreach (string key in lookup.Keys) {

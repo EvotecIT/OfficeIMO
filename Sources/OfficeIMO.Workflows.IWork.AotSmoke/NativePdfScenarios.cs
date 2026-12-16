@@ -10,7 +10,7 @@ using static NativePdfAssets;
 
 internal static class NativePdfScenarios {
     // Only the iWork conversions, so the native image doesn't compile every built-in format.
-    private static OfficeWorkflowRunner Runner() => OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations());
+    private static OfficeWorkflowRunner Runner() => IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);
 
     internal static async Task RunAsync(string root) {
         foreach (Source source in new[] { Body, List, Slides, NativeNumbers, UnpaddedControl }) {
@@ -109,7 +109,7 @@ internal static class NativePdfScenarios {
             Require(pages[0].Contains("Covered source label", StringComparison.Ordinal) && pages[0].Contains("TEXT IN FRONT", StringComparison.Ordinal)
                 && pages[1].Contains("100% alpha", StringComparison.Ordinal) && pages[2].Contains("JPEG / stretched frame", StringComparison.Ordinal),
                 "Keynote text or stacking content changed.");
-            var images = pdf.ExtractImages();
+            var images = pdf.Images.Extract();
             Require(images.Count == 3 && images.All(image => image.Width == 96 && image.Height == 64)
                 && images.Count(image => image.HasTransparencyMask && image.TransparencyMaskResolved) == 1,
                 "Keynote raster data or transparency changed.");

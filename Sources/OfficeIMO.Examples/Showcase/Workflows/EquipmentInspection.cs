@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows;
 internal static class EquipmentInspection {
     internal static void Create(string folder) {
         OfficeColor muted = OfficeTheme.Default.Palette.TextMuted;
-        PdfDocument template = PdfDocument.Create(pdf => pdf.Content(content => {
+        PdfDocument form = PdfDocument.Create(pdf => pdf.Content(content => {
             content.Title("Equipment inspection")
                 .Paragraph(p => p.AddText("Northwind · Workplace operations · Form WO-12").FontSize(OfficeLength.Points(9)), color: muted)
                 .Paragraph(p => p.AddText("Record the inspection before returning equipment to the shared pool. Complete every field before you save."))
@@ -21,11 +21,11 @@ internal static class EquipmentInspection {
             Field(content, "Disposition", c => c.ChoiceField("disposition", new[] { "Awaiting inspection", "Return to pool", "Repair required", "Retire from use" },
                 value: "Awaiting inspection", width: OfficeLength.Points(280), style: Named("Disposition")));
             Field(content, "Follow-up note", c => c.TextField("follow-up", width: OfficeLength.Points(450), height: OfficeLength.Points(48), style: Named("Follow-up note", multiline: true)));
-        }), new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(10), PageSetup = { Footer = { Show = true } } })
-            .Meta(title: "Equipment inspection", author: "OfficeIMO");
-        template.Save(Path.Combine(folder, "example.pdf"));
+        }), new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(10), PageSetup = { Footer = { Show = true } } });
+        form.UpdateProperties(new PdfDocumentProperties { Title = "Equipment inspection", Author = "OfficeIMO" });
+        form.Save(Path.Combine(folder, "example.pdf"));
 
-        PdfDocument completed = template.Forms.Fill(new Dictionary<string, string> {
+        form.Forms.Fill(new Dictionary<string, string> {
             ["inspector"] = "Marta Nowak",
             ["inspection-date"] = "2026-09-17",
             ["casing-checked"] = "Yes",
@@ -34,8 +34,9 @@ internal static class EquipmentInspection {
             ["disposition"] = "Return to pool",
             ["follow-up"] = "All accessories returned. Ready for the next booking."
         });
-        completed.Save(Path.Combine(folder, "completed.pdf"));
-        completed.Forms.Flatten().Save(Path.Combine(folder, "record.pdf"));
+        form.Save(Path.Combine(folder, "completed.pdf"));
+        form.Forms.Flatten();
+        form.Save(Path.Combine(folder, "record.pdf"));
     }
 
     // A label sits close to its own field and well clear of the field above it.

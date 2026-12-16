@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             const string vp8 = "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoQABAAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=";
             using var document = WordDocument.Create();
             using (var image = new MemoryStream(Convert.FromBase64String(vp8))) {
-                document.AddParagraph().AddImage(image, "sample.webp", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red sample" });
+                document.AddParagraph().AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "sample.webp", AltText = "Red sample" });
             }
 
             using var packageStream = new MemoryStream(document.ToBytes());
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.Combine(_directoryWithImages, "Kulek.jpg");
             using WordDocument document = WordDocument.Create();
             WordImage inline = document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-            WordImage floating = document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            WordImage floating = document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.InFrontOfText });
 
             inline.Rotation = 30;
             floating.Rotation = 45;
@@ -96,15 +96,15 @@ namespace OfficeIMO.Tests {
             paragraph.AddImage(Path.Combine(_directoryWithImages, "PrzemyslawKlysAndKulkozaurr.jpg"), OfficeIMO.OfficeLength.Pixels(22), OfficeIMO.OfficeLength.Pixels(22));
             var paragraphImage = paragraph.Image;
             Assert.NotNull(paragraphImage);
-            Assert.True(paragraphImage!.WrapText == WordImageTextWrapping.InLineWithText);
+            Assert.True(paragraphImage!.WrapText == WordTextWrapping.InLineWithText);
 
-            paragraphImage.WrapText = WordImageTextWrapping.BehindText;
+            paragraphImage.WrapText = WordTextWrapping.BehindText;
 
-            Assert.True(paragraphImage.WrapText == WordImageTextWrapping.BehindText);
+            Assert.True(paragraphImage.WrapText == WordTextWrapping.BehindText);
 
-            paragraphImage.WrapText = WordImageTextWrapping.InLineWithText;
+            paragraphImage.WrapText = WordTextWrapping.InLineWithText;
 
-            Assert.True(paragraphImage.WrapText == WordImageTextWrapping.InLineWithText);
+            Assert.True(paragraphImage.WrapText == WordTextWrapping.InLineWithText);
 
             var paragraph5 = paragraph.AddText("and more text");
             paragraph5.Bold = true;
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             paragraph2Image.BlackWhiteMode = WordImageBlackWhiteMode.GrayWhite;
             Assert.Equal(WordImageBlackWhiteMode.GrayWhite, paragraph2Image.BlackWhiteMode);
             paragraph2Image!.Rotation = 180;
-            paragraph2Image.Shape = OfficePresetShapeType.ActionButtonMovie;
+            paragraph2Image.ShapeType = OfficePresetShapeType.ActionButtonMovie;
 
             Assert.Equal(500d, (paragraph2Image.Height?.ToPixels()) ?? default, 15);
             Assert.Equal(500d, (paragraph2Image.Width?.ToPixels()) ?? default, 15);
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(200d, (firstImage.Width?.ToPixels()) ?? default, 15);
 
             var fileToSave = Path.Combine(_directoryDocuments, "CreatedDocumentWithImagesPrzemyslawKlysAndKulkozaurr.jpg");
-            firstImage.Save(fileToSave);
+            File.WriteAllBytes(fileToSave, firstImage.ToBytes());
 
             var fileInfo = new FileInfo(fileToSave);
 
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
                 using var stream = new NonSeekableReadStream(File.ReadAllBytes(imagePath));
-                paragraph.AddImage(stream,"Kulek.jpg",null,null);
+                paragraph.AddImage(stream, null, null, new OfficeIMO.Word.WordImageOptions { FileName = "Kulek.jpg" });
 
                 Assert.Single(document.Images);
                 Assert.True((document.Images[0].Width?.ToPixels()) > 0);
@@ -249,7 +249,7 @@ namespace OfficeIMO.Tests {
             var filePathImage = System.IO.Path.Combine(imagePaths, fileNameImage);
             var paragraph = document.AddParagraph();
             using (var imageStream = System.IO.File.OpenRead(filePathImage)) {
-                paragraph.AddImage(imageStream, fileNameImage, OfficeIMO.OfficeLength.Pixels(300), OfficeIMO.OfficeLength.Pixels(300));
+                paragraph.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(300), OfficeIMO.OfficeLength.Pixels(300), new OfficeIMO.Word.WordImageOptions { FileName = fileNameImage });
             }
             Assert.True(defaultHeader.Images.Count == 1);
             Assert.True(evenHeader.Images.Count == 0);
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
             var filePathImageEvotec = System.IO.Path.Combine(imagePaths, fileNameImageEvotec);
             var paragraphHeader = evenHeader.AddParagraph();
             using (var imageStream = System.IO.File.OpenRead(filePathImageEvotec)) {
-                paragraphHeader.AddImage(imageStream, fileNameImageEvotec, OfficeIMO.OfficeLength.Pixels(300), OfficeIMO.OfficeLength.Pixels(300), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "This is a test" });
+                paragraphHeader.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(300), OfficeIMO.OfficeLength.Pixels(300), new OfficeIMO.Word.WordImageOptions { FileName = fileNameImageEvotec, Wrapping = WordTextWrapping.InLineWithText, AltText = "This is a test" });
                 var headerImage = paragraphHeader.Image;
                 Assert.NotNull(headerImage);
                 Assert.True(headerImage!.CompressionQuality == WordImageCompressionQuality.Print);
@@ -310,20 +310,20 @@ namespace OfficeIMO.Tests {
                 Assert.True(defaultHeader.Images.Count == 1);
                 Assert.True(defaultFooter.Images.Count == 0);
 
-                Assert.True(document.Images[0].WrapText == WordImageTextWrapping.InLineWithText);
-                Assert.True(document.Images[1].WrapText == WordImageTextWrapping.Square);
-                Assert.True(document.Images[2].WrapText == WordImageTextWrapping.InFrontOfText);
-                Assert.True(document.Images[3].WrapText == WordImageTextWrapping.BehindText);
-                Assert.True(defaultHeader.Images[0].WrapText == WordImageTextWrapping.InLineWithText);
+                Assert.True(document.Images[0].WrapText == WordTextWrapping.InLineWithText);
+                Assert.True(document.Images[1].WrapText == WordTextWrapping.Square);
+                Assert.True(document.Images[2].WrapText == WordTextWrapping.InFrontOfText);
+                Assert.True(document.Images[3].WrapText == WordTextWrapping.BehindText);
+                Assert.True(defaultHeader.Images[0].WrapText == WordTextWrapping.InLineWithText);
 
-                Assert.NotNull(document.Images[0].Shape);
-                Assert.NotNull(document.Images[1].Shape);
-                Assert.NotNull(document.Images[2].Shape);
-                Assert.NotNull(document.Images[3].Shape);
+                Assert.NotNull(document.Images[0].ShapeType);
+                Assert.NotNull(document.Images[1].ShapeType);
+                Assert.NotNull(document.Images[2].ShapeType);
+                Assert.NotNull(document.Images[3].ShapeType);
 
-                document.Images[0].Shape = OfficePresetShapeType.Cloud;
+                document.Images[0].ShapeType = OfficePresetShapeType.Cloud;
 
-                Assert.True(document.Images[0].Shape == OfficePresetShapeType.Cloud);
+                Assert.True(document.Images[0].ShapeType == OfficePresetShapeType.Cloud);
                 document.Save();
             }
         }
@@ -338,10 +338,10 @@ namespace OfficeIMO.Tests {
             var filePathImage = System.IO.Path.Combine(imagePaths, fileNameImage);
 
             var paragraph1 = document.AddParagraph("This is a test document with images wraps");
-            paragraph1.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText });
+            paragraph1.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.InLineWithText });
 
             var paragraph2 = document.AddParagraph("This is a test document with images wraps");
-            paragraph2.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+            paragraph2.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.BehindText });
             var paragraph2Image = paragraph2.Image;
             Assert.NotNull(paragraph2Image);
             Assert.True(paragraph2Image!.CompressionQuality == WordImageCompressionQuality.Print);
@@ -349,35 +349,35 @@ namespace OfficeIMO.Tests {
             Assert.True(paragraph2Image.CompressionQuality == WordImageCompressionQuality.HighQualityPrint);
 
             var paragraph3 = document.AddParagraph("This is a test document with images wraps");
-            paragraph3.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            paragraph3.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.InFrontOfText });
 
             var paragraph4 = document.AddParagraph("This is a test document with images wraps");
-            paragraph4.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.TopAndBottom });
+            paragraph4.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.TopAndBottom });
 
             var paragraph5 = document.AddParagraph("This is a test document with images wraps");
-            paragraph5.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+            paragraph5.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Square });
 
             var paragraph6 = document.AddParagraph("This is a test document with images wraps");
-            paragraph6.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Tight });
+            paragraph6.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Tight });
 
             var paragraph7 = document.AddParagraph("This is a test document with images wraps");
-            paragraph7.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Through });
+            paragraph7.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Through });
 
             Assert.True(document.Paragraphs.Count == 7);
             Assert.NotNull(document.Paragraphs[0].Image);
-            Assert.True(document.Paragraphs[0].Image!.WrapText == WordImageTextWrapping.InLineWithText);
+            Assert.True(document.Paragraphs[0].Image!.WrapText == WordTextWrapping.InLineWithText);
             Assert.NotNull(document.Paragraphs[1].Image);
-            Assert.True(document.Paragraphs[1].Image!.WrapText == WordImageTextWrapping.BehindText);
+            Assert.True(document.Paragraphs[1].Image!.WrapText == WordTextWrapping.BehindText);
             Assert.NotNull(document.Paragraphs[2].Image);
-            Assert.True(document.Paragraphs[2].Image!.WrapText == WordImageTextWrapping.InFrontOfText);
+            Assert.True(document.Paragraphs[2].Image!.WrapText == WordTextWrapping.InFrontOfText);
             Assert.NotNull(document.Paragraphs[3].Image);
-            Assert.True(document.Paragraphs[3].Image!.WrapText == WordImageTextWrapping.TopAndBottom);
+            Assert.True(document.Paragraphs[3].Image!.WrapText == WordTextWrapping.TopAndBottom);
             Assert.NotNull(document.Paragraphs[4].Image);
-            Assert.True(document.Paragraphs[4].Image!.WrapText == WordImageTextWrapping.Square);
+            Assert.True(document.Paragraphs[4].Image!.WrapText == WordTextWrapping.Square);
             Assert.NotNull(document.Paragraphs[5].Image);
-            Assert.True(document.Paragraphs[5].Image!.WrapText == WordImageTextWrapping.Tight);
+            Assert.True(document.Paragraphs[5].Image!.WrapText == WordTextWrapping.Tight);
             Assert.NotNull(document.Paragraphs[6].Image);
-            Assert.True(document.Paragraphs[6].Image!.WrapText == WordImageTextWrapping.Through);
+            Assert.True(document.Paragraphs[6].Image!.WrapText == WordTextWrapping.Through);
 
             document.Save();
 
@@ -394,18 +394,18 @@ namespace OfficeIMO.Tests {
             var filePathImage = System.IO.Path.Combine(imagePaths, fileNameImage);
 
             var paragraph1 = document.AddParagraph("This is a test document with images wraps");
-            paragraph1.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText });
+            paragraph1.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.InLineWithText });
 
             var paragraph2 = document.AddParagraph("This is a test document with images wraps");
-            paragraph2.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+            paragraph2.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Square });
 
             Assert.True(document.Paragraphs.Count == 2);
             var firstParaImage = document.Paragraphs[0].Image;
             var secondParaImage = document.Paragraphs[1].Image;
             Assert.NotNull(firstParaImage);
-            Assert.True(firstParaImage!.WrapText == WordImageTextWrapping.InLineWithText);
+            Assert.True(firstParaImage!.WrapText == WordTextWrapping.InLineWithText);
             Assert.NotNull(secondParaImage);
-            Assert.True(secondParaImage!.WrapText == WordImageTextWrapping.Square);
+            Assert.True(secondParaImage!.WrapText == WordTextWrapping.Square);
             Assert.Throws<System.InvalidOperationException>(() => firstParaImage.HorizontalPositionRelativeFrom);
             Assert.Throws<System.InvalidOperationException>(() => firstParaImage.VerticalPositionRelativeFrom);
             Assert.Throws<System.InvalidOperationException>(() => firstParaImage.HorizontalPositionOffset = OfficeLength.Emus(914400));
@@ -477,17 +477,17 @@ namespace OfficeIMO.Tests {
             paragraph.Text = "0th This paragraph started with some other text and was overwritten and made bold.";
 
             // lets add image to paragraph
-            var imageParagraph = paragraph.AddImage(Path.Combine(_directoryWithImages, "PrzemyslawKlysAndKulkozaurr.jpg"), OfficeIMO.OfficeLength.Pixels(22), OfficeIMO.OfficeLength.Pixels(22), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText });
+            var imageParagraph = paragraph.AddImage(Path.Combine(_directoryWithImages, "PrzemyslawKlysAndKulkozaurr.jpg"), OfficeIMO.OfficeLength.Pixels(22), OfficeIMO.OfficeLength.Pixels(22), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.InLineWithText });
 
-            Assert.True(document.Images[0].WrapText == WordImageTextWrapping.InLineWithText);
+            Assert.True(document.Images[0].WrapText == WordTextWrapping.InLineWithText);
 
             var inlineImage = imageParagraph;
             Assert.NotNull(inlineImage);
-            Assert.True(inlineImage!.WrapText == WordImageTextWrapping.InLineWithText);
+            Assert.True(inlineImage!.WrapText == WordTextWrapping.InLineWithText);
 
-            inlineImage.WrapText = WordImageTextWrapping.Square;
+            inlineImage.WrapText = WordTextWrapping.Square;
 
-            Assert.True(inlineImage.WrapText == WordImageTextWrapping.Square);
+            Assert.True(inlineImage.WrapText == WordTextWrapping.Square);
 
             var paragraph5 = paragraph.AddText("and more text");
             paragraph5.Bold = true;
@@ -508,7 +508,7 @@ namespace OfficeIMO.Tests {
 
             var paragraph = document.AddParagraph();
             using var decoded = new MemoryStream(Convert.FromBase64String(base64));
-            paragraph.AddImage(decoded, "Kulek.jpg", OfficeLength.Pixels(50), OfficeLength.Pixels(50));
+            paragraph.AddImage(decoded, OfficeLength.Pixels(50), OfficeLength.Pixels(50), new OfficeIMO.Word.WordImageOptions { FileName = "Kulek.jpg" });
 
             Assert.Single(document.Images);
             document.Save();
@@ -591,31 +591,23 @@ namespace OfficeIMO.Tests {
             var filePath = Path.Combine(_directoryWithFiles, "DocumentImageCrop.docx");
             using (var document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                using var pixels = new MemoryStream(CreatePhysicalCropTestImage());
-                paragraph.AddImage(pixels, "crop.png", OfficeIMO.OfficeLength.Pixels(720), OfficeIMO.OfficeLength.Pixels(480));
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(720), OfficeIMO.OfficeLength.Pixels(480));
                 var image = paragraph.Image;
                 Assert.NotNull(image);
 
-                image!.CropTop = OfficeIMO.OfficeLength.Centimeters(.635);
-                image.CropBottom = OfficeIMO.OfficeLength.Centimeters(1.27);
-                image.CropLeft = OfficeIMO.OfficeLength.Centimeters(.9525);
-                image.CropRight = OfficeIMO.OfficeLength.Centimeters(1.905);
+                image!.Crop = new OfficeImageSourceCrop(.1, .1, .2, .2);
 
                 document.Save();
             }
 
             using (var document = WordDocument.Load(filePath)) {
                 var image = Assert.Single(document.Images);
-                Assert.Equal(.635, image.CropTop!.Value.ToCentimeters(), 5);
-                Assert.Equal(1.27, image.CropBottom!.Value.ToCentimeters(), 5);
-                Assert.Equal(.9525, image.CropLeft!.Value.ToCentimeters(), 5);
-                Assert.Equal(1.905, image.CropRight!.Value.ToCentimeters(), 5);
-                Assert.Equal(.1, image.CropLeftRatio);
-                Assert.Equal(.2, image.CropRightRatio);
-                Assert.Equal(.1, image.CropTopRatio);
-                Assert.Equal(.2, image.CropBottomRatio);
-                Assert.Equal(504D, image.Width!.Value.ToPixels(), 3);
-                Assert.Equal(336D, image.Height!.Value.ToPixels(), 3);
+                Assert.Equal((.1, .1, .2, .2), image.Crop.ToTuple());
+                Assert.Equal(720D, image.Width!.Value.ToPixels(), 3);
+                Assert.Equal(480D, image.Height!.Value.ToPixels(), 3);
+                image.Crop = OfficeImageSourceCrop.None;
+                Assert.False(image.Crop.HasCrop);
+                Assert.Null(image.CropLeftRatio);
             }
         }
 
@@ -704,13 +696,13 @@ namespace OfficeIMO.Tests {
             var filePath = Path.Combine(_directoryWithFiles, "DocumentExternalImage.docx");
             using (var document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                paragraph.AddImage(new Uri("http://example.com/image.png"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
+                paragraph.AddLinkedImage(new Uri("http://example.com/image.png"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
                 Assert.Single(document.Images);
                 var extImage = document.Images[0];
                 Assert.NotNull(extImage);
                 Assert.True(extImage!.IsExternal);
                 Assert.Equal(new Uri("http://example.com/image.png"), extImage.ExternalUri);
-                Assert.Throws<InvalidOperationException>(() => extImage.Save("tmp.png"));
+                Assert.Throws<InvalidOperationException>(() => extImage.ToBytes());
                 extImage.Remove();
                 Assert.Empty(document.Images);
                 document.Save();
@@ -732,12 +724,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(filePath)) {
                 WordParagraph paragraph = document.AddParagraph("External story images");
-                WordParagraph footnoteReference = paragraph.AddFootNote("Footnote ").Paragraph;
-                footnoteReference.FootNote!.Paragraphs![1].AddImage(footnoteUri, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(16));
-                WordParagraph endnoteReference = paragraph.AddEndNote("Endnote ").Paragraph;
-                endnoteReference.EndNote!.Paragraphs![1].AddImage(endnoteUri, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(18));
-                paragraph.AddComment("OfficeIMO", "OI", "Comment ");
-                Assert.Single(document.Comments).Paragraphs[0].AddImage(commentUri, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
+                WordParagraph footnoteReference = paragraph.AddFootnote("Footnote ").Paragraph;
+                footnoteReference.Footnote!.Paragraphs![1].AddLinkedImage(footnoteUri, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(16));
+                WordParagraph endnoteReference = paragraph.AddEndnote("Endnote ").Paragraph;
+                endnoteReference.Endnote!.Paragraphs![1].AddLinkedImage(endnoteUri, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(18));
+                paragraph.AddComment("Comment ", "OfficeIMO", "OI");
+                Assert.Single(document.Comments).Paragraphs[0].AddLinkedImage(commentUri, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
                 document.Save();
             }
 
@@ -763,11 +755,11 @@ namespace OfficeIMO.Tests {
                 var image = paragraph.Image;
                 Assert.NotNull(image);
                 AssertValidStoredImage(document);
-                image!.Title = "Temporary title";
-                image.Title = null;
-                Assert.Null(image.Title);
+                image!.AltTextTitle = "Temporary title";
+                image.AltTextTitle = null;
+                Assert.Null(image.AltTextTitle);
                 AssertValidStoredImage(document);
-                image!.Title = "MyTitle";
+                image!.AltTextTitle = "MyTitle";
                 image.Hidden = true;
                 image.PreferRelativeResize = true;
                 image.NoChangeAspect = true;
@@ -835,30 +827,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(30, img.LuminanceContrast);
                 Assert.Equal(50, img.TintAmount);
                 Assert.Equal(300, img.TintHue);
-            }
-        }
-
-        [Fact]
-        public void Test_GetImagesMethods() {
-            var filePath = Path.Combine(_directoryDocuments, "DocumentWithImages.docx");
-            using var document = WordDocument.Load(filePath);
-
-            var bytes = document.GetImageBytes();
-            Assert.Equal(document.Images.Count, bytes.Count);
-
-            for (int i = 0; i < bytes.Count; i++) {
-                var savePath = Path.Combine(_directoryWithFiles, $"extracted_{i}.bin");
-                File.WriteAllBytes(savePath, bytes[i]);
-                Assert.True(new FileInfo(savePath).Length > 0);
-            }
-
-            var streams = document.OpenImageStreams();
-            Assert.Equal(document.Images.Count, streams.Count);
-            for (int i = 0; i < streams.Count; i++) {
-                var path2 = Path.Combine(_directoryWithFiles, $"stream_{i}.bin");
-                using var fs = new FileStream(path2, FileMode.Create);
-                streams[i].CopyTo(fs);
-                Assert.True(new FileInfo(path2).Length > 0);
             }
         }
 

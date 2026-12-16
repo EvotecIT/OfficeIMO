@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests
         public void Test_ModernChart_ValidatesPlotAreaBeforeWritingBackingData() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
             ExcelChartDataRange range = chart.DataRange!;

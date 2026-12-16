@@ -36,6 +36,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Locks the input sheet with a password read from the console, still allowing sorting and filtering.</para>
 /// </example>
 [Cmdlet(VerbsSecurity.Protect, "OfficeExcelSheet", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class ProtectOfficeExcelSheetCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

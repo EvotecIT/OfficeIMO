@@ -1997,13 +1997,10 @@
       "title": "Read",
       "summary": "Extract one document as Markdown or JSON; a shortcut for 'reader read'.",
       "docsUrl": "/docs/cli/extract-and-inspect/",
-      "aliases": [
-        "extract"
-      ],
+      "aliases": [],
       "shortcutFor": "reader read",
       "usage": [
-        "officeimo read <path|-> [options]",
-        "officeimo extract <path|-> [options]"
+        "officeimo read <path|-> [options]"
       ],
       "subcommands": [],
       "keyOptions": [],
@@ -2893,7 +2890,7 @@
           ],
           "summary": "Extract one document, or standard input, as Markdown or JSON.",
           "usage": [
-            "officeimo reader read <path|-> [--name <source-name>] [--format markdown|json] [--output <file|->] [--assets <directory>] [--max-input-bytes <bytes>] [--force]"
+            "officeimo reader read <path|-> [--name <source-name>] [--target markdown|json] [--output <file|->] [--assets <directory>] [--max-input-bytes <bytes>] [--force]"
           ],
           "options": [
             {
@@ -2901,7 +2898,7 @@
               "value": "<source-name>"
             },
             {
-              "name": "--format",
+              "name": "--target",
               "value": "markdown|json"
             },
             {
@@ -2929,7 +2926,7 @@
           ],
           "summary": "Extract every supported document under a folder into an output folder.",
           "usage": [
-            "officeimo reader folder <path> --output-directory <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>] [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive] [--continue-on-error] [--force]"
+            "officeimo reader folder <path> --output-directory <directory> [--target markdown|json] [--assets <directory>] [--concurrency <1-64>] [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive] [--continue-on-error] [--force]"
           ],
           "options": [
             {
@@ -2937,7 +2934,7 @@
               "value": "<directory>"
             },
             {
-              "name": "--format",
+              "name": "--target",
               "value": "markdown|json"
             },
             {
@@ -2993,9 +2990,9 @@
       ],
       "keyOptions": [
         {
-          "name": "--format",
+          "name": "--target",
           "value": "markdown|json",
-          "description": "Output format: markdown or json."
+          "description": "Document format: markdown or json."
         },
         {
           "name": "--output",
@@ -3556,16 +3553,12 @@
           ],
           "summary": "Report column names and inferred types for a worksheet, CSV or data file.",
           "usage": [
-            "officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <number>] [--delimiter <character|\\t>] [--no-header]"
+            "officeimo tabular schema <workbook|csv|data> [--sheet <name|number>] [--delimiter <character|\\t>] [--no-header]"
           ],
           "options": [
             {
               "name": "--sheet",
-              "value": "<name>"
-            },
-            {
-              "name": "--sheet-index",
-              "value": "<number>"
+              "value": "<name|number>"
             },
             {
               "name": "--delimiter",
@@ -3584,16 +3577,12 @@
           ],
           "summary": "Convert between workbook, CSV, TSV and data formats.",
           "usage": [
-            "officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <number>] [--delimiter <character|\\t>] [--output-delimiter <character|\\t>] [--no-header] [--force]"
+            "officeimo tabular convert <input> <output> [--sheet <name|number>] [--delimiter <character|\\t>] [--output-delimiter <character|\\t>] [--no-header] [--force]"
           ],
           "options": [
             {
               "name": "--sheet",
-              "value": "<name>"
-            },
-            {
-              "name": "--sheet-index",
-              "value": "<number>"
+              "value": "<name|number>"
             },
             {
               "name": "--delimiter",
@@ -3617,13 +3606,8 @@
       "keyOptions": [
         {
           "name": "--sheet",
-          "value": "<name>",
-          "description": "Worksheet to read by name."
-        },
-        {
-          "name": "--sheet-index",
-          "value": "<number>",
-          "description": "Worksheet to read by position, starting at 1."
+          "value": "<name|number>",
+          "description": "Worksheet to read by name, or by position starting at 1 when no sheet has that name."
         },
         {
           "name": "--delimiter",
@@ -4013,12 +3997,12 @@
           ],
           "summary": "Review the source folders, checkpoint and output paths.",
           "usage": [
-            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <fail|report>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+            "officeimo mailbox plan <source.pst> <destination> [--allow-loss] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
           ],
           "options": [
             {
-              "name": "--loss-policy",
-              "value": "<fail|report>"
+              "name": "--allow-loss",
+              "value": null
             },
             {
               "name": "--max-items",
@@ -4041,12 +4025,12 @@
           ],
           "summary": "Write and verify a Thunderbird mailbox bundle.",
           "usage": [
-            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <fail|report>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+            "officeimo mailbox migrate <source.pst> <destination> [--allow-loss] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
           ],
           "options": [
             {
-              "name": "--loss-policy",
-              "value": "<fail|report>"
+              "name": "--allow-loss",
+              "value": null
             },
             {
               "name": "--max-items",
@@ -4076,9 +4060,9 @@
       ],
       "keyOptions": [
         {
-          "name": "--loss-policy",
-          "value": "<policy>",
-          "description": "Fail on known loss (the default), or report it as warnings and publish the result."
+          "name": "--allow-loss",
+          "value": null,
+          "description": "Report known loss as warnings and publish the result instead of failing."
         },
         {
           "name": "--max-items",
@@ -4164,7 +4148,7 @@
           ],
           "summary": "Analyze or reduce the images in Word documents.",
           "usage": [
-            "officeimo workflow optimize-images <input.docx|input.doc>... [--analyze] [--output <file> | --output-directory <folder>] [--output-format docx|doc|pdf] [--mode downsample|recompress|both] [--dpi <36-1200>] [--quality <1-100>] [--force] [--format json|text]"
+            "officeimo workflow optimize-images <input.docx|input.doc>... [--analyze] [--output <file> | --output-directory <folder>] [--target docx|doc|pdf] [--mode downsample|recompress|both] [--dpi <36-1200>] [--quality <1-100>] [--force] [--format json|text]"
           ],
           "options": [
             {
@@ -4180,7 +4164,7 @@
               "value": "<folder>"
             },
             {
-              "name": "--output-format",
+              "name": "--target",
               "value": "docx|doc|pdf"
             },
             {
@@ -4671,7 +4655,7 @@
         },
         {
           "name": "--target",
-          "value": "pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv",
+          "value": "docx|doc|pdf",
           "description": "Batch target format; PDF by default."
         },
         {
@@ -6600,7 +6584,7 @@
           ],
           "summary": "Convert a document to Markdown, JSON or an Office or PDF file.",
           "usage": [
-            "officeimo agent convert <path> --output <file> [--format <markdown|json|reader-json|extension>] [--force]"
+            "officeimo agent convert <path> --output <file> [--target <markdown|json|reader-json|extension>] [--force]"
           ],
           "options": [
             {
@@ -6608,7 +6592,7 @@
               "value": "<file>"
             },
             {
-              "name": "--format",
+              "name": "--target",
               "value": "<markdown|json|reader-json|extension>"
             },
             {

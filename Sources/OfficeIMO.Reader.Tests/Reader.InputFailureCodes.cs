@@ -33,17 +33,17 @@ public sealed class ReaderInputFailureCodeTests {
             string[] paths = { deck, report, damaged, notes };
             OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.All;
 
-            IReadOnlyList<ReaderDocumentReadOutcome> withoutPassword = await reader.ReadDocumentsDetailedAsync(paths);
+            IReadOnlyList<ReaderDocumentReadOutcome> withoutPassword = await reader.ReadOutcomesAsync(paths);
             Assert.Equal(
                 new string?[] { ReaderErrorCodes.PasswordRequired, ReaderErrorCodes.PasswordRequired, ReaderErrorCodes.InvalidContent, null },
                 withoutPassword.Select(outcome => outcome.ErrorCode).ToArray());
             Assert.True(withoutPassword[3].Succeeded);
 
-            IReadOnlyList<ReaderDocumentReadOutcome> wrongPassword = await reader.ReadDocumentsDetailedAsync(
+            IReadOnlyList<ReaderDocumentReadOutcome> wrongPassword = await reader.ReadOutcomesAsync(
                 paths.Take(2), new ReaderOptions { OpenPassword = "not-the-password" });
             Assert.All(wrongPassword, outcome => Assert.Equal(ReaderErrorCodes.InvalidPassword, outcome.ErrorCode));
 
-            IReadOnlyList<ReaderDocumentReadOutcome> rightPassword = await reader.ReadDocumentsDetailedAsync(
+            IReadOnlyList<ReaderDocumentReadOutcome> rightPassword = await reader.ReadOutcomesAsync(
                 paths.Take(2), new ReaderOptions { OpenPassword = Password });
             Assert.All(rightPassword, outcome => Assert.Null(outcome.ErrorCode));
             Assert.All(rightPassword, outcome => Assert.True(outcome.Succeeded, outcome.Error?.ToString()));
@@ -80,7 +80,7 @@ public sealed class ReaderInputFailureCodeTests {
                     Format = ExcelFileFormat.Xls, Password = Password, LossPolicy = OfficeLossPolicy.Report
                 }));
             }
-            Assert.Equal(ReaderErrorCodes.InvalidPassword, Assert.Single(await reader.ReadDocumentsDetailedAsync(
+            Assert.Equal(ReaderErrorCodes.InvalidPassword, Assert.Single(await reader.ReadOutcomesAsync(
                 new[] { workbook }, new ReaderOptions { OpenPassword = "not-the-password" })).ErrorCode);
 
             // A damaged package that fails its integrity check after the right password is damaged content.
@@ -89,7 +89,7 @@ public sealed class ReaderInputFailureCodeTests {
                 document.AddSlide().AddTextBox("Encrypted deck");
                 File.WriteAllBytes(deck, CorruptEncryptedPackage(document.ToBytes(new PowerPointSaveOptions { Password = Password })));
             }
-            ReaderDocumentReadOutcome damaged = Assert.Single(await reader.ReadDocumentsDetailedAsync(
+            ReaderDocumentReadOutcome damaged = Assert.Single(await reader.ReadOutcomesAsync(
                 new[] { deck }, new ReaderOptions { OpenPassword = Password }));
             Assert.Equal(ReaderErrorCodes.InvalidContent, damaged.ErrorCode);
 
@@ -104,7 +104,7 @@ public sealed class ReaderInputFailureCodeTests {
                     ReadDocumentPath = (_, _, _) => new OfficeDocumentReadResult()
                 })
                 .Build();
-            Assert.Equal(ReaderErrorCodes.UnsupportedFormat, Assert.Single(await richOnly.ReadDocumentsDetailedAsync(
+            Assert.Equal(ReaderErrorCodes.UnsupportedFormat, Assert.Single(await richOnly.ReadOutcomesAsync(
                 new[] { encryptedDocx }, new ReaderOptions { Projection = ReaderProjection.TextAndMetadata })).ErrorCode);
 
             // With container inspection turned off the PowerPoint loader still finds the encryption and asks for the password.
@@ -113,7 +113,7 @@ public sealed class ReaderInputFailureCodeTests {
                 document.AddSlide().AddTextBox("Encrypted deck");
                 File.WriteAllBytes(plainDeck, document.ToBytes(new PowerPointSaveOptions { Password = Password }));
             }
-            Assert.Equal(ReaderErrorCodes.PasswordRequired, Assert.Single(await reader.ReadDocumentsDetailedAsync(
+            Assert.Equal(ReaderErrorCodes.PasswordRequired, Assert.Single(await reader.ReadOutcomesAsync(
                 new[] { plainDeck }, new ReaderOptions { DetectionInspectContainers = false })).ErrorCode);
         } finally {
             Directory.Delete(root, recursive: true);
@@ -149,7 +149,7 @@ public sealed class ReaderInputFailureCodeTests {
                 })
                 .Build();
 
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }));
             Assert.Same(readFailure, outcome.Error);
             Assert.Equal(ReaderErrorCodes.InvalidContent, outcome.ErrorCode);
             Assert.Equal(ReaderErrorCodes.InvalidContent, Assert.Single(reader.ReadFolderDetailed(root).Files).ErrorCode);
@@ -179,7 +179,7 @@ public sealed class ReaderInputFailureCodeTests {
             }
 
             ReaderDocumentReadOutcome outcome = Assert.Single(await OfficeIMO.Reader.Tests.ReaderTestReaders.All
-                .ReadDocumentsDetailedAsync(new[] { workbook }));
+                .ReadOutcomesAsync(new[] { workbook }));
             Assert.False(outcome.Succeeded);
             Assert.Equal(ReaderErrorCodes.InvalidContent, outcome.ErrorCode);
         } finally {
@@ -197,7 +197,7 @@ public sealed class ReaderInputFailureCodeTests {
             File.WriteAllBytes(workbook, SetZipEncryptionFlag(CreateOfficePackage(".xlsx")));
             OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.All;
 
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { workbook }));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { workbook }));
             Assert.False(outcome.Succeeded);
             Assert.Equal(ReaderErrorCodes.UnsupportedEncryption, outcome.ErrorCode);
             Assert.Equal(ReaderErrorCodes.UnsupportedEncryption,
@@ -299,7 +299,7 @@ public sealed class ReaderInputFailureCodeTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-reader-layout-" + Guid.NewGuid().ToString("N") + ".docx");
         File.WriteAllBytes(path, bytes);
         try {
-            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, limited));
+            ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }, limited));
             Assert.Equal(ReaderErrorCodes.Timeout, outcome.ErrorCode);
         } finally {
             File.Delete(path);

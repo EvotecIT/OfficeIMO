@@ -14,7 +14,7 @@ internal static class NativeNumbersWriterSmoke {
             .SetText(3, 1, "Negative").SetNumber(3, 2, -0.125).SetBoolean(3, 3, false).SetText(3, 4, "=literal")
             .SetText(4, 1, "Line1\nLine2").SetNumber(4, 2, 12345.6789).SetBoolean(4, 3, true);
         var first = document.AddSheet("Budget");
-        first.AddTable(data, "Data", OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(130), OfficeLength.Points(36), "Arial", OfficeLength.Points(14), "003366");
+        first.AddTable(data, "Data", OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(130), OfficeLength.Points(36), "Arial", OfficeLength.Points(14), OfficeColor.Parse("003366"));
         first.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Totals").SetNumber(1, 2, 99).SetBoolean(2, 1, false),
             "Totals", OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(130), OfficeLength.Points(36));
         document.AddSheet("Empty grid").AddTable(IWorkTableData.Create(2, 3), "Empty", OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(28));
@@ -24,7 +24,7 @@ internal static class NativeNumbersWriterSmoke {
         Require(bytes.SequenceEqual(document.ToBytes()), "Numbers creation is not deterministic.");
         using var destination = new MemoryStream(); destination.WriteByte(9); document.Save(destination);
         Require(destination.CanWrite && bytes.SequenceEqual(destination.ToArray()), "Numbers stream save does not replace the stream contents or closes its caller.");
-        IWorkNumbersProjection projection = IWorkSourceDocument.Load(bytes).ReadNumbers();
+        IWorkNumbersProjection projection = IWorkDocument.Load(bytes).ReadNumbers();
         Require(projection.Sheets.Count == 2 && projection.Sheets[0].Tables.Count == 2
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0
             && projection.Diagnostics.Count == 0, "Numbers creation lost its complete sheet/table graph.");
@@ -35,7 +35,7 @@ internal static class NativeNumbersWriterSmoke {
             && table.GetCell(3, 4)!.Kind == IWorkCellKind.Text && table.RowHeights[1] == OfficeLength.Points(36)
             && table.ColumnWidths[1] == OfficeLength.Points(130) && empty.RowCount == 2 && empty.ColumnCount == 3 && empty.Cells.Count == 0,
             "Numbers scalar types, Unicode, dimensions or empty positions differ.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Numbers }).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Numbers }).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         Require(!converted.Report.IsPartialEditableReconstruction
             && converted.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED")
             && empty.GetPadding(2, 3)?.Bottom == OfficeLength.Points(4), "Native Numbers region padding was silently discarded.");

@@ -15,7 +15,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         var master = Bind(document, page.Master!, "styles.xml", "Shared", "solid", "#e07020");
         master.SetAttributeValue(OdfNamespaces.Draw + "background-size", "full");
         if (pageFill != null) Bind(document, page.Element, "content.xml", "Shared", pageFill, "#2040e0");
-        page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20))).FillColor = OdfColor.Parse("#00ff00");
+        page.Shapes.AddRectangle(new OfficeRect(P(20), P(20), P(20), P(20))).FillColor = OfficeColor.Parse("#00ff00");
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read); var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var background = Assert.IsType<OfficeDrawingShape>(result.Value.Elements.First());
@@ -66,8 +66,8 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ProjectDrawing(); var background = Assert.IsType<OfficeDrawingImage>(result.Value.Elements.First());
             Assert.Equal(expected, background.Bytes);
-            Assert.Equal(OdfLength.Centimeters(1).ToPoints(), background.Projection.Placement.X, 6);
-            Assert.Equal(OdfLength.Centimeters(19).ToPoints(), background.Projection.Placement.Width, 6);
+            Assert.Equal((1 * 72D / 2.54D), background.Projection.Placement.X, 6);
+            Assert.Equal((19 * 72D / 2.54D), background.Projection.Placement.Width, 6);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Converted);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("custom-shape"));
         }
@@ -91,7 +91,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [InlineData("hatch")]
     public void UnsupportedBackgroundPaintDoesNotRemovePageShapes(string fill) {
         var document = Drawing(); var page = document.Pages[0]; Bind(document, page.Master!, "styles.xml", "Background", fill, "#ff0000");
-        page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20)));
+        page.Shapes.AddRectangle(new OfficeRect(P(20), P(20), P(20), P(20)));
         AssertOmittedBackground(document);
     }
 
@@ -123,7 +123,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [InlineData("200pt")]
     public void UnqualifiedBorderMarginsKeepArtworkAndReportTheOmittedBackground(string margin) {
         var document = Drawing(); var page = document.Pages[0]; Bind(document, page.Master!, "styles.xml", "Background", "solid", "#ff0000");
-        SetMargins(page, margin, "0pt", "0pt", "0pt"); page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20)));
+        SetMargins(page, margin, "0pt", "0pt", "0pt"); page.Shapes.AddRectangle(new OfficeRect(P(20), P(20), P(20), P(20)));
         AssertOmittedBackground(document);
     }
 
@@ -152,7 +152,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         XElement properties = page.Element.Document == null ? throw new InvalidOperationException() : page.Master!.Document!.Descendants(OdfNamespaces.Style + "page-layout-properties").Single();
         foreach (var side in new[] { ("left", left), ("right", right), ("top", top), ("bottom", bottom) }) properties.SetAttributeValue(OdfNamespaces.Fo + "margin-" + side.Item1, side.Item2);
     }
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;

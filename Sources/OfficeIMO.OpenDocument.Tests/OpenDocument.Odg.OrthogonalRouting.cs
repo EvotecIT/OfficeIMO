@@ -67,9 +67,9 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
     public void RoutesInConnectorCoordinatesAroundTransformedObstacle() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var obstacle = page.Shapes.AddRectangle(Rect(20, 20, 20, 40));
-        obstacle.Transform = "scale(2 1) translate(10pt 20pt)";
+        obstacle.NativeTransform = "scale(2 1) translate(10pt 20pt)";
         var connector = page.Shapes.AddConnector(new OfficePoint(0, 40), new OfficePoint(120, 40));
-        connector.Transform = "translate(10pt 20pt)";
+        connector.NativeTransform = "translate(10pt 20pt)";
         connector.RouteOrthogonalAroundShapes(new[] { obstacle }, padding: 0);
         foreach (var read in RoundTrips(document)) {
             var route = read.Pages[0].Shapes[1].ConnectorRouteCommands;
@@ -131,7 +131,7 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
         yield return document; yield return OdgDocument.Load(new MemoryStream(document.ToBytes()));
         using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
-    private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
+    private static OfficeRect Rect(double x, double y, double w, double h) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(w), OfficeLength.Points(h));
     private static void AssertClose(double expected, double actual) => Assert.InRange(Math.Abs(expected - actual), 0, 0.1);
     private static void AssertOrthogonal(IReadOnlyList<OfficePathCommand> route) {
         for (int i = 1; i < route.Count; i++) {

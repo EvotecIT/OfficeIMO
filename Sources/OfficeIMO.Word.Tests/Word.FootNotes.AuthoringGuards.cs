@@ -23,11 +23,11 @@ public partial class Word {
         paragraph.Text = "Running paragraph";
         SortedDictionary<string, byte[]> before = ReadFootnoteGuardPackageParts(document.ToBytes());
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => paragraph.AddFootNote("Rejected note").Paragraph);
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => paragraph.AddFootnote("Rejected note").Paragraph);
 
         Assert.Contains("header or footer", exception.Message, StringComparison.Ordinal);
         Assert.Equal("Running paragraph", paragraph.Text);
-        Assert.Empty(document.FootNotes);
+        Assert.Empty(document.Footnotes);
         SortedDictionary<string, byte[]> after = ReadFootnoteGuardPackageParts(document.ToBytes());
         Assert.Equal(before.Keys, after.Keys);
         foreach (KeyValuePair<string, byte[]> part in before) {
@@ -39,14 +39,14 @@ public partial class Word {
     [Fact]
     public void AddFootNote_BodyAndBodyTableParagraphsRetainValidNotesAfterReload() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Body reference").AddFootNote("Body note");
+        document.AddParagraph("Body reference").AddFootnote("Body note");
         WordParagraph cellParagraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         cellParagraph.Text = "Cell reference";
-        cellParagraph.AddFootNote("Cell note");
+        cellParagraph.AddFootnote("Cell note");
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        WordFootNote bodyNote = Assert.IsType<WordFootNote>(Assert.Single(loaded.Paragraphs, paragraph => paragraph.IsFootNote).FootNote);
-        WordFootNote cellNote = Assert.IsType<WordFootNote>(Assert.Single(loaded.Tables[0].Rows[0].Cells[0].Paragraphs, paragraph => paragraph.IsFootNote).FootNote);
+        WordFootnote bodyNote = Assert.IsType<WordFootnote>(Assert.Single(loaded.Paragraphs, paragraph => paragraph.IsFootnote).Footnote);
+        WordFootnote cellNote = Assert.IsType<WordFootnote>(Assert.Single(loaded.Tables[0].Rows[0].Cells[0].Paragraphs, paragraph => paragraph.IsFootnote).Footnote);
 
         Assert.Collection(new[] { bodyNote, cellNote },
             note => {

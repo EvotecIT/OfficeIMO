@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             try {
                 VisioDocument authored = VisioDocument.Create(source, new VisioCreateOptions { PackageType = type });
                 authored.AddPage("Representative", OfficeLength.Inches(8.5), OfficeLength.Inches(6))
-                    .AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), type.ToString());
+                    .AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), type.ToString());
                 authored.Save();
                 VisioDocument loaded = VisioDocument.Load(source);
                 Assert.Equal(type, loaded.PackageType);
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             byte[] payload = { 0xD0, 0xCF, 0x11, 0xE0, 1, 2, 3, 4, 5 };
             try {
                 VisioDocument document = VisioDocument.Create(source, new VisioCreateOptions { PackageType = VisioPackageType.MacroEnabledDrawing });
-                document.AddPage("Macro", OfficeLength.Inches(8.5), OfficeLength.Inches(6)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Opaque VBA");
+                document.AddPage("Macro", OfficeLength.Inches(8.5), OfficeLength.Inches(6)).AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Opaque VBA");
                 document.Save();
                 InjectVbaProject(source, payload);
                 VisioDocument loaded = VisioDocument.Load(source);
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             try {
                 VisioDocument authored = VisioDocument.Create(source, new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
                 authored.RegisterMaster("Stencil Node", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Reusable"));
-                authored.AddPage("Temporary", OfficeLength.Inches(8.5), OfficeLength.Inches(6)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Master seed");
+                authored.AddPage("Temporary", OfficeLength.Inches(8.5), OfficeLength.Inches(6)).AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Master seed");
                 authored.Save();
                 RemovePagesFromStencil(source);
 
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
             try {
                 VisioDocument document = VisioDocument.Create(path);
                 VisioPage page = document.AddPage("Typed", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-                VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "API");
+                VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "API");
                 target.SetShapeData("Status", "Healthy");
                 target.SetShapeData("Slo", "91");
                 var section = new VisioShapeSheetSection("Actions");
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
                     .Badge("Status").Bar("Slo", maximumValue: 100, label: "SLO");
                 page.AddDataGraphics(target, definition);
                 Assert.NotEmpty(page.GetDataGraphic(target).Shapes);
-                Assert.Equal(4, page.AddDataGraphicLegend("legend", "Health", definition, 8, 6).Shapes.Count);
+                Assert.Equal(4, page.AddDataGraphicLegend("legend", "Health", definition, OfficeLength.Inches(8), OfficeLength.Inches(6)).Shapes.Count);
 
                 VisioShape inner = page.AddContainer("inner", "Inner", new[] { target });
                 VisioShape outer = page.AddContainer("outer", "Outer", new[] { inner });
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("outer", info.ParentContainerIds);
 
                 VisioComment root = page.AddComment(target, "Review", "Owner", "OW");
-                VisioComment reply = page.ReplyToComment(root.Id, "Done",
+                VisioComment reply = page.ReplyToComment(root, "Done",
                     new VisioCommentAuthor("Reviewer", "RV", "reviewer@example.test"));
                 Assert.Equal(root.Id, reply.ParentCommentId);
                 Assert.Single(page.GetCommentThreads());
@@ -185,8 +185,7 @@ namespace OfficeIMO.Tests {
                     .FindRow("Refresh")!.FindCell("Action")!;
                 Assert.Equal("CALLTHIS(\"Refresh\")", action.Formula);
                 Assert.Equal(2, loadedPage.GetCommentThreads().Single().Comments.Count);
-                Assert.Single(loadedPage.CommentsByAuthor(
-                    new VisioCommentAuthor("Reviewer", "RV", "reviewer@example.test")));
+                Assert.Single(loadedPage.Comments, comment => comment.AuthorName == "Reviewer");
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }
@@ -200,13 +199,13 @@ namespace OfficeIMO.Tests {
                     .Phase("review", "Review").Phase("fulfill", "Fulfill")
                     .Step("work", "Work", "ops", "fulfill"));
             VisioPage page = document.Pages.Single();
-            VisioShape work = page.FindShapeById("work")!;
+            VisioShape work = page.GetShape("work")!;
             work.SetUserCell(VisioSemanticUserCells.SwimlaneLaneId, null);
             work.SetUserCell(VisioSemanticUserCells.SwimlanePhaseId, null);
             VisioShape outside = new("outside", OfficeLength.Inches(-20), OfficeLength.Inches(-20), OfficeLength.Inches(1), OfficeLength.Inches(1), "Outside");
             outside.SetUserCell(VisioSemanticUserCells.Kind,
                 VisioSemanticUserCells.SwimlaneActivityKind, "STR");
-            page.Shapes.Add(outside);
+            page.ShapeList.Add(outside);
             VisioSwimlaneAssignmentResult result = page.AssignSwimlaneActivities();
             Assert.Contains(result.Assigned, item => item.Shape.Id == "work" &&
                 item.LaneId == "ops" && item.PhaseId == "fulfill");
@@ -222,7 +221,7 @@ namespace OfficeIMO.Tests {
             VisioShape? previous = null;
             for (int index = 0; index < 1000; index++) {
                 VisioShape shape = new("n" + index, OfficeLength.Inches(index % 13), OfficeLength.Inches(index % 17), OfficeLength.Inches(1.2), OfficeLength.Inches(0.5), "Node " + index);
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
                 if (previous != null) page.AddConnector(previous, shape, ConnectorKind.Dynamic);
                 previous = shape;
             }
@@ -263,9 +262,9 @@ namespace OfficeIMO.Tests {
         public void WholeDiagramRelayoutKeepsCycleTogetherAndPlacesTailLater() {
             VisioDocument document = VisioDocument.Create();
             VisioPage page = document.AddPage("Cycle", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            VisioShape a = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "A");
-            VisioShape b = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "B");
-            VisioShape c = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "C");
+            VisioShape a = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "A");
+            VisioShape b = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "B");
+            VisioShape c = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "C");
             page.AddConnector(a, b);
             page.AddConnector(b, a);
             page.AddConnector(b, c);
@@ -286,16 +285,16 @@ namespace OfficeIMO.Tests {
             var child = new VisioShape("child", OfficeLength.Inches(8), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "Far child") {
                 LocPinX = OfficeLength.Inches(1), LocPinY = OfficeLength.Inches(1)
             };
-            group.Children.Add(child);
-            page.Shapes.Add(group);
+            group.ChildList.Add(child);
+            page.ShapeList.Add(group);
 
             OfficeIMO.Visio.VisioShapeBounds childPageBounds =
                 child.GetPageShapeBounds();
             Assert.Equal(15D, childPageBounds.Left.ToInches(), 5);
             Assert.Equal(17D, childPageBounds.Right.ToInches(), 5);
             page.FitToContent(new VisioFitToContentOptions {
-                HorizontalMargin = 0.5D,
-                VerticalMargin = 0.5D,
+                HorizontalMargin = OfficeLength.Inches(0.5D),
+                VerticalMargin = OfficeLength.Inches(0.5D),
                 IncludeGroupChildren = true,
                 IncludeConnectors = false,
                 MoveContent = false
@@ -314,13 +313,13 @@ namespace OfficeIMO.Tests {
             var container = new VisioShape("container", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "Container");
             container.SetUserCell("msvStructureType", "Container", "STR");
             var member = new VisioShape("member", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Nested member");
-            group.Children.Add(container);
-            group.Children.Add(member);
-            page.Shapes.Add(group);
+            group.ChildList.Add(container);
+            group.ChildList.Add(member);
+            page.ShapeList.Add(group);
             page.AddToContainer(container, member, resizeToFit: false);
             page.RefitContainer(container, new VisioContainerOptions {
-                Margin = 0.2D,
-                HeadingHeight = 0D
+                Margin = OfficeLength.Inches(0.2D),
+                HeadingHeight = OfficeLength.Inches(0D)
             });
             OfficeIMO.Visio.VisioShapeBounds outer =
                 container.GetPageShapeBounds();
@@ -344,20 +343,20 @@ namespace OfficeIMO.Tests {
             Assert.Null(unthreaded.ThreadId);
 
             VisioComment root = page.AddComment("Root", "A", "AA");
-            page.ReplyToComment(root.Id, "Reply",
+            page.ReplyToComment(root, "Reply",
                 new VisioCommentAuthor("B", "BB"));
-            Assert.True(page.RemoveComment(root.Id));
+            Assert.True(page.RemoveComment(root));
             Assert.DoesNotContain(page.Comments,
                 comment => comment.Id == root.Id ||
                            comment.ParentCommentId == root.Id);
 
-            VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+            VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
             VisioComment targeted = page.AddComment(target, "Target root",
                 "A", "AA");
-            VisioComment detachedReply = page.ReplyToComment(targeted.Id,
+            VisioComment detachedReply = page.ReplyToComment(targeted,
                 "Imported reply", new VisioCommentAuthor("B", "BB"));
             detachedReply.ShapeId = null;
-            Assert.Equal(2, page.RemoveCommentsForShape(target.Id));
+            Assert.Equal(2, page.RemoveComments(target.Id));
             Assert.DoesNotContain(page.Comments, comment =>
                 comment.Id == targeted.Id ||
                 comment.ParentCommentId == targeted.Id);
@@ -388,7 +387,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create();
             VisioPage page = document.AddPage("Graphics", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
-            VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+            VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
             target.SetShapeData("Status", "Healthy");
             VisioDataGraphic valid = VisioDataGraphic.Create().Badge("Status");
             VisioShape original = Assert.Single(page.AddDataGraphics(target, valid));

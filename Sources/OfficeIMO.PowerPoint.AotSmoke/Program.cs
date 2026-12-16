@@ -13,7 +13,7 @@ try {
         master.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0),
             OfficeLength.Points(720), OfficeLength.Points(12), "Band").Fill(OfficeColor.Parse("1F4E79"));
         PowerPointSlideLayout layout = master.AddLayout("AOT layout");
-        layout.AddPlaceholder(PowerPointPlaceholderType.Title, new PowerPointLayoutBox(
+        layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
             OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(600), OfficeLength.Points(50)));
         PowerPointSlideLayout copy = layout.Duplicate();
         PowerPointSlide slide = presentation.AddSlide(copy);
@@ -21,7 +21,7 @@ try {
         PowerPointAutoShape from = slide.AddRectangle(OfficeLength.Points(40), OfficeLength.Points(150), OfficeLength.Points(100), OfficeLength.Points(50));
         PowerPointAutoShape to = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(400), OfficeLength.Points(300),
             OfficeLength.Points(100), OfficeLength.Points(60));
-        PowerPointConnectionShape connector = slide.AddConnector(from, to, PowerPointConnectorKind.Elbow);
+        PowerPointConnector connector = slide.AddConnector(from, to, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Elbow });
         to.MoveBy(OfficeLength.Points(20), OfficeLength.Points(0));
         copy.Remove(layout);
         if (connector.EndShape != to || slide.Layout != layout || presentation.ValidateDocument().Count != 0) {
@@ -31,8 +31,8 @@ try {
     }
 
     using (PowerPointDocument reloaded = PowerPointDocument.Load(mastersPath)) {
-        PowerPointConnectionShape connector = reloaded.Slides[0].Shapes.OfType<PowerPointConnectionShape>().Single();
-        if (connector.Kind != PowerPointConnectorKind.Elbow || connector.StartShape == null || connector.EndShape == null ||
+        PowerPointConnector connector = reloaded.Slides[0].Shapes.OfType<PowerPointConnector>().Single();
+        if (connector.Kind != OfficeConnectorKind.Elbow || connector.StartShape == null || connector.EndShape == null ||
             !reloaded.SlideMasters[0].Shapes.Any(shape => shape.Name == "Band")) {
             throw new InvalidOperationException("The PowerPoint master or connector glue did not survive a NativeAOT round trip.");
         }

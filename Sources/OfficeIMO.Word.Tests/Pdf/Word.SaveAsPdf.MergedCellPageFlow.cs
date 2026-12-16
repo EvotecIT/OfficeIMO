@@ -24,11 +24,11 @@ public partial class Word {
         for (int row = 0; row < 3; row++) {
             table.Rows[row].Cells[1].Paragraphs[0].Text = $"Neighbour{row}";
             foreach (WordTableCell cell in table.Rows[row].Cells) {
-                cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
                     paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                    paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                    paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(400) * 635)));
+                    paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                    paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(400) * 635)));
                     paragraph.KeepLinesTogetherOverride = false; paragraph.KeepWithNextOverride = false;
                     paragraph.AvoidWidowAndOrphanOverride = false;
                 }
@@ -37,11 +37,11 @@ public partial class Word {
         first.KeepLinesTogetherOverride = rule == "together";
         first.KeepWithNextOverride = rule == "next";
         first.AvoidWidowAndOrphanOverride = rule == "widow";
-        table.MergeCells(0, 0, 3, 1, copyParagraphs: true);
+        table.MergeCells(0, 0, 3, 1, keepContent: true);
         Assert.Empty(document.ValidateDocument());
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(140)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(140)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = pdf.GetPages().SelectMany(page => page.GetWords().Select(word => (page.Number, word.Text))).ToArray();
         int PageOf(string marker) => Assert.Single(words, word => word.Text == marker).Number;
@@ -62,7 +62,7 @@ public partial class Word {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 2; column++) {
                 WordTableCell cell = table.Rows[row].Cells[column];
-                cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
                 cell.Paragraphs[0].Text = column == 0 ? $"SpanToken{row * paragraphsPerRow + 1}" : $"Neighbour{row}";
                 if (column == 0)
                     for (int paragraph = 1; paragraph < paragraphsPerRow; paragraph++)
@@ -70,16 +70,16 @@ public partial class Word {
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
                     paragraph.FontFamily = "Arial";
                     paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                    paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                    paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+                    paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                    paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
                 }
             }
         }
-        table.MergeCells(0, 0, 3, 1, copyParagraphs: true);
+        table.MergeCells(0, 0, 3, 1, keepContent: true);
         Assert.Empty(document.ValidateDocument());
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(120)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(120)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 1);
         var words = pdf.GetPages().SelectMany(page => page.GetWords().Select(word => (page.Number, Word: word))).ToArray();

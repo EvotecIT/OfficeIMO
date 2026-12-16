@@ -36,7 +36,7 @@ internal static class WordNodeXml {
 
     internal static W.TableCell Xml(this WordTableCell cell) => Read<W.TableCell>(cell.CellNode);
 
-    internal static W.SdtBlock Xml(this WordTableOfContent tableOfContent) => Read<W.SdtBlock>(tableOfContent.SdtNode);
+    internal static W.SdtBlock Xml(this WordTableOfContents tableOfContent) => Read<W.SdtBlock>(tableOfContent.SdtNode);
 
     internal static W.Header Xml(this WordHeader header) => Read<W.Header>(header.StoryRoot);
 
@@ -63,7 +63,7 @@ internal static class WordNodeXml {
 
     internal static void Edit(this WordTableCell cell, Action<W.TableCell> edit) => Edit(cell.Document, cell.CellNode, edit);
 
-    internal static void Edit(this WordTableOfContent tableOfContent, Action<W.SdtBlock> edit) =>
+    internal static void Edit(this WordTableOfContents tableOfContent, Action<W.SdtBlock> edit) =>
         Edit(tableOfContent.Document, tableOfContent.SdtNode, edit);
 
     /// <summary>A detached copy of the element, as the SDK types parse it.</summary>

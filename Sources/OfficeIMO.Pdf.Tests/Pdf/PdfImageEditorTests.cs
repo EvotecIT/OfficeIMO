@@ -36,18 +36,18 @@ public class PdfImageEditorTests {
         var rejected = new PdfImageEditOptions { MaxEncodedImageBytes = 1 };
 
         Assert.Throws<InvalidDataException>(() => original.Images.Add(target, image, rejected));
-        Assert.Empty(original.Images.Placements());
+        Assert.Empty(original.Images.GetPlacements());
 
         PdfDocument added = original.Images.Add(target, image,
             new PdfImageEditOptions { MaxEncodedImageBytes = image.Length }).Document;
-        PdfImagePlacement placement = Assert.Single(added.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(added.Images.GetPlacements());
         Assert.Throws<InvalidDataException>(() => added.Images.Replace(placement, image, rejected));
         Assert.Throws<InvalidDataException>(() => added.Images.Move(placement, 10D, 0D, rejected));
 
         int extractedBytes = Assert.Single(added.Reader.Images()).Bytes.Length;
         PdfDocument moved = added.Images.Move(placement, 10D, 0D,
             new PdfImageEditOptions { MaxEncodedImageBytes = extractedBytes }).Document;
-        Assert.Single(moved.Images.Placements());
+        Assert.Single(moved.Images.GetPlacements());
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class PdfImageEditorTests {
 
         PdfImagePlacement selected = Assert.Single(second.Images.Find(new PdfPageRegion(1, 35D, 75D, 40D, 30D)));
         PdfImageEditResult removed = second.Images.Remove(selected);
-        PdfImagePlacement remaining = Assert.Single(removed.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(removed.Document.Images.GetPlacements());
 
         Assert.Equal(1, removed.AffectedCount);
         Assert.InRange(remaining.X, 119.99D, 120.01D);
@@ -112,11 +112,11 @@ public class PdfImageEditorTests {
                 RotationDegrees = 30D
             });
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement original = Assert.Single(document.Images.Placements());
+        PdfImagePlacement original = Assert.Single(document.Images.GetPlacements());
         byte[] originalPayload = Assert.Single(document.Reader.Images()).Bytes;
 
         PdfImageEditResult result = document.Images.Replace(original, PdfPngTestImages.CreateRgbPng(0, 0, 255));
-        PdfImagePlacement replacement = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement replacement = Assert.Single(result.Document.Images.GetPlacements());
         byte[] replacementPayload = Assert.Single(result.Document.Reader.Images()).Bytes;
 
         Assert.Equal(original.A, replacement.A, 2);
@@ -134,12 +134,12 @@ public class PdfImageEditorTests {
         PdfDocument source = PdfDocument.Load(CreateTextPdf()).Images.Add(
             new PdfPageRegion(1, 50D, 90D, 40D, 25D),
             PdfPngTestImages.CreateRgbPng(10, 80, 160)).Document;
-        PdfImagePlacement original = Assert.Single(source.Images.Placements());
+        PdfImagePlacement original = Assert.Single(source.Images.GetPlacements());
 
         PdfImageEditResult result = source.Images.Move(original, 35D, -15D, new PdfImageEditOptions {
             Layer = PdfImageEditLayer.BehindExistingContent
         });
-        PdfImagePlacement moved = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement moved = Assert.Single(result.Document.Images.GetPlacements());
 
         Assert.Equal(original.E + 35D, moved.E, 2);
         Assert.Equal(original.F - 15D, moved.F, 2);
@@ -154,12 +154,12 @@ public class PdfImageEditorTests {
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n" +
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement selected = document.Images.Placements()[0];
+        PdfImagePlacement selected = document.Images.GetPlacements()[0];
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.Images.Remove(selected));
 
         Assert.Contains("ambiguous", exception.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(2, document.Images.Placements().Count);
+        Assert.Equal(2, document.Images.GetPlacements().Count);
     }
 
     [Fact]
@@ -170,10 +170,10 @@ public class PdfImageEditorTests {
         PdfDocument skewedDocument = PdfDocument.Load(skewed);
 
         Assert.Throws<NotSupportedException>(() => clippedDocument.Images.Replace(
-            Assert.Single(clippedDocument.Images.Placements()),
+            Assert.Single(clippedDocument.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)));
         Assert.Throws<NotSupportedException>(() => skewedDocument.Images.Move(
-            Assert.Single(skewedDocument.Images.Placements()),
+            Assert.Single(skewedDocument.Images.GetPlacements()),
             10D,
             10D));
     }
@@ -185,20 +185,20 @@ public class PdfImageEditorTests {
         PdfDocument skewedDocument = PdfDocument.Load(skewed);
         PdfDocument inlineDocument = PdfDocument.Load(inline);
 
-        PdfImageEditResult removed = skewedDocument.Images.Remove(Assert.Single(skewedDocument.Images.Placements()));
+        PdfImageEditResult removed = skewedDocument.Images.Remove(Assert.Single(skewedDocument.Images.GetPlacements()));
 
-        Assert.Empty(removed.Document.Images.Placements());
-        Assert.Throws<NotSupportedException>(() => inlineDocument.Images.Remove(Assert.Single(inlineDocument.Images.Placements())));
+        Assert.Empty(removed.Document.Images.GetPlacements());
+        Assert.Throws<NotSupportedException>(() => inlineDocument.Images.Remove(Assert.Single(inlineDocument.Images.GetPlacements())));
     }
 
     [Fact]
     public void RemoveClonesARepeatedFormAndKeepsTheOtherImageInvocation() {
         byte[] source = BuildRepeatedFormImagePdf();
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement left = document.Images.Placements().OrderBy(static placement => placement.X).First();
+        PdfImagePlacement left = document.Images.GetPlacements().OrderBy(static placement => placement.X).First();
 
         PdfImageEditResult result = document.Images.Remove(left);
-        PdfImagePlacement remaining = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(result.Document.Images.GetPlacements());
 
         Assert.InRange(remaining.X, 119.99D, 120.01D);
     }
@@ -206,10 +206,10 @@ public class PdfImageEditorTests {
     [Fact]
     public void ExactRemovalKeepsSameNamedImageFromAnotherFormResourceContext() {
         PdfDocument document = PdfDocument.Load(BuildCollidingFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.ObjectNumber == 8);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.ObjectNumber == 8);
 
         PdfImageEditResult result = document.Images.Remove(selected);
-        PdfImagePlacement remaining = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(result.Document.Images.GetPlacements());
 
         Assert.Equal(2, Assert.Single(result.Document.Reader.Images()).Width);
     }
@@ -220,10 +220,10 @@ public class PdfImageEditorTests {
             "q 40 0 0 40 20 30 cm /Im0 Do Q\n" +
             "q 0 40 -40 0 60 30 cm /Im0 Do Q\n");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => Math.Abs(placement.A - 40D) < 0.01D);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => Math.Abs(placement.A - 40D) < 0.01D);
 
         PdfImageEditResult result = document.Images.Remove(selected);
-        PdfImagePlacement remaining = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(result.Document.Images.GetPlacements());
 
         Assert.InRange(remaining.B, 39.99D, 40.01D);
     }
@@ -240,9 +240,9 @@ public class PdfImageEditorTests {
     public void ExactRemovalCarriesGraphicsStateAcrossContentStreamArray() {
         PdfDocument document = PdfDocument.Load(BuildSplitContentImagePdf());
 
-        PdfImageEditResult result = document.Images.Remove(Assert.Single(document.Images.Placements()));
+        PdfImageEditResult result = document.Images.Remove(Assert.Single(document.Images.GetPlacements()));
 
-        Assert.Empty(result.Document.Images.Placements());
+        Assert.Empty(result.Document.Images.GetPlacements());
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(BuildSplitMarkedContentImagePdf());
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Remove(Assert.Single(document.Images.Placements())));
+            document.Images.Remove(Assert.Single(document.Images.GetPlacements())));
 
         Assert.Contains("marked content", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -268,10 +268,10 @@ public class PdfImageEditorTests {
         PdfDocument jpegDocument = PdfDocument.Load(decodedJpeg);
 
         Assert.Throws<NotSupportedException>(() => blendedDocument.Images.Replace(
-            Assert.Single(blendedDocument.Images.Placements()),
+            Assert.Single(blendedDocument.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)));
         Assert.Throws<NotSupportedException>(() => jpegDocument.Images.Move(
-            Assert.Single(jpegDocument.Images.Placements()),
+            Assert.Single(jpegDocument.Images.GetPlacements()),
             10D,
             0D));
     }
@@ -311,12 +311,12 @@ public class PdfImageEditorTests {
             imageBytes: jpeg,
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 " + imageEntries,
             additionalObjects: additionalObjects));
-        PdfImagePlacement original = Assert.Single(document.Images.Placements());
+        PdfImagePlacement original = Assert.Single(document.Images.GetPlacements());
         Assert.False(Assert.Single(document.Reader.Images()).HasDecodeParameters);
 
         PdfImageEditResult result = document.Images.Move(original, 10D, 0D);
 
-        PdfImagePlacement moved = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement moved = Assert.Single(result.Document.Images.GetPlacements());
         Assert.Equal(original.X + 10D, moved.X, 2);
     }
 
@@ -332,14 +332,14 @@ public class PdfImageEditorTests {
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n",
             imageBytes: jpeg,
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Decode [0 1 0 1 0 1]"));
-        PdfImagePlacement original = Assert.Single(document.Images.Placements());
+        PdfImagePlacement original = Assert.Single(document.Images.GetPlacements());
         PdfExtractedImage image = Assert.Single(document.Reader.Images());
         Assert.True(image.HasExplicitDecode);
         Assert.False(image.HasUnsafePassThroughDecode);
 
         PdfImageEditResult result = document.Images.Move(original, 10D, 0D);
 
-        PdfImagePlacement moved = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement moved = Assert.Single(result.Document.Images.GetPlacements());
         Assert.Equal(original.X + 10D, moved.X, 2);
     }
 
@@ -360,7 +360,7 @@ public class PdfImageEditorTests {
         Assert.True(image.HasUnsafePassThroughDecode);
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(Assert.Single(document.Images.Placements()), 10D, 0D));
+            document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10D, 0D));
 
         Assert.Contains("Decode", exception.Message, StringComparison.Ordinal);
     }
@@ -386,15 +386,15 @@ public class PdfImageEditorTests {
         Assert.Equal("ASCIIHexDecode," + encodedFilter, image.Filter);
 
         if (jpeg2000) {
-            Assert.Equal("image/jp2", image.MimeType);
+            Assert.Equal("image/jp2", image.ContentType);
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-                document.Images.Move(Assert.Single(document.Images.Placements()), 10D, 0D));
+                document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10D, 0D));
             Assert.Contains("Decode", exception.Message, StringComparison.Ordinal);
         } else {
-            Assert.Equal("image/png", image.MimeType);
+            Assert.Equal("image/png", image.ContentType);
             PdfImageEditResult result = document.Images.Move(
-                Assert.Single(document.Images.Placements()), 10D, 0D);
-            Assert.Single(result.Document.Images.Placements());
+                Assert.Single(document.Images.GetPlacements()), 10D, 0D);
+            Assert.Single(result.Document.Images.GetPlacements());
         }
     }
 
@@ -405,7 +405,7 @@ public class PdfImageEditorTests {
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Interpolate true"));
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(Assert.Single(document.Images.Placements()), 10D, 0D));
+            document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10D, 0D));
 
         Assert.Contains("interpolation", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -418,7 +418,7 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(source);
 
         Assert.Throws<NotSupportedException>(() => document.Images.Replace(
-            Assert.Single(document.Images.Placements()),
+            Assert.Single(document.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)));
     }
 
@@ -430,7 +430,7 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(source);
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(Assert.Single(document.Images.Placements()), 10D, 0D));
+            document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10D, 0D));
 
         Assert.Contains("paint effect", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -445,11 +445,11 @@ public class PdfImageEditorTests {
             additionalResources: "/ExtGState << /GS1 << " + graphicsState + " >> >>"));
 
         PdfImageEditResult result = document.Images.Move(
-            Assert.Single(document.Images.Placements()),
+            Assert.Single(document.Images.GetPlacements()),
             10D,
             0D);
 
-        Assert.Single(result.Document.Images.Placements());
+        Assert.Single(result.Document.Images.GetPlacements());
     }
 
     [Fact]
@@ -460,10 +460,10 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(source);
 
         PdfImageEditResult result = document.Images.Replace(
-            Assert.Single(document.Images.Placements()),
+            Assert.Single(document.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255));
 
-        Assert.Single(result.Document.Images.Placements());
+        Assert.Single(result.Document.Images.GetPlacements());
     }
 
     [Fact]
@@ -471,7 +471,7 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(BuildRawImagePdf("q 0 0 0 20 20 30 cm /Im0 Do Q\n"));
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Remove(Assert.Single(document.Images.Placements())));
+            document.Images.Remove(Assert.Single(document.Images.GetPlacements())));
 
         Assert.Contains("degenerate", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -486,7 +486,7 @@ public class PdfImageEditorTests {
             PdfPngTestImages.CreateRgbPng(255, 0, 0)).Document;
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            second.Images.Remove(Assert.Single(first.Images.Placements())));
+            second.Images.Remove(Assert.Single(first.Images.GetPlacements())));
 
         Assert.Contains("does not originate", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -502,10 +502,10 @@ public class PdfImageEditorTests {
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 /OC << /Type /OCG /Name (Layer) >>"));
 
         Assert.Throws<NotSupportedException>(() => imageMask.Images.Replace(
-            Assert.Single(imageMask.Images.Placements()),
+            Assert.Single(imageMask.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)));
         Assert.Throws<NotSupportedException>(() => optionalContent.Images.Replace(
-            Assert.Single(optionalContent.Images.Placements()),
+            Assert.Single(optionalContent.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)));
     }
 
@@ -516,8 +516,8 @@ public class PdfImageEditorTests {
         PdfDocument hiddenSibling = PdfDocument.Load(BuildRawImagePdf(
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n/OC /Hidden BDC q 40 0 0 20 120 30 cm /Im0 Do Q EMC\n"));
 
-        Assert.Throws<NotSupportedException>(() => tagged.Images.Remove(Assert.Single(tagged.Images.Placements())));
-        PdfImagePlacement visible = hiddenSibling.Images.Placements().OrderBy(static placement => placement.X).First();
+        Assert.Throws<NotSupportedException>(() => tagged.Images.Remove(Assert.Single(tagged.Images.GetPlacements())));
+        PdfImagePlacement visible = hiddenSibling.Images.GetPlacements().OrderBy(static placement => placement.X).First();
         Assert.Throws<NotSupportedException>(() => hiddenSibling.Images.Remove(visible));
     }
 
@@ -526,7 +526,7 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(BuildMarkedFormImagePdf());
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Remove(Assert.Single(document.Images.Placements())));
+            document.Images.Remove(Assert.Single(document.Images.GetPlacements())));
 
         Assert.Contains("marked content", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -536,7 +536,7 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(BuildMarkedFormImagePdf("/OC << /Type /OCG /Name (Layer) >>"));
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(Assert.Single(document.Images.Placements()), 10D, 0D));
+            document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10D, 0D));
 
         Assert.Contains("optional-content", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -547,24 +547,24 @@ public class PdfImageEditorTests {
             "/Group << /S /Transparency /I true /CS /DeviceRGB >>"));
 
         Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(Assert.Single(document.Images.Placements()), 10D, 0D));
+            document.Images.Move(Assert.Single(document.Images.GetPlacements()), 10D, 0D));
     }
 
     [Fact]
     public void MarkedContentCheckUsesTheSelectedResourceScope() {
         PdfDocument document = PdfDocument.Load(BuildCollidingFormImagePdf(markSecondImage: true));
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.ObjectNumber == 8);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.ObjectNumber == 8);
 
         PdfImageEditResult result = document.Images.Remove(selected);
 
-        Assert.Single(result.Document.Images.Placements());
+        Assert.Single(result.Document.Images.GetPlacements());
     }
 
     [Fact]
     public void ImageValidationHonorsConfiguredDecodedStreamLimit() {
         byte[] source = BuildRawImagePdf(new string(' ', 96) + "q 40 0 0 20 20 30 cm /Im0 Do Q\n");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 64 } };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -581,7 +581,7 @@ public class PdfImageEditorTests {
             imageBytes: encodedImage,
             imageEntries: "/ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
         var options = new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 64 }
         };
@@ -606,12 +606,12 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(source, options);
 
         PdfImageEditResult result = document.Images.Move(
-            Assert.Single(document.Images.Placements()),
+            Assert.Single(document.Images.GetPlacements()),
             10D,
             0D,
             readOptions: options);
 
-        Assert.Single(result.Document.Images.Placements());
+        Assert.Single(result.Document.Images.GetPlacements());
     }
 
     [Fact]
@@ -625,18 +625,18 @@ public class PdfImageEditorTests {
         PdfDocument document = PdfDocument.Load(source, options);
 
         PdfImageEditResult result = document.Images.Move(
-            Assert.Single(document.Images.Placements()),
+            Assert.Single(document.Images.GetPlacements()),
             10D,
             0D,
             readOptions: options);
 
-        Assert.Single(result.Document.Images.Placements());
+        Assert.Single(result.Document.Images.GetPlacements());
     }
 
     [Fact]
     public void ImageValidationBoundsDocumentWideRetainedContentSeparately() {
         PdfDocument document = PdfDocument.Load(BuildSharedResourceLessFormImagePdf());
-        PdfImagePlacement placement = document.Images.Placements().First();
+        PdfImagePlacement placement = document.Images.GetPlacements().First();
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 100, MaxRetainedContentBytes = 40 } };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -650,7 +650,7 @@ public class PdfImageEditorTests {
     [Fact]
     public void ImageValidationAppliesContentByteBudgetPerPage() {
         PdfDocument document = PdfDocument.Load(BuildSharedResourceLessFormImagePdf());
-        PdfImagePlacement placement = document.Images.Placements().First();
+        PdfImagePlacement placement = document.Images.GetPlacements().First();
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 45 } };
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
@@ -665,7 +665,7 @@ public class PdfImageEditorTests {
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n",
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Intent /Perceptual");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
 
         NotSupportedException moveException = Assert.Throws<NotSupportedException>(() =>
             document.Images.Move(placement, 10D, 0D));
@@ -682,7 +682,7 @@ public class PdfImageEditorTests {
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n",
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Alternates []");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
 
         NotSupportedException moveException = Assert.Throws<NotSupportedException>(() =>
             document.Images.Move(placement, 10D, 0D));
@@ -696,7 +696,7 @@ public class PdfImageEditorTests {
     [Fact]
     public void RemovingPageImageRetainsSharedImageInvokedByTilingPattern() {
         PdfDocument document = PdfDocument.Load(BuildPatternSharedImagePdf());
-        PdfImagePlacement selected = Assert.Single(document.Images.Placements());
+        PdfImagePlacement selected = Assert.Single(document.Images.GetPlacements());
 
         PdfImageEditResult result = document.Images.Remove(selected);
         string output = PdfEncoding.Latin1GetString(result.Document.ToBytes());
@@ -707,7 +707,7 @@ public class PdfImageEditorTests {
     [Fact]
     public void RemovingPageImageRetainsSharedImageInvokedByType3CharProc() {
         PdfDocument document = PdfDocument.Load(BuildType3SharedImagePdf());
-        PdfImagePlacement selected = Assert.Single(document.Images.Placements());
+        PdfImagePlacement selected = Assert.Single(document.Images.GetPlacements());
 
         PdfImageEditResult result = document.Images.Remove(selected);
         string output = PdfEncoding.Latin1GetString(result.Document.ToBytes());
@@ -720,7 +720,7 @@ public class PdfImageEditorTests {
         byte[] source = BuildRawImagePdf(
             "q /Perceptual ri 40 0 0 20 20 30 cm /Im0 Do Q\n");
         PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
 
         NotSupportedException moveException = Assert.Throws<NotSupportedException>(() =>
             document.Images.Move(placement, 10D, 0D));
@@ -738,7 +738,7 @@ public class PdfImageEditorTests {
             imageEntries: "/ColorSpace /DeviceRGB /BitsPerComponent 8 /StructParent 0"));
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Remove(Assert.Single(document.Images.Placements())));
+            document.Images.Remove(Assert.Single(document.Images.GetPlacements())));
 
         Assert.Contains("structure tree", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -747,18 +747,18 @@ public class PdfImageEditorTests {
     public void XObjectRemovalSkipsUnrelatedInlineImagePayloadOperators() {
         PdfDocument document = PdfDocument.Load(BuildRawImagePdf(
             "BI /W 11 /H 1 /BPC 8 /CS /G ID q /Im0 Do Q EI\nq 40 0 0 20 20 30 cm /Im0 Do Q\n"));
-        PdfImagePlacement xObject = document.Images.Placements().Single(static placement => placement.ObjectNumber > 0);
+        PdfImagePlacement xObject = document.Images.GetPlacements().Single(static placement => placement.ObjectNumber > 0);
 
         PdfImageEditResult result = document.Images.Remove(xObject);
 
-        PdfImagePlacement remaining = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(result.Document.Images.GetPlacements());
         Assert.NotNull(remaining.InlineImageStream);
     }
 
     [Fact]
     public void SharedFormAcrossContentStreamsFailsClosed() {
         PdfDocument document = PdfDocument.Load(BuildCrossStreamRepeatedFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().OrderBy(static placement => placement.X).First();
+        PdfImagePlacement selected = document.Images.GetPlacements().OrderBy(static placement => placement.X).First();
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Images.Remove(selected));
 
@@ -768,7 +768,7 @@ public class PdfImageEditorTests {
     [Fact]
     public void SharedPageContentStreamThatInvokesAFormFailsClosed() {
         PdfDocument document = PdfDocument.Load(BuildSharedPageContentFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.PageNumber == 1);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.PageNumber == 1);
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Images.Remove(selected));
 
@@ -778,7 +778,7 @@ public class PdfImageEditorTests {
     [Fact]
     public void SharedOuterFormThatInvokesImageFormFailsClosed() {
         PdfDocument document = PdfDocument.Load(BuildSharedOuterFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.PageNumber == 1);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.PageNumber == 1);
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Images.Remove(selected));
 
@@ -788,7 +788,7 @@ public class PdfImageEditorTests {
     [Fact]
     public void SharedResourceLessFormUsesEachInvokingPageResourceContextAndFailsClosed() {
         PdfDocument document = PdfDocument.Load(BuildSharedResourceLessFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.PageNumber == 1);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.PageNumber == 1);
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Images.Remove(selected));
 
@@ -798,22 +798,22 @@ public class PdfImageEditorTests {
     [Fact]
     public void RemovePreservesImageResourceUsedByResourceLessDescendantForm() {
         PdfDocument document = PdfDocument.Load(BuildDirectAndInheritedFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.X < 50D);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.X < 50D);
 
         PdfImageEditResult result = document.Images.Remove(selected);
 
-        PdfImagePlacement remaining = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(result.Document.Images.GetPlacements());
         Assert.InRange(remaining.X, 99.99D, 100.01D);
     }
 
     [Fact]
     public void RemoveFromResourceLessFormPreservesDirectPageImageResource() {
         PdfDocument document = PdfDocument.Load(BuildDirectAndInheritedFormImagePdf());
-        PdfImagePlacement selected = document.Images.Placements().Single(static placement => placement.X > 50D);
+        PdfImagePlacement selected = document.Images.GetPlacements().Single(static placement => placement.X > 50D);
 
         PdfImageEditResult result = document.Images.Remove(selected);
 
-        PdfImagePlacement remaining = Assert.Single(result.Document.Images.Placements());
+        PdfImagePlacement remaining = Assert.Single(result.Document.Images.GetPlacements());
         Assert.InRange(remaining.X, 19.99D, 20.01D);
     }
 
@@ -826,7 +826,7 @@ public class PdfImageEditorTests {
         PdfDocument added = PdfDocument.Load(source).Images.Add(
             new PdfPageRegion(1, 0D, 0D, 30D, 20D),
             PdfPngTestImages.CreateRgbPng(255, 0, 0)).Document;
-        PdfImagePlacement placement = Assert.Single(added.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(added.Images.GetPlacements());
         PdfImagePlacement found = Assert.Single(added.Images.Find(new PdfPageRegion(1, 0D, 0D, 35D, 25D)));
 
         Assert.InRange(placement.X, -0.01D, 0.01D);
@@ -862,10 +862,10 @@ public class PdfImageEditorTests {
             new PdfPageRegion(1, 40D, 80D, 30D, 20D),
             PdfPngTestImages.CreateRgbPng(255, 0, 0)).Document;
         PdfDocument replaced = added.Images.Replace(
-            Assert.Single(added.Images.Placements()),
+            Assert.Single(added.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)).Document;
-        PdfDocument moved = replaced.Images.Move(Assert.Single(replaced.Images.Placements()), 20D, 0D).Document;
-        PdfDocument removed = moved.Images.Remove(Assert.Single(moved.Images.Placements())).Document;
+        PdfDocument moved = replaced.Images.Move(Assert.Single(replaced.Images.GetPlacements()), 20D, 0D).Document;
+        PdfDocument removed = moved.Images.Remove(Assert.Single(moved.Images.GetPlacements())).Document;
 
         foreach (PdfDocument document in new[] { added, replaced, moved, removed }) {
             PdfFormField field = Assert.Single(document.Inspect().FormFields);
@@ -884,10 +884,10 @@ public class PdfImageEditorTests {
         PdfDocument bounded = PdfDocument.Load(source, readOptions);
 
         PdfImageEditResult result = bounded.Images.Replace(
-            Assert.Single(bounded.Images.Placements()),
+            Assert.Single(bounded.Images.GetPlacements()),
             PdfPngTestImages.CreateRgbPng(32, 32));
 
-        Assert.Single(result.Document.Images.Placements());
+        Assert.Single(result.Document.Images.GetPlacements());
         Assert.Single(result.Document.Reader.Images());
     }
 

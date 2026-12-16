@@ -17,7 +17,7 @@ public sealed class OdfStrokeDash {
                 if (style is not (null or "rect" or "round")) throw new InvalidDataException("Invalid stroke-dash style.");
                 int count = ReadCount("dots1", null), second = ReadCount("dots2", 0);
                 return new OdfStrokeDashPattern(count, ReadLength("dots1-length"), ReadLength("distance"), second,
-                    second > 0 ? ReadLength("dots2-length") : (OdfLength?)null, style == "round");
+                    second > 0 ? ReadLength("dots2-length") : (OdfDashLength?)null, style == "round");
             } catch (ArgumentException exception) { throw new InvalidDataException("Unsupported stroke-dash definition '" + Name + "'.", exception); }
         }
         set {
@@ -28,10 +28,10 @@ public sealed class OdfStrokeDash {
     internal static void WritePattern(XElement element, OdfStrokeDashPattern pattern) {
         element.SetAttributeValue(OdfNamespaces.Draw + "style", pattern.RoundCaps ? "round" : "rect");
         element.SetAttributeValue(OdfNamespaces.Draw + "dots1", pattern.DashCount.ToString(CultureInfo.InvariantCulture));
-        element.SetAttributeValue(OdfNamespaces.Draw + "dots1-length", pattern.DashLength.ToString());
-        element.SetAttributeValue(OdfNamespaces.Draw + "distance", pattern.Distance.ToString());
+        element.SetAttributeValue(OdfNamespaces.Draw + "dots1-length", pattern.DashLength.ToLexical());
+        element.SetAttributeValue(OdfNamespaces.Draw + "distance", pattern.Distance.ToLexical());
         element.SetAttributeValue(OdfNamespaces.Draw + "dots2", pattern.SecondDashCount > 0 ? pattern.SecondDashCount.ToString(CultureInfo.InvariantCulture) : null);
-        element.SetAttributeValue(OdfNamespaces.Draw + "dots2-length", pattern.SecondDashCount > 0 ? pattern.SecondDashLength?.ToString() : null);
+        element.SetAttributeValue(OdfNamespaces.Draw + "dots2-length", pattern.SecondDashCount > 0 ? pattern.SecondDashLength?.ToLexical() : null);
     }
     private int ReadCount(string name, int? fallback) {
         string? value = (string?)_element.Attribute(OdfNamespaces.Draw + name);
@@ -39,9 +39,10 @@ public sealed class OdfStrokeDash {
         if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count)) throw new InvalidDataException("Missing or invalid dash count.");
         return count;
     }
-    private OdfLength ReadLength(string name) {
+    private OdfDashLength ReadLength(string name) {
         string? value = (string?)_element.Attribute(OdfNamespaces.Draw + name);
         if (string.IsNullOrWhiteSpace(value)) throw new NotSupportedException("Stroke-dash '" + Name + "' omits " + name + ".");
-        return OdfLength.Parse(value!);
+        try { return OdfDashLength.Parse(value!); }
+        catch (FormatException exception) { throw new ArgumentException("Dash metrics require an absolute ODF length or a percentage.", name, exception); }
     }
 }

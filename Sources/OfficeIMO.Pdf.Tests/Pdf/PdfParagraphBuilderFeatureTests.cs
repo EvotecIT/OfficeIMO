@@ -57,7 +57,7 @@ public class PdfParagraphBuilderFeatureTests {
     public void RichPageTextPreservesKerningForGlyphsFollowingRunsAndRightAlignment(bool header, int kern) {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'B', -200, includeSpace: true);
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(240)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(240)),
             Margins = { Right = global::OfficeIMO.OfficeLength.Points(30) }
         } };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Page features", font));

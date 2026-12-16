@@ -16,8 +16,8 @@ public sealed partial class PdfTextRun {
     internal PdfTextRun WithResolvedFallbackFontFamily(string familyName) {
         familyName = OfficeIMO.Drawing.OfficeFontFamilyParser.SerializeLiteral(familyName);
         PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic,
-            Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName,
-            TabLeader, TabAlignment, BackgroundColor, familyName, UnderlineStyle, StrikeStyle, DecorationColor));
+            Strikethrough, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName,
+            TabLeader, TabAlignment, BackgroundColor, familyName, UnderlineStyle, StrikethroughStyle, DecorationColor));
         copy.PlannedFontFallback = null;
         return copy;
     }

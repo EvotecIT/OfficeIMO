@@ -52,7 +52,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (suppressBefore) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
                 if (suppressAfter) style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             }
-            if (style != null && RenderNativeDocumentStartSpacing(pdf, firstParagraph, style.SpacingBefore.ToPoints())) {
+            if (style != null && RenderNativeDocumentStartSpacing(pdf, firstParagraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
                 style = style.Clone();
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
@@ -209,10 +209,10 @@ namespace OfficeIMO.Word.Pdf {
             double numberingHangingIndent = ConvertNativeTwipsToPoints(info.HangingIndentTwips ?? 360) ??
                 defaultHangingIndent;
             bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            double textIndent = paragraph.IndentationBefore?.ToPoints() ??
+            double textIndent = paragraph.IndentStart?.ToPoints() ??
                 (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
                 numberingTextIndent;
-            double hangingIndent = paragraph.IndentationHanging?.ToPoints() ??
+            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
                 (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
                 numberingHangingIndent;
             double markerIndent = Math.Max(0D, textIndent - hangingIndent);
@@ -225,7 +225,7 @@ namespace OfficeIMO.Word.Pdf {
             bool itemSpacingDeclared = false;
 
             var style = new PdfCore.PdfListStyle {
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(markerIndent),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(markerIndent),
                 MarkerAlignsAtIndent = true,
                 MarkerFeatureSettings = default(NativeTextSpacing).ResolveFeatureSettings(markerFontSize),
                 MarkerGap = global::OfficeIMO.OfficeLength.Points(0D),
@@ -248,8 +248,8 @@ namespace OfficeIMO.Word.Pdf {
             var spacingInLines = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults);
             if (spacingInLines.Before.HasValue) {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingInLines.Before.Value);
-            } else if (paragraph.LineSpacingBefore.HasValue) {
-                style.SpacingBefore = paragraph.LineSpacingBefore.Value;
+            } else if (paragraph.SpacingBefore.HasValue) {
+                style.SpacingBefore = paragraph.SpacingBefore.Value;
             } else if (GetNativeSpacingBeforePoints(directSpacing, fontSize, lineHeight) is { } directSpacingBefore) {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(directSpacingBefore);
             } else if (styleDefaults.SpacingBefore.HasValue) {
@@ -261,8 +261,8 @@ namespace OfficeIMO.Word.Pdf {
             if (spacingInLines.After.HasValue) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingInLines.After.Value);
                 itemSpacingDeclared = true;
-            } else if (paragraph.LineSpacingAfter.HasValue) {
-                style.SpacingAfter = paragraph.LineSpacingAfter.Value;
+            } else if (paragraph.SpacingAfter.HasValue) {
+                style.SpacingAfter = paragraph.SpacingAfter.Value;
                 itemSpacingDeclared = true;
             } else if (GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) is { } directSpacingAfter) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(directSpacingAfter);
@@ -277,10 +277,10 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingAfter);
             }
 
-            if (itemSpacingDeclared || style.SpacingBefore.ToPoints() > 0D) {
+            if (itemSpacingDeclared || style.SpacingBefore.GetValueOrDefault().ToPoints() > 0D) {
                 // Each item is a Word paragraph. Its before/after spacing collapses
                 // to the larger gap even when several paragraphs share a PDF list.
-                style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.ToPoints(), (style.SpacingAfter?.ToPoints()) ?? 0D));
+                style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), (style.SpacingAfter?.ToPoints()) ?? 0D));
             }
 
             style.KeepTogether = paragraph.Node().WChild("pPr").WChild("keepLines").OnOff() ?? styleDefaults.KeepTogether ?? false;
@@ -345,15 +345,15 @@ namespace OfficeIMO.Word.Pdf {
 
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
             bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            style.LeftIndent = global::OfficeIMO.OfficeLength.Points(paragraph.IndentationBefore?.ToPoints() ??
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(paragraph.IndentStart?.ToPoints() ??
                 (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
                 ConvertNativeTwipsToPoints(info.Value.LeftIndentTwips ?? ((info.Value.Level + 1) * 720)) ?? 0D);
-            double hangingIndent = paragraph.IndentationHanging?.ToPoints() ??
+            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
                 (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
                 ConvertNativeTwipsToPoints(info.Value.HangingIndentTwips ?? 360) ?? 0D;
-            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(paragraph.IndentationHanging.HasValue
+            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(paragraph.HangingIndent.HasValue
                 ? -hangingIndent
-                : paragraph.IndentationFirstLine?.ToPoints() ??
+                : paragraph.FirstLineIndent?.ToPoints() ??
                     (useParagraphStyleIndent ? styleDefaults.FirstLineIndent : null) ?? -hangingIndent);
             // Rebase against the resolved continuation frame, after numbering
             // indentation has replaced the paragraph style's provisional value.
@@ -403,12 +403,12 @@ namespace OfficeIMO.Word.Pdf {
                 bold: info.Value.MarkerBold ?? textStyle.Bold,
                 color: ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
                 italic: info.Value.MarkerItalic ?? textStyle.Italic,
-                strike: textStyle.Strike,
+                strikethrough: textStyle.Strike,
                 fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.FontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
                 fontFamily: nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
-                    : textStyle.FontFamily, strikeStyle: textStyle.StrikeStyle) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
+                    : textStyle.FontFamily, strikethroughStyle: textStyle.StrikeStyle) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
         }
 
         // Word sizes the marker's line from the numbering level's font even when the
@@ -475,12 +475,12 @@ namespace OfficeIMO.Word.Pdf {
             return NullableDoubleEquals((left.FontSize?.ToPoints()), (right.FontSize?.ToPoints())) &&
                    NullableDoubleEquals(left.LineHeight, right.LineHeight) &&
                    NativeLineSpacingsEquivalent(left.LineSpacing, right.LineSpacing) &&
-                   DoubleEquals(left.LeftIndent.ToPoints(), right.LeftIndent.ToPoints()) &&
+                   DoubleEquals(left.IndentStart.ToPoints(), right.IndentStart.ToPoints()) &&
                    NullableDoubleEquals((left.MarkerGap?.ToPoints()), (right.MarkerGap?.ToPoints())) &&
                    NullableDoubleEquals((left.MarkerWidth?.ToPoints()), (right.MarkerWidth?.ToPoints())) &&
                    left.MarkerAlignsAtIndent == right.MarkerAlignsAtIndent &&
                    Equals(left.MarkerFeatureSettings, right.MarkerFeatureSettings) &&
-                   DoubleEquals(left.SpacingBefore.ToPoints(), right.SpacingBefore.ToPoints()) &&
+                   DoubleEquals(left.SpacingBefore.GetValueOrDefault().ToPoints(), right.SpacingBefore.GetValueOrDefault().ToPoints()) &&
                    NullableDoubleEquals((left.SpacingAfter?.ToPoints()), (right.SpacingAfter?.ToPoints())) &&
                    NullableDoubleEquals((left.ItemSpacing?.ToPoints()), (right.ItemSpacing?.ToPoints())) &&
                    left.MarkerColor.Equals(right.MarkerColor) &&

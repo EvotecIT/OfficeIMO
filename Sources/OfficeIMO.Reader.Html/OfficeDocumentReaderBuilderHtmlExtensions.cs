@@ -14,10 +14,10 @@ public static class OfficeDocumentReaderBuilderHtmlExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddHtmlHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderHtmlOptions? htmlOptions = null,
+        ReaderHtmlOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(htmlOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options);
         return builder.AddHandler(registration, replaceExisting);
     }
 

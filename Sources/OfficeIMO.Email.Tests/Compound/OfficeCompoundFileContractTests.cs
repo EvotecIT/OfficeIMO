@@ -243,11 +243,12 @@ public sealed class OfficeCompoundFileContractTests {
         });
         int directoryOffset = checked(((int)ReadUInt32(compound, 48) + 1) * 512);
         WriteUInt64(compound, directoryOffset + 120, 2048);
-        var readerOptions = new EmailLoadOptions(
-            maxInputBytes: 8192,
-            maxCompoundDirectoryEntries: 32,
-            maxDecodedPropertyBytes: 1,
-            maxTotalAttachmentBytes: 1);
+        var readerOptions = new EmailLoadOptions {
+            MaxInputBytes = 8192,
+            MaxCompoundDirectoryEntries = 32,
+            MaxDecodedPropertyBytes = 1,
+            MaxTotalAttachmentBytes = 1
+        };
 
         bool success = OfficeCompoundFileReader.TryRead(compound,
             EmailCompoundReadPolicy.Create(readerOptions), out _, out string? error);
@@ -306,7 +307,7 @@ public sealed class OfficeCompoundFileContractTests {
             new OfficeCompoundStream("One", new byte[400]),
             new OfficeCompoundStream("Two", new byte[400])
         });
-        var readerOptions = new EmailLoadOptions(maxAttachmentBytes: 600);
+        var readerOptions = new EmailLoadOptions { MaxAttachmentBytes = 600 };
         OfficeCompoundReadOptions compoundOptions =
             EmailCompoundReadPolicy.CreateForAttachment(readerOptions, existingTotalAttachmentBytes: 0);
 

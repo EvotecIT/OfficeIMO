@@ -54,9 +54,9 @@ public sealed class CabinetReaderTests {
         // OneNote for Microsoft 365 writes UTF-8 CFFILE names without _A_NAME_IS_UTF (0x80).
         var notebook = new OneNoteNotebook { Name = "マイ ノートブック" };
         var section = new OneNoteSection { Name = "セクション1" };
-        section.Pages.Add(new OneNotePage { Title = "Page" });
-        notebook.Sections.Add(section);
-        byte[] package = OneNotePackageWriter.Write(notebook);
+        section.AddPage(new OneNotePage { Title = "Page" });
+        notebook.AddSection(section);
+        byte[] package = notebook.ToBytes();
         int fileOffset = checked((int)BitConverter.ToUInt32(package, 16));
         int fileCount = BitConverter.ToUInt16(package, 28);
         int clearedNames = 0;
@@ -189,7 +189,7 @@ public sealed class CabinetReaderTests {
 
     [Fact]
     public void OneNotePackageReaderOpensCompleteMicrosoftMakeCabLzxNotebook() {
-        OneNoteNotebook notebook = OneNotePackageReader.Read(FixturePath("makecab-lzx-notebook.onepkg"));
+        OneNoteNotebook notebook = OneNoteNotebook.Load(FixturePath("makecab-lzx-notebook.onepkg"));
 
         OneNoteSection section = Assert.Single(notebook.Sections);
         Assert.Equal("Compressed section", section.Name);
@@ -229,7 +229,7 @@ public sealed class CabinetReaderTests {
             OneNoteCabinetArchiveReader.Read(cabinet, 1024, 64, 10));
 
         Assert.Equal("ONENOTE_CAB_ENTRY_LIMIT", exception.Code);
-        Assert.Equal(nameof(OneNoteNotebookReaderOptions.MaxPackageEntryBytes), exception.LimitName);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxPackageEntryBytes), exception.LimitName);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class CabinetReaderTests {
             OneNoteCabinetArchiveReader.Read(cabinet, 100, 100, 10));
 
         Assert.Equal("ONENOTE_CAB_EXPANDED_LIMIT", exception.Code);
-        Assert.Equal(nameof(OneNoteNotebookReaderOptions.MaxPackageExpandedBytes), exception.LimitName);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxPackageExpandedBytes), exception.LimitName);
     }
 
     [Fact]

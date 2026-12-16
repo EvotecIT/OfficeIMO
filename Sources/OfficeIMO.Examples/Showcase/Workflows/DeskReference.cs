@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             var document = RtfDocument.Create();
             document.Properties.Title = "Service desk handover reference";
             document.Properties.Author = "OfficeIMO";
-            int navy = document.AddColor(23, 54, 93), line = document.AddColor(191, 203, 219), white = document.AddColor(255, 255, 255);
+            OfficeColor navy = OfficeColor.FromRgb(23, 54, 93), line = OfficeColor.FromRgb(191, 203, 219), white = OfficeColor.FromRgb(255, 255, 255);
             Heading("Service desk handover", 24);
             document.AddParagraph("Quick reference for the service desk");
             Heading("Before you hand over");
@@ -35,24 +35,24 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             void StyleTable(RtfTable styled) {
                 foreach (RtfTableCell cell in styled.Rows.SelectMany(row => row.Cells)) {
                     bool header = cell == styled.Rows[0].Cells[0] || cell == styled.Rows[0].Cells[1];
-                    cell.BackgroundColorIndex = header ? navy : null;
+                    cell.BackgroundColor = header ? navy : null;
                     cell.PaddingTop = cell.PaddingBottom = OfficeLength.Points(3);
                     cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(5.5);
                     foreach (RtfTableCellBorder border in new[] { cell.TopBorder, cell.LeftBorder, cell.BottomBorder, cell.RightBorder }) {
                         border.Style = RtfTableCellBorderStyle.Single;
                         border.Width = OfficeLength.Points(0.2);
-                        border.ColorIndex = line;
+                        border.Color = line;
                     }
                     foreach (RtfRun run in cell.Paragraphs.SelectMany(paragraph => paragraph.Runs).Where(_ => header)) {
                         run.Bold = true;
-                        run.ForegroundColorIndex = white;
+                        run.ForegroundColor = white;
                     }
                 }
             }
 
             void Heading(string text, double size = 14) {
                 var paragraph = document.AddParagraph(text); paragraph.SpaceBefore = OfficeLength.Points(11); paragraph.SpaceAfter = OfficeLength.Points(7);
-                foreach (var run in paragraph.Runs) { run.FontSize = OfficeLength.Points(size); run.Bold = true; run.ForegroundColorIndex = navy; }
+                foreach (var run in paragraph.Runs) { run.FontSize = OfficeLength.Points(size); run.Bold = true; run.ForegroundColor = navy; }
             }
         }
     }

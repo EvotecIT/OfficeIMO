@@ -11,10 +11,7 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.En16931)]
     [InlineData(InvoiceProfile.Extended)]
     public void FacturXReleaseAcceptsItsFiveCiiProfiles(InvoiceProfile profile) {
-        var options = new InvoiceXmlOptions(
-            InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii,
-            profile);
+        var options = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile };
         Assert.Equal(profile, options.Profile);
     }
 
@@ -23,19 +20,15 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.BasicWithoutLines, 0)]
     [InlineData(InvoiceProfile.Basic, 1)]
     public void ReducedFacturXOutputCanBeReadAsItsRetainedModel(InvoiceProfile profile, int expectedLines) {
-        var options = new InvoiceXmlOptions(
-            InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii,
-            profile,
-            InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        var options = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = OfficeLossPolicy.Report };
 
-        InvoiceReadResult result = InvoiceParser.Read(InvoiceSerializer.Write(CreateProjectionSafeInvoice(profile), options));
+        InvoiceReadResult result = InvoiceParser.Read(InvoiceSerializer.ToBytes(CreateProjectionSafeInvoice(profile), options));
 
         Assert.True(result.HasCompleteMapping);
         Assert.Equal(profile, result.Declaration.Profile);
         Assert.Equal(expectedLines, result.Invoice.Lines.Count);
         Assert.Equal(119m, result.Invoice.DeclaredTotals!.PayableAmount);
-        byte[] rewritten = result.Write(options);
+        byte[] rewritten = InvoiceTestContracts.Rewrite(result, options);
         Assert.Equal(profile, InvoiceProfileDeclaration.Read(rewritten).Profile);
         Assert.Equal(expectedLines, InvoiceParser.Read(rewritten).Invoice.Lines.Count);
     }
@@ -49,15 +42,11 @@ public class InvoiceSpecificationContractTests {
     public void FacturXProfilesDoNotInventABusinessProcessIdentifier(InvoiceProfile profile) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
         invoice.BusinessProcessId = null;
-        var options = new InvoiceXmlOptions(
-            InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-            InvoiceSyntax.Cii,
-            profile,
-            profile is InvoiceProfile.Minimum or InvoiceProfile.BasicWithoutLines or InvoiceProfile.Basic
-                ? InvoiceProjectionPolicy.AllowProfileDefinedDataLoss
-                : InvoiceProjectionPolicy.RejectDataLoss);
+        var options = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = profile, LossPolicy = profile is InvoiceProfile.Minimum or InvoiceProfile.BasicWithoutLines or InvoiceProfile.Basic
+                ? OfficeLossPolicy.Report
+                : OfficeLossPolicy.Fail };
 
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
 
         Assert.DoesNotContain("BusinessProcessSpecifiedDocumentContextParameter", System.Text.Encoding.UTF8.GetString(xml));
     }
@@ -73,7 +62,7 @@ public class InvoiceSpecificationContractTests {
 
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Location == "BusinessProcessId" && item.Severity == OfficeDiagnosticSeverity.Error);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -86,14 +75,14 @@ public class InvoiceSpecificationContractTests {
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile);
 
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options), item => item.Code == "INV-LINES");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Fact]
     public void LowerProfileLineProjectionStatesThatDescriptionsAndTaxClassificationsAreOmitted() {
         Invoice invoice = InvoiceFixture.Create();
         IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(invoice,
-            InvoiceTestContracts.FacturX(InvoiceProfile.Minimum, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss));
+            InvoiceTestContracts.FacturX(InvoiceProfile.Minimum, OfficeLossPolicy.Report));
 
         InvoiceDiagnostic line = Assert.Single(diagnostics, item => item.Location == "Lines");
         Assert.Contains("descriptions and tax classifications", line.Message, StringComparison.Ordinal);
@@ -104,14 +93,14 @@ public class InvoiceSpecificationContractTests {
     public void AggregateOnlyRewriteRejectsInconsistentDeclaredTotals() {
         var options = InvoiceTestContracts.FacturX(
             InvoiceProfile.BasicWithoutLines,
-            InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        InvoiceReadResult result = InvoiceParser.Read(InvoiceSerializer.Write(InvoiceFixture.Create(), options));
+            OfficeLossPolicy.Report);
+        InvoiceReadResult result = InvoiceParser.Read(InvoiceSerializer.ToBytes(InvoiceFixture.Create(), options));
         result.Invoice.DeclaredTotals!.PayableAmount += 1m;
 
         IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(result.Invoice, options);
 
         Assert.Contains(diagnostics, item => item.Code == "INV-DECLARED-AMOUNT" && item.Location == "DeclaredTotals.PayableAmount");
-        Assert.Throws<InvalidDataException>(() => result.Write(options));
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(result, options));
     }
 
     [Theory]
@@ -141,20 +130,20 @@ public class InvoiceSpecificationContractTests {
                 break;
         }
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Code == "INV-TARGET-PROJECTION" && item.Location == location);
         Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Fact]
     public void AggregateOnlyModelRejectsDuplicateVatCategoryAndRate() {
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(
             InvoiceProfile.BasicWithoutLines,
-            InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        Invoice invoice = InvoiceParser.Read(InvoiceSerializer.Write(CreateProjectionSafeInvoice(InvoiceProfile.BasicWithoutLines), options)).Invoice;
+            OfficeLossPolicy.Report);
+        Invoice invoice = InvoiceParser.Read(InvoiceSerializer.ToBytes(CreateProjectionSafeInvoice(InvoiceProfile.BasicWithoutLines), options)).Invoice;
         InvoiceDeclaredTax source = Assert.Single(invoice.DeclaredTaxes);
         invoice.DeclaredTaxes.Add(new InvoiceDeclaredTax {
             Category = new InvoiceTaxCategory { Code = source.Category.Code, Rate = source.Category.Rate },
@@ -164,15 +153,15 @@ public class InvoiceSpecificationContractTests {
 
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Code == "INV-TAX-BREAKDOWN" && item.Location == "DeclaredTaxes[1].Category");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Fact]
     public void AggregateOnlyModelRejectsVatAmountsThatDoNotMatchTheirRate() {
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(
             InvoiceProfile.BasicWithoutLines,
-            InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
-        Invoice invoice = InvoiceParser.Read(InvoiceSerializer.Write(
+            OfficeLossPolicy.Report);
+        Invoice invoice = InvoiceParser.Read(InvoiceSerializer.ToBytes(
             CreateProjectionSafeInvoice(InvoiceProfile.BasicWithoutLines), options)).Invoice;
         InvoiceDeclaredTax tax = Assert.Single(invoice.DeclaredTaxes);
         tax.TaxAmount = 1m;
@@ -182,7 +171,7 @@ public class InvoiceSpecificationContractTests {
 
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Code == "INV-DECLARED-AMOUNT" && item.Location == "DeclaredTaxes[0].TaxAmount");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -195,13 +184,13 @@ public class InvoiceSpecificationContractTests {
         invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("local-tax-id", InvoiceTaxRegistration.TaxScheme));
         invoice.Seller.LegalRegistration = null;
         invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-business-id"));
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Location == "Seller.Identifiers" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains("only qualifying business identity", diagnostic.Message, StringComparison.Ordinal);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -209,13 +198,13 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Basic)]
     public void LowerProfileProjectionCannotRemoveDeliveryEvidenceRequiredByCategoryK(InvoiceProfile profile) {
         Invoice invoice = InvoiceFixture.WithTaxCategory("K");
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Location == "Delivery" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains("VAT category K", diagnostic.Message, StringComparison.Ordinal);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -241,13 +230,13 @@ public class InvoiceSpecificationContractTests {
         invoice.TaxRepresentative.TaxRegistrations.Add(
             new InvoiceTaxRegistration("DE999999999", InvoiceTaxRegistration.VatScheme));
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Location == "TaxRepresentative" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains("required by a retained VAT category", diagnostic.Message, StringComparison.Ordinal);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -257,15 +246,21 @@ public class InvoiceSpecificationContractTests {
     public void LowerProfileProjectionPolicyCanOmitAnArbitrarySellerTaxScheme(InvoiceProfile profile) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
         invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Location == "Seller.TaxRegistrations[1]");
         Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
-        InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options));
+        InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, options));
         Assert.True(read.HasCompleteMapping);
         Assert.DoesNotContain(read.Invoice.Seller.TaxRegistrations, item => item.SchemeId == "PL-KRS");
         Assert.True(InvoiceModelValidator.ValidateForTarget(read.Invoice, options).IsValid);
+        using var stream = new MemoryStream();
+        OfficeConversionReport report = InvoiceSerializer.Write(invoice, stream, options);
+        Assert.Equal(InvoiceSerializer.ToBytes(invoice, options), stream.ToArray());
+        Assert.Contains(report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ContentOmitted && item.Location == "Seller.TaxRegistrations[1]");
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -276,12 +271,12 @@ public class InvoiceSpecificationContractTests {
         invoice.Seller.TaxRegistrations.Clear();
         invoice.Seller.LegalRegistration = new InvoiceIdentifier("seller-register");
         invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options), item =>
             item.Location == "Seller.TaxRegistrations" && item.Severity == OfficeDiagnosticSeverity.Error);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
     }
 
     [Theory]
@@ -297,12 +292,12 @@ public class InvoiceSpecificationContractTests {
         invoice.Payments.Add(new InvoicePayment {
             MeansCode = "48", Reference = "second", CardNumber = "5678", CardNetworkId = "MASTERCARD"
         });
-        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
+        InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(invoice, options);
         Assert.DoesNotContain(diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains(diagnostics, item => item.Location == "Payments" && item.Severity == OfficeDiagnosticSeverity.Warning);
-        InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options));
+        InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, options));
         Assert.Empty(read.Invoice.Payments);
         Assert.True(InvoiceModelValidator.ValidateForTarget(read.Invoice, options).IsValid);
     }
@@ -317,27 +312,24 @@ public class InvoiceSpecificationContractTests {
         InvoiceSpecificationRelease release,
         InvoiceSyntax syntax,
         InvoiceProfile profile) =>
-        Assert.Throws<NotSupportedException>(() => new InvoiceXmlOptions(release, syntax, profile));
+        Assert.Throws<NotSupportedException>(() => new InvoiceXmlOptions { Release = release, Syntax = syntax, Profile = profile }.Validate());
 
     [Fact]
     public void XRechnungIsTheOnlyNationalCiusWithAnAuthoringContract() {
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
-            var contract = new InvoiceXmlOptions(
-                InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31,
-                syntax,
-                InvoiceProfile.XRechnung);
+            var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31, Syntax = syntax, Profile = InvoiceProfile.XRechnung };
             Assert.Equal(syntax, contract.Syntax);
         }
         foreach (InvoiceSpecificationRelease release in Enum.GetValues(typeof(InvoiceSpecificationRelease)))
-            Assert.Throws<NotSupportedException>(() => new InvoiceXmlOptions(release, InvoiceSyntax.Cii, InvoiceProfile.ExtendedCtcFr));
+            Assert.Throws<NotSupportedException>(() => new InvoiceXmlOptions { Release = release, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.ExtendedCtcFr }.Validate());
     }
 
     [Fact]
     public void XmlAuthoringHasNoImplicitReleaseOverload() {
         MethodInfo[] writes = typeof(InvoiceSerializer).GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Where(method => method.Name == nameof(InvoiceSerializer.Write)).ToArray();
-        MethodInfo write = Assert.Single(writes);
-        Assert.Equal(new[] { typeof(Invoice), typeof(InvoiceXmlOptions) }, write.GetParameters().Select(parameter => parameter.ParameterType));
+            .Where(method => method.Name is nameof(InvoiceSerializer.Write) or nameof(InvoiceSerializer.ToBytes)).ToArray();
+        Assert.Equal(3, writes.Length);
+        Assert.All(writes, write => Assert.Contains(write.GetParameters(), parameter => parameter.ParameterType == typeof(InvoiceXmlOptions) && !parameter.HasDefaultValue));
     }
 
     private static Invoice CreateProjectionSafeInvoice(InvoiceProfile profile) {

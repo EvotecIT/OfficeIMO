@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void WiderCellPreferredWidthsExpandGridColumns() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
-            table.GridColumnWidth = new List<int> { 720, 720 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 720, 720 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
             table.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(720) * 635)));
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests.Pdf {
             WordTable table = document.AddTable(2, 3);
             foreach (WordTableRow row in table.Rows)
                 foreach (WordTableCell cell in row.Cells) cell.Width = WordTableWidth.Length(OfficeLength.Points(36));
-            table.GridColumnWidth = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             // Only the offset cell supplies a width constraint in this layout probe.
             foreach (WordTableRow row in table.Rows)
                 foreach (WordTableCell cell in row.Cells) cell.Width = null;
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void OversizedRowGridOffsetsAreRejectedBeforeColumnArraysAreAllocated(bool before) {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
-            table.GridColumnWidth = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             AddGridOffset(table.Rows[0], before ? "gridBefore" : "gridAfter", "16385");
 
             Assert.Throws<InvalidDataException>(() => TableLayoutCache.GetLayout(table));
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void CombinedRowGridOffsetsAreRejectedBeforeColumnArraysAreAllocated() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
-            table.GridColumnWidth = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             AddGridOffset(table.Rows[0], "gridBefore", "16384");
             AddGridOffset(table.Rows[0], "gridAfter", "16384");
             table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Continue;

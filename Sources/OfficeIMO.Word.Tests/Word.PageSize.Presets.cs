@@ -12,7 +12,7 @@ public partial class Word {
     [InlineData(12240U, 10000U)]
     public void PageSize_NativeLandscapePreservesElidedDefaultDimensions(uint width, uint height) {
         using WordDocument document = WordDocument.Create();
-        WordPageSizes settings = document.Sections[0].PageSetup.Size;
+        WordPageSize settings = document.Sections[0].PageSetup.Size;
         settings.Orientation = OfficePageOrientation.Landscape;
         settings.Width = global::OfficeIMO.OfficeLength.Points((width) / 20D); settings.Height = global::OfficeIMO.OfficeLength.Points((height) / 20D);
         document.AddParagraph("Landscape default dimension");
@@ -30,16 +30,16 @@ public partial class Word {
 
     public static IEnumerable<object[]> AdditionalWordPaperPresets() {
         object[][] presets = {
-            new object[] { WordPageSize.Tabloid, 15840U, 24480U, (ushort)3 },
-            new object[] { WordPageSize.B4Jis, 14570U, 20636U, (ushort)12 },
-            new object[] { WordPageSize.Envelope9, 5580U, 12780U, (ushort)19 },
-            new object[] { WordPageSize.Envelope10, 5940U, 13680U, (ushort)20 },
-            new object[] { WordPageSize.CSheet, 24480U, 31680U, (ushort)24 },
-            new object[] { WordPageSize.EnvelopeDl, 6236U, 12472U, (ushort)27 },
-            new object[] { WordPageSize.EnvelopeC5, 9184U, 12983U, (ushort)28 },
-            new object[] { WordPageSize.EnvelopeC4, 12983U, 18369U, (ushort)30 },
-            new object[] { WordPageSize.EnvelopeB5, 9978U, 14173U, (ushort)34 },
-            new object[] { WordPageSize.EnvelopeMonarch, 5580U, 10800U, (ushort)37 }
+            new object[] { WordPaperSize.Tabloid, 15840U, 24480U, (ushort)3 },
+            new object[] { WordPaperSize.B4Jis, 14570U, 20636U, (ushort)12 },
+            new object[] { WordPaperSize.Envelope9, 5580U, 12780U, (ushort)19 },
+            new object[] { WordPaperSize.Envelope10, 5940U, 13680U, (ushort)20 },
+            new object[] { WordPaperSize.CSheet, 24480U, 31680U, (ushort)24 },
+            new object[] { WordPaperSize.EnvelopeDl, 6236U, 12472U, (ushort)27 },
+            new object[] { WordPaperSize.EnvelopeC5, 9184U, 12983U, (ushort)28 },
+            new object[] { WordPaperSize.EnvelopeC4, 12983U, 18369U, (ushort)30 },
+            new object[] { WordPaperSize.EnvelopeB5, 9978U, 14173U, (ushort)34 },
+            new object[] { WordPaperSize.EnvelopeMonarch, 5580U, 10800U, (ushort)37 }
         };
         foreach (object[] preset in presets) {
             foreach (bool landscape in new[] { false, true }) {
@@ -52,25 +52,25 @@ public partial class Word {
 
     [Theory]
     [MemberData(nameof(AdditionalWordPaperPresets))]
-    public void PageSize_AdditionalPresetsSurviveNativeFormatsAndPdf(WordPageSize preset, uint width, uint height,
+    public void PageSize_AdditionalPresetsSurviveNativeFormatsAndPdf(WordPaperSize preset, uint width, uint height,
         ushort paperCode, bool landscape, WordFileFormat format) {
         using WordDocument document = WordDocument.Create();
-        WordPageSizes settings = document.Sections[0].PageSetup.Size;
+        WordPageSize settings = document.Sections[0].PageSetup.Size;
         settings.Orientation = landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
-        settings.PageSize = preset;
+        settings.PaperSize = preset;
         document.AddParagraph("Preset marker");
-        Assert.Equal(preset, settings.PageSize);
+        Assert.Equal(preset, settings.PaperSize);
         Assert.Equal(paperCode, settings.Code);
-        WordPageSizeDefinition definition = WordPageSizes.GetDefinition(preset)!;
+        WordPageSizeDefinition definition = WordPageSize.GetDefinition(preset)!;
         Assert.Equal(width, checked((uint)(definition.Width.ToTwips())));
         Assert.Equal(height, checked((uint)(definition.Height.ToTwips())));
         Assert.Equal(paperCode, definition.PaperCode);
         Assert.Empty(new OpenXmlValidator().Validate(WordPartXml.SectionProperties(document.Sections[0])));
         using var source = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(source);
-        WordPageSizes reopened = loaded.Sections[0].PageSetup.Size;
+        WordPageSize reopened = loaded.Sections[0].PageSetup.Size;
         Assert.Empty(new OpenXmlValidator().Validate(WordPartXml.SectionProperties(loaded.Sections[0])));
-        Assert.Equal(preset, reopened.PageSize);
+        Assert.Equal(preset, reopened.PaperSize);
         Assert.Equal(landscape ? height : width, checked((uint?)(reopened.Width?.ToTwips())));
         Assert.Equal(landscape ? width : height, checked((uint?)(reopened.Height?.ToTwips())));
         Assert.Equal(settings.Orientation, reopened.Orientation);
@@ -99,21 +99,21 @@ public partial class Word {
         document.AddParagraph("Default preset");
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            FallbackPageSize = new PdfCore.PdfPageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
-            Margins = new PdfCore.PdfPageMargins(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10))
+            FallbackPageSize = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
+            Margins = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).Pages);
         Assert.Equal(width, page.Width, 3);
         Assert.Equal(height, page.Height, 3);
     }
 
     [Theory]
-    [InlineData(WordPageSize.A4, false)]
-    [InlineData(WordPageSize.A5, true)]
-    public void PageSize_PhysicalEditsClearPrinterIdentityAndPreserveOrientation(WordPageSize preset, bool landscape) {
+    [InlineData(WordPaperSize.A4, false)]
+    [InlineData(WordPaperSize.A5, true)]
+    public void PageSize_PhysicalEditsClearPrinterIdentityAndPreserveOrientation(WordPaperSize preset, bool landscape) {
         using var source = new MemoryStream();
         using (var document = WordDocument.Create()) {
             var settings = document.Sections[0].PageSetup.Size;
-            settings.PageSize = WordPageSize.Letter;
+            settings.PaperSize = WordPaperSize.Letter;
             settings.Orientation = landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
             document.Save(source);
         }
@@ -121,21 +121,21 @@ public partial class Word {
         using var edited = WordDocument.Load(source);
         var size = edited.Sections[0].PageSetup.Size;
         Assert.Equal((ushort)1, size.Code);
-        Assert.Equal(WordPageSize.Letter, size.PageSize);
+        Assert.Equal(WordPaperSize.Letter, size.PaperSize);
         var beforeInvalid = WordPartXml.SectionProperties(edited.Sections[0]).OuterXml;
         Assert.Throws<ArgumentOutOfRangeException>(() => size.Width = OfficeLength.Emus(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => size.Height = OfficeLength.Emus(-1));
         Assert.Equal(beforeInvalid, WordPartXml.SectionProperties(edited.Sections[0]).OuterXml);
-        var definition = WordPageSizes.GetDefinition(preset)!;
+        var definition = WordPageSize.GetDefinition(preset)!;
         size.Width = landscape ? definition.Height : definition.Width;
         Assert.Null(size.Code);
         // Each axis independently invalidates an explicitly supplied source printer code.
         size.Code = 1;
         size.Height = landscape ? definition.Width : definition.Height;
         Assert.Null(size.Code);
-        Assert.Equal(preset, size.PageSize);
+        Assert.Equal(preset, size.PaperSize);
         size.Code = 1;
-        Assert.Equal(WordPageSize.Unknown, size.PageSize);
+        Assert.Equal(WordPaperSize.Unknown, size.PaperSize);
         size.Code = null;
         using var output = new MemoryStream();
         edited.Save(output);
@@ -148,7 +148,7 @@ public partial class Word {
         }
         output.Position = 0;
         using var loaded = WordDocument.Load(output);
-        Assert.Equal(preset, loaded.Sections[0].PageSetup.Size.PageSize);
+        Assert.Equal(preset, loaded.Sections[0].PageSetup.Size.PaperSize);
         Assert.Equal(landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait,
             loaded.Sections[0].PageSetup.Size.Orientation);
         Assert.Null(loaded.Sections[0].PageSetup.Size.Code);
@@ -159,12 +159,12 @@ public partial class Word {
     [InlineData(1U)]
     public void PageSize_RecognizesProducerDimensionsWithoutPrinterCode(uint roundingDifference) {
         using WordDocument document = WordDocument.Create();
-        WordPageSizes settings = document.Sections[0].PageSetup.Size;
-        settings.PageSize = WordPageSize.A4;
+        WordPageSize settings = document.Sections[0].PageSetup.Size;
+        settings.PaperSize = WordPaperSize.A4;
         settings.Code = null;
-        settings.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)(WordPageSizes.A4.Width.ToTwips())) + roundingDifference) / 20D);
-        settings.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)(WordPageSizes.A4.Height.ToTwips())) + roundingDifference) / 20D);
-        Assert.Equal(WordPageSize.A4, settings.PageSize);
+        settings.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)(WordPageSize.A4.Width.ToTwips())) + roundingDifference) / 20D);
+        settings.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)(WordPageSize.A4.Height.ToTwips())) + roundingDifference) / 20D);
+        Assert.Equal(WordPaperSize.A4, settings.PaperSize);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public partial class Word {
         WordSection section = document.Sections[0];
         var validator = new OpenXmlValidator();
         Assert.Empty(validator.Validate(WordPartXml.SectionProperties(section)));
-        section.PageSetup.Size.PageSize = WordPageSize.Legal;
+        section.PageSetup.Size.PaperSize = WordPaperSize.Legal;
         Assert.Empty(validator.Validate(WordPartXml.SectionProperties(section)));
     }
 

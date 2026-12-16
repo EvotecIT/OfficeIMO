@@ -48,7 +48,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide first = presentation.AddSlide();
         PowerPointSlide second = presentation.AddSlide();
-        PowerPointTable table = first.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
+        PowerPointTable table = first.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(60) });
         PowerPointTextRun run = table.GetCell(0, 0).AddText("Inherited link");
         PowerPointPartRef owner = Owner(first, master);
         if (kind == "external") AddFixtureLink(owner, "https://example.com/correct-owner", external: true);

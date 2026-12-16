@@ -28,7 +28,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         text.FillColor = OfficeColor.Parse("112233");
         slide.Notes.Text = "Private note";
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence(
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions {
                 IncludeBasicFormatting = false,
                 IncludeSpeakerNotes = false
@@ -47,7 +47,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             .Paragraphs[0].Runs[0];
         run.Hyperlink("https://example.test/docs", "Open the documentation");
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
 
         OdpTextBox converted = Assert.IsType<OdpTextBox>(Assert.Single(conversion.Value.Slides.Single().Shapes));
         Assert.Equal("https://example.test/docs", converted.Paragraphs.Single()
@@ -61,10 +61,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void PowerPointHeavyAndWordsOnlyUnderlinesReportTheirApproximation() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointTextBox textBox = source.AddSlide().AddTextBox("Heavy",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        textBox.Paragraphs[0].Runs[0].UnderlineStyle = PowerPointUnderlineStyle.WavyHeavy;
-        textBox.Paragraphs[0].AddText(" Words").UnderlineStyle = PowerPointUnderlineStyle.Words;
+        textBox.Paragraphs[0].Runs[0].UnderlineStyle = OfficeTextDecorationStyle.WavyHeavy;
+        textBox.Paragraphs[0].AddText(" Words").UnderlineStyle = OfficeTextDecorationStyle.Words;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
 
         OdfConversionMapping mapping = Assert.Single(conversion.Report.Mappings,
             item => item.Feature == "text-decorations");
@@ -77,7 +77,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void WordDecorationVariantsArePreservedWithoutFalseLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Decorated");
-        paragraph.Underline = WordUnderlineStyle.Double;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.Double;
         paragraph.DoubleStrikethrough = true;
 
         WordRunInfo authored = Assert.Single(source.Inspect().Sections
@@ -85,12 +85,12 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtSpan converted = Assert.Single(conversion.Value.Paragraphs.Single().Spans);
 
-        Assert.Equal(WordUnderlineStyle.Double, authored.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, authored.UnderlineStyle);
         Assert.True(authored.DoubleStrikethrough);
         Assert.True(converted.Underline);
         Assert.True(converted.Strikethrough);
-        Assert.Equal(OdfTextDecorationType.Double, converted.UnderlineType);
-        Assert.Equal(OdfTextDecorationType.Double, converted.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.StrikethroughStyle);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "run-formatting"
             && mapping.Status != OdfConversionMappingStatus.Converted);
         conversion.Report.ThrowIfLoss();
@@ -100,7 +100,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void WordPatternedParagraphShadingIsFlattenedAndReported() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Patterned");
-        paragraph.ShadingFillColor = OfficeColor.Parse("D9EAF7");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("D9EAF7");
         paragraph.ShadingPattern = WordShadingPattern.Percent20;
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
@@ -136,7 +136,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void RichExcelCommentFormattingIsReportedAsApproximated() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.SetCommentRichText("A1", new[] {
+        sheet.AddComment("A1", new[] {
             new ExcelRichTextRun("Important") { Bold = true },
             new ExcelRichTextRun(" note")
         }, "Alice");
@@ -155,7 +155,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Decorated cell";
-        paragraph.Underline = WordUnderlineStyle.Single;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.Single;
         paragraph.Strikethrough = true;
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
@@ -181,7 +181,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             paragraph => paragraph.Text == "Decorated cell");
 
         Assert.Equal("Decorated cell", converted.Text);
-        Assert.Equal(WordUnderlineStyle.Single, converted.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, converted.UnderlineStyle);
         Assert.True(converted.Strikethrough);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "inline-formatting" &&
             mapping.Status != OdfConversionMappingStatus.Converted);
@@ -191,7 +191,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdtAndWordPreserveNativeHalfPointFontSizes() {
         OdtDocument source = OdtDocument.Create();
         OdtSpan span = source.AddParagraph().AddRun("Half point");
-        span.FontSize = OdfLength.Points(10.5D);
+        span.FontSize = OfficeLength.Points(10.5D);
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
@@ -213,7 +213,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdtParagraph paragraph = source.AddParagraph();
         paragraph.Alignment = OfficeAlignment.Start;
         paragraph.WritingMode = "rl-tb";
-        paragraph.LineHeight = OdfLength.Parse("200%");
+        paragraph.LineSpacing = OfficeLineSpacing.Multiple(2);
         OdtSpan span = paragraph.AddRun("Logical layout");
         span.FontFamily = "Liberation Sans";
 
@@ -222,10 +222,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         WordParagraphInfo converted = Assert.Single(target.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
 
-        Assert.Equal("Start", converted.Alignment);
+        Assert.Equal(OfficeAlignment.Start, converted.Alignment);
         Assert.True(converted.IsRightToLeft);
-        Assert.Equal(global::OfficeIMO.Word.WordLineSpacing.Multiple(2), converted.LineSpacing);
-        Assert.Equal(WordLineSpacingRule.Auto, converted.LineSpacing?.Rule);
+        Assert.Equal(global::OfficeIMO.OfficeLineSpacing.Multiple(2), converted.LineSpacing);
+        Assert.Equal(OfficeLineSpacingRule.Multiple, converted.LineSpacing?.Rule);
         Assert.Equal("Liberation Sans", Assert.Single(converted.Runs).FontFamily);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature is "writing-mode" or "relative-measurements"
@@ -256,8 +256,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpFontFallbackListSelectsOnePowerPointTypefaceAndReportsApproximation() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide("Source").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide("Source").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddRun("Fallback").FontFamily =
             "'Liberation Sans', Arial, sans-serif";
 
@@ -284,7 +284,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using ExcelDocument target = conversion.Value;
 
         Assert.Equal("Liberation Sans", target.Inspect().Worksheets.Single()
-            .Cells.Single().Style!.FontName);
+            .Cells.Single().Style!.FontFamily);
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "font-family-fallbacks"
             && mapping.Status == OdfConversionMappingStatus.Approximated
@@ -295,14 +295,14 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void WordLogicalLayoutProjectsBackToOdt() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Logical layout");
-        paragraph.BiDi = true;
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+        paragraph.RightToLeft = true;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D);
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph converted = Assert.Single(conversion.Value.Paragraphs);
 
         Assert.Equal("rl-tb", converted.WritingMode);
-        Assert.Equal("150%", converted.LineHeight?.ToString());
+        Assert.Equal(OfficeLineSpacing.Multiple(1.5), converted.LineSpacing);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "paragraph-formatting"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -325,12 +325,12 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpLogicalLayoutProjectsToPowerPointAndReportsVerticalModes() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpTextBox textBox = source.AddSlide("Layout").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 8, 2));
+            OdfTestGeometry.Cm(1, 1, 8, 2));
         OdpParagraph horizontal = textBox.AddParagraph("Horizontal");
         horizontal.WritingMode = "rl-tb";
-        horizontal.LineHeight = OdfLength.Parse("125%");
+        horizontal.LineSpacing = OfficeLineSpacing.Multiple(1.25);
         horizontal.Alignment = OfficeAlignment.Start;
         OdpParagraph vertical = textBox.AddParagraph("Vertical");
         vertical.WritingMode = "tb-rl";
@@ -340,19 +340,19 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointTextBox converted = Assert.IsType<PowerPointTextBox>(target.Slides.Single().Shapes.Single());
 
         Assert.True(converted.Paragraphs[0].RightToLeft);
-        Assert.Equal(PowerPointTextAlignment.Right, converted.Paragraphs[0].Alignment);
-        Assert.Equal(1.25D, converted.Paragraphs[0].LineSpacingMultiplier);
+        Assert.Equal(OfficeAlignment.Right, converted.Paragraphs[0].Alignment);
+        Assert.Equal(1.25D, converted.Paragraphs[0].LineSpacing?.MultipleValue);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "paragraph-alignments"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "writing-mode"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());
 
-        OdpPresentation roundTrip = target.ConvertToOdpWithEvidence().Value;
+        OdpDocument roundTrip = target.ConvertToOdpWithEvidence().Value;
         OdpParagraph reopened = Assert.IsType<OdpTextBox>(roundTrip.Slides.Single().Shapes.Single())
             .Paragraphs[0];
         Assert.Equal("rl-tb", reopened.WritingMode);
-        Assert.Equal("125%", reopened.LineHeight?.ToString());
+        Assert.Equal(OfficeLineSpacing.Multiple(1.25), reopened.LineSpacing);
     }
 
     [Fact]
@@ -361,13 +361,13 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointTextBox textBox = source.AddSlide().AddTextBox("",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(100));
         IReadOnlyList<PowerPointParagraph> paragraphs = textBox.SetParagraphs(
             new[] { "Left", "Center", "Right", "Justified", "Distributed" });
-        paragraphs[0].Alignment = PowerPointTextAlignment.Left;
-        paragraphs[1].Alignment = PowerPointTextAlignment.Center;
-        paragraphs[2].Alignment = PowerPointTextAlignment.Right;
-        paragraphs[3].Alignment = PowerPointTextAlignment.Justified;
-        paragraphs[4].Alignment = PowerPointTextAlignment.Distributed;
+        paragraphs[0].Alignment = OfficeAlignment.Left;
+        paragraphs[1].Alignment = OfficeAlignment.Center;
+        paragraphs[2].Alignment = OfficeAlignment.Right;
+        paragraphs[3].Alignment = OfficeAlignment.Justify;
+        paragraphs[4].Alignment = OfficeAlignment.Distribute;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         OdpTextBox converted = Assert.IsType<OdpTextBox>(
             Assert.Single(conversion.Value.Slides.Single().Shapes));
 
@@ -389,18 +389,18 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointSlide slide = source.AddSlide();
         PowerPointParagraph textBoxParagraph = slide.AddTextBox("Before",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50))
             .Paragraphs.Single();
-        PowerPointParagraph tableParagraph = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50))
+        PowerPointParagraph tableParagraph = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(80), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(50) })
             .GetCell(0, 0).SetParagraphs(new[] { "Before" }).Single();
         PowerPointParagraph noteParagraph = slide.Notes.SetParagraphs(new[] { "Before" }).Single();
 
         foreach (PowerPointParagraph paragraph in new[] { textBoxParagraph, tableParagraph, noteParagraph }) {
-            paragraph.AddLineBreak().AddField("1", "slidenum", fieldId: null, configure: run => {
-                run.Bold = true;
-                run.Italic = true;
-                run.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
-                run.Superscript();
-                run.Color = OfficeColor.Parse("336699");
-            }).AddText("After");
+            PowerPointTextRun run = paragraph.AddLineBreak().AddField("slidenum", "1");
+            run.Bold = true;
+            run.Italic = true;
+            run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
+            run.Superscript();
+            run.Color = OfficeColor.Parse("336699");
+            paragraph.AddText("After");
             Assert.Equal(new[] {
                 PowerPointParagraphInlineKind.Run,
                 PowerPointParagraphInlineKind.LineBreak,
@@ -410,7 +410,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         }
         Assert.Empty(source.ValidateDocument());
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         OdpSlide convertedSlide = conversion.Value.Slides.Single();
         Assert.Equal("Before\n1After",
             Assert.IsType<OdpTextBox>(convertedSlide.Shapes[0]).Paragraphs.Single().Text);
@@ -431,11 +431,11 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             Assert.True(field.Bold);
             Assert.True(field.Italic);
             Assert.True(field.Underline);
-            Assert.Equal(OdfTextPosition.Superscript, field.TextPosition);
+            Assert.Equal(OfficeTextBaseline.Superscript, field.Baseline);
             Assert.Equal("#336699", field.Color?.ToString());
         }
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.ThrowIfLoss());
-        Assert.True(OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes())).Validate().IsValid);
+        Assert.True(OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes())).Validate().IsValid);
 
         OdfConversionResult<PowerPointDocument> reverse = conversion.Value.ConvertToPowerPointWithEvidence();
         using PowerPointDocument reversePresentation = reverse.Value;
@@ -459,11 +459,11 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpVerticalWritingModesAreReportedAcrossConvertedParagraphOwners() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Vertical owners");
-        slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph("Text box").WritingMode = "tb-rl";
-        slide.AddTable(OdfRect.FromCentimeters(1, 4, 8, 2), 1, 1)
+        slide.AddTable(OdfTestGeometry.Cm(1, 4, 8, 2), 1, 1)
             .Cell(0, 0).Paragraphs[0].WritingMode = "tb-lr";
         slide.GetOrCreateSpeakerNotes().AddParagraph("Note").WritingMode = "tb-rl";
 
@@ -480,7 +480,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdtFontSizesFinerThanHalfAPointAreOmittedAndReported() {
         OdtDocument source = OdtDocument.Create();
         OdtSpan span = source.AddParagraph().AddRun("Quarter point");
-        span.FontSize = OdfLength.Points(10.25D);
+        span.FontSize = OfficeLength.Points(10.25D);
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
@@ -529,7 +529,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             }
 
             using PowerPointDocument source = PowerPointDocument.Load(path);
-            OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+            OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
 
             Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-hyperlinks" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
@@ -544,10 +544,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpToPowerPoint_Reports_Formatting_And_Notes_Disabled_By_Options() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Styled");
-        OdpTextBox text = slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2));
-        text.FillColor = OdfColor.Parse("#112233");
+        OdpTextBox text = slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2));
+        text.FillColor = OfficeColor.Parse("#112233");
         text.AddParagraph().AddRun("Styled").Bold = true;
         slide.GetOrCreateSpeakerNotes().AddParagraph("Private note");
 
@@ -567,12 +567,12 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpParagraphTextDecorationsFlowToPlainTextRunsAndHyperlinks() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpParagraph paragraph = source.AddSlide("Styled")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2)).AddParagraph();
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2)).AddParagraph();
         paragraph.Underline = true;
         paragraph.Strikethrough = true;
-        paragraph.BackgroundColor = OdfColor.Parse("#AABBCC");
+        paragraph.BackgroundColor = OfficeColor.Parse("#AABBCC");
         paragraph.AddText("Plain");
         paragraph.AddHyperlink("Link", "#slide-2");
         source.AddSlide("Target");
@@ -592,18 +592,18 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdtRelativeParagraphMeasurementsAreOmittedAndReportedInsteadOfThrowing() {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph("Body");
-        paragraph.IndentStart = OdfLength.Parse("10%");
-        paragraph.FontSize = OdfLength.Parse("120%");
+        paragraph.EnsureStyle().SetProperty(OdfNamespaces.Style + "paragraph-properties", OdfNamespaces.Fo + "margin-left", "10%");
+        paragraph.EnsureStyle().FontSizeValue = OdfLength.Parse("120%");
         paragraph.Underline = true;
         paragraph.Strikethrough = true;
-        paragraph.TextBackgroundColor = OdfColor.Parse("#FFFF00");
+        paragraph.TextBackgroundColor = OfficeColor.Parse("#FFFF00");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
 
         WordParagraph run = Assert.Single(target.Paragraphs.Single().GetRuns());
         Assert.Contains("Body", run.Text, StringComparison.Ordinal);
-        Assert.Equal(WordUnderlineStyle.Single, run.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, run.UnderlineStyle);
         Assert.True(run.Strikethrough);
         Assert.Equal(WordHighlightColor.Yellow, run.Highlight);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "relative-measurements"
@@ -616,7 +616,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdsDocument source = OdsDocument.Create();
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
         cell.Text("Body");
-        cell.FontSize = OdfLength.Parse("120%");
+        cell.EnsureStyle().FontSizeValue = OdfLength.Parse("120%");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -633,7 +633,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
         cell.Text("Styled");
         cell.Underline = true;
-        cell.UnderlineStyle = OdfTextDecorationStyle.Wave;
+        cell.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
         cell.SmallCaps = true;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -705,10 +705,9 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpRelativeShapeGeometryIsOmittedAndReportedInsteadOfThrowing() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpTextBox textBox = source.AddSlide("Relative").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Body");
-        textBox.Bounds = new OdfRect(OdfLength.Parse("10%"), OdfLength.Centimeters(1),
-            OdfLength.Centimeters(8), OdfLength.Centimeters(2));
+        OdpDocument source = OdpDocument.Create();
+        OdpTextBox textBox = source.AddSlide("Relative").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Body");
+        textBox.Element.SetAttributeValue(OdfNamespaces.Svg + "x", "10%");
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
@@ -724,14 +723,14 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void WordToOdtNestsListLevelsAndStartsSeparateLists() {
         using WordDocument source = WordDocument.Create();
-        WordList list = source.AddListNumbered();
+        WordList list = source.AddList(WordListStyle.Numbered);
         list.AddItem("Parent");
         list.AddItem("Child", 1);
         list.AddItem("Sibling");
         source.AddParagraph("Between");
-        source.AddListBulleted().AddItem("Bullet");
+        source.AddList(WordListStyle.Bulleted).AddItem("Bullet");
         source.AddParagraph("Later");
-        WordList later = source.AddListNumbered();
+        WordList later = source.AddList(WordListStyle.Numbered);
         later.Numbering.Levels[0].StartNumberingValue = 3;
         later.AddItem("Third");
         later.AddItem("Fourth");
@@ -756,7 +755,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void WordToOdtReportsListItemsThatSkipALevel() {
         using WordDocument source = WordDocument.Create();
-        WordList list = source.AddListBulleted();
+        WordList list = source.AddList(WordListStyle.Bulleted);
         list.AddItem("Parent");
         list.AddItem("Deep", 2);
 
@@ -771,7 +770,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph header = source.PageLayout.Header.AddParagraph();
         header.AddRun("Styled").Bold = true;
-        header.AddImage(TinyPng, "header.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        header.AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "header.png" });
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
@@ -881,11 +880,11 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpConvertedLinksNotesAndMasterAreNeitherSkippedNorUnsupported() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpMasterPage master = source.AddMasterPage("Brand");
         OdpSlide slide = source.AddSlide("Source");
         slide.MasterPageName = master.Name;
-        slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddHyperlink("Web", "https://example.test/");
         slide.GetOrCreateSpeakerNotes().AddParagraph("Presenter note");
 
@@ -894,14 +893,14 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         Assert.False(conversion.Report.HasSkippedOrUnsupported, Describe(conversion.Report));
         conversion.Report.RequireNoSkippedOrUnsupported();
-        Assert.Equal("Presenter note", target.Slides.Single().GetSpeakerNotesText());
+        Assert.Equal("Presenter note", target.Slides.Single().Notes.Text);
         Assert.Equal("https://example.test/", target.Slides.Single().TextBoxes.Single()
             .Paragraphs.Single().Runs.Single().Hyperlink!.ToString());
     }
 
     [Fact]
     public void OdpSpeakerNoteRichTextUsesTypedPowerPointRunsAndLinks() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Source");
         OdpParagraph note = slide.GetOrCreateSpeakerNotes().AddParagraph();
         note.AddRun("Bold").Bold = true;
@@ -930,15 +929,15 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpHyperlinkTargetBehaviorIsReportedWhileTheTargetIsPreserved() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpHyperlink hyperlink = source.AddSlide("Source")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph()
             .AddHyperlink("Docs", "https://example.test/docs");
         hyperlink.TargetFrameName = "_blank";
         hyperlink.ShowBehavior = "new";
 
-        OdpPresentation persisted = OdpPresentation.Load(new MemoryStream(source.ToBytes()));
+        OdpDocument persisted = OdpDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.True(persisted.Validate().IsValid);
         OdpHyperlink persistedHyperlink = persisted.Slides.Single().Shapes.OfType<OdpTextBox>().Single()
             .Paragraphs.Single().InlineNodes.Single().Hyperlink!;
@@ -963,8 +962,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpInternalSlideLinkCreatesAnInternalPowerPointRelationship() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide("First").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide("First").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddHyperlink("Next", "#slide-2");
         source.AddSlide("Second");
 
@@ -986,8 +985,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpPercentEncodedSlideLinkCreatesAnInternalPowerPointRelationship() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide("First").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide("First").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddHyperlink("Next", "#slide%2D2");
         source.AddSlide("Second");
 
@@ -1006,8 +1005,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpSlideNameFragmentCreatesAnInternalPowerPointRelationship() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide("First").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide("First").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddHyperlink("Agenda", "#Agenda");
         source.AddSlide("Agenda");
 
@@ -1027,8 +1026,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpUnknownSlideFragmentIsOmittedAndReportedUnsupported() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide("Only").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide("Only").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddHyperlink("Missing", "#Missing");
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
@@ -1050,7 +1049,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdtDocument template = OdtDocument.Create();
         OdtParagraph paragraph = template.AddParagraph();
         paragraph.AddHyperlink("Internal", "#target");
-        paragraph.AddImage(TinyPng, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        paragraph.AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         byte[] package = RewriteXmlEntry(template.ToBytes(), "content.xml", document =>
             document.Descendants().Single(element => element.Name.LocalName == "image")
                 .SetAttributeValue(XName.Get("href", "http://www.w3.org/1999/xlink"), "https://example.test/external.png"));
@@ -1089,15 +1088,15 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpInternalLinkDoesNotMaskUnsupportedExternalImage() {
-        OdpPresentation template = OdpPresentation.Create();
-        template.AddSlide("First").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2))
+        OdpDocument template = OdpDocument.Create();
+        template.AddSlide("First").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2))
             .AddParagraph().AddHyperlink("Next", "#slide-2");
         OdpSlide second = template.AddSlide("Second");
-        second.AddImage(TinyPng, "pixel.png", OdfRect.FromCentimeters(1, 1, 2, 2));
+        second.AddImage(TinyPng, OdfTestGeometry.Cm(1, 1, 2, 2), new OdfImageOptions { FileName = "pixel.png" });
         byte[] package = RewriteXmlEntry(template.ToBytes(), "content.xml", document =>
             document.Descendants().Single(element => element.Name.LocalName == "image")
                 .SetAttributeValue(XName.Get("href", "http://www.w3.org/1999/xlink"), "https://example.test/external.png"));
-        OdpPresentation source = OdpPresentation.Load(new MemoryStream(package));
+        OdpDocument source = OdpDocument.Load(new MemoryStream(package));
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
@@ -1127,9 +1126,9 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpToPowerPointReportsFlattenedListsButPreservesMixedRuns() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpTextBox textBox = source.AddSlide("Text").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 8, 4), null, "Content");
+            OdfTestGeometry.Cm(1, 1, 8, 4), null, "Content");
         OdpParagraph mixed = textBox.AddParagraph("Plain ");
         mixed.AddRun("Bold").Bold = true;
         textBox.AddList().AddItem("Bullet");
@@ -1149,8 +1148,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdtToWordToleratesMissingStylesAndPreservesTableCellImages() {
         OdtDocument template = OdtDocument.Create();
         template.AddParagraph("Minimal");
-        template.AddTable(1, 1, "Media").Cell(0, 0).Paragraphs[0].AddImage(TinyPng, "cell.png",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        template.AddTable(1, 1, "Media").Cell(0, 0).Paragraphs[0].AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "cell.png" });
         OdtDocument source = OdtDocument.Load(new MemoryStream(RemovePackageEntry(template.ToBytes(), "styles.xml")));
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -1171,7 +1169,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
         source.AddSheet("Other, Sheet").Cell(1, 1).Value(1);
-        sheet.SetHyperlink(1, 1, "https://example.com", "42");
+        sheet.SetHyperlink(1, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "42" });
         sheet.Cell(1, 1).Value(42);
         sheet.Cell(1, 2).Formula("IF(A1=42,\"x,y\",\"other\")");
         sheet.Cell(1, 3).Formula("SUM('Other, Sheet'!A1,A1)");
@@ -1323,34 +1321,34 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpToPowerPointPreservesStyledParagraphsNormalizedImagesAndMasterBackground() {
-        OdpPresentation template = OdpPresentation.Create();
+        OdpDocument template = OdpDocument.Create();
         OdpMasterPage master = template.AddMasterPage("Brand");
-        master.BackgroundColor = OdfColor.Parse("#445566");
+        master.BackgroundColor = OfficeColor.Parse("#445566");
         OdpSlide slide = template.AddSlide("Slide");
         slide.MasterPageName = master.Name;
-        OdpTextBox textBox = slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 4));
+        OdpTextBox textBox = slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 4));
         textBox.AddParagraph().AddRun("First").Bold = true;
         textBox.AddParagraph().AddRun("Second").Italic = true;
-        OdpImage image = slide.AddImage(TinyPng, "pixel.png", OdfRect.FromCentimeters(1, 6, 2, 2));
+        OdpImage image = slide.AddImage(TinyPng, OdfTestGeometry.Cm(1, 6, 2, 2), new OdfImageOptions { FileName = "pixel.png" });
         string escapedHref = "./" + image.Path.Replace(".png", "%2Epng") + "?cache=1";
         byte[] package = RewriteXmlEntry(template.ToBytes(), "content.xml", document =>
             document.Descendants().Single(element => element.Name.LocalName == "image")
                 .SetAttributeValue(XName.Get("href", "http://www.w3.org/1999/xlink"), escapedHref));
-        OdpPresentation source = OdpPresentation.Load(new MemoryStream(package));
+        OdpDocument source = OdpDocument.Load(new MemoryStream(package));
 
         using PowerPointDocument target = source.ToPowerPoint();
         PowerPointSlide converted = Assert.Single(target.Slides);
 
         Assert.Equal(new[] { "First", "Second" }, converted.TextBoxes.Single().Paragraphs.Select(paragraph => paragraph.Text));
         Assert.Single(converted.Images);
-        Assert.Equal("445566", converted.GetBackground().Color);
+        Assert.Equal("445566", converted.GetBackground().Color?.ToRgbHex());
     }
 
     [Fact]
     public void OdpToPowerPointToleratesMissingStylesPart() {
-        OdpPresentation template = OdpPresentation.Create();
-        template.AddSlide("Minimal").AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Text");
-        OdpPresentation source = OdpPresentation.Load(new MemoryStream(RemovePackageEntry(template.ToBytes(), "styles.xml")));
+        OdpDocument template = OdpDocument.Create();
+        template.AddSlide("Minimal").AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Text");
+        OdpDocument source = OdpDocument.Load(new MemoryStream(RemovePackageEntry(template.ToBytes(), "styles.xml")));
 
         using PowerPointDocument target = source.ToPowerPoint();
 
@@ -1400,9 +1398,9 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdtTransparentChildHighlightDoesNotReapplyTheParentHighlight() {
         OdtDocument source = OdtDocument.Create();
         OdfStyle parent = source.Styles.CreateNamed("ParentHighlight", OdfStyleFamily.Text);
-        parent.TextBackgroundColor = OdfColor.Parse("#FF0000");
+        parent.TextBackgroundColor = OfficeColor.Parse("#FF0000");
         OdfStyle child = source.Styles.CreateNamed("TransparentHighlight", OdfStyleFamily.Text, parent.Name);
-        child.TextBackgroundColor = OdfColor.Parse("#000000");
+        child.TextBackgroundColor = OfficeColor.Parse("#000000");
         child.Element.Element(OdfNamespaces.Style + "text-properties")!
             .SetAttributeValue(OdfNamespaces.Fo + "background-color", "transparent");
         OdtSpan span = source.AddParagraph().AddRun("Plain");
@@ -1414,7 +1412,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .Single().Runs);
 
-        Assert.Null(run.HighlightColor);
+        Assert.Null(run.Highlight);
         Assert.Null(run.BackgroundColor);
     }
 
@@ -1440,10 +1438,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
     [Fact]
     public void OdpFractionalFontSizeAndWaveUnderlineArePreservedWithoutLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpRun run = source.AddSlide("Styled")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2)).AddParagraph().AddRun("Precise");
-        run.FontSize = OdfLength.Points(10.5D);
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2)).AddParagraph().AddRun("Precise");
+        run.FontSize = OfficeLength.Points(10.5D);
         OdfStyle style = source.Styles.Find(OdfStyleFamily.Text, run.StyleName!)!;
         style.Element.Element(OdfNamespaces.Style + "text-properties")!
             .SetAttributeValue(OdfNamespaces.Style + "text-underline-style", "wave");
@@ -1458,7 +1456,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using PowerPointDocument reopened = PowerPointDocument.Load(stream);
         Assert.Equal(10.5D, reopened.Slides.Single().TextBoxes.Single()
             .Paragraphs.Single().Runs.Single().FontSize?.ToPoints());
-        Assert.Equal(PowerPointUnderlineStyle.Wavy, converted.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, converted.UnderlineStyle);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "text-decorations");
     }
 
@@ -1491,10 +1489,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
                 .Paragraphs.Single().Runs.Single();
             Assert.True(authored.HasClickInteraction);
             Assert.True(authored.HasMouseOverInteraction);
-            Assert.Equal("ppaction://hlinkshowjump?jump=nextslide", authored.ClickAction);
-            Assert.Equal("ppaction://hlinkshowjump?jump=lastslide", authored.MouseOverAction);
+            Assert.Equal("ppaction://hlinkshowjump?jump=nextslide", authored.ClickAction?.ActionUri);
+            Assert.Equal("ppaction://hlinkshowjump?jump=lastslide", authored.HoverAction?.ActionUri);
 
-            OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+            OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
             Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "run-interactions"
                 && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
             Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());

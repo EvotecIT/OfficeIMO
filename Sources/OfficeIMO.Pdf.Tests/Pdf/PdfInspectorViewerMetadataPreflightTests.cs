@@ -176,7 +176,7 @@ public partial class PdfInspectorTests {
                 .PdfAIdentification(3, "B")
                 .PdfUaIdentification()
                 .ElectronicInvoiceMetadata("BASIC"))
-            .Meta(title: "XMP readback", author: "OfficeIMO", subject: "Metadata stream", keywords: "alpha, beta;gamma")
+            .WithInfo(title: "XMP readback", author: "OfficeIMO", subject: "Metadata stream", keywords: "alpha, beta;gamma")
             .Paragraph(p => p.AddText("Generated XMP readback."))
             .ToBytes();
 

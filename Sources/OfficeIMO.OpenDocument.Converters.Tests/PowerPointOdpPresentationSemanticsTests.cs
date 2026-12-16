@@ -16,7 +16,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         source.AddSlide(PowerPointSlideLayoutType.Blank);
         source.AddSection("Results", startSlideIndex: 0);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "sections" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
@@ -52,7 +52,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
             .SlideLayout!.CommonSlideData!.Name = "Authored selected blank layout";
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -61,7 +61,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpSpeakerNoteFrameGeometryIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide().GetOrCreateSpeakerNotes().AddParagraph("Presenter note");
         XNamespace presentation = "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -81,7 +81,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpSpeakerNotesPageStyleIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide().GetOrCreateSpeakerNotes().AddParagraph("Presenter note");
         XNamespace presentation = "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -99,7 +99,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpSpeakerNotesInheritedDefaultFrameStyleIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide().GetOrCreateSpeakerNotes().AddParagraph("Presenter note");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
@@ -120,8 +120,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpNonTextPresentationClassIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XNamespace presentation = "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0";
         source.Package.GetXml("content.xml").Descendants(draw + "rect").Single()
@@ -138,8 +138,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpDefaultGraphicStyleMapsDirectSolidFill() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpDocument source = OdpDocument.Create();
+        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -167,9 +167,9 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        slide.AddImage(image, OfficeImageFormat.Png).GrayScale = true;
+        slide.AddImage(image).GrayScale = true;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-geometry" &&
@@ -190,7 +190,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
             new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -210,16 +210,16 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         offset.X = offset.X!.Value + 1000L;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
 
     [Fact]
     public void InheritedGraphicStrokeWidthReachesPowerPoint() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 5, 3));
-        rectangle.StrokeColor = OdfColor.Parse("#336699");
+        OdpDocument source = OdpDocument.Create();
+        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 5, 3));
+        rectangle.StrokeColor = OfficeColor.Parse("#336699");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace svg = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0";
@@ -235,16 +235,16 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
-        Assert.Equal(3, Assert.Single(target.Slides[0].Shapes.OfType<PowerPointAutoShape>()).OutlineWidth?.ToPoints());
+        Assert.Equal(3, Assert.Single(target.Slides[0].Shapes.OfType<PowerPointAutoShape>()).StrokeWidth?.ToPoints());
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance");
     }
 
     [Fact]
     public void InheritedSlideOpacityWithoutFillHasExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
-        slide.BackgroundColor = OdfColor.Parse("#CC5500");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
+        slide.BackgroundColor = OfficeColor.Parse("#CC5500");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -269,7 +269,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void RawOdpCustomShapeHasExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         source.Package.GetXml("content.xml").Descendants(draw + "page").Single()
@@ -286,9 +286,9 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void GradientMasterWithStaleSolidColorDoesNotProjectColor() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XElement properties = source.Package.GetXml("styles.xml")
@@ -306,9 +306,9 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void DefaultNoFillDoesNotSuppressSolidMasterBackground() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -318,7 +318,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         source.Package.MarkXmlDirty("styles.xml");
 
         using PowerPointDocument target = source.ConvertToPowerPointWithEvidence().Value;
-        Assert.Equal("336699", target.Slides[0].GetBackground().Color);
+        Assert.Equal("336699", target.Slides[0].GetBackground().Color?.ToRgbHex());
 
         slide.BackgroundColor = null;
         XElement page = source.Package.GetXml("content.xml").Descendants(draw + "page").Single();
@@ -330,10 +330,10 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void InheritedOdpGradientStylesAreReportedForMasterAndShape() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 5, 3));
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
-        rectangle.FillColor = OdfColor.Parse("#CC5500");
+        OdpDocument source = OdpDocument.Create();
+        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 5, 3));
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
+        rectangle.FillColor = OfficeColor.Parse("#CC5500");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -373,9 +373,9 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void SolidChildMasterDoesNotInheritInactiveGradientMetadata() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -394,24 +394,24 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
-        Assert.Equal("336699", target.Slides[0].GetBackground().Color);
+        Assert.Equal("336699", target.Slides[0].GetBackground().Color?.ToRgbHex());
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts");
     }
 
     [Fact]
     public void EmptyMasterAndLayoutDoNotTriggerStrictLoss() {
-        using PowerPointDocument powerPoint = OdpPresentation.Create().ToPowerPoint();
+        using PowerPointDocument powerPoint = OdpDocument.Create().ToPowerPoint();
         powerPoint.AddSlide(PowerPointSlideLayoutType.Blank);
-        OdfConversionResult<OdpPresentation> fromPowerPoint = powerPoint.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> fromPowerPoint = powerPoint.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "masters-layouts");
         Assert.False(fromPowerPoint.Report.HasLoss, string.Join(", ", fromPowerPoint.Report.Mappings
             .Where(mapping => mapping.Status != OdfConversionMappingStatus.Converted)
             .Select(mapping => mapping.Feature + ":" + mapping.Count)));
-        OdpPresentation strictOdp = powerPoint.ConvertToOdpWithEvidence(
+        OdpDocument strictOdp = powerPoint.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value;
         Assert.Single(strictOdp.Slides);
 
-        OdpPresentation odf = OdpPresentation.Create();
+        OdpDocument odf = OdpDocument.Create();
         odf.AddSlide();
         OdfConversionResult<PowerPointDocument> fromOdp = odf.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = fromOdp.Value;
@@ -431,7 +431,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         using PowerPointDocument loaded = fixture.Load();
         loaded.AddSlide(PowerPointSlideLayoutType.Blank);
 
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -449,26 +449,26 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         loaded.AddSlide(PowerPointSlideLayoutType.Blank)
             .AddTextBox("Inherited text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
 
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
 
     [Fact]
     public void EmptyMasterTextStyleContainersDoNotReportLossForOrdinaryText() {
-        using PowerPointDocument source = OdpPresentation.Create().ToPowerPoint();
+        using PowerPointDocument source = OdpDocument.Create().ToPowerPoint();
         source.AddSlide(PowerPointSlideLayoutType.Blank)
             .AddTextBox("Ordinary text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts");
     }
 
     [Fact]
     public void OdpGradientMasterBackgroundReportsUnsupportedInheritance() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
@@ -504,8 +504,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         PowerPointSlide overrideSlide = loaded.AddSlide(PowerPointSlideLayoutType.Blank);
         overrideSlide.BackgroundColor = OfficeColor.Parse("CC5500");
 
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         Assert.Single(reopened.MasterPages);
         Assert.Equal(2, reopened.Layouts.Count);
@@ -524,8 +524,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         OdfConversionResult<PowerPointDocument> back = reopened.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = back.Value;
         using PowerPointDocument reopenedPowerPoint = PowerPointDocument.Load(new MemoryStream(converted.ToBytes()));
-        Assert.Equal("336699", reopenedPowerPoint.Slides[0].GetBackground().Color);
-        Assert.Equal("CC5500", reopenedPowerPoint.Slides[1].GetBackground().Color);
+        Assert.Equal("336699", reopenedPowerPoint.Slides[0].GetBackground().Color?.ToRgbHex());
+        Assert.Equal("CC5500", reopenedPowerPoint.Slides[1].GetBackground().Color?.ToRgbHex());
     }
 
     [Fact]
@@ -537,10 +537,10 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         PowerPointTextBox body = slide.AddTextBox("Revenue grew",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(75),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
         body.PlaceholderType = PowerPointPlaceholderType.Body;
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> toOdp = source.ConvertToOdpWithEvidence();
         Assert.Contains(toOdp.Report.Mappings, mapping => mapping.Feature == "placeholder-roles" &&
             mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 2);
-        OdpPresentation reopenedOdp = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
+        OdpDocument reopenedOdp = OdpDocument.Load(new MemoryStream(toOdp.Value.ToBytes()));
         Assert.True(reopenedOdp.Validate().IsValid);
         Assert.Equal(new[] { "title", "outline" }, reopenedOdp.Slides[0].Shapes
             .OfType<OdpTextBox>().Select(box => box.PresentationClass));
@@ -556,8 +556,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void UnsupportedOdpPresentationClassIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Chart title")
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Chart title")
             .PresentationClass = "chart";
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
@@ -578,8 +578,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         using PowerPointDocument loaded = fixture.Load();
         loaded.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundGradient(OfficeColor.Parse("FF0000"), OfficeColor.Parse("0000FF"));
 
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
@@ -592,10 +592,10 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpGradientSlideBackgroundIsExplicitLossWithoutMasterFallback() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
-        slide.BackgroundColor = OdfColor.Parse("#CC5500");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
+        slide.BackgroundColor = OfficeColor.Parse("#CC5500");
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XElement properties = source.Package.GetXml("content.xml")
@@ -627,7 +627,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         placeholder.Type = null;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Equal("object", Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpTextBox>()).PresentationClass);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "placeholder-roles" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -643,7 +643,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         using PowerPointDocument loaded = fixture.Load();
         loaded.AddSlide(PowerPointSlideLayoutType.Blank);
 
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Null(conversion.Value.MasterPages[0].BackgroundColor);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -662,7 +662,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         shapeProperties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "table-appearance" &&
@@ -673,8 +673,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpTableCellStyleIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XNamespace table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
         XElement cell = source.Package.GetXml("content.xml").Descendants(table + "table-cell").Single();
         cell.SetAttributeValue(table + "style-name", "CellStyle");
@@ -688,9 +688,9 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
     [Fact]
     public void OdpGradientShapeDoesNotProjectStaleSolidColor() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 5, 3));
-        rectangle.FillColor = OdfColor.Parse("#336699");
+        OdpDocument source = OdpDocument.Create();
+        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 5, 3));
+        rectangle.FillColor = OfficeColor.Parse("#336699");
         XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XElement properties = source.Package.GetXml("content.xml")
@@ -720,14 +720,14 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         properties.Append(new A.NoFill());
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> fromPowerPoint = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> fromPowerPoint = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
 
-        OdpPresentation odf = OdpPresentation.Create();
-        odf.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 5, 3)).FillColor = null;
+        OdpDocument odf = OdpDocument.Create();
+        odf.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 5, 3)).FillColor = null;
         OdfConversionResult<PowerPointDocument> fromOdp = odf.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = fromOdp.Value;
         Assert.Contains(fromOdp.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&

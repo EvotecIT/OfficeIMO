@@ -42,9 +42,9 @@ public sealed partial class PowerPointContentWorkflowTests {
             using var saved = PowerPointDocument.Load(path);
             Assert.Empty(saved.ValidateDocument());
             Assert.Equal(3, saved.Slides.Count);
-            Assert.Equal(OfficeTheme.Dark.Palette.Background.ToRgbHex(), saved.GetThemeColor(PowerPointThemeColor.Light1));
-            Assert.Equal(OfficeTheme.Dark.Palette.Text.ToRgbHex(), saved.GetThemeColor(PowerPointThemeColor.Dark1));
-            Assert.Equal(OfficeTheme.Dark.Palette.Accent1.ToRgbHex(), saved.GetThemeColor(PowerPointThemeColor.Accent1));
+            Assert.Equal(OfficeTheme.Dark.Palette.Background.ToRgbHex(), saved.GetThemeColor(OfficeColorRole.Background)?.ToRgbHex());
+            Assert.Equal(OfficeTheme.Dark.Palette.Text.ToRgbHex(), saved.GetThemeColor(OfficeColorRole.Text)?.ToRgbHex());
+            Assert.Equal(OfficeTheme.Dark.Palette.Accent1.ToRgbHex(), saved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
             Assert.Equal(OfficeTheme.Dark.Fonts.Body.Family, saved.GetThemeFonts().MinorLatin);
             var body = Assert.Single(saved.Slides[1].TextBoxes, box => box.Text == note);
             var picture = Assert.Single(saved.Slides[1].Images);

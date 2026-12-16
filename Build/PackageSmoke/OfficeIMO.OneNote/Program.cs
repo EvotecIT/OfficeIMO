@@ -16,9 +16,9 @@ page.DirectContent.Add(paragraph);
 page.DirectContent.Add(new OneNoteEmbeddedFile {
     FileName = "proof.txt",
     MediaType = "text/plain",
-    Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
+    Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
 });
-section.Pages.Add(page);
+section.AddPage(page);
 
 using var sectionStream = new MemoryStream();
 section.Save(sectionStream);
@@ -48,9 +48,10 @@ if (markdown.IndexOf("Packed OneNote content", StringComparison.Ordinal) < 0 ||
     throw new InvalidOperationException("The packed Markdown, HTML, or PDF conversion graph failed.");
 }
 
-var notebook = new OneNoteNotebook { Name = "Packed notebook" };
-notebook.Sections.Add(edited);
-byte[] packageBytes = OneNotePackageWriter.Write(notebook);
+var notebook = OneNoteNotebook.Create();
+notebook.Name = "Packed notebook";
+notebook.AddSection(edited);
+byte[] packageBytes = notebook.ToBytes();
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOneNoteHandler().Build();
 using var packageStream = new MemoryStream(packageBytes);
 OfficeDocumentReadResult readerResult = await reader.ReadDocumentAsync(packageStream, "packed.onepkg");

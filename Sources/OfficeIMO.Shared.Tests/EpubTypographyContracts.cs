@@ -16,9 +16,9 @@ public sealed class EpubTypographyContracts {
         var options = new EpubManuscriptOptions { TypographyProfile = profile };
         var copy = options.Clone();
         options.TypographyProfile = EpubTypographyProfile.Basic;
-        var result = EpubManuscript.ImportHtml(input, copy);
+        var result = input.ToEpubResult(copy);
         result.Report.ThrowIfLoss();
-        var book = EpubPublication.Load(new MemoryStream(result.Publication.Write().Bytes));
+        var book = EpubPublication.Load(new MemoryStream(result.Value.Write().Bytes));
         string css = Encoding.UTF8.GetString(book.GetResourceBytes("manuscript-defaults"));
         Assert.Contains(expectedDeclaration, css);
         Assert.Contains("white-space:pre-wrap", css);
@@ -35,10 +35,9 @@ public sealed class EpubTypographyContracts {
     [Fact]
     public void DisabledDefaultStylesRetainPublisherCssAndRejectUndefinedProfiles() {
         var input = HtmlConversionDocument.Parse("<title>Profile</title><style>p{line-height:2}</style><h1>Title</h1><p>Text.</p>");
-        var result = EpubManuscript.ImportHtml(input, new EpubManuscriptOptions { IncludeDefaultStyles = false, TypographyProfile = EpubTypographyProfile.Technical });
-        Assert.DoesNotContain(result.Publication.Manifest, item => item.Id == "manuscript-defaults");
-        Assert.Contains("line-height:2", Encoding.UTF8.GetString(result.Publication.GetResourceBytes("manuscript-style-1")));
-        Assert.Throws<ArgumentOutOfRangeException>(() => EpubManuscript.ImportHtml(input,
-            new EpubManuscriptOptions { IncludeDefaultStyles = false, TypographyProfile = (EpubTypographyProfile)99 }));
+        var result = input.ToEpubResult(new EpubManuscriptOptions { IncludeDefaultStyles = false, TypographyProfile = EpubTypographyProfile.Technical });
+        Assert.DoesNotContain(result.Value.Manifest, item => item.Id == "manuscript-defaults");
+        Assert.Contains("line-height:2", Encoding.UTF8.GetString(result.Value.GetResourceBytes("manuscript-style-1")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => input.ToEpubResult(new EpubManuscriptOptions { IncludeDefaultStyles = false, TypographyProfile = (EpubTypographyProfile)99 }));
     }
 }

@@ -51,17 +51,17 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Converts this PDF to PDF/A on the thread pool and writes it to <paramref name="path"/>; see <see cref="SaveAsPdfA(string, PdfAExportOptions?, CancellationToken)"/>.</summary>
-    public async Task<OfficeConversionReport> SaveAsPdfAAsync(string path, PdfAExportOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<PdfAConversionReport> SaveAsPdfAAsync(string path, PdfAExportOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
         options = options?.Clone();
         PdfConversionEvidence.ValidateDestination(path, options?.FileConflict ?? OfficeFileConflictPolicy.Replace);
         PdfAConversionOutput output = await Task.Run(() => ConvertPdfA(options, cancellationToken), cancellationToken).ConfigureAwait(false);
         byte[] pdf = output.Bytes;
-        return await OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(output.Report, path, pdf, options ?? new PdfAExportOptions(), cancellationToken).ConfigureAwait(false);
+        return (PdfAConversionReport)await OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(output.Report, path, pdf, options ?? new PdfAExportOptions(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Converts this PDF to PDF/A on the thread pool and writes it to a caller-owned stream; see <see cref="SaveAsPdfA(Stream, PdfAExportOptions?, CancellationToken)"/>.</summary>
-    public async Task<OfficeConversionReport> SaveAsPdfAAsync(Stream stream, PdfAExportOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<PdfAConversionReport> SaveAsPdfAAsync(Stream stream, PdfAExportOptions? options = null, CancellationToken cancellationToken = default) {
         ValidatePdfADestination(stream);
         options = options?.Clone();
         PdfAConversionOutput output = await Task.Run(() => ConvertPdfA(options, cancellationToken), cancellationToken).ConfigureAwait(false);

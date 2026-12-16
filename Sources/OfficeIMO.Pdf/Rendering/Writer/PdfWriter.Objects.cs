@@ -589,7 +589,7 @@ internal static partial class PdfWriter {
         public double ClipX { get; set; }
         public double ClipY { get; set; }
         public double ClipHeight { get; set; }
-        public PdfImageSourceCrop? SourceCrop { get; set; }
+        public OfficeImageSourceCrop SourceCrop { get; set; }
         /// <summary>When set, maps the image's unit square directly, such as a PNG glyph through its text matrix.</summary>
         public OfficeTransform? UnitSquareTransform { get; set; }
         public bool IsBackgroundDecoration { get; set; }

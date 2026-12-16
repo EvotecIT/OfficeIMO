@@ -116,7 +116,7 @@ internal static partial class DocumentReaderEngine {
                 SourceId = document.SourceId,
                 SourceHash = document.SourceHash,
                 SourceLastWriteUtc = document.SourceLastWriteUtc,
-                SourceLengthBytes = document.SourceLengthBytes,
+                SourceLength = document.SourceLength,
                 Parsed = document.Parsed,
                 ChunksProduced = document.ChunksProduced,
                 Warnings = document.Warnings,
@@ -124,7 +124,7 @@ internal static partial class DocumentReaderEngine {
             });
             if (document.Parsed) {
                 filesParsed++;
-                bytesRead = checked(bytesRead + (document.SourceLengthBytes ?? 0));
+                bytesRead = checked(bytesRead + (document.SourceLength ?? 0));
             } else {
                 filesSkipped++;
             }
@@ -189,7 +189,7 @@ internal static partial class DocumentReaderEngine {
             FilesScanned = documents.Length,
             FilesParsed = documents.Count(static document => document.Parsed),
             FilesSkipped = documents.Count(static document => !document.Parsed),
-            BytesRead = documents.Where(static document => document.Parsed).Sum(static document => document.SourceLengthBytes ?? 0),
+            BytesRead = documents.Where(static document => document.Parsed).Sum(static document => document.SourceLength ?? 0),
             ChunksProduced = documents.Sum(static document => document.ChunksProduced),
             ChunksReturned = returned.Length,
             TokenEstimateReturned = returned.Sum(static chunk => chunk.TokenEstimate ?? EstimateTokenCount(chunk.Text)),
@@ -225,7 +225,7 @@ internal static partial class DocumentReaderEngine {
                 ? Math.Max(0, effectiveFolder.MaxTotalBytes.Value - state.BytesRead)
                 : long.MaxValue;
             if (effectiveFolder.MaxTotalBytes.HasValue &&
-                source.LengthBytes.HasValue && source.LengthBytes.Value > remainingBytes) {
+                source.Length.HasValue && source.Length.Value > remainingBytes) {
                 document = BuildSourceDocument(source, false, null,
                     new[] { "Skipped before parsing because MaxTotalBytes would be exceeded." });
             } else {
@@ -235,7 +235,7 @@ internal static partial class DocumentReaderEngine {
                     ? BuildSourceDocument(source, false, null, new[] { "Skipped before parsing because MaxTotalBytes is exhausted." })
                     : ReadSingleDocument(file, readOptions, cancellationToken, read);
                 if (document.Parsed && effectiveFolder.MaxTotalBytes.HasValue &&
-                    (document.SourceLengthBytes ?? 0) > remainingBytes) {
+                    (document.SourceLength ?? 0) > remainingBytes) {
                     document = BuildSourceDocument(source, false, null,
                         new[] { "Skipped because MaxTotalBytes would be exceeded." });
                 }
@@ -249,7 +249,7 @@ internal static partial class DocumentReaderEngine {
             }
             if (document.Parsed) {
                 state.FilesParsed++;
-                state.BytesRead += document.SourceLengthBytes ?? 0;
+                state.BytesRead += document.SourceLength ?? 0;
                 state.ChunksProduced += document.ChunksProduced;
                 NotifyProgress(onProgress, ReaderProgressEventKind.FileCompleted, state, source, null, document.ChunksProduced);
             } else {
@@ -271,7 +271,7 @@ internal static partial class DocumentReaderEngine {
                 ? ReadDocument(path, options, cancellationToken)
                 : read(path, options, cancellationToken);
             source.SourceHash = result.Source.SourceHash;
-            source.LengthBytes ??= result.Source.LengthBytes;
+            source.Length ??= result.Source.Length;
             source.LastWriteUtc ??= result.Source.LastWriteUtc;
             return BuildSourceDocument(source, true, result.Chunks, null);
         } catch (OperationCanceledException) {
@@ -368,7 +368,7 @@ internal static partial class DocumentReaderEngine {
         SourceId = source.SourceId,
         SourceHash = source.SourceHash,
         SourceLastWriteUtc = source.SourceLastWriteUtc,
-        SourceLengthBytes = source.SourceLengthBytes,
+        SourceLength = source.SourceLength,
         Parsed = source.Parsed,
         ChunksProduced = source.ChunksProduced,
         TokenEstimateTotal = source.TokenEstimateTotal,
@@ -397,7 +397,7 @@ internal static partial class DocumentReaderEngine {
             BytesRead = state.BytesRead,
             ChunksProduced = state.ChunksProduced,
             Message = message,
-            CurrentFileBytes = source?.LengthBytes,
+            CurrentFileBytes = source?.Length,
             CurrentFileChunks = fileChunks,
             CurrentFileLastWriteUtc = source?.LastWriteUtc
         });

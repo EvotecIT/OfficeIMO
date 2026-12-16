@@ -24,7 +24,7 @@ public sealed class ReaderDocumentReaderTests {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".docx");
         try {
             using (var doc = WordDocument.Create(path)) {
-                doc.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("This is the body.");
                 doc.Save();
             }
@@ -1093,7 +1093,7 @@ public sealed class ReaderDocumentReaderTests {
         try {
             var pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1346,7 +1346,7 @@ public sealed class ReaderDocumentReaderTests {
                 Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
                 Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
                 Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-                Assert.True(c.SourceLengthBytes.HasValue && c.SourceLengthBytes.Value > 0);
+                Assert.True(c.SourceLength.HasValue && c.SourceLength.Value > 0);
             });
         } finally {
             if (File.Exists(path)) File.Delete(path);

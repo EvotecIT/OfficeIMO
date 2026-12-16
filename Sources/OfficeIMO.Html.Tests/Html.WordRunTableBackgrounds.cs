@@ -73,7 +73,7 @@ public sealed class HtmlWordRunTableBackgroundTests {
     public void RepeatedConversionsRefreshTablePositionsAndConditionalPaint() {
         using WordDocument document = CreateTableBackground("first-row", highlight: true);
         WordTable table = document.Tables[0];
-        table.AddRow(1).Cells[0].Paragraphs[0].Text = "SECOND";
+        table.AddRow().Cells[0].Paragraphs[0].Text = "SECOND";
         string before = document.ToHtml();
         Assert.Equal("#0000ff", BackgroundFor(before, "BACKGROUND"));
         Assert.Equal("#ffff00", BackgroundFor(before, "SECOND"));

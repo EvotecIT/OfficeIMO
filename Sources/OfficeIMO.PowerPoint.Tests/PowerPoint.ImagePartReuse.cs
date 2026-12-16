@@ -20,10 +20,10 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 for (int index = 0; index < 3; index++) {
                     using var stream = new MemoryStream(logo, writable: false);
-                    presentation.AddSlide().AddImage(stream, OfficeImageFormat.Png);
+                    presentation.AddSlide().AddImage(stream);
                 }
                 using (var stream = new MemoryStream(photo, writable: false)) {
-                    presentation.Slides[1].AddImage(stream, OfficeImageFormat.Jpeg);
+                    presentation.Slides[1].AddImage(stream);
                 }
                 saved = presentation.ToBytes();
             }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 for (int index = 0; index < 2; index++) {
                     using var stream = new MemoryStream(svg, writable: false);
-                    presentation.AddSlide().AddImage(stream, OfficeImageFormat.Svg);
+                    presentation.AddSlide().AddImage(stream);
                 }
                 saved = presentation.ToBytes();
             }
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
 
         private static void AddLogo(PowerPointSlide slide, byte[] logo) {
             using var stream = new MemoryStream(logo, writable: false);
-            slide.AddImage(stream, OfficeImageFormat.Png);
+            slide.AddImage(stream);
         }
 
         private static PresentationDocument Open(byte[] bytes) =>

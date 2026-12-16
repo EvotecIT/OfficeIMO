@@ -35,7 +35,7 @@ public sealed class Fa3SchemaValidator {
     /// <summary>Validates a defensive input snapshot, rejecting DTDs and document-controlled schema locations.</summary>
     public Fa3SchemaValidationResult Validate(byte[] xml, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(xml); cancellationToken.ThrowIfCancellationRequested();
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes)
+        if (xml.Length == 0 || xml.Length > InvoiceLoadOptions.MaxInputBytesCeiling)
             return Invalid("FA3-INPUT", "Invoice XML must contain between 1 byte and 16 MiB.", xml.Length, null);
         byte[] snapshot = (byte[])xml.Clone();
         string hash = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(snapshot));

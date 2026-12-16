@@ -17,9 +17,9 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
 
     [Fact]
     public void HiddenOdpMasterBackgroundDoesNotBecomeSlideFill() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         source.Package.GetXml("content.xml").Descendants(Draw + "page").Single()
             .SetAttributeValue(Presentation + "background-visible", "false");
         source.Package.MarkXmlDirty("content.xml");
@@ -32,8 +32,8 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
 
     [Fact]
     public void OdpGraphicPaddingIsReportedAsUnmappedAppearance() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 3)).FillColor = OdfColor.Parse("#336699");
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 3)).FillColor = OfficeColor.Parse("#336699");
         source.Package.GetXml("content.xml").Descendants(Style + "graphic-properties").Single()
             .SetAttributeValue(Fo + "padding-left", "0.2cm");
         source.Package.MarkXmlDirty("content.xml");
@@ -53,9 +53,9 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
         fixture.Package.PresentationPart!.SlideParts.Single().Slide!.CommonSlideData!.Background =
             new Background(new BackgroundProperties(new A.SolidFill(color)));
         using PowerPointDocument loaded = fixture.Load();
-        Assert.Equal(8, loaded.Slides[0].GetBackground().Color!.Length);
+        Assert.NotEqual((byte)255, loaded.Slides[0].GetBackground().Color!.Value.A);
 
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Null(result.Value.Slides[0].BackgroundColor);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "slide-backgrounds" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -65,7 +65,7 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
 
     [Fact]
     public void OdpNoteTableIsReportedEvenWhenNotesContainNoPlainParagraph() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
         slide.GetOrCreateSpeakerNotes();
         source.Package.GetXml("content.xml").Descendants(Presentation + "notes").Single()
@@ -79,9 +79,9 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
 
     [Fact]
     public void DescendingOdpLineReportsChangedGeometry() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddLine(OdfLength.Centimeters(5), OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1), OdfLength.Centimeters(5));
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddLine(OfficeLength.Centimeters(5), OfficeLength.Centimeters(1),
+            OfficeLength.Centimeters(1), OfficeLength.Centimeters(5));
 
         OdfConversionResult<PowerPointDocument> result = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = result.Value;
@@ -90,10 +90,10 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
 
     [Fact]
     public void ExplicitOdpZIndexIsReportedWhenXmlOrderWouldChange() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        slide.AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 3));
-        slide.AddRectangle(OdfRect.FromCentimeters(2, 2, 4, 3));
+        slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 3));
+        slide.AddRectangle(OdfTestGeometry.Cm(2, 2, 4, 3));
         XElement[] shapes = source.Package.GetXml("content.xml").Descendants(Draw + "rect").ToArray();
         shapes[0].SetAttributeValue(Draw + "z-index", "2");
         shapes[1].SetAttributeValue(Draw + "z-index", "1");
@@ -106,9 +106,9 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
 
     [Fact]
     public void OdpAutomaticAdvanceWithoutTransitionStyleIsReported() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        slide.BackgroundColor = OdfColor.Parse("#336699");
+        slide.BackgroundColor = OfficeColor.Parse("#336699");
         source.Package.GetXml("content.xml").Descendants(Style + "drawing-page-properties").Single()
             .SetAttributeValue(Presentation + "transition-change", "automatic");
         source.Package.MarkXmlDirty("content.xml");
@@ -118,7 +118,7 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
         AssertLoss(source, result, "slide-transitions");
     }
 
-    private static void AssertLoss(OdpPresentation source,
+    private static void AssertLoss(OdpDocument source,
         OdfConversionResult<PowerPointDocument> result, string feature) {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);

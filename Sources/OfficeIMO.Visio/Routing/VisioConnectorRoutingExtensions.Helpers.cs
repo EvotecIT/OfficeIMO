@@ -11,7 +11,7 @@ namespace OfficeIMO.Visio {
                 IEnumerable<VisioShape> routingObstacles = options.IncludeGroupChildren
                     ? ExpandRoutingObstacles(obstacles)
                     : obstacles;
-                List<VisioShapeBounds> obstacleBounds = GetRoutingObstacleBounds(connector, routingObstacles, options.Padding, options);
+                List<VisioShapeBounds> obstacleBounds = GetRoutingObstacleBounds(connector, routingObstacles, options.PaddingInches, options);
                 List<IReadOnlyList<RoutePoint>> connectorReferencePaths = options.AvoidConnectorCrossings
                     ? GetConnectorReferencePaths(connector, options.ConnectorCrossingReferences)
                     : new List<IReadOnlyList<RoutePoint>>();
@@ -36,7 +36,7 @@ namespace OfficeIMO.Visio {
                 IEnumerable<VisioShape> routingObstacles = options.IncludeGroupChildren
                     ? ExpandRoutingObstacles(obstacles)
                     : obstacles;
-                List<VisioShapeBounds> obstacleBounds = GetRoutingObstacleBounds(connector, routingObstacles, options.Padding, options);
+                List<VisioShapeBounds> obstacleBounds = GetRoutingObstacleBounds(connector, routingObstacles, options.PaddingInches, options);
                 RouteScore score = ScoreCurrentRoute(connector, startX, startY, endX, endY, obstacleBounds, new List<IReadOnlyList<RoutePoint>>());
                 intersections += score.Intersections;
                 length += score.Length;

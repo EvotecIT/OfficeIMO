@@ -76,7 +76,7 @@ namespace OfficeIMO.Word {
         }
 
         private static int GetSectionTextWidth(WordSection section) =>
-            Math.Max(0, (int)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.A4.Width.ToTwips())))
+            Math.Max(0, (int)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.A4.Width.ToTwips())))
                 - (int)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - (int)checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
 
         private int? GetUnscopedStoryGridWidth() {

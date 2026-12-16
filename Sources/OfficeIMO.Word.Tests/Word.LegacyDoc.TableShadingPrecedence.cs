@@ -48,7 +48,7 @@ public partial class Word {
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
             bool cleared = kind is "child" or "grandchild" || (row == 0 && (kind != "direct" || column == 0));
-            Assert.Equal(cleared ? null : OfficeColor.Parse("FFFF00"), restored.Tables[0].Rows[row].Cells[column].ShadingFillColor);
+            Assert.Equal(cleared ? (OfficeColor?)null : OfficeColor.Parse("FFFF00"), restored.Tables[0].Rows[row].Cells[column].FillColor);
         }
         Assert.Empty(restored.ValidateDocument());
     }
@@ -67,7 +67,7 @@ public partial class Word {
         else table.StyleDetails!.ShadingFillValue = direct == "auto" ? "auto" : "FF0000";
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((direct == "red" ? (short)0 : (short)120) / 20D);
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Assert.All(restored.Tables[0].Rows.SelectMany(row => row.Cells), cell => Assert.Equal(OfficeColor.Parse("FFFF00"), cell.ShadingFillColor));
+        Assert.All(restored.Tables[0].Rows.SelectMany(row => row.Cells), cell => Assert.Equal(OfficeColor.Parse("FFFF00"), cell.FillColor));
         Assert.Equal(global::OfficeIMO.OfficeLength.Points((direct == "red" ? (short)0 : (short)120) / 20D), restored.Tables[0].StyleDetails!.CellSpacing);
         Assert.Empty(restored.ValidateDocument());
     }
@@ -79,7 +79,7 @@ public partial class Word {
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         table.StyleDetails.ShadingFillColor = OfficeColor.Parse("FF0000");
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Assert.Null(restored.Tables[0].Rows[0].Cells[0].ShadingFillColor);
+        Assert.Null(restored.Tables[0].Rows[0].Cells[0].FillColor);
     }
 
     [Fact]
@@ -88,14 +88,14 @@ public partial class Word {
         WordTable table = CreateTableShadingPrecedenceFixture(source, false);
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         table.StyleDetails.ShadingFillValue = "auto";
-        table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFFFFF");
+        table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FFFFFF");
         WordPartXml.EditStyles(source, styles => styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "TableGrid")
             .Append(new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(
                 new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "00FF00" })) { Type = W.TableStyleOverrideValues.FirstRow }));
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Assert.Equal(OfficeColor.Parse("FFFFFF"), restored.Tables[0].Rows[0].Cells[0].ShadingFillColor);
-        Assert.Equal(OfficeColor.Parse("00FF00"), restored.Tables[0].Rows[0].Cells[1].ShadingFillColor);
-        Assert.All(restored.Tables[0].Rows[1].Cells, cell => Assert.Equal(OfficeColor.Parse("FFFF00"), cell.ShadingFillColor));
+        Assert.Equal(OfficeColor.Parse("FFFFFF"), restored.Tables[0].Rows[0].Cells[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("00FF00"), restored.Tables[0].Rows[0].Cells[1].FillColor);
+        Assert.All(restored.Tables[0].Rows[1].Cells, cell => Assert.Equal(OfficeColor.Parse("FFFF00"), cell.FillColor));
     }
 
     private static WordTable CreateTableShadingPrecedenceFixture(WordDocument document, bool inherited) {

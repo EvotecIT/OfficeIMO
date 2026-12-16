@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Intro");
                 document.AddTable(1, 1);
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("After TOC");
 
                 Assert.Equal(
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
 
                 section.AddParagraph("Intro");
                 section.AddTable(1, 1);
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 section.AddParagraph("After TOC");
 
                 Assert.Equal(
@@ -151,10 +151,10 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Intro");
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("After TOC");
 
-                document.RegenerateTableOfContent();
+                document.TableOfContents!.Refresh();
 
                 Assert.Equal(
                     new[] {

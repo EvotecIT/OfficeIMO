@@ -35,7 +35,9 @@ public sealed class OptionsContractTests {
         "OfficeIMO.DjVu.DjVuRenderOptions",
         // Limits for projecting a document to and from the shared in-memory model; nothing is written.
         "OfficeIMO.DocBook.DocBookConversionOptions",
-        "OfficeIMO.Opml.OpmlConversionOptions"
+        "OfficeIMO.Opml.OpmlConversionOptions",
+        // Route settings passed through OfficeConversionOptions.RouteOptions, which owns the output policy.
+        "OfficeIMO.Workflows.OfficeReportExportOptions"
     };
 
     // Values whose absence means "off" rather than a settings group with defaults: encryption needs a password, so there is
@@ -47,6 +49,8 @@ public sealed class OptionsContractTests {
         "OfficeIMO.Email.EmailSemanticComparisonOptions",
         // Null skips validating generated ADF against a destination.
         "OfficeIMO.Adf.AdfValidationOptions",
+        // Null formats rows on one thread; parallel row formatting is opt-in.
+        "OfficeIMO.Csv.CsvWriteParallelOptions",
         // A ChartForgeX type without a copy method. Null uses its defaults, and an assigned instance is passed through.
         "ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions"
     };

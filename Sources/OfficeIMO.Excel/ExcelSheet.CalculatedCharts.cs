@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel {
             chart.ApplyAuthoredSeriesStyles(data.Series, new[] { false, showInLegend, false });
             return chart.SetSeriesNoFill(0)
                 .SetSeriesNoFill(2)
-                .SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Center, numberFormat: "#,##0.###############")
+                .SetSeriesDataLabels(1, ExcelChart.ExplicitLabels(position: OfficeChartDataLabelPosition.Center, numberFormat: "#,##0.###############"))
                 .SetCategoryAxisReverseOrder()
                 .SetValueAxisGridlines(showMajor: false, showMinor: false);
         }

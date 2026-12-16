@@ -11,7 +11,7 @@ Updates OfficeIMO Word shape metadata, sizing, and colors.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordShape [-Shape] <WordShape> [-Width <OfficeLength>] [-Height <OfficeLength>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <Double>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-Stroked] [-ZIndex <Int32>] [-Title <string>] [-Description <string>] [-Hidden] [-PassThru] [<CommonParameters>]
+Set-OfficeWordShape [-Shape] <WordShape> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Rotation <Double>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-Stroked] [-ZIndex <Int32>] [-Title <string>] [-AltText <string>] [-Hidden] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,18 +21,28 @@ Updates OfficeIMO Word shape metadata, sizing, and colors.
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc |
     Get-OfficeWordShape |
-    Set-OfficeWordShape -FillColor '#fff7e6' -StrokeColor '#fa8c16' -StrokeWidth 1.25 -Description 'Highlighted callout'
+    Set-OfficeWordShape -FillColor '#fff7e6' -StrokeColor '#fa8c16' -StrokeWidth 1.25 -AltText 'Highlighted callout'
 $doc | Save-OfficeWord -Path .\Report-Shapes.docx
 ```
 
 Updates OfficeIMO shape objects through the pipeline and persists the document with the standard save command.
 
+### EXAMPLE 2
+```powershell
+$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
+Get-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Recolors every shape in the service health report after the incident closes.
+
 ## PARAMETERS
 
-### -Description
+### -AltText
 Shape alternate text metadata.
 
 ```yaml
@@ -85,6 +95,22 @@ Whether the shape is hidden.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Anchored left position in points.
+
+```yaml
+Type: OfficeLength
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -208,40 +234,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Anchored top position in points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Width
 Shape width in points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Anchored left position in points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Anchored top position in points.
 
 ```yaml
 Type: OfficeLength

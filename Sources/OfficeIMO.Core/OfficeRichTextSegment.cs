@@ -25,12 +25,6 @@ public sealed class OfficeRichTextSegment {
             TabLinePaint = text == Text ? TabLinePaint : null
         };
 
-    /// <summary>Creates a measured segment using the pre-typography constructor signature.</summary>
-    public OfficeRichTextSegment(string text, double width, double fontSize, OfficeColor color, bool bold, bool italic, bool underline, string fontFamily, bool strikethrough, OfficeColor? backgroundColor)
-        : this(text, width, fontSize, color, bold, italic, underline, fontFamily, strikethrough, backgroundColor,
-            OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal) {
-    }
-
     /// <summary>
     /// Creates a measured rich text segment.
     /// </summary>

@@ -50,8 +50,8 @@ namespace OfficeIMO.Word.Pdf {
                     ? 0D : NativeAutomaticParagraphSpacing, before: true);
             } else if (spacingInLines.Before.HasValue) {
                 style.SpacingBefore = NativeSpacingLength(spacingInLines.Before.Value, before: true);
-            } else if (paragraph.LineSpacingBefore.HasValue) {
-                style.SpacingBefore = paragraph.LineSpacingBefore.Value;
+            } else if (paragraph.SpacingBefore.HasValue) {
+                style.SpacingBefore = paragraph.SpacingBefore.Value;
             } else if (GetNativeSpacingBeforePoints(directSpacing, fontSize, lineHeight) is { } directSpacingBefore) {
                 style.SpacingBefore = NativeSpacingLength(directSpacingBefore, before: true);
             } else if (styleDefaults.SpacingBefore.HasValue) {
@@ -64,34 +64,34 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingAfter = NativeSpacingLength(IsNativeAdjacentListItem(paragraph, next: true) ? 0D : NativeAutomaticParagraphSpacing, before: false);
             } else if (spacingInLines.After.HasValue) {
                 style.SpacingAfter = NativeSpacingLength(spacingInLines.After.Value, before: false);
-            } else if (paragraph.LineSpacingAfter.HasValue) {
-                style.SpacingAfter = paragraph.LineSpacingAfter.Value;
+            } else if (paragraph.SpacingAfter.HasValue) {
+                style.SpacingAfter = paragraph.SpacingAfter.Value;
             } else if (GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) is { } directSpacingAfter) {
                 style.SpacingAfter = NativeSpacingLength(directSpacingAfter, before: false);
             } else if (styleDefaults.SpacingAfter.HasValue) {
                 style.SpacingAfter = NativeSpacingLength(styleDefaults.SpacingAfter.Value, before: false);
             }
 
-            if (paragraph.IndentationBefore.HasValue) {
-                style.LeftIndent = paragraph.IndentationBefore.Value;
+            if (paragraph.IndentStart.HasValue) {
+                style.IndentStart = paragraph.IndentStart.Value;
             } else if (styleDefaults.LeftIndent.HasValue) {
-                style.LeftIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.LeftIndent.Value);
+                style.IndentStart = global::OfficeIMO.OfficeLength.Points(styleDefaults.LeftIndent.Value);
             }
 
-            if (paragraph.IndentationAfter.HasValue) {
-                style.RightIndent = paragraph.IndentationAfter.Value;
+            if (paragraph.IndentEnd.HasValue) {
+                style.IndentEnd = paragraph.IndentEnd.Value;
             } else if (styleDefaults.RightIndent.HasValue) {
-                style.RightIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.RightIndent.Value);
+                style.IndentEnd = global::OfficeIMO.OfficeLength.Points(styleDefaults.RightIndent.Value);
             }
 
-            if (paragraph.IndentationFirstLine.HasValue) {
-                style.FirstLineIndent = paragraph.IndentationFirstLine.Value;
+            if (paragraph.FirstLineIndent.HasValue) {
+                style.FirstLineIndent = paragraph.FirstLineIndent.Value;
             } else if (styleDefaults.FirstLineIndent.HasValue) {
                 style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.FirstLineIndent.Value);
             }
 
-            if (paragraph.IndentationHanging.HasValue) {
-                double hangingIndent = paragraph.IndentationHanging.Value.ToPoints();
+            if (paragraph.HangingIndent.HasValue) {
+                double hangingIndent = paragraph.HangingIndent.Value.ToPoints();
                 style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-hangingIndent);
             }
 
@@ -100,15 +100,15 @@ namespace OfficeIMO.Word.Pdf {
                 style.DefaultTabStopWidth = global::OfficeIMO.OfficeLength.Points(nativeDefaults.DefaultTabStopWidth.Value);
             }
 
-            if (resolvedSpacing.AfterAuto != true && !spacingInLines.After.HasValue && !paragraph.LineSpacingAfter.HasValue &&
+            if (resolvedSpacing.AfterAuto != true && !spacingInLines.After.HasValue && !paragraph.SpacingAfter.HasValue &&
                 GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) == null &&
                 !styleDefaults.SpacingAfter.HasValue) {
                 style.SpacingAfter = NativeSpacingLength(nativeDefaults.ParagraphSpacingAfter, before: false);
             }
 
             foreach (PdfCore.PdfTabStop tabStop in ResolveNativeParagraphTabStops(
-                paragraph, style.LeftIndent.ToPoints(), style.FirstLineIndent.ToPoints())) {
-                style.TabStops.Add(tabStop);
+                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints())) {
+                style.AddTabStop(tabStop);
             }
 
             style.KeepTogether = ReadNativeDirectParagraphOnOff(paragraph, "keepLines") ?? styleDefaults.KeepTogether ?? false;
@@ -340,7 +340,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeParagraphJustification(WordParagraph paragraph) =>
-            ResolveNativeVisualJustification(NativeJustificationToken(paragraph.Alignment) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment,
+            ResolveNativeVisualJustification(NativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment,
                 IsNativeBiDiParagraph(paragraph));
 
         /// <summary>

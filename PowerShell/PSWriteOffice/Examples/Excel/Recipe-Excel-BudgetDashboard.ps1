@@ -35,7 +35,7 @@ New-OfficeExcel -Path $path -SaveOptions @{ EvaluateFormulas = $true } {
     }
 
     ExcelSheet 'Detail' {
-        ExcelTable -InputObject $budget -Name 'DepartmentBudget' -Address A1 -TableStyle 'TableStyleMedium4'
+        ExcelTable -InputObject $budget -Name 'DepartmentBudget' -Address A1 -Style 'TableStyleMedium4'
         Set-OfficeExcelSheetView -FreezeRows 1
         ExcelConditionalFormat -DataBar -Range 'C2:C5' -Color '#5B9BD5'
         ExcelConditionalFormat -Range 'D2:D5' -IconSet ThreeTrafficLights1

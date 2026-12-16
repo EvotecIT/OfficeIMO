@@ -10,11 +10,11 @@ namespace OfficeIMO.Examples.PowerPoint {
             string filePath = Path.Join(folderPath, "PowerPoint Deck Plan Advisor.pptx");
 
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#0B7FAB", "deck-plan-advisor", "service portfolio and implementation proposal")
+                .FromBrand(OfficeColor.Parse("#0B7FAB"), "deck-plan-advisor", "service portfolio and implementation proposal")
                 .Identity("Service Portfolio", eyebrow: "OfficeIMO.PowerPoint", footerLeft: "OFFICEIMO",
                     footerRight: "Deck plan")
-                .Palette(secondaryAccentColor: "#7C3AED", tertiaryAccentColor: "#14B8A6",
-                    warmAccentColor: "#F59E0B", surfaceColor: "#F8FAFC", panelBorderColor: "#D7E2EA")
+                .Palette(secondaryAccentColor: OfficeColor.Parse("#7C3AED"), tertiaryAccentColor: OfficeColor.Parse("#14B8A6"),
+                    warmAccentColor: OfficeColor.Parse("#F59E0B"), surfaceColor: OfficeColor.Parse("#F8FAFC"), panelBorderColor: OfficeColor.Parse("#D7E2EA"))
                 .Variety(PowerPointDesignVariety.Exploratory)
                 .PreferredMoods(PowerPointDesignMood.Editorial, PowerPointDesignMood.Energetic)
                 .PreferredDensities(PowerPointSlideDensity.Balanced, PowerPointSlideDensity.Relaxed);

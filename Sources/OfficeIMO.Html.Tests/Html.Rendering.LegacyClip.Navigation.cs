@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
         HtmlRenderDocument rendered = HtmlRenderEngine.Execute(source, request).Document;
-        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(source.RenderPdf(request).ToBytes());
+        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(source.RenderPdf(request).Value.ToBytes());
 
         Assert.Contains("Go", rendered.Text, StringComparison.Ordinal);
         Assert.Contains("After", rendered.Text, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(new[] { "html-fragment:target" }, info.NamedDestinationNames);
         Assert.Equal(new[] { "html-fragment:target" }, info.LinkDestinationNames);
-        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).NamedDestinations);
+        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocument.Load(pdf).Inspect().NamedDestinations);
         Assert.Equal(1, destination.PageNumber);
         Assert.Equal(9D, destination.DestinationLeft!.Value, 6);
         // Viewport dimensions resolve CSS units; the default print paper remains A4.
@@ -99,9 +99,9 @@ public sealed partial class HtmlRenderingTests {
         };
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         if (stitched) request = request.WithPageSet(HtmlRenderPageSet.Stitched());
-        byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(request).ToBytes();
+        byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(request).Value.ToBytes();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
-        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).NamedDestinations);
+        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocument.Load(pdf).Inspect().NamedDestinations);
 
         Assert.Equal(new[] { "html-fragment:target" }, info.LinkDestinationNames);
         Assert.Equal(expectedPage, destination.PageNumber);

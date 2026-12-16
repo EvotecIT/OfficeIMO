@@ -11,7 +11,7 @@ Adds a native paragraph to the enclosing list, optionally using styled runs.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointListItem [-Text] <string> [-Level <int>] [-Bold] [-Italic] [-Strikethrough] [-Underline <PowerPointUnderlineStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointListItem [-Text] <string> [-Level <int>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Content
@@ -30,7 +30,44 @@ PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPoin
 ```
 
 
+### EXAMPLE 2
+```powershell
+$workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
+New-OfficePowerPoint -Path .\Projects\Northwind-Plan.pptx {
+    PowerPointSlide -Title 'Northwind plan' -Subtitle 'Workstreams and owners'
+    PowerPointSlide -Title 'Workstreams' {
+        PowerPointList {
+            foreach ($workstream in $workstreams) {
+                PowerPointListItem $workstream.Name
+                PowerPointListItem -Level 2 {
+                    PowerPointText 'Owner: '
+                    PowerPointText $workstream.Owner -Bold
+                }
+            }
+        }
+    }
+}
+```
+
+Builds a two-level list of workstreams from data, with each owner in bold.
+
 ## PARAMETERS
+
+### -BackgroundColor
+Gets or sets the text background (highlight) color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Bold
 Gets or sets whether plain item text is bold.
@@ -85,22 +122,6 @@ Gets or sets the font family.
 
 ```yaml
 Type: String
-Parameter Sets: Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Highlight
-Gets or sets the highlight color.
-
-```yaml
-Type: OfficeColor
 Parameter Sets: Text
 Aliases: None
 Possible values:
@@ -212,10 +233,10 @@ Accept wildcard characters: False
 Gets or sets the native underline style.
 
 ```yaml
-Type: PowerPointUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Text
 Aliases: None
-Possible values: None, Words, Single, Double, Heavy, Dotted, HeavyDotted, Dash, DashHeavy, DashLong, DashLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, Wavy, WavyHeavy, WavyDouble
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

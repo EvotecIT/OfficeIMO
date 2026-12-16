@@ -42,7 +42,7 @@ public class PowerPointContentFlowBenchmarks {
     public byte[] Layout() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
-        presentation.Compose(CreatePlan(), PowerPointCompositionOptions.FromBrief(new PowerPointDesignBrief("#1F4E79", "benchmark")));
+        presentation.Compose(CreatePlan(), PowerPointCompositionOptions.FromBrief(new PowerPointDesignBrief(OfficeColor.Parse("#1F4E79"), "benchmark")));
         return presentation.ToBytes();
     }
 
@@ -83,7 +83,7 @@ public class PowerPointContentFlowBenchmarks {
     private static void EditSmartArt(PowerPointDocument presentation) {
         foreach (PowerPointSlide slide in presentation.Slides) {
             foreach (PowerPointSmartArt smartArt in slide.Shapes.OfType<PowerPointSmartArt>()) {
-                for (int node = 0; node < smartArt.NodeCount; node++) smartArt.SetNodeText(node, "Step " + (node + 1));
+                for (int node = 0; node < smartArt.NodeTexts.Count; node++) smartArt.NodeTexts[node] = "Step " + (node + 1);
             }
         }
     }
@@ -101,7 +101,7 @@ public class PowerPointContentFlowBenchmarks {
         slide.AddTextBox("Quarterly results\nRevenue grew in every region", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(120));
 
     private static void AddTable(PowerPointSlide slide) {
-        PowerPointTable table = slide.AddTable(5, 4, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(600), OfficeLength.Points(250));
+        PowerPointTable table = slide.AddTableAt(5, 4, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(600), OfficeLength.Points(250));
         for (int row = 0; row < 5; row++) {
             for (int column = 0; column < 4; column++) table.GetCell(row, column).Text = row == 0 ? "Region " + column : (row * 100 + column).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -116,8 +116,7 @@ public class PowerPointContentFlowBenchmarks {
             }));
 
     private static void AddSmartArt(PowerPointSlide slide) =>
-        slide.AddSmartArt(PowerPointSmartArtType.BasicProcess, new[] { "Discover", "Design", "Pilot", "Roll out" },
-            OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(600), OfficeLength.Points(240));
+        slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Design", "Pilot", "Roll out" }, new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(600), OfficeLength.Points(240)));
 
     private static PowerPointDeckPlan CreatePlan() =>
         new PowerPointDeckPlan()

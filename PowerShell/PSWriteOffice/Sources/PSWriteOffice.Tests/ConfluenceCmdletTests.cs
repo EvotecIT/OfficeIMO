@@ -101,7 +101,7 @@ public sealed class ConfluenceCmdletTests
     }
 
     [Fact]
-    public void AttachmentDownloadForceStreamsAndAtomicallyReplacesDestination()
+    public void AttachmentExportStreamsAndReplacesDestination()
     {
         string directory = Path.Combine(Path.GetTempPath(), "PSWriteOffice.Confluence." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -117,24 +117,24 @@ public sealed class ConfluenceCmdletTests
                     HttpClient = httpClient
                 });
             using var runspace = CreateRunspace(
-                "Get-OfficeConfluenceAttachment",
-                typeof(GetOfficeConfluenceAttachmentCommand));
+                "Export-OfficeConfluenceAttachment",
+                typeof(ExportOfficeConfluenceAttachmentCommand));
             using var powerShell = PowerShell.Create();
             powerShell.Runspace = runspace;
             powerShell
-                .AddCommand("Get-OfficeConfluenceAttachment")
+                .AddCommand("Export-OfficeConfluenceAttachment")
                 .AddParameter("Session", session)
                 .AddParameter("PageId", "123")
                 .AddParameter("AttachmentId", "a1")
                 .AddParameter("OutputPath", path)
-                .AddParameter("Force");
+                .AddParameter("PassThru");
 
             var output = powerShell.Invoke();
 
             Assert.False(powerShell.HadErrors, string.Join(Environment.NewLine, powerShell.Streams.Error));
             Assert.IsType<FileInfo>(Assert.Single(output).BaseObject);
             Assert.Equal("new-streamed", File.ReadAllText(path));
-            Assert.Empty(Directory.GetFiles(directory, ".*.tmp*"));
+            Assert.Equal(new[] { path }, Directory.GetFiles(directory));
         }
         finally
         {
@@ -143,7 +143,7 @@ public sealed class ConfluenceCmdletTests
     }
 
     [Fact]
-    public void AttachmentDownloadDeletesTemporaryFileWhenStreamingFails()
+    public void AttachmentExportLeavesNoFileWhenStreamingFails()
     {
         string directory = Path.Combine(Path.GetTempPath(), "PSWriteOffice.Confluence." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -158,12 +158,12 @@ public sealed class ConfluenceCmdletTests
                     HttpClient = httpClient
                 });
             using var runspace = CreateRunspace(
-                "Get-OfficeConfluenceAttachment",
-                typeof(GetOfficeConfluenceAttachmentCommand));
+                "Export-OfficeConfluenceAttachment",
+                typeof(ExportOfficeConfluenceAttachmentCommand));
             using var powerShell = PowerShell.Create();
             powerShell.Runspace = runspace;
             powerShell
-                .AddCommand("Get-OfficeConfluenceAttachment")
+                .AddCommand("Export-OfficeConfluenceAttachment")
                 .AddParameter("Session", session)
                 .AddParameter("PageId", "123")
                 .AddParameter("AttachmentId", "a1")
@@ -172,8 +172,7 @@ public sealed class ConfluenceCmdletTests
             var exception = Assert.Throws<CmdletInvocationException>(() => powerShell.Invoke());
 
             Assert.IsType<HttpRequestException>(exception.InnerException);
-            Assert.False(File.Exists(path));
-            Assert.Empty(Directory.GetFiles(directory, ".*.tmp*"));
+            Assert.Empty(Directory.GetFiles(directory));
         }
         finally
         {

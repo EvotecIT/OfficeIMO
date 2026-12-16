@@ -6,6 +6,12 @@ namespace PSWriteOffice.Cmdlets.Latex;
 
 /// <summary>Creates native LatexLoadOptions settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeLatexLoadOptions</code></example>
+/// <example>
+///   <summary>Bound untrusted LaTeX.</summary>
+///   <code>$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8
+/// Open-OfficeLatex -Path .\Submissions\abstract.tex -LoadOptions $options</code>
+///   <para>Cap tokens and expansion for files submitted through a portal.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeLatexLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.Latex.LatexLoadOptions))]
 public sealed class NewOfficeLatexLoadOptionsCommand : OfficeCmdlet {
@@ -34,7 +40,7 @@ public sealed class NewOfficeLatexLoadOptionsCommand : OfficeCmdlet {
         var options = new OfficeIMO.Latex.LatexLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
         if (MacroExpansion != null) options.MacroExpansion = MacroExpansion.Value;
-        if (MaxInputLength != null) options.MaxInputLength = MaxInputLength.Value;
+        if (MaxInputLength != null) options.MaxInputCharacters = MaxInputLength.Value;
         if (MaxInputBytes != null) options.MaxInputBytes = MaxInputBytes.Value;
         if (MaxTokenCount != null) options.MaxTokenCount = MaxTokenCount.Value;
         if (MaxNestingDepth != null) options.MaxNestingDepth = MaxNestingDepth.Value;

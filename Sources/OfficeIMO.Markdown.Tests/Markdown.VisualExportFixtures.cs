@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             var options = new MarkdownWordExportOptions {
                 ImageSources = { IncludeLocalFiles = true },
                 PreferNarrativeSingleLineDefinitions = true,
-                DefaultPageSize = WordPageSize.Letter,
+                DefaultPageSize = WordPaperSize.Letter,
                 ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth, AllowUpscale = true }
             };
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);

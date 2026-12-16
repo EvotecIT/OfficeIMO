@@ -119,7 +119,7 @@ public partial class PdfUnderstandingPipelineTests {
     public void StructuredPipeline_PromotesTableBeforeGeneralSegmentation() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(320)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(320)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -131,8 +131,8 @@ public partial class PdfUnderstandingPipelineTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(90) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -854,7 +854,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-marked-content");
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
         Assert.True(region.IsFigure);
-        Assert.Equal("Revenue chart", region.AlternativeText);
+        Assert.Equal("Revenue chart", region.AltText);
         Assert.Equal(3, Assert.Single(page.Images).PrimaryPlacement?.MarkedContentId);
     }
 
@@ -881,7 +881,7 @@ public partial class PdfUnderstandingPipelineTests {
         PdfUnderstandingImageRegion region = Assert.Single(page.Analysis.ImageRegions);
 
         Assert.True(region.IsFigure);
-        Assert.Equal("Tagged chart", region.AlternativeText);
+        Assert.Equal("Tagged chart", region.AltText);
         Assert.Equal("Tagged caption", Assert.IsType<PdfUnderstandingSemanticElement>(region.Caption).Region.Text);
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-tagged-caption");
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-caption-proximity");
@@ -965,7 +965,7 @@ public partial class PdfUnderstandingPipelineTests {
         PdfUnderstandingImageRegion region = Assert.Single(page.Analysis.ImageRegions);
 
         Assert.False(region.IsFigure);
-        Assert.Null(region.AlternativeText);
+        Assert.Null(region.AltText);
         Assert.Null(region.Caption);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-tagged-caption");
         Assert.DoesNotContain(page.Analysis.Elements, static element =>
@@ -1017,7 +1017,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.True(region.IsFigure);
-        Assert.Equal("Scoped page image", region.AlternativeText);
+        Assert.Equal("Scoped page image", region.AltText);
     }
 
     [Fact]
@@ -1039,7 +1039,7 @@ public partial class PdfUnderstandingPipelineTests {
             Assert.Single(PdfDocument.Load(pdf).Read().Pages).Analysis.ImageRegions);
 
         Assert.True(region.IsFigure);
-        Assert.Equal("Owning figure description", region.AlternativeText);
+        Assert.Equal("Owning figure description", region.AltText);
     }
 
     [Fact]
@@ -1066,7 +1066,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(2, region.Placement.MarkedContentId);
         Assert.Equal(5, region.Placement.ContentStreamObjectNumber);
         Assert.True(region.IsFigure);
-        Assert.Equal("Form chart", region.AlternativeText);
+        Assert.Equal("Form chart", region.AltText);
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
     }
 
@@ -1094,7 +1094,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(4, region.Placement.MarkedContentId);
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.True(region.IsFigure);
-        Assert.Equal("Wrapped form chart", region.AlternativeText);
+        Assert.Equal("Wrapped form chart", region.AltText);
     }
 
     [Fact]
@@ -1117,7 +1117,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Null(region.Placement.MarkedContentId);
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.False(region.IsFigure);
-        Assert.Null(region.AlternativeText);
+        Assert.Null(region.AltText);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
     }
 
@@ -1151,7 +1151,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Null(region.Placement.MarkedContentId);
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.False(region.IsFigure);
-        Assert.Null(region.AlternativeText);
+        Assert.Null(region.AltText);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
     }
 
@@ -1409,6 +1409,7 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_ScopesTaggedMcidsToTheirContentStreams() {
         PdfDocumentReadResult result = PdfDocument.Load(CreateScopedTaggedMcidPdf()).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(CreateScopedTaggedMcidPdf()).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Page heading", 1);
@@ -1425,7 +1426,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(4, pageRun.ContentStreamObjectNumber);
         Assert.Equal(6, formRun.ContentStreamObjectNumber);
         PdfMarkedContentReference formReference = Assert.Single(
-            result.TaggedContent!.StructureElements,
+            resultInfo.TaggedContent!.StructureElements,
             static element => element.StructureType == "P").MarkedContentReferences.Single();
         Assert.Equal(6, formReference.ContentStreamObjectNumber);
     }
@@ -1433,6 +1434,7 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_AcceptsMarkedContentReferenceWithoutOptionalType() {
         PdfDocumentReadResult result = PdfDocument.Load(CreateScopedTaggedMcidPdf(includeMcrType: false)).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(CreateScopedTaggedMcidPdf(includeMcrType: false)).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Page heading", 1);
@@ -1441,7 +1443,7 @@ public partial class PdfUnderstandingPipelineTests {
             element.Region.Text == "Form paragraph" &&
             element.Evidence.Any(static evidence => evidence.Code == "semantic-tagged-pdf-role"));
         Assert.All(
-            result.TaggedContent!.StructureElements,
+            resultInfo.TaggedContent!.StructureElements,
             element => Assert.Single(element.MarkedContentReferences));
     }
 
@@ -1632,15 +1634,16 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_InheritsSemanticRolesFromTaggedAncestors() {
         PdfDocumentReadResult result = PdfDocument.Load(CreateNestedTaggedHeadingPdf()).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(CreateNestedTaggedHeadingPdf()).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Nested tagged heading", 1);
         PdfStructureElementInfo span = Assert.Single(
-            result.TaggedContent!.StructureElements,
+            resultInfo.TaggedContent!.StructureElements,
             static element => element.StructureType == "Span");
         Assert.NotEmpty(span.MarkedContentReferences);
         Assert.Equal(
-            Assert.Single(result.TaggedContent.StructureElements, static element => element.StructureType == "H1").ObjectNumber,
+            Assert.Single(resultInfo.TaggedContent.StructureElements, static element => element.StructureType == "H1").ObjectNumber,
             span.ParentObjectNumber);
     }
 
@@ -2090,14 +2093,14 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void OutlineIndexing_ChargesEveryNodeBeforePageLookup() {
-        PdfOutlineItem[] outlines = Enumerable.Range(0, 32)
-            .Select(index => new PdfOutlineItem(
+        PdfBookmarkItem[] outlines = Enumerable.Range(0, 32)
+            .Select(index => new PdfBookmarkItem(
                 "Off-page outline " + index,
                 1,
                 pageNumber: 2,
                 destinationTop: null,
                 isExpanded: false,
-                Array.Empty<PdfOutlineItem>()))
+                Array.Empty<PdfBookmarkItem>()))
             .ToArray();
         var budget = new PdfUnderstandingWorkBudget(8, CancellationToken.None);
 
@@ -2111,14 +2114,14 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void OutlineIndexing_ObservesCancellationAcrossOffPageNodes() {
-        PdfOutlineItem[] outlines = Enumerable.Range(0, 32)
-            .Select(index => new PdfOutlineItem(
+        PdfBookmarkItem[] outlines = Enumerable.Range(0, 32)
+            .Select(index => new PdfBookmarkItem(
                 "Off-page outline " + index,
                 1,
                 pageNumber: 2,
                 destinationTop: null,
                 isExpanded: false,
-                Array.Empty<PdfOutlineItem>()))
+                Array.Empty<PdfBookmarkItem>()))
             .ToArray();
         using var cancellation = new CancellationTokenSource();
         var budget = new PdfUnderstandingWorkBudget(100, cancellation.Token);
@@ -2166,6 +2169,7 @@ public partial class PdfUnderstandingPipelineTests {
             .ToBytes();
 
         PdfDocumentReadResult result = PdfDocument.Load(pdf).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(pdf).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Tagged first level", 1);
@@ -2178,7 +2182,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.All(
             page.DecodedRuns.Where(static run => run.Text.Contains("Tagged", StringComparison.Ordinal)),
             static run => Assert.True(run.MarkedContentId.HasValue));
-        Assert.Contains(result.TaggedContent!.StructureElements, element =>
+        Assert.Contains(resultInfo.TaggedContent!.StructureElements, element =>
             element.StructureType == "H2" && element.MarkedContentReferences.Count > 0);
     }
 
@@ -2275,13 +2279,14 @@ public partial class PdfUnderstandingPipelineTests {
         byte[] pdf = CreateInvalidTaggedHeadingPdf();
 
         PdfDocumentReadResult result = PdfDocument.Load(pdf).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(pdf).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         Assert.Contains(page.Elements, element =>
             element.Region.Text.Contains("Malformed tagged heading", StringComparison.Ordinal));
         Assert.DoesNotContain(page.Elements, element =>
             element.Kind == PdfUnderstandingSemanticKind.Heading && element.Level is <= 0);
-        Assert.Contains(result.TaggedContent!.StructureElements, element => element.StructureType == "H0");
+        Assert.Contains(resultInfo.TaggedContent!.StructureElements, element => element.StructureType == "H0");
     }
 
     [Theory]

@@ -9,7 +9,7 @@ public class PdfOptimizerAdvancedTests {
     [Fact]
     public void MaximumCompression_EmitsDeterministicObjectAndXrefStreams() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Optimization profile")
+            .WithInfo(title: "Optimization profile")
             .Paragraph(p => p.AddText("Object stream proof"))
             .PageBreak()
             .Paragraph(p => p.AddText("Second page proof"))

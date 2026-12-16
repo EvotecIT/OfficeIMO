@@ -53,8 +53,8 @@ namespace OfficeIMO.Visio {
             StencilAliases = stencilAliases;
             StencilTags = stencilTags;
             StencilIconNameU = stencilIconNameU;
-            SourceDefaultWidth = sourceDefaultWidth;
-            SourceDefaultHeight = sourceDefaultHeight;
+            SourceDefaultWidthInches = sourceDefaultWidth;
+            SourceDefaultHeightInches = sourceDefaultHeight;
             StencilDefaultUnit = stencilDefaultUnit;
             StencilPreviewImageContentType = stencilPreviewImageContentType;
             StencilPreviewImageExtension = stencilPreviewImageExtension;
@@ -64,10 +64,10 @@ namespace OfficeIMO.Visio {
             ShapeIds = shapeIds;
             PageNames = pageNames;
             ShapeDataKeys = shapeDataKeys;
-            PlacedWidthMinimum = placedWidthMinimum;
-            PlacedWidthMaximum = placedWidthMaximum;
-            PlacedHeightMinimum = placedHeightMinimum;
-            PlacedHeightMaximum = placedHeightMaximum;
+            PlacedWidthMinimumInches = placedWidthMinimum;
+            PlacedWidthMaximumInches = placedWidthMaximum;
+            PlacedHeightMinimumInches = placedHeightMinimum;
+            PlacedHeightMaximumInches = placedHeightMaximum;
             SnapshotKey = key;
         }
 
@@ -119,10 +119,14 @@ namespace OfficeIMO.Visio {
         public string? StencilIconNameU { get; }
 
         /// <summary>Source stencil default width before placement scaling, when known.</summary>
-        public double? SourceDefaultWidth { get; }
+        public OfficeLength? SourceDefaultWidth => SourceDefaultWidthInches.HasValue ? OfficeLength.Inches(SourceDefaultWidthInches.Value) : null;
+
+        internal double? SourceDefaultWidthInches { get; }
 
         /// <summary>Source stencil default height before placement scaling, when known.</summary>
-        public double? SourceDefaultHeight { get; }
+        public OfficeLength? SourceDefaultHeight => SourceDefaultHeightInches.HasValue ? OfficeLength.Inches(SourceDefaultHeightInches.Value) : null;
+
+        internal double? SourceDefaultHeightInches { get; }
 
         /// <summary>Source stencil default-size unit, when known.</summary>
         public string? StencilDefaultUnit { get; }
@@ -152,16 +156,24 @@ namespace OfficeIMO.Visio {
         public IReadOnlyList<string> ShapeDataKeys { get; }
 
         /// <summary>Minimum placed width for shapes in this usage group.</summary>
-        public double PlacedWidthMinimum { get; }
+        public OfficeLength PlacedWidthMinimum => OfficeLength.Inches(PlacedWidthMinimumInches);
+
+        internal double PlacedWidthMinimumInches { get; }
 
         /// <summary>Maximum placed width for shapes in this usage group.</summary>
-        public double PlacedWidthMaximum { get; }
+        public OfficeLength PlacedWidthMaximum => OfficeLength.Inches(PlacedWidthMaximumInches);
+
+        internal double PlacedWidthMaximumInches { get; }
 
         /// <summary>Minimum placed height for shapes in this usage group.</summary>
-        public double PlacedHeightMinimum { get; }
+        public OfficeLength PlacedHeightMinimum => OfficeLength.Inches(PlacedHeightMinimumInches);
+
+        internal double PlacedHeightMinimumInches { get; }
 
         /// <summary>Maximum placed height for shapes in this usage group.</summary>
-        public double PlacedHeightMaximum { get; }
+        public OfficeLength PlacedHeightMaximum => OfficeLength.Inches(PlacedHeightMaximumInches);
+
+        internal double PlacedHeightMaximumInches { get; }
 
         internal static VisioStencilUsageProfile FromShapes(
             VisioStencilUsageKey key,
@@ -219,10 +231,10 @@ namespace OfficeIMO.Visio {
                 shapeIds,
                 pageNames,
                 shapeDataKeys,
-                shapeList.Min(shape => shape.Width),
-                shapeList.Max(shape => shape.Width),
-                shapeList.Min(shape => shape.Height),
-                shapeList.Max(shape => shape.Height));
+                shapeList.Min(shape => shape.WidthInches),
+                shapeList.Max(shape => shape.WidthInches),
+                shapeList.Min(shape => shape.HeightInches),
+                shapeList.Max(shape => shape.HeightInches));
         }
 
         internal void AppendText(StringBuilder builder) {
@@ -241,8 +253,8 @@ namespace OfficeIMO.Visio {
             VisioStencilProfile.AppendLine(builder, prefix + ".stencilAliases", string.Join(",", StencilAliases));
             VisioStencilProfile.AppendLine(builder, prefix + ".stencilTags", string.Join(",", StencilTags));
             VisioStencilProfile.AppendLine(builder, prefix + ".stencilIconNameU", StencilIconNameU);
-            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultWidth", SourceDefaultWidth);
-            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultHeight", SourceDefaultHeight);
+            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultWidth", SourceDefaultWidthInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".sourceDefaultHeight", SourceDefaultHeightInches);
             VisioStencilProfile.AppendLine(builder, prefix + ".stencilDefaultUnit", StencilDefaultUnit);
             VisioStencilProfile.AppendLine(builder, prefix + ".stencilPreviewImageContentType", StencilPreviewImageContentType);
             VisioStencilProfile.AppendLine(builder, prefix + ".stencilPreviewImageExtension", StencilPreviewImageExtension);
@@ -252,10 +264,10 @@ namespace OfficeIMO.Visio {
             VisioStencilProfile.AppendLine(builder, prefix + ".shapeIds", string.Join(",", ShapeIds));
             VisioStencilProfile.AppendLine(builder, prefix + ".pages", string.Join(",", PageNames));
             VisioStencilProfile.AppendLine(builder, prefix + ".shapeDataKeys", string.Join(",", ShapeDataKeys));
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMinimum", PlacedWidthMinimum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMaximum", PlacedWidthMaximum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMinimum", PlacedHeightMinimum);
-            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMaximum", PlacedHeightMaximum);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMinimum", PlacedWidthMinimumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedWidthMaximum", PlacedWidthMaximumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMinimum", PlacedHeightMinimumInches);
+            VisioStencilProfile.AppendLine(builder, prefix + ".placedHeightMaximum", PlacedHeightMaximumInches);
         }
     }
 }

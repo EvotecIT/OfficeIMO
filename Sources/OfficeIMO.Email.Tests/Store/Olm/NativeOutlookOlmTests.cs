@@ -104,9 +104,7 @@ public sealed class NativeOutlookOlmTests {
     [Theory]
     [InlineData(false, OfficeLossPolicy.Fail)]
     [InlineData(false, OfficeLossPolicy.Report)]
-    [InlineData(false, OfficeLossPolicy.Report)]
     [InlineData(true, OfficeLossPolicy.Fail)]
-    [InlineData(true, OfficeLossPolicy.Report)]
     [InlineData(true, OfficeLossPolicy.Report)]
     public void SourceSemanticLossHonorsConversionPolicyBeforeWriting(bool contact, OfficeLossPolicy policy) {
         byte[] bytes = contact ? File.ReadAllBytes(FixturePath) : MutateCalendar(item =>
@@ -116,8 +114,7 @@ public sealed class NativeOutlookOlmTests {
         using var output = new MemoryStream();
         EmailSaveReport result = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy }).Write(document, output);
         EmailDiagnostic loss = Assert.Single(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
-        Assert.Equal(policy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error :
-            policy == OfficeLossPolicy.Report ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, loss.Severity);
+        Assert.Equal(policy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning, loss.Severity);
         Assert.Equal(policy == OfficeLossPolicy.Fail, result.HasErrors);
         if (policy == OfficeLossPolicy.Fail) Assert.Equal(0, output.Length);
         else Assert.True(output.Length > 0);

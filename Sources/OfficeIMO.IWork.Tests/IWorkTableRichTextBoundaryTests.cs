@@ -234,7 +234,7 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(104, 6001, Message(BytesField(4, store))),
             Message(records.Select(record => ArchiveRecord(record.Identifier, record.MessageType,
                 record.Payload, record.ObjectReferences.ToArray())).ToArray())))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options);
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers, options);
         return IWorkTableRichTextCatalog.Create(source, IWorkProtobuf.Parse(store, source.Options),
             source.Index.Find(104)!, new IWorkProjectionBudget(source.Options), new IWorkSourceReferenceIssueCollector(source));
     }

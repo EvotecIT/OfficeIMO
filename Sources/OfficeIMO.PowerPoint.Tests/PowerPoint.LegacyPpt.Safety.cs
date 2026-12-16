@@ -566,8 +566,8 @@ namespace OfficeIMO.Tests {
                     writable: false);
                 using var second = new MemoryStream(secondStorage,
                     writable: false);
-                slide.AddOleObject(first, "Package");
-                slide.AddOleObject(second, "Package");
+                slide.AddEmbeddedObject(first, "Package");
+                slide.AddEmbeddedObject(second, "Package");
                 bytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
                 encryptedBytes = created.ToEncryptedBytes(Password,
                     PowerPointFileFormat.Ppt);
@@ -618,13 +618,11 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = created.AddSlide();
                 using (var first = new MemoryStream(firstImage,
                            writable: false)) {
-                    slide.AddImage(first,
-                        OfficeIMO.OfficeImageFormat.Png);
+                    slide.AddImage(first);
                 }
                 using (var second = new MemoryStream(secondImage,
                            writable: false)) {
                     slide.AddImage(second,
-                        OfficeIMO.OfficeImageFormat.Png,
                         left: global::OfficeIMO.OfficeLength.Emus(1000000));
                 }
                 bytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -660,13 +658,11 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = created.AddSlide();
                 using (var first = new MemoryStream(firstImage,
                            writable: false)) {
-                    slide.AddImage(first,
-                        OfficeIMO.OfficeImageFormat.Png);
+                    slide.AddImage(first);
                 }
                 using (var second = new MemoryStream(secondImage,
                            writable: false)) {
                     slide.AddImage(second,
-                        OfficeIMO.OfficeImageFormat.Png,
                         left: global::OfficeIMO.OfficeLength.Emus(1000000));
                 }
                 bytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });

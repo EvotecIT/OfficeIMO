@@ -13,10 +13,8 @@ public sealed class RtfLosslessByteContractTests {
 
         Assert.False(result.HasOriginalBytes);
         Assert.False(result.CanWriteLosslessBytes);
-        Assert.False(result.TryGetLosslessBytes(out byte[] bytes));
-        Assert.Empty(bytes);
-        Assert.Throws<InvalidOperationException>(() => result.ToBytesLossless());
-        Assert.Equal(source, result.ToRtfLossless());
+        Assert.Throws<InvalidOperationException>(() => result.ToBytes(new RtfSaveOptions { PreserveSource = true }));
+        Assert.Equal(source, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -25,13 +23,13 @@ public sealed class RtfLosslessByteContractTests {
 
         RtfDocument result = RtfDocument.Load(source);
         source[0] = 0;
-        byte[] first = result.ToBytesLossless();
+        byte[] first = result.ToBytes(new RtfSaveOptions { PreserveSource = true });
         first[0] = 0;
 
         Assert.True(result.HasOriginalBytes);
         Assert.True(result.CanWriteLosslessBytes);
-        Assert.Equal((byte)'{', result.ToBytesLossless()[0]);
-        Assert.Equal(0xFF, result.ToBytesLossless()[7]);
+        Assert.Equal((byte)'{', result.ToBytes(new RtfSaveOptions { PreserveSource = true })[0]);
+        Assert.Equal(0xFF, result.ToBytes(new RtfSaveOptions { PreserveSource = true })[7]);
     }
 
     [Fact]
@@ -43,8 +41,7 @@ public sealed class RtfLosslessByteContractTests {
         RtfDocument result = RtfDocument.Load(stream, new RtfLoadOptions { Encoding = Encoding.UTF8 });
 
         Assert.True(result.HasOriginalBytes);
-        Assert.True(result.TryGetLosslessBytes(out byte[] bytes));
-        Assert.Equal(sourceBytes, bytes);
+        Assert.Equal(sourceBytes, result.ToBytes(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -55,7 +52,7 @@ public sealed class RtfLosslessByteContractTests {
         RtfDocument result = RtfDocument.Load(input, new RtfLoadOptions { Encoding = Encoding.UTF8 });
         using var stream = new MemoryStream();
 
-        await result.SaveLosslessAsync(stream);
+        await result.SaveAsync(stream, new RtfSaveOptions { PreserveSource = true });
 
         Assert.Equal(sourceBytes, stream.ToArray());
     }

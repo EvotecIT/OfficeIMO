@@ -38,12 +38,12 @@ public static partial class OfficeWorkflow {
                 case ".odt":
                 case ".ods":
                 case ".odp": {
-                    var load = new OdfLoadOptions { MaxPackageBytes = options.MaxOutputBytes,
+                    var load = new OdfLoadOptions { MaxInputBytes = options.MaxOutputBytes,
                         MaxXmlCharacters = options.MaxXmlCharactersInPart, Password = settings.OpenDocumentSave?.Encryption?.Password };
                     using OdfDocument document = extension switch {
                         ".odt" => await OdtDocument.LoadAsync(output, load, token).ConfigureAwait(false),
                         ".ods" => await OdsDocument.LoadAsync(output, load, token).ConfigureAwait(false),
-                        _ => await OdpPresentation.LoadAsync(output, load, token).ConfigureAwait(false)
+                        _ => await OdpDocument.LoadAsync(output, load, token).ConfigureAwait(false)
                     };
                     break;
                 }

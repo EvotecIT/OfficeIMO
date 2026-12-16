@@ -6,14 +6,13 @@ namespace OfficeIMO.Word;
 
 public partial class WordChart {
     /// <summary>Replaces a point's fill/outline overrides. Null restores series/theme inheritance.</summary>
-    public WordChart SetDataPointStyle(int seriesIndex, uint pointIndex, OfficeChartPointStyle? style) {
-        ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-        OfficeXmlNode chart = CurrentChart;
-        // Only plotted series count; series in extension or vendor markup, such as filtered series, do not.
-        List<OfficeXmlNode>? series = chart.IsNone ? null : PlottedSeries(PlotAreaOf(chart))
-            .OrderBy(element => element.Child(NsC, "idx").IsNone ? uint.MaxValue : element.Child(NsC, "idx").UIntVal() ?? uint.MaxValue).ToList();
-        if (series == null || seriesIndex >= series.Count) throw new ArgumentOutOfRangeException(nameof(seriesIndex));
-        OfficeOpenXmlChartPointStyles.ApplyPoint(series[seriesIndex], pointIndex, style);
+    /// <param name="seriesIndex">Zero-based series index in plot order.</param>
+    /// <param name="pointIndex">Zero-based point index in the series.</param>
+    /// <param name="style">The point style, or null to clear the point's overrides.</param>
+    /// <returns>The current chart.</returns>
+    public WordChart SetDataPointStyle(int seriesIndex, int pointIndex, OfficeChartPointStyle? style) {
+        ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
+        OfficeOpenXmlChartPointStyles.ApplyPoint(SeriesAt(seriesIndex), (uint)pointIndex, style);
         SaveChartSpace();
         return this;
     }

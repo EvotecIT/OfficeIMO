@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var para = document.AddHyperlink("Test", new Uri("https://evotec.xyz")).Paragraph;
-                var para1 = document.AddHyperlink("Test", new Uri("https://evotec.xyz"), addStyle: true).Paragraph;
+                var para1 = document.AddHyperlink("Test", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

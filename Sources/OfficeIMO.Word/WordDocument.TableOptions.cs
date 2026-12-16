@@ -15,7 +15,7 @@ public partial class WordDocument {
                     OfficeAlignment.End => WordParagraphAlignment.End,
                     _ => WordParagraphAlignment.Both
                 };
-                foreach (var paragraph in row.Cells[column].Paragraphs) paragraph.Alignment = native;
+                foreach (var paragraph in row.Cells[column].Paragraphs) paragraph.Justification = native;
             }
         }
     }

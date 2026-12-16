@@ -20,12 +20,12 @@ public static partial class OfficeVisioVisualConversionExtensions {
             if (!edges.TryGetValue(connector.Id, out var edge)) continue;
             if (edge.Topology!.Opacity == 0) {
                 connector.LinePattern = 0;
-                connector.BeginArrow = connector.EndArrow = EndArrow.None;
+                connector.BeginArrowCode = connector.EndArrowCode = 0;
                 connector.Label = string.Empty;
                 continue;
             }
             if (edge.Topology.StrokeWidth is double width && width > 0) {
-                connector.LineWeight = width / options.PixelsPerInch;
+                connector.LineWeight = width / options.Dpi;
             }
             if (!string.IsNullOrEmpty(connector.Label)) {
                 connector.TextStyle = CaptionStyle(connector.TextStyle, edge.Topology.TextStyle, edge.LabelColor,
@@ -33,7 +33,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 var font = edge.Topology.TextStyle;
                 if ((!preserve || !edge.ResolvedLabelBounds.HasValue) && font != null &&
                     (font.FontSize.HasValue || font.FontFamily != null || font.FontWeight.HasValue || font.Italic)) {
-                    connector.ResizeLabelToText(maximumWidth: 1.5D);
+                    connector.ResizeLabelToText(maximumWidth: OfficeLength.Inches(1.5D));
                 }
             }
         }
@@ -100,7 +100,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         var style = existing ?? new VisioTextStyle();
         if (ink.HasValue) style.Color = ink.Value;
         if (source == null) return style;
-        if (source.FontSize is double pixels) style.FontSize = OfficeLength.Points(pixels / options.PixelsPerInch * 72);
+        if (source.FontSize is double pixels) style.FontSize = OfficeLength.Points(pixels / options.Dpi * 72);
         if (source.FontWeight is int weight) style.Bold = weight >= 600;
         if (!string.IsNullOrWhiteSpace(source.FontFamily)) {
             var family = source.FontFamily!.Trim();

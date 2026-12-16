@@ -5,13 +5,13 @@ using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Word {
-    public partial class WordTableOfContent {
+    public partial class WordTableOfContents {
         private const string DefaultIndexPageNumberMode = "Estimated from explicit page breaks; Word may recalculate layout on open.";
 
         /// <summary>
         /// Regenerates visible index entries from <c>XE</c> fields that OfficeIMO can evaluate deterministically.
         /// </summary>
-        /// <param name="title">Optional title shown above the generated index.</param>
+        /// <param name="options">Optional title, entry type and bookmark scope. Without an entry type or bookmark the index keeps its existing field switches.</param>
         /// <returns>A report describing the generated index entries.</returns>
         /// <remarks>
         /// This first-pass refresh supports main terms and nested subentry paths, for example <c>XE "Term"</c>,
@@ -20,36 +20,16 @@ namespace OfficeIMO.Word {
         /// paragraph-level bookmark range filtering from <c>INDEX \b</c>, bounded Latin letter-range filtering from <c>INDEX \p</c>,
         /// bounded Latin alphabetic heading separators from <c>INDEX \h</c>, and bounded imported column count readback from <c>INDEX \c</c>.
         /// </remarks>
-        public WordIndexRefreshReport RefreshIndex(string? title = null) {
-            return RefreshIndexCore(title, GetExistingIndexRefreshOptions());
-        }
-
-        /// <summary>
-        /// Regenerates visible index entries from <c>XE</c> fields matching the requested entry type.
-        /// </summary>
-        /// <param name="title">Optional title shown above the generated index.</param>
-        /// <param name="entryType">Optional Word index entry type from <c>XE \f</c> switches. Pass <c>null</c> to include all entry types.</param>
-        /// <returns>A report describing the generated index entries.</returns>
-        public WordIndexRefreshReport RefreshIndex(string? title, string? entryType) {
-            return RefreshIndexCore(title, new IndexRefreshOptions(NormalizeIndexEntryType(entryType), null, null, IndexHeadingSeparator.Default, IndexSeparators.OfficeImoDefault, null));
-        }
-
-        /// <summary>
-        /// Regenerates visible index entries from body <c>XE</c> fields matching the requested entry type and bookmark scope.
-        /// </summary>
-        /// <param name="title">Optional title shown above the generated index.</param>
-        /// <param name="entryType">Optional Word index entry type from <c>XE \f</c> switches. Pass <c>null</c> to include all entry types.</param>
-        /// <param name="bookmarkName">Optional Word bookmark name from an <c>INDEX \b</c> switch. Pass <c>null</c> to scan the whole body.</param>
-        /// <returns>A report describing the generated index entries.</returns>
-        /// <remarks>
-        /// The bookmark filter and <c>XE \r</c> page ranges use deterministic paragraph-level page estimates.
-        /// </remarks>
-        public WordIndexRefreshReport RefreshIndex(string? title, string? entryType, string? bookmarkName) {
+        public WordIndexRefreshReport RefreshIndex(WordIndexRefreshOptions? options = null) {
+            string? title = options?.Title;
+            if (options?.EntryType == null && options?.BookmarkName == null) {
+                return RefreshIndexCore(title, GetExistingIndexRefreshOptions());
+            }
             return RefreshIndexCore(
                 title,
                 new IndexRefreshOptions(
-                    NormalizeIndexEntryType(entryType),
-                    NormalizeIndexBookmarkName(bookmarkName),
+                    NormalizeIndexEntryType(options!.EntryType),
+                    NormalizeIndexBookmarkName(options!.BookmarkName),
                     null,
                     IndexHeadingSeparator.Default,
                     IndexSeparators.OfficeImoDefault,

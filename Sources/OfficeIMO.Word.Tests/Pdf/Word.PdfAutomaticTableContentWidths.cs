@@ -20,7 +20,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Auto;
-        table.GridColumnWidth = new List<int> { firstGridTwips, secondGridTwips }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { firstGridTwips, secondGridTwips }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.Edit(tableXml => tableXml.TableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit });
         if (spacingTwips > 0) {
             table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = new W.TableCellSpacing {
@@ -41,8 +41,8 @@ public partial class Word {
                 paragraph.Text = text[row, column];
                 paragraph.FontFamily = "Courier New";
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             }
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

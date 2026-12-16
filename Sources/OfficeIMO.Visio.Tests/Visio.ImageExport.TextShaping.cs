@@ -11,7 +11,7 @@ public sealed class VisioImageExportTextShapingTests {
         using var package = new MemoryStream();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Shaping").Size(OfficeLength.Inches(2D), OfficeLength.Inches(1D));
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), "A");
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), "A");
         shape.TextStyle = new VisioTextStyle {
             FontFamily = ManagedTextShapingTestAssets.FamilyName
         };
@@ -39,7 +39,7 @@ public sealed class VisioImageExportTextShapingTests {
         using var package = new MemoryStream();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Retained shaping").Size(OfficeLength.Inches(2D), OfficeLength.Inches(1D));
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), "A");
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5D, page.DefaultUnit)), "A");
         shape.TextStyle = new VisioTextStyle {
             FontFamily = ManagedTextShapingTestAssets.FamilyName
         };

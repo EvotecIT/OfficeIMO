@@ -14,7 +14,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(3, true)]
     public void ContinuedHeadingRetainsOneLogicalHeadingElement(int level, bool linked) {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(160)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(160)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(25), Right = global::OfficeIMO.OfficeLength.Points(25), Top = global::OfficeIMO.OfficeLength.Points(25), Bottom = global::OfficeIMO.OfficeLength.Points(25) }
         } };
         PdfDocument document = PdfDocument.Create(options).TaggedPdfCatalogMarkers();
@@ -50,7 +50,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void OversizedHeadingPaginatesTextAndLinksWithinThePageFrame(double pageWidth, double pageHeight) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(25), Right = global::OfficeIMO.OfficeLength.Points(25), Top = global::OfficeIMO.OfficeLength.Points(25), Bottom = global::OfficeIMO.OfficeLength.Points(25) }
             },
             CreateOutlineFromHeadings = true
@@ -91,7 +91,7 @@ public partial class PdfDocumentVisualQualityTests {
         // The boundary case leaves 33.5995 points for an explicitly 33.6-point line.
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(pageHeight)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(pageHeight)),
                 Margins = { Top = global::OfficeIMO.OfficeLength.Points(25), Bottom = global::OfficeIMO.OfficeLength.Points(25) }
             },
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(24),
@@ -103,7 +103,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void SmallPositiveFrameAcceptsALineThatFits() {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(50.2)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(50.2)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(25), Bottom = global::OfficeIMO.OfficeLength.Points(25) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(0.1) };
         byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddText("Fits")).ToBytes();
@@ -115,7 +115,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void HeadingRequiredTopSpacingCannotBeSilentlyDroppedToFitALine() {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(150)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(150)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(25), Bottom = global::OfficeIMO.OfficeLength.Points(25) }
         } };
         var style = new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(24), LineHeight = 1.25, SpacingBefore = global::OfficeIMO.OfficeLength.Points(90), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ApplySpacingBeforeAtTop = true };
@@ -125,7 +125,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void HeadingLineLargerThanTheFrameFailsWithoutUnboundedPagination() {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(70)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(70)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(25), Bottom = global::OfficeIMO.OfficeLength.Points(25) }
         } };
         Assert.Throws<ArgumentException>(() => PdfDocument.Create(options).H1("Too tall").ToBytes());

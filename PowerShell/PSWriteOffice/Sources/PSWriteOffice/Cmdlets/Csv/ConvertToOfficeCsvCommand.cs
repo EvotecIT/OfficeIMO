@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Csv;
 /// <para>Use <c>Export-OfficeCsv</c> when the destination is a file.</para>
 /// <example>
 ///   <summary>Convert objects to CSV text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$csv = $data | ConvertTo-OfficeCsv</code>
 ///   <para>Generates CSV text from the input objects.</para>
 /// </example>
 /// <example>
 ///   <summary>Export with a stable schema order.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = @(
 ///     [ordered]@{ Id = 1; Name = 'Alpha'; Total = 10.5 },
 ///     [ordered]@{ Id = 2; Name = 'Beta'; Total = 7.25 }
@@ -25,7 +23,6 @@ namespace PSWriteOffice.Cmdlets.Csv;
 /// </example>
 /// <example>
 ///   <summary>Write CSV without headers.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$csv = $data | ConvertTo-OfficeCsv -NoHeader</code>
 ///   <para>Writes rows only when a downstream system expects headerless CSV.</para>
 /// </example>
@@ -45,9 +42,8 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
 
     // InputObject belongs to every parameter set, as in ConvertTo-Csv. Declaring it per set made PowerShell resolve the
     // candidate sets again for every pipeline record, which allocated more per row than writing the row.
-    /// <summary>Objects to convert into CSV rows, or a CsvDocument to serialize (alias Document).</summary>
+    /// <summary>Objects to convert into CSV rows, or a CsvDocument to serialize.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true)]
-    [Alias("Document")]
     [AllowNull, AllowEmptyString, AllowEmptyCollection]
     public object? InputObject { get; set; }
 
@@ -341,10 +337,11 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
     // characters are applied to each complete record.
     private Func<string, string>? CreateRecordQuoting(CsvSaveOptions options)
     {
+        if (QuoteCharacter == '"' && (EscapeCharacter is null || EscapeCharacter == '"')) return null;
         CsvSaveOptions quoting = options.Clone();
         quoting.QuoteCharacter = QuoteCharacter;
         quoting.EscapeCharacter = EscapeCharacter;
-        return quoting.UsesCustomQuoting ? record => CsvQuotingTextWriter.RewriteRecord(record, quoting) : null;
+        return quoting.RequoteRecord;
     }
 
     private CsvSaveOptions CreateSaveOptions()

@@ -2,11 +2,15 @@ namespace OfficeIMO.Visio {
     /// <summary>Options for deterministic topology-aware relayout of an imported page.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioWholeDiagramRelayoutOptions {
-        /// <summary>Horizontal distance between topology layers, in inches.</summary>
-        public double LayerSpacing { get; set; } = 2.0D;
+        /// <summary>Horizontal distance between topology layers.</summary>
+        public OfficeLength LayerSpacing { get => OfficeLength.Inches(LayerSpacingInches); set => LayerSpacingInches = value.ToInches(); }
 
-        /// <summary>Vertical distance between shapes in one layer, in inches.</summary>
-        public double NodeSpacing { get; set; } = 0.65D;
+        internal double LayerSpacingInches { get; set; } = 2.0D;
+
+        /// <summary>Vertical distance between shapes in one layer.</summary>
+        public OfficeLength NodeSpacing { get => OfficeLength.Inches(NodeSpacingInches); set => NodeSpacingInches = value.ToInches(); }
+
+        internal double NodeSpacingInches { get; set; } = 0.65D;
 
         /// <summary>Whether the primary flow should run from left to right.</summary>
         public bool LeftToRight { get; set; } = true;

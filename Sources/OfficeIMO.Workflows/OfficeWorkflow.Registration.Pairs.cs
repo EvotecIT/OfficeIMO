@@ -64,7 +64,7 @@ public static partial class OfficeWorkflow {
             if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
             conversion.BaseDirectory ??= options.ResourceDirectory;
             var load = conversion.ReaderOptions.Clone();
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes, options.MaxInputBytes);
             using var document = await OfficeIMO.Markdown.MarkdownDocument.LoadAsync(input, load, token).ConfigureAwait(false);
             return await document.SaveAsPowerPointAsync(output, conversion, token).ConfigureAwait(false);
         }

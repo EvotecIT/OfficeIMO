@@ -18,7 +18,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var document = AreaCaption(area, "center", true, 1);
             var shape = document.Pages[0].Shapes[0];
             shape.Text = text; var paragraph = Assert.Single(shape.Paragraphs);
-            paragraph.FontFamily = font; paragraph.FontSize = OdfLength.Points(30);
+            paragraph.FontFamily = font; paragraph.FontSize = OfficeLength.Points(30);
             paragraph.Italic = true; paragraph.TextAlign = "center";
             foreach (var read in RoundTrips(document)) {
                 var drawing = read.Pages[0].ProjectDrawing().Value;

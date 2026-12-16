@@ -61,8 +61,8 @@ public static partial class WordRtfConverterExtensions {
         int? tableWidth = ToRtfPreferredWidthValue(tableWidthNode);
         foreach (WordTableRow wordRow in source.Rows) {
             RtfTableRow row = destination.AddRow();
-            row.RepeatHeader = wordRow.RepeatHeaderRowAtTheTopOfEachPage;
-            row.KeepTogether = !wordRow.AllowRowToBreakAcrossPages;
+            row.RepeatHeader = wordRow.RepeatHeaderRow;
+            row.KeepTogether = !wordRow.AllowRowBreakAcrossPages;
             row.HeightTwips = checked((int?)(wordRow.Height?.ToTwips()));
             row.CellGapTwips = cellGap;
             row.LeftIndentTwips = tableLeftIndent;
@@ -126,10 +126,10 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void CopyCellPadding(WordTableCell source, RtfTableCell destination) {
-        destination.PaddingTopTwips = checked((short?)(source.MarginTop?.ToTwips()));
-        destination.PaddingLeftTwips = checked((short?)(source.MarginLeft?.ToTwips()));
-        destination.PaddingBottomTwips = checked((short?)(source.MarginBottom?.ToTwips()));
-        destination.PaddingRightTwips = checked((short?)(source.MarginRight?.ToTwips()));
+        destination.PaddingTopTwips = checked((short?)(source.PaddingTop?.ToTwips()));
+        destination.PaddingLeftTwips = checked((short?)(source.PaddingLeft?.ToTwips()));
+        destination.PaddingBottomTwips = checked((short?)(source.PaddingBottom?.ToTwips()));
+        destination.PaddingRightTwips = checked((short?)(source.PaddingRight?.ToTwips()));
     }
 
     private static void CopyCellBorders(WordTableCell source, RtfTableCell destination, RtfDocument document) {
@@ -207,8 +207,8 @@ public static partial class WordRtfConverterExtensions {
         for (int rowIndex = 0; rowIndex < source.Rows.Count; rowIndex++) {
             RtfTableRow sourceRow = source.Rows[rowIndex];
             WordTableRow destinationRow = destination.Rows[rowIndex];
-            destinationRow.RepeatHeaderRowAtTheTopOfEachPage = sourceRow.RepeatHeader;
-            destinationRow.AllowRowToBreakAcrossPages = !sourceRow.KeepTogether;
+            destinationRow.RepeatHeaderRow = sourceRow.RepeatHeader;
+            destinationRow.AllowRowBreakAcrossPages = !sourceRow.KeepTogether;
             destinationRow.Height= ((sourceRow.HeightTwips) is { } wordLength11622 ? global::OfficeIMO.OfficeLength.Points((wordLength11622) / 20D) : (global::OfficeIMO.OfficeLength?)null);
             int previousBoundary = 0;
             for (int cellIndex = 0; cellIndex < sourceRow.Cells.Count && cellIndex < destinationRow.Cells.Count; cellIndex++) {
@@ -432,16 +432,16 @@ public static partial class WordRtfConverterExtensions {
 
     private static void ApplyCellPadding(RtfTableCell source, RtfTableRow row, WordTableCell destination) {
         if (TryToInt16(source.PaddingTopTwips ?? row.PaddingTopTwips ?? 0, out short top)) {
-            destination.MarginTop = global::OfficeIMO.OfficeLength.Points((top) / 20D);
+            destination.PaddingTop = global::OfficeIMO.OfficeLength.Points((top) / 20D);
         }
         if (TryToInt16(source.PaddingBottomTwips ?? row.PaddingBottomTwips ?? 0, out short bottom)) {
-            destination.MarginBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
+            destination.PaddingBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
         }
 
         // Omitted horizontal padding inherits the table gap; explicit cell values, including zero, override row values.
-        destination.MarginLeft= ((TryToInt16(source.PaddingLeftTwips ?? row.PaddingLeftTwips, out short left)
+        destination.PaddingLeft= ((TryToInt16(source.PaddingLeftTwips ?? row.PaddingLeftTwips, out short left)
             ? left : (short?)null) is { } wordLength21241 ? global::OfficeIMO.OfficeLength.Points((wordLength21241) / 20D) : (global::OfficeIMO.OfficeLength?)null);
-        destination.MarginRight= ((TryToInt16(source.PaddingRightTwips ?? row.PaddingRightTwips, out short right)
+        destination.PaddingRight= ((TryToInt16(source.PaddingRightTwips ?? row.PaddingRightTwips, out short right)
             ? right : (short?)null) is { } wordLength21391 ? global::OfficeIMO.OfficeLength.Points((wordLength21391) / 20D) : (global::OfficeIMO.OfficeLength?)null);
     }
 

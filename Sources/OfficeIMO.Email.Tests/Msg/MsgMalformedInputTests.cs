@@ -48,7 +48,7 @@ public sealed class MsgMalformedInputTests {
             Format = EmailFileFormat.OutlookMsg,
             Subject = "survives"
         };
-        source.MapiProperties.Add(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
+        source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
             name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         Assert.True(OfficeCompoundFileReader.TryRead(valid, out OfficeCompoundFile? compound, out string? error), error);
@@ -71,7 +71,7 @@ public sealed class MsgMalformedInputTests {
             Format = EmailFileFormat.OutlookMsg,
             Subject = "standard data survives"
         };
-        source.MapiProperties.Add(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
+        source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
             name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         Assert.True(OfficeCompoundFileReader.TryRead(valid, out OfficeCompoundFile? compound, out string? error), error);
@@ -108,7 +108,7 @@ public sealed class MsgMalformedInputTests {
             MessageClass = "IPM.Note.SMIME",
             Subject = "protected"
         };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "smime.p7m",
             ContentType = "application/pkcs7-mime",
             Content = new byte[] { 1, 2, 3 },
@@ -116,7 +116,7 @@ public sealed class MsgMalformedInputTests {
         });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailDocument result = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false))
+        EmailDocument result = new EmailDocumentReader(new EmailLoadOptions { IncludeAttachmentContent = false })
             .ReadDocument(bytes).Document;
 
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.Protection.Kind);

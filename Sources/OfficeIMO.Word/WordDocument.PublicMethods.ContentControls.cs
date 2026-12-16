@@ -54,118 +54,40 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Retrieves a structured document tag by its tag value.
+        /// Finds the first content control of type <typeparamref name="T"/> whose tag or alias matches.
         /// </summary>
-        /// <param name="tag">Tag value of the control.</param>
-        /// <returns>The matching <see cref="WordStructuredDocumentTag"/> or <c>null</c>.</returns>
-        public WordStructuredDocumentTag? GetStructuredDocumentTagByTag(string tag) {
-            return this.StructuredDocumentTags.FirstOrDefault(sdt => sdt.Tag == tag);
+        /// <typeparam name="T">
+        /// <see cref="WordStructuredDocumentTag"/>, <see cref="WordCheckBox"/>, <see cref="WordDatePicker"/>,
+        /// <see cref="WordDropDownList"/>, <see cref="WordComboBox"/>, <see cref="WordPictureControl"/> or
+        /// <see cref="WordRepeatingSection"/>.
+        /// </typeparam>
+        /// <param name="tagOrAlias">Tag or alias to look for.</param>
+        /// <param name="key">Which identifier to compare, and in which order. Defaults to the tag, then the alias.</param>
+        /// <returns>The matching control or <c>null</c>.</returns>
+        public T? GetContentControl<T>(string tagOrAlias, WordContentControlFormKey key = WordContentControlFormKey.TagThenAlias) where T : class {
+            ArgumentNullException.ThrowIfNull(tagOrAlias);
+            var candidates = ContentControlCandidates(typeof(T)).ToArray();
+            bool byTag = key != WordContentControlFormKey.Alias;
+            bool byAlias = key != WordContentControlFormKey.Tag;
+            bool aliasFirst = key == WordContentControlFormKey.Alias || key == WordContentControlFormKey.AliasThenTag;
+            object? match = null;
+            if (!aliasFirst && byTag) match = candidates.FirstOrDefault(candidate => candidate.Tag == tagOrAlias).Control;
+            if (match == null && byAlias) match = candidates.FirstOrDefault(candidate => candidate.Alias == tagOrAlias).Control;
+            if (match == null && aliasFirst && byTag) match = candidates.FirstOrDefault(candidate => candidate.Tag == tagOrAlias).Control;
+            return (T?)match;
         }
 
-        /// <summary>
-        /// Retrieves a structured document tag by its alias.
-        /// </summary>
-        /// <param name="alias">Alias of the control.</param>
-        /// <returns>The matching <see cref="WordStructuredDocumentTag"/> or <c>null</c>.</returns>
-        public WordStructuredDocumentTag? GetStructuredDocumentTagByAlias(string alias) {
-            return this.StructuredDocumentTags.FirstOrDefault(sdt => sdt.Alias == alias);
+        private IEnumerable<(object? Control, string? Tag, string? Alias)> ContentControlCandidates(Type type) {
+            if (type == typeof(WordStructuredDocumentTag)) return StructuredDocumentTags.Select(control => ((object?)control, control.Tag, control.Alias));
+            if (type == typeof(WordCheckBox)) return CheckBoxes.Select(control => ((object?)control, control.Tag, control.Alias));
+            if (type == typeof(WordDatePicker)) return DatePickers.Select(control => ((object?)control, control.Tag, control.Alias));
+            if (type == typeof(WordDropDownList)) return DropDownLists.Select(control => ((object?)control, control.Tag, control.Alias));
+            if (type == typeof(WordComboBox)) return ComboBoxes.Select(control => ((object?)control, control.Tag, control.Alias));
+            if (type == typeof(WordPictureControl)) return PictureControls.Select(control => ((object?)control, control.Tag, control.Alias));
+            if (type == typeof(WordRepeatingSection)) return RepeatingSections.Select(control => ((object?)control, control.Tag, control.Alias));
+            throw new NotSupportedException(type.Name + " is not a Word content control type.");
         }
 
-        /// <summary>
-        /// Retrieves a checkbox control by its tag value.
-        /// </summary>
-        /// <param name="tag">Tag value of the checkbox.</param>
-        /// <returns>The matching <see cref="WordCheckBox"/> or <c>null</c>.</returns>
-        public WordCheckBox? GetCheckBoxByTag(string tag) {
-            return this.CheckBoxes.FirstOrDefault(cb => cb.Tag == tag);
-        }
-
-        /// <summary>
-        /// Retrieves a checkbox control by its alias.
-        /// </summary>
-        /// <param name="alias">Alias of the checkbox.</param>
-        /// <returns>The matching <see cref="WordCheckBox"/> or <c>null</c>.</returns>
-        public WordCheckBox? GetCheckBoxByAlias(string alias) {
-            return this.CheckBoxes.FirstOrDefault(cb => cb.Alias == alias);
-        }
-
-        /// <summary>
-        /// Retrieves a date picker control by its tag value.
-        /// </summary>
-        /// <param name="tag">Tag value of the date picker.</param>
-        /// <returns>The matching <see cref="WordDatePicker"/> or <c>null</c>.</returns>
-        public WordDatePicker? GetDatePickerByTag(string tag) {
-            return this.DatePickers.FirstOrDefault(dp => dp.Tag == tag);
-        }
-
-        /// <summary>
-        /// Retrieves a date picker control by its alias.
-        /// </summary>
-        /// <param name="alias">Alias of the date picker.</param>
-        /// <returns>The matching <see cref="WordDatePicker"/> or <c>null</c>.</returns>
-        public WordDatePicker? GetDatePickerByAlias(string alias) {
-            return this.DatePickers.FirstOrDefault(dp => dp.Alias == alias);
-        }
-
-        /// <summary>
-        /// Retrieves a dropdown list control by its tag value.
-        /// </summary>
-        /// <param name="tag">Tag value of the dropdown list.</param>
-        /// <returns>The matching <see cref="WordDropDownList"/> or <c>null</c>.</returns>
-        public WordDropDownList? GetDropDownListByTag(string tag) {
-            return this.DropDownLists.FirstOrDefault(dl => dl.Tag == tag);
-        }
-
-        /// <summary>
-        /// Retrieves a dropdown list control by its alias.
-        /// </summary>
-        /// <param name="alias">Alias of the dropdown list.</param>
-        /// <returns>The matching <see cref="WordDropDownList"/> or <c>null</c>.</returns>
-        public WordDropDownList? GetDropDownListByAlias(string alias) {
-            return this.DropDownLists.FirstOrDefault(dl => dl.Alias == alias);
-        }
-
-        /// <summary>
-        /// Retrieves a combo box control by its tag value.
-        /// </summary>
-        public WordComboBox? GetComboBoxByTag(string tag) {
-            return this.ComboBoxes.FirstOrDefault(cb => cb.Tag == tag);
-        }
-
-        /// <summary>
-        /// Retrieves a combo box control by its alias.
-        /// </summary>
-        public WordComboBox? GetComboBoxByAlias(string alias) {
-            return this.ComboBoxes.FirstOrDefault(cb => cb.Alias == alias);
-        }
-
-        /// <summary>
-        /// Retrieves a picture control by its tag value.
-        /// </summary>
-        public WordPictureControl? GetPictureControlByTag(string tag) {
-            return this.PictureControls.FirstOrDefault(pc => pc.Tag == tag);
-        }
-
-        /// <summary>
-        /// Retrieves a picture control by its alias.
-        /// </summary>
-        public WordPictureControl? GetPictureControlByAlias(string alias) {
-            return this.PictureControls.FirstOrDefault(pc => pc.Alias == alias);
-        }
-
-        /// <summary>
-        /// Retrieves a repeating section control by its tag value.
-        /// </summary>
-        public WordRepeatingSection? GetRepeatingSectionByTag(string tag) {
-            return this.RepeatingSections.FirstOrDefault(rs => rs.Tag == tag);
-        }
-
-        /// <summary>
-        /// Retrieves a repeating section control by its alias.
-        /// </summary>
-        public WordRepeatingSection? GetRepeatingSectionByAlias(string alias) {
-            return this.RepeatingSections.FirstOrDefault(rs => rs.Alias == alias);
-        }
         /// <summary>
         /// Removes an embedded document from the document.
         /// </summary>

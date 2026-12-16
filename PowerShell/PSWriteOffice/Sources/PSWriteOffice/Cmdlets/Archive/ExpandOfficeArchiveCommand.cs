@@ -10,11 +10,11 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// publication or -Confirm to request confirmation before extraction. Select members by their portable relative names.
 /// The result's Files collection lists the files that were published.</para>
 /// <example><summary>Extract two named ZIP members to a new folder.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
+/// <code>Expand-OfficeArchive -LiteralPath ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
 /// <example><summary>Merge an archive into an existing folder, keeping newer local files.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer</code></example>
+/// <code>Expand-OfficeArchive -LiteralPath ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }</code></example>
 /// <example><summary>Extract a member from an ordered split ZIP.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'</code></example>
+/// <code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'</code></example>
 [Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true)]
 [OutputType(typeof(ArchiveExtractionResult))]
 public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
@@ -28,9 +28,9 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
 
-    /// <summary>Path to the destination directory. Unless -Overwrite says otherwise, it must not exist or be empty.</summary>
+    /// <summary>The folder to extract into. Unless the options' FileConflict says otherwise, it must not exist or be empty.</summary>
     [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
-    public string Destination { get; set; } = string.Empty;
+    public string OutputDirectory { get; set; } = string.Empty;
 
     /// <summary>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
     /// Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
@@ -40,12 +40,9 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     [Parameter, ValidateNotNullOrEmpty]
     public string[] Entry { get; set; } = Array.Empty<string>();
 
-    /// <summary>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
-    /// Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</summary>
-    [Parameter]
-    public ArchiveExtractionOverwrite Overwrite { get; set; } = ArchiveExtractionOverwrite.Fail;
-
-    /// <summary>Finite extraction limits, an optional password, and opt-in passive prefix limits.</summary>
+    /// <summary>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
+    /// requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
+    /// SkippedFiles lists the files kept.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveExtractionOptions))]
     public ArchiveExtractionOptions? Options { get; set; }
 
@@ -53,15 +50,13 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         try {
             string[] paths = GetOfficeArchiveCommand.ResolveVolumes(this, LiteralPath, AdditionalVolume);
-            string destination = ResolveOutputDirectory(Destination);
+            string destination = ResolveOutputDirectory(OutputDirectory);
             if (!ShouldProcess(destination, "Extract verified archive members")) return;
             var options = Options ?? new ArchiveExtractionOptions();
             // The caller's options object is restored after the call, so -Entry never changes it.
             Func<string, bool>? includeFile = options.IncludeFile;
-            ArchiveExtractionOverwrite overwrite = options.FileConflict;
             IProgress<ArchiveProgress>? reporter = options.Progress;
             var progress = new OfficeArchiveProgress(this, "Expand archive");
-            if (MyInvocation.BoundParameters.ContainsKey(nameof(Overwrite))) options.FileConflict = Overwrite;
             options.Progress = progress;
             if (Entry.Length > 0) {
                 var names = new HashSet<string>(Entry, StringComparer.Ordinal);
@@ -71,7 +66,6 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
                 WriteObject(ArchiveReader.Extract(paths, destination, options, _stop.Token));
             } finally {
                 options.IncludeFile = includeFile;
-                options.FileConflict = overwrite;
                 options.Progress = reporter;
                 progress.Complete();
             }

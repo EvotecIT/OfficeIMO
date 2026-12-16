@@ -18,7 +18,7 @@ internal static class VisioConnectorEndpoints {
         VisioShape? shape = start ? connector.From : connector.To;
         if (shape == null) return connector.GetFreePoint(start);
         VisioConnectionPoint? point = start ? connector.FromConnectionPoint : connector.ToConnectionPoint;
-        if (point != null) return ToPagePoint(shape, new OfficePoint(point.X, point.Y));
+        if (point != null) return ToPagePoint(shape, new OfficePoint(point.XInches, point.YInches));
         VisioConnectorAttachment? anchor = start ? connector.StartAttachment : connector.EndAttachment;
         if (anchor != null) return ToPagePoint(shape, new OfficePoint(
             anchor.LocalPoint.X * (Math.Abs(anchor.Width) > 1e-12 ? shape.WidthInches / anchor.Width : 1),

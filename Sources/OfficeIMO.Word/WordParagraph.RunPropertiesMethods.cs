@@ -30,9 +30,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="underline">Underline style.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetUnderline(WordUnderlineStyle underline) {
-            this.Underline = underline;
+            this.UnderlineToken = underline;
             return this;
         }
         /// <summary>
@@ -40,9 +39,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="spacing">Signed character spacing, or null to remove the local value.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetSpacing(OfficeLength? spacing) {
-            this.Spacing = spacing;
+            this.CharacterSpacing = spacing;
             return this;
         }
         /// <summary>
@@ -154,9 +152,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="alignment">Alignment value.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetAlignment(WordParagraphAlignment alignment) {
-            this.Alignment = alignment;
+            this.Justification = alignment;
             return this;
         }
 
@@ -175,7 +172,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="capsStyle">Capitalization style.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetCapsStyle(WordCapsStyle capsStyle) {
             this.CapsStyle = capsStyle;
             return this;
@@ -259,7 +255,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">The style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetStyle(WordParagraphStyles style) {
+        internal WordParagraph SetStyle(WordParagraphStyle style) {
             this.Style = style;
             return this;
         }
@@ -311,7 +307,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">Character style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetCharacterStyle(WordCharacterStyles style) {
+        internal WordParagraph SetCharacterStyle(WordCharacterStyle style) {
             CharacterStyle = style;
             return this;
         }
@@ -332,7 +328,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="verticalPositionValue"></param>
         /// <returns></returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetVerticalTextAlignment(WordVerticalTextPosition? verticalPositionValue) {
             VerticalTextAlignment = verticalPositionValue;
             return this;

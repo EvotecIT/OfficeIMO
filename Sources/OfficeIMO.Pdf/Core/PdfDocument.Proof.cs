@@ -216,7 +216,7 @@ public sealed partial class PdfDocument {
             };
 
         if (sourceFeatures is not null) {
-            scenario.WithSourceFeatures(sourceFeatures.ToArray());
+            scenario.AddSourceFeatures(sourceFeatures.ToArray());
         }
 
         return scenario;

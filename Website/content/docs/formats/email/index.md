@@ -5,12 +5,12 @@ meta.seo_title: "Email and Outlook in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Email"
   - "OfficeIMO.Email.Html"
-  - "OfficeIMO.Email.Image"
+  - "OfficeIMO.Email.Pdf"
 search_terms:
   - "Email and Outlook"
   - "OfficeIMO.Email"
   - "OfficeIMO.Email.Html"
-  - "OfficeIMO.Email.Image"
+  - "OfficeIMO.Email.Pdf"
   - "Email"
   - "EML"
   - "JPEG"
@@ -32,16 +32,20 @@ search_terms:
 | --- | --- | --- | --- |
 | `OfficeIMO.Email` | [OfficeIMO.Email API](/api/email/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | EML, MSG, OFT, PST, TNEF |
 | `OfficeIMO.Email.Html` | [OfficeIMO.Email.Html API](/api/email-html/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
-| `OfficeIMO.Email.Image` | [OfficeIMO.Email.Image API](/api/email-image/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Email, JPEG, PNG, SVG, TIFF, WebP |
+| `OfficeIMO.Email.Pdf` | [OfficeIMO.Email.Pdf API](/api/email-pdf/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Email, JPEG, PNG, SVG, TIFF, WebP |
 
 ## PowerShell cmdlets
 
-12 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+15 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
-| Create, open and save | [`Open-OfficeEmail`](/api/powershell/open-officeemail/) | Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics. |
-| Create, open and save | [`Open-OfficeEmailMailbox`](/api/powershell/open-officeemailmailbox/) | Reads a native mbox mailbox with bounded per-message diagnostics. |
+| Create, open and save | [`Close-OfficeEmail`](/api/powershell/close-officeemail/) | Closes an email message without saving it, deleting any temporary attachment files it holds. |
+| Create, open and save | [`Close-OfficeEmailMailbox`](/api/powershell/close-officeemailmailbox/) | Closes an mbox mailbox without saving it. |
+| Create, open and save | [`New-OfficeEmail`](/api/powershell/new-officeemail/) | Creates an email message, or builds one in a content block and saves it. |
+| Create, open and save | [`New-OfficeEmailMailbox`](/api/powershell/new-officeemailmailbox/) | Creates an mbox mailbox, or builds one in a content block and saves it. |
+| Create, open and save | [`Open-OfficeEmail`](/api/powershell/open-officeemail/) | Reads an EML, EMLX, MSG, OFT or TNEF message, or edits it in a content block that saves it back. |
+| Create, open and save | [`Open-OfficeEmailMailbox`](/api/powershell/open-officeemailmailbox/) | Reads an mbox mailbox, or edits it in a content block that saves it back. |
 | Create, open and save | [`Save-OfficeEmail`](/api/powershell/save-officeemail/) | Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics. |
 | Create, open and save | [`Save-OfficeEmailMailbox`](/api/powershell/save-officeemailmailbox/) | Saves a native mbox mailbox with output diagnostics. |
 | Read and inspect | [`Get-OfficeEmailMigrationPlan`](/api/powershell/get-officeemailmigrationplan/) | Plans an offline PST migration to a Thunderbird mailbox bundle without writing files. |
@@ -51,7 +55,6 @@ search_terms:
 | Settings for other commands | [`New-OfficeEmailMailboxLoadOptions`](/api/powershell/new-officeemailmailboxloadoptions/) | Creates bounded mbox reader settings through ordinary PowerShell parameters. |
 | Settings for other commands | [`New-OfficeEmailMailboxSaveOptions`](/api/powershell/new-officeemailmailboxsaveoptions/) | Creates deterministic mbox writer settings through ordinary PowerShell parameters. |
 | Settings for other commands | [`New-OfficeEmailSaveOptions`](/api/powershell/new-officeemailsaveoptions/) | Creates deterministic email writer settings through ordinary PowerShell parameters. |
-| Settings for other commands | [`New-OfficeEmailStoreReaderOptions`](/api/powershell/new-officeemailstorereaderoptions/) | Creates bounded email-store reader settings without requiring .NET constructor syntax. |
 
 ## Related
 

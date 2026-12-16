@@ -47,7 +47,7 @@ public sealed class HtmlEmailImageExportTests {
             From = new EmailAddress("sender@example.com", "Sender"),
             Date = new DateTimeOffset(2026, 7, 18, 12, 0, 0, TimeSpan.Zero)
         };
-        email.Recipients.Add(new EmailRecipient(
+        email.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader")));
         email.Body.Text = "Hello,\nThis is a useful plain-text message.";
@@ -151,7 +151,7 @@ public sealed class HtmlEmailImageExportTests {
     public async Task HtmlEmailResolvesInlineContentIdImagesAsynchronously() {
         var email = new EmailDocument { Subject = "Inline image" };
         email.Body.Html = "<p>Logo</p><img src=\"cid:logo@example\" alt=\"Logo\">";
-        email.Attachments.Add(new EmailAttachment {
+        email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "logo@example",
@@ -160,7 +160,7 @@ public sealed class HtmlEmailImageExportTests {
             Length = PixelPng.Length
         });
 
-        OfficeImageExportResult result = await email.ToImageAsync(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png });
+        OfficeImageExportResult result = (await email.ToImageAsync(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png })).Value;
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.DoesNotContain(
@@ -174,7 +174,7 @@ public sealed class HtmlEmailImageExportTests {
     public void HtmlEmailResolvesRetainedInlineContentIdImagesSynchronously() {
         var email = new EmailDocument { Subject = "Inline image" };
         email.Body.Html = "<p>Logo</p><img src=\"cid:logo@example\" alt=\"Logo\">";
-        email.Attachments.Add(new EmailAttachment {
+        email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "logo@example",
@@ -200,7 +200,7 @@ public sealed class HtmlEmailImageExportTests {
         bool asynchronous) {
         var email = new EmailDocument { Subject = "Oversized inline image" };
         email.Body.Html = "<img src=\"cid:logo@example\" alt=\"Logo\">";
-        email.Attachments.Add(new EmailAttachment {
+        email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "logo@example",
@@ -213,7 +213,7 @@ public sealed class HtmlEmailImageExportTests {
         };
 
         OfficeImageExportResult result = asynchronous
-            ? await email.ToImageAsync(options)
+            ? (await email.ToImageAsync(options)).Value
             : email.ToImage(options);
 
         Assert.Contains(
@@ -230,8 +230,8 @@ public sealed class HtmlEmailImageExportTests {
     public void EmailImageExportRejectsTooManyInlineResourcesBeforeRendering() {
         var email = new EmailDocument { Subject = "Too many inline images" };
         email.Body.Html = "<img src=\"cid:first@example\"><img src=\"cid:second@example\">";
-        email.Attachments.Add(CreateInlineImage("first@example"));
-        email.Attachments.Add(CreateInlineImage("second@example"));
+        email.AddAttachment(CreateInlineImage("first@example"));
+        email.AddAttachment(CreateInlineImage("second@example"));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             email.ToImage(
@@ -244,8 +244,8 @@ public sealed class HtmlEmailImageExportTests {
     public async Task EmailImageExportRejectsAggregateInlineBytesBeforeRendering() {
         var email = new EmailDocument { Subject = "Oversized inline image set" };
         email.Body.Html = "<img src=\"cid:first@example\"><img src=\"cid:second@example\">";
-        email.Attachments.Add(CreateInlineImage("first@example"));
-        email.Attachments.Add(CreateInlineImage("second@example"));
+        email.AddAttachment(CreateInlineImage("first@example"));
+        email.AddAttachment(CreateInlineImage("second@example"));
 
         OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             email.ToImageAsync(
@@ -262,8 +262,8 @@ public sealed class HtmlEmailImageExportTests {
     public void DisabledInlineResourcesBypassResourceInventoryLimits() {
         var email = new EmailDocument { Subject = "Body-only image" };
         email.Body.Html = "<p>No inline resources are needed.</p>";
-        email.Attachments.Add(CreateInlineImage("first@example"));
-        email.Attachments.Add(CreateInlineImage("second@example"));
+        email.AddAttachment(CreateInlineImage("first@example"));
+        email.AddAttachment(CreateInlineImage("second@example"));
 
         OfficeImageExportResult result = email.ToImage(
             new EmailImageExportOptions {
@@ -284,7 +284,7 @@ public sealed class HtmlEmailImageExportTests {
         foreach (string contentId in new[] { "first@example", "second@example" }) {
             EmailAttachment attachment = CreateInlineImage(contentId);
             attachment.Length = 0;
-            email.Attachments.Add(attachment);
+            email.AddAttachment(attachment);
         }
 
         OfficeConversionException exception = await Assert.ThrowsAsync<OfficeConversionException>(() =>
@@ -311,7 +311,7 @@ public sealed class HtmlEmailImageExportTests {
         using var cancellation = new CancellationTokenSource();
         var email = new EmailDocument { Subject = "Cancelable inline image" };
         email.Body.Html = "<img src=\"cid:logo@example\" alt=\"Logo\">";
-        email.Attachments.Add(new EmailAttachment {
+        email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "logo@example",
@@ -323,9 +323,7 @@ public sealed class HtmlEmailImageExportTests {
         });
 
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            email.ToImages(
-                _ => { },
-                cancellationToken: cancellation.Token));
+            email.ToImages(cancellationToken: cancellation.Token));
     }
 
     [Fact]
@@ -404,7 +402,7 @@ public sealed class HtmlEmailImageExportTests {
     public async Task EmptyRetainedHttpsResourceDoesNotFallThroughToTheAsyncFallback() {
         var email = new EmailDocument { Subject = "Empty retained image" };
         email.Body.Html = "<img src=\"https://assets.example/empty.png\" alt=\"empty\">";
-        email.Attachments.Add(new EmailAttachment {
+        email.AddAttachment(new EmailAttachment {
             FileName = "empty.png",
             ContentType = "image/png",
             ContentLocation = "https://assets.example/empty.png",

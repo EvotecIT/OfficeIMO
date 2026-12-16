@@ -241,12 +241,12 @@ public sealed partial class OdsSheet {
     }
 
     /// <summary>Merges a rectangular cell range and marks non-anchor positions as covered cells.</summary>
-    public OdsCell Merge(long row, long column, long rowSpan, long columnSpan) {
-        return Merge(row, column, rowSpan, columnSpan, DefaultMaxMergeCells);
+    public OdsCell MergeCells(long row, long column, long rowSpan, long columnSpan) {
+        return MergeCells(row, column, rowSpan, columnSpan, DefaultMaxMergeCells);
     }
 
     /// <summary>Merges a rectangular cell range under an explicit materialization bound.</summary>
-    public OdsCell Merge(long row, long column, long rowSpan, long columnSpan, long maxMaterializedCells) {
+    public OdsCell MergeCells(long row, long column, long rowSpan, long columnSpan, long maxMaterializedCells) {
         ArgumentOutOfRangeException.ThrowIfNegative(row);
         ArgumentOutOfRangeException.ThrowIfNegative(column);
         ArgumentOutOfRangeException.ThrowIfLessThan(rowSpan, 1);

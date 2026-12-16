@@ -200,12 +200,12 @@ public sealed class PdfReverseConversionQualityTests {
     public void WordPdfWordPdfRoundTripKeepsHeadingBookmarksResolvable() {
         byte[] firstPdf;
         using (WordDocument source = WordDocument.Create()) {
-            source.AddTableOfContent();
-            source.AddParagraph("Introduction").Style = WordParagraphStyles.Heading1;
+            source.AddTableOfContents();
+            source.AddParagraph("Introduction").Style = WordParagraphStyle.Heading1;
             source.AddParagraph("Body text for the first section.");
-            source.AddParagraph("Details").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Details").Style = WordParagraphStyle.Heading1;
             source.AddParagraph("Body text for the second section.");
-            source.AddParagraph("More details").Style = WordParagraphStyles.Heading2;
+            source.AddParagraph("More details").Style = WordParagraphStyle.Heading2;
             source.AddParagraph("Closing text.");
             using var stream = new MemoryStream();
             source.SaveAsPdf(stream);

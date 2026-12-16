@@ -9,7 +9,7 @@ public sealed class XpsBrushTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void ResourceKeysUseTheNativeDialectNamespace(XpsFormat format) {
-        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(100, 100); var markup = page.GetMarkup(); var ns = markup.Name.Namespace;
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); var markup = page.GetMarkup(); var ns = markup.Name.Namespace;
         markup.Add(new XElement(ns + "FixedPage.Resources", new XElement(ns + "ResourceDictionary",
             new XElement(ns + "SolidColorBrush", new XAttribute(XName.Get("Key", ns.NamespaceName + "/resourcedictionary-key"), "brush"), new XAttribute("Color", "#FF123456")))),
             new XElement(ns + "Path", new XAttribute("Data", "M0,0H50V50H0Z"), new XAttribute("Fill", "{StaticResource brush}")));
@@ -147,7 +147,7 @@ public sealed class XpsBrushTests {
     }
     [Fact]
     public void CanvasMaskAppliesOnceToOverlappingChildren() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(80, 60); var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(80), global::OfficeIMO.OfficeLength.Pixels(60))); var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
         XElement Path() => new(ns + "Path", new XAttribute("Data", "M10,10H60V50H10Z"), new XAttribute("Fill", "#FFFF0000"));
         xml.Add(new XElement(ns + "Canvas", new XAttribute("OpacityMask", "#80000000"), Path(), Path())); page.ReplaceMarkup(xml);
         var pixel = Raster(page).GetPixel(30, 30);
@@ -172,7 +172,7 @@ public sealed class XpsBrushTests {
         for (int i = 0; i < 400; i++) visual.Add(new XElement(ns + "Path", new XAttribute("Data", "M0,0L1,1"), new XAttribute("Fill", "#FF000000")));
         for (int i = 0; i < 260; i++) xml.Add(new XElement(path));
         page.ReplaceMarkup(xml);
-        Assert.Throws<InvalidDataException>(() => page.ToSvg(true));
+        Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     private static OfficeRasterImage Raster(XpsPage page) {

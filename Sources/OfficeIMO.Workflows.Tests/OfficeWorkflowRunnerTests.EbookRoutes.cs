@@ -61,7 +61,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         using var root = new TestDirectory();
         string input = Path.Combine(root.Path, "fixture.epub");
         string output = Path.Combine(root.Path, "book." + extension);
-        var book = EpubPublication.Create("A publication title", "fr", new EpubPublicationCreateOptions { Identifier = "urn:fixture:book" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A publication title", Language = "fr", Identifier = "urn:fixture:book" });
         book.Creator = "A book author";
         book.AddDublinCoreMetadata("description", "A publication description");
         book.AddResource("picture", "EPUB/picture.png", "image/png", Convert.FromBase64String(Image));
@@ -102,7 +102,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         using var root = new TestDirectory();
         string input = Path.Combine(root.Path, "legacy-notes.epub");
         string output = Path.Combine(root.Path, "legacy-notes.docx");
-        var book = EpubPublication.Create("Legacy notes", "en", new EpubPublicationCreateOptions { Identifier = "urn:fixture:legacy-notes" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Legacy notes", Language = "en", Identifier = "urn:fixture:legacy-notes" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter",
             """
             <p>Text<sup><a href="#fn1">1</a></sup><sup><a href="#en1">2</a></sup>
@@ -124,10 +124,10 @@ public sealed partial class OfficeWorkflowRunnerTests {
         OfficeWorkflowResult result = await ConvertAsync(input, output, "epub-docx");
         Assert.True(result.Succeeded, result.Summary);
         using WordDocument word = WordDocument.Load(output);
-        Assert.Equal(2, word.FootNotes.Count);
-        Assert.Contains(word.FootNotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Legacy footnote text."));
-        Assert.Contains(word.FootNotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Second chapter footnote."));
-        Assert.Contains(Assert.Single(word.EndNotes).Paragraphs!, paragraph => paragraph.Text == "Legacy endnote text.");
+        Assert.Equal(2, word.Footnotes.Count);
+        Assert.Contains(word.Footnotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Legacy footnote text."));
+        Assert.Contains(word.Footnotes, note => note.Paragraphs!.Any(paragraph => paragraph.Text == "Second chapter footnote."));
+        Assert.Contains(Assert.Single(word.Endnotes).Paragraphs!, paragraph => paragraph.Text == "Legacy endnote text.");
 
         using var archive = ZipFile.OpenRead(output);
         using Stream body = archive.GetEntry("word/document.xml")!.Open();

@@ -136,33 +136,31 @@ namespace OfficeIMO.Tests {
 
             AssertPackageImageCopyRejected(
                 sourceDocument,
-                new ExcelWorksheetCopyOptions {
+                new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxInCellImages = 1
                 },
                 "in-cell image limit");
             AssertPackageImageCopyRejected(
                 sourceDocument,
-                new ExcelWorksheetCopyOptions {
+                new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxTotalInCellImageBytes = TinyPng.LongLength
                 },
                 "aggregate in-cell image limit");
             AssertPackageImageCopyRejected(
                 sourceDocument,
-                new ExcelWorksheetCopyOptions {
+                new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxInCellImageBytes = TinyPng.LongLength - 1L
                 },
                 "In-cell image payloads");
 
-            var sameWorkbookOptions = new ExcelWorksheetCopyOptions {
+            var sameWorkbookOptions = new ExcelSheetImportOptions {
                 CopyMode = ExcelWorksheetCopyMode.Package,
                 MaxInCellImages = 1
             };
-            Assert.Throws<InvalidOperationException>(() => sourceDocument.CopyWorksheetFrom(
-                sourceDocument,
-                "Images",
+            Assert.Throws<InvalidOperationException>(() => sourceDocument.ImportSheet(sourceDocument.GetSheet("Images"),
                 "RejectedCopy",
                 ExcelSheetNameValidationMode.Sanitize,
                 sameWorkbookOptions));
@@ -184,7 +182,7 @@ namespace OfficeIMO.Tests {
             using var sourceDocument = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = sourceDocument.AddSheet("First");
             source.SetInCellImage(1, 1, TinyPng, altText: "Shared");
-            sourceDocument.CopyWorksheet("First", "Second");
+            sourceDocument.DuplicateSheet(sourceDocument.GetSheet("First"), "Second");
 
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
             targetDocument.AddSheet("Existing");
@@ -244,15 +242,13 @@ namespace OfficeIMO.Tests {
 
         private static void AssertPackageImageCopyRejected(
             ExcelDocument sourceDocument,
-            ExcelWorksheetCopyOptions options,
+            ExcelSheetImportOptions options,
             string expectedMessage) {
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
             targetDocument.AddSheet("Existing");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                targetDocument.CopyWorksheetFrom(
-                    sourceDocument,
-                    "Images",
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Images"),
                     "Copied",
                     ExcelSheetNameValidationMode.Sanitize,
                     options));

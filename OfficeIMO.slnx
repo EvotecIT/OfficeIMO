@@ -184,7 +184,7 @@
   <Project Path="Sources/OfficeIMO.Drawing.ImageIO/OfficeIMO.Drawing.ImageIO.csproj" />
   <Project Path="Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj" />
-  <Project Path="Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj" />
+  <Project Path="Sources/OfficeIMO.Email.Pdf/OfficeIMO.Email.Pdf.csproj" />
   <Project Path="Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Email/OfficeIMO.Email.csproj" />
   <Project Path="Sources/OfficeIMO.Epub.Image/OfficeIMO.Epub.Image.csproj" />

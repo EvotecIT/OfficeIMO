@@ -11,7 +11,7 @@ Creates a plain or recorded rich Word cell for explicit table rows.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-New-OfficeWordTableCell [[-Text] <string>] [-ColumnSpan <int>] [-RowSpan <int>] [-BackgroundColor <OfficeColor>] [-Alignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-Bold] [-Italic] [-Strikethrough] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [<CommonParameters>]
+New-OfficeWordTableCell [[-Text] <string>] [-ColumnSpan <int>] [-RowSpan <int>] [-BackgroundColor <OfficeColor>] [-Alignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [<CommonParameters>]
 ```
 
 ### Content
@@ -26,15 +26,36 @@ Creates a plain or recorded rich Word cell for explicit table rows.
 
 ### EXAMPLE 1
 ```powershell
-New-OfficeWordTableCell -Alignment 'Value'
+$cell = New-OfficeWordTableCell -Text 'Identity systems' -ColumnSpan 3
 ```
 
+Creates a cell definition that spans three columns.
 
 ### EXAMPLE 2
 ```powershell
-New-OfficeWordTableCell -Content { }
+$doc = Open-OfficeWord -Path .\Reports\Q3-Sales.docx
+$table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
+$total = @(
+    New-OfficeWordTableCell -Text 'Total' -ColumnSpan 2 -Bold
+    New-OfficeWordTableCell -Text '414,100' -Alignment Right -Bold
+)
+Add-OfficeWordTableRow -Table $table -InputObject $total
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
 ```
 
+Builds a bold total row with a spanned label and a right-aligned amount, then appends it to a table.
+
+### EXAMPLE 3
+```powershell
+$status = New-OfficeWordTableCell -BackgroundColor '#FEE2E2' {
+    WordText 'Failed ' -Bold -Color Danger
+    WordText '(retry at 02:00)'
+}
+Add-OfficeWordTableRow -Table $table -InputObject 'Nightly backup', $status
+```
+
+Records WordText runs in the cell definition, so one cell can mix plain and colored text.
 
 ## PARAMETERS
 
@@ -234,10 +255,10 @@ Accept wildcard characters: False
 Underline for the cell.
 
 ```yaml
-Type: WordUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Text
 Aliases: None
-Possible values: Single, Words, Double, Thick, Dotted, DottedHeavy, Dash, DashedHeavy, DashLong, DashLongHeavy, DotDash, DashDotHeavy, DotDotDash, DashDotDotHeavy, Wave, WavyHeavy, WavyDouble, None
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

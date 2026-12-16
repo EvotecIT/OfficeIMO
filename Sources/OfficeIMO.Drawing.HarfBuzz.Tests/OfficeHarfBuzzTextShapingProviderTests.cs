@@ -109,7 +109,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
         var options = new PdfCreateOptions {
                 CompressContentStreams = false,
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(180D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(180D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
                 }
             }
@@ -159,7 +159,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
         var options = new PdfCreateOptions {
                 CompressContentStreams = false,
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(180D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(180D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
                 }
             }
@@ -251,7 +251,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
 
         byte[] pdf = PdfDocument.Create(document => document.Content(content =>
                 content.Drawing(drawing, style: new PdfDrawingStyle {
-                    AlternativeText = "Japanese text figure"
+                    AltText = "Japanese text figure"
                 })), options)
             .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
@@ -314,7 +314,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             .PdfUa(PdfComplianceProfile.PdfUa1, "hi");
         PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content =>
             content.Paragraph(paragraph => paragraph.AddText(text).FontFamily(family))), options);
-        document.Meta(title: "Devanagari conjuncts");
+        document.UpdateProperties(new PdfDocumentProperties { Title = "Devanagari conjuncts" });
 
         string pdf = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes());
 

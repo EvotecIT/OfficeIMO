@@ -120,13 +120,12 @@ namespace OfficeIMO.Tests {
         public void SmartArtTopologyCanReorderProcessButRejectsMeaningChangingParent() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
-                PowerPointSmartArtType.BasicProcess, new[] { "Plan", "Build", "Ship" });
+            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build", "Ship" });
             Assert.True(smartArt.TryGetTopology(out PowerPointSmartArtTopology topology, out string diagnostic), diagnostic);
             PowerPointSmartArtNode[] reordered = topology.Nodes.Reverse().ToArray();
             for (uint index = 0; index < reordered.Length; index++) reordered[index].Order = index;
             smartArt.UpdateTopology(reordered);
-            Assert.Equal(new[] { "Ship", "Build", "Plan" }, smartArt.GetNodeTexts());
+            Assert.Equal(new[] { "Ship", "Build", "Plan" }, smartArt.NodeTexts);
             reordered[0].ParentId = reordered[1].Id;
             Assert.Throws<InvalidOperationException>(() => smartArt.UpdateTopology(reordered));
         }
@@ -424,8 +423,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointSmartArt smartArt = slide.AddSmartArt(
-                PowerPointSmartArtType.BasicProcess, new[] { "Plan", "Build" });
+            PowerPointSmartArt smartArt = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build" });
             var dataPart = slide.PartRef.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagramData");
             XDocument data;
             using (Stream input = dataPart.OpenRead()) data = XDocument.Load(input);
@@ -482,7 +480,7 @@ namespace OfficeIMO.Tests {
                     Mute = true, Loop = true }));
             Assert.Equal(timingBefore, timing.OuterXml());
 
-            slide.AddLinkedOleObject(new Uri("https://example.test/data.xlsx"),
+            slide.AddLinkedObject(new Uri("https://example.test/data.xlsx"),
                 "Excel.Sheet.12");
             PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -503,7 +501,7 @@ namespace OfficeIMO.Tests {
                         FullScreen = true, TrimStartMilliseconds = 1000,
                         TrimEndMilliseconds = 9000, FadeInMilliseconds = 250
                     });
-                    PowerPointOleObject ole = slide.AddLinkedOleObject(
+                    PowerPointEmbeddedObject ole = slide.AddLinkedObject(
                         new Uri("https://example.test/data.xlsx"), "Excel.Sheet.12", true);
                     presentation.Save();
                     Assert.Equal(PowerPointMediaSourceKind.Linked, video.SourceKind);
@@ -518,7 +516,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(playback.Loop);
                 Assert.True(playback.FullScreen);
                 Assert.Equal(1000U, playback.TrimStartMilliseconds);
-                PowerPointOleObject loadedOle = Assert.Single(loaded.Slides[0].OleObjects);
+                PowerPointEmbeddedObject loadedOle = Assert.Single(loaded.Slides[0].EmbeddedObjects);
                 Assert.True(loadedOle.AutoUpdate);
                 Assert.Equal(new Uri("https://example.test/data.xlsx"), loadedOle.LinkUri);
                 loadedOle.UpdateLink(new Uri("https://example.test/new.xlsx"));

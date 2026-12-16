@@ -9,6 +9,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Check the published bundle and return its reconciliation counts.</summary>
 /// <code>Test-OfficeEmailMigration -LiteralPath ./Migrated</code>
 /// </example>
+/// <example>
+///   <summary>Verify a mailbox in a script.</summary>
+///   <code>if (-not (Test-OfficeEmailMigration -LiteralPath Migrated -Quiet)) { throw 'Mailbox verification failed.' }</code>
+///   <para>Stops the script if the published mailbox cannot be verified.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeEmailMigration", DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailStoreMailboxMigrationVerification), typeof(bool))]
 public sealed class TestOfficeEmailMigrationCommand : OfficeCmdlet, IDisposable {

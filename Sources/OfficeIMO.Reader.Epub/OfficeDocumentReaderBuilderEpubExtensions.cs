@@ -16,10 +16,10 @@ public static class OfficeDocumentReaderBuilderEpubExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddEpubHandler(
         this OfficeDocumentReaderBuilder builder,
-        EpubLoadOptions? epubOptions = null,
+        ReaderEpubOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(epubOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options?.LoadOptions);
         return builder.AddHandler(registration, replaceExisting);
     }
 
@@ -60,7 +60,8 @@ public static class OfficeDocumentReaderBuilderEpubExtensions {
     internal static EpubLoadOptions? Clone(EpubLoadOptions? options) {
         if (options == null) return null;
         return new EpubLoadOptions {
-            MaxPackageBytes = options.MaxPackageBytes,
+            OnReport = options.OnReport,
+            MaxInputBytes = options.MaxInputBytes,
             MaxArchiveEntries = options.MaxArchiveEntries,
             MaxTotalUncompressedBytes = options.MaxTotalUncompressedBytes,
             MaxPackageMetadataBytes = options.MaxPackageMetadataBytes,

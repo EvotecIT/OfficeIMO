@@ -11,10 +11,10 @@ public static class OfficeDocumentReaderBuilderImageExtensions {
     /// <summary>Adds header-only image metadata, asset, and OCR-readiness projection.</summary>
     public static OfficeDocumentReaderBuilder AddImageHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderImageOptions? imageOptions = null,
+        ReaderImageOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderImageOptions registered = (imageOptions ?? new ReaderImageOptions()).CloneValidated();
+        ReaderImageOptions registered = (options ?? new ReaderImageOptions()).CloneValidated();
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

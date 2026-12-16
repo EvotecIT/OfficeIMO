@@ -12,8 +12,8 @@ internal static partial class OpenDocumentReaderAdapter {
                 Id = "odf-binary:" + entry, Category = "odf.payload", Name = "BinaryPayload", Value = "not-requested",
                 ValueType = "coverage", Location = new ReaderLocation { Path = path, SourceBlockKind = "package-entry", BlockAnchor = entry },
                 Attributes = ReaderInspectionMetadataBuilder.Attributes(("partPath", entry),
-                    ("declaredLength", document.GetPackageEntryByteLength(entry).ToString(CultureInfo.InvariantCulture)),
-                    ("nativeState", document.GetPackageEntryPayloadState(entry).ToString()), ("contentType", document.GetPackageEntryMediaType(entry)))
+                    ("declaredLength", document.GetPackageEntryLength(entry).ToString(CultureInfo.InvariantCulture)),
+                    ("nativeState", document.GetPackageEntryPayloadState(entry).ToString()), ("contentType", document.GetPackageEntryContentType(entry)))
             });
         }
         metadata.Add(new OfficeDocumentMetadataEntry { Id = "odf-rich-projection", Category = "odf.projection",

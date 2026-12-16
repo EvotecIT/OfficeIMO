@@ -48,13 +48,13 @@ public sealed class XpsAccessibilityTests {
         Assert.Equal(Short, Assert.Single(svg.Descendants(ns + "title")).Value);
         Assert.Equal(Long, Assert.Single(svg.Descendants(ns + "desc")).Value);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
-        Assert.Equal(Alternative, Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "Figure").AlternateText);
+        Assert.Equal(Alternative, Assert.Single(read.Inspect().TaggedContent!.StructureElements, e => e.StructureType == "Figure").AlternateText);
         var model = doc.ToOfficeDocumentModel();
         var asset = Assert.Single(model.Assets);
         Assert.Equal(Short, asset.Title); Assert.Equal(Alternative, asset.AltText);
         Assert.Equal(1, asset.Location.Page); Assert.Null(asset.PayloadBytes);
         var result = doc.ReadDocument();
-        var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result));
+        var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result));
         Assert.Equal(Short, Assert.Single(restored.Assets).Title);
         Assert.Equal(Alternative, Assert.Single(restored.Assets).AltText);
         Assert.Empty(result.Blocks); Assert.Empty(result.Chunks);
@@ -69,7 +69,7 @@ public sealed class XpsAccessibilityTests {
         Assert.False(doc.ReadLogicalStructure().HasNativeStructure);
         Assert.Single(doc.ReadDocument().Assets);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
-        Assert.Null(read.TaggedContent); Assert.Empty(read.Pages[0].GetTextSpans());
+        Assert.Null(read.Inspect().TaggedContent); Assert.Empty(read.Pages[0].GetTextSpans());
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class XpsAccessibilityTests {
             new XElement(doc.StructureNamespace + "NamedElement", new XAttribute("NameReference", "Second")),
             new XElement(doc.StructureNamespace + "NamedElement", new XAttribute("NameReference", "Graphic")))));
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
-        Assert.Equal("Second graphic\n" + Alternative, Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "Figure").AlternateText);
+        Assert.Equal("Second graphic\n" + Alternative, Assert.Single(read.Inspect().TaggedContent!.StructureElements, e => e.StructureType == "Figure").AlternateText);
     }
 
     [Fact]
@@ -92,14 +92,14 @@ public sealed class XpsAccessibilityTests {
         for (int i = 0; i < 512; i++) {
             var extra = new XElement(first); extra.Attribute("Name")!.Remove(); xml.Add(extra);
         }
-        page.ReplaceMarkup(xml); doc.AddPage(100, 80);
-        var model = doc.ToOfficeDocumentModel(includeSvgPreviewAssets: true);
+        page.ReplaceMarkup(xml); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80)));
+        var model = doc.ToOfficeDocumentModel(new XpsDocumentModelOptions { IncludeSvgPreviewAssets = true });
         Assert.Equal(2, model.Assets.Count(asset => asset.Kind == "page-preview"));
         Assert.Equal(513, model.Assets.Count(asset => asset.Kind == "graphic-description"));
     }
 
     internal static XpsDocument Described(XpsFormat format, bool canvas) {
-        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(100, 80).AddPath("M10,10H70V60H10Z", "#FF336699").Page;
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80))).AddPath("M10,10H70V60H10Z", OfficeColor.Parse("#336699")).Page;
         var xml = page.GetMarkup(); XElement element = xml.Elements().Single();
         if (canvas) { element.Remove(); element = new XElement(xml.Name.Namespace + "Canvas", element); xml.Add(element); }
         element.SetAttributeValue("Name", "Graphic"); element.SetAttributeValue("AutomationProperties.Name", Short);

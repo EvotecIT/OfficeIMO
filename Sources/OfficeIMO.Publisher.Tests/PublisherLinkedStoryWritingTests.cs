@@ -80,5 +80,5 @@ public sealed class PublisherLinkedStoryWritingTests {
     private static PublisherTextFrame[] Frames(PublisherDocument document) => document.Pages.SelectMany(page => page.TextFrames)
         .Where(frame => frame.StoryId == 3).OrderBy(frame => frame.Order).ToArray();
     private static (uint, uint, uint?, uint?, uint, double, double, double, double) Identity(PublisherTextFrame frame) =>
-        (frame.Id, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.Order, frame.X, frame.Y, frame.Width, frame.Height);
+        (frame.Id, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.Order, frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints);
 }

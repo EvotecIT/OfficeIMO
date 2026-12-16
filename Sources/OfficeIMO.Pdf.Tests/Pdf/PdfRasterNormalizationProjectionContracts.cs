@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests.Pdf {
             if (firstPageIsLarge) {
                 AssertArtifactMatchesRaster(result, small);
             } else {
-                Assert.Empty(result.Value.Images.Placements());
+                Assert.Empty(result.Value.Images.GetPlacements());
                 Assert.Contains(result.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");
             }
         }
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocumentConversionResult result = Source(encoded).ToPdfDocumentResult(
                 new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions });
 
-            Assert.Empty(result.Value.Images.Placements());
+            Assert.Empty(result.Value.Images.GetPlacements());
             Assert.Contains(result.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");
             Assert.Equal(4607L, decodeOptions.MaxDecodedPixels);
         }
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         private static void AssertArtifactMatchesRaster(PdfDocumentConversionResult result, OfficeRasterImage expected) {
-            PdfImagePlacement placement = Assert.Single(result.Value.Images.Placements());
+            PdfImagePlacement placement = Assert.Single(result.Value.Images.GetPlacements());
             PdfExtractedImage embedded = Assert.Single(result.Value.Images.Extract());
             Assert.Equal(expected.Width, embedded.Width);
             Assert.Equal(expected.Height, embedded.Height);

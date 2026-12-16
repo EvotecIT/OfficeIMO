@@ -246,22 +246,22 @@ internal sealed partial class PdfDocumentReader {
     /// <summary>
     /// Reads top-level document outline/bookmark entries from the logical model.
     /// </summary>
-    public IReadOnlyList<PdfOutlineItem> Outlines(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).Outlines;
+    public IReadOnlyList<PdfBookmarkItem> Bookmarks(PdfLoadOptions? readOptions = null) {
+        return DocumentInfo(readOptions).Bookmarks;
     }
 
     /// <summary>
     /// Attempts to read top-level document outline/bookmark entries, returning diagnostics when blocked or failed.
     /// </summary>
-    internal PdfOperationResult<IReadOnlyList<PdfOutlineItem>> OutlinesResult(PdfLoadOptions? options = null) {
-        return _document.TryOperation("Read outlines", PdfPreflightCapability.ReadLogicalObjects, () => Outlines(options), ResolveReadOptions(options));
+    internal PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> OutlinesResult(PdfLoadOptions? options = null) {
+        return _document.TryOperation("Read outlines", PdfPreflightCapability.ReadLogicalObjects, () => Bookmarks(options), ResolveReadOptions(options));
     }
 
     /// <summary>
     /// Reads page-label rules discovered from the document catalog.
     /// </summary>
     public IReadOnlyList<PdfPageLabel> PageLabels(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).PageLabels;
+        return DocumentInfo(readOptions).PageLabels;
     }
 
     /// <summary>
@@ -275,7 +275,7 @@ internal sealed partial class PdfDocumentReader {
     /// Reads named destinations discovered from the document catalog.
     /// </summary>
     public IReadOnlyList<PdfNamedDestination> NamedDestinations(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).NamedDestinations;
+        return DocumentInfo(readOptions).NamedDestinations;
     }
 
     /// <summary>
@@ -289,42 +289,42 @@ internal sealed partial class PdfDocumentReader {
     /// Reads a simple document open action from the document catalog, when supported.
     /// </summary>
     public PdfDocumentOpenAction? OpenAction(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).OpenAction;
+        return DocumentInfo(readOptions).OpenAction;
     }
 
     /// <summary>
     /// Reads simple viewer preference entries from the document catalog, when supported.
     /// </summary>
     public PdfViewerPreferences? ViewerPreferences(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).ViewerPreferences;
+        return DocumentInfo(readOptions).ViewerPreferences;
     }
 
     /// <summary>
     /// Reads the catalog page mode name, for example UseOutlines or FullScreen, when present.
     /// </summary>
     public string? CatalogPageMode(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).CatalogPageMode;
+        return DocumentInfo(readOptions).CatalogPageMode;
     }
 
     /// <summary>
     /// Reads the catalog page layout name, for example SinglePage or TwoColumnLeft, when present.
     /// </summary>
     public string? CatalogPageLayout(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).CatalogPageLayout;
+        return DocumentInfo(readOptions).CatalogPageLayout;
     }
 
     /// <summary>
     /// Reads the catalog PDF version override, for example 1.7, when present.
     /// </summary>
     public string? CatalogVersion(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).CatalogVersion;
+        return DocumentInfo(readOptions).CatalogVersion;
     }
 
     /// <summary>
     /// Reads the catalog language tag, for example en-US or pl-PL, when present.
     /// </summary>
     public string? CatalogLanguage(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).CatalogLanguage;
+        return DocumentInfo(readOptions).CatalogLanguage;
     }
 
     /// <summary>
@@ -457,7 +457,7 @@ internal sealed partial class PdfDocumentReader {
     /// Extracts simple AcroForm fields from the logical readback model.
     /// </summary>
     public IReadOnlyList<PdfFormField> FormFields(PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).FormFields;
+        return DocumentInfo(readOptions).FormFields;
     }
 
     /// <summary>
@@ -472,7 +472,7 @@ internal sealed partial class PdfDocumentReader {
     /// </summary>
     public PdfFormField? FormField(string fieldName, PdfLoadOptions? readOptions = null) {
         Guard.NotNullOrWhiteSpace(fieldName, nameof(fieldName));
-        return Logical(readOptions: readOptions).TryGetFormField(fieldName, out PdfFormField? field)
+        return DocumentInfo(readOptions).TryGetFormField(fieldName, out PdfFormField? field)
             ? field
             : null;
     }
@@ -498,7 +498,7 @@ internal sealed partial class PdfDocumentReader {
     /// Extracts simple AcroForm fields for the requested common field kind.
     /// </summary>
     public IReadOnlyList<PdfFormField> FormFields(PdfFormFieldKind kind, PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).GetFormFields(kind);
+        return DocumentInfo(readOptions).GetFormFields(kind);
     }
 
     /// <summary>
@@ -512,7 +512,7 @@ internal sealed partial class PdfDocumentReader {
     /// Extracts simple AcroForm fields represented by widgets on a one-based page number.
     /// </summary>
     public IReadOnlyList<PdfFormField> FormFields(int pageNumber, PdfLoadOptions? readOptions = null) {
-        return Logical(readOptions: readOptions).GetFormFields(pageNumber);
+        return DocumentInfo(readOptions).GetFormFields(pageNumber);
     }
 
     /// <summary>

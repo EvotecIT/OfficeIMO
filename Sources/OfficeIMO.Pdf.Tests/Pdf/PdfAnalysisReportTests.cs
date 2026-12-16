@@ -29,7 +29,7 @@ public class PdfAnalysisReportTests {
     [Fact]
     public void AnalyzeReturnsOneCoherentHealthAndCapabilityReport() {
         byte[] bytes = PdfDocument.Create()
-            .Meta(title: "Analysis source")
+            .WithInfo(title: "Analysis source")
             .Paragraph(paragraph => paragraph.AddText("Readable analysis content"))
             .ToBytes();
 

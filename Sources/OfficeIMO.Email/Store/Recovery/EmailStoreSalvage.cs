@@ -61,7 +61,7 @@ public static class EmailStoreSalvage {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         if (!source.CanRead || !source.CanSeek)
             throw new ArgumentException("Salvage requires a readable, seekable source stream.", nameof(source));
-        EmailStoreSalvageOptions effective = options ?? new EmailStoreSalvageOptions();
+        EmailStoreSalvageOptions effective = (options ?? new EmailStoreSalvageOptions()).Validated();
         string root = Path.GetFullPath(destinationDirectory);
         // The destination may hold the source file; each artifact path is checked against the source itself.
         if (sourcePath != null && EmailStorePathIdentity.IsSameOrDescendant(root, sourcePath))

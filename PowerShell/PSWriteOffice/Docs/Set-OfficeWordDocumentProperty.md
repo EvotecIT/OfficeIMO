@@ -21,7 +21,7 @@ Sets a built-in or custom document property on a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\QuarterlyReport.docx {
+New-OfficeWord -Path .\QuarterlyReport.docx {
     Set-OfficeWordDocumentProperty -Name Title -Value 'Quarterly Report'
     Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
     Add-OfficeWordParagraph -Text 'Approved quarterly report'
@@ -30,6 +30,17 @@ Get-OfficeWordDocumentProperty -Path .\QuarterlyReport.docx -Name Title, Release
 ```
 
 Writes document metadata during composition and reads it back for proof.
+
+### EXAMPLE 2
+```powershell
+Get-ChildItem -Path .\Reports\Q3 -Filter *.docx | Open-OfficeWord {
+                Set-OfficeWordDocumentProperty -Name Subject -Value 'Q3 2026 reporting'
+                Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
+                Set-OfficeWordDocumentProperty -Name ReviewedOn -Value (Get-Date) -Custom
+            }
+```
+
+Sets built-in and custom properties on each report so a document library can filter them.
 
 ## PARAMETERS
 

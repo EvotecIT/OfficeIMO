@@ -138,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies a reusable data label template to all supported chart labels.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetDataLabelTemplate(PowerPointChartDataLabelTemplate template) {
+        internal PowerPointChart SetDataLabelTemplate(OfficeChartDataLabelTemplate template) {
             ArgumentNullException.ThrowIfNull(template);
 
             return ApplyToAllDataLabels(labels => {

@@ -53,7 +53,7 @@ internal static partial class PdfWriter {
                 run.Underline,
                 run.Color,
                 run.Italic,
-                run.Strike,
+                run.Strikethrough,
                 ((double?)(scaledFontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                 run.StandardFont,
                 run.LinkUri,
@@ -65,7 +65,7 @@ internal static partial class PdfWriter {
                 run.BackgroundColor,
                 run.FontFamily,
                 run.UnderlineStyle,
-                run.StrikeStyle,
+                run.StrikethroughStyle,
                 run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection);
@@ -225,8 +225,8 @@ internal static partial class PdfWriter {
             FontSize = paragraph.FontSize,
             LineSpacing = paragraph.LineSpacing,
             LineHeight = paragraph.LineHeight,
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(leftIndent),
-            RightIndent = global::OfficeIMO.OfficeLength.Points(rightIndent),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndent),
+            IndentEnd = global::OfficeIMO.OfficeLength.Points(rightIndent),
             FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLineIndent),
             DefaultTabStopWidth = paragraph.DefaultTabStopWidth,
             JustificationMode = paragraph.JustificationMode,
@@ -237,7 +237,7 @@ internal static partial class PdfWriter {
         };
 
         foreach (PdfTabStop tabStop in paragraph.TabStops) {
-            style.TabStops.Add(tabStop.Clone());
+            style.AddTabStop(tabStop.Clone());
         }
 
         return style;

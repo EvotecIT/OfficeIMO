@@ -69,7 +69,7 @@ public sealed partial class MhtmlDocument {
             attachment.PreserveMimeHeadersOnWrite = true;
         }
         long outputLimit = Math.Min(options.Inspection.MaxInputBytes, options.Inspection.MaxExpandedPackageBytes);
-        byte[] output = document.ToBytes(new EmailSaveOptions {
+        byte[] output = document.ToBytes(new MhtmlSaveOptions {
             SignatureMutationPolicy = options.SignatureMutationPolicy,
             MaxOutputBytes = outputLimit
         });
@@ -100,7 +100,7 @@ public sealed partial class MhtmlDocument {
         OfficeContentSafetyOptions options,
         EmailLoadOptions? mimeOptions,
         CancellationToken cancellationToken) {
-        EmailLoadOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailLoadOptions.Default, options);
+        EmailLoadOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailLoadOptions.Defaults, options);
         using var stream = new MemoryStream(archiveBytes, writable: false);
         MhtmlDocument document = Load(stream, new MhtmlLoadOptions { MimeOptions = readerOptions }, cancellationToken);
         if (document._mimeDocument.Body.HtmlMimeHeaders.Any(header => IsActiveContentSecurityPolicyHeader(header.Name))) {
@@ -179,21 +179,22 @@ public sealed partial class MhtmlDocument {
     }
 
     private static EmailLoadOptions IntersectReaderOptions(EmailLoadOptions source, OfficeContentSafetyOptions safety) =>
-        new EmailLoadOptions(
-            maxInputBytes: Math.Min(source.MaxInputBytes, safety.MaxInputBytes),
-            maxHeaderBytes: source.MaxHeaderBytes,
-            maxHeaderCount: source.MaxHeaderCount,
-            maxPartCount: Math.Min(source.MaxPartCount, safety.MaxPackageEntries),
-            maxMimeDepth: source.MaxMimeDepth,
-            maxAttachmentBytes: Math.Min(source.MaxAttachmentBytes, safety.MaxInputBytes),
-            maxTotalAttachmentBytes: Math.Min(source.MaxTotalAttachmentBytes, safety.MaxExpandedPackageBytes),
-            maxNestedMessageDepth: source.MaxNestedMessageDepth,
-            includeAttachmentContent: true,
-            preserveRawSource: false,
-            maxCompoundDirectoryEntries: source.MaxCompoundDirectoryEntries,
-            maxMapiPropertyCount: source.MaxMapiPropertyCount,
-            maxDecodedPropertyBytes: Math.Min(source.MaxDecodedPropertyBytes, safety.MaxExpandedPackageBytes),
-            maxTnefAttributeCount: source.MaxTnefAttributeCount,
-            maxAttachmentCount: Math.Min(source.MaxAttachmentCount, safety.MaxPackageEntries),
-            includeEmbeddedMessages: source.IncludeEmbeddedMessages);
+        new EmailLoadOptions {
+            MaxInputBytes = Math.Min(source.MaxInputBytes, safety.MaxInputBytes),
+            MaxHeaderBytes = source.MaxHeaderBytes,
+            MaxHeaderCount = source.MaxHeaderCount,
+            MaxPartCount = Math.Min(source.MaxPartCount, safety.MaxPackageEntries),
+            MaxMimeDepth = source.MaxMimeDepth,
+            MaxAttachmentBytes = Math.Min(source.MaxAttachmentBytes, safety.MaxInputBytes),
+            MaxTotalAttachmentBytes = Math.Min(source.MaxTotalAttachmentBytes, safety.MaxExpandedPackageBytes),
+            MaxNestedMessageDepth = source.MaxNestedMessageDepth,
+            IncludeAttachmentContent = true,
+            PreserveRawSource = false,
+            MaxCompoundDirectoryEntries = source.MaxCompoundDirectoryEntries,
+            MaxMapiPropertyCount = source.MaxMapiPropertyCount,
+            MaxDecodedPropertyBytes = Math.Min(source.MaxDecodedPropertyBytes, safety.MaxExpandedPackageBytes),
+            MaxTnefAttributeCount = source.MaxTnefAttributeCount,
+            MaxAttachmentCount = Math.Min(source.MaxAttachmentCount, safety.MaxPackageEntries),
+            IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
+        };
 }

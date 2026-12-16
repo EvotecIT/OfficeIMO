@@ -16,21 +16,21 @@ public sealed class PdfEmbeddedFile {
     /// <summary>Creates a PDF embedded file description.</summary>
     public PdfEmbeddedFile(
         string fileName,
-        byte[] data,
-        string? mimeType = null,
+        byte[] bytes,
+        string? contentType = null,
         PdfAssociatedFileRelationship relationship = PdfAssociatedFileRelationship.Unspecified,
         string? description = null,
         DateTimeOffset? creationDate = null,
         DateTimeOffset? modificationDate = null) {
         ValidateFileName(fileName, nameof(fileName));
-        Guard.NotNullOrEmpty(data, nameof(data));
-        ValidateOptionalMimeType(mimeType, nameof(mimeType));
+        Guard.NotNullOrEmpty(bytes, nameof(bytes));
+        ValidateOptionalMimeType(contentType, nameof(contentType));
         ValidateOptionalDescription(description, nameof(description));
         Guard.AssociatedFileRelationship(relationship, nameof(relationship));
 
         _fileName = fileName;
-        _data = (byte[])data.Clone();
-        _mimeType = mimeType;
+        _data = (byte[])bytes.Clone();
+        _mimeType = contentType;
         _description = description;
         _relationship = relationship;
         _creationDate = creationDate;
@@ -47,18 +47,18 @@ public sealed class PdfEmbeddedFile {
     }
 
     /// <summary>Embedded file bytes. The returned array is a defensive copy.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     internal byte[] DataSnapshot => (byte[])_data.Clone();
 
     /// <summary>Payload length for resource admission without allocating a defensive copy.</summary>
     internal int ByteLength => _data.Length;
 
-    /// <summary>Optional MIME type, for example "application/xml".</summary>
-    public string? MimeType {
+    /// <summary>Optional media type, for example "application/xml".</summary>
+    public string? ContentType {
         get => _mimeType;
         set {
-            ValidateOptionalMimeType(value, nameof(MimeType));
+            ValidateOptionalMimeType(value, nameof(ContentType));
             _mimeType = value;
         }
     }
@@ -87,12 +87,12 @@ public sealed class PdfEmbeddedFile {
     public DateTimeOffset? ModificationDate { get => _modificationDate; set => _modificationDate = value; }
 
     internal PdfEmbeddedFile Clone() {
-        return new PdfEmbeddedFile(FileName, _data, MimeType, Relationship, Description, CreationDate, ModificationDate);
+        return new PdfEmbeddedFile(FileName, _data, ContentType, Relationship, Description, CreationDate, ModificationDate);
     }
 
     internal bool HasSameDescriptionAndData(PdfEmbeddedFile other) =>
         string.Equals(FileName, other.FileName, StringComparison.Ordinal)
-        && string.Equals(MimeType, other.MimeType, StringComparison.Ordinal)
+        && string.Equals(ContentType, other.ContentType, StringComparison.Ordinal)
         && string.Equals(Description, other.Description, StringComparison.Ordinal)
         && Relationship == other.Relationship
         && CreationDate == other.CreationDate

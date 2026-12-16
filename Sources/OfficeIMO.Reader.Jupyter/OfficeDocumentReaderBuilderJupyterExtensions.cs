@@ -11,10 +11,10 @@ public static class OfficeDocumentReaderBuilderJupyterExtensions {
     /// <summary>Adds bounded `.ipynb` ingestion to an isolated reader builder.</summary>
     public static OfficeDocumentReaderBuilder AddJupyterHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderJupyterOptions? notebookOptions = null,
+        ReaderJupyterOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderJupyterOptions registered = (notebookOptions ?? new ReaderJupyterOptions()).CloneValidated();
+        ReaderJupyterOptions registered = (options ?? new ReaderJupyterOptions()).CloneValidated();
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

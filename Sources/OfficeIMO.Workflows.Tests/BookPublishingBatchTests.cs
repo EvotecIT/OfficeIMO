@@ -14,7 +14,7 @@ public sealed class BookPublishingBatchTests {
         var runner = new OfficeWorkflowRunner();
         var first = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
         Assert.Equal(1, first.Completed); Assert.Equal(0, first.Failed);
-        Assert.Equal(project.ToEpubBytes(), File.ReadAllBytes(scope.Output));
+        Assert.Equal(project.ToBytes(), File.ReadAllBytes(scope.Output));
         Assert.Equal("Publication", EpubPublication.Load(new MemoryStream(File.ReadAllBytes(scope.Output))).Title);
         Assert.Equal(source, File.ReadAllBytes(scope.Source));
         var second = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
@@ -26,7 +26,7 @@ public sealed class BookPublishingBatchTests {
     [InlineData(true)]
     public async Task ImportReviewCannotBeBypassedAndAcceptedLossRemainsVisible(bool acknowledge) {
         using var scope = new Scope();
-        var project = BookProject.FromImport(EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script>")));
+        var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script>").ToEpubResult());
         if (acknowledge) project.AcknowledgeImportLoss();
         File.WriteAllBytes(scope.Source, project.ToProjectBytes());
         var items = new List<OfficeBatchItemReport>();

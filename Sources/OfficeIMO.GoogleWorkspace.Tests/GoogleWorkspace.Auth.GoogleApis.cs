@@ -135,21 +135,25 @@ namespace OfficeIMO.Tests {
         private sealed class MemoryTokenStore : IGoogleWorkspaceTokenStore {
             private readonly ConcurrentDictionary<string, object?> _values = new ConcurrentDictionary<string, object?>();
 
-            public Task StoreAsync<T>(string key, T value) {
+            public Task StoreAsync<T>(string key, T value, CancellationToken cancellationToken = default) {
+                cancellationToken.ThrowIfCancellationRequested();
                 _values[key] = value;
                 return Task.CompletedTask;
             }
 
-            public Task DeleteAsync<T>(string key) {
+            public Task DeleteAsync<T>(string key, CancellationToken cancellationToken = default) {
+                cancellationToken.ThrowIfCancellationRequested();
                 _values.TryRemove(key, out _);
                 return Task.CompletedTask;
             }
 
-            public Task<T?> GetAsync<T>(string key) {
+            public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) {
+                cancellationToken.ThrowIfCancellationRequested();
                 return Task.FromResult(_values.TryGetValue(key, out object? value) ? (T?)value : default);
             }
 
-            public Task ClearAsync() {
+            public Task ClearAsync(CancellationToken cancellationToken = default) {
+                cancellationToken.ThrowIfCancellationRequested();
                 _values.Clear();
                 return Task.CompletedTask;
             }

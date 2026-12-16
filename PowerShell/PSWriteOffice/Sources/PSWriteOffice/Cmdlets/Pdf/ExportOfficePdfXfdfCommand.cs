@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using System.Text;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
@@ -9,6 +8,14 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Exports native PDF form values as XFDF XML or atomically published XFDF files.</summary>
 /// <example><summary>Export each form in a folder.</summary><code>Export-OfficePdfXfdf -Path './Forms/*.pdf' -OutputDirectory ./Values -NoClobber -PassThru</code></example>
+/// <example>
+///   <summary>Archive answers next to each form.</summary>
+///   <code>Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
+///     $xfdfPath = [System.IO.Path]::ChangeExtension($_.FullName, '.xfdf')
+///     Export-OfficePdfXfdf -LiteralPath $_.FullName -OutputPath $xfdfPath -NoClobber
+/// }</code>
+///   <para>Saves an XFDF file for each submitted form without overwriting earlier exports.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficePdfXfdf", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(string), typeof(FileInfo))]
 public sealed partial class ExportOfficePdfXfdfCommand : PSCmdlet {
@@ -29,7 +36,7 @@ public sealed partial class ExportOfficePdfXfdfCommand : PSCmdlet {
         if (OutputPath != null && _inputs.Count != 1) throw new PSArgumentException("OutputPath requires one PDF; use OutputDirectory for a batch.");
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         var destinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string input in _inputs) {
             string? output = OutputPath == null ? OutputDirectory == null ? null : System.IO.Path.Combine(
@@ -45,7 +52,7 @@ public sealed partial class ExportOfficePdfXfdfCommand : PSCmdlet {
             string xml = document.Forms.ExportXfdf();
             if (output == null) { WriteObject(xml); continue; }
             PdfCommandUtilities.EnsureDirectory(output);
-            OfficeFileOutput.Write(output, !NoClobber.IsPresent, temporary => File.WriteAllText(temporary, xml, new UTF8Encoding(false)));
+            OfficeFile.Write(output, stream => { byte[] bytes = new UTF8Encoding(false).GetBytes(xml); stream.Write(bytes, 0, bytes.Length); }, NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
             if (PassThru) WriteObject(new FileInfo(output));
         }
     }

@@ -21,7 +21,7 @@ public sealed partial class OdgPage {
     private static OfficeImageProjection? ProjectImageCrop(OdgShape shape, OfficeImageInfo image, double width, double height, OdfConversionReport report) {
         string feature = "shape:" + shape.Name + ":image-crop";
         try {
-            OdfInsets? crop = shape.Crop;
+            OfficeInsets? crop = shape.Crop;
             OfficeImageProjection? projection = OdfImageCropCodec.Project(crop, image, width, height);
             if (crop.HasValue) report.Add(feature, OdfConversionMappingStatus.Converted,
                 message: projection.HasValue ? "Intrinsic crop offsets retain source pixels and empty margins while scaling into the frame." : "The crop window has no intersection with image pixels; the frame remains empty.");

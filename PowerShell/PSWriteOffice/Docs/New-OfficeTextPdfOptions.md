@@ -21,10 +21,18 @@ Pass the result to Convert-OfficeDocument -Options when converting plain text fi
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeTextPdfOptions -Encoding utf-16 -TabSize 4
+$options = New-OfficeTextPdfOptions -Encoding utf-16 -TabSize 4
 Convert-OfficeDocument -To Pdf -Path .\Report.txt -OutputPath .\Report.pdf -Options $options
 ```
 
+
+### EXAMPLE 2
+```powershell
+$text = New-OfficeTextPdfOptions -Encoding utf-8 -TabSize 4 -MaxPages 200
+Get-ChildItem -Path .\Logs -Filter *.log | Convert-OfficeDocument -To Pdf -OutputDirectory .\Archive\Logs -Options $text
+```
+
+Reads the logs as UTF-8 and caps each PDF at 200 pages.
 
 ## PARAMETERS
 

@@ -71,7 +71,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
 
         Assert.Equal(WordCompatibilityMode.None, document.CompatibilitySettings.CompatibilityMode);
-        Assert.Throws<IOException>(() => { document.Settings.ProtectionPassword = "password"; });
+        Assert.Throws<IOException>(() => document.Settings.Protect(new WordProtectionOptions { Password = "password" }));
     }
 
     [Theory]

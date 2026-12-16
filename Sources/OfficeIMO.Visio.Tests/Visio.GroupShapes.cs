@@ -77,8 +77,8 @@ namespace OfficeIMO.Tests {
             VisioShape child = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
             VisioShape grandChild = new("3", OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), "Grandchild");
 
-            child.Children.Add(grandChild);
-            group.Children.Add(child);
+            child.ChildList.Add(grandChild);
+            group.ChildList.Add(child);
 
             Assert.Same(group, child.Parent);
             Assert.Same(child, grandChild.Parent);
@@ -99,10 +99,10 @@ namespace OfficeIMO.Tests {
             )};
             VisioShape child = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
             VisioShape grandChild = new("3", OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), "Grandchild");
-            child.Children.Add(grandChild);
-            group.Children.Add(child);
+            child.ChildList.Add(grandChild);
+            group.ChildList.Add(child);
 
-            page.Shapes.Add(group);
+            page.ShapeList.Add(group);
 
             Assert.Empty(document.Validate());
             Assert.Same(group, child.Parent);
@@ -113,9 +113,9 @@ namespace OfficeIMO.Tests {
         public void AddingAncestorAsChildThrowsHelpfulError() {
             VisioShape group = new("1") { Type = "Group" };
             VisioShape child = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            group.Children.Add(child);
+            group.ChildList.Add(child);
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => child.Children.Add(group));
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => child.ChildList.Add(group));
 
             Assert.Contains("cycle", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -125,9 +125,9 @@ namespace OfficeIMO.Tests {
             VisioShape firstGroup = new("1") { Type = "Group" };
             VisioShape secondGroup = new("2") { Type = "Group" };
             VisioShape child = new("3", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            firstGroup.Children.Add(child);
+            firstGroup.ChildList.Add(child);
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => secondGroup.Children.Add(child));
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => secondGroup.ChildList.Add(child));
 
             Assert.Contains("another parent", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -138,9 +138,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape group = new("1") { Type = "Group" };
             VisioShape child = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            group.Children.Add(child);
+            group.ChildList.Add(child);
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => page.Shapes.Add(child));
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => page.ShapeList.Add(child));
 
             Assert.Contains("removed from its parent", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -151,8 +151,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape group = new("1") { Type = "Group" };
             VisioShape child = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            page.Shapes.Add(group);
-            page.Shapes.Add(child);
+            page.ShapeList.Add(group);
+            page.ShapeList.Add(child);
 
             page.ReparentShape(child, group);
 
@@ -169,10 +169,10 @@ namespace OfficeIMO.Tests {
             VisioShape secondGroup = new("2") { Type = "Group" };
             VisioShape existingChild = new("3", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Existing");
             VisioShape movedChild = new("4", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Moved");
-            page.Shapes.Add(firstGroup);
-            page.Shapes.Add(secondGroup);
-            firstGroup.Children.Add(movedChild);
-            secondGroup.Children.Add(existingChild);
+            page.ShapeList.Add(firstGroup);
+            page.ShapeList.Add(secondGroup);
+            firstGroup.ChildList.Add(movedChild);
+            secondGroup.ChildList.Add(existingChild);
 
             page.ReparentShape(movedChild, secondGroup, childIndex: 0);
 
@@ -189,10 +189,10 @@ namespace OfficeIMO.Tests {
             VisioShape first = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "First");
             VisioShape middle = new("3", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Middle");
             VisioShape last = new("4", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Last");
-            page.Shapes.Add(group);
-            group.Children.Add(first);
-            group.Children.Add(middle);
-            group.Children.Add(last);
+            page.ShapeList.Add(group);
+            group.ChildList.Add(first);
+            group.ChildList.Add(middle);
+            group.ChildList.Add(last);
 
             page.ReparentShape(first, group, childIndex: -1);
 
@@ -208,10 +208,10 @@ namespace OfficeIMO.Tests {
             VisioShape first = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "First");
             VisioShape middle = new("3", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Middle");
             VisioShape last = new("4", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Last");
-            page.Shapes.Add(group);
-            group.Children.Add(first);
-            group.Children.Add(middle);
-            group.Children.Add(last);
+            page.ShapeList.Add(group);
+            group.ChildList.Add(first);
+            group.ChildList.Add(middle);
+            group.ChildList.Add(last);
 
             page.ReparentShape(first, group, childIndex: 2);
 
@@ -224,10 +224,10 @@ namespace OfficeIMO.Tests {
             VisioShape group = new("1") { Type = "Group" };
             VisioShape first = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "First");
             VisioShape second = new("3", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Second");
-            group.Children.Add(first);
-            group.Children.Add(second);
+            group.ChildList.Add(first);
+            group.ChildList.Add(second);
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => group.Children[0] = second);
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => group.ChildList[0] = second);
 
             Assert.Contains("already a child", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Same(group, first.Parent);
@@ -244,11 +244,11 @@ namespace OfficeIMO.Tests {
             VisioShape childOne = new("3", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child-1");
             VisioShape childTwo = new("4", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child-2");
             VisioShape after = new("5", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "After");
-            group.Children.Add(childOne);
-            group.Children.Add(childTwo);
-            page.Shapes.Add(before);
-            page.Shapes.Add(group);
-            page.Shapes.Add(after);
+            group.ChildList.Add(childOne);
+            group.ChildList.Add(childTwo);
+            page.ShapeList.Add(before);
+            page.ShapeList.Add(group);
+            page.ShapeList.Add(after);
 
             IReadOnlyList<VisioShape> promoted = page.UngroupShape(group);
 
@@ -266,9 +266,9 @@ namespace OfficeIMO.Tests {
             VisioShape outerGroup = new("1") { Type = "Group" };
             VisioShape innerGroup = new("2") { Type = "Group" };
             VisioShape child = new("3", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            innerGroup.Children.Add(child);
-            outerGroup.Children.Add(innerGroup);
-            page.Shapes.Add(outerGroup);
+            innerGroup.ChildList.Add(child);
+            outerGroup.ChildList.Add(innerGroup);
+            page.ShapeList.Add(outerGroup);
 
             page.UngroupShape(innerGroup);
 
@@ -285,16 +285,16 @@ namespace OfficeIMO.Tests {
             VisioShape group = new("1") { Type = "Group", Width = OfficeLength.Inches(2), Height = OfficeLength.Inches(2), LocPinX = OfficeLength.Inches(1), LocPinY = OfficeLength.Inches(1 )};
             VisioShape promotedChild = new("2", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "Promoted");
             VisioShape target = new("3", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "Target");
-            group.Children.Add(promotedChild);
-            page.Shapes.Add(group);
-            page.Shapes.Add(target);
+            group.ChildList.Add(promotedChild);
+            page.ShapeList.Add(group);
+            page.ShapeList.Add(target);
             VisioConnector connector = page.AddConnector(group, target, ConnectorKind.Straight);
 
             page.UngroupShape(group);
             page.ReconnectConnectorStart(connector, promotedChild, VisioSide.Right);
 
             Assert.Same(promotedChild, connector.From);
-            Assert.Equal(promotedChild.Width.ToInches(), connector.FromConnectionPoint!.X, 5);
+            Assert.Equal(promotedChild.Width.ToInches(), connector.FromConnectionPoint!.X.ToInches(), 5);
             Assert.Empty(document.Validate());
 
             document.Save();
@@ -315,17 +315,17 @@ namespace OfficeIMO.Tests {
             VisioShape left = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Left");
             VisioShape middle = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Middle");
             VisioShape right = new("3", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Right");
-            page.Shapes.Add(left);
-            page.Shapes.Add(middle);
-            page.Shapes.Add(right);
+            page.ShapeList.Add(left);
+            page.ShapeList.Add(middle);
+            page.ShapeList.Add(right);
             VisioConnector connector = page.AddConnector(left, middle, ConnectorKind.Straight);
 
             page.ReconnectConnector(connector, middle, right, VisioSide.Right, VisioSide.Left);
 
             Assert.Same(middle, connector.From);
             Assert.Same(right, connector.To);
-            Assert.Equal(middle.Width.ToInches(), connector.FromConnectionPoint!.X, 5);
-            Assert.Equal(0, connector.ToConnectionPoint!.X, 5);
+            Assert.Equal(middle.Width.ToInches(), connector.FromConnectionPoint!.X.ToInches(), 5);
+            Assert.Equal(0, connector.ToConnectionPoint!.X.ToInches(), 5);
         }
 
         [Fact]
@@ -335,8 +335,8 @@ namespace OfficeIMO.Tests {
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "End");
             VisioShape external = new("3", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "External");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
             VisioConnector connector = page.AddConnector(start, end, ConnectorKind.Straight);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -353,10 +353,10 @@ namespace OfficeIMO.Tests {
             VisioShape group = new("2") { Type = "Group", Width = OfficeLength.Inches(2), Height = OfficeLength.Inches(2), LocPinX = OfficeLength.Inches(1), LocPinY = OfficeLength.Inches(1 )};
             VisioShape promotedChild = new("3", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Promoted");
             VisioShape target = new("4", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Target");
-            group.Children.Add(promotedChild);
-            page.Shapes.Add(source);
-            page.Shapes.Add(group);
-            page.Shapes.Add(target);
+            group.ChildList.Add(promotedChild);
+            page.ShapeList.Add(source);
+            page.ShapeList.Add(group);
+            page.ShapeList.Add(target);
             VisioConnector incoming = page.AddConnector(source, group, ConnectorKind.Straight);
             VisioConnector outgoing = page.AddConnector(group, target, ConnectorKind.Straight);
             VisioConnector unaffected = page.AddConnector(source, target, ConnectorKind.Straight);
@@ -367,8 +367,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { incoming, outgoing }, updated.ToArray());
             Assert.Same(promotedChild, incoming.To);
             Assert.Same(promotedChild, outgoing.From);
-            Assert.Equal(0, incoming.ToConnectionPoint!.X, 5);
-            Assert.Equal(promotedChild.Width.ToInches(), outgoing.FromConnectionPoint!.X, 5);
+            Assert.Equal(0, incoming.ToConnectionPoint!.X.ToInches(), 5);
+            Assert.Equal(promotedChild.Width.ToInches(), outgoing.FromConnectionPoint!.X.ToInches(), 5);
             Assert.Same(source, unaffected.From);
             Assert.Same(target, unaffected.To);
             Assert.Empty(document.Validate());
@@ -381,9 +381,9 @@ namespace OfficeIMO.Tests {
             VisioShape oldShape = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Old");
             VisioShape replacement = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Replacement");
             VisioShape target = new("3", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Target");
-            page.Shapes.Add(oldShape);
-            page.Shapes.Add(replacement);
-            page.Shapes.Add(target);
+            page.ShapeList.Add(oldShape);
+            page.ShapeList.Add(replacement);
+            page.ShapeList.Add(target);
             VisioConnector startMatch = page.AddConnector(oldShape, target, ConnectorKind.Straight);
             VisioConnector endMatch = page.AddConnector(target, oldShape, ConnectorKind.Straight);
 
@@ -391,7 +391,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(new[] { startMatch }, updated.ToArray());
             Assert.Same(replacement, startMatch.From);
-            Assert.Equal(0, startMatch.FromConnectionPoint!.Y, 5);
+            Assert.Equal(0, startMatch.FromConnectionPoint!.Y.ToInches(), 5);
             Assert.Same(oldShape, endMatch.To);
             Assert.Null(endMatch.ToConnectionPoint);
         }
@@ -404,10 +404,10 @@ namespace OfficeIMO.Tests {
             VisioShape replacement = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Replacement");
             VisioShape source = new("3", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Source");
             VisioShape target = new("4", OfficeLength.Inches(10), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Target");
-            page.Shapes.Add(original);
-            page.Shapes.Add(replacement);
-            page.Shapes.Add(source);
-            page.Shapes.Add(target);
+            page.ShapeList.Add(original);
+            page.ShapeList.Add(replacement);
+            page.ShapeList.Add(source);
+            page.ShapeList.Add(target);
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight);
 
             IReadOnlyList<VisioConnector> updated = page.RetargetConnectors(original, replacement);
@@ -464,8 +464,8 @@ namespace OfficeIMO.Tests {
                 LocPinX = OfficeLength.Inches(4.5),
                 LocPinY = OfficeLength.Inches(4.5
             )};
-            masterRoot.Children.Add(new VisioShape("11") { Width = OfficeLength.Inches(2), Height = OfficeLength.Inches(1), LocPinX = OfficeLength.Inches(1), LocPinY = OfficeLength.Inches(0.5 )});
-            masterRoot.Children.Add(new VisioShape("12") { Width = OfficeLength.Inches(4), Height = OfficeLength.Inches(3), LocPinX = OfficeLength.Inches(2), LocPinY = OfficeLength.Inches(1.5 )});
+            masterRoot.ChildList.Add(new VisioShape("11") { Width = OfficeLength.Inches(2), Height = OfficeLength.Inches(1), LocPinX = OfficeLength.Inches(1), LocPinY = OfficeLength.Inches(0.5 )});
+            masterRoot.ChildList.Add(new VisioShape("12") { Width = OfficeLength.Inches(4), Height = OfficeLength.Inches(3), LocPinX = OfficeLength.Inches(2), LocPinY = OfficeLength.Inches(1.5 )});
 
             Dictionary<string, VisioMaster> masters = new() {
                 ["100"] = new VisioMaster("100", "GroupedMaster", masterRoot)

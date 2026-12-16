@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
             bool Italic,
             OfficeTextDecorationStyle StrikeStyle,
             bool AllCaps,
-            PdfCore.PdfTextBaseline Baseline,
+            global::OfficeIMO.OfficeTextBaseline Baseline,
             double? FontSize,
             PdfCore.PdfStandardFont? Font,
             string? FontFamily,
@@ -57,7 +57,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.Bold = style.Bold;
             builder.RunDefaults.Italic = style.Italic;
             builder.RunDefaults.UnderlineStyle = style.UnderlineStyle;
-            builder.RunDefaults.StrikeStyle = style.StrikeStyle;
+            builder.RunDefaults.StrikethroughStyle = style.StrikeStyle;
             builder.RunDefaults.Baseline = style.Baseline;
             if (style.FontSize.HasValue) {
                 builder.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSize.Value);
@@ -121,7 +121,7 @@ namespace OfficeIMO.Word.Pdf {
                 characterStyleDefaults.Baseline ??
                 styleDefaults.Baseline ??
                 tableRunStyleDefaults.Baseline ?? resolvedNativeDefaults.RunStyle.Baseline;
-            PdfCore.PdfTextBaseline baseline = MapNativeTextBaseline(baselineToken);
+            global::OfficeIMO.OfficeTextBaseline baseline = MapNativeTextBaseline(baselineToken);
             double? fontSize = paragraph.NativeFontSizePoints.HasValue && paragraph.NativeFontSizePoints.Value > 0
                 ? paragraph.NativeFontSizePoints.Value
                 : characterStyleDefaults.FontSize ?? styleDefaults.FontSize ?? tableRunStyleDefaults.FontSize;
@@ -180,8 +180,8 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;
             builder.RunDefaults.UnderlineStyle = global::OfficeIMO.OfficeTextDecorationStyle.None;
-            builder.RunDefaults.StrikeStyle = global::OfficeIMO.OfficeTextDecorationStyle.None;
-            builder.RunDefaults.Baseline = PdfCore.PdfTextBaseline.Normal;
+            builder.RunDefaults.StrikethroughStyle = global::OfficeIMO.OfficeTextDecorationStyle.None;
+            builder.RunDefaults.Baseline = global::OfficeIMO.OfficeTextBaseline.Normal;
             builder.RunDefaults.Color = null;
             builder.RunDefaults.FontSize = null;
             builder.RunDefaults.StandardFont = null;

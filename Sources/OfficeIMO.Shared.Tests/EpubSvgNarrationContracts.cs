@@ -66,7 +66,7 @@ public sealed class EpubSvgNarrationContracts {
     }
 
     private static EpubPublication Book(bool inline, string body) {
-        var book = EpubPublication.Create("SVG narration", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "SVG narration", Language = "en" });
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' xml:lang='en' viewBox='0 0 100 100'>" + body + "</svg>";
         if (inline) book.AddChapter("content", "EPUB/chapter.xhtml", "Chapter", svg);
         else {

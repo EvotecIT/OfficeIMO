@@ -107,7 +107,7 @@ public sealed partial class IWorkWorkflowTests {
                     foreach (string expected in new[] { "Before 😀", "Between", "Grid", "42", "After" }) {
                         int at = text.IndexOf(expected, StringComparison.Ordinal); Assert.True(at > previous); previous = at;
                     }
-                    var images = pdf.ExtractImages(); Assert.Equal(3, images.Count);
+                    var images = pdf.Images.Extract(); Assert.Equal(3, images.Count);
                     Assert.All(images, image => { Assert.Equal(96, image.Width); Assert.Equal(64, image.Height); });
                     Assert.Contains(images, image => image.HasTransparencyMask && image.TransparencyMaskResolved);
                     var placements = Assert.Single(pdf.Pages).GetImagePlacements();
@@ -199,7 +199,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.Contains("TEXT IN FRONT", pdf.Pages[0].ExtractText());
         Assert.Contains("100% alpha", pdf.Pages[1].ExtractText());
         Assert.Contains("JPEG / stretched frame", pdf.Pages[2].ExtractText());
-        var images = pdf.ExtractImages(); Assert.Equal(3, images.Count);
+        var images = pdf.Images.Extract(); Assert.Equal(3, images.Count);
         Assert.All(images, image => { Assert.Equal(96, image.Width); Assert.Equal(64, image.Height); });
         Assert.Single(images, image => image.HasTransparencyMask && image.TransparencyMaskResolved);
         Assert.Contains(pdf.Pages[1].GetTextSpans(),

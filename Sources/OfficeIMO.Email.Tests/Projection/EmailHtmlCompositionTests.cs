@@ -102,10 +102,10 @@ public sealed class EmailHtmlCompositionTests {
     [InlineData(true)]
     public void RichRepliesEncodeAuthoredTextOmitResourcesAndReuseRecipientThreadingPolicy(bool all) {
         var original = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Topic", MessageId = "<parent@example.test>" };
-        original.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("me@example.test")));
-        original.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("other@example.test")));
-        original.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("private@example.test")));
-        original.Headers.Add(new EmailHeader("DKIM-Signature", "original"));
+        original.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("me@example.test")));
+        original.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("other@example.test")));
+        original.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("private@example.test")));
+        original.AddHeader(new EmailHeader("DKIM-Signature", "original"));
         original.Body.Html = "<p style='color:red'>Original <b>rich</b> body</p><img src='cid:logo'><script>alert(1)</script>";
         var result = all ? EmailHtmlComposer.ReplyAll(original, new EmailAddress("me@example.test"), "<hello>\nNext")
             : EmailHtmlComposer.Reply(original, new EmailAddress("me@example.test"), "<hello>\nNext");

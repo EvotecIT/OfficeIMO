@@ -249,11 +249,11 @@ public static partial class PdfProvenance {
 
     private static bool IsCandidate(PdfExtractedAttachment attachment) =>
         attachment.Relationship == PdfAssociatedFileRelationship.C2paManifest ||
-        string.Equals(attachment.MimeType, C2paMimeType, StringComparison.OrdinalIgnoreCase);
+        string.Equals(attachment.ContentType, C2paMimeType, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsCandidate(PdfAttachmentInfo attachment) =>
         attachment.Relationship == PdfAssociatedFileRelationship.C2paManifest ||
-        string.Equals(attachment.MimeType, C2paMimeType, StringComparison.OrdinalIgnoreCase);
+        string.Equals(attachment.ContentType, C2paMimeType, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether an attachment is a Content Credentials carrier, which hidden-data reports list as provenance.</summary>
     internal static bool IsCarrier(PdfAttachmentInfo attachment) => IsCandidate(attachment);

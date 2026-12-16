@@ -18,8 +18,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         const int drawing = OfficeXmlNamespaces.DrawingML;
         using var source = PowerPointDocument.Create();
         PowerPointSlide slide = source.AddSlide();
-        PowerPointTable table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10),
-            OfficeLength.Points(200), OfficeLength.Points(60));
+        PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(10), Top = OfficeLength.Points(10), Width = OfficeLength.Points(200), Height = OfficeLength.Points(60) });
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = string.Empty;
         var paragraph = Assert.Single(cell.Paragraphs).Element;
@@ -72,7 +71,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         string text = visibleText ? "Visible" : string.Empty;
         PowerPointParagraph paragraph;
         if (table) {
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(40) }).GetCell(0, 0);
             cell.Text = text;
             paragraph = cell.Paragraphs[0];
         } else {
@@ -91,7 +90,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         PowerPointTextBox box = presentation.AddSlide().AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         PowerPointParagraph paragraph = box.Paragraphs[0];
         paragraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
-        paragraph.AddField("1", "slidenum", "{33333333-3333-3333-3333-333333333333}");
+        paragraph.AddField("slidenum", "1", "{33333333-3333-3333-3333-333333333333}");
         paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties { Spacing = 125 }));
         Assert.Contains(presentation.ConvertToPdfWithEvidence().Report.Diagnostics,
             diagnostic => diagnostic.Code == "powerpoint-character-spacing-approximated");
@@ -142,7 +141,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(bytes, new PowerPointCreateOptions())) {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Spaced",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40)).Paragraphs[0].Runs[0].CharacterSpacing = global::OfficeIMO.OfficeLength.Points(-2.32);
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(80), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(60) }).GetCell(0, 0);
             cell.Text = "Cell";
             cell.Paragraphs[0].Runs[0].CharacterSpacing = global::OfficeIMO.OfficeLength.Points(1.25);
             presentation.Save();
@@ -162,8 +161,8 @@ public sealed class PowerPointPdfTextFormattingTests {
     [InlineData("master")]
     public void InheritedTableHighlightsUseTheConsumingSlideColorMap(string owner) {
         using var presentation = PowerPointDocument.Create();
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "FF0000");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("FF0000"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("112233"));
         var slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
         var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
@@ -171,7 +170,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         map.SetAttributes(baseMap.GetAttributes());
         map.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("accent1", string.Empty, "accent2"));
         PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", new P.ColorMapOverride(map));
-        var table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(200), OfficeLength.Points(60));
+        var table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(10), Top = OfficeLength.Points(10), Width = OfficeLength.Points(200), Height = OfficeLength.Points(60) });
         var cell = table.GetCell(0, 0);
         cell.Text = "Mapped highlight";
         var run = cell.Runs[0];
@@ -203,8 +202,8 @@ public sealed class PowerPointPdfTextFormattingTests {
             .Paragraphs[0].Runs[0];
         authored.Bold = true;
         authored.Italic = true;
-        authored.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
-        authored.StrikeStyle = PowerPointStrikeStyle.Double;
+        authored.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
+        authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
         authored.Subscript();
         authored.Capitalization = PowerPointCapitalization.SmallCaps;
         authored.Color = OfficeColor.Parse("336699");
@@ -254,7 +253,7 @@ public sealed class PowerPointPdfTextFormattingTests {
             new MemoryStream(), new PowerPointCreateOptions());
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("Text",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(40)).Paragraphs[0].Runs[0].BaselinePercent = 5D;
-        PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(150),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(40)).GetCell(0, 0);
+        PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(150), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(40) }).GetCell(0, 0);
         cell.Text = "Cell";
         cell.Paragraphs[0].Runs[0].BaselinePercent = 80D;
 
@@ -272,7 +271,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(
             new MemoryStream(), new PowerPointCreateOptions());
         presentation.ClearThemeTextDefaults();
-        PowerPointTable table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
+        PowerPointTable table = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(60) });
         table.StyleId = useTableStyle ? "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}" : null;
         table.FirstRow = true;
         PowerPointTableCell cell = table.GetCell(0, 0);
@@ -334,8 +333,8 @@ public sealed class PowerPointPdfTextFormattingTests {
             Assert.True(run.Bold);
             Assert.True(run.Italic);
             Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
-            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikeStyle);
-            Assert.Equal(PdfCore.PdfTextBaseline.Superscript, run.Baseline);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
+            Assert.Equal(global::OfficeIMO.OfficeTextBaseline.Superscript, run.Baseline);
             Assert.Equal(18D, (run.FontSize?.ToPoints()));
             Assert.Equal("Theme Minor", run.FontFamily);
             // Local text formatting overrides table regions; the master is a
@@ -372,7 +371,7 @@ public sealed class PowerPointPdfTextFormattingTests {
             masterDefaults.Append(new A.LatinFont { Typeface = "Aptos" });
         });
         Assert.Single(paragraph.Runs).SetFixtureRunProperties(new A.RunProperties());
-        textBox.Paragraphs[0].AddField("i", "slidenum", "{33333333-3333-3333-3333-333333333333}");
+        textBox.Paragraphs[0].AddField("slidenum", "i", "{33333333-3333-3333-3333-333333333333}");
 
         PdfCore.PdfDocument document = presentation.ConvertToPdfWithEvidence().Value;
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(document.Blocks));
@@ -400,7 +399,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         const string fieldFamily = "OfficeIMO Missing Field Face";
         using PowerPointDocument presentation = PowerPointDocument.Create(
             new MemoryStream(), new PowerPointCreateOptions());
-        PowerPointTable table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
+        PowerPointTable table = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(60) });
         if (!useTableStyle) table.StyleId = null;
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "Run";

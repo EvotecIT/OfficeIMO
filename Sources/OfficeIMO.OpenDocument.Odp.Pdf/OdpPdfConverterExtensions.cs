@@ -9,7 +9,7 @@ namespace OfficeIMO.OpenDocument.Odp.Pdf;
 /// <summary>Direct, loss-aware ODP to PDF conversion through the PowerPoint semantic and PDF engines.</summary>
 public static partial class OdpPdfConverterExtensions {
     /// <summary>Converts an ODP presentation to PDF and preserves diagnostics from both conversion stages.</summary>
-    private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(this OdpPresentation source, OdpPowerPointExportOptions? conversionOptions = null, PowerPointPdf.PowerPointPdfExportOptions? pdfOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+    private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(this OdpDocument source, OdpPowerPointExportOptions? conversionOptions = null, PowerPointPdf.PowerPointPdfExportOptions? pdfOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
         OdfConversionResult<OfficeIMO.PowerPoint.PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence(conversionOptions);
@@ -26,7 +26,7 @@ public static partial class OdpPdfConverterExtensions {
         PdfPowerPoint.PdfPowerPointConversionResult pdf =
             PdfPowerPoint.PdfPowerPointConverterExtensions.ConvertToPowerPointWithEvidence(source, pdfOptions, cancellationToken);
         using (pdf.Value) {
-            OdfConversionResult<OdpPresentation> odp = pdf.Value.ConvertToOdpWithEvidence(openDocumentOptions);
+            OdfConversionResult<OdpDocument> odp = pdf.Value.ConvertToOdpWithEvidence(openDocumentOptions);
             cancellationToken.ThrowIfCancellationRequested();
             return new PdfOdpConversionResult(
                 odp.Value,
@@ -42,7 +42,7 @@ public static partial class OdpPdfConverterExtensions {
         PdfPowerPoint.PdfPowerPointConversionResult pdf =
             PdfPowerPoint.PdfPowerPointConverterExtensions.ConvertToPowerPointWithEvidence(source, pdfOptions, cancellationToken);
         using (pdf.Value) {
-            OdfConversionResult<OdpPresentation> odp = pdf.Value.ConvertToOdpWithEvidence(openDocumentOptions);
+            OdfConversionResult<OdpDocument> odp = pdf.Value.ConvertToOdpWithEvidence(openDocumentOptions);
             cancellationToken.ThrowIfCancellationRequested();
             return new PdfOdpConversionResult(
                 odp.Value,

@@ -134,7 +134,7 @@ public sealed partial class PdfTaggedMergeTests {
         .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula,
             nested => nested.Text(variable, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)),
-            new PdfCanvasStructureOptions { AlternativeText = variable }.AddAssociatedFile(new PdfEmbeddedFile("formula.xml",
+            new PdfCanvasStructureOptions { AltText = variable }.AddAssociatedFile(new PdfEmbeddedFile("formula.xml",
                 System.Text.Encoding.UTF8.GetBytes("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>" + variable + "</mi></math>"),
                 "application/mathml+xml", PdfAssociatedFileRelationship.Supplement))))
         .ToBytes();

@@ -6,12 +6,12 @@ namespace OfficeIMO.Examples.Pdf {
         public static void Example_Pdf_AuthoringModel(string folderPath, bool open = false) {
             string path = Path.Combine(folderPath, "Pdf.AuthoringModel.pdf");
 
-            PdfDocument.Create(document => document
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => document
                 .Typography(OfficeRenderingProfile.Managed)
                 .Settings(options => {
                     options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
-                    options.PageSetup.Size = PdfPageSizes.A4;
-                    options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeLength.Points(64)));
+                    options.PageSetup.Size = OfficePageSizes.A4;
+                    options.PageSetup.Margins(OfficeInsets.Uniform(OfficeLength.Points(64)));
                     options.Language = "en-GB";
                 })
                 .Content(content => content
@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Pdf {
                         .Semantic(PdfSemanticRole.Article)
                         .Background(OfficeColor.FromRgb(248, 250, 252))
                         .Border(OfficeColor.FromRgb(148, 163, 184))
-                        .Padding(vertical: OfficeLength.Points(16), horizontal: OfficeLength.Points(18))
+                        .Padding(new global::OfficeIMO.OfficeInsets(OfficeLength.Points(18), OfficeLength.Points(16), OfficeLength.Points(18), OfficeLength.Points(16)))
                         .KeepTogether()
                         .Content(article => article
                             .H1("Operational summary")
@@ -39,9 +39,9 @@ namespace OfficeIMO.Examples.Pdf {
                     .Spacer(global::OfficeIMO.OfficeLength.Points(12))
                     .Semantic(PdfSemanticRole.Section, section => section
                         .H2("Notes")
-                        .Paragraph("Semantic groups feed the tagged-PDF structure tree without changing visual flow."))))
-                .Meta(title: "OfficeIMO.Pdf authoring model", author: "OfficeIMO")
-                .Save(path);
+                        .Paragraph("Semantic groups feed the tagged-PDF structure tree without changing visual flow."))));
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf authoring model", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {

@@ -233,20 +233,29 @@ public sealed partial class OfficeImageMetadata {
     }
 
     private static void ReadPngProfiles(byte[] input, OfficeImageMetadata? metadata, CancellationToken token,
-        int maximumProfileBytes = OfficeExifProfileCodec.MaxProfileBytes, Action<string, byte[], int>? inspectProfile = null, Action<string>? inspectIssue = null) {
+        int maximumProfileBytes = OfficeExifProfileCodec.MaxProfileBytes, Action<string, byte[], int>? inspectProfile = null, Action<string>? inspectIssue = null, long retainedBytes = 0L) {
         for (int cursor = 8; cursor <= input.Length - 12;) {
             token.ThrowIfCancellationRequested(); int length = checked((int)OfficeExifProfileCodec.Read(input, cursor, 4, false)); string type = Encoding.ASCII.GetString(input, cursor + 4, 4); int payload = cursor + 8;
             if (length < 0 || length > input.Length - cursor - 12) throw new FormatException("Truncated PNG metadata chunk.");
+            int limit = maximumProfileBytes;
+            long live = 0;
+            if (metadata != null && retainedBytes != 0) {
+                live = retainedBytes + input.LongLength + metadata.RetainedProfileBytes + 64 * 1024L;
+                // The compressed slice, inflation workspace and owned output can coexist.
+                long remaining = OfficeRasterGuards.MaxDecodedBytes - live;
+                if (remaining < 4) throw new FormatException("No budget remains for PNG metadata.");
+                limit = (int)Math.Min(limit, remaining / 4L);
+            }
             try {
             if (type == "eXIf") {
-                byte[] exif = ReadInspectionProfile(input, payload, length, maximumProfileBytes, false, token);
-                if (metadata != null) metadata.SetExifProfile(exif, token);
+                byte[] exif = ReadInspectionProfile(input, payload, length, limit, false, token);
+                if (metadata != null) metadata.SetExifProfile(exif, token, live);
                 inspectProfile?.Invoke("Exif", exif, cursor);
             }
             if (type == "iCCP") {
                 int end = Array.IndexOf(input, (byte)0, payload, length);
                 if (end < 0 || end + 2 > payload + length || input[end + 1] != 0) throw new FormatException("Invalid PNG ICC profile framing.");
-                byte[] icc = ReadInspectionProfile(input, end + 2, payload + length - end - 2, maximumProfileBytes, true, token);
+                byte[] icc = ReadInspectionProfile(input, end + 2, payload + length - end - 2, limit, true, token);
                 if (metadata != null) metadata.IccProfile = icc;
                 inspectProfile?.Invoke("ICC", icc, cursor);
             }
@@ -254,7 +263,7 @@ public sealed partial class OfficeImageMetadata {
                 int end = Array.IndexOf(input, (byte)0, payload, length); int text = end + 1; bool compressed = type == "zTXt";
                 if (type == "zTXt") text++;
                 if (type == "iTXt") { compressed = input[text] == 1; text += 2; int languageEnd = Array.IndexOf(input, (byte)0, text, payload + length - text); if (languageEnd < 0) throw new FormatException("Invalid PNG XMP language field."); text = languageEnd + 1; int translatedEnd = Array.IndexOf(input, (byte)0, text, payload + length - text); if (translatedEnd < 0) throw new FormatException("Invalid PNG XMP keyword field."); text = translatedEnd + 1; }
-                byte[] xmp = ReadInspectionProfile(input, text, payload + length - text, maximumProfileBytes, compressed, token);
+                byte[] xmp = ReadInspectionProfile(input, text, payload + length - text, limit, compressed, token);
                 if (metadata != null) metadata.XmpProfile = xmp;
                 inspectProfile?.Invoke("XMP", xmp, cursor);
             }

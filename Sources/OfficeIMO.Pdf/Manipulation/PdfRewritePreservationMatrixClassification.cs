@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Classification used by rewrite-preservation matrix proof rows.
 /// </summary>
-public enum PdfRewritePreservationMatrixClassification {
+internal enum PdfRewritePreservationMatrixClassification {
     /// <summary>The rewrite completed and the preservation proof passed.</summary>
     RewriteSafe,
 

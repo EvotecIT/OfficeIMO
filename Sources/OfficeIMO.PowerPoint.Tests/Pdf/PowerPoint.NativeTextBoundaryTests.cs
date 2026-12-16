@@ -17,12 +17,12 @@ public sealed class PowerPointNativeTextBoundaryTests {
     public void CondensedTableTextRemainsVisibleWhenTheCellGrowsToFit(bool rich, double height) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var slide = presentation.AddSlide();
-        var table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(height));
+        var table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(height) });
         table.RowHeights(global::OfficeIMO.OfficeLength.Points(height));
         var cell = table.GetCell(0, 0);
         cell.Text = "gypsy"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(24);
         cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
-        cell.Paragraphs[0].LineSpacingMultiplier = .75D;
+        cell.Paragraphs[0].LineSpacing = OfficeLineSpacing.Multiple(.75D);
         cell.Paragraphs[0].Runs[0].Bold = rich;
         var result = presentation.ConvertToPdfWithEvidence();
         var span = Assert.Single(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Pages[0].GetTextSpans(),
@@ -45,7 +45,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         box.TextMarginLeft = box.TextMarginRight = box.TextMarginTop = box.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(0);
         if (precedingParagraph) box.AddParagraph("gypsy");
         foreach (var paragraph in box.Paragraphs) {
-            paragraph.LineSpacingMultiplier = .75D;
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(.75D);
             paragraph.Runs[0].Bold = rich;
         }
         var result = presentation.ConvertToPdfWithEvidence();
@@ -81,7 +81,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
     public void TableCellGrowthRetainsTheCompleteParagraph() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
-        PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(40));
+        PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(140), Height = global::OfficeIMO.OfficeLength.Points(40) });
         table.RowHeights(global::OfficeIMO.OfficeLength.Points(40));
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -115,7 +115,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         if (flow == "bullet") box.Paragraphs[0].Bullet('*');
         else {
             PowerPointParagraph next = box.AddParagraph("LATER");
-            if (flow == "alignment") next.Alignment = PowerPointTextAlignment.Right;
+            if (flow == "alignment") next.Alignment = OfficeAlignment.Right;
             else box.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(4));
         }
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().RenderingProfile(profile));

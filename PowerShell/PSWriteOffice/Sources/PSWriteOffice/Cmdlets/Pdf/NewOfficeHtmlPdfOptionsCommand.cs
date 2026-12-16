@@ -11,6 +11,12 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates HTML-to-PDF options for Convert-OfficeDocument -To Pdf.</summary>
 /// <example><summary>Use the native OfficeHtmlPdfOptions command.</summary><code>Convert-OfficeDocument -Path .\Report.html -To Pdf -OutputPath .\Report.pdf -Options (New-OfficeHtmlPdfOptions -Margin 2cm)</code></example>
+/// <example>
+///   <summary>Print a generated HTML report.</summary>
+///   <code>$pdf = New-OfficeHtmlPdfOptions -Font 'Segoe UI' -Margin 18mm -IncludeLocalResources -NoInteractiveFormControls
+/// Convert-OfficeDocument -Path .\Reports\Weekly-Status.html -To Pdf -OutputPath .\Reports\Weekly-Status.pdf -Options $pdf</code>
+///   <para>Includes local images and stylesheets, uses the house font and leaves form fields out.</para>
+/// </example>
 [Cmdlet("New", "OfficeHtmlPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlPdfExportOptions))]
 public sealed class NewOfficeHtmlPdfOptionsCommand : OfficeCmdlet {

@@ -14,7 +14,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         if (headerOnly) {
             source.AddParagraph("Body control");
-            source.PageSetup.Header.AddParagraph("First item").Style = WordParagraphStyles.ListParagraph;
+            source.PageSetup.Header.AddParagraph("First item").Style = WordParagraphStyle.ListParagraph;
         } else {
             WordList list = source.AddList(WordListStyle.Numbered);
             list.AddItem("First item");

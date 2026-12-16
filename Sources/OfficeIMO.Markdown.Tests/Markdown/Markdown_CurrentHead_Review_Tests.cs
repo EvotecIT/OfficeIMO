@@ -69,7 +69,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var document = MarkdownDocument.Parse("Before ++new++ after", options.ReaderOptions).ToRtf(options);
         var paragraph = Assert.Single(document.Paragraphs);
 
-        Assert.Contains(paragraph.Runs, run => run.Text == "new" && run.UnderlineStyle != RtfUnderlineStyle.None);
+        Assert.Contains(paragraph.Runs, run => run.Text == "new" && run.UnderlineStyle != OfficeTextDecorationStyle.None);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var document = markdown.ToRtf();
         var paragraph = Assert.Single(document.Paragraphs);
 
-        Assert.Contains(paragraph.Runs, run => run.Text == "new" && run.UnderlineStyle != RtfUnderlineStyle.None);
+        Assert.Contains(paragraph.Runs, run => run.Text == "new" && run.UnderlineStyle != OfficeTextDecorationStyle.None);
         Assert.Contains(paragraph.Runs, run => run.Text == "2" && run.VerticalPosition == RtfVerticalPosition.Superscript);
         Assert.Contains(paragraph.Runs, run => run.Text == "n" && run.VerticalPosition == RtfVerticalPosition.Subscript);
     }
@@ -101,9 +101,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         MarkdownDocument source = OfficeIMO.Markdown.MarkdownDocument.Parse("Before ++new++ and ^up^ plus H~down~O", options.CreateReaderOptions());
         using var document = source.ToWord(options);
 
-        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.Underline == OfficeIMO.Word.WordUnderlineStyle.Single);
-        Assert.Contains(document.Paragraphs, run => run.Text == "up" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Superscript);
-        Assert.Contains(document.Paragraphs, run => run.Text == "down" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Single);
+        Assert.Contains(document.Paragraphs, run => run.Text == "up" && run.Baseline == OfficeIMO.OfficeTextBaseline.Superscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "down" && run.Baseline == OfficeIMO.OfficeTextBaseline.Subscript);
     }
 
     [Fact]
@@ -118,9 +118,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         using var document = markdown.ToWord();
 
-        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.Underline == OfficeIMO.Word.WordUnderlineStyle.Single);
-        Assert.Contains(document.Paragraphs, run => run.Text == "2" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Superscript);
-        Assert.Contains(document.Paragraphs, run => run.Text == "n" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Single);
+        Assert.Contains(document.Paragraphs, run => run.Text == "2" && run.Baseline == OfficeIMO.OfficeTextBaseline.Superscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "n" && run.Baseline == OfficeIMO.OfficeTextBaseline.Subscript);
     }
 
     [Fact]
@@ -158,8 +158,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var runs = GetTopLevelPdfTextRuns(pdf);
 
         Assert.Contains(runs, run => run.Text == "new" && run.Underline);
-        Assert.Contains(runs, run => run.Text == "up" && run.Baseline == OfficeIMO.Pdf.PdfTextBaseline.Superscript);
-        Assert.Contains(runs, run => run.Text == "down" && run.Baseline == OfficeIMO.Pdf.PdfTextBaseline.Subscript);
+        Assert.Contains(runs, run => run.Text == "up" && run.Baseline == OfficeIMO.OfficeTextBaseline.Superscript);
+        Assert.Contains(runs, run => run.Text == "down" && run.Baseline == OfficeIMO.OfficeTextBaseline.Subscript);
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         options.ReaderOptions.PreserveTrivia = true;
         options.HtmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -367,7 +367,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             EscapeNonAsciiText = false
         });
@@ -483,7 +483,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -504,7 +504,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -542,7 +542,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -560,7 +560,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse("Call tel:+123 now.", options);
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -584,7 +584,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -609,7 +609,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -667,7 +667,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -697,7 +697,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -723,7 +723,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -751,7 +751,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -816,7 +816,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1114,7 +1114,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var paragraph = Assert.Single(item.NestedBlocks.OfType<ParagraphBlock>(), block => block.Attributes.ElementId == "p");
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1159,7 +1159,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1233,7 +1233,7 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse("Go https://first.last@localhost/path and https://first.last@example.com/path", options)
             .ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     private const string ScratchLimitMessage = "High-quality raster resampling scratch space exceeds the managed image limit.";
 
     // One float occupies the same four bytes as an RGBA pixel. The source buffer

@@ -71,7 +71,7 @@ public static partial class WordProcessorImporter {
                 if (block is LegacyWordParagraph paragraph) {
                     WordParagraph projected;
                     if (paragraph.IsList) {
-                        list ??= document.AddListBulleted();
+                        list ??= document.AddList(WordListStyle.Bulleted);
                         projected = list.AddItem(string.Empty, Math.Max(0, Math.Min(8, paragraph.ListLevel)));
                     } else { list = null; projected = target.AddParagraph(); }
                     ProjectParagraph(paragraph, projected, document, styleIds, usedStyleIds, recoveredStyles, cancellation, model);
@@ -96,7 +96,7 @@ public static partial class WordProcessorImporter {
         for (int row = 0; row < source.Rows.Count; row++) {
             cancellation.ThrowIfCancellationRequested();
             WordTableRow tableRow = tableRows[row];
-            tableRow.RepeatHeaderRowAtTheTopOfEachPage = source.Rows[row].IsHeader;
+            tableRow.RepeatHeaderRow = source.Rows[row].IsHeader;
             IReadOnlyList<WordTableCell> cells = tableRow.Cells;
             for (int column = 0; column < source.Rows[row].Cells.Count; column++) {
                 LegacyWordTableCell sourceCell = source.Rows[row].Cells[column];
@@ -143,8 +143,8 @@ public static partial class WordProcessorImporter {
         IReadOnlyDictionary<string, LegacyWordStyle> recoveredStyles, CancellationToken cancellation) {
         if (index < 0 || index >= model.Notes.Count) throw new InvalidDataException("A recovered note anchor is outside the note collection.");
         LegacyWordNote note = model.Notes[index];
-        WordParagraph reference = note.Kind == WordProcessorNoteKind.Footnote ? anchor.AddFootNote(string.Empty).Paragraph : anchor.AddEndNote(string.Empty).Paragraph;
-        IReadOnlyList<WordParagraph> paragraphs = (note.Kind == WordProcessorNoteKind.Footnote ? reference.FootNote!.Paragraphs : reference.EndNote!.Paragraphs)
+        WordParagraph reference = note.Kind == WordProcessorNoteKind.Footnote ? anchor.AddFootnote(string.Empty).Paragraph : anchor.AddEndnote(string.Empty).Paragraph;
+        IReadOnlyList<WordParagraph> paragraphs = (note.Kind == WordProcessorNoteKind.Footnote ? reference.Footnote!.Paragraphs : reference.Endnote!.Paragraphs)
             ?? throw new InvalidDataException("The projected note has no paragraphs.");
         WordParagraph target = paragraphs[0];
         for (int i = 0; i < note.Paragraphs.Count; i++) {

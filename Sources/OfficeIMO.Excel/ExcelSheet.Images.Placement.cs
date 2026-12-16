@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         private ExcelImage AddRangeImageCore(string range, byte[] imageBytes, string contentType = "image/png",
             OfficeLength offsetX = default, OfficeLength offsetY = default, OfficeLength endOffsetX = default, OfficeLength endOffsetY = default,
             string? name = null, string? altText = null, string? title = null, bool lockAspectRatio = true,
-            ExcelImagePlacement placement = ExcelImagePlacement.MoveAndSize, double rotationDegrees = 0, bool deduplicate = false) {
+            ExcelDrawingPlacement placement = ExcelDrawingPlacement.MoveAndSize, double rotationDegrees = 0, bool deduplicate = false) {
             if (imageBytes == null || imageBytes.Length == 0) throw new ArgumentException("Image bytes are required.", nameof(imageBytes));
             var (startRow, startColumn, endRow, endColumn) = ParseImageRange(range);
             ExcelImage? image = null;
@@ -196,7 +196,7 @@ namespace OfficeIMO.Excel {
 
         private static void ApplyImageMetadata(ExcelImage image, string? title, double rotationDegrees) {
             if (!string.IsNullOrWhiteSpace(title)) {
-                image.Title = title!;
+                image.AltTextTitle = title!;
             }
 
             if (Math.Abs(rotationDegrees) > double.Epsilon) {
@@ -207,7 +207,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Determines whether an image content type can be stored in an Excel image part.</summary>
         /// <param name="contentType">The MIME content type to inspect.</param>
         /// <returns><see langword="true"/> when the content type maps to an Excel image part; otherwise <see langword="false"/>.</returns>
-        public static bool IsSupportedImageContentType(string? contentType) =>
+        internal static bool IsSupportedImageContentType(string? contentType) =>
             TryGetImagePartType(contentType, out _);
 
         private static (string ContentType, string Extension) ToImagePartContentType(string? contentType) {
@@ -257,11 +257,11 @@ namespace OfficeIMO.Excel {
             return info;
         }
 
-        private static string ToEditAsValue(ExcelImagePlacement placement) {
+        private static string ToEditAsValue(ExcelDrawingPlacement placement) {
             return placement switch {
-                ExcelImagePlacement.MoveAndSize => "twoCell",
-                ExcelImagePlacement.MoveOnly => "oneCell",
-                ExcelImagePlacement.FreeFloating => "absolute",
+                ExcelDrawingPlacement.MoveAndSize => "twoCell",
+                ExcelDrawingPlacement.MoveOnly => "oneCell",
+                ExcelDrawingPlacement.FreeFloating => "absolute",
                 _ => "twoCell"
             };
         }

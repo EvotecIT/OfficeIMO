@@ -59,12 +59,12 @@ namespace OfficeIMO.Tests {
                     summary.Cell(2, 3).Value("Accent");
                     summary.Cell(2, 2).Formula("SUM(1,2)");
                     summary.SetHyperlink(1, 1, "https://example.org", display: "Name");
-                    summary.SetComment(2, 3, "Accent comment", author: "Tester", initials: "TT");
+                    summary.AddComment(2, 3, "Accent comment", author: "Tester", initials: "TT");
                     summary.Cell(2, 1).NumberFormat("0.00%");
                     summary.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 1).Bold(true);
                     summary.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 3).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 3).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.ColumnWidth(1, ExcelColumnWidth.Characters(20));
                     // Row 3 stays free for the totals row that SetTableTotals adds below the table.
                     summary.Cell(4, 1).Value("First line\nSecond line");
@@ -130,37 +130,37 @@ namespace OfficeIMO.Tests {
                 Assert.True(summarySheet.Protection.AllowAutoFilter);
                 Assert.True(summarySheet.Protection.AllowInsertRows);
                 Assert.NotNull(summarySheet.AutoFilter);
-                Assert.Equal("D1:G4", summarySheet.AutoFilter!.A1Range);
-                var worksheetFilterColumn = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnId == 0);
+                Assert.Equal("D1:G4", summarySheet.AutoFilter!.Range);
+                var worksheetFilterColumn = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnOffset == 0);
                 Assert.Equal(new[] { "Open" }, worksheetFilterColumn.Values);
                 var table = Assert.Single(summarySheet.Tables);
                 Assert.Equal("SummaryTable", table.Name);
-                Assert.Equal("A1:B3", table.A1Range);
+                Assert.Equal("A1:B3", table.Range);
                 Assert.Equal("TableStyleMedium2", table.StyleName);
                 Assert.True(table.HasHeaderRow);
                 Assert.True(table.TotalsRowShown);
-                Assert.NotNull(table.AutoFilter);
-                Assert.Equal("A1:B2", table.AutoFilter!.A1Range);
+                var tableFilter = Assert.Single(summarySheet.AutoFilters, filter => filter.TableName == table.Name);
+                Assert.Equal("A1:B2", tableFilter.Range);
                 Assert.Equal(new[] { "Name", "Column2" }, table.Columns.Select(c => c.Name).ToArray());
                 Assert.Equal("count", table.Columns[0].TotalsRowFunction);
                 Assert.Equal("sum", table.Columns[1].TotalsRowFunction);
-                var containsFilter = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnId == 1);
-                Assert.NotNull(containsFilter.CustomFilters);
-                Assert.False(containsFilter.CustomFilters!.MatchAll);
-                var containsCondition = Assert.Single(containsFilter.CustomFilters.Conditions);
+                var containsFilter = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnOffset == 1);
+                Assert.Equal(ExcelAutoFilterCriteriaKind.Custom, containsFilter.Kind);
+                Assert.False(containsFilter.MatchAll);
+                var containsCondition = Assert.Single(containsFilter.Conditions);
                 Assert.Equal("equal", containsCondition.Operator, StringComparer.OrdinalIgnoreCase);
                 Assert.Equal("*or*", containsCondition.Value);
-                var scoreFilter = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnId == 2);
-                Assert.NotNull(scoreFilter.CustomFilters);
-                var scoreCondition = Assert.Single(scoreFilter.CustomFilters!.Conditions);
+                var scoreFilter = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnOffset == 2);
+                Assert.Equal(ExcelAutoFilterCriteriaKind.Custom, scoreFilter.Kind);
+                var scoreCondition = Assert.Single(scoreFilter.Conditions);
                 Assert.Equal("greaterThanOrEqual", scoreCondition.Operator, StringComparer.OrdinalIgnoreCase);
                 Assert.Equal("15", scoreCondition.Value);
-                var budgetFilter = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnId == 3);
-                Assert.NotNull(budgetFilter.CustomFilters);
-                Assert.True(budgetFilter.CustomFilters!.MatchAll);
-                Assert.Equal(2, budgetFilter.CustomFilters.Conditions.Count);
-                Assert.Contains(budgetFilter.CustomFilters.Conditions, condition => string.Equals(condition.Operator, "greaterThanOrEqual", StringComparison.OrdinalIgnoreCase) && condition.Value == "10");
-                Assert.Contains(budgetFilter.CustomFilters.Conditions, condition => string.Equals(condition.Operator, "lessThanOrEqual", StringComparison.OrdinalIgnoreCase) && condition.Value == "20");
+                var budgetFilter = Assert.Single(summarySheet.AutoFilter.Columns, column => column.ColumnOffset == 3);
+                Assert.Equal(ExcelAutoFilterCriteriaKind.Custom, budgetFilter.Kind);
+                Assert.True(budgetFilter.MatchAll);
+                Assert.Equal(2, budgetFilter.Conditions.Count);
+                Assert.Contains(budgetFilter.Conditions, condition => string.Equals(condition.Operator, "greaterThanOrEqual", StringComparison.OrdinalIgnoreCase) && condition.Value == "10");
+                Assert.Contains(budgetFilter.Conditions, condition => string.Equals(condition.Operator, "lessThanOrEqual", StringComparison.OrdinalIgnoreCase) && condition.Value == "20");
                 Assert.Contains(summarySheet.Cells, c => c.Row == 2 && c.Column == 2 && c.Formula == "SUM(1,2)");
                 var linkedCell = Assert.Single(summarySheet.Cells, c => c.Row == 1 && c.Column == 1);
                 Assert.NotNull(linkedCell.Hyperlink);
@@ -173,7 +173,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("0.00%", style.NumberFormatCode);
                 Assert.True(style.Bold);
                 Assert.Equal("FF00FF00", style.FillColorArgb);
-                Assert.Equal("center", style.HorizontalAlignment);
+                Assert.Equal("center", style.HorizontalAlignmentToken);
                 Assert.NotNull(style.Border);
                 Assert.Equal("medium", style.Border!.Left!.Style);
                 Assert.Equal("FFFF0000", style.Border.Left.ColorArgb);
@@ -191,12 +191,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(20, column.Width?.CharacterCount);
 
                 var row = Assert.Single(summarySheet.Rows, r => r.Index == 4);
-                Assert.True(row.Height?.PhysicalLength?.ToPoints() > 15);
+                Assert.True(row.Height?.ToPoints() > 15);
 
                 var hiddenSheet = Assert.Single(snapshot.Worksheets, w => w.Name == "Hidden");
                 Assert.True(hiddenSheet.Hidden);
 
-                Assert.Contains(snapshot.NamedRanges, n => n.Name == "GlobalData" && n.ReferenceA1 == "'Summary'!$A$1:$B$2" && !n.IsBuiltIn);
+                Assert.Contains(snapshot.NamedRanges, n => n.Name == "GlobalData" && n.Reference == "'Summary'!$A$1:$B$2" && !n.IsBuiltIn);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
 
                     sheet.Cell(2, 1).Value(12.34d);
                     sheet.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    sheet.Cell(2, 1).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    sheet.Cell(2, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     sheet.Cell(2, 1).Bold(true);
                     sheet.Cell(2, 1).Italic(true);
                     sheet.Cell(2, 1).Underline(true);
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
 
                     sheet.Cell(3, 1).Value("First line\nSecond line");
                     sheet.Range(3, 1, 3, 1).WrapText(); sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
-                    sheet.Cell(3, 1).Color(global::OfficeIMO.OfficeColor.Parse("#445566"));
+                    sheet.Cell(3, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#445566"));
                     sheet.Cell(3, 1).Bold(true);
                     sheet.Cell(3, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
 
@@ -244,8 +244,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(numericCell.Style.Underline);
                 Assert.Equal("FF112233", numericCell.Style.FontColorArgb);
                 Assert.Equal("FFD9EAD3", numericCell.Style.FillColorArgb);
-                Assert.Equal("center", numericCell.Style.HorizontalAlignment);
-                Assert.Equal("center", numericCell.Style.VerticalAlignment);
+                Assert.Equal("center", numericCell.Style.HorizontalAlignmentToken);
+                Assert.Equal("center", numericCell.Style.VerticalAlignmentToken);
                 Assert.NotNull(numericCell.Style.Border);
                 Assert.Equal("thin", numericCell.Style.Border!.Left!.Style);
                 Assert.Equal("FF445566", numericCell.Style.Border.Left.ColorArgb);
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(wrappedCell.Style!.Bold);
                 Assert.Equal("FF445566", wrappedCell.Style.FontColorArgb);
                 Assert.True(wrappedCell.Style.WrapText);
-                Assert.Equal("left", wrappedCell.Style.HorizontalAlignment);
+                Assert.Equal("left", wrappedCell.Style.HorizontalAlignmentToken);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -284,12 +284,12 @@ namespace OfficeIMO.Tests {
                     summary.Cell(2, 6).Value("Accent");
                     summary.Cell(2, 5).Formula("SUM(B2:B2)");
                     summary.SetHyperlink(2, 1, "https://alpha.example/", display: "Alpha");
-                    summary.SetComment(2, 6, "Accent comment", author: "Tester", initials: "TT");
+                    summary.AddComment(2, 6, "Accent comment", author: "Tester", initials: "TT");
                     summary.Cell(2, 2).NumberFormat("0.00%");
                     summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 2).Bold(true);
                     summary.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 6).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 6).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.ColumnWidth(2, ExcelColumnWidth.Characters(20));
                     summary.Cell(3, 2).Value("Wrapped\nRow");
                     summary.Range(3, 2, 3, 2).WrapText(); summary.ColumnWidth(2, ExcelColumnWidth.Characters(20));
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests {
                     hidden.Hidden(true);
                     summary.SetInternalLink(5, 1, hidden, "B5", display: "Go hidden");
                     summary.SetInternalLink(6, 1, "LocalData", display: "Go local");
-                    summary.SetComment(6, 1, "Jump note", author: "Tester", initials: "TT");
+                    summary.AddComment(6, 1, "Jump note", author: "Tester", initials: "TT");
 
                     document.SetNamedRange("GlobalData", "'Summary'!A1:B2", save: false);
                     summary.SetNamedRange("LocalData", "A2:B2", save: false);
@@ -680,7 +680,7 @@ namespace OfficeIMO.Tests {
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
                 Assert.Equal("list", validation.Type);
-                Assert.Equal("B2:B3", Assert.Single(validation.A1Ranges));
+                Assert.Equal("B2:B3", Assert.Single(validation.Ranges));
                 Assert.Equal("\"Open,Closed,Pending\"", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
@@ -916,12 +916,12 @@ namespace OfficeIMO.Tests {
                     && validation.Operator == "between"
                     && validation.Formula1 == "1"
                     && validation.Formula2 == "10"
-                    && validation.A1Ranges.SequenceEqual(new[] { "A2:A3" }));
+                    && validation.Ranges.SequenceEqual(new[] { "A2:A3" }));
                 Assert.Contains(dataSheet.Validations, validation =>
                     validation.Type == "decimal"
                     && validation.Operator == "greaterThanOrEqual"
                     && validation.Formula1 == "5.5"
-                    && validation.A1Ranges.SequenceEqual(new[] { "B2:B3" }));
+                    && validation.Ranges.SequenceEqual(new[] { "B2:B3" }));
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
                     Title = "Numeric Validation Export"
@@ -992,7 +992,7 @@ namespace OfficeIMO.Tests {
                 var validation = Assert.Single(dataSheet.Validations);
                 Assert.Equal("date", validation.Type);
                 Assert.Equal("between", validation.Operator);
-                Assert.Equal(new[] { "A2:A3" }, validation.A1Ranges);
+                Assert.Equal(new[] { "A2:A3" }, validation.Ranges);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
                     Title = "Date Validation Export"
@@ -1051,10 +1051,10 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var dataSheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Data");
                 var validation = Assert.Single(dataSheet.Validations);
-                Assert.Equal("textlength", validation.Type);
+                Assert.Equal("textLength", validation.Type);
                 Assert.Equal("equal", validation.Operator);
                 Assert.Equal("4", validation.Formula1);
-                Assert.Equal(new[] { "A2:A3" }, validation.A1Ranges);
+                Assert.Equal(new[] { "A2:A3" }, validation.Ranges);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
                     Title = "Text Length Validation Export"
@@ -1248,7 +1248,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(1, 1).Value("Name");
                     summary.Cell(2, 2).Value(12);
                     summary.SetHyperlink(2, 1, "https://alpha.example/", display: "Alpha");
-                    summary.SetComment(2, 1, "External link note", author: "Tester", initials: "TT");
+                    summary.AddComment(2, 1, "External link note", author: "Tester", initials: "TT");
                     summary.Cell(2, 2).NumberFormat("0.00%");
                     summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 2).Bold(true);
@@ -1296,7 +1296,7 @@ namespace OfficeIMO.Tests {
                     });
                     summary.SetInternalLink(5, 1, hidden, "B5", display: "Go hidden");
                     summary.SetInternalLink(6, 1, "LocalData", display: "Go local");
-                    summary.SetComment(6, 1, "Jump note", author: "Tester", initials: "TT");
+                    summary.AddComment(6, 1, "Jump note", author: "Tester", initials: "TT");
                     hidden.Hidden(true);
                     document.SetNamedRange("GlobalData", "'Summary'!A1:B3", save: false);
                     summary.SetNamedRange("LocalData", "B2:B3", save: false);
@@ -1439,7 +1439,7 @@ namespace OfficeIMO.Tests {
                 summary.SetInternalLink(3, 1, target, "B5", display: "Target");
                 summary.SetNamedRange("LocalData", "B2:B3", save: false);
                 summary.SetInternalLink(4, 1, "LocalData", display: "Local");
-                summary.SetComment(4, 1, "Jump note", author: "Tester", initials: "TT");
+                summary.AddComment(4, 1, "Jump note", author: "Tester", initials: "TT");
                 summary.Cell(2, 2).Value(5);
 
                 var recordedRequests = new List<(Uri Uri, string Method, string? Body, string? Authorization)>();

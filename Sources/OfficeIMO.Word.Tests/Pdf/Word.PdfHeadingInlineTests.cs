@@ -7,12 +7,12 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(WordParagraphStyles.Heading1, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading9, true, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "doc")]
-    [InlineData(WordParagraphStyles.Heading9, true, "doc")]
-    public void SaveAsPdf_HeadingPreservesInlineStylesAndLinks(WordParagraphStyles style, bool columns, string extension) {
+    [InlineData(WordParagraphStyle.Heading1, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading9, true, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "doc")]
+    [InlineData(WordParagraphStyle.Heading9, true, "doc")]
+    public void SaveAsPdf_HeadingPreservesInlineStylesAndLinks(WordParagraphStyle style, bool columns, string extension) {
         string source = Path.Combine(_directoryWithFiles, $"InlineHeading{style}{columns}.{extension}");
         const string uri = "https://example.com/heading-reference";
         using var document = WordDocument.Create(source);
@@ -20,7 +20,7 @@ public partial class Word {
         WordParagraph heading = document.AddParagraph("PlainMarker ").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         heading.AddText("ItalicMarker ").Italic = true;
-        heading.AddHyperlink("LinkedMarker", new Uri(uri), tooltip: "Heading link metadata");
+        heading.AddHyperlink("LinkedMarker", new Uri(uri), new WordHyperlinkOptions { Tooltip = "Heading link metadata" });
         document.Save();
         using var reopened = WordDocument.Load(source);
         WordHyperlink sourceLink = Assert.Single(reopened.Paragraphs[0].GetRuns(), run => run.IsHyperlink).Hyperlink!;
@@ -36,19 +36,19 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordParagraphStyles.Heading1, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading9, true, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "doc")]
-    [InlineData(WordParagraphStyles.Heading9, true, "doc")]
-    public void SaveAsPdf_HeadingPreservesNoteReferences(WordParagraphStyles style, bool columns, string extension) {
+    [InlineData(WordParagraphStyle.Heading1, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading9, true, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "doc")]
+    [InlineData(WordParagraphStyle.Heading9, true, "doc")]
+    public void SaveAsPdf_HeadingPreservesNoteReferences(WordParagraphStyle style, bool columns, string extension) {
         string source = Path.Combine(_directoryWithFiles, $"NoteHeading{style}{columns}.{extension}");
         using var document = WordDocument.Create(source);
         if (columns) document.Sections[0].ColumnCount = 2;
         WordParagraph heading = document.AddParagraph("HeadingNoteMarker").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        heading.AddFootNote("FootnoteBodyMarker");
-        heading.AddEndNote("EndnoteBodyMarker");
+        heading.AddFootnote("FootnoteBodyMarker");
+        heading.AddEndnote("EndnoteBodyMarker");
         document.Save();
         using var reopened = WordDocument.Load(source);
         string output = source + ".pdf";

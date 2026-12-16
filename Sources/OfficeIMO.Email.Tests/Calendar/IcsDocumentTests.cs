@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class IcsDocumentTests {
     [Fact]
     public void ValidationIndexesLargeRecurrenceSetsWithoutChangingResults() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent master = calendar.AddComponent("VEVENT");
         master.AddProperty("UID", "series@example.test");
@@ -51,7 +51,7 @@ public sealed class IcsDocumentTests {
     public async Task SaveAndLoadAsync_UseStandaloneFileApi() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".ics");
         try {
-            var document = new IcsDocument();
+            var document = IcsDocument.Create();
             ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
             appointment.AddProperty("UID", "standalone@example.com");
             appointment.AddProperty("DTSTART", "20260717").SetParameter("VALUE", "DATE");
@@ -74,7 +74,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsPropertyGroupsWithoutMutatingRetainedContent() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineProperty version = calendar.GetFirstProperty("VERSION")!;
         ContentLineProperty productId = calendar.GetFirstProperty("PRODID")!;
@@ -98,7 +98,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void TemporalHelpersPreserveDateFloatingUtcAndTzidForms() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent timeZone = calendar.AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Europe/Warsaw");
@@ -131,7 +131,7 @@ public sealed class IcsDocumentTests {
         rule.Interval = 2;
         rule.SetValue("UNTIL", "20261231T235959Z");
 
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("UID", "recurrence@example.com");
         appointment.AddProperty("DTSTAMP", "20260717T090000Z");
@@ -163,7 +163,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationChecksEveryRepeatedTimeZoneParameter() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent timeZone = calendar.AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Europe/Warsaw");
@@ -192,7 +192,7 @@ public sealed class IcsDocumentTests {
     [InlineData("RDATE", "20260717T100000Z/20260717T090000Z", "PERIOD")]
     public void ValidationRejectsInvalidRecurrenceDateLists(
         string propertyName, string value, string? valueType) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         ContentLineProperty property = appointment.AddProperty(propertyName, value);
         if (valueType != null) property.SetParameter("VALUE", valueType);
@@ -204,7 +204,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsDateTimeDateAndPeriodRecurrenceLists() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RDATE", "20260717T090000Z,20260718T090000Z");
         appointment.AddProperty("EXDATE", "20260719,20260720").SetParameter("VALUE", "DATE");
@@ -225,7 +225,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20260718T090000Z", null, "20260719", "DATE")]
     public void ValidationAllowsRecurrenceDatesWithATypeDifferentFromStart(
         string start, string? startType, string recurrence, string? recurrenceType) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         ContentLineProperty startProperty = appointment.AddProperty("DTSTART", start);
         if (startType != null) startProperty.SetParameter("VALUE", startType);
@@ -245,7 +245,7 @@ public sealed class IcsDocumentTests {
         "ICAL_EXDATE_REPRESENTATION_MISMATCH")]
     public void ValidationMatchesExceptionDatesToStartRepresentation(string start, string? startType,
         string exception, string? exceptionType, string expectedCode) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         ContentLineProperty startProperty = appointment.AddProperty("DTSTART", start);
         if (startType != null) startProperty.SetParameter("VALUE", startType);
@@ -258,7 +258,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsMatchingExceptionDateListRepresentation() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260718T090000").SetParameter("TZID", "Europe/Warsaw");
         appointment.AddProperty("EXDATE", "20260719T090000,20260720T090000")
@@ -273,7 +273,7 @@ public sealed class IcsDocumentTests {
     [InlineData("Europe/Warsaw", null)]
     public void ValidationDistinguishesFloatingAndZonedExceptionDates(
         string? startTimeZone, string? exceptionTimeZone) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         ContentLineProperty start = appointment.AddProperty("DTSTART", "20260718T090000");
         if (startTimeZone != null) start.SetParameter("TZID", startTimeZone);
@@ -286,7 +286,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsZonedStartWithUtcExceptionDate() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260718T090000").SetParameter("TZID", "Europe/Warsaw");
         appointment.AddProperty("EXDATE", "20260719T070000Z");
@@ -311,7 +311,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void TemporalParserAndValidationRejectMalformedSingletonParameters() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         ContentLineProperty repeatedValue = appointment.AddProperty("DTSTART", "20260717T090000");
         repeatedValue.Parameters.Add(new ContentLineParameter("VALUE", "DATE-TIME"));
@@ -337,7 +337,7 @@ public sealed class IcsDocumentTests {
         var property = new ContentLineProperty("DTSTART", text);
         Assert.False(IcsTemporalValue.TryParse(property, out _));
 
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty(property.Name, property.Value);
 
@@ -360,7 +360,7 @@ public sealed class IcsDocumentTests {
         temporal.ApplyTo(applied);
         Assert.Equal(text, applied.Value);
         Assert.Equal(timeZoneId, applied.GetParameter("TZID")?.Values.SingleOrDefault());
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.Properties.Add(property);
 
@@ -371,7 +371,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationOrdersLeapSecondsBeforeTheFollowingNormalizedInstant() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent appointment = calendar.AddComponent("VEVENT");
         appointment.AddProperty("UID", "leap-second@example.test");
@@ -404,7 +404,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationReportsInvalidRecurrencePartNamesInsteadOfThrowing() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=DAILY;BAD_NAME=value");
 
@@ -416,7 +416,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationReportsEachDuplicatedRecurrencePart() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=DAILY;FREQ=WEEKLY;COUNT=2;COUNT=3");
 
@@ -432,7 +432,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsDuplicateRecurrenceRuleProperties() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=DAILY");
         appointment.AddProperty("RRULE", "FREQ=WEEKLY");
@@ -455,7 +455,7 @@ public sealed class IcsDocumentTests {
     [InlineData("BYSETPOS=0")]
     [InlineData("WKST=MO,TU")]
     public void ValidationRejectsInvalidRegisteredRecurrenceSelectors(string selector) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=YEARLY;" + selector);
 
@@ -465,7 +465,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsRegisteredRecurrenceSelectorBoundariesAndExtensions() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=YEARLY;BYSECOND=0,60;BYMINUTE=0,59;" +
             "BYHOUR=0,23;BYDAY=MO,SU,FR;BYMONTHDAY=-31,31;BYYEARDAY=-366,366;" +
@@ -484,7 +484,7 @@ public sealed class IcsDocumentTests {
     [InlineData("MONTHLY", "BYSETPOS=1")]
     public void ValidationRejectsInvalidRecurrenceSelectorRelationships(
         string frequency, string selectors) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("RRULE", "FREQ=" + frequency + ";" + selectors);
 
@@ -494,7 +494,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsTimeSelectorsForDateRecurrences() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717").SetParameter("VALUE", "DATE");
         appointment.AddProperty("RRULE", "FREQ=DAILY;BYHOUR=9");
@@ -507,7 +507,7 @@ public sealed class IcsDocumentTests {
     [InlineData("FREQ=MONTHLY;BYDAY=-5MO,+5FR;BYSETPOS=1")]
     [InlineData("FREQ=YEARLY;BYDAY=-53MO,+53FR")]
     public void ValidationAcceptsValidRecurrenceSelectorRelationships(string rule) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddComponent("VEVENT").AddProperty("RRULE", rule);
 
         Assert.DoesNotContain(document.Validate(), issue =>
@@ -526,7 +526,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VTIMEZONE", "LAST-MODIFIED")]
     public void ValidationRejectsDuplicateSingletonTemporalProperties(
         string componentName, string propertyName) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         component.AddProperty(propertyName, "20260717T090000Z");
         component.AddProperty(propertyName, "20260718T090000Z");
@@ -539,7 +539,7 @@ public sealed class IcsDocumentTests {
     [InlineData("UID")]
     [InlineData("DTSTAMP")]
     public void ValidationRequiresFreeBusyIdentityProperties(string missingProperty) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent freeBusy = document.Calendars.Single().AddComponent("VFREEBUSY");
         if (missingProperty != "UID") freeBusy.AddProperty("UID", "freebusy@example.test");
         if (missingProperty != "DTSTAMP") freeBusy.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -558,7 +558,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VFREEBUSY", "")]
     [InlineData("VFREEBUSY", "   ")]
     public void ValidationRejectsBlankRequiredComponentIdentifiers(string componentName, string identifier) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         component.AddProperty("UID", identifier);
         component.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -570,7 +570,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsFreeBusyIdentityPropertiesExactlyOnce() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent freeBusy = document.Calendars.Single().AddComponent("VFREEBUSY");
         freeBusy.AddProperty("UID", "freebusy@example.test");
         freeBusy.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -583,7 +583,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRequiresAtLeastOneTimeZoneObservance() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Europe/Warsaw");
 
@@ -610,7 +610,7 @@ public sealed class IcsDocumentTests {
     [InlineData("")]
     [InlineData("   ")]
     public void ValidationRejectsEmptyTimeZoneIdentifiers(string identifier) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", identifier);
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
@@ -628,7 +628,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VTODO")]
     [InlineData("VJOURNAL")]
     public void ValidationRejectsDuplicatePrimaryComponentIdentifiers(string componentName) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         foreach (int occurrence in new[] { 1, 2 }) {
             ContentLineComponent component = calendar.AddComponent(componentName);
@@ -643,7 +643,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAllowsMasterAndDetachedInstanceToShareAnIdentifier() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent master = calendar.AddComponent("VEVENT");
         master.AddProperty("UID", "series@example.test");
@@ -666,7 +666,7 @@ public sealed class IcsDocumentTests {
     [InlineData("TZOFFSETTO", "-000000")]
     [InlineData("TZOFFSETFROM", "0100")]
     public void ValidationRejectsInvalidTimeZoneOffsets(string propertyName, string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Custom/Invalid");
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
@@ -686,7 +686,7 @@ public sealed class IcsDocumentTests {
     [InlineData("-0330")]
     [InlineData("-235959")]
     public void ValidationAcceptsValidTimeZoneOffsets(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Custom/Valid");
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
@@ -704,7 +704,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20261025", "DATE")]
     public void ValidationRejectsNonFloatingTimeZoneObservanceStarts(
         string value, string? parameterValue) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Europe/Warsaw");
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
@@ -728,7 +728,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20261025T030000/20261025T040000", "VALUE", "PERIOD")]
     public void ValidationRejectsNonFloatingTimeZoneObservanceRecurrenceDates(
         string value, string? parameterName, string? parameterValue) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Europe/Warsaw");
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
@@ -745,7 +745,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsFloatingTimeZoneObservanceRecurrenceDateLists() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent timeZone = document.Calendars.Single().AddComponent("VTIMEZONE");
         timeZone.AddProperty("TZID", "Europe/Warsaw");
         ContentLineComponent standard = timeZone.AddComponent("STANDARD");
@@ -768,7 +768,7 @@ public sealed class IcsDocumentTests {
         "ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID")]
     public void ValidationRejectsInvalidFreeBusyWindows(string start, string end,
         string propertyName, string expectedCode) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent freeBusy = document.Calendars.Single().AddComponent("VFREEBUSY");
         freeBusy.AddProperty("DTSTART", start);
         freeBusy.AddProperty("DTEND", end);
@@ -786,7 +786,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20260718T090000Z/PT0S")]
     [InlineData("20260718T090000Z/PT1H,")]
     public void ValidationRejectsInvalidFreeBusyPeriods(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent freeBusy = document.Calendars.Single().AddComponent("VFREEBUSY");
         freeBusy.AddProperty("FREEBUSY", value);
 
@@ -796,7 +796,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsUtcFreeBusyPeriodLists() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent freeBusy = document.Calendars.Single().AddComponent("VFREEBUSY");
         freeBusy.AddProperty("FREEBUSY", "20260718T090000Z/20260718T100000Z," +
             "20260718T140000Z/PT30M").SetParameter("FBTYPE", "BUSY");
@@ -809,7 +809,7 @@ public sealed class IcsDocumentTests {
     [InlineData("THISANDPRIOR")]
     [InlineData("not a range")]
     public void ValidationRejectsInvalidRecurrenceIdRangeValuesWithoutAMaster(string range) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent exception = document.Calendars.Single().AddComponent("VEVENT");
         exception.AddProperty("UID", "range-invalid@example.test");
         exception.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -822,7 +822,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsRepeatedRecurrenceIdRangeParametersAndValues() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent repeatedValues = calendar.AddComponent("VEVENT");
         repeatedValues.AddProperty("UID", "range-values@example.test");
@@ -843,7 +843,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsThisAndFutureRecurrenceIdRangeWithoutAMaster() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent exception = document.Calendars.Single().AddComponent("VEVENT");
         exception.AddProperty("UID", "range-valid@example.test");
         exception.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -856,7 +856,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsValueParametersOnFixedTypeFreeBusyProperties() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent freeBusy = document.Calendars.Single().AddComponent("VFREEBUSY");
         freeBusy.AddProperty("FREEBUSY", "20260718T090000Z/PT1H").SetParameter("VALUE", "PERIOD");
 
@@ -873,7 +873,7 @@ public sealed class IcsDocumentTests {
         "ICAL_RECURRENCE_ID_REPRESENTATION_MISMATCH")]
     public void ValidationMatchesRecurrenceIdToDtStart(string startValue,
         string recurrenceValue, string expectedCode) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent master = calendar.AddComponent("VEVENT");
         master.AddProperty("UID", "recurrence-value@example.test");
@@ -897,7 +897,7 @@ public sealed class IcsDocumentTests {
     [InlineData("Europe/Warsaw", "Europe/Berlin", "ICAL_RECURRENCE_ID_TIMEZONE_MISMATCH")]
     public void ValidationMatchesRecurrenceIdTimeZoneToDtStart(string startTimeZone,
         string? recurrenceTimeZone, string expectedCode) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent master = calendar.AddComponent("VEVENT");
         master.AddProperty("UID", "recurrence-zone@example.test");
@@ -914,7 +914,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsMatchingRecurrenceIdTimeZones() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent master = calendar.AddComponent("VEVENT");
         master.AddProperty("UID", "rescheduled-zone@example.test");
@@ -936,7 +936,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20260718T090000", "20260719T090000", false)]
     public void ValidationAcceptsMatchingRecurrenceIdValueForms(
         string startValue, string recurrenceValue, bool isDate) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent master = calendar.AddComponent("VEVENT");
         master.AddProperty("UID", "matching-form@example.test");
@@ -961,7 +961,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VTODO", "DUE")]
     public void ValidationRejectsEndpointValueTypesThatDoNotMatchDtStart(
         string componentName, string endpointName) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         component.AddProperty("DTSTART", "20260717").SetParameter("VALUE", "DATE");
         component.AddProperty(endpointName, "20260718T090000Z");
@@ -976,7 +976,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VTODO", "DUE", "20260717T085959Z")]
     public void ValidationRejectsEndpointsThatAreNotLaterThanDtStart(
         string componentName, string endpointName, string endpointValue) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         component.AddProperty("DTSTART", "20260717T090000Z");
         component.AddProperty(endpointName, endpointValue);
@@ -988,7 +988,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsUtcAndLocalEndpointRepresentationMismatch() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717T100000")
             .SetParameter("TZID", "Europe/Warsaw");
@@ -1005,7 +1005,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VEVENT", "DAYLIGHT")]
     public void ValidationRejectsKnownComponentsUnderInvalidParents(
         string parentName, string childName) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent parent = parentName == "VCALENDAR"
             ? document.Calendars.Single()
             : document.Calendars.Single().AddComponent(parentName);
@@ -1017,7 +1017,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAllowsExtensionComponentsUnderKnownComponents() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddComponent("VEVENT").AddComponent("X-VENDOR-COMPONENT");
 
         Assert.DoesNotContain(document.Validate(), issue => issue.Code == "ICAL_COMPONENT_PARENT_INVALID");
@@ -1030,7 +1030,7 @@ public sealed class IcsDocumentTests {
     [InlineData("COMPLETED", "20260717T090000", "ICAL_TEMPORAL_VALUE_UTC_REQUIRED")]
     public void ValidationChecksStandardUtcTimestampProperties(
         string propertyName, string value, string expectedCode) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent task = document.Calendars.Single().AddComponent("VTODO");
         task.AddProperty(propertyName, value);
 
@@ -1043,7 +1043,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20260717T250000Z")]
     [InlineData("20260717T090000Zjunk")]
     public void ValidationRejectsMalformedRecurrenceUntilValues(string until) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717T090000Z");
         appointment.AddProperty("RRULE", "FREQ=DAILY;UNTIL=" + until);
@@ -1058,7 +1058,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20260717T090000", null, "20260720T090000Z")]
     public void ValidationRejectsRecurrenceUntilFormsThatDoNotMatchDtStart(
         string start, string? startParameter, string until) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         ContentLineProperty startProperty = appointment.AddProperty("DTSTART", start);
         if (startParameter == "DATE") startProperty.SetParameter("VALUE", "DATE");
@@ -1071,7 +1071,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsRecurrenceUntilFormsRequiredByDtStart() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         ContentLineComponent date = calendar.AddComponent("VEVENT");
         date.AddProperty("DTSTART", "20260717").SetParameter("VALUE", "DATE");
@@ -1096,7 +1096,7 @@ public sealed class IcsDocumentTests {
     [InlineData("-PT15M", "TEXT", null)]
     public void ValidationRejectsInvalidAlarmTriggers(
         string value, string? valueType, string? related) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717T090000Z");
         appointment.AddProperty("DTEND", "20260717T100000Z");
@@ -1118,7 +1118,7 @@ public sealed class IcsDocumentTests {
     [InlineData("20260717T090000Z", "DATE-TIME", null)]
     public void ValidationAcceptsRfcAlarmTriggerForms(
         string value, string? valueType, string? related) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717T090000Z");
         appointment.AddProperty("DTEND", "20260717T100000Z");
@@ -1142,7 +1142,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VEVENT", "PT1H", "DURATION")]
     public void ValidationRejectsInvalidEventAndTaskDurations(
         string componentName, string value, string? valueType) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         ContentLineProperty duration = component.AddProperty("DURATION", value);
         if (valueType != null) duration.SetParameter("VALUE", valueType);
@@ -1156,7 +1156,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VEVENT", "+P2DT3H4M5S")]
     [InlineData("VTODO", "PT30M")]
     public void ValidationAcceptsPositiveEventAndTaskDurations(string componentName, string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         component.AddProperty("DTSTART", "20260717T090000Z");
         component.AddProperty("DURATION", value);
@@ -1168,7 +1168,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsDuplicateEventDurations() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DURATION", "PT1H");
         appointment.AddProperty("DURATION", "PT2H");
@@ -1182,7 +1182,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VTODO", "DUE")]
     public void ValidationRejectsDurationTogetherWithAnExplicitEnd(
         string componentName, string endPropertyName) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         component.AddProperty("DTSTART", "20260717T090000Z");
         component.AddProperty(endPropertyName, "20260717T100000Z");
@@ -1194,7 +1194,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRequiresTaskStartWhenDurationIsPresent() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddComponent("VTODO").AddProperty("DURATION", "PT1H");
 
         Assert.Contains(document.Validate(), issue =>
@@ -1203,7 +1203,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRequiresStartForMethodlessEvent() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddComponent("VEVENT");
 
         Assert.Contains(document.Validate(), issue =>
@@ -1212,7 +1212,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAllowsMissingEventStartWhenMethodIsPresent() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.AddProperty("METHOD", "REQUEST");
         calendar.AddComponent("VEVENT");
@@ -1226,7 +1226,7 @@ public sealed class IcsDocumentTests {
     [InlineData("bad method")]
     [InlineData("PUBLISH!")]
     public void ValidationRejectsInvalidMethodsAndStillRequiresEventStart(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.AddProperty("METHOD", value);
         calendar.AddComponent("VEVENT");
@@ -1243,7 +1243,7 @@ public sealed class IcsDocumentTests {
     [InlineData("not a scale")]
     [InlineData("GREGORIAN!")]
     public void ValidationRejectsInvalidCalendarScales(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddProperty("CALSCALE", value);
 
         Assert.Contains(document.Validate(), issue => issue.Code == "ICAL_CALSCALE_INVALID" &&
@@ -1254,7 +1254,7 @@ public sealed class IcsDocumentTests {
     [InlineData("GREGORIAN")]
     [InlineData("OTHER-SCALE")]
     public void ValidationAcceptsCalendarScaleTokens(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddProperty("CALSCALE", value);
 
         Assert.DoesNotContain(document.Validate(), issue => issue.Code == "ICAL_CALSCALE_INVALID");
@@ -1265,7 +1265,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VTODO")]
     [InlineData("VJOURNAL")]
     public void ValidationRequiresStartForRecurringComponents(string componentName) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.AddProperty("METHOD", "PUBLISH");
         calendar.AddComponent(componentName).AddProperty("RRULE", "FREQ=DAILY;COUNT=2");
@@ -1279,7 +1279,7 @@ public sealed class IcsDocumentTests {
     [InlineData("-1")]
     [InlineData("2147483648")]
     public void ValidationRejectsInvalidSequenceValues(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.AddProperty("METHOD", "PUBLISH");
         ContentLineComponent appointment = calendar.AddComponent("VEVENT");
@@ -1293,7 +1293,7 @@ public sealed class IcsDocumentTests {
     [InlineData("0")]
     [InlineData("+3")]
     public void ValidationAcceptsNonNegativeSequenceValues(string value) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.AddProperty("METHOD", "PUBLISH");
         calendar.AddComponent("VEVENT").AddProperty("SEQUENCE", value);
@@ -1303,7 +1303,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsValueParameterOnSequence() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.AddProperty("METHOD", "PUBLISH");
         calendar.AddComponent("VEVENT").AddProperty("SEQUENCE", "3").SetParameter("VALUE", "INTEGER");
@@ -1313,7 +1313,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRequiresWholeDayDurationForDateStart() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717").SetParameter("VALUE", "DATE");
         appointment.AddProperty("DURATION", "PT1H");
@@ -1326,7 +1326,7 @@ public sealed class IcsDocumentTests {
     [InlineData("P2D")]
     [InlineData("P1W")]
     public void ValidationAcceptsWholeDayDurationsForDateStart(string duration) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717").SetParameter("VALUE", "DATE");
         appointment.AddProperty("DURATION", duration);
@@ -1423,7 +1423,7 @@ public sealed class IcsDocumentTests {
     [InlineData("START", "ICAL_ALARM_TRIGGER_START_REQUIRED")]
     [InlineData("END", "ICAL_ALARM_TRIGGER_END_REQUIRED")]
     public void ValidationRequiresRelativeAlarmParentAnchors(string relationship, string expectedCode) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent alarm = document.Calendars.Single().AddComponent("VEVENT")
             .AddComponent("VALARM");
         alarm.AddProperty("ACTION", "DISPLAY");
@@ -1435,7 +1435,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsEndRelativeAlarmWithDerivedParentEnd() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717T090000Z");
         appointment.AddProperty("DURATION", "PT1H");
@@ -1449,7 +1449,7 @@ public sealed class IcsDocumentTests {
     }
 
     private static ContentLineComponent CreateValidAlarm(out IcsDocument document) {
-        document = new IcsDocument();
+        document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("DTSTART", "20260717T090000Z");
         ContentLineComponent alarm = appointment.AddComponent("VALARM");
@@ -1461,9 +1461,9 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAndSerializationRejectMissingOrMutatedCalendarRoots() {
-        var empty = new IcsDocument();
+        var empty = IcsDocument.Create();
         empty.Calendars.Clear();
-        var mutated = new IcsDocument();
+        var mutated = IcsDocument.Create();
         mutated.Calendars.Single().Name = "VCARD";
 
         Assert.Contains(empty.Validate(), issue => issue.Code == "ICAL_ROOT_REQUIRED");
@@ -1474,7 +1474,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void SerializationRejectsLiteralLineBreaksInRawPropertyValues() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddProperty("X-INJECTED",
             "safe\r\nEND:VCALENDAR\r\nBEGIN:VCALENDAR");
 
@@ -1487,7 +1487,7 @@ public sealed class IcsDocumentTests {
     [InlineData("\u001F")]
     [InlineData("\u007F")]
     public void SerializationRejectsProhibitedAsciiControlsInRawPropertyValues(string control) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddProperty("X-CONTROL", "left" + control + "right");
 
         Assert.Throws<InvalidDataException>(() => document.ToIcs());
@@ -1495,7 +1495,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void SerializationAllowsHorizontalTabsInRawPropertyValues() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars.Single().AddProperty("X-TAB", "left\tright");
 
         Assert.Contains("X-TAB:left\tright", document.ToIcs(), StringComparison.Ordinal);
@@ -1510,7 +1510,7 @@ public sealed class IcsDocumentTests {
     [InlineData("VJOURNAL", "DTSTAMP")]
     public void ValidationRequiresUidAndDtstampForPrimaryComponents(
         string componentName, string missingProperty) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent component = document.Calendars.Single().AddComponent(componentName);
         if (missingProperty != "UID") component.AddProperty("UID", "required@example.test");
         if (missingProperty != "DTSTAMP") component.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -1523,7 +1523,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationRejectsMultipleAudioAlarmAttachments() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("UID", "audio@example.test");
         appointment.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -1541,7 +1541,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ValidationAcceptsOneAudioAlarmAttachment() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent appointment = document.Calendars.Single().AddComponent("VEVENT");
         appointment.AddProperty("UID", "audio@example.test");
         appointment.AddProperty("DTSTAMP", "20260718T090000Z");
@@ -1576,7 +1576,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void MutableComponentCyclesAreReportedAndRejectedWithoutRecursiveOverflow() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars.Single();
         calendar.Components.Add(calendar);
 
@@ -1587,7 +1587,7 @@ public sealed class IcsDocumentTests {
 
     [Fact]
     public void ExcessivelyDeepMutableGraphsAreReportedAndRejected() {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         ContentLineComponent current = document.Calendars.Single();
         for (int index = 0; index < 257; index++) current = current.AddComponent("XNODE");
 

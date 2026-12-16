@@ -82,7 +82,7 @@ public sealed class Markdown_Pdf_Layout_Bounds_Tests {
 
         var options = new MarkdownPdfExportOptions();
         if (padded) options.Style = new MarkdownPdfStyle {
-            TableStyle = new PdfTableStyle { CellPaddingX = OfficeLength.Points(8) }
+            TableStyle = new PdfTableStyle { CellPaddingLeft = OfficeLength.Points(8), CellPaddingRight = OfficeLength.Points(8) }
         };
         byte[] pdf = MarkdownDocument.Parse(markdown).ToPdf(options, out OfficeConversionReport report).ToBytes();
 

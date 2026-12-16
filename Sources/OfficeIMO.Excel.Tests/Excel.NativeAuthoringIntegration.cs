@@ -17,7 +17,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     public void ApplyingThemeRetainsNativeLinksAndChangesSubsequentStatusDefaults() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Theme");
-        sheet.Cell(1, 1).Value("Linked").Color(OfficeColor.Accent1);
+        sheet.Cell(1, 1).Value("Linked").FontColor(OfficeColor.Accent1);
         var theme = OfficeTheme.Dark.WithPalette(OfficeTheme.Dark.Palette.With(
             accent1: OfficeColor.Parse("#123456"), danger: OfficeColor.Parse("#654321")));
         document.ApplyTheme(theme);

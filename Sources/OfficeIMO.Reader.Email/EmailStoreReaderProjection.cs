@@ -74,10 +74,11 @@ internal static class EmailStoreReaderProjection {
             ? null
             : CopyQuery(adapterOptions.Query, Math.Min(adapterOptions.Query.MaxResults, probeLimit));
         IEnumerable<EmailStoreItemReference> references = query == null
-            ? session.EnumerateItems(new EmailStoreEnumerationOptions(
-                includeAssociatedItems: storeOptions.IncludeAssociatedItems,
-                includeOrphanedItems: storeOptions.IncludeOrphanedItems,
-                maxItems: probeLimit), cancellationToken)
+            ? session.EnumerateItems(new EmailStoreEnumerationOptions {
+                IncludeAssociatedItems = storeOptions.IncludeAssociatedItems,
+                IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
+                MaxItems = probeLimit
+            }, cancellationToken)
             : session.Search(query, probeBeyondResultLimit: false, cancellationToken).Results.Select(result => result.Reference);
         int attempted = 0;
         int associatedItemCount = 0;
@@ -307,14 +308,16 @@ internal static class EmailStoreReaderProjection {
             maxResults);
 
     internal static EmailStoreReaderOptions GetStoreOptions(ReaderEmailStoreOptions options) =>
-        options.StoreOptions ?? EmailStoreReaderOptions.Default;
+        options.StoreOptions ?? EmailStoreReaderOptions.Defaults;
 
     internal static EmailStoreItemReadOptions GetItemReadOptions(ReaderEmailStoreOptions options) {
-        EmailStoreItemReadOptions selected = options.ItemReadOptions ?? EmailStoreItemReadOptions.Default;
+        EmailStoreItemReadOptions selected = options.ItemReadOptions ?? EmailStoreItemReadOptions.Defaults;
         return options.StreamAttachmentContent && !selected.PreferStreamingAttachmentContent
-            ? new EmailStoreItemReadOptions(
-                selected.Parts, selected.MaxDecodedPropertyBytes,
-                preferStreamingAttachmentContent: true)
+            ? new EmailStoreItemReadOptions {
+                Parts = selected.Parts,
+                MaxDecodedPropertyBytes = selected.MaxDecodedPropertyBytes,
+                PreferStreamingAttachmentContent = true
+            }
             : selected;
     }
 

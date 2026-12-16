@@ -10,7 +10,7 @@ public sealed class PdfImportedLineFrameFitTests {
     [InlineData(true)]
     public void ImportedFrameFittingRetainsTheLastLineWhenAFloatingTableIsOnThePage(bool keep) {
         var tableStyle = new PdfTableStyle {
-            HeaderRowCount = 0, FontSize = Pt(2D), CellPaddingX = Pt(0D), CellPaddingY = Pt(0D), MinRowHeight = Pt(4D),
+            HeaderRowCount = 0, FontSize = Pt(2D), CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D), MinRowHeight = Pt(4D),
             ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { Pt(10D) },
             Position = new PdfTablePosition(PdfTableAnchor.Page, PdfTableAnchor.Page,
                 horizontalOffset: Pt(150D), verticalOffset: Pt(4D))
@@ -173,7 +173,7 @@ public sealed class PdfImportedLineFrameFitTests {
         var document = PdfDocument.Create(Options(50D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
             FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => AddImportedText(panel, "paragraph", "A"), new PdfPanelStyle {
-            PaddingX = Pt(0D), PaddingY = Pt(0D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), RepeatFragmentDecoration = true
+            Padding = new global::OfficeIMO.OfficeInsets(Pt(0D), Pt(0D), Pt(0D), Pt(0D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), RepeatFragmentDecoration = true
         });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
@@ -185,9 +185,9 @@ public sealed class PdfImportedLineFrameFitTests {
     public void ImportedStrictContainerReservesItsFinalAdvanceWhenAdmittingHeaderAndFooterStories() {
         var document = PdfDocument.Create(Options(70D));
         document.Header(header => header.Text("HEADER TEXT").Content(
-            content => content.Table(new[] { new[] { "FLOWHEADER" } }, style: RunningTableStyle(32D)), Pt(18D)));
+            content => content.Table(new[] { new[] { "FLOWHEADER" } }, new PdfTableOptions { Style = RunningTableStyle(32D) }), Pt(18D)));
         document.Footer(footer => footer.Content(
-            content => content.Table(new[] { new[] { "FLOWFOOTER" } }, style: RunningTableStyle(20D)), Pt(18D)));
+            content => content.Table(new[] { new[] { "FLOWFOOTER" } }, new PdfTableOptions { Style = RunningTableStyle(20D) }), Pt(18D)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
         document.Panel(panel => AddImportedText(panel, "paragraph", "A"), StrictPanel(0D));
 
@@ -230,11 +230,11 @@ public sealed class PdfImportedLineFrameFitTests {
     [InlineData(1D, 1D)]
     public void StrictContainerReservesTerminalSplitTableSpacingWithNoUnreservedPadding(double padding, double inset) {
         var document = PdfDocument.Create(Options(60D + padding + inset)).Panel(
-            panel => panel.Table(new[] { new[] { "A\nB\nC\nD\nE\nF" } }, style: new PdfTableStyle {
-                HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingX = Pt(0D), CellPaddingY = Pt(0D),
+            panel => panel.Table(new[] { new[] { "A\nB\nC\nD\nE\nF" } }, new PdfTableOptions { Style = new PdfTableStyle {
+                HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
                 SpacingBefore = Pt(0D), SpacingAfter = Pt(5D), BorderWidth = Pt(0D),
                 RowAllowBreakAcrossPages = new System.Collections.Generic.List<bool?> { true }
-            }), StrictPanel(padding, inset));
+            } }), StrictPanel(padding, inset));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(3, pdf.NumberOfPages);
@@ -250,11 +250,11 @@ public sealed class PdfImportedLineFrameFitTests {
         const double padding = 1D, inset = 1D;
         var document = PdfDocument.Create(Options(60D + padding + inset)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
             FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(35D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
-        }).Panel(panel => panel.Table(new[] { new[] { "A" } }, style: new PdfTableStyle {
-            HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingX = Pt(0D), CellPaddingY = Pt(0D),
+        }).Panel(panel => panel.Table(new[] { new[] { "A" } }, new PdfTableOptions { Style = new PdfTableStyle {
+            HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
             SpacingBefore = Pt(0D), SpacingAfter = Pt(10D), BorderWidth = Pt(0D),
             RowAllowBreakAcrossPages = new System.Collections.Generic.List<bool?> { false }
-        }), StrictPanel(padding, inset));
+        } }), StrictPanel(padding, inset));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -268,10 +268,10 @@ public sealed class PdfImportedLineFrameFitTests {
     public void StrictContainerMovesItsFirstKeptTableBeforeOpeningItsDecoration() {
         var document = PdfDocument.Create(Options(70D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
             FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
-        }).Panel(panel => panel.Table(new[] { new[] { "A" }, new[] { "B" } }, style: new PdfTableStyle {
-            HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingX = Pt(0D), CellPaddingY = Pt(0D),
+        }).Panel(panel => panel.Table(new[] { new[] { "A" }, new[] { "B" } }, new PdfTableOptions { Style = new PdfTableStyle {
+            HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
             SpacingBefore = Pt(0D), SpacingAfter = Pt(5D), BorderWidth = Pt(0D), KeepTogether = true
-        }), StrictPanel(1D));
+        } }), StrictPanel(1D));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -348,7 +348,7 @@ public sealed class PdfImportedLineFrameFitTests {
             FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         });
         var table = new PdfTableStyle {
-            HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 5D, CellPaddingX = Pt(0D), CellPaddingY = Pt(0D),
+            HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 5D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
             SpacingBefore = Pt(30D), SpacingAfter = Pt(0D), BorderWidth = Pt(0D), KeepTogether = true
         };
         var paragraph = new PdfParagraphStyle {
@@ -360,14 +360,14 @@ public sealed class PdfImportedLineFrameFitTests {
             column.Spacer(Pt(5D));
             content(column);
         }));
-        if (kind == "table") document.Content.Table(new[] { new[] { "A" } }, style: table);
+        if (kind == "table") document.Content.Table(new[] { new[] { "A" } }, new PdfTableOptions { Style = table });
         else if (kind == "row") document.Content.Row(row => row.Style(new PdfRowStyle {
             Gap = Pt(0D), SpacingBefore = Pt(30D), SpacingAfter = Pt(0D), KeepTogether = true
         }).PercentColumn(100D, column => column.Paragraph(p => p.AddText("A"), style: new PdfParagraphStyle {
             FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(50D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         })));
         else if (kind == "column-paragraph") Row(column => column.Paragraph(p => p.AddText("A"), style: paragraph));
-        else Row(column => column.Table(new[] { new[] { "A" } }, style: table));
+        else Row(column => column.Table(new[] { new[] { "A" } }, new PdfTableOptions { Style = table }));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -382,7 +382,7 @@ public sealed class PdfImportedLineFrameFitTests {
                 Math.Abs(Math.Max(line.From.X, line.To.X) - 180D) < .001D);
 
     private static PdfPanelStyle StrictPanel(double padding, double inset = 0D) => new() {
-        PaddingX = Pt(0D), PaddingY = Pt(padding), FragmentBottomInset = Pt(inset), RepeatFragmentDecoration = false,
+        Padding = new global::OfficeIMO.OfficeInsets(Pt(0D), Pt(padding), Pt(0D), Pt(padding)), FragmentBottomInset = Pt(inset), RepeatFragmentDecoration = false,
         SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), BorderColor = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 0)
     };
 
@@ -408,12 +408,12 @@ public sealed class PdfImportedLineFrameFitTests {
     }
 
     private static PdfTableStyle RunningTableStyle(double height) => new() {
-        HeaderRowCount = 0, FontSize = Pt(2D), CellPaddingX = Pt(0D), CellPaddingY = Pt(0D), BorderWidth = Pt(0D),
+        HeaderRowCount = 0, FontSize = Pt(2D), CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D), BorderWidth = Pt(0D),
         MinRowHeight = Pt(height), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
     };
 
     private static PdfCreateOptions Options(double bodyHeight) => new() {
-        PageSetup = { Size = new PdfPageSize(Pt(200D), Pt(bodyHeight + 40D)), Margins = { Top = Pt(20D), Bottom = Pt(20D), Left = Pt(20D), Right = Pt(20D) } }, DefaultFont = PdfStandardFont.Helvetica,
+        PageSetup = { Size = new OfficePageSize(Pt(200D), Pt(bodyHeight + 40D)), Margins = { Top = Pt(20D), Bottom = Pt(20D), Left = Pt(20D), Right = Pt(20D) } }, DefaultFont = PdfStandardFont.Helvetica,
         DefaultFontSize = Pt(10D)
     };
 

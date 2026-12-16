@@ -9,7 +9,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (source.GetWorkbookDefaultFontInfo() is not OfficeFontInfo font) return;
         OdfStyle style = target.Styles.GetOrCreateDefault(OdfStyleFamily.TableCell);
         style.FontFamily = font.FamilyName;
-        style.FontSize = OdfLength.Points(font.Size);
+        style.FontSize = OfficeLength.Points(font.Size);
         style.Bold = font.IsBold;
         style.Italic = font.IsItalic;
     }
@@ -19,7 +19,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (style == null) return;
         string? family = OdfFontFamilySyntax.TryParse(style.FontFamily, out OdfFontFamilySyntax? parsed)
             ? parsed!.PrimaryFamily : null;
-        double? size = style.FontSize.HasValue
+        double? size = style.FontSizeValue.HasValue
             ? OdfTextStyleResolver.ResolveFontSize(source.Styles.Resolve(style)) : null;
         target.SetWorkbookDefaultFont(family, size, style.Bold, style.Italic);
     }

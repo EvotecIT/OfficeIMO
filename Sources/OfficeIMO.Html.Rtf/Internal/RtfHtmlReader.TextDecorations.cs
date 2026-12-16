@@ -7,7 +7,7 @@ internal static partial class RtfHtmlReader {
                 return;
             }
 
-            RtfUnderlineStyle? underlineStyle = ResolveUnderlineStyle();
+            OfficeTextDecorationStyle? underlineStyle = ResolveUnderlineStyle();
             if (underlineStyle.HasValue) {
                 run.UnderlineStyle = underlineStyle.Value;
             }
@@ -18,7 +18,7 @@ internal static partial class RtfHtmlReader {
             }
         }
 
-        private RtfUnderlineStyle? ResolveUnderlineStyle() {
+        private OfficeTextDecorationStyle? ResolveUnderlineStyle() {
             foreach (HtmlStyleScope scope in _styles) {
                 if (scope.Style.UnderlineStyle.HasValue) {
                     return scope.Style.UnderlineStyle.Value;

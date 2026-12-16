@@ -33,9 +33,13 @@ public static partial class OfficeMarkupParser {
     /// <c>profile</c> value can override the option's fallback profile, and front matter that cannot be read is reported
     /// with its line and column. Validation runs unless disabled in the options.
     /// </remarks>
-    public static OfficeMarkupParseResult Parse(string markup, OfficeMarkupParserOptions? options = null) {
+    /// <param name="text">The markup text.</param>
+    /// <param name="options">Parser settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Checked before parsing starts.</param>
+    public static OfficeMarkupParseResult Parse(string text, OfficeMarkupParserOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         options ??= new OfficeMarkupParserOptions();
-        var source = (markup ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
+        var source = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
         var diagnostics = new List<OfficeMarkupDiagnostic>();
         var frontMatter = ExtractFrontMatter(ref source, diagnostics);
         var profile = ResolveProfile(options.Profile, frontMatter);

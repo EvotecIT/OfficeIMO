@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ResultReportsProjectedAndOmittedWordSemantics() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Tracked ").AddInsertedText("text", "Reviewer");
-            doc.AddParagraph("Comment target").AddComment("Reviewer", "R", "Review note");
+            doc.AddParagraph("Comment target").AddComment("Review note", "Reviewer", "R");
             doc.AddParagraph("Author: ").AddField(WordFieldType.Author);
 
             // The final view projects revisions into plain text; markup is the default.
@@ -287,14 +287,14 @@ namespace OfficeIMO.Tests {
             doc.Properties.Title = "Test Document";
 
             var h1 = doc.AddParagraph("Heading 1");
-            h1.Style = WordParagraphStyles.Heading1;
+            h1.Style = WordParagraphStyle.Heading1;
 
             var p = doc.AddParagraph();
             p.AddText("bold").Bold = true;
             p.AddText(" and ");
             p.AddText("italic").Italic = true;
             p.AddText(" and ");
-            p.AddText("underline").Underline = WordUnderlineStyle.Single;
+            p.AddText("underline").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
             var link = doc.AddParagraph();
             link.AddHyperlink("GitHub", new Uri("https://github.com"));
@@ -315,7 +315,7 @@ namespace OfficeIMO.Tests {
             var target = doc.AddParagraph("Target");
             WordBookmark.AddBookmark(target, "anchor");
             var link = doc.AddParagraph();
-            link.AddHyperlink("Go", "anchor");
+            link.AddBookmarkLink("Go", "anchor");
 
             string html = doc.ToHtml();
 
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_BookmarkedHeading_ExportsId() {
             using var doc = WordDocument.Create();
             var heading = doc.AddParagraph("Bookmarked heading");
-            heading.Style = WordParagraphStyles.Heading2;
+            heading.Style = WordParagraphStyle.Heading2;
             heading.AddBookmark("heading-anchor");
 
             string html = doc.ToHtml();
@@ -419,7 +419,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ListsInsideTable_PreserveStructureAndNesting() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
 
             var bulletCell = table.Rows[0].Cells[0];
             bulletCell.Paragraphs[0].Remove();
@@ -458,7 +458,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ExplicitModernTable_ExportsTheadAndTh() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(2, 2, WordTableStyle.OfficeIMOModern);
-            Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.Rows[0].RepeatHeaderRow);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Score";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Ada";
@@ -476,8 +476,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableHeaderRows_RoundTripMultipleRepeatedRows() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(3, 1);
-            table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-            table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.Rows[0].RepeatHeaderRow = true;
+            table.Rows[1].RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Header 1";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Header 2";
             table.Rows[2].Cells[0].Paragraphs[0].Text = "Body";
@@ -487,9 +487,9 @@ namespace OfficeIMO.Tests {
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             var roundTripTable = roundTrip.Tables[0];
-            Assert.True(roundTripTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.True(roundTripTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.False(roundTripTable.Rows[2].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(roundTripTable.Rows[0].RepeatHeaderRow);
+            Assert.True(roundTripTable.Rows[1].RepeatHeaderRow);
+            Assert.False(roundTripTable.Rows[2].RepeatHeaderRow);
         }
 
         [Fact]
@@ -576,7 +576,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableWithoutHeaderRows_KeepsFlatRows() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = false });
@@ -600,7 +600,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableColumnGroups_ExportWhenEnabled() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Width = WordTableWidth.Percent(100);
             table.Rows[0].Cells[0].Width = WordTableWidth.Percent(13.5);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "A";
@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableColumnGroups_FallBackToGridWidths() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 2);
-            table.GridColumnWidth = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             table.Rows[0].Cells[0].Width = null;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "A";
             table.Rows[0].Cells[1].Width = null;
@@ -1201,12 +1201,12 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableCellStyles() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Width = WordTableWidth.Percent(100);
 
             var cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Percent((2500) / 50d);
-            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            cell.Paragraphs[0].Alignment = OfficeAlignment.Center;
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;
             cell.Borders.TopStyle = WordBorderStyle.Single;
@@ -1324,8 +1324,8 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
             var cell = table.Rows[0].Cells[0];
-            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
-            cell.ShadingFillColor = OfficeColor.Parse("FF0000");
+            cell.Paragraphs[0].Alignment = OfficeAlignment.Right;
+            cell.FillColor = OfficeColor.Parse("FF0000");
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;
             cell.Borders.TopStyle = WordBorderStyle.Single;
@@ -1350,7 +1350,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_Blockquote() {
             using var doc = WordDocument.Create();
             var p = doc.AddParagraph("Quoted text");
-            p.IndentationBefore = OfficeLength.Points(36);
+            p.IndentStart = OfficeLength.Points(36);
             p.Borders.LeftStyle = WordBorderStyle.Single;
 
             string html = doc.ToHtml();
@@ -1363,14 +1363,14 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_IndentedParagraphsAndHeadingsStayParagraphsWithMargins() {
             using var doc = WordDocument.Create();
             var heading = doc.AddParagraph("Monthly review");
-            heading.Style = WordParagraphStyles.Heading1;
-            heading.IndentationBefore = OfficeLength.Points(24.0);
-            heading.IndentationAfter = OfficeLength.Points(24.0);
+            heading.Style = WordParagraphStyle.Heading1;
+            heading.IndentStart = OfficeLength.Points(24.0);
+            heading.IndentEnd = OfficeLength.Points(24.0);
             var body = doc.AddParagraph("Indented body");
-            body.IndentationBefore = OfficeLength.Points(36.0);
+            body.IndentStart = OfficeLength.Points(36.0);
             var boxed = doc.AddParagraph("Boxed note");
-            boxed.IndentationBefore = OfficeLength.Points(24.0);
-            boxed.IndentationAfter = OfficeLength.Points(24.0);
+            boxed.IndentStart = OfficeLength.Points(24.0);
+            boxed.IndentEnd = OfficeLength.Points(24.0);
             boxed.Borders.TopStyle = WordBorderStyle.Single;
 
             string html = doc.ToHtml();
@@ -1483,14 +1483,14 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             var paragraph = Assert.Single(doc.Paragraphs, paragraph => string.Equals(paragraph.Text, "Title", StringComparison.Ordinal));
-            Assert.Equal(WordParagraphStyles.Heading2, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading2, paragraph.Style);
         }
 
         [Fact]
         public void Test_WordToHtml_StyleClasses() {
             using var doc = WordDocument.Create();
             var p = doc.AddParagraph("Heading with style");
-            p.Style = WordParagraphStyles.Heading1;
+            p.Style = WordParagraphStyle.Heading1;
             p.AddText(" run").CharacterStyleId = "Heading1Char";
 
             var options = new WordHtmlExportOptions { IncludeParagraphClasses = true, IncludeRunClasses = true };
@@ -1560,12 +1560,12 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ParagraphSpacingAndIndentationStyles() {
             using var doc = WordDocument.Create();
             var p = doc.AddParagraph("Spacing");
-            p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-            p.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
-            p.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+            p.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            p.SpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
+            p.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D);
             p.FontFamily = "Georgia";
-            p.IndentationAfter = global::OfficeIMO.OfficeLength.Points(36D);
-            p.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(18D);
+            p.IndentEnd = global::OfficeIMO.OfficeLength.Points(36D);
+            p.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(18D);
 
             string html = doc.ToHtml(new WordHtmlExportOptions {
                 IncludeParagraphSpacingStyles = true,
@@ -1586,7 +1586,7 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph("First section");
             var second = doc.AddSection(WordSectionBreakType.NextPage);
             second.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            second.PageSetup.Size.PageSize = WordPageSize.Letter;
+            second.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             second.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
             second.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36D);
             second.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(54D);
@@ -1616,7 +1616,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_SectionMetadata_SectionIsAtLeastAPageTall() {
             using var doc = WordDocument.Create();
-            doc.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            doc.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             doc.AddParagraph("Only section");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true });
@@ -1694,7 +1694,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("First section");
             var second = doc.AddSection(WordSectionBreakType.NextPage);
-            second.PageSetup.Size.PageSize = WordPageSize.Letter;
+            second.PageSetup.Size.PaperSize = WordPaperSize.Letter;
             second.PageSetup.Orientation = OfficePageOrientation.Landscape;
             second.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(72D);
             second.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36D);
@@ -1715,16 +1715,16 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, roundTrip.Sections.Count);
             var roundTripSecond = roundTrip.Sections[1];
             Assert.Equal(OfficePageOrientation.Landscape, roundTripSecond.PageSetup.Orientation);
-            Assert.Equal(WordPageSize.Letter, roundTripSecond.PageSetup.Size.PageSize);
+            Assert.Equal(WordPaperSize.Letter, roundTripSecond.PageSetup.Size.PaperSize);
             Assert.Equal(1440, checked((int?)(roundTripSecond.PageSetup.Margins.Top?.ToTwips())));
             Assert.Equal(720, checked((int?)(roundTripSecond.PageSetup.Margins.Bottom?.ToTwips())));
             Assert.Equal(1080U, checked((uint)(roundTripSecond.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
             Assert.Equal(1200U, checked((uint)(roundTripSecond.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
             var paragraph = Assert.Single(roundTripSecond.Paragraphs, paragraph => string.Equals(paragraph.Text, "Second section", StringComparison.Ordinal));
-            Assert.Null(checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-            Assert.Null(checked((int?)(paragraph.IndentationAfter?.ToTwips())));
-            Assert.Null(checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-            Assert.Null(checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.IndentStart?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.IndentEnd?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.SpacingAfter?.ToTwips())));
             Assert.DoesNotContain(conversion.Report.Diagnostics, diagnostic => diagnostic.Code.StartsWith("unsupported-css-", StringComparison.OrdinalIgnoreCase));
         }
     }

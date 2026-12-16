@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Sites in slide coordinates (EMU), with shape flips and rotation applied.</summary>
         internal static bool TryGetSites(PowerPointShape shape, out List<PowerPointConnectionSite> sites) {
             sites = new List<PowerPointConnectionSite>();
-            if (shape is PowerPointConnectionShape) return false;
+            if (shape is PowerPointConnector) return false;
             // A shape that follows a layout placeholder has no local position, so its sites cannot be placed.
             if (!shape.TryGetBoundsPoints(out _, out _, out double boundsWidth, out double boundsHeight)
                 || (boundsWidth <= 0D && boundsHeight <= 0D)) {
@@ -160,17 +160,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Writes preset, transform and flips so the connector runs from start to end.</summary>
-        internal static void Route(PowerPointConnectionShape connector, PowerPointConnectorKind kind, long startX, long startY,
+        internal static void Route(PowerPointConnector connector, OfficeConnectorKind kind, long startX, long startY,
             long endX, long endY, double? startAngle, double? endAngle) {
             bool startVertical = startAngle.HasValue ? IsVertical(startAngle.Value) : Math.Abs(endY - startY) > Math.Abs(endX - startX);
             bool endVertical = endAngle.HasValue ? IsVertical(endAngle.Value) : startVertical;
             OfficePresetShapeType preset = kind switch {
-                PowerPointConnectorKind.Elbow => startVertical == endVertical ? OfficePresetShapeType.BentConnector3 : OfficePresetShapeType.BentConnector2,
-                PowerPointConnectorKind.Curved => startVertical == endVertical ? OfficePresetShapeType.CurvedConnector3 : OfficePresetShapeType.CurvedConnector2,
+                OfficeConnectorKind.Elbow => startVertical == endVertical ? OfficePresetShapeType.BentConnector3 : OfficePresetShapeType.BentConnector2,
+                OfficeConnectorKind.Curved => startVertical == endVertical ? OfficePresetShapeType.CurvedConnector3 : OfficePresetShapeType.CurvedConnector2,
                 _ => OfficePresetShapeType.StraightConnector1
             };
             // Bent and curved connectors start with a horizontal leg; a 90° rotation makes it vertical.
-            bool rotate = kind != PowerPointConnectorKind.Straight && startVertical;
+            bool rotate = kind != OfficeConnectorKind.Straight && startVertical;
 
             long dx = Math.Abs(endX - startX), dy = Math.Abs(endY - startY);
             double centerX = (startX + endX) / 2D, centerY = (startY + endY) / 2D;
@@ -212,13 +212,13 @@ namespace OfficeIMO.PowerPoint {
             connector.OwnerPartRef.MarkEdited();
         }
 
-        internal static PowerPointConnectorKind? KindOf(OfficePresetShapeType? preset) {
+        internal static OfficeConnectorKind? KindOf(OfficePresetShapeType? preset) {
             if (preset == null) return null;
-            if (preset == OfficePresetShapeType.StraightConnector1 || preset == OfficePresetShapeType.Line) return PowerPointConnectorKind.Straight;
+            if (preset == OfficePresetShapeType.StraightConnector1 || preset == OfficePresetShapeType.Line) return OfficeConnectorKind.Straight;
             if (preset == OfficePresetShapeType.BentConnector2 || preset == OfficePresetShapeType.BentConnector3
-                || preset == OfficePresetShapeType.BentConnector4 || preset == OfficePresetShapeType.BentConnector5) return PowerPointConnectorKind.Elbow;
+                || preset == OfficePresetShapeType.BentConnector4 || preset == OfficePresetShapeType.BentConnector5) return OfficeConnectorKind.Elbow;
             if (preset == OfficePresetShapeType.CurvedConnector2 || preset == OfficePresetShapeType.CurvedConnector3
-                || preset == OfficePresetShapeType.CurvedConnector4 || preset == OfficePresetShapeType.CurvedConnector5) return PowerPointConnectorKind.Curved;
+                || preset == OfficePresetShapeType.CurvedConnector4 || preset == OfficePresetShapeType.CurvedConnector5) return OfficeConnectorKind.Curved;
             return null;
         }
 

@@ -193,7 +193,7 @@ internal sealed class TomlPatch {
                     break;
                 }
             }
-        } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) {
+        } catch (Exception exception) when (exception is (InvalidOperationException or ArgumentException) and not OfficePatchException) {
             throw Fail(operation, exception.Message, exception);
         }
     }
@@ -511,5 +511,5 @@ internal sealed class TomlPatch {
     }
 
     private static OfficePatchException Fail(Operation operation, string message, Exception? inner = null) =>
-        inner as OfficePatchException ?? new OfficePatchException(operation.Index, operation.Path, message, inner);
+        new OfficePatchException(operation.Index, operation.Path, message, inner);
 }

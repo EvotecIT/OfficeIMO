@@ -19,7 +19,7 @@ public sealed class NestedInteropTests {
             await group.WriteColumnAsync(new DataColumn(element, values, definitions, repetitions));
         }
 
-        using (var reader = ParquetDocument.Open(input)) {
+        using (var reader = ParquetFile.Open(input)) {
             Assert.True(reader.Read());
             Assert.True(reader.IsDBNull(0));
             Assert.True(reader.Read());
@@ -31,7 +31,7 @@ public sealed class NestedInteropTests {
 
         using var output = new MemoryStream();
         var rows = new int?[]?[] { null, Array.Empty<int?>(), new int?[] { 12, null, 4 } };
-        ParquetDocument.Write(output, rows, new[] {
+        ParquetFile.Write(output, rows, new[] {
             ParquetField.List("items", ParquetField.Primitive("element", ParquetType.Int32))
         }, row => new object?[] { row });
         output.Position = 0;

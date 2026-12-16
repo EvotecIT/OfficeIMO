@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
         [InlineData("file:///C:/Users/author/Pictures/logo.png", false)]
         public void Test_WordToHtml_ImageSources_LinkedImageTargetIsPolicyChecked(string target, bool kept) {
             using var source = WordDocument.Create();
-            source.AddParagraph().AddImage(new Uri("https://example.test/placeholder.png"), OfficeLength.Pixels(20), OfficeLength.Pixels(20));
+            source.AddParagraph().AddLinkedImage(new Uri("https://example.test/placeholder.png"), OfficeLength.Pixels(20), OfficeLength.Pixels(20));
             // Word's "Link to File" stores the author's local path; the API itself refuses file links.
             using var document = WordPackageFixture.Edit(source, package => {
                 var main = package.MainDocumentPart!;

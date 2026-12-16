@@ -33,7 +33,8 @@ internal static class MonthlySalesReport {
         var data = new ReportData(sales);
         data.Parameters.Set("Month", "October 2026");
 
-        report.SaveAsPdf(Path.Combine(folder, "preview.pdf"), data);
-        report.SaveAsExcel(Path.Combine(folder, "report.xlsx"), data);
+        ReportDocument filled = report.WithData(data);
+        filled.SaveAsPdf(Path.Combine(folder, "preview.pdf"));
+        filled.SaveAsExcel(Path.Combine(folder, "report.xlsx"));
     }
 }

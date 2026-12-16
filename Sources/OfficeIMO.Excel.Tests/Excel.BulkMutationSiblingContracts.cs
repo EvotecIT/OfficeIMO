@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(row, 1).Value("Row" + row);
                     sheet.Cell(row, 2).Value(row);
                 }
-                sheet.Range("A1:C21").CreateTable("Audit", hasHeader: true, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C21", name: "Audit", hasHeader: true, style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.Save(stream);
                 document.SheetCachingEnabled = sheetCaching;
                 sheet = document.Sheets[0];
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
                 });
                 ExcelSheet sheet = document.Sheets[0];
                 void AddLinks(ExcelSheet target) {
-                    target.SetHyperlink(1, 1, "https://example.org", "Two\nlines");
+                    target.SetHyperlink(1, 1, new Uri("https://example.org"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Two\nlines" });
                     target.SetHyperlinkReference(2, 1, "https://example.org");
                     target.SetInternalLink(3, 1, "'Links'!B1", "Two\nlines");
                 }

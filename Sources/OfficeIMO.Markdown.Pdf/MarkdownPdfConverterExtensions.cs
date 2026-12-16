@@ -243,7 +243,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         if (title != null || author != null || subject != null || keywords != null) {
-            pdf.Meta(title, author, subject, keywords);
+            pdf.UpdateProperties(new PdfCore.PdfDocumentProperties { Title = title, Author = author, Subject = subject, Keywords = keywords });
         }
     }
 

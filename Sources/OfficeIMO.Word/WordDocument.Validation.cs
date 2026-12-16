@@ -105,7 +105,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            var tableOfContent = TableOfContent;
+            var tableOfContent = TableOfContents;
             if (tableOfContent == null) {
                 return;
             }
@@ -118,7 +118,7 @@ namespace OfficeIMO.Word {
         // Write the deterministic entries so every viewer shows a usable TOC; Word
         // still refreshes the field and its page numbers on open.
         private void RefreshGeneratedTableOfContent() {
-            WordTableOfContent? generated = _generatedTableOfContent;
+            WordTableOfContents? generated = _generatedTableOfContent;
             if (generated == null) return;
             WordPackageModel model = Model;
             OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);

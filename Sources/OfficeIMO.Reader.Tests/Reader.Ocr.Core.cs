@@ -119,7 +119,7 @@ public sealed partial class ReaderOcrCoreTests {
         source.OcrCandidates[1].AssetId = "missing";
         source.Assets[2].PayloadHash = new string('0', 64);
         source.Assets[3].PayloadBytes = new byte[] { 1, 2, 3 };
-        source.Assets[3].LengthBytes = 3;
+        source.Assets[3].Length = 3;
         var engine = new RecordingOcrEngine();
 
         OfficeDocumentOcrExecutionResult execution = await source.ApplyOcrAsync(engine, new OfficeDocumentOcrExecutionOptions {
@@ -606,7 +606,7 @@ public sealed partial class ReaderOcrCoreTests {
                 Kind = "image",
                 MediaType = "image/png",
                 Extension = ".png",
-                LengthBytes = payload.LongLength,
+                Length = payload.LongLength,
                 PayloadBytes = payload,
                 PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(payload),
                 Location = location

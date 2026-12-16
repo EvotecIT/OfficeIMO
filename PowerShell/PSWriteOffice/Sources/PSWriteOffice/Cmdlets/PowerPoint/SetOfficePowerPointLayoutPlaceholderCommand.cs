@@ -11,12 +11,30 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <para>Omitted properties keep their current values. Master and layout positions start at one.
 /// Numbers mean points; text margins use one, two or four values in CSS order.</para>
 /// <example><summary>Adjust a template title area and style.</summary>
-/// <code>Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and Content' -Type Title -X 2cm -Width 24cm -TextMargin 6pt,8pt -Size 32pt -Bold</code></example>
-[Cmdlet(VerbsCommon.Set, "OfficePowerPointLayoutPlaceholder", DefaultParameterSetName = "Document")]
+/// <code>Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and Content' -Type Title -Left 2cm -Width 24cm -TextMargin 6pt,8pt -Size 32pt -Bold</code></example>
+/// <example>
+///   <summary>Adjust a template layout's title area.</summary>
+///   <code>$deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
+/// $title = @{
+///     Document       = $deck
+///     TemplateLayout = 'Title and Content'
+///     Type           = 'Title'
+///     X              = '2cm'
+///     Y              = '1cm'
+///     Width          = '29.9cm'
+///     Height         = '2.5cm'
+///     TextMargin     = '6pt', '8pt'
+/// }
+/// Set-OfficePowerPointLayoutPlaceholder @title
+/// Save-OfficePowerPoint -Document $deck
+/// Close-OfficePowerPoint -Document $deck</code>
+///   <para>Moves and resizes the title placeholder of a named layout and sets its text margins, so every slide using that layout follows.</para>
+/// </example>
+[Cmdlet(VerbsCommon.Set, "OfficePowerPointLayoutPlaceholder", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointTextBox))]
 public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocumentCmdlet<PowerPointDocument> {
     /// <summary>Gets or sets a layout name, one-based position, native type or returned layout metadata.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = "Document"), PowerPointLayoutTransformation]
+    [Parameter(Mandatory = true), PowerPointLayoutTransformation]
     public PowerPointLayoutSelector TemplateLayout { get; set; } = null!;
     /// <summary>Gets or sets the one-based master position, defaulting to the first or to the layout metadata's master.</summary>
     [Parameter, ValidateRange(1, int.MaxValue)]
@@ -29,10 +47,10 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
     public uint? Index { get; set; }
     /// <summary>Gets or sets the left position; negative positions are allowed.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
     /// <summary>Gets or sets the top position; negative positions are allowed.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
     /// <summary>Gets or sets the positive placeholder width.</summary>
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Width { get; set; }
@@ -54,9 +72,9 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
     /// <summary>Gets or sets text color, resolving theme roles against the selected master.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets bold formatting; an explicitly false switch clears it.</summary>
     [Parameter]
     public SwitchParameter Bold { get; set; }
@@ -65,15 +83,15 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
     public SwitchParameter Italic { get; set; }
     /// <summary>Gets or sets the native underline style; None removes underlining.</summary>
     [Parameter]
-    public PowerPointUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Gets or sets the paragraph list level, 1 to 9; 1 is the top level.</summary>
     [Parameter, ValidateRange(1, 9)]
     public int? Level { get; set; }
-    /// <summary>Gets or sets a single bullet character, exclusive with Numbering.</summary>
-    [Parameter, ValidateLength(1, 1)]
+    /// <summary>Gets or sets a single bullet character.</summary>
+    [Parameter(ParameterSetName = "Bullet"), ValidateLength(1, 1)]
     public string? BulletChar { get; set; }
-    /// <summary>Gets or sets the native numbering scheme, exclusive with BulletChar.</summary>
-    [Parameter]
+    /// <summary>Gets or sets the native numbering scheme.</summary>
+    [Parameter(ParameterSetName = "Numbering")]
     public PowerPointNumberingScheme? Numbering { get; set; }
     /// <summary>Gets or sets whether to create a missing placeholder.</summary>
     [Parameter]
@@ -86,8 +104,6 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
     protected override void ProcessRecord() {
         PowerPointDocument document = GetDocument();
         try {
-            if (BulletChar != null && Numbering.HasValue)
-                throw new ArgumentException("Specify either BulletChar or Numbering, not both.");
             if (Width.HasValue && Width.Value <= OfficeLength.Zero || Height.HasValue && Height.Value <= OfficeLength.Zero)
                 throw new ArgumentException("Placeholder width and height must be positive.");
             if (TextMargin != null) {
@@ -99,7 +115,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
                 }
             }
             PowerPointTextDefaults.ToDrawingFontSize(Size?.ToPoints(), nameof(Size));
-            if (Underline.HasValue && !Enum.IsDefined(typeof(PowerPointUnderlineStyle), Underline.Value))
+            if (Underline.HasValue && !Enum.IsDefined(typeof(OfficeTextDecorationStyle), Underline.Value))
                 throw new ArgumentOutOfRangeException(nameof(Underline));
             if (Numbering.HasValue && !Enum.IsDefined(typeof(PowerPointNumberingScheme), Numbering.Value))
                 throw new ArgumentOutOfRangeException(nameof(Numbering));
@@ -114,7 +130,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
             if (Size.HasValue) style = style.WithFontSize(Size);
             if (Font != null) style = style.WithFontFamily(Font);
             if (Color.HasValue) style = style.WithColor(OfficeIMO.OfficeColor.Parse(theme.ResolveColor(Color)!));
-            if (Highlight.HasValue) style = style.WithBackgroundColor(OfficeIMO.OfficeColor.Parse(theme.ResolveColor(Highlight)!));
+            if (BackgroundColor.HasValue) style = style.WithBackgroundColor(OfficeIMO.OfficeColor.Parse(theme.ResolveColor(BackgroundColor)!));
             if (BoundSwitch(nameof(Bold)) is bool bold) style = style.WithBold(bold);
             if (BoundSwitch(nameof(Italic)) is bool italic) style = style.WithItalic(italic);
             if (Underline.HasValue) style = style.WithUnderlineStyle(Underline);
@@ -123,10 +139,10 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
                 ? document.EnsureLayoutPlaceholderTextBox(layout.MasterIndex, layout.LayoutIndex, Type, Index)
                 : document.GetLayoutPlaceholderTextBox(layout.MasterIndex, layout.LayoutIndex, Type, Index)
                     ?? throw new ArgumentException("The selected layout placeholder does not exist; use CreateIfMissing to add it.");
-            if (X.HasValue || Y.HasValue || Width.HasValue || Height.HasValue) {
+            if (Left.HasValue || Top.HasValue || Width.HasValue || Height.HasValue) {
                 var bounds = document.GetEffectiveLayoutPlaceholderBounds(layout.MasterIndex, layout.LayoutIndex, Type, Index)
                     ?? box.Bounds;
-                box.Bounds = new PowerPointLayoutBox(X ?? bounds.Left, Y ?? bounds.Top, Width ?? bounds.Width, Height ?? bounds.Height);
+                box.Bounds = new OfficeRect(Left ?? bounds.Left, Top ?? bounds.Top, Width ?? bounds.Width, Height ?? bounds.Height);
             }
             if (TextMargin != null) {
                 OfficeLength top = TextMargin[0], right = TextMargin.Length == 1 ? top : TextMargin[1];
@@ -134,7 +150,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
                 OfficeLength left = TextMargin.Length == 4 ? TextMargin[3] : right;
                 box.TextMargins(left, top, right, bottom);
             }
-            bool hasStyle = Style != null || Size.HasValue || Font != null || Color.HasValue || Highlight.HasValue
+            bool hasStyle = Style != null || Size.HasValue || Font != null || Color.HasValue || BackgroundColor.HasValue
                 || BoundSwitch(nameof(Bold)).HasValue || BoundSwitch(nameof(Italic)).HasValue
                 || Underline.HasValue || Level.HasValue || BulletChar != null || Numbering.HasValue;
             if (hasStyle) {

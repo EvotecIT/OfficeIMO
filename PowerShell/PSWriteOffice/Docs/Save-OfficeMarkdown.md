@@ -11,7 +11,7 @@ Saves a live Markdown document using its native save policy and keeps it availab
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeMarkdown [[-Path] <string>] -Document <MarkdownDocument> [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeMarkdown [[-Path] <string>] -Document <MarkdownDocument> [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <MarkdownOutputProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -89,6 +89,22 @@ Type: OfficeLineEnding
 Parameter Sets: Document
 Aliases: None
 Possible values: LF, CRLF, CR
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -180,13 +196,13 @@ Accept wildcard characters: False
 ```
 
 ### -WriteProfile
-Friendly Markdown writer profile.
+Writer profile: OfficeIMO, CommonMark, GitHubFlavoredMarkdown or Portable. Use -ImageRenderingMode Html for HTML images.
 
 ```yaml
-Type: OfficeMarkdownWriteProfile
+Type: MarkdownOutputProfile
 Parameter Sets: Document
 Aliases: None
-Possible values: OfficeIMO, Portable, HtmlImage
+Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable
 
 Required: False
 Position: named

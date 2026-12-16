@@ -26,7 +26,7 @@ internal sealed partial class PublisherPageProjector {
         OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
         bool metafile = format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf;
         if (!effects.HasProjection && !metafile) return image.Bytes;
-        _context.AccountImageProcessing(image.ByteCount);
+        _context.AccountImageProcessing(image.Bytes.Length);
         long maximumPixels = _context.Options.MaxRasterPixels;
         PixelLimit pixelLimit = new(nameof(PublisherLoadOptions.MaxRasterPixels), _context.Options.MaxRasterPixels);
         if (effects.HasProjection && _context.RemainingImageProcessingPixels / 2 < maximumPixels) {

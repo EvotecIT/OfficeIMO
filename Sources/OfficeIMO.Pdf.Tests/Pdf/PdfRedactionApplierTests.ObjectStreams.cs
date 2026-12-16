@@ -100,7 +100,9 @@ public partial class PdfRedactionApplierTests {
         PdfExternalValidator qdf = PdfExternalValidator.QpdfDecoded();
         if (qdf.IsAvailable && variant is not "ExcludedPage" and not "NamesOnly") Assert.DoesNotContain("secret", qdf.Run(output, "decoded-redaction.pdf").Output, StringComparison.OrdinalIgnoreCase);
         if (plan.Areas.Count > 0) {
-            byte[] areas = source.Redactions.Apply(plan.Areas).ToBytes();
+            using PdfDocument areaSource = PdfDocument.Load(input);
+            areaSource.Redactions.Apply(plan.Areas);
+            byte[] areas = areaSource.ToBytes();
             Assert.DoesNotContain("secret", DecodeSavedResidueBytes(areas), StringComparison.OrdinalIgnoreCase);
         }
     }

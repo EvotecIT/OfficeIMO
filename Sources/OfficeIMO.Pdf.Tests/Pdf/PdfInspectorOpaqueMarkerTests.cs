@@ -99,7 +99,7 @@ public partial class PdfInspectorTests {
         Assert.False(PdfSyntax.HasXmpMetadataMarkers(pdf));
         Assert.False(PdfSyntax.HasPageLabelMarkers(pdf));
         Assert.False(info.HasAnnotations);
-        Assert.False(info.HasOutlines);
+        Assert.False(info.HasBookmarks);
         Assert.False(info.HasCatalogViewSettings);
         Assert.False(info.HasPageLabels);
         Assert.False(info.HasCatalogNameTrees);

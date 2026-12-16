@@ -24,6 +24,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Fixes sheet views and print settings in every workbook of a migrated share, leaving formulas and drawings untouched.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelRepairOptions", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelWorkbookRepairOptions))]
 public sealed class NewOfficeExcelRepairOptionsCommand : PSCmdlet {
     /// <summary>Native workbook areas included in the operation; omitted selection uses the native default.</summary>
     [Parameter(ParameterSetName = "Default")]

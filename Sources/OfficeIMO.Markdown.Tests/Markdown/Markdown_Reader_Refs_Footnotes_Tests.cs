@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var wrapper = Assert.IsType<HtmlTagSequenceInline>(Assert.Single(link.LabelInlines!.Nodes, node => node is HtmlTagSequenceInline));
             Assert.DoesNotContain(wrapper.Inlines.Nodes, node => node is LinkInline);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
             Assert.Contains("href=\"https://outer.example\"", html, StringComparison.Ordinal);
             Assert.DoesNotContain("href=\"https://inner.example\"", html, StringComparison.Ordinal);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             Assert.Equal("&", text.Text);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("Value <u>&amp;</u>", html, StringComparison.Ordinal);
             Assert.DoesNotContain("&amp;amp;", html, StringComparison.Ordinal);
         }
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var markdown = doc.ToMarkdown();
             Assert.Contains("Value <u>&lt;u&gt;x&lt;/u&gt;</u>", markdown, StringComparison.Ordinal);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("Value <u>&lt;u&gt;x&lt;/u&gt;</u>", html, StringComparison.Ordinal);
         }
 
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Contains(@"Value <u>\`code\` \~\~strike\~\~ \=\=mark\=\=</u>", markdown, StringComparison.Ordinal);
 
             var reparsed = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
-            var html = reparsed.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = reparsed.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("Value <u>`code` ~~strike~~ ==mark==</u>", html, StringComparison.Ordinal);
             Assert.DoesNotContain("<code>code</code>", html, StringComparison.Ordinal);
             Assert.DoesNotContain("<del>strike</del>", html, StringComparison.Ordinal);
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
             var html = document.ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = MarkdownHtmlStyle.Plain,
+                Style = OfficeHtmlStyle.Plain,
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 ArticleClass = null,
                 EscapeNonAsciiText = false
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void Invalid_Nested_Reference_Definition_Line_Remains_Literal_Text() {
             const string md = "[x [y]]\n\n[x [y]]: https://example.com";
 
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
             Assert.Contains("<p>[x [y]]</p>", html, StringComparison.Ordinal);
             Assert.Contains("<p>[x [y]]: https://example.com</p>", html, StringComparison.Ordinal);
@@ -278,7 +278,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [InlineData("[]: https://example.com", "<p>[]: https://example.com</p>")]
         [InlineData("[ ]: https://example.com", "<p>[ ]: https://example.com</p>")]
         public void Invalid_Empty_Reference_Definition_Lines_Remain_Literal_Text(string markdown, string expectedHtml) {
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
             Assert.Contains(expectedHtml, html, StringComparison.Ordinal);
             Assert.DoesNotContain("href=\"https://example.com\"", html, StringComparison.Ordinal);
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [InlineData("[x]: https://example.com \"title\" extra", "<p>[x]: https://example.com &quot;title&quot; extra</p>")]
         [InlineData("[x]: <https://example.com/a b> \"title\" extra", "<p>[x]: &lt;https://example.com/a b&gt; &quot;title&quot; extra</p>")]
         public void Invalid_Reference_Definition_Title_Tails_Remain_Literal_Text(string markdown, string expectedHtml) {
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
             Assert.Contains(expectedHtml, html, StringComparison.Ordinal);
             Assert.DoesNotContain("href=\"https://example.com", html, StringComparison.Ordinal);

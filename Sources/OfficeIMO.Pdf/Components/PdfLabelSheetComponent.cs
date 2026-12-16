@@ -48,12 +48,14 @@ public sealed class PdfLabelSheetComponent : IPdfComponent {
             }
             rows.Add(row);
         }
-        content.Table(rows, style: new PdfTableStyle {
+        content.Table(rows, new PdfTableOptions { Style = new PdfTableStyle {
             HeaderRowCount = 0,
-            RowStripeFill = null,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(10),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(10),
+            BandedRowFill = null,
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(10),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(10),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(10),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(10),
             MinRowHeight = global::OfficeIMO.OfficeLength.Points(54)
-        });
+        } });
     }
 }

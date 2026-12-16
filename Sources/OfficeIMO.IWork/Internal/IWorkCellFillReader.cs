@@ -8,11 +8,11 @@ internal static class IWorkCellFillReader {
         IWorkWireMessage? declaration = IWorkObjectIndex.TryGetMessage(properties, field, out bool malformed);
         bool valid = !malformed && properties.FieldCount(field) == 1
             && !properties.HasUnexpectedWireKind(field, IWorkWireKind.Bytes) && declaration != null;
-        IWorkColor? color = null;
+        OfficeColor? color = null;
         if (valid && declaration!.TotalFieldCount > 0) {
             valid = declaration.TotalFieldCount == 1 && declaration.FieldCount(1) == 1
                 && IWorkColorReader.TryRead(declaration, 1, out color, ref valid)
-                && color is { Alpha: byte.MaxValue }
+                && color is { A: byte.MaxValue }
                 && IWorkColorReader.IsSupportedColor(IWorkObjectIndex.TryGetMessage(declaration, 1)!);
         }
         if (!valid) {

@@ -11,6 +11,17 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// $after = Open-OfficeProject ./plan-friday.mpp -ReadOnly
 /// Compare-OfficeProject $before $after | Where-Object Target -eq 'Task' | Format-Table EntityUid, PropertyName, Before, After</code>
 /// </example>
+/// <example>
+///   <summary>List moved tasks between two files.</summary>
+///   <code>$before = Open-OfficeProject -Path .\Plans\Monday.mpp -ReadOnly
+/// $after = Open-OfficeProject -Path .\Plans\Friday.mpp -ReadOnly
+/// Compare-OfficeProject $before $after |
+///     Where-Object { $_.Target -eq 'Task' -and $_.PropertyName -eq 'Finish' } |
+///     Select-Object EntityUid, Before, After
+/// Close-OfficeProject -Document $before
+/// Close-OfficeProject -Document $after</code>
+///   <para>Shows the tasks whose finish date changed.</para>
+/// </example>
 [Cmdlet(VerbsData.Compare, "OfficeProject", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectChange))]
 public sealed class CompareOfficeProjectCommand : PSCmdlet {

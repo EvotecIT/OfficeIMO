@@ -20,7 +20,7 @@ public class VisioMasterEditsTests {
     [Fact]
     public void ConnectionEditPreservesOtherFormulasAndUnmodeledCells() {
         var document = LoadMaster("<Connection IX='0'><X F='Width*0.5'>1</X><Y F='Height*0.5'>1</Y><DirX>0</DirX><DirY>1</DirY><Type>2</Type><Prompt>Keep this</Prompt></Connection>");
-        document.Masters.First().Shape.ConnectionPoints[0].X = 2;
+        document.Masters.First().Shape.ConnectionPoints[0].X = OfficeLength.Inches(2);
         var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         var row = xml.Descendants(Ns + "Connection").Single();
         Assert.Equal("2", row.Element(Ns + "X")!.Value);
@@ -33,7 +33,7 @@ public class VisioMasterEditsTests {
     [Fact]
     public void NewStringChildIdIsMappedWithoutChangingExistingShapeIds() {
         var document = LoadMaster("<Shapes><Shape ID='2'><Text>existing</Text></Shape></Shapes>");
-        document.Masters.First().Shape.Children.Insert(0, new VisioShape("new-child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
+        document.Masters.First().Shape.ChildList.Insert(0, new VisioShape("new-child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
         var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         var shapes = xml.Descendants(Ns + "Shape").ToArray();
         Assert.All(shapes, shape => Assert.True(uint.TryParse((string?)shape.Attribute("ID"), out _)));
@@ -42,7 +42,7 @@ public class VisioMasterEditsTests {
         var reopened = VisioDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { "new-child", "2" }, reopened.Masters.First().Shape.Children.Select(shape => shape.Id));
         string persistedChildId = (string)shapes.Single(shape => (string?)shape.Element(Ns + "Text") == "inserted").Attribute("ID")!;
-        reopened.Masters.First().Shape.Children.Insert(0, new VisioShape(persistedChildId, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "another"));
+        reopened.Masters.First().Shape.ChildList.Insert(0, new VisioShape(persistedChildId, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "another"));
         var again = XDocument.Load(new MemoryStream(reopened.ToVdx().Value));
         Assert.Equal((string?)shapes.Single(shape => (string?)shape.Element(Ns + "Text") == "inserted").Attribute("ID"),
             (string?)again.Descendants(Ns + "Shape").Single(shape => (string?)shape.Element(Ns + "Text") == "inserted").Attribute("ID"));
@@ -52,7 +52,7 @@ public class VisioMasterEditsTests {
     public void InsertedNumericIdCannotCollideWithPreservedAdditionalRoot() {
         var document = LoadMaster("<Shapes><Shape ID='3'><Text>existing child</Text></Shape></Shapes>",
             "<Shape ID='2'><Text>additional root</Text></Shape>");
-        document.Masters.First().Shape.Children.Insert(0, new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
+        document.Masters.First().Shape.ChildList.Insert(0, new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
         var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         var shapes = xml.Descendants(Ns + "Shape").ToArray();
         Assert.Equal(shapes.Length, shapes.Select(shape => (string?)shape.Attribute("ID")).Distinct().Count());

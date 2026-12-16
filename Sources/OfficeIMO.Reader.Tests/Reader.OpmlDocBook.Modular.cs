@@ -82,7 +82,7 @@ public sealed class ReaderOpmlDocBookModularTests {
 
     [Fact]
     public void DocBookAdapterEmitsCommonStructureChunksAndRegistersDedicatedExtensions() {
-        DocBookDocument document = DocBookDocument.CreateArticle();
+        DocBookDocument document = DocBookDocument.Create();
         document.AddSection("Start").AddParagraph("Body");
 
         ReaderChunk[] chunks = DocBookReaderAdapter.Read(document, "guide.docbook").ToArray();
@@ -432,7 +432,7 @@ public sealed class ReaderOpmlDocBookModularTests {
         OfficeDocumentReadResult opmlResult = OpmlReaderAdapter.ReadDocument(opmlStream, readerOptions: new ReaderOptions { MaxChars = 2 });
         Assert.Equal("# A😀B", opmlResult.Markdown);
 
-        DocBookDocument docBook = DocBookDocument.CreateArticle();
+        DocBookDocument docBook = DocBookDocument.Create();
         docBook.AddParagraph("A😀B");
         ReaderChunk[] docBookChunks = DocBookReaderAdapter.Read(docBook, readerOptions: new ReaderOptions { MaxChars = 2 }).ToArray();
         Assert.Equal(new[] { "A", "😀", "B" }, docBookChunks.Select(chunk => chunk.Text));
@@ -444,7 +444,7 @@ public sealed class ReaderOpmlDocBookModularTests {
         OfficeDocumentReadResult docBookResult = DocBookReaderAdapter.ReadDocument(docBookStream, readerOptions: new ReaderOptions { MaxChars = 2 });
         Assert.Equal("A😀B", docBookResult.Markdown);
 
-        DocBookDocument codeBook = DocBookDocument.CreateArticle();
+        DocBookDocument codeBook = DocBookDocument.Create();
         codeBook.Root.Add(DocBookNodeKind.ProgramListing, "A😀B");
         using var codeStream = new MemoryStream(Encoding.UTF8.GetBytes(codeBook.ToDocBook()));
         OfficeDocumentReadResult codeResult = DocBookReaderAdapter.ReadDocument(codeStream, readerOptions: new ReaderOptions { MaxChars = 2 });
@@ -483,7 +483,7 @@ public sealed class ReaderOpmlDocBookModularTests {
 
     [Fact]
     public void DocBookAdapterRetainsBoundedSectionHeadingPaths() {
-        DocBookDocument document = DocBookDocument.CreateArticle();
+        DocBookDocument document = DocBookDocument.Create();
         document.AddSection(new string('a', 2_000)).AddSection(new string('b', 2_000));
 
         ReaderChunk[] chunks = DocBookReaderAdapter.Read(document).ToArray();

@@ -31,8 +31,8 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PowerShellSafeWordValues.docx");
             using WordDocument document = WordDocument.Create(filePath);
             WordParagraph paragraph = document.AddParagraph("Formatted");
-            paragraph.Alignment = WordParagraphAlignment.Center;
-            paragraph.Underline(WordUnderlineStyle.Double);
+            paragraph.Alignment = OfficeAlignment.Center;
+            paragraph.UnderlineStyle(OfficeTextDecorationStyle.Double);
             paragraph.AddBreak(WordBreakType.Page);
             WordSection section = document.Sections[0];
             Assert.NotNull(section.PageSetup.FirstPageHeader);
@@ -40,13 +40,12 @@ namespace OfficeIMO.Tests
             WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
             cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
             cell.TextDirection = WordTextDirection.TopToBottomRightToLeft;
-            document.Settings.ProtectionPassword = "TemporaryTestOnly";
-            document.Settings.ProtectionType(WordDocumentProtectionType.ReadOnly);
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = "TemporaryTestOnly" });
             WordTextBox textBox = document.AddTextBox("Positioned");
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
-            Assert.Equal(WordParagraphAlignment.Center, paragraph.Alignment);
-            Assert.Equal(WordUnderlineStyle.Double, paragraph.Underline);
+            Assert.Equal(OfficeAlignment.Center, paragraph.Alignment);
+            Assert.Equal(OfficeTextDecorationStyle.Double, paragraph.UnderlineStyle);
             Assert.Contains(paragraph.Xml().Descendants<Break>(), item => item.Type?.Value == BreakValues.Page);
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, cell.VerticalAlignment);
             Assert.Equal(WordTextDirection.TopToBottomRightToLeft, cell.TextDirection);
@@ -65,7 +64,7 @@ namespace OfficeIMO.Tests
             {
                 var paragraph1 = document.AddParagraph();
                 paragraph1 = paragraph1.AddText("Underlined");
-                paragraph1.Underline(WordUnderlineStyle.WavyDouble);
+                paragraph1.UnderlineStyle(OfficeTextDecorationStyle.WavyDouble);
                 paragraph1.AddBreak(WordBreakType.Column);
             }
 

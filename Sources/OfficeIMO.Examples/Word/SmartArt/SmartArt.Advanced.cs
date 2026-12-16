@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class SmartArt {
@@ -6,10 +7,10 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Creating document with multiple SmartArt diagrams");
             string filePath = System.IO.Path.Combine(folderPath, "SmartArtAdvanced.docx");
             using WordDocument document = WordDocument.Create(filePath);
-            document.AddSmartArt(WordSmartArtType.Hierarchy);
+            document.AddSmartArt(OfficeDiagramKind.Hierarchy);
             document.AddParagraph("Between diagrams");
-            document.AddSmartArt(WordSmartArtType.Cycle);
-            document.AddSmartArt(WordSmartArtType.PictureOrgChart);
+            document.AddSmartArt(OfficeDiagramKind.Cycle);
+            document.AddSmartArt(OfficeDiagramKind.PictureOrgChart);
             document.Save();
             if (openWord) document.OpenInApplication();
         }

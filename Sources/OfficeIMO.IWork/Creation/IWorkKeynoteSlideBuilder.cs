@@ -9,7 +9,7 @@ public sealed class IWorkKeynoteSlideBuilder {
     private readonly List<IWorkKeynoteTable> _tables = new();
     private readonly List<IWorkKeynoteCreationDrawable> _drawables = new();
 
-    internal IWorkKeynoteSlideBuilder(IWorkCanvasSize canvas, IWorkColor backgroundColor) {
+    internal IWorkKeynoteSlideBuilder(IWorkCanvasSize canvas, OfficeColor backgroundColor) {
         _canvas = canvas;
         BackgroundColor = backgroundColor;
         TextBoxes = _textBoxes.AsReadOnly();
@@ -18,7 +18,7 @@ public sealed class IWorkKeynoteSlideBuilder {
     }
 
     /// <summary>Gets the opaque sRGB slide background.</summary>
-    public IWorkColor BackgroundColor { get; }
+    public OfficeColor BackgroundColor { get; }
     /// <summary>Gets the positioned text boxes in stacking order.</summary>
     public IReadOnlyList<IWorkKeynoteTextBox> TextBoxes { get; }
     /// <summary>Gets the positioned images in their relative stacking order.</summary>
@@ -31,10 +31,10 @@ public sealed class IWorkKeynoteSlideBuilder {
     /// <remarks>Dimensions must lie within the canvas. The visible table title is disabled.
     /// All cells share white fill, four-point padding and the selected font and text color. Content is not measured to fit. An unset font size is 20 points.</remarks>
     public IWorkKeynoteTable AddTable(IWorkTableData data, OfficeLength left, OfficeLength top, OfficeLength width,
-        OfficeLength height, string name = "Table", string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
+        OfficeLength height, string name = "Table", string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         ValidateBounds(IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
         var table = new IWorkKeynoteTable(data, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
-            name, fontName, IWorkUnits.ToPoints(fontSize, 20f), IWorkCreationValidation.ParseColor(color));
+            name, fontName, IWorkUnits.ToPoints(fontSize, 20f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
         _tables.Add(table); _drawables.Add(table);
         return table;
     }
@@ -43,22 +43,36 @@ public sealed class IWorkKeynoteSlideBuilder {
     /// <remarks>Dimensions must lie within the canvas. The full image fills the frame,
     /// including stretching when its aspect ratio differs. No crop, mask, rotation or image adjustment is applied.
     /// Core image limits apply during validation; aggregate write limits apply when saving.</remarks>
-    public IWorkKeynoteImage AddImage(byte[] data, OfficeLength left, OfficeLength top, OfficeLength width,
-        OfficeLength height, string? accessibilityDescription = null, System.Threading.CancellationToken cancellationToken = default) {
-        ValidateBounds(IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
-        var image = new IWorkKeynoteImage(data, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
-            accessibilityDescription, cancellationToken);
+    public IWorkKeynoteImage AddImage(byte[] data, OfficeRect bounds, IWorkImageOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(data);
+        float left = IWorkUnits.ToPoints(bounds.Left), top = IWorkUnits.ToPoints(bounds.Top);
+        float width = IWorkUnits.ToPoints(bounds.Width), height = IWorkUnits.ToPoints(bounds.Height);
+        ValidateBounds(left, top, width, height);
+        var image = new IWorkKeynoteImage(data, left, top, width, height, options?.AltText, cancellationToken);
         _images.Add(image); _drawables.Add(image);
         return image;
     }
+
+    /// <summary>Adds a PNG or JPEG file at the given bounds. The format is detected from the content.</summary>
+    /// <remarks>The bounds must lie within the canvas. The full image fills the frame.</remarks>
+    public IWorkKeynoteImage AddImage(string path, OfficeRect bounds, IWorkImageOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        AddImage(IWorkCreationValidation.ReadImage(path, cancellationToken), bounds, options, cancellationToken);
+
+    /// <summary>Adds a PNG or JPEG read from the stream's current position at the given bounds. The stream stays open.</summary>
+    /// <remarks>The bounds must lie within the canvas. The full image fills the frame.</remarks>
+    public IWorkKeynoteImage AddImage(Stream stream, OfficeRect bounds, IWorkImageOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        AddImage(IWorkCreationValidation.ReadImage(stream, cancellationToken), bounds, options, cancellationToken);
 
     /// <summary>Adds a left-aligned text box with zero internal padding and one font and color throughout.</summary>
     /// <remarks>Dimensions must lie within the canvas. CR and CRLF normalize to LF.
     /// Font availability and text wrapping depend on the native application's fonts; this method does not measure or fit text. An unset font size is 32 points.</remarks>
     public IWorkKeynoteTextBox AddText(string text, OfficeLength left, OfficeLength top, OfficeLength width,
-        OfficeLength height, string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
+        OfficeLength height, string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         var box = new IWorkKeynoteTextBox(text, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
-            fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ParseColor(color));
+            fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
         return AddBox(box, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
     }
 

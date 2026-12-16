@@ -88,7 +88,7 @@ foreach (var file in result.Files)
 
 `AllowedFormats` restricts the detected format. A null allow-list permits every supported format. A gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress wrapper is declined before decoding when both the standalone and corresponding TAR formats are disallowed. Otherwise its content is decoded once within the caller's limits, and the classified format is checked before publication. A `.lzma` input uses `ArchiveFormat.LzmaAlone`. A `.br` source name selects one file. A `.tar.br` source name requires a TAR archive.
 
-By default (`FileConflict = ArchiveExtractionOverwrite.Fail`) the destination must be absent or empty. Member paths are checked before files are written. Extraction writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
+By default (`FileConflict = ArchiveExtractionConflict.Fail`) the destination must be absent or empty. Member paths are checked before files are written. Extraction writes selected files into a fresh sibling staging directory, verifies complete lengths, applicable checksums and MSI alias equality, then moves the completed directory into place. A failure or cancellation removes staging and alias-comparison files and preserves an occupied destination.
 
 To merge into a folder that already holds files, set `FileConflict` to `Skip` (keep existing files), `Overwrite` (replace them) or `OverwriteIfNewer` (replace a file only when the archived one is newer; a member without a stored time counts as newer). `ArchiveExtractionResult.SkippedFiles` lists the files that were kept.
 
@@ -136,7 +136,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("disc.iso", ArchiveFormat.Iso
     new Iso9660ArchiveWriterOptions { Timestamp = DateTimeOffset.FromUnixTimeSeconds(0) })) {
     foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("disc"))
         writer.Add(entry);
-    writer.Finish();
+    writer.Complete();
 }
 ```
 
@@ -147,7 +147,7 @@ writer accepts regular files smaller than 4 GiB and directories. See
 
 ## Create archives
 
-`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Finish` or `FinishAsync`. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing file is replaced unless `FileConflict = OfficeFileConflictPolicy.Fail`. A writer disposed without finishing, or after a failed entry, leaves no file. A stream writer writes from the stream's current position; pass `leaveOpen: true` to keep the stream open.
+`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Complete` or `CompleteAsync`, which return an `OfficeConversionReport` with the entry count and the published files. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing file is replaced unless `FileConflict = OfficeFileConflictPolicy.Fail`. A writer disposed without finishing, or after a failed entry, leaves no file. A stream writer writes from the stream's current position; pass `leaveOpen: true` to keep the stream open.
 
 ```csharp
 using OfficeIMO.Archives;
@@ -157,7 +157,7 @@ using System.Text;
 using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip)) {
     foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site", preserveFileTimes: true))
         writer.Add(entry);
-    writer.Finish();
+    writer.Complete();
 }
 
 // Explicit entries, in the order given, with one member stored instead of deflated.
@@ -167,7 +167,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Z
         compression: ArchiveCompression.Stored));
     writer.Add(ArchiveWriteEntry.Directory("data"));
     writer.Add(ArchiveWriteEntry.File("data/summary.csv", () => File.OpenRead("summary.csv")));
-    writer.Finish();
+    writer.Complete();
 }
 ```
 
@@ -228,7 +228,7 @@ for the profile and limits.
 using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
     writer.Add(ArchiveWriteEntry.File("docs/report.txt", reportBytes));
     writer.Add(ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>()));
-    writer.Finish();
+    writer.Complete();
 }
 ```
 
@@ -257,7 +257,7 @@ using OfficeIMO.Archives;
 using (ArchiveWriter writer = ArchiveWriter.Create("site.tar.gz", ArchiveFormat.TarGZip)) {
     foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site"))
         writer.Add(entry);
-    writer.Finish();
+    writer.Complete();
 }
 
 using (ArchiveReader tar = ArchiveReader.Open("site.tar.gz")) {
@@ -498,7 +498,7 @@ Set `MaxCompressionRatio` on reader or extraction options to stop an operation w
 ```csharp
 using (var damaged = File.OpenRead("damaged.tar.gz"))
 using (var repaired = File.Create("repaired.tar.gz")) {
-    ArchiveRecoveryReport report = ArchiveRecovery.Recover(damaged, repaired);
+    ArchiveRecoveryResult report = ArchiveRecovery.Recover(damaged, repaired);
     foreach (ArchiveSkippedRange range in report.SkippedRanges)
         Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
     foreach (ArchiveSkippedMember member in report.SkippedMembers)
@@ -563,12 +563,12 @@ See [the opt-in qualification consumer](../../Build/Archives/README.md) for inde
 var readme = ArchiveWriteEntry.File("docs/readme.txt", System.Text.Encoding.UTF8.GetBytes("Example"));
 using (ArchiveWriter tar = ArchiveWriter.Create("docs.tar.zst", ArchiveFormat.TarZstandard)) {
     tar.Add(readme);
-    tar.Finish();
+    tar.Complete();
 }
 await using (ArchiveWriter sevenZip = ArchiveWriter.Create("docs.7z", ArchiveFormat.SevenZip,
     new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 })) {
     await sevenZip.AddAsync(readme);
-    await sevenZip.FinishAsync();
+    await sevenZip.CompleteAsync();
 }
 ```
 
@@ -603,7 +603,7 @@ using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat
         CompressHeader = true
     })) {
     sevenZip.Add(readme);
-    sevenZip.Finish();
+    sevenZip.Complete();
 }
 using var archive = ArchiveReader.Open("private.7z",
     new ArchiveReaderOptions { Password = "correct horse battery staple" });

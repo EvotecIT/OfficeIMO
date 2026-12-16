@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double marginCm = 1.5;
             const double titleHeightCm = 1.4;
             const double bodyGapCm = 0.8;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
             double bodyTopCm = content.Top.ToCentimeters() + titleHeightCm + bodyGapCm;
             double bodyHeightCm = content.Height.ToCentimeters() - titleHeightCm - bodyGapCm;
 
@@ -53,8 +53,8 @@ namespace OfficeIMO.Examples.PowerPoint {
                 title.FontSize = global::OfficeIMO.OfficeLength.Points(28);
                 title.Color = OfficeColor.Parse("1F4E79");
 
-                PowerPointLayoutBox body = new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
-                PowerPointLayoutBox[] columns = body.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(1.0));
+                OfficeRect body = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
+                OfficeRect[] columns = body.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(1.0));
 
                 PowerPointAutoShape leftPanel = slide.AddRectangle(columns[0].Left, columns[0].Top, columns[0].Width,
                     columns[0].Height, "Left Panel");

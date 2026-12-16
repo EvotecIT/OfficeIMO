@@ -11,7 +11,7 @@ New-OfficeExcel -Path .\vendor-comparison.xlsx -Theme Modern -SaveOptions @{ Eva
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Scores run from 1 (limited evidence) to 5 (strong evidence).'
 
-        ExcelTable $vendors -Address A4 -Name VendorScores -TableStyle TableStyleMedium2 -ColumnFormat @{
+        ExcelTable $vendors -Address A4 -Name VendorScores -Style TableStyleMedium2 -ColumnFormat @{
             'Weighted score' = '0.00'
         } -CalculatedColumn @{
             'Weighted score' = '[@[Quality (50%)]]*0.5+[@[Delivery (30%)]]*0.3+[@[Support (20%)]]*0.2'

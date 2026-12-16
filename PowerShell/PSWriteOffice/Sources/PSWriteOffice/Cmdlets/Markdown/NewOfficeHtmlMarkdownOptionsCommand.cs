@@ -11,6 +11,12 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <example><summary>Convert HTML using a portable Markdown profile.</summary>
 /// <code>$options = New-OfficeHtmlMarkdownOptions -Portable -LineEnding LF
 /// Convert-OfficeDocument -Path ./Report.html -To Markdown -OutputPath ./Report.md -Options $options</code></example>
+/// <example>
+///   <summary>Migrate an exported wiki to Markdown.</summary>
+///   <code>$options = New-OfficeHtmlMarkdownOptions -BaseUri 'https://wiki.example.com/' -ImageExportMode Files -ImageDirectory .\Wiki\images -UnknownInlineHandling Bypass
+/// Get-ChildItem .\Export -Filter *.html | Convert-OfficeDocument -To Markdown -OutputDirectory .\Wiki -Options $options</code>
+///   <para>Resolves relative links against the old wiki address, saves embedded images as files and drops inline HTML that Markdown cannot express.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlMarkdownOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlMarkdownExportOptions))]
 public sealed class NewOfficeHtmlMarkdownOptionsCommand : OfficeCmdlet, IMarkdownWriteOptionSource {
@@ -55,7 +61,7 @@ public sealed class NewOfficeHtmlMarkdownOptionsCommand : OfficeCmdlet, IMarkdow
     public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Start with a named Markdown writer profile.</summary>
     [Parameter]
-    public OfficeMarkdownWriteProfile? WriteProfile { get; set; }
+    public MarkdownOutputProfile? WriteProfile { get; set; }
     /// <summary>How the Markdown writer serializes images.</summary>
     [Parameter]
     public MarkdownImageRenderingMode? ImageRenderingMode { get; set; }

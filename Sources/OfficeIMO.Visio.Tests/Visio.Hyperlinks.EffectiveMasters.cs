@@ -25,21 +25,21 @@ public sealed class VisioHyperlinkEffectiveMasterTests {
         } else {
             var rectangle = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "") { NameU = "Rectangle" };
             rectangle.AddHyperlink("https://example.org/master-shape");
-            rectangle.Children.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child"));
+            rectangle.ChildList.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child"));
             document.RegisterMaster("Rectangle", rectangle);
             var dynamic = new VisioShape("1", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(2), OfficeLength.Inches(0), "");
             dynamic.AddHyperlink("https://example.org/master-connector");
             document.RegisterMaster("Dynamic connector", dynamic);
         }
         VisioPage page = document.AddPage("Source");
-        VisioShape first = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "First");
-        VisioShape second = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Second");
+        VisioShape first = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "First");
+        VisioShape second = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Second");
         VisioConnector connector = page.AddConnector(first, second);
         first.AddHyperlink("https://example.org/local-shape");
         connector.AddHyperlink("https://example.org/local-connector");
         Assert.Null(first.Master);
         page.SelectShapes(shape => ReferenceEquals(shape, first) || ReferenceEquals(shape, second)).Duplicate();
-        document.DuplicatePage(page, "Copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument saved in Reopened(document)) {
             AssertLocalNames(saved, new Dictionary<string, string> {
                 ["https://example.org/local-shape"] = "Row_2", ["https://example.org/local-connector"] = "Row_2"
@@ -62,10 +62,10 @@ public sealed class VisioHyperlinkEffectiveMasterTests {
         document.UseMastersByDefault = false;
         VisioPage page = document.Pages[0];
         VisioConnector connector = page.Connectors.Single();
-        connector.Hyperlinks.Clear();
+        connector.HyperlinkList.Clear();
         connector.AddHyperlink("https://example.org/local-connector");
         page.SelectShapes(_ => true).Duplicate();
-        document.DuplicatePage(page, "Copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument saved in Reopened(document))
             AssertLocalNames(saved, new Dictionary<string, string> { ["https://example.org/local-connector"] = "Row_2" }, 4);
         Assert.Null(connector.Hyperlinks.Single().RowName);
@@ -78,12 +78,12 @@ public sealed class VisioHyperlinkEffectiveMasterTests {
         VisioPage page = document.Pages[0];
         VisioShape shape = page.Shapes[0];
         VisioConnector connector = page.Connectors.Single();
-        foreach (IList<VisioHyperlink> rows in new[] { shape.Hyperlinks, connector.Hyperlinks })
+        foreach (IList<VisioHyperlink> rows in new[] { shape.HyperlinkList, connector.HyperlinkList })
             rows.Insert(0, new VisioHyperlink("https://example.org/local-added"));
         shape.AddHyperlink("https://example.org/local-override").RowName = "Row_1";
         connector.AddHyperlink("https://example.org/local-override").RowName = "Row_1";
         page.SelectShapes(_ => true).Duplicate();
-        document.DuplicatePage(page, "Copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument saved in Reopened(document)) {
             AssertLocalNames(saved, new Dictionary<string, string> {
                 ["https://example.org/local-added"] = "Row_3", ["https://example.org/local-existing"] = "Row_2",
@@ -114,22 +114,22 @@ public sealed class VisioHyperlinkEffectiveMasterTests {
         blueprint.AddHyperlink("https://example.org/master-root");
         var childBlueprint = new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "") { NameU = "Rectangle" };
         childBlueprint.AddHyperlink("https://example.org/master-child").RowName = "Row_2";
-        blueprint.Children.Add(childBlueprint);
+        blueprint.ChildList.Add(childBlueprint);
         VisioMaster master = document.RegisterMaster("Links", blueprint);
         var unrelated = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "");
         unrelated.AddHyperlink("https://example.org/other-master");
         document.RegisterMaster("Rectangle", unrelated);
         VisioPage page = document.AddPage("Instances");
-        VisioShape root = page.AddShape("10", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape root = page.AddShapeAtPin("10", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         VisioShape child = root.Children.Single();
         Assert.Equal("Row_1", Assert.Single(root.Hyperlinks).RowName);
         Assert.Equal("Row_2", Assert.Single(child.Hyperlinks).RowName);
-        root.Hyperlinks.Clear();
-        child.Hyperlinks.Clear();
+        root.HyperlinkList.Clear();
+        child.HyperlinkList.Clear();
         root.AddHyperlink("https://example.org/local-root");
         child.AddHyperlink("https://example.org/local-child");
         page.SelectShapes(shape => ReferenceEquals(shape, root)).Duplicate();
-        document.DuplicatePage(page, "Copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument saved in Reopened(document))
             AssertLocalNames(saved, new Dictionary<string, string> {
                 ["https://example.org/local-root"] = "Row_2", ["https://example.org/local-child"] = "Row_1"

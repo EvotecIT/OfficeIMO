@@ -6,6 +6,7 @@ using A = DocumentFormat.OpenXml.Drawing;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -16,7 +17,7 @@ public sealed class WordPdfShapeDashFallbackTests {
     public void MissingPresetDashValueRetainsSolidShapeAndText(bool otherNamespace) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Before");
-        document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(44));
+        document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(44));
         document.AddParagraph("After");
         WordPartXml.EditDocument(document, root => {
             var shape = root.Descendants<Wps.ShapeProperties>().First();

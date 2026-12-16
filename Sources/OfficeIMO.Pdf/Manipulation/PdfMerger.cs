@@ -732,7 +732,7 @@ internal static partial class PdfMerger {
             var selectedPageNumberSet = new HashSet<int>(SelectedPageNumbers);
             NamedDestinationCount = document.NamedDestinations.Count(destination =>
                 destination.PageNumber.HasValue && selectedPageNumberSet.Contains(destination.PageNumber.Value));
-            OutlineCount = catalogState.Outlines is null ? 0 : CountOutlines(document.Outlines);
+            OutlineCount = catalogState.Outlines is null ? 0 : CountOutlines(document.Bookmarks);
             PageLabelCount = CountPageLabelRules(objects, catalogState.PageLabels);
             Collector = collector;
             PageOverrides = pageOverrides;

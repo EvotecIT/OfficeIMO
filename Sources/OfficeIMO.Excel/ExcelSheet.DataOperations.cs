@@ -46,11 +46,17 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Replaces all occurrences of <paramref name="oldText"/> with <paramref name="newText"/> in string cells.
-        /// Returns the number of replacements performed.
+        /// Replaces every match of <paramref name="text"/> with <paramref name="replacement"/> in the sheet's text cells.
+        /// Numbers, dates, Booleans and formulas are not changed.
         /// </summary>
-        public int ReplaceAll(string oldText, string newText) {
-            if (string.IsNullOrEmpty(oldText)) return 0;
+        /// <param name="text">Text to find.</param>
+        /// <param name="replacement">Replacement text; in regular-expression mode it may refer to captured groups.</param>
+        /// <param name="options">Matching settings. The default matches ordinally, ignoring case, anywhere in a word.</param>
+        /// <returns>The number of matches replaced.</returns>
+        public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
+            OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            ArgumentNullException.ThrowIfNull(replacement);
+            bool regularExpression = OfficeTextSearch.IsRegularExpression(options);
             int count = 0;
             WriteLock(() => {
                 MaterializeDeferredDataSetImportIfNeeded();
@@ -58,79 +64,63 @@ namespace OfficeIMO.Excel {
                 if (sd == null) return;
 
                 var sharedStringCache = BuildCellTextSharedStringSnapshot();
-                var sharedStringMatches = sharedStringCache.FindIndexesContaining(oldText, StringComparison.OrdinalIgnoreCase);
-                int replacementCapacity = sharedStringMatches?.Count ?? 0;
-                var replacements = replacementCapacity > 0
-                    ? new List<(ExcelGridCell Cell, int TextIndex)>(replacementCapacity)
-                    : new List<(ExcelGridCell Cell, int TextIndex)>();
-                var distinctReplacementTexts = replacementCapacity > 0
-                    ? new List<string>(replacementCapacity)
-                    : new List<string>();
-                var distinctReplacementLookup = replacementCapacity > 0
-                    ? new Dictionary<string, int>(replacementCapacity, StringComparer.Ordinal)
-                    : new Dictionary<string, int>(StringComparer.Ordinal);
-                Dictionary<int, int>? sharedStringReplacementIndexes = null;
-                if (sharedStringMatches != null) {
-                    sharedStringReplacementIndexes = new Dictionary<int, int>(sharedStringMatches.Count);
-                    foreach (int sharedStringIndex in sharedStringMatches) {
+                IEnumerable<int>? sharedStringCandidates = regularExpression
+                    ? Enumerable.Range(0, sharedStringCache.Count)
+                    : sharedStringCache.FindIndexesContaining(text, StringComparison.OrdinalIgnoreCase);
+                var replacements = new List<(ExcelGridCell Cell, int TextIndex, int Matches)>();
+                var distinctReplacementTexts = new List<string>();
+                var distinctReplacementLookup = new Dictionary<string, int>(StringComparer.Ordinal);
+                Dictionary<int, (int TextIndex, int Matches)>? sharedStringReplacements = null;
+                if (sharedStringCandidates != null) {
+                    sharedStringReplacements = new Dictionary<int, (int TextIndex, int Matches)>();
+                    foreach (int sharedStringIndex in sharedStringCandidates) {
                         string? current = sharedStringCache.Get(sharedStringIndex);
                         if (string.IsNullOrEmpty(current)) {
                             continue;
                         }
 
-                        string replaced = ReplaceIgnoreCase(current!, oldText, newText);
+                        int matches = 0;
+                        string replaced = OfficeTextSearch.Replace(current!, text, replacement, options, ref matches);
+                        if (matches == 0) continue;
                         int replacementTextIndex = GetOrAddReplacementTextIndex(
                             replaced,
                             distinctReplacementTexts,
                             distinctReplacementLookup,
-                            nameof(newText));
-                        sharedStringReplacementIndexes.Add(sharedStringIndex, replacementTextIndex);
+                            nameof(replacement));
+                        sharedStringReplacements[sharedStringIndex] = (replacementTextIndex, matches);
                     }
                 }
 
                 foreach (var row in sd.Rows) {
                     foreach (var cell in row.Cells()) {
-                        string? current;
-                        bool currentContainsOldText;
                         if (TryGetSharedStringCellIndex(cell, out int sharedStringIndex)) {
-                            if (sharedStringReplacementIndexes == null
-                                || !sharedStringReplacementIndexes.TryGetValue(sharedStringIndex, out int replacementTextIndex)) {
-                                continue;
+                            if (sharedStringReplacements != null
+                                && sharedStringReplacements.TryGetValue(sharedStringIndex, out var shared)) {
+                                replacements.Add((cell, shared.TextIndex, shared.Matches));
                             }
-
-                            replacements.Add((cell, replacementTextIndex));
                             continue;
-                        } else {
-                            if (!TryGetReplaceableCellText(cell, out current)) {
-                                continue;
-                            }
-
-                            currentContainsOldText = !string.IsNullOrEmpty(current)
-                                && current!.IndexOf(oldText, StringComparison.OrdinalIgnoreCase) >= 0;
                         }
 
-                        if (string.IsNullOrEmpty(current)) continue;
-                        string currentText = current!;
-                        if (currentContainsOldText) {
-                            var replaced = ReplaceIgnoreCase(currentText, oldText, newText);
-                            int replacementTextIndex = GetOrAddReplacementTextIndex(
-                                replaced,
-                                distinctReplacementTexts,
-                                distinctReplacementLookup,
-                                nameof(newText));
-
-                            replacements.Add((cell, replacementTextIndex));
-                        }
+                        if (!TryGetReplaceableCellText(cell, out string? current) || string.IsNullOrEmpty(current)) continue;
+                        int matches = 0;
+                        string replaced = OfficeTextSearch.Replace(current!, text, replacement, options, ref matches);
+                        if (matches == 0) continue;
+                        int replacementTextIndex = GetOrAddReplacementTextIndex(
+                            replaced,
+                            distinctReplacementTexts,
+                            distinctReplacementLookup,
+                            nameof(replacement));
+                        replacements.Add((cell, replacementTextIndex, matches));
                     }
                 }
                 if (replacements.Count > 0) {
                     var replacementIndexes = _excelDocument.GetSharedStringIndexArray(distinctReplacementTexts, assumeDistinct: true);
-                    foreach (var replacement in replacements) {
-                        string replacementText = distinctReplacementTexts[replacement.TextIndex];
-                        SetExistingCellSharedStringValue(replacement.Cell, replacementText, replacementIndexes[replacement.TextIndex]);
+                    foreach (var item in replacements) {
+                        string replacementText = distinctReplacementTexts[item.TextIndex];
+                        SetExistingCellSharedStringValue(item.Cell, replacementText, replacementIndexes[item.TextIndex]);
+                        count += item.Matches;
                     }
 
-                    count = replacements.Count;
                     ClearHeaderCache();
                 }
             });
@@ -178,20 +168,24 @@ namespace OfficeIMO.Excel {
         }
 
         private static string ExtractReplaceableInlineString(ExcelGridCell cell) => ReadInlineCellText(cell.InlineString);
+    }
+}
 
-        private static string ReplaceIgnoreCase(string input, string oldValue, string newValue) {
-            if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(oldValue)) return input;
-            int prev = 0;
-            var sb = new StringBuilder(input.Length);
-            while (true) {
-                int idx = input.IndexOf(oldValue, prev, StringComparison.OrdinalIgnoreCase);
-                if (idx < 0) break;
-                sb.Append(input, prev, idx - prev);
-                sb.Append(newValue);
-                prev = idx + oldValue.Length;
-            }
-            sb.Append(input, prev, input.Length - prev);
-            return sb.ToString();
+namespace OfficeIMO.Excel {
+    public partial class ExcelDocument {
+        /// <summary>
+        /// Replaces every match of <paramref name="text"/> with <paramref name="replacement"/> in the text cells of every worksheet.
+        /// </summary>
+        /// <param name="text">Text to find.</param>
+        /// <param name="replacement">Replacement text; in regular-expression mode it may refer to captured groups.</param>
+        /// <param name="options">Matching settings. The default matches ordinally, ignoring case, anywhere in a word.</param>
+        /// <returns>The number of matches replaced across the workbook.</returns>
+        public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
+            OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            ArgumentNullException.ThrowIfNull(replacement);
+            int count = 0;
+            foreach (ExcelSheet sheet in Sheets) count += sheet.ReplaceAll(text, replacement, options);
+            return count;
         }
     }
 }

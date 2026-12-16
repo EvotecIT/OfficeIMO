@@ -12,15 +12,18 @@ public static class OdgDocumentImageConversionExtensions {
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "ODG", () => CreateOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
-    public static void ToImages(this OdgDocument document, OfficeImageExportConsumer consumer,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "ODG", consumer, each => CreateOperation(document, options).ExportEach(each, cancellationToken));
-
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OdgDocument document,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "ODG", () => CreateOperation(document, options).ExportAsync(cancellationToken));
+    /// <remarks>The result carries the combined findings of every image; <c>OnReport</c> is not called.</remarks>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this OdgDocument document,
+        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
+        IReadOnlyList<OfficeImageExportResult> images = await CreateOperation(document, options).ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("ODG", format,
+                images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

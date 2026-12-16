@@ -11,7 +11,7 @@ Adds a slide to an OpenDocument presentation and optionally runs nested slide co
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Add-OfficeOpenDocumentSlide [[-Name] <string>] [[-Content] <scriptblock>] [-Document <OdpPresentation>] [-PassThru] [<CommonParameters>]
+Add-OfficeOpenDocumentSlide [[-Name] <string>] [[-Content] <scriptblock>] [-Document <OdpDocument>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,11 +21,26 @@ Adds a slide to an OpenDocument presentation and optionally runs nested slide co
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
-    Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -X 2 -Y 2 -Width 20 -Height 3
+Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
+    Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2 -Top 2 -Width 20 -Height 3
 }
 ```
 
+
+### EXAMPLE 2
+```powershell
+$agenda = Import-OfficeCsv -Path .\Data\Agenda.csv
+New-OfficeOpenDocument -Path .\Decks\Town-Hall.odp {
+    foreach ($item in $agenda) {
+        OpenDocumentSlide $item.Topic {
+            OpenDocumentTextBox $item.Topic -Top 1cm -Height 3cm
+            OpenDocumentTextBox "Presented by $($item.Owner)" -Top 5cm -Height 2cm
+        }
+    }
+}
+```
+
+Adds one slide per agenda item with a title and the owner.
 
 ## PARAMETERS
 
@@ -49,7 +64,7 @@ Accept wildcard characters: False
 OpenDocument presentation. Omit inside New-OfficeOpenDocument -Content.
 
 ```yaml
-Type: OdpPresentation
+Type: OdpDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:

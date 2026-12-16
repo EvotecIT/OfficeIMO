@@ -41,21 +41,23 @@ Gets shapes from a document, section or paragraph.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordShape -Document 'Value'
+Get-OfficeWordShape -Path .\Reports\Service-Health.docx
 ```
 
+Returns every shape in the report.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordShape -LiteralPath @('C:\Path')
+$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx -ReadOnly
+$index = 0
+foreach ($section in Get-OfficeWordSection -Document $doc) {
+    $index++
+    [pscustomobject]@{ Section = $index; Shapes = @(Get-OfficeWordShape -Section $section).Count }
+}
+Close-OfficeWord -Document $doc
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordShape -Paragraph 'Value'
-```
-
+Reads each section of an opened document and reports how many shapes it holds.
 
 ## PARAMETERS
 

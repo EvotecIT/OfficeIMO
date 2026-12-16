@@ -158,10 +158,10 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTextBox box = slide.AddTextBox("Highlights");
-                box.AddBullets(new[] { "First", "Second" });
+                box.AddList(new[] { "First", "Second" });
                 box.ApplyTextStyle(new PowerPointTextStyle(fontSize: global::OfficeIMO.OfficeLength.Points(20), bold: true, color: OfficeColor.Parse("336699")));
                 box.ApplyParagraphStyle(new PowerPointParagraphStyle(
-                    lineSpacingMultiplier: 1.2,
+                    lineSpacing: OfficeLineSpacing.Multiple(1.2),
                     spaceAfter: global::OfficeIMO.OfficeLength.Points(4),
                     leftMargin: global::OfficeIMO.OfficeLength.Points(18),
                     indent: global::OfficeIMO.OfficeLength.Points(-18)));
@@ -333,10 +333,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(25401, paragraph.ReadFixtureParagraph().ParagraphProperties.LeftMargin!.Value);
             Assert.Equal(0, paragraph.ReadFixtureParagraph().ParagraphProperties.SpaceBefore!.SpacingPoints!.Val!.Value);
             Assert.Equal(1, paragraph.ReadFixtureParagraph().ParagraphProperties.SpaceAfter!.SpacingPoints!.Val!.Value);
-            paragraph.LineSpacingMultiplier = 1.25;
-            Assert.Null(paragraph.LineSpacing);
-            paragraph.LineSpacing = global::OfficeIMO.OfficeLength.Points(18);
-            Assert.Null(paragraph.LineSpacingMultiplier);
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(1.25);
+            Assert.Null(paragraph.LineSpacing?.Height);
+            paragraph.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18));
+            Assert.Null(paragraph.LineSpacing?.MultipleValue);
             paragraph.BulletSize = global::OfficeIMO.OfficeLength.Points(11.5);
             Assert.Equal(1150, paragraph.ReadFixtureParagraph().ParagraphProperties.GetFirstChild<A.BulletSizePoints>()!.Val!.Value);
             paragraph.BulletSizePercent = 72;

@@ -96,10 +96,10 @@ namespace OfficeIMO.Visio {
                     .Title("Customer Portal - Production Architecture")
                     .Legend()
                     .Theme(VisioStyleTheme.Cloud())
-                    .PageSize(18, 8.5)
-                    .Margins(0.85, 0.85)
-                    .Spacing(0.95, 0.9)
-                    .ComponentSize(1.55, 0.86)
+                    .PageSize(OfficeLength.Inches(18), OfficeLength.Inches(8.5))
+                    .Margins(OfficeLength.Inches(0.85), OfficeLength.Inches(0.85))
+                    .Spacing(OfficeLength.Inches(0.95), OfficeLength.Inches(0.9))
+                    .ComponentSize(OfficeLength.Inches(1.55), OfficeLength.Inches(0.86))
                     .Region("edge", "Edge and Identity", 0, 0, 2, 3)
                     .Region("runtime", "Runtime Services", 2, 0, 3, 3)
                     .Region("data", "Data Platform", 5, 0, 2, 3)
@@ -128,10 +128,10 @@ namespace OfficeIMO.Visio {
                 .NetworkDiagram("Premium Network Segmentation", network => network
                     .Title("Branch Network - Segmented Access")
                     .Theme(VisioStyleTheme.Enterprise())
-                    .PageSize(18, 10.5)
-                    .Margins(0.85, 0.85)
-                    .Spacing(1.2, 0.95)
-                    .NodeSize(1.35, 0.78)
+                    .PageSize(OfficeLength.Inches(18), OfficeLength.Inches(10.5))
+                    .Margins(OfficeLength.Inches(0.85), OfficeLength.Inches(0.85))
+                    .Spacing(OfficeLength.Inches(1.2), OfficeLength.Inches(0.95))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.78))
                     .Zone("perimeter", "Perimeter", 0, 0, 3, 2)
                     .Zone("servers", "Server Zone", 3, 0, 4, 3)
                     .Zone("clients", "Client LAN", 0, 3, 3, 2)
@@ -168,10 +168,10 @@ namespace OfficeIMO.Visio {
                     .Theme(VisioStyleTheme.Enterprise())
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
-                    .PageSize(16.5, 6.8)
-                    .Margins(0.8, 0.85, 0.8, 0.9)
-                    .NodeSize(1.35, 0.78)
-                    .Spacing(0.72, 0.9)
+                    .PageSize(OfficeLength.Inches(16.5), OfficeLength.Inches(6.8))
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.85), OfficeLength.Inches(0.8), OfficeLength.Inches(0.9))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.78))
+                    .Spacing(OfficeLength.Inches(0.72), OfficeLength.Inches(0.9))
                     .StencilNode("sales", "Sales", VisioStencils.Architecture, "actor", "client")
                     .StencilNode("portal", "Portal", VisioStencils.Architecture, "service", "app")
                     .StencilNode("checkout", "Checkout", VisioStencils.Architecture, "service", "api")
@@ -195,8 +195,8 @@ namespace OfficeIMO.Visio {
             VisioPage page = result.Pages[0];
             VisioDataGraphic graphic = VisioDataGraphic.Create();
             graphic.Placement = VisioDataGraphicPlacement.Right;
-            graphic.Gap = 0.42D;
-            graphic.ItemSpacing = 0.62D;
+            graphic.GapInches = 0.42D;
+            graphic.ItemSpacingInches = 0.62D;
             graphic.Badge("Status", style: new VisioShapeStyle(Color.FromRgb(255, 247, 237), Color.FromRgb(234, 88, 12), 0.01D) {
                 TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",
@@ -218,8 +218,8 @@ namespace OfficeIMO.Visio {
                 .BlockDiagram("Premium Technical Topology", diagram => diagram
                     .Title("Zero Trust Runtime - Technical Topology")
                     .Theme(VisioStyleTheme.Technical())
-                    .PageSize(17.4, 9.2)
-                    .Margins(0.75, 0.75)
+                    .PageSize(OfficeLength.Inches(17.4), OfficeLength.Inches(9.2))
+                    .Margins(OfficeLength.Inches(0.75), OfficeLength.Inches(0.75))
                     .Region("edge-zone", "Edge", 0, 0, 2, 3)
                     .Region("runtime-zone", "Runtime Mesh", 2, 0, 2, 3)
                     .Region("data-zone", "State", 4, 0, 1, 3)
@@ -245,8 +245,8 @@ namespace OfficeIMO.Visio {
                 .Flowchart("Premium Print Audit Trail", flow => flow
                     .Title("Quarter-End Access Review - Print Audit Trail")
                     .Theme(VisioStyleTheme.Print())
-                    .PageSize(8.5, 13.5)
-                    .Spacing(0.36)
+                    .PageSize(OfficeLength.Inches(8.5), OfficeLength.Inches(13.5))
+                    .Spacing(OfficeLength.Inches(0.36))
                     .Start("start", "Review window opens")
                     .Data("snapshot", "Export access snapshot")
                     .Step("owner-review", "Owner review")
@@ -261,10 +261,10 @@ namespace OfficeIMO.Visio {
                 .SequenceDiagram("Premium Incident Sequence", sequence => sequence
                     .Title("Payment Timeout - Detection and Recovery")
                     .Theme(VisioStyleTheme.DarkSafe())
-                    .PageSize(14, 6.8)
-                    .Margins(0.8, 0.75, 0.8, 0.75)
-                    .ParticipantSize(1.25, 0.62)
-                    .Spacing(1.7, 0.74, 0.68)
+                    .PageSize(OfficeLength.Inches(14), OfficeLength.Inches(6.8))
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.75), OfficeLength.Inches(0.8), OfficeLength.Inches(0.75))
+                    .ParticipantSize(OfficeLength.Inches(1.25), OfficeLength.Inches(0.62))
+                    .Spacing(OfficeLength.Inches(1.7), OfficeLength.Inches(0.74), OfficeLength.Inches(0.68))
                     .Actor("support", "Support")
                     .Participant("monitor", "Monitor")
                     .Control("api", "Payments API")
@@ -292,11 +292,11 @@ namespace OfficeIMO.Visio {
                 .TimelineDiagram("Premium Release Timeline", timeline => timeline
                     .Title("Visio Premium Gallery Roadmap")
                     .Theme(VisioStyleTheme.Process())
-                    .PageSize(13.5, 5.8)
-                    .Margins(0.65, 0.55, 0.65, 0.55)
-                    .AxisY(2.35)
-                    .MilestoneSize(0.22, 1.45, 0.48)
-                    .SpanSize(0.3, 0.14)
+                    .PageSize(OfficeLength.Inches(13.5), OfficeLength.Inches(5.8))
+                    .Margins(OfficeLength.Inches(0.65), OfficeLength.Inches(0.55), OfficeLength.Inches(0.65), OfficeLength.Inches(0.55))
+                    .AxisY(OfficeLength.Inches(2.35))
+                    .MilestoneSize(OfficeLength.Inches(0.22), OfficeLength.Inches(1.45), OfficeLength.Inches(0.48))
+                    .SpanSize(OfficeLength.Inches(0.3), OfficeLength.Inches(0.14))
                     .Range(new DateTime(2026, 6, 1), new DateTime(2026, 9, 30))
                     .Span("gallery", new DateTime(2026, 6, 3), new DateTime(2026, 7, 12), "Premium gallery", 0)
                     .Span("stencils", new DateTime(2026, 6, 18), new DateTime(2026, 8, 9), "Stencil packs", 1)
@@ -313,10 +313,10 @@ namespace OfficeIMO.Visio {
                 .SwimlaneDiagram("Premium Governed Process", swim => swim
                     .Title("Access Request - Governed Fulfillment")
                     .Theme(VisioStyleTheme.Process())
-                    .PageSize(14, 8.5)
-                    .Margins(0.7, 0.7, 0.7, 0.7)
-                    .GridSize(2.65, 1.55, 1.45, 0.55)
-                    .ActivitySize(1.72, 0.74)
+                    .PageSize(OfficeLength.Inches(14), OfficeLength.Inches(8.5))
+                    .Margins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7), OfficeLength.Inches(0.7), OfficeLength.Inches(0.7))
+                    .GridSize(OfficeLength.Inches(2.65), OfficeLength.Inches(1.55), OfficeLength.Inches(1.45), OfficeLength.Inches(0.55))
+                    .ActivitySize(OfficeLength.Inches(1.72), OfficeLength.Inches(0.74))
                     .Lane("requester", "Requester")
                     .Lane("manager", "Manager")
                     .Lane("identity", "Identity")

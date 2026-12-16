@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>A physical file-node-list fragment from an MS-ONESTORE revision store.</summary>
@@ -70,6 +72,24 @@ public sealed class OneNoteRevisionStore {
         Objects = objects;
         FileDataObjects = fileDataObjects;
     }
+
+    /// <summary>Reads the physical revision store of a <c>.one</c> or <c>.onetoc2</c> file.</summary>
+    /// <param name="path">The file to read.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Checked before reading.</param>
+    public static OneNoteRevisionStore Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OneNote, options?.OnReport, () => {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OneNoteRevisionStoreReader.Read(path, options);
+    }, static value => value.Header.Diagnostics.Select(d => d.ToOfficeDiagnostic()));
+
+    /// <summary>Reads the physical revision store from a caller-owned seekable stream, which is not disposed.</summary>
+    /// <param name="stream">A readable, seekable stream.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Checked before reading.</param>
+    public static OneNoteRevisionStore Load(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OneNote, options?.OnReport, () => {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OneNoteRevisionStoreReader.Read(stream, options);
+    }, static value => value.Header.Diagnostics.Select(d => d.ToOfficeDiagnostic()));
 
     /// <summary>Validated revision-store header.</summary>
     public OneNoteFileHeader Header { get; }

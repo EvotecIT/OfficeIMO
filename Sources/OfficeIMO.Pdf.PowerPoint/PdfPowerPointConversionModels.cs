@@ -421,9 +421,9 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
         OfficeIMO.Pdf.PdfDocumentInfo sourceInfo,
         IReadOnlyList<PdfPowerPointVisualPageEntry> visualPages) {
         int count = OfficeIMO.Pdf.PdfPageRangeObjectFilter.CountOutlinesByPageNumbers(
-            sourceInfo.Outlines,
+            sourceInfo.Bookmarks,
             visualPages.Select(static page => page.PageNumber).ToArray());
-        return count == 0 && sourceInfo.Outlines.Count == 0 && sourceInfo.HasOutlines ? 1 : count;
+        return count == 0 && sourceInfo.Bookmarks.Count == 0 && sourceInfo.HasBookmarks ? 1 : count;
     }
 
     private static void AddRendererWarnings(

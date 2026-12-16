@@ -8,16 +8,16 @@ public partial class WordDocument {
     [PowerForge.Fluent.FluentScope]
     public WordParagraph AddHeading(string text, int level = 1) {
         ArgumentNullException.ThrowIfNull(text);
-        WordParagraphStyles style = level switch {
-            1 => WordParagraphStyles.Heading1,
-            2 => WordParagraphStyles.Heading2,
-            3 => WordParagraphStyles.Heading3,
-            4 => WordParagraphStyles.Heading4,
-            5 => WordParagraphStyles.Heading5,
-            6 => WordParagraphStyles.Heading6,
-            7 => WordParagraphStyles.Heading7,
-            8 => WordParagraphStyles.Heading8,
-            9 => WordParagraphStyles.Heading9,
+        WordParagraphStyle style = level switch {
+            1 => WordParagraphStyle.Heading1,
+            2 => WordParagraphStyle.Heading2,
+            3 => WordParagraphStyle.Heading3,
+            4 => WordParagraphStyle.Heading4,
+            5 => WordParagraphStyle.Heading5,
+            6 => WordParagraphStyle.Heading6,
+            7 => WordParagraphStyle.Heading7,
+            8 => WordParagraphStyle.Heading8,
+            9 => WordParagraphStyle.Heading9,
             _ => throw new ArgumentOutOfRangeException(nameof(level), "Heading levels range from one through nine.")
         };
         return AddParagraph(text).SetStyle(style);

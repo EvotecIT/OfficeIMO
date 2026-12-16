@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             EnsureDocument(source, documentId);
             EnsureDownloadable(source, documentId);
             byte[] bytes = await drive.ExportAsync(documentId, GoogleDriveMimeTypes.MicrosoftWord,
-                options.Progress, report, options.MaxResponseBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                options.Progress, report, options.MaxInputBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             var stream = new MemoryStream(bytes, writable: true);
             WordDocument document;
             try {
@@ -63,7 +63,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 response = await transport.SendJsonAsync<GoogleDocsApiDocumentResponse>(token.AccessToken, HttpMethod.Get, uri, null,
                     GoogleWorkspaceRequestSafety.Safe, "Google Docs API", report,
                     GoogleDocsJsonSerializerContext.Default.GoogleDocsApiDocumentResponse,
-                    options.MaxResponseBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    options.MaxInputBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             ValidateNativeResponse(response, options);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 foreach (GoogleDocsApiTabResponse tab in tabs) {
                     if (addHeadings) {
                         WordParagraph heading = document.AddParagraph(tab.Properties.Title ?? "Tab");
-                        heading.Style = WordParagraphStyles.Heading1;
+                        heading.Style = WordParagraphStyle.Heading1;
                     }
                     ProjectContent(document, tab.DocumentTab?.Body?.Content, report, tab.Properties.TabId);
                     ProjectSegments(document, tab, report);
@@ -161,20 +161,20 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static void ApplyParagraphStyle(WordParagraph paragraph, GoogleDocsApiParagraphStylePayload? style) {
             if (style == null) return;
             paragraph.Style = style.NamedStyleType switch {
-                "TITLE" => WordParagraphStyles.Heading1,
-                "SUBTITLE" => WordParagraphStyles.Heading2,
-                "HEADING_1" => WordParagraphStyles.Heading1,
-                "HEADING_2" => WordParagraphStyles.Heading2,
-                "HEADING_3" => WordParagraphStyles.Heading3,
-                "HEADING_4" => WordParagraphStyles.Heading4,
-                "HEADING_5" => WordParagraphStyles.Heading5,
-                "HEADING_6" => WordParagraphStyles.Heading6,
+                "TITLE" => WordParagraphStyle.Heading1,
+                "SUBTITLE" => WordParagraphStyle.Heading2,
+                "HEADING_1" => WordParagraphStyle.Heading1,
+                "HEADING_2" => WordParagraphStyle.Heading2,
+                "HEADING_3" => WordParagraphStyle.Heading3,
+                "HEADING_4" => WordParagraphStyle.Heading4,
+                "HEADING_5" => WordParagraphStyle.Heading5,
+                "HEADING_6" => WordParagraphStyle.Heading6,
                 _ => paragraph.Style,
             };
             paragraph.Alignment = style.Alignment switch {
-                "CENTER" => WordParagraphAlignment.Center,
-                "END" => WordParagraphAlignment.Right,
-                "JUSTIFIED" => WordParagraphAlignment.Both,
+                "CENTER" => OfficeAlignment.Center,
+                "END" => OfficeAlignment.Right,
+                "JUSTIFIED" => OfficeAlignment.Justify,
                 _ => paragraph.Alignment,
             };
         }
@@ -183,16 +183,16 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (style == null) return;
             if (style.Bold == true) run.Bold();
             if (style.Italic == true) run.Italic();
-            if (style.Underline == true) run.Underline(WordUnderlineStyle.Single);
+            if (style.Underline == true) run.UnderlineStyle = OfficeTextDecorationStyle.Single;
             if (style.Strikethrough == true) run.Strikethrough();
             if (style.FontSize?.Magnitude is double size && size > 0) run.FontSize(global::OfficeIMO.OfficeLength.Points((int)Math.Round(size)));
             if (!string.IsNullOrWhiteSpace(style.WeightedFontFamily?.FontFamily)) run.FontFamily(style.WeightedFontFamily!.FontFamily);
             if (style.ForegroundColor?.Color.RgbColor is GoogleDocsApiRgbColorPayload color) run.Color(OfficeIMO.OfficeColor.Parse(ToHex(color)));
-            if (style.SmallCaps == true) run.CapsStyle = WordCapsStyle.SmallCaps;
-            run.VerticalTextAlignment = style.BaselineOffset switch {
-                "SUPERSCRIPT" => WordVerticalTextPosition.Superscript,
-                "SUBSCRIPT" => WordVerticalTextPosition.Subscript,
-                _ => run.VerticalTextAlignment,
+            if (style.SmallCaps == true) run.Capitalization = OfficeCapitalization.SmallCaps;
+            run.Baseline = style.BaselineOffset switch {
+                "SUPERSCRIPT" => OfficeTextBaseline.Superscript,
+                "SUBSCRIPT" => OfficeTextBaseline.Subscript,
+                _ => run.Baseline,
             };
             if (style.Link != null) {
                 report.AddUnique(OfficeDiagnosticSeverity.Warning, "Links", "Native links are detected, but exact tab/bookmark hyperlink reconstruction currently uses the Drive-export fallback.",
@@ -231,7 +231,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static int ToByte(double value) => Math.Max(0, Math.Min(255, (int)Math.Round(value * 255d)));
 
         private static void ValidateOptions(GoogleDocsImportOptions options) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxResponseBytes, nameof(options.MaxResponseBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options.MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTabs, nameof(options.MaxTabs));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxStructuralElements, nameof(options.MaxStructuralElements));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTableCells, nameof(options.MaxTableCells));

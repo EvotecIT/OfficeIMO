@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableReader {
     /// <summary>Bounds selected cells by every declared physical record without materializing out-of-table cells.</summary>
-    private static bool TryReadCellLimits(IWorkSourceDocument source, IWorkWireMessage row,
+    private static bool TryReadCellLimits(IWorkDocument source, IWorkWireMessage row,
         IWorkArchiveRecord tile, int position, int columns, int bufferLength, byte[] offsets,
         bool wide, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction,

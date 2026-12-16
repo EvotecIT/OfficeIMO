@@ -28,7 +28,7 @@ public static partial class MarkdownRenderer {
         return sb.ToString();
     }
 
-    private static string BuildMermaidBootstrap(MermaidOptions o, MarkdownAssetMode assetMode, MarkdownExternalTextResolver? resolver) {
+    private static string BuildMermaidBootstrap(MarkdownMermaidOptions o, MarkdownAssetMode assetMode, MarkdownExternalTextResolver? resolver) {
         // Mermaid bootstrap:
         // - Online: ESM import (default)
         // - Offline: non-module script (easier to bundle/host locally)
@@ -79,7 +79,7 @@ mermaid.initialize({{ startOnLoad: false, theme: window.matchMedia('(prefers-col
         return value.Replace("</", "<\\/");
     }
 
-    private static string BuildChartBootstrap(ChartOptions o, MarkdownAssetMode assetMode, MarkdownExternalTextResolver? resolver) {
+    private static string BuildChartBootstrap(MarkdownChartOptions o, MarkdownAssetMode assetMode, MarkdownExternalTextResolver? resolver) {
         string url = (o?.ScriptUrl ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(url)) return string.Empty;
 
@@ -89,7 +89,7 @@ mermaid.initialize({{ startOnLoad: false, theme: window.matchMedia('(prefers-col
         return $"\n<script defer src=\"{src}\"></script>\n";
     }
 
-    private static string BuildMathBootstrap(MathOptions o, MarkdownAssetMode assetMode, MarkdownExternalTextResolver? resolver) {
+    private static string BuildMathBootstrap(MarkdownMathOptions o, MarkdownAssetMode assetMode, MarkdownExternalTextResolver? resolver) {
         string css = (o?.CssUrl ?? string.Empty).Trim();
         string js = (o?.ScriptUrl ?? string.Empty).Trim();
         string ar = (o?.AutoRenderScriptUrl ?? string.Empty).Trim();

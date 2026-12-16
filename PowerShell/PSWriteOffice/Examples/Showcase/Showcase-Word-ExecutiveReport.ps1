@@ -99,7 +99,7 @@ New-OfficeWord -Path $path {
         WordParagraph 'Recorded incidents fell from eight in January to three in June. June availability is 99.82%; percentages and incident counts use different units and are reported separately.'
         WordParagraph {
             Set-OfficeWordParagraph -SpacingBefore 12 -SpacingAfter 12
-            WordChart -Type Line -InputObject $trend -Category Month -Value Incidents -Title 'Incidents by month' -XAxisTitle 'Month' -YAxisTitle 'Incidents' -FitToPageWidth -WidthFraction 1 -Height 240px
+            WordChart -Type Line -InputObject $trend -Category Month -Value Incidents -Title 'Incidents by month' -CategoryAxisTitle 'Month' -ValueAxisTitle 'Incidents' -FitToPageWidth -WidthFraction 1 -Height 240px
         }
 
         WordParagraph -Text 'Action Plan' -Style Heading1
@@ -107,7 +107,7 @@ New-OfficeWord -Path $path {
         $actionTable | Get-OfficeWordTableCell | Set-OfficeWordTableCell -MarginTop 0.12cm -MarginBottom 0.12cm -MarginLeft 0.16cm -MarginRight 0.16cm
         WordParagraph {
             WordText 'Jump back to '
-            WordText -Text 'Executive Summary' -Anchor 'ExecutiveSummary'
+            WordText -Text 'Executive Summary' -LinkBookmark 'ExecutiveSummary'
             WordText ' when reviewing the action plan.'
         }
 

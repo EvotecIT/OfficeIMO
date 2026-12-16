@@ -39,7 +39,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.FromRgb(0, 170, 0), penultimate.GetPixel(500, 70));
         Assert.Equal(OfficeColor.White, last.GetPixel(500, 10));
 
-        PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(output.ToBytes());
+        PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(output.Value.ToBytes());
         Assert.Equal(12, pdf.Pages.Count);
         string[] pdfWords = pdf.ExtractText().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         // The following paragraph is physically on page 11, before the final

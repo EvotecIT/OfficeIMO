@@ -16,7 +16,7 @@ using OfficeIMO.Reader.All;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 OfficeDocumentReadResult document = reader.ReadDocument("input.epub");
@@ -54,8 +54,9 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
         },
         Email = new OfficeIMO.Reader.Email.ReaderEmailHandlersOptions {
             Stores = new OfficeIMO.Reader.Email.ReaderEmailStoreOptions {
-                StoreOptions = new OfficeIMO.Email.Store.EmailStoreReaderOptions(
-                    retainAttachmentContent: false)
+                StoreOptions = new OfficeIMO.Email.Store.EmailStoreReaderOptions {
+                    RetainAttachmentContent = false
+                }
             },
             AddressBooks = new OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions {
                 MaxEntries = 10_000
@@ -65,9 +66,11 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             IncludeConflictPages = true,
             IncludeVersionHistory = true
         },
-        ArchiveTraversal = new OfficeIMO.Archives.ArchiveTraversalOptions {
-            MaxSelectedEntryCount = 500,
-            MaxExpandedBytes = 64L * 1024 * 1024
+        Archives = new OfficeIMO.Reader.Archives.ReaderArchiveOptions {
+            Traversal = new OfficeIMO.Archives.ArchiveTraversalOptions {
+                MaxSelectedEntryCount = 500,
+                MaxExpandedBytes = 64L * 1024 * 1024
+            }
         }
     })
     .Build();

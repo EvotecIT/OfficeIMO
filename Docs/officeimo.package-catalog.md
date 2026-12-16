@@ -15,7 +15,7 @@ OfficeIMO keeps document engines first-party and optional integrations isolated.
 | Word, Excel, PowerPoint | [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) | Editable object models, lifecycle, validation, conversions, managed image export, and first-party `.doc`/`.xls`/`.ppt` support |
 | HTML document contracts (`OfficeIMO.Html.Core`) | None | Owned nodes, immutable snapshots, edits and parser/charset contracts |
 | HTML syntax provider (`OfficeIMO.Html.AngleSharp`) | AngleSharp and `System.Text.Encoding.CodePages` | Translation to owned nodes, selector/serialization services and charset-provider integration |
-| HTML conversion and rendering | [AngleSharp](https://github.com/AngleSharp/AngleSharp) and AngleSharp.Css | Resource policy, media filtering, layout scene, and PNG/JPEG/TIFF/SVG/WebP output; opt-in bridges add RTF, MHTML, email-image, and PDF workflows |
+| HTML conversion and rendering | [AngleSharp](https://github.com/AngleSharp/AngleSharp) and AngleSharp.Css | Resource policy, media filtering, layout scene, and PNG/JPEG/TIFF/SVG/WebP output; opt-in bridges add RTF, MHTML, email rendering, and PDF workflows |
 | PDF | `System.Memory` on .NET Standard 2.0 and .NET Framework 4.7.2 | PDF parsing/writing/rendering, password security, signature structure, preservation policy, limits, and diagnostics |
 | Email, email stores, and address books | `System.Text.Encoding.CodePages` | EML/MIME, MSG/OFT, TNEF, mbox, PST/OST, OLM, EMLX, Outlook OAB, MAPI projection, protected-wrapper preservation, limits, and diagnostics |
 | Optional Security provider | [Bouncy Castle](https://www.bouncycastle.org/csharp/) and `System.Security.Cryptography.Xml` | CMS/S/MIME/RFC 3161/X.509/XML DSig orchestration behind one typed provider explicitly supplied to Word, PDF, or Email |
@@ -495,11 +495,11 @@ _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Html`, and `OfficeIMO.Email
 
 - [x] One safe HTML/RTF/text body-selection contract with untrusted sanitization and remote resources blocked by default
 - [x] CID, Content-Location, absolute-location, and filename resource resolution with bounded operation-scoped reads
-- [x] Shared prepared projection consumed by `OfficeIMO.Email.Image` and `OfficeIMO.Reader.Email`
+- [x] Shared prepared projection consumed by `OfficeIMO.Email.Pdf` and `OfficeIMO.Reader.Email`
 
 _Dependency footprint:_ `OfficeIMO.Email`, `OfficeIMO.Html`, and `OfficeIMO.Html.Rtf`; the base Email package remains HTML-free.
 
-#### [OfficeIMO.Email.Image](../Sources/OfficeIMO.Email.Image/README.md)
+#### [OfficeIMO.Email.Pdf](../Sources/OfficeIMO.Email.Pdf/README.md)
 
 - [x] Email body export through the HTML image pipeline with plain-text and RTF fallbacks
 - [x] Inline MIME/CID resources, page selection, diagnostics, and bounded output

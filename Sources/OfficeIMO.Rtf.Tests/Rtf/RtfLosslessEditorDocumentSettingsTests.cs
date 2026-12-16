@@ -38,7 +38,7 @@ public class RtfLosslessEditorDocumentSettingsTests {
         Assert.False(settings.HyphenateCaps);
         Assert.Null(settings.ConsecutiveHyphenLimit);
         Assert.Equal(480, settings.HyphenationZoneTwips);
-        Assert.Null(settings.FacingPages);
+        Assert.Null(settings.DifferentOddAndEvenPages);
         Assert.True(settings.MirrorMargins);
         Assert.False(settings.FormProtection);
         Assert.True(settings.RevisionProtection);
@@ -92,7 +92,7 @@ public class RtfLosslessEditorDocumentSettingsTests {
         Assert.True(settings.WidowOrphanControl);
         Assert.False(settings.AutoHyphenation);
         Assert.True(settings.HyphenateCaps);
-        Assert.True(settings.FacingPages);
+        Assert.True(settings.DifferentOddAndEvenPages);
         Assert.False(settings.MirrorMargins);
         Assert.True(settings.FormProtection);
         Assert.False(settings.RevisionProtection);

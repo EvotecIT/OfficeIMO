@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_RunWithAFootnoteReferenceBesideText_KeepsBoth() {
             using var document = WordDocument.Create();
             WordParagraph noted = document.AddParagraph("Intro");
-            noted.AddFootNote("The note");
+            noted.AddFootnote("The note");
             noted.Edit(paragraph => paragraph.Descendants<FootnoteReference>().Single()
                 .InsertBeforeSelf(new Text("claim") { Space = SpaceProcessingModeValues.Preserve }));
 

@@ -12,8 +12,10 @@ namespace OfficeIMO.Examples.Pdf {
             };
 
             var tableStyle = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            tableStyle.CellPaddingX = OfficeLength.Points(6);
-            tableStyle.CellPaddingY = OfficeLength.Points(5);
+            tableStyle.CellPaddingLeft = OfficeLength.Points(6);
+            tableStyle.CellPaddingRight = OfficeLength.Points(6);
+            tableStyle.CellPaddingTop = OfficeLength.Points(5);
+            tableStyle.CellPaddingBottom = OfficeLength.Points(5);
             tableStyle.CellPaddingTop = OfficeLength.Points(5);
             tableStyle.CellPaddingBottom = OfficeLength.Points(5);
             tableStyle.Caption = "Table 1. Linked resources";
@@ -22,7 +24,7 @@ namespace OfficeIMO.Examples.Pdf {
             tableStyle.SpacingBefore = OfficeLength.Points(6);
             tableStyle.SpacingAfter = OfficeLength.Points(12);
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Links & Rules Demo", OfficeAlignment.Left, linkUri: "https://github.com/EvotecIT/OfficeIMO")
                 .Paragraph(p => {
                     p.AddText("Visit ");
@@ -32,7 +34,7 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText(" for more details.");
                 })
                 .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
-                .Table(rows, OfficeAlignment.Left, tableStyle)
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = tableStyle })
                 .PanelParagraph(
                     p => {
                         p.AddText("You can also place links ");
@@ -43,16 +45,14 @@ namespace OfficeIMO.Examples.Pdf {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                    })), new PdfCreateOptions {
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf links and rules", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }
                     }
-                })
-                .Meta(title: "OfficeIMO.Pdf Links and Rules", author: "OfficeIMO")
-                .Save(path);
+                });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Links and Rules", Author = "OfficeIMO" });
+            pdfWithInfo.Save(path);
 
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
         }

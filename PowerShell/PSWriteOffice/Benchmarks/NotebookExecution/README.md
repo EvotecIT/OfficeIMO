@@ -1,6 +1,6 @@
 # PowerShell notebook execution benchmark
 
-The suite compares the OfficeIMO, PowerShellNotebook, and .NET Interactive execution paths on ordered, deterministic PowerShell cells. OfficeIMO runs in two lanes: `OfficeIMO` uses a runspace of the calling PowerShell, as `Invoke-OfficeNotebook` does by default, and `OfficeIMOProcess` uses a separate PowerShell process. The first cell defines a function and a counter. Subsequent cells call the function and advance the counter in the same session. The large text case adds 512 lines to the final output.
+The suite compares the OfficeIMO, PowerShellNotebook, and .NET Interactive execution paths on ordered, deterministic PowerShell cells. OfficeIMO runs in two lanes: `OfficeIMO` uses a runspace of the calling PowerShell, as `Invoke-OfficeJupyter` does by default, and `OfficeIMOProcess` uses a separate PowerShell process. The first cell defines a function and a counter. Subsequent cells call the function and advance the counter in the same session. The large text case adds 512 lines to the final output.
 
 PowerForge rotates engine order and validates each sample. Cold validation reopens the saved notebook and verifies its introduction, cell order, output types, exact text, and a checksum. Warm validation checks captured text against the same expected results. The validator allows terminal line endings added by the engines' text formatters.
 
@@ -27,7 +27,7 @@ $cold = @{
 & $comparison @cold
 ~~~
 
-Cold timing includes process startup, loading the notebook, opening one session, executing its cells, saving the `.ipynb`, and process exit. The suite calls `Invoke-OfficeNotebook` (with `-PowerShellPath` in the process lane), `Invoke-PowerShellNotebook`, and `dotnet-repl`. The REPL hosts .NET Interactive PowerShell `1.0.0-beta.26120.1` with PowerShell SDK 7.5.4. [PowerShellNotebook 3.0.0](https://www.powershellgallery.com/packages/PowerShellNotebook/3.0.0) · [dotnet-repl 0.3.259](https://www.nuget.org/packages/dotnet-repl/0.3.259)
+Cold timing includes process startup, loading the notebook, opening one session, executing its cells, saving the `.ipynb`, and process exit. The suite calls `Invoke-OfficeJupyter` (with `-PowerShellPath` in the process lane), `Invoke-PowerShellNotebook`, and `dotnet-repl`. The REPL hosts .NET Interactive PowerShell `1.0.0-beta.26120.1` with PowerShell SDK 7.5.4. [PowerShellNotebook 3.0.0](https://www.powershellgallery.com/packages/PowerShellNotebook/3.0.0) · [dotnet-repl 0.3.259](https://www.nuget.org/packages/dotnet-repl/0.3.259)
 
 ## Warm session execution
 

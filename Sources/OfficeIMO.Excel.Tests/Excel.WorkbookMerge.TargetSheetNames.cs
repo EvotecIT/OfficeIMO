@@ -298,7 +298,7 @@ namespace OfficeIMO.Tests {
             using (var target = ExcelDocument.Create(targetPath))
             using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 target.AddSheet("Summary");
-                target.ActiveWorksheet("Summary");
+                target.ActiveSheet(target.GetSheet("Summary"));
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save();
             }

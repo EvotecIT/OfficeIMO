@@ -3,6 +3,9 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Controls bounded package and XML loading.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OdfLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Defers unencrypted non-XML package payload expansion until native byte access or save. Default: false.</summary>
     /// <remarks>The document owns a bounded immutable compressed snapshot. XML/control entries are read eagerly.
     /// Encrypted non-XML entries are unsupported in this profile and refused before key derivation or binary allocation;
@@ -16,8 +19,8 @@ public sealed class OdfLoadOptions {
     /// </remarks>
     public string? Password { get; set; }
 
-    /// <summary>Maximum source package size in bytes.</summary>
-    public long MaxPackageBytes { get; set; } = 256L * 1024L * 1024L;
+    /// <summary>Maximum input size in bytes: the package, flat XML file or stream.</summary>
+    public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
 
     /// <summary>Maximum number of ZIP entries.</summary>
     public int MaxEntries { get; set; } = 10000;
@@ -48,7 +51,7 @@ public sealed class OdfLoadOptions {
         return new OdfLoadOptions {
             DeferBinaryPayloads = DeferBinaryPayloads,
             Password = Password,
-            MaxPackageBytes = Math.Max(1L, MaxPackageBytes),
+            MaxInputBytes = Math.Max(1L, MaxInputBytes),
             MaxEntries = Math.Max(1, MaxEntries),
             MaxEntryUncompressedBytes = Math.Max(1L, MaxEntryUncompressedBytes),
             MaxTotalUncompressedBytes = Math.Max(1L, MaxTotalUncompressedBytes),

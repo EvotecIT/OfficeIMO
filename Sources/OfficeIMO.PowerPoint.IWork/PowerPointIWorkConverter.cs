@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint.IWork;
 /// <summary>Projects Apple Keynote sources into editable OfficeIMO PowerPoint presentations.</summary>
 public static partial class PowerPointIWorkConverter {
     private static KeynotePowerPointConversion ProjectKeynote(
-        IWorkSourceDocument source, IWorkConversionOptions? options = null) {
+        IWorkDocument source, IWorkConversionOptions? options = null) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
         IWorkConversionOptions settings = IWorkConversionOptions.CreateEffective(options);
@@ -88,7 +88,7 @@ public static partial class PowerPointIWorkConverter {
                     if (sourceSlide.Name.Length > 0) slide.Name = sourceSlide.Name;
                     slide.Hidden = sourceSlide.IsSkipped;
                     if (sourceSlide.HasBackgroundFill) {
-                        if (sourceSlide.BackgroundColor is { } backgroundColor) slide.BackgroundColor = OfficeColor.FromRgba(backgroundColor.Red, backgroundColor.Green, backgroundColor.Blue, backgroundColor.Alpha);
+                        if (sourceSlide.BackgroundColor is { } backgroundColor) slide.BackgroundColor = backgroundColor;
                         else slide.BackgroundNoFill();
                     }
                     slidePairs.Add((sourceSlide, slide));
@@ -125,14 +125,14 @@ public static partial class PowerPointIWorkConverter {
                 }
             } else {
                 PowerPointSlide slide = presentation.AddSlide();
-                using var image = new MemoryStream(preview!.GetBytes(), writable: false);
-                OfficeImageFormat format = preview.MediaType == "image/png"
+                using var image = new MemoryStream(preview!.ToBytes(), writable: false);
+                OfficeImageFormat format = preview.ContentType == "image/png"
                     ? OfficeImageFormat.Png
                     : OfficeImageFormat.Jpeg;
                 (double left, double top, double width, double height) = PreviewLayout(preview,
                     canvasWidth / 72d, canvasHeight / 72d);
-                PowerPointImage picture = slide.AddImage(image, format, OfficeIMO.OfficeLength.Inches(left), OfficeIMO.OfficeLength.Inches(top), OfficeIMO.OfficeLength.Inches(width), OfficeIMO.OfficeLength.Inches(height));
-                picture.Bounds = new PowerPointLayoutBox(OfficeLength.Inches(left), OfficeLength.Inches(top), OfficeLength.Inches(width), OfficeLength.Inches(height));
+                PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Inches(left), OfficeIMO.OfficeLength.Inches(top), OfficeIMO.OfficeLength.Inches(width), OfficeIMO.OfficeLength.Inches(height));
+                picture.Bounds = new OfficeRect(OfficeLength.Inches(left), OfficeLength.Inches(top), OfficeLength.Inches(width), OfficeLength.Inches(height));
                 picture.AltText = "Visual fallback from the source Keynote package";
             }
 
@@ -161,7 +161,7 @@ public static partial class PowerPointIWorkConverter {
 
     private static void AddEditableImage(PowerPointSlide slide, IWorkImageAsset source,
         double canvasWidth, double canvasHeight, Func<string?, string?> resolveHyperlink) {
-        if (source.MediaType is not "image/png" and not "image/jpeg") return;
+        if (source.ContentType is not "image/png" and not "image/jpeg") return;
         double left = source.Geometry?.LeftPoints ?? 72;
         double top = source.Geometry?.TopPoints ?? 72;
         double width = source.Geometry?.WidthPoints
@@ -179,16 +179,15 @@ public static partial class PowerPointIWorkConverter {
         }
         width = QuantizePositiveEmuPoints(width);
         height = QuantizePositiveEmuPoints(height);
-        using var stream = new MemoryStream(source.GetBytes(), writable: false);
+        using var stream = new MemoryStream(source.ToBytes(), writable: false);
         PowerPointImage picture = slide.AddImage(stream,
-            source.MediaType == "image/png" ? OfficeImageFormat.Png : OfficeImageFormat.Jpeg,
             OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-        picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
+        picture.Bounds = new OfficeRect(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
         if (source.SourceCrop is { HasCrop: true } crop) {
-            picture.Crop(crop.Left * 100, crop.Top * 100, crop.Right * 100, crop.Bottom * 100);
+            picture.CropPercent(crop.Left * 100, crop.Top * 100, crop.Right * 100, crop.Bottom * 100);
         }
-        picture.Rotation = source.Geometry?.RotationDegrees;
-        picture.AltText = source.AccessibilityDescription;
+        picture.Rotation = source.Geometry?.Rotation;
+        picture.AltText = source.AltText;
         if (source.Hyperlink != null
             && Uri.TryCreate(resolveHyperlink(source.Hyperlink), UriKind.RelativeOrAbsolute, out Uri? imageLink)) {
             picture.Hyperlink(imageLink);
@@ -260,7 +259,7 @@ public static partial class PowerPointIWorkConverter {
                 .Concat(slide.Tables.Select(table => table.Geometry))
                 .Where(geometry => geometry != null)
                 .Cast<IWorkGeometry>();
-            if (rotatedShapes.Any(geometry => !FitsRotation(geometry.RotationDegrees))) {
+            if (rotatedShapes.Any(geometry => !FitsRotation(geometry.Rotation))) {
                 return $"Keynote slide {slide.Index} contains rotation outside the PPTX range.";
             }
             if (slide.Images.Any(image => image.Geometry is { } geometry
@@ -309,8 +308,8 @@ public static partial class PowerPointIWorkConverter {
                     }
                     if (textStyles.Any(textStyle => !CanApplyCharacterTracking(textStyle)))
                         return $"Keynote slide {slide.Index} contains character tracking without a qualified font size or outside the PPTX spacing range.";
-                    if (textStyles.Any(textStyle => textStyle.Color is { Alpha: < byte.MaxValue }
-                            || textStyle.BackgroundColor is { Alpha: < byte.MaxValue })) {
+                    if (textStyles.Any(textStyle => textStyle.Color is { A: < byte.MaxValue }
+                            || textStyle.BackgroundColor is { A: < byte.MaxValue })) {
                         return $"Keynote slide {slide.Index} contains transparent text colors that cannot be represented by the PPTX owner.";
                     }
                 }

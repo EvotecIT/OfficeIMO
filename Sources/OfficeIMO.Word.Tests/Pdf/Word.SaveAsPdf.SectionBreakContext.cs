@@ -79,10 +79,10 @@ public partial class Word {
         WordParagraph target = document.AddParagraph(bookmarkOnlyPrefix ? "" : "Before");
         target.AddBookmark("FragmentTarget");
         target.AddBreak(columnBreak ? WordBreakType.Column : WordBreakType.Page).AddText("After");
-        document.AddHyperlink("Go to target", "FragmentTarget");
+        document.AddBookmarkLink("Go to target", "FragmentTarget");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var logical = OfficeIMO.Pdf.PdfDocumentReadResult.Load(bytes);
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "FragmentTarget");
+        Assert.Contains(OfficeIMO.Pdf.PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "FragmentTarget");
         Assert.Contains(logical.GetLinksByDestinationName("FragmentTarget"), link => link.IsNamedDestinationLink);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Contains("After", string.Join(" ", pdf.GetPages().Select(page => page.Text)));

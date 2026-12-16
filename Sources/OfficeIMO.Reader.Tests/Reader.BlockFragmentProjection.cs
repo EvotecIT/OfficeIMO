@@ -16,7 +16,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
                 new OfficeDocumentBlock { Id = "source", Text = "Page text", Region = new() { X = 1 } },
                 new OfficeDocumentBlock { Id = "source", Text = "Page text", Region = new() { X = mode == "conflict" ? 2 : 1 } }
             } } } };
-        foreach (var document in new[] { source, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) }) {
+        foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var block = Assert.Single(document.EnumerateBlocks());
             Assert.Equal("Aggregate text", block.Text);
             if (mode == "conflict") Assert.Null(block.Region);
@@ -57,7 +57,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
         });
         Assert.NotEmpty(source.Search("word0", new OfficeDocumentSearchOptions { WholeWord = true }).PageNumbers);
         Assert.NotEmpty(source.Search("word" + (words - 1), new OfficeDocumentSearchOptions { WholeWord = true }).PageNumbers);
-        foreach (var document in new[] { source, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) }) {
+        foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var blocks = document.EnumerateBlocks().Where(block => !string.IsNullOrWhiteSpace(block.Text)).ToArray();
             Assert.Equal(fragments.Select(block => block.Text), blocks.Select(block => block.Text));
             Assert.Equal(fragments.Select(block => block.Location!.Page), blocks.Select(block => block.Location!.Page));
@@ -77,7 +77,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
         stream.Position = 0;
         var document = OfficeIMO.Reader.Tests.ReaderTestReaders.Word(includePageLocations: true)
             .ReadDocument(stream, "styled-phrase.docx");
-        foreach (var result in new[] { document, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(document)) }) {
+        foreach (var result in new[] { document, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)) }) {
             Assert.Equal(new[] { 1 }, result.Search("Searchable phrase").PageNumbers);
         }
     }
@@ -114,7 +114,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
             new OfficeDocumentPage { Location = Location(1), Blocks = new[] { Block("First fragment.", 1) } },
             new OfficeDocumentPage { Location = Location(2), Blocks = new[] { Block("Second fragment.", 2) } }
         } };
-        foreach (var document in new[] { source, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source)) }) {
+        foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var blocks = document.EnumerateBlocks().ToArray();
             Assert.Equal(new[] { "First fragment.", "Second fragment." }, blocks.Select(block => block.Text));
             Assert.Equal(new double[] { 10, 20 }, blocks.Select(block => block.Region!.X));

@@ -9,7 +9,7 @@ public class PdfVisualComparerTests {
     [InlineData(true)]
     public void Gallery_DistinguishesMatchingVisualPagesFromStructuralDifferences(bool extraExpectedPage) {
         byte[] single = BuildPdf("Common page");
-        byte[] multiple = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(180)) } })
+        byte[] multiple = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(180)) } })
             .Paragraph(paragraph => paragraph.AddText("Common page"))
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Extra page"))
@@ -66,12 +66,12 @@ public class PdfVisualComparerTests {
 
     [Fact]
     public void Compare_ReportsPageCountAndDimensionStructureWithCenterAlignment() {
-        byte[] expected = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400)) } })
+        byte[] expected = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400)) } })
             .Paragraph(paragraph => paragraph.AddText("Page one"))
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Page two"))
             .ToBytes();
-        byte[] actual = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(420)) } })
+        byte[] actual = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(420)) } })
             .Paragraph(paragraph => paragraph.AddText("Page one"))
             .ToBytes();
 
@@ -167,7 +167,7 @@ public class PdfVisualComparerTests {
 
     [Fact]
     public void CompareRejectsIgnoredRegionWorkBeforeRasterizing() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(300D)) } })
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(300D)) } })
             .Canvas(canvas => canvas.Text("Bounded ignored regions", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(20D))).ToBytes();
         var options = new PdfVisualComparisonOptions();
         for (int index = 0; index < 3000; index++) {
@@ -183,12 +183,12 @@ public class PdfVisualComparerTests {
     [Fact]
     public void CompareChargesIgnoredRegionWorkForTheCombinedCanvas() {
         byte[] wide = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(40D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(40D)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D), Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D) }
         } })
             .Canvas(canvas => canvas.Text("A", global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D))).ToBytes();
         byte[] tall = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(400D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(400D)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D), Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D) }
         } })
             .Canvas(canvas => canvas.Text("A", global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D))).ToBytes();
@@ -203,7 +203,7 @@ public class PdfVisualComparerTests {
 
     [Fact]
     public void CompareDoesNotChargeSourceRastersAsIgnoredRegionWork() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(500D), global::OfficeIMO.OfficeLength.Points(500D)) } })
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(500D), global::OfficeIMO.OfficeLength.Points(500D)) } })
             .Canvas(canvas => canvas.Text("A", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D))).ToBytes();
         var options = new PdfVisualComparisonOptions();
         for (int index = 0; index < 300; index++) options.IgnoredRegions.Add(new PdfPixelRegion(0, 0, 500, 500));
@@ -267,7 +267,7 @@ public class PdfVisualComparerTests {
         return OfficeIMO.Drawing.OfficePngWriter.Encode(image);
     }
 
-    private static byte[] BuildPdf(string text) => PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(180)) } })
+    private static byte[] BuildPdf(string text) => PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(180)) } })
         .Paragraph(paragraph => paragraph.AddText(text))
         .ToBytes();
 

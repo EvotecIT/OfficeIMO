@@ -88,32 +88,34 @@
         "OneNotePageTraversal.Flatten"
       ],
       "new": [
+        "OfficeRasterImage.Load",
+        "OfficeRasterImage.Save",
         "OfficeRasterDecodeOptions.JpegAllowTruncatedData",
-        "OfficeRasterImageEncoder.EncodeFrames",
+        "OfficeRasterFrames.Save",
         "OfficeImageMetadata.InspectXmpProfile",
         "OfficeImageMetadata.InspectIccProfile"
       ],
-      "replacement": "The individual codecs, renderers and format helpers are internal; use the format entry point instead. Format settings for the raster encoder go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`.",
+      "replacement": "The individual codecs, renderers and format helpers are internal; use the format entry point instead. Raster images load and save through `OfficeRasterImage` and `OfficeRasterFrames`, and format settings for saving go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`.",
       "renames": [
         {
           "old": "OfficePngReader",
-          "new": "OfficeRasterImageDecoder.Decode(...)",
-          "note": "Or `DecodeFrames(...)`."
+          "new": "OfficeRasterImage.Load(...)",
+          "note": "Or `OfficeRasterFrames.Load(...)` for every frame."
         },
         {
           "old": "OfficeJpegCodec",
-          "new": "OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)",
-          "note": "Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`."
+          "new": "OfficeRasterImage.Load(...), image.Save(...)",
+          "note": "Read with `OfficeRasterImage.Load(...)` or `OfficeRasterFrames.Load(...)`, write with `image.Save(...)` or `image.ToBytes(...)`."
         },
         {
           "old": "OfficeWebpCodec",
-          "new": "OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)",
-          "note": "Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`."
+          "new": "OfficeRasterImage.Load(...), image.Save(...)",
+          "note": "Read with `OfficeRasterImage.Load(...)` or `OfficeRasterFrames.Load(...)`, write with `image.Save(...)` or `image.ToBytes(...)`."
         },
         {
           "old": "OfficeTiffCodec",
-          "new": "OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)",
-          "note": "Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. A TIFF page is `OfficeRasterDecodeOptions.FrameIndex`."
+          "new": "OfficeRasterImage.Load(...), image.Save(...)",
+          "note": "Read with `OfficeRasterImage.Load(...)` or `OfficeRasterFrames.Load(...)`, write with `image.Save(...)` or `image.ToBytes(...)`. A TIFF page is `OfficeRasterDecodeOptions.FrameIndex`."
         },
         {
           "old": "OfficeJpegDecodeOptions",
@@ -134,11 +136,11 @@
         },
         {
           "old": "OfficeTiffCodec.EncodePages(...)",
-          "new": "OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff, options)"
+          "new": "new OfficeRasterFrames(frames).Save(stream, OfficeImageExportFormat.Tiff, options)"
         },
         {
           "old": "OfficeIconEncoder.Encode(...)",
-          "new": "OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Icon, options)"
+          "new": "new OfficeRasterFrames(frames).Save(stream, OfficeImageExportFormat.Icon, options)"
         },
         {
           "old": "OfficeDrawingRasterRenderer.Render(drawing, ...)",
@@ -238,7 +240,7 @@
         },
         {
           "old": "MarkdownTranscriptPreparation",
-          "new": "MarkdownRendererPresets.CreateIntelligenceXTranscript(...)",
+          "new": "IntelligenceXMarkdownRenderer.CreateTranscript(...)",
           "note": "Or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`."
         },
         {
@@ -318,7 +320,7 @@
         "LegacyImportLimits",
         "LegacyImportReport"
       ],
-      "replacement": "Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherwise unchanged.",
+      "replacement": "Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix. `LegacyImportLimits.MaxInputBytes` and `MaxResourceBytes` are now `long`, like `MaxInputBytes` on the load options.",
       "renames": [
         {
           "old": "OfficeLegacyImportQuality",
@@ -335,6 +337,27 @@
         {
           "old": "OfficeLegacyImportReport",
           "new": "LegacyImportReport"
+        }
+      ]
+    },
+    {
+      "id": "legacy-input-limit-on-options",
+      "title": "The legacy input limit is `MaxInputBytes` on the import and load options",
+      "action": "move",
+      "old": [
+        "LegacyImportLimits.MaxInputBytes"
+      ],
+      "new": [
+        "WordProcessorImportOptions.MaxInputBytes",
+        "SpreadsheetImportOptions.MaxInputBytes",
+        "CrystalReportLoadOptions.MaxInputBytes",
+        "PublisherLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "Set the source size limit with `MaxInputBytes` on the options instead of on their nested `Limits`: `new WordProcessorImportOptions { Limits = new LegacyImportLimits { MaxInputBytes = 1_000_000 } }` becomes `new WordProcessorImportOptions { MaxInputBytes = 1_000_000 }`. The same applies to `SpreadsheetImportOptions` and `CrystalReportLoadOptions`. Publisher already read only `PublisherLoadOptions.MaxInputBytes`. `LegacyImportLimits` keeps the text, record, item, stream and image limits.",
+      "renames": [
+        {
+          "old": "Limits = new LegacyImportLimits { MaxInputBytes = 1_000_000 }",
+          "new": "MaxInputBytes = 1_000_000"
         }
       ]
     },
@@ -409,12 +432,11 @@
         "OfficeMathRenderer.Render",
         "OfficeMathRenderer.AddToDrawing",
         "EntityFinder.Find",
-        "OfficeRasterResampler.Resize",
         "OfficeImageMetadata.EncodeExifProfile",
         "OfficeImageMetadata.ParseExifProfile",
         "OfficeImageExportResult.Save"
       ],
-      "replacement": "Each method that had an overload without a token and one with it is now a single method with `CancellationToken cancellationToken = default` last. `ToSvg` and `ToSvgBytes` are one method each with optional `scale`, `sizeUnit`, `imageCodec` and `resourceIdPrefix`; `OfficeRasterResampler.Resize` takes optional `mode` and `colorSpace`. Calls without a token compile unchanged; `OfficeImageExportResult.Save(path, fileConflict)` also accepts a token now."
+      "replacement": "Each method that had an overload without a token and one with it is now a single method with `CancellationToken cancellationToken = default` last. `ToSvg` and `ToSvgBytes` are one method each with optional `scale`, `sizeUnit`, `imageCodec` and `resourceIdPrefix`; Calls without a token compile unchanged; `OfficeImageExportResult.Save(path, fileConflict)` also accepts a token now."
     },
     {
       "id": "core-cancellation-token-last",
@@ -422,9 +444,6 @@
       "action": "change",
       "old": [
         "OfficeImageReader.TryValidateContent",
-        "OfficePngWriter.Encode",
-        "OfficePngWriter.EncodeTo",
-        "OfficeRasterFrames.Resize",
         "OfficeRasterFrames.Transform"
       ],
       "replacement": "The cancellation token is the last parameter, after `out` and optional arguments, and the overloads without it are gone. Calls that passed the token positionally move it to the end or name it.",
@@ -432,18 +451,6 @@
         {
           "old": "OfficeImageReader.TryValidateContent(data, fileName, cancellationToken, out info)",
           "new": "OfficeImageReader.TryValidateContent(data, fileName, out info, cancellationToken)"
-        },
-        {
-          "old": "OfficePngWriter.Encode(image, cancellationToken, compression)",
-          "new": "OfficePngWriter.Encode(image, compression, cancellationToken)"
-        },
-        {
-          "old": "OfficePngWriter.EncodeTo(image, stream, cancellationToken, compression)",
-          "new": "OfficePngWriter.EncodeTo(image, stream, compression, cancellationToken)"
-        },
-        {
-          "old": "frames.Resize(options, cancellationToken, additionalRetainedBytes)",
-          "new": "frames.Resize(options, additionalRetainedBytes, cancellationToken)"
         },
         {
           "old": "frames.Transform(transform, outputSize, cancellationToken, additionalRetainedBytes)",
@@ -877,9 +884,9 @@
       ],
       "new": [
         "OfficeImageExportFormat.Png",
-        "OfficePngWriter"
+        "OfficeRasterImage.ToBytes"
       ],
-      "replacement": "Export or convert to `OfficeImageExportFormat.Png` through the format's image export, or write raw pixels with `OfficePngWriter`, the PNG codec."
+      "replacement": "Export or convert to `OfficeImageExportFormat.Png` through the format's image export, or load the image with `OfficeRasterImage.Load` and write it with `image.ToBytes(OfficeImageExportFormat.Png)`."
     },
     {
       "id": "ai-image-payload-names",
@@ -1284,7 +1291,7 @@
     },
     {
       "id": "raster-decoder-one-shape",
-      "title": "`OfficeRasterImageDecoder` has one shape per operation",
+      "title": "Raster images load through `OfficeRasterImage.Load`",
       "action": "merge",
       "old": [
         "OfficeRasterImageDecoder.Decode",
@@ -1295,38 +1302,56 @@
         "OfficeRasterImageDecoder.ReadEncodedBytes"
       ],
       "new": [
+        "OfficeRasterImage.Load",
+        "OfficeRasterImage.LoadAsync",
+        "OfficeRasterImage.TryLoad",
+        "OfficeRasterFrames.Load",
+        "OfficeRasterFrames.TryLoad",
         "OfficeRasterDecodeOptions.MaxFrames",
         "OfficeRasterImage.DecodeInfo",
         "OfficeRasterFrames.DecodeInfo"
       ],
-      "replacement": "`Decode(bytes|stream, options = null, cancellationToken = default)`, `DecodeFrames(...)`, `TryDecode(bytes|stream, out image, options = null, cancellationToken = default)` and `TryDecodeFrames(bytes|stream, out frames, options = null, cancellationToken = default)` are the decode methods. The overloads with `out OfficeRasterDecodeInfo` are gone: a decoded image or frame set carries its evidence in `DecodeInfo`, and `Decode` reports a failure as `OfficeRasterDecodeException` (with `DecodeInfo`) when no codec can read the format, otherwise `InvalidDataException`. The `maxFrames` argument is `OfficeRasterDecodeOptions.MaxFrames` (1 to 4096, default 256). `TryDecodeRgba32` and `ReadEncodedBytes` are internal; use `TryDecode` and `OfficeRasterImage.GetPixels()`.",
+      "replacement": "`OfficeRasterImageDecoder` is internal. `OfficeRasterImage.Load(path|stream|bytes, options = null, cancellationToken = default)`, `LoadAsync(path|stream, ...)` and `TryLoad(bytes, out image, options = null, cancellationToken = default)` load one frame or page; `OfficeRasterFrames.Load`, `LoadAsync` and `TryLoad` load all of them. The overloads with `out OfficeRasterDecodeInfo` are gone: a loaded image or frame set carries its evidence in `DecodeInfo`, and `Load` reports a failure as `OfficeRasterDecodeException` (with `DecodeInfo`) when no codec can read the format, otherwise `InvalidDataException`. The `maxFrames` argument is `OfficeRasterDecodeOptions.MaxFrames` (1 to 4096, default 256). `TryDecodeRgba32` and `ReadEncodedBytes` are gone; use `TryLoad` and `CopyPixels`, `GetPixelRow` or `GetPixels()`.",
       "renames": [
         {
+          "old": "OfficeRasterImageDecoder.Decode(bytes, options)",
+          "new": "OfficeRasterImage.Load(bytes, options)"
+        },
+        {
+          "old": "OfficeRasterImageDecoder.Decode(stream, options)",
+          "new": "OfficeRasterImage.Load(stream, options)"
+        },
+        {
           "old": "OfficeRasterImageDecoder.TryDecode(bytes, options, out image)",
-          "new": "OfficeRasterImageDecoder.TryDecode(bytes, out image, options)"
+          "new": "OfficeRasterImage.TryLoad(bytes, out image, options)"
         },
         {
           "old": "OfficeRasterImageDecoder.TryDecode(bytes, options, out image, out info)",
-          "new": "OfficeRasterImageDecoder.TryDecode(bytes, out image, options)",
-          "note": "Read `image.DecodeInfo` on success; call `Decode` to get the failure reason as an exception."
+          "new": "OfficeRasterImage.TryLoad(bytes, out image, options)",
+          "note": "Read `image.DecodeInfo` on success; call `Load` to get the failure reason as an exception."
         },
         {
           "old": "OfficeRasterImageDecoder.Decode(bytes, options, out info)",
-          "new": "OfficeRasterImageDecoder.Decode(bytes, options).DecodeInfo"
+          "new": "OfficeRasterImage.Load(bytes, options).DecodeInfo"
         },
         {
           "old": "OfficeRasterImageDecoder.DecodeFrames(bytes, options, maxFrames: 8)",
-          "new": "OfficeRasterImageDecoder.DecodeFrames(bytes, new OfficeRasterDecodeOptions { MaxFrames = 8 })"
+          "new": "OfficeRasterFrames.Load(bytes, new OfficeRasterDecodeOptions { MaxFrames = 8 })"
         },
         {
           "old": "OfficeRasterImageDecoder.TryDecodeFrames(bytes, options, out frames, out info, maxFrames)",
-          "new": "OfficeRasterImageDecoder.TryDecodeFrames(bytes, out frames, options)"
+          "new": "OfficeRasterFrames.TryLoad(bytes, out frames, options)"
+        },
+        {
+          "old": "OfficeRasterImageDecoder.TryDecodeRgba32(bytes, out pixels, out width, out height)",
+          "new": "OfficeRasterImage.TryLoad(bytes, out image)",
+          "note": "Then `image.GetPixels()`, `CopyPixels(span)` or `GetPixelRow(y)`."
         }
       ],
       "example": {
         "language": "csharp",
         "before": "if (!OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { CancellationToken = token },\n        out OfficeRasterImage? image, out OfficeRasterDecodeInfo info))\n    throw new NotSupportedException(info.Diagnostic);",
-        "after": "OfficeRasterImage image = OfficeRasterImageDecoder.Decode(bytes, cancellationToken: token);\nOfficeImageFormat format = image.DecodeInfo!.Format;"
+        "after": "OfficeRasterImage image = OfficeRasterImage.Load(bytes, cancellationToken: token);\nOfficeImageFormat format = image.DecodeInfo!.Format;"
       }
     },
     {
@@ -1373,11 +1398,11 @@
       "new": [
         "cancellationToken"
       ],
-      "replacement": "The options no longer hold a token. Pass it as the last argument of the call that uses them: `OfficeRasterImageDecoder` methods, `OfficeSvgDrawingReader.TryRead`, `IsWithinSafetyLimits`, `InspectContentSafety` and `RemoveSelectedContent`, `OfficeImageOptimizer.Optimize(bytes, request, fileName, cancellationToken)`, `OfficeImageReader.NormalizeForEmbedding`, `OfficeImagePngConverter.TryConvertToPng(bytes, options, out png, out info, cancellationToken)` and `OfficeRasterContainerInspector.TryInspect`.",
+      "replacement": "The options no longer hold a token. Pass it as the last argument of the call that uses them: `OfficeRasterImage.Load` and `TryLoad`, `OfficeSvgDrawingReader.TryRead`, `IsWithinSafetyLimits`, `InspectContentSafety` and `RemoveSelectedContent`, `OfficeImageOptimizer.Optimize(bytes, request, fileName, cancellationToken)`, `OfficeImageReader.NormalizeForEmbedding`, `OfficeImagePngConverter.TryConvertToPng(bytes, options, out png, out info, cancellationToken)` and `OfficeRasterImage.TryInspect`.",
       "renames": [
         {
           "old": "new OfficeRasterDecodeOptions { CancellationToken = token }",
-          "new": "OfficeRasterImageDecoder.Decode(bytes, options, token)"
+          "new": "OfficeRasterImage.Load(bytes, options, token)"
         },
         {
           "old": "new OfficeImageOptimizationRequest(width, height) { CancellationToken = token }",
@@ -1392,7 +1417,7 @@
     },
     {
       "id": "raster-encoder-options-carry-limits-and-metadata",
-      "title": "`OfficeRasterImageEncoder` reads its output ceiling and metadata from the options",
+      "title": "Raster images save through `OfficeRasterImage.Save`, with the output limit and metadata on the options",
       "action": "merge",
       "old": [
         "OfficeRasterImageEncoder.Encode",
@@ -1403,35 +1428,44 @@
         "OfficeImageMetadata.ApplyForEncoding"
       ],
       "new": [
+        "OfficeRasterImage.Save",
+        "OfficeRasterImage.SaveAsync",
+        "OfficeRasterImage.ToBytes",
+        "OfficeRasterFrames.Save",
+        "OfficeRasterFrames.ToBytes",
         "OfficeRasterEncodingOptions.MaxEncodedBytes",
         "OfficeRasterEncodingOptions.Metadata",
         "OfficeRasterEncodingOptions.RequireMetadataPreservation"
       ],
-      "replacement": "`Encode(image, format, options = null, cancellationToken = default)` returns the bytes, `EncodeTo(image, format, Stream|IBufferWriter<byte>, options = null, cancellationToken = default)` writes them (the buffer-writer overload is .NET only) and `EncodeFrames(images, format, options = null, cancellationToken = default)` writes TIFF pages or icon entries. The `maxEncodedBytes` argument is `OfficeRasterEncodingOptions.MaxEncodedBytes` (default 128 MiB). `EncodeWithMetadata` and `OfficeRasterEncodingResult` are gone: set `OfficeRasterEncodingOptions.Metadata`, and set `RequireMetadataPreservation` to make encoding throw where the result's `RequireMetadataPreservation()` did. `ApplyForEncoding` is internal; use `OfficeImageMetadata.Apply` on bytes that are already encoded. Image exports write their own metadata, so `OfficeImageExportOptions.RasterEncoding.Metadata` must stay null.",
+      "replacement": "`OfficeRasterImageEncoder` is internal. `image.ToBytes(format, options = null, cancellationToken = default)` returns the bytes, `image.Save(path, options = null, cancellationToken = default)` picks the format from the file extension, `image.Save(stream, format, options = null, cancellationToken = default)` writes to a stream, and `SaveAsync` does both asynchronously. `OfficeRasterFrames.Save` and `ToBytes` write TIFF pages or icon entries. SVG, or an extension without a raster encoder, throws `NotSupportedException`. The `maxEncodedBytes` argument is `OfficeRasterEncodingOptions.MaxEncodedBytes` (default 128 MiB). `EncodeWithMetadata` and `OfficeRasterEncodingResult` are gone: set `OfficeRasterEncodingOptions.Metadata` (for example to the loaded image's `Metadata`), and set `RequireMetadataPreservation` to make encoding throw where the result's `RequireMetadataPreservation()` did. The `IBufferWriter<byte>` overload is gone; write to a stream. `ApplyForEncoding` is internal; use `OfficeImageMetadata.Apply` on bytes that are already encoded. Image exports write their own metadata, so `OfficeImageExportOptions.RasterEncoding.Metadata` must stay null.",
       "renames": [
         {
+          "old": "OfficeRasterImageEncoder.Encode(image, format, options)",
+          "new": "image.ToBytes(format, options)"
+        },
+        {
           "old": "OfficeRasterImageEncoder.Encode(image, format, options, maxEncodedBytes, cancellationToken)",
-          "new": "OfficeRasterImageEncoder.Encode(image, format, new OfficeRasterEncodingOptions { MaxEncodedBytes = maxEncodedBytes }, cancellationToken)"
+          "new": "image.ToBytes(format, new OfficeRasterEncodingOptions { MaxEncodedBytes = maxEncodedBytes }, cancellationToken)"
         },
         {
           "old": "OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, maxEncodedBytes, cancellationToken)",
-          "new": "OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, cancellationToken)",
+          "new": "image.Save(stream, format, options, cancellationToken)",
           "note": "Set `options.MaxEncodedBytes`."
         },
         {
           "old": "OfficeRasterImageEncoder.EncodeFrames(images, format, options, maxEncodedBytes, cancellationToken)",
-          "new": "OfficeRasterImageEncoder.EncodeFrames(images, format, options, cancellationToken)",
+          "new": "new OfficeRasterFrames(frames).ToBytes(format, options, cancellationToken)",
           "note": "Set `options.MaxEncodedBytes`."
         },
         {
           "old": "OfficeRasterImageEncoder.EncodeWithMetadata(image, format, metadata, options).EncodedBytes",
-          "new": "OfficeRasterImageEncoder.Encode(image, format, options)",
+          "new": "image.ToBytes(format, options)",
           "note": "Set `options.Metadata = metadata`."
         },
         {
           "old": "OfficeRasterImageEncoder.EncodeWithMetadata(frames, format, metadata, options)",
-          "new": "OfficeRasterImageEncoder.EncodeFrames(images, format, options)",
-          "note": "Pass the frame images and set `options.Metadata = metadata`."
+          "new": "frames.ToBytes(format, options)",
+          "note": "Set `options.Metadata = metadata`."
         },
         {
           "old": "result.RequireMetadataPreservation()",
@@ -1441,8 +1475,199 @@
       "example": {
         "language": "csharp",
         "before": "byte[] jpeg = OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Jpeg, metadata,\n    new OfficeRasterEncodingOptions(), cancellationToken: token).RequireMetadataPreservation();",
-        "after": "byte[] jpeg = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Jpeg,\n    new OfficeRasterEncodingOptions { Metadata = metadata, RequireMetadataPreservation = true }, token);"
+        "after": "byte[] jpeg = image.ToBytes(OfficeImageExportFormat.Jpeg,\n    new OfficeRasterEncodingOptions { Metadata = metadata, RequireMetadataPreservation = true }, token);"
       }
+    },
+    {
+      "id": "raster-image-entry-point",
+      "title": "`OfficeRasterImage` resizes, transforms, filters and draws text itself",
+      "action": "merge",
+      "old": [
+        "OfficeRasterResampler",
+        "OfficeRasterTransforms",
+        "OfficeRasterFilters",
+        "OfficeRasterText",
+        "OfficeRasterResizePlan",
+        "OfficeRasterResampler.PlanResize",
+        "OfficeRasterResampler.GetResizeWorkingSetBytes"
+      ],
+      "new": [
+        "OfficeRasterImage.Resize",
+        "OfficeRasterImage.Crop",
+        "OfficeRasterImage.Rotate",
+        "OfficeRasterImage.Flip",
+        "OfficeRasterImage.Skew",
+        "OfficeRasterImage.Transform",
+        "OfficeRasterImage.Orient",
+        "OfficeRasterImage.AutoOrient",
+        "OfficeRasterImage.Apply",
+        "OfficeRasterFilter",
+        "OfficeRasterImage.DrawText",
+        "OfficeRasterImage.MeasureText"
+      ],
+      "replacement": "The static helper classes are internal; their operations are methods of the image. Processing methods return a new image and leave the source unchanged, and copy its `Metadata` to the result. Filters are `OfficeRasterFilter` values passed to `image.Apply(filter)`. `DrawText` changes the image it is called on. The working-set planning helpers (`PlanResize`, `GetResizeWorkingSetBytes`, `Estimate...AdditionalWorkingBytes`, `GetRotatedSize`, `GetSkewedSize`) are internal; the operations check their memory before allocating.",
+      "renames": [
+        {
+          "old": "OfficeRasterResampler.Resize(image, width, height, mode, colorSpace)",
+          "new": "image.Resize(width, height, new OfficeRasterResizeOptions { ResamplingMode = mode, ColorSpace = colorSpace })"
+        },
+        {
+          "old": "OfficeRasterResampler.Resize(image, new OfficeRasterResizeOptions { Width = w, Height = h, Fit = fit })",
+          "new": "image.Resize(w, h, new OfficeRasterResizeOptions { Fit = fit })"
+        },
+        {
+          "old": "OfficeRasterResampler.Transform(image, transform, width, height, background)",
+          "new": "image.Transform(transform, width, height, background)"
+        },
+        {
+          "old": "OfficeRasterTransforms.Crop(image, x, y, width, height)",
+          "new": "image.Crop(x, y, width, height)"
+        },
+        {
+          "old": "OfficeRasterTransforms.Rotate(image, degrees, background)",
+          "new": "image.Rotate(degrees, background)"
+        },
+        {
+          "old": "OfficeRasterTransforms.Flip(image, horizontal, vertical)",
+          "new": "image.Flip(horizontal, vertical)"
+        },
+        {
+          "old": "OfficeRasterTransforms.Skew(image, degreesX, degreesY, background)",
+          "new": "image.Skew(degreesX, degreesY, background)"
+        },
+        {
+          "old": "OfficeRasterTransforms.AutoOrient(image, orientation)",
+          "new": "image.Orient((OfficeImageOrientation)orientation)",
+          "note": "`image.AutoOrient()` uses the orientation recorded at load."
+        },
+        {
+          "old": "OfficeRasterTransforms.MaskEllipse(image, x, y, width, height)",
+          "new": "image.MaskEllipse(x, y, width, height)"
+        },
+        {
+          "old": "OfficeRasterTransforms.MaskPolygon(image, points)",
+          "new": "image.MaskPolygon(points)"
+        },
+        {
+          "old": "OfficeRasterTransforms.MaskRoundedRectangle(image, radius)",
+          "new": "image.MaskRoundedRectangle(radius)"
+        },
+        {
+          "old": "OfficeRasterFilters.GaussianBlur(image, sigma)",
+          "new": "image.Apply(OfficeRasterFilter.GaussianBlur(sigma))",
+          "note": "Every `OfficeRasterFilters` method has an `OfficeRasterFilter` factory with the same name and arguments."
+        },
+        {
+          "old": "OfficeRasterText.Draw(image, text, x, y, width, height, color, options)",
+          "new": "image.DrawText(text, x, y, width, height, color, options)"
+        },
+        {
+          "old": "OfficeRasterText.Measure(text, options, wrapWidth)",
+          "new": "OfficeRasterImage.MeasureText(text, options, wrapWidth)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeRasterImage image = OfficeRasterImageDecoder.Decode(File.ReadAllBytes(\"photo.jpg\"));\nOfficeRasterImage small = OfficeRasterResampler.Resize(image, 800, 600, OfficeRasterResamplingMode.Bicubic);\nsmall = OfficeRasterFilters.GaussianSharpen(small, 1);\nOfficeImageFileWriter.WriteAllBytes(\"photo.png\", OfficeRasterImageEncoder.Encode(small, OfficeImageExportFormat.Png));",
+        "after": "OfficeRasterImage image = OfficeRasterImage.Load(\"photo.jpg\");\nimage.Resize(800, 600)\n    .Apply(OfficeRasterFilter.GaussianSharpen(1))\n    .Save(\"photo.png\");"
+      }
+    },
+    {
+      "id": "raster-file-writer-and-png-writer-internal",
+      "title": "`OfficeImageFileWriter`, `OfficePngWriter` and `OfficeRasterContainerInspector` are internal",
+      "action": "internalize",
+      "old": [
+        "OfficeImageFileWriter",
+        "OfficePngWriter",
+        "OfficeRasterContainerInspector"
+      ],
+      "new": [
+        "OfficeRasterImage.Save",
+        "OfficeRasterImage.ToBytes",
+        "OfficeRasterImage.Inspect",
+        "OfficeRasterImage.TryInspect"
+      ],
+      "replacement": "`image.Save(path)` writes the file in one step, like `OfficeImageFileWriter.WriteAllBytes` did. PNG output is `image.ToBytes(OfficeImageExportFormat.Png, options)` with the PNG settings in `OfficeRasterEncodingOptions.Png`. `OfficeRasterImage.Inspect` and `TryInspect` read the format, canvas and frame list without decoding pixels.",
+      "renames": [
+        {
+          "old": "OfficeImageFileWriter.WriteAllBytes(path, OfficeRasterImageEncoder.Encode(image, format))",
+          "new": "image.Save(path)",
+          "note": "The extension selects the format."
+        },
+        {
+          "old": "OfficeImageFileWriter.WriteAllBytesAsync(path, bytes)",
+          "new": "image.SaveAsync(path)"
+        },
+        {
+          "old": "OfficePngWriter.Encode(image, compression)",
+          "new": "image.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Png = { Compression = compression } })"
+        },
+        {
+          "old": "OfficePngWriter.EncodeTo(image, stream, compression)",
+          "new": "image.Save(stream, OfficeImageExportFormat.Png, options)"
+        },
+        {
+          "old": "OfficePngWriter.EncodeRgba(width, height, rgba)",
+          "new": "OfficeRasterImage.FromRgba32(width, height, rgba).ToBytes(OfficeImageExportFormat.Png)"
+        },
+        {
+          "old": "OfficeRasterContainerInspector.TryInspect(bytes, out container)",
+          "new": "OfficeRasterImage.TryInspect(bytes, out container)"
+        },
+        {
+          "old": "OfficeRasterContainerInspector.TryInspect(bytes, options, out container, cancellationToken)",
+          "new": "OfficeRasterImage.TryInspect(bytes, out container, options, cancellationToken)"
+        }
+      ]
+    },
+    {
+      "id": "raster-resize-options",
+      "title": "`OfficeRasterResizeOptions` no longer holds the size, and stretches by default",
+      "action": "change",
+      "old": [
+        "OfficeRasterResizeOptions.Width",
+        "OfficeRasterResizeOptions.Height",
+        "OfficeRasterResizeOptions.Fit",
+        "OfficeRasterFrames.Resize"
+      ],
+      "new": [
+        "OfficeRasterImage.Resize",
+        "OfficeRasterFrames.Resize",
+        "OfficeRasterFrames.Scale"
+      ],
+      "replacement": "The size is an argument of `Resize(width, height, options)`; pass zero for one dimension to keep the aspect ratio. `Fit` defaults to `Stretch`, which returns exactly the requested size; set `Fit = OfficeImageFit.Contain` for the old default. `OfficeRasterFrames.Resize(percentage)` is `Scale(percentage)`, and the `additionalRetainedBytes` argument of the frame resize is gone.",
+      "renames": [
+        {
+          "old": "frames.Resize(new OfficeRasterResizeOptions { Width = w, Height = h })",
+          "new": "frames.Resize(w, h, new OfficeRasterResizeOptions { Fit = OfficeImageFit.Contain })"
+        },
+        {
+          "old": "frames.Resize(50)",
+          "new": "frames.Scale(50)"
+        }
+      ]
+    },
+    {
+      "id": "raster-encode-options-base",
+      "title": "Per-format encoder settings share `OfficeImageEncodeOptions`, and `OfficeJpegMetadata` is internal",
+      "action": "change",
+      "old": [
+        "OfficeJpegMetadata",
+        "OfficeJpegEncodeOptions.Metadata"
+      ],
+      "new": [
+        "OfficeImageEncodeOptions",
+        "OfficeImageEncodeOptions.Format",
+        "OfficeRasterEncodingOptions.Metadata"
+      ],
+      "replacement": "`OfficePngEncodeOptions`, `OfficeJpegEncodeOptions`, `OfficeTiffEncodeOptions` and `OfficeWebpEncodeOptions` derive from `OfficeImageEncodeOptions`, which holds `Format`, `DpiX` and `DpiY`. JPEG metadata segments are written from `OfficeRasterEncodingOptions.Metadata`, the same `OfficeImageMetadata` every format uses, so the JPEG-only `OfficeJpegMetadata` and `OfficeJpegEncodeOptions.Metadata` are internal.",
+      "renames": [
+        {
+          "old": "new OfficeJpegEncodeOptions { Metadata = new OfficeJpegMetadata(exif, xmp, icc) }",
+          "new": "new OfficeRasterEncodingOptions { Metadata = metadata }",
+          "note": "Set `ExifProfile`, `XmpProfile` and `IccProfile` on an `OfficeImageMetadata`, or use a loaded image's `Metadata`."
+        }
+      ]
     },
     {
       "id": "truetype-font-loading",
@@ -1816,7 +2041,7 @@
         "OfficeRichTextRun.FontSize",
         "OfficeRichTextRun.EffectiveFontSize"
       ],
-      "replacement": "`OfficeRichTextRun` constructors take the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed.",
+      "replacement": "The `OfficeRichTextRun` constructor takes the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed. The optional `paragraphIndent` can be passed by name. The native kerning threshold still takes points. Rename the named argument `thresholdPoints` to `threshold`.",
       "renames": [
         {
           "old": "new OfficeRichTextRun(text, 12, color)",
@@ -1825,6 +2050,10 @@
         {
           "old": "run.FontSize",
           "new": "run.FontSize.ToPoints()"
+        },
+        {
+          "old": "run.WithAutomaticPairKerningThreshold(thresholdPoints: 12)",
+          "new": "run.WithAutomaticPairKerningThreshold(threshold: 12)"
         }
       ],
       "example": {
@@ -2252,6 +2481,20 @@
         "OfficeVbaEditOptions.MaxProjectBytes"
       ],
       "replacement": "`OfficeVbaProject.Load(ReadOnlyMemory<byte> bytes, OfficeVbaReadOptions? options = null, CancellationToken cancellationToken = default)` matches the other in-memory loaders. A `byte[]` converts implicitly, so most callers compile unchanged. The input is still copied. `MaxProjectBytes` on `OfficeVbaReadOptions` and `OfficeVbaEditOptions` is now `long`; code that stores it in an `int` needs a cast or a `long` variable."
+    },
+    {
+      "id": "ai-limits-settable",
+      "title": "`OfficeAiLimits` properties are settable",
+      "action": "change",
+      "old": [
+        "OfficeAiLimits { init; }",
+        "OfficeAiLimits.MaxInputBytes (int)"
+      ],
+      "new": [
+        "OfficeAiLimits { set; }",
+        "OfficeAiLimits.MaxInputBytes (long)"
+      ],
+      "replacement": "Like every other options type, `OfficeAiLimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working."
     }
   ]
 }

@@ -17,7 +17,7 @@ public sealed class WordChartEnumerationTests {
             AddChart(document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0], "Cell");
             AddChart(document.Sections[0].PageSetup.Header.AddParagraph(), "Header");
             AddChart(document.Sections[0].PageSetup.Footer.AddParagraph(), "Footer");
-            WordFootNote note = document.AddParagraph("Revenue").AddFootNote("Source");
+            WordFootnote note = document.AddParagraph("Revenue").AddFootnote("Source");
             AddChart(note.Paragraphs!.Last(), "Note");
             document.Save(bytes);
         }
@@ -33,8 +33,8 @@ public sealed class WordChartEnumerationTests {
     public void AllChartsIncludesNotesWithAnExplicitNormalType() {
         using var bytes = new MemoryStream();
         using (var document = WordDocument.Create()) {
-            AddChart(document.AddParagraph("Revenue").AddFootNote("Source").Paragraphs!.Last(), "Footnote");
-            AddChart(document.AddParagraph("Costs").AddEndNote("Source").Paragraphs!.Last(), "Endnote");
+            AddChart(document.AddParagraph("Revenue").AddFootnote("Source").Paragraphs!.Last(), "Footnote");
+            AddChart(document.AddParagraph("Costs").AddEndnote("Source").Paragraphs!.Last(), "Endnote");
             WordPartXml.EditFootnotes(document, footnotes => {
                 foreach (Footnote note in footnotes.Elements<Footnote>().Where(note => note.Type == null)) note.Type = FootnoteEndnoteValues.Normal;
             });

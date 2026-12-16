@@ -26,7 +26,7 @@ Adds a Markdown heading.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
     Add-OfficeMarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Placement Top
     Add-OfficeMarkdownHeading -Level 2 -Text 'Overview'
@@ -35,6 +35,20 @@ PS> New-OfficeMarkdown -Path .\Report.md {
 ```
 
 Appends headings that can be included in a generated table of contents.
+
+### EXAMPLE 2
+```powershell
+$sales = Import-OfficeCsv -Path .\Data\Sales.csv
+New-OfficeMarkdown -Path .\Reports\Sales-by-Region.md {
+    MarkdownHeading 'Sales by region'
+    foreach ($region in $sales | Group-Object Region) {
+        MarkdownHeading $region.Name -Level 2
+        MarkdownTable -InputObject $region.Group
+    }
+}
+```
+
+Adds a level-2 heading and a table for every region in the sales export.
 
 ## PARAMETERS
 
@@ -71,7 +85,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the heading.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -111,7 +125,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

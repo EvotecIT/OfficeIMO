@@ -115,7 +115,7 @@ public sealed class OfficeHighlightColorArgumentCompleter : IArgumentCompleter
 /// <summary>Completes known PDF page sizes while retaining the Custom size option.</summary>
 public sealed class OfficePdfPageSizeArgumentCompleter : IArgumentCompleter
 {
-    private static readonly string[] Names = PdfPageSizes.Names.Concat(new[] { "Custom" }).ToArray();
+    private static readonly string[] Names = OfficePageSizes.Names.Concat(new[] { "Custom" }).ToArray();
 
     /// <inheritdoc />
     public IEnumerable<CompletionResult> CompleteArgument(

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Yaml;
 
 public sealed partial class YamlDocument {
@@ -27,7 +28,7 @@ public sealed partial class YamlDocument {
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <exception cref="YamlException">The input is malformed, not valid in its encoding, or exceeds a limit.</exception>
     /// <param name="cancellationToken">Observed between reads and, at bounded intervals, while parsing.</param>
-    public static YamlDocument Load(Stream stream, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static YamlDocument Load(Stream stream, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Yaml", options?.OnReport, () => {
         RequireReadable(stream);
         options ??= YamlLoadOptions.Default;
         byte[]? buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
@@ -47,7 +48,7 @@ public sealed partial class YamlDocument {
         } finally {
             if (buffer is not null) ArrayPool<byte>.Shared.Return(buffer);
         }
-    }
+    }, static document => document.Diagnostics);
 
     /// <summary>Loads a YAML file asynchronously; see <see cref="Load(string, YamlLoadOptions?, CancellationToken)"/>.</summary>
     /// <param name="path">The file to read.</param>
@@ -67,7 +68,7 @@ public sealed partial class YamlDocument {
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>
     /// <exception cref="YamlException">The input is malformed, not valid in its encoding, or exceeds a limit.</exception>
-    public static async Task<YamlDocument> LoadAsync(Stream stream, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<YamlDocument> LoadAsync(Stream stream, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValueAsync("Yaml", options?.OnReport, async () => {
         RequireReadable(stream);
         options ??= YamlLoadOptions.Default;
         byte[]? buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
@@ -87,20 +88,20 @@ public sealed partial class YamlDocument {
         } finally {
             if (buffer is not null) ArrayPool<byte>.Shared.Return(buffer);
         }
-    }
+    }, static document => document.Diagnostics);
 
     /// <summary>
     /// Parses YAML text. The text is retained as is, so <see cref="ToString()"/> returns it unchanged and
     /// <see cref="Save(Stream, YamlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without adding a byte-order mark.
     /// </summary>
-    /// <param name="yaml">The YAML text.</param>
+    /// <param name="text">The YAML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <exception cref="YamlException">The input is malformed or exceeds a limit.</exception>
     /// <param name="cancellationToken">Checked at bounded intervals while parsing.</param>
-    public static YamlDocument Parse(string yaml, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        if (yaml is null) throw new ArgumentNullException(nameof(yaml));
-        return Build(yaml, YamlTextEncoding.Utf8, byteOrderMark: false, options ?? YamlLoadOptions.Default, cancellationToken);
-    }
+    public static YamlDocument Parse(string text, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Yaml", options?.OnReport, () => {
+        if (text is null) throw new ArgumentNullException(nameof(text));
+        return Build(text, YamlTextEncoding.Utf8, byteOrderMark: false, options ?? YamlLoadOptions.Default, cancellationToken);
+    }, static document => document.Diagnostics);
 
     /// <summary>
     /// Decodes and loads a pooled byte buffer. A UTF-8 document keeps the buffer, which <see cref="Dispose"/> returns,

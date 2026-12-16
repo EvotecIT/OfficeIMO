@@ -20,7 +20,7 @@ public sealed class WordPaperFooterFormattingTests {
         document.PageSetup.DifferentOddAndEvenPages = false;
         WordParagraph footer = document.PageSetup.Footer.AddParagraph("Report footer ");
         if (styleFirst) Style(footer);
-        footer.AddPageNumber(total, separator: " / ");
+        footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = total, Separator = " / " });
         if (!styleFirst) Style(footer);
         document.AddParagraph("First page");
         document.AddPageBreak();
@@ -65,7 +65,7 @@ public sealed class WordPaperFooterFormattingTests {
         WordParagraph independent = paragraph.AddText("Independent ");
         independent.FontSize = global::OfficeIMO.OfficeLength.Points(16);
         independent.Color = OfficeColor.Parse("AA0000");
-        paragraph.AddPageNumber(true);
+        paragraph.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
         Style(paragraph);
         Assert.Equal(16, independent.FontSize?.ToPoints());
         Assert.Equal(OfficeColor.Parse("AA0000"), independent.Color);
@@ -82,7 +82,7 @@ public sealed class WordPaperFooterFormattingTests {
     [Fact]
     public void PaperPageChromeUsesTheGenericFieldTypographyContract() {
         using WordDocument document = WordDocument.Create();
-        new WordPaperStyle { FontFamily = "Arial", Muted = "506070" }.AddPageChrome(document, "Title", "Product", "Scope");
+        new WordPaperStyle { FontFamily = "Arial", Muted = OfficeColor.FromRgb(0x50, 0x60, 0x70) }.AddPageChrome(document, "Title", "Product", "Scope");
         document.AddParagraph("Body");
         using var serialized = new MemoryStream();
         document.Save(serialized);

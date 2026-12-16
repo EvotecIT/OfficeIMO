@@ -33,7 +33,6 @@ public sealed class NativeFamilyCmdletTests {
                 try {
                     $table = $db | Get-OfficeAccessTable -Name Cities
                     $table | Set-OfficeAccessRow -Key 1 -InputObject @{Name = 'Changed'}
-                    $table | Remove-OfficeAccessRow -Key 1 -WhatIf
                     Add-OfficeAccessRow -Table $table -Key 2 -InputObject @{Name = 'Delete me'}
                     $table | Remove-OfficeAccessRow -Key 2
                     ($db | Save-OfficeAccess -Path $outputFile -Assess).Status.ToString()
@@ -56,7 +55,7 @@ public sealed class NativeFamilyCmdletTests {
                 (Get-Item -LiteralPath $outputFile).LastWriteTimeUtc -eq $stamp
                 foreach ($path in @($inputFile, $outputFile)) {
                     $db = Open-OfficeAccess -LiteralPath $path -ReadOnly
-                    try { ($db | Get-OfficeAccessRow -TableName Cities).Name }
+                    try { ($db | Get-OfficeAccessRow -Table Cities).Name }
                     finally { $db | Close-OfficeAccess }
                 }
                 """);
@@ -94,9 +93,9 @@ public sealed class NativeFamilyCmdletTests {
                 } finally {
                     $database | Close-OfficeAccess
                 }
-                $saved = Get-Item -LiteralPath $outputPath | Open-OfficeAccess -MaxRows 2
+                $saved = Get-Item -LiteralPath $outputPath | Open-OfficeAccess -LoadOptions @{ MaxRows = 2 }
                 try {
-                    $saved | Get-OfficeAccessRow -TableName Contacts -MaxRows 2
+                    $saved | Get-OfficeAccessRow -Table Contacts -MaxRows 2
                 } finally {
                     $saved | Close-OfficeAccess
                 }
@@ -114,9 +113,9 @@ public sealed class NativeFamilyCmdletTests {
             using var limitedShell = PowerShell.Create();
             limitedShell.Runspace = runspace;
             limitedShell.AddScript("""
-                $saved = Open-OfficeAccess -LiteralPath $outputPath -MaxRows 1
+                $saved = Open-OfficeAccess -LiteralPath $outputPath -LoadOptions @{ MaxRows = 1 }
                 try {
-                    $saved | Get-OfficeAccessRow -TableName Contacts -MaxRows 1
+                    $saved | Get-OfficeAccessRow -Table Contacts -MaxRows 1
                 } finally {
                     $saved | Close-OfficeAccess
                 }
@@ -144,7 +143,7 @@ public sealed class NativeFamilyCmdletTests {
                 if (Test-Path -LiteralPath $outputPath) { throw 'Live creation wrote an EPUB' }
                 $book | Add-OfficeEpubChapter -Title Opening -Text 'Safety & care'
                 $book | Add-OfficeEpubChapter -Title Procedures -Markdown '# Procedure A'
-                $book | Set-OfficeEpubMetadata -Title 'Operations handbook'
+                $book | Set-OfficeEpubDocumentProperty -Title 'Operations handbook'
                 $book | Save-OfficeEpub -WhatIf
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf wrote an EPUB' }
                 $book | Save-OfficeEpub -ReportVariable evidence

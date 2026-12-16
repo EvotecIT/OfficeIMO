@@ -57,7 +57,7 @@ namespace OfficeIMO.Word {
         /// <summary>Initializes a new instance for managing margins within the specified section.</summary>
         /// <param name="wordDocument">Parent document.</param>
         /// <param name="wordSection">Section associated with the margins.</param>
-        public WordMargins(WordDocument wordDocument, WordSection wordSection) {
+        internal WordMargins(WordDocument wordDocument, WordSection wordSection) {
             _section = wordSection;
         }
 

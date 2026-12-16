@@ -11,22 +11,22 @@ Adds a paragraph to the current section/header/footer context.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficeWordParagraph [[-Text] <string>] [-Document <WordDocument>] [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyles>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordParagraph [[-Text] <string>] [-Document <WordDocument>] [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyle>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficeWordParagraph [-Content] <scriptblock> [-Document <WordDocument>] [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyles>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordParagraph [-Content] <scriptblock> [-Document <WordDocument>] [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyle>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ### SectionText
 ```powershell
-Add-OfficeWordParagraph [[-Text] <string>] -Section <WordSection> [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyles>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordParagraph [[-Text] <string>] -Section <WordSection> [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyle>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ### SectionContent
 ```powershell
-Add-OfficeWordParagraph [-Content] <scriptblock> -Section <WordSection> [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyles>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordParagraph [-Content] <scriptblock> -Section <WordSection> [-Alignment <OfficeAlignment>] [-Style <WordParagraphStyle>] [-StyleId <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,21 +36,21 @@ Acts as the primary DSL container for inline content such as text runs, bold seg
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Hello '; Add-OfficeWordText -Text 'World' -Bold }
+Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Hello '; Add-OfficeWordText -Text 'World' -Bold }
 ```
 
 Outputs “Hello World” with the second word bolded.
 
 ### EXAMPLE 2
 ```powershell
-PS> WordParagraph -Text 'Executive summary' -StyleId 'ReportHeading'
+WordParagraph -Text 'Executive summary' -StyleId 'ReportHeading'
 ```
 
 Applies a paragraph style id, including custom styles already present in a template document.
 
 ### EXAMPLE 3
 ```powershell
-PS> $paragraph = $document | Add-OfficeWordParagraph -PassThru
+$paragraph = $document | Add-OfficeWordParagraph -PassThru
 $paragraph | Add-OfficeWordText 'Owner: ' -Bold
 $paragraph | Add-OfficeWordText 'Platform'
 ```
@@ -143,7 +143,7 @@ Accept wildcard characters: False
 Paragraph style.
 
 ```yaml
-Type: WordParagraphStyles
+Type: WordParagraphStyle
 Parameter Sets: Text, Content, SectionText, SectionContent
 Aliases: None
 Possible values: Normal, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Heading7, Heading8, Heading9, ListParagraph, Custom, Title, Subtitle

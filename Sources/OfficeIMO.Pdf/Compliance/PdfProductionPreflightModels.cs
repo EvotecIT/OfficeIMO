@@ -11,7 +11,7 @@ public enum PdfProductionPreflightProfile {
 }
 
 /// <summary>Severity of one production finding.</summary>
-public enum PdfProductionFindingSeverity {
+public enum PdfProductionFindingOutcome {
     /// <summary>Review is recommended under this profile.</summary>
     Warning,
     /// <summary>The artifact fails a profile rule.</summary>
@@ -85,15 +85,15 @@ public sealed class PdfProductionPreflightOptions {
 
 /// <summary>One document-wide or page-linked production concern.</summary>
 public sealed class PdfProductionFinding {
-    internal PdfProductionFinding(PdfProductionFindingKind kind, PdfProductionFindingSeverity severity, int? pageNumber,
+    internal PdfProductionFinding(PdfProductionFindingKind kind, PdfProductionFindingOutcome severity, int? pageNumber,
         string message, PdfLogicalVisualBounds? visualBounds = null, double? observedImagePpi = null) {
-        Kind = kind; Severity = severity; PageNumber = pageNumber; Message = message;
+        Kind = kind; Outcome = severity; PageNumber = pageNumber; Message = message;
         VisualBounds = visualBounds; ObservedImagePpi = observedImagePpi;
     }
     /// <summary>Stable finding category.</summary>
     public PdfProductionFindingKind Kind { get; }
-    /// <summary>Severity under the selected profile.</summary>
-    public PdfProductionFindingSeverity Severity { get; }
+    /// <summary>Outcome under the selected profile.</summary>
+    public PdfProductionFindingOutcome Outcome { get; }
     /// <summary>One-based source page, or null for document-level evidence.</summary>
     public int? PageNumber { get; }
     /// <summary>Review detail.</summary>
@@ -150,7 +150,7 @@ public sealed class PdfProductionPreflightReport {
     /// <summary>Optional page-box metadata proposals. No change occurs until selected.</summary>
     public IReadOnlyList<PdfProductionFixupProposal> FixupProposals { get; }
     /// <summary>Whether this inspection found any error-level concerns. This does not certify conformance.</summary>
-    public bool HasErrors => Findings.Any(static finding => finding.Severity == PdfProductionFindingSeverity.Error);
+    public bool HasErrors => Findings.Any(static finding => finding.Outcome == PdfProductionFindingOutcome.Error);
 
     /// <summary>Applies selected metadata proposals to the analyzed snapshot and reopens the result for inspection.</summary>
     public PdfProductionFixupResult ApplySelected(IReadOnlyCollection<int> proposalIndices, CancellationToken cancellationToken = default) {

@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 /// RTF table row.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class RtfTableRow {
+public sealed partial class RtfTableRow : IRtfColorElement {
     private List<RtfTableCell> _cells = new List<RtfTableCell>();
 
     /// <summary>Cells in the row.</summary>
@@ -48,11 +48,29 @@ public sealed partial class RtfTableRow {
 
     internal RtfTableWidthUnit? PreferredWidthUnit { get; set; }
 
-    /// <summary>One-based color table index used for table row background shading.</summary>
-    public int? BackgroundColorIndex { get; set; }
+    private int? _backgroundColorIndex;
+    private OfficeColor? _backgroundColor;
 
-    /// <summary>One-based color table index used for table row pattern foreground shading.</summary>
-    public int? ShadingForegroundColorIndex { get; set; }
+    /// <summary>Background shading colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? BackgroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _backgroundColorIndex, _backgroundColor);
+        set { _backgroundColor = value; _backgroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through BackgroundColor.
+    internal int? BackgroundColorIndex { get => _backgroundColorIndex; set { _backgroundColorIndex = value; _backgroundColor = null; } }
+
+    private int? _shadingForegroundColorIndex;
+    private OfficeColor? _shadingForegroundColor;
+
+    /// <summary>Pattern shading foreground colour, or <see langword="null"/> for none or inherited.</summary>
+    public OfficeColor? ShadingForegroundColor {
+        get => RtfColorSlot.Get(ColorOwner, _shadingForegroundColorIndex, _shadingForegroundColor);
+        set { _shadingForegroundColor = value; _shadingForegroundColorIndex = null; }
+    }
+
+    // The one-based colour table index written to RTF; setting it replaces a colour set through ShadingForegroundColor.
+    internal int? ShadingForegroundColorIndex { get => _shadingForegroundColorIndex; set { _shadingForegroundColorIndex = value; _shadingForegroundColor = null; } }
 
     /// <summary>Raw RTF <c>\trpat</c> table row shading pattern value.</summary>
     public int? ShadingPatternValue { get; set; }
@@ -259,5 +277,19 @@ public sealed partial class RtfTableRow {
             default:
                 return VerticalBorder;
         }
+    }
+
+    internal RtfDocument? ColorOwner { get; set; }
+
+    void IRtfColorElement.BindColors(RtfDocument document) {
+        ColorOwner = document;
+        _backgroundColorIndex = RtfColorSlot.Bind(document, _backgroundColorIndex, _backgroundColor);
+        _shadingForegroundColorIndex = RtfColorSlot.Bind(document, _shadingForegroundColorIndex, _shadingForegroundColor);
+        ((IRtfColorElement)TopBorder).BindColors(document);
+        ((IRtfColorElement)LeftBorder).BindColors(document);
+        ((IRtfColorElement)BottomBorder).BindColors(document);
+        ((IRtfColorElement)RightBorder).BindColors(document);
+        ((IRtfColorElement)HorizontalBorder).BindColors(document);
+        ((IRtfColorElement)VerticalBorder).BindColors(document);
     }
 }

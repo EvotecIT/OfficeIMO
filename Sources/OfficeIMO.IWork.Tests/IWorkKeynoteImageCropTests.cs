@@ -13,7 +13,7 @@ public sealed class IWorkKeynoteImageCropTests {
 
     [Fact]
     public void Native_rectangular_mask_retains_editable_picture_and_composed_pdf_appearance() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
+        IWorkDocument source = IWorkDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         Assert.True(projection.HasEditableContent, string.Join(Environment.NewLine, projection.Diagnostics));
         using var result = source.ConvertToPowerPoint();
@@ -27,15 +27,15 @@ public sealed class IWorkKeynoteImageCropTests {
         PowerPointImage expected = Assert.Single(Assert.Single(apple.Slides).Images);
         Assert.Empty(reopened.ValidateDocument());
         Assert.Equal("Color quadrants", actual.AltText);
-        Assert.Equal(expected.GetImageBytes(), actual.GetImageBytes());
+        Assert.Equal(expected.ToBytes(), actual.ToBytes());
         Assert.InRange(Math.Abs(actual.Left.ToEmus() - expected.Left.ToEmus()), 0, 1);
         Assert.InRange(Math.Abs(actual.Top.ToEmus() - expected.Top.ToEmus()), 0, 1);
         Assert.InRange(Math.Abs(actual.Width.ToEmus() - expected.Width.ToEmus()), 0, 1);
         Assert.InRange(Math.Abs(actual.Height.ToEmus() - expected.Height.ToEmus()), 0, 1);
-        Assert.InRange(Math.Abs(actual.CropLeftRatio - expected.CropLeftRatio), 0, 0.00001001);
-        Assert.InRange(Math.Abs(actual.CropTopRatio - expected.CropTopRatio), 0, 0.00001001);
-        Assert.InRange(Math.Abs(actual.CropRightRatio - expected.CropRightRatio), 0, 0.00001001);
-        Assert.InRange(Math.Abs(actual.CropBottomRatio - expected.CropBottomRatio), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Left - expected.Crop.Left), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Top - expected.Crop.Top), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Right - expected.Crop.Right), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Bottom - expected.Crop.Bottom), 0, 0.00001001);
 
         using var composedPdf = reopened.ToPdf(new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail });
         OfficeRasterImage rendered = Render(composedPdf.ToBytes());
@@ -55,9 +55,9 @@ public sealed class IWorkKeynoteImageCropTests {
 
     [Fact]
     public void Nonrectangular_mask_keeps_its_image_omission_in_partial_conversion() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
+        IWorkDocument source = IWorkDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkArchiveRecord mask = Assert.Single(source.Records, record => record.IsPrimary && record.MessageType == 3006);
-        byte[] payload = mask.GetPayload();
+        byte[] payload = mask.ToBytes();
         // Change just the first line endpoint from (400, 0) to (400, 80).
         byte[] horizontalEdge = Convert.FromHexString("0802120a0d0000c8431500000000");
         int edgeOffset = payload.AsSpan().IndexOf(horizontalEdge);
@@ -68,7 +68,7 @@ public sealed class IWorkKeynoteImageCropTests {
             new Dictionary<IWorkArchiveRecord, byte[]> { [mask] = payload },
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
-        using var result = IWorkSourceDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
+        using var result = IWorkDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
             new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(Assert.Single(result.Value.Slides).Images);

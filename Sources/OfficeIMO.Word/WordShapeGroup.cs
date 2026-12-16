@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent]
     public sealed class WordShapeGroupItem {
         /// <summary>Creates a shape-group item.</summary>
-        public WordShapeGroupItem(WordShapeType shapeType, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) {
+        public WordShapeGroupItem(OfficePresetShapeType shapeType, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) {
             ShapeType = shapeType;
             Left = left;
             Top = top;
@@ -18,7 +18,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Preset DrawingML geometry.</summary>
-        public WordShapeType ShapeType { get; }
+        public OfficePresetShapeType ShapeType { get; }
         /// <summary>Horizontal position relative to the group.</summary>
         public OfficeLength Left { get; }
         /// <summary>Vertical position relative to the group.</summary>

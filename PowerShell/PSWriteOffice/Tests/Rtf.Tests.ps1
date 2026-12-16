@@ -78,7 +78,7 @@ Describe 'RTF cmdlets' {
 
         Convert-OfficeDocument -To Rtf -Path $pdfPath -OutputPath $roundtripRtf |
             Should -BeOfType OfficeIMO.OfficeConversionReport
-        (Open-OfficeRtf -Path $roundtripRtf).ToRtfLossless() | Should -Match 'RTF PDF bridge'
+        (Open-OfficeRtf -Path $roundtripRtf).ToRtf(@{ PreserveSource = $true }) | Should -Match 'RTF PDF bridge'
     }
 
     It 'creates and reads RTF files through OfficeIMO.Rtf' {
@@ -93,22 +93,47 @@ Describe 'RTF cmdlets' {
         $rtf.GetType().FullName | Should -Be 'OfficeIMO.Rtf.RtfDocument'
         $rtf.Paragraphs.Count | Should -Be 2
         $rtf.Paragraphs[0].ToPlainText() | Should -Be 'Summary'
-        $rtf.ToRtfLossless() | Should -Match 'Ready for review'
+        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Ready for review'
     }
 
-    It 'updates RTF text losslessly and can append paragraphs and metadata' {
-        $sourcePath = Join-Path $TestDrive 'Draft.rtf'
-        $outputPath = Join-Path $TestDrive 'Final.rtf'
-        New-OfficeRtf -Path $sourcePath -Text 'Draft summary' | Out-Null
+    It 'replaces text in place and returns the number of replacements' {
+        $path = Join-Path $TestDrive 'Tickets.rtf'
+        New-OfficeRtf -Path $path -Text 'Draft: TICKET-12 and ticket-7' | Out-Null
 
-        $file = Update-OfficeRtfText -Path $sourcePath -OutputPath $outputPath -OldText Draft -NewText Final -AppendParagraph 'Reviewed' -DocumentProperty @{ Title = 'Final report' } -UserProperty @{ Client = 'Contoso' } -DocumentVariable @{ Stage = 'Final' } -PassThru
+        Update-OfficeRtfText -Path $path -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive | Should -Be 1
+        Update-OfficeRtfText -LiteralPath $path -Pattern 'draft' -Replacement 'Final' -SimpleMatch | Should -Be 1
+        Update-OfficeRtfText -Path $path -Pattern 'missing' -Replacement 'x' -SimpleMatch -WhatIf | Should -BeNullOrEmpty
 
-        $file | Should -BeOfType System.IO.FileInfo
-        $rtf = Open-OfficeRtf -Path $outputPath
-        ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Final summary'
-        ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Reviewed'
-        $rtf.ToRtfLossless() | Should -Match 'Final report'
-        $rtf.ToRtfLossless() | Should -Match 'Contoso'
-        $rtf.ToRtfLossless() | Should -Match 'Stage'
+        $rtf = Open-OfficeRtf -Path $path
+        $rtf.Paragraphs[0].ToPlainText() | Should -Be 'Final: #12 and ticket-7'
+    }
+
+    It 'replaces text in the document of an editing block' {
+        $path = Join-Path $TestDrive 'Block.rtf'
+        New-OfficeRtf -Path $path -Text 'Status: Draft' | Out-Null
+
+        Open-OfficeRtf -Path $path {
+            $script:counts = @(Update-OfficeRtfText -Pattern 'Draft' -Replacement 'Approved')
+        }
+
+        $script:counts | Should -Be @(1)
+        (Open-OfficeRtf -Path $path).Paragraphs[0].ToPlainText() | Should -Be 'Status: Approved'
+    }
+
+    It 'links a paragraph to a bookmark and returns the paragraph it added' {
+        $document = New-OfficeRtf
+        try {
+            $paragraph = Add-OfficeRtfParagraph -Document $document -Text 'See the summary' -Bold -LinkBookmark 'summary' -PassThru
+            $paragraph | Should -BeOfType OfficeIMO.Rtf.RtfParagraph
+            [object]::ReferenceEquals($paragraph, $document.Paragraphs[-1]) | Should -BeTrue
+            $path = Join-Path $TestDrive 'bookmark-link.rtf'
+            Save-OfficeRtf -Document $document -Path $path
+            $rtf = [IO.File]::ReadAllText($path)
+            $rtf | Should -Match 'HYPERLINK \\\\l "summary"'
+            $rtf | Should -Match '\\b\b'
+            (Open-OfficeRtf -Path $path).Paragraphs[0].ToPlainText() | Should -Be 'See the summary'
+        } finally { $document.Dispose() }
+
+        { Add-OfficeRtfParagraph -Document (New-OfficeRtf) -Text x -Link 'docs/readme.md' } | Should -Throw '*absolute URL*'
     }
 }

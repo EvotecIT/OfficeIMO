@@ -12,16 +12,17 @@ public static class PublisherDocumentImageConversionExtensions {
         PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "Publisher", () => CreateOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
-    public static void ToImages(this PublisherDocument document, OfficeImageExportConsumer consumer,
-        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "Publisher", consumer, each =>
-            CreateOperation(document, options).ExportEach(each, cancellationToken));
-
-    /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this PublisherDocument document,
-        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Publisher", () => CreateOperation(document, options).ExportAsync(cancellationToken));
+    /// <summary>Renders selected source pages asynchronously and returns the images with their fidelity report.</summary>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this PublisherDocument document,
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
+        IReadOnlyList<OfficeImageExportResult> images = await OfficeImageReportDelivery.ImagesAsync(options, "Publisher",
+            () => CreateOperation(document, options).ExportAsync(cancellationToken)).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("Publisher", format, images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

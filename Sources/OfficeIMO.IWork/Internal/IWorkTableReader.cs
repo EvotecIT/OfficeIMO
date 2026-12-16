@@ -10,7 +10,7 @@ internal static partial class IWorkTableReader {
     private const int MaximumTileMetadataFields = 7;
     private const uint RecognizedCellValueMask = (1u << 21) - 1;
 
-    internal static IWorkTable? Read(IWorkSourceDocument source, IWorkArchiveRecord tableRecord,
+    internal static IWorkTable? Read(IWorkDocument source, IWorkArchiveRecord tableRecord,
         IWorkProjectionBudget projectionBudget, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics,
         ref int materializedCellCount,
@@ -82,7 +82,7 @@ internal static partial class IWorkTableReader {
         bool metadataComplete = true;
         string? hyperlink = IWorkDrawingReader.ReadOptionalString(drawable, 4,
             projectionBudget, ref metadataComplete);
-        string? accessibilityDescription = IWorkDrawingReader.ReadOptionalString(drawable, 8,
+        string? altText = IWorkDrawingReader.ReadOptionalString(drawable, 8,
             projectionBudget, ref metadataComplete);
         if (!metadataComplete) {
             supportsEditableReconstruction = false;
@@ -101,7 +101,7 @@ internal static partial class IWorkTableReader {
                 "An iWork table contains a drawable hyperlink that is preserved but cannot be represented by the editable table owners.",
                 tableRecord.EntryPath, tableRecord.Identifier));
         }
-        if (accessibilityDescription != null && source.Kind == IWorkDocumentKind.Numbers) {
+        if (altText != null && source.Kind == IWorkDocumentKind.Numbers) {
             supportsEditableReconstruction = false;
             diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_NUMBERS_TABLE_ACCESSIBILITY_UNSUPPORTED",
@@ -121,16 +121,16 @@ internal static partial class IWorkTableReader {
             return null;
         }
         return ReadTable(source, source.Index, model, modelMessage, geometry, projectionBudget, references,
-            diagnostics, accessibilityDescription, ref materializedCellCount,
+            diagnostics, altText, ref materializedCellCount,
             ref supportsEditableReconstruction, new IWorkObjectIdentity(tableRecord), deferFormulaAssessment);
     }
 
-    private static IWorkTable ReadTable(IWorkSourceDocument source, IWorkObjectIndex index,
+    private static IWorkTable ReadTable(IWorkDocument source, IWorkObjectIndex index,
         IWorkArchiveRecord model, IWorkWireMessage message, IWorkGeometry? geometry,
         IWorkProjectionBudget projectionBudget,
         IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics,
-        string? accessibilityDescription,
+        string? altText,
         ref int materializedCellCount, ref bool supportsEditableReconstruction, IWorkObjectIdentity sourceIdentity, bool deferFormulaAssessment) {
         if (HasUnsupportedTableScalarEncoding(message)) {
             supportsEditableReconstruction = false;
@@ -546,7 +546,7 @@ internal static partial class IWorkTableReader {
         IWorkTable CreateTable() {
             IWorkTable table = new(name, rows, columns, cells,
             headerRows, headerColumns, footerRows, defaultRowHeight, defaultColumnWidth,
-            mergedRanges, geometry, accessibilityDescription, sourceIdentity, omittedTextUnits, rowHeights, columnWidths, IWorkFormulaReader.ReadTableIdentifier(message), model,
+            mergedRanges, geometry, altText, sourceIdentity, omittedTextUnits, rowHeights, columnWidths, IWorkFormulaReader.ReadTableIdentifier(message), model,
             message.FieldCount(6) == 1 && message.FieldCount(7) == 1
                 && new[] { 6, 7, 9, 10, 11 }.All(field => message.FieldCount(field) <= 1
                     && !message.HasUnexpectedWireKind(field, IWorkWireKind.Varint))

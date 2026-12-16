@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown horizontal rule.</summary>
 /// <example>
 ///   <summary>Separate summary and appendix sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
 ///     Add-OfficeMarkdownParagraph -Text 'Key decisions and status.'
@@ -16,8 +15,21 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends a horizontal rule between sections of the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>Divide a per-server report.</summary>
+///   <code>$servers = Import-OfficeCsv -Path .\Data\Servers.csv
+/// New-OfficeMarkdown -Path .\Reports\Servers.md {
+///     MarkdownHeading 'Server inventory'
+///     foreach ($server in $servers) {
+///         MarkdownHeading $server.Name -Level 2
+///         MarkdownTable -InputObject $server -View Transpose
+///         MarkdownHorizontalRule
+///     }
+/// }</code>
+///   <para>Puts a rule between the sections for each server.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownHorizontalRule", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownHorizontalRule") ]
 public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
 {
@@ -28,7 +40,7 @@ public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
     public MarkdownDocument Document { get; set; } = null!;
 
-    /// <summary>Emit the Markdown document after appending the rule.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -36,11 +48,12 @@ public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.HorizontalRule();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        doc.AddHorizontalRule();
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

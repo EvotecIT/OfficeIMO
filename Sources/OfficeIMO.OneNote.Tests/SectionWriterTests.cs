@@ -20,7 +20,7 @@ public sealed class SectionWriterTests {
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
         var section = new OneNoteSection { Name = "Lengths" };
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         using var stream = new MemoryStream(section.ToBytes());
         OneNotePage read = Assert.Single(OneNoteSection.Load(stream).Pages);
@@ -50,7 +50,7 @@ public sealed class SectionWriterTests {
         Assert.Equal(OneNoteStorageFormat.RevisionStore, header.StorageFormat);
         Assert.Equal(OneNoteFileKind.Section, header.FileKind);
         Assert.Equal("Writer sample", roundTrip.Name);
-        Assert.Equal(0xFF336699U, roundTrip.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x33, 0x66, 0x99), roundTrip.Color);
         Assert.Collection(roundTrip.Pages,
             page => {
                 Assert.Equal("Parent page", page.Title);
@@ -81,7 +81,7 @@ public sealed class SectionWriterTests {
     [InlineData(OneNoteStorageFormat.FileSynchronizationPackage)]
     public void MaximumPageHierarchyLevelRoundTripsWithoutArithmeticOverflow(OneNoteStorageFormat storageFormat) {
         var section = new OneNoteSection { Name = "Hierarchy" };
-        section.Pages.Add(new OneNotePage { Title = "Extreme level", Level = int.MaxValue });
+        section.AddPage(new OneNotePage { Title = "Extreme level", Level = int.MaxValue });
 
         byte[] data = section.ToBytes(new OneNoteSaveOptions {
             StorageFormat = storageFormat
@@ -95,7 +95,7 @@ public sealed class SectionWriterTests {
     public void EmitsCommittedDesktopPhysicalStructures() {
         byte[] data = CreateSection().ToBytes();
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         Assert.Equal((ulong)data.Length, store.Header.ExpectedFileLength);
         Assert.Equal(1U, store.Header.TransactionCount);
@@ -208,9 +208,9 @@ public sealed class SectionWriterTests {
         page.DirectContent.Add(paragraph);
         page.DirectContent.Add(new OneNoteEmbeddedFile {
             FileName = "direct.bin",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
         Assert.Empty(page.DirectContent);
@@ -236,13 +236,13 @@ public sealed class SectionWriterTests {
             element => {
                 OneNoteEmbeddedFile file = Assert.IsType<OneNoteEmbeddedFile>(element);
                 Assert.Equal("direct.bin", file.FileName);
-                Assert.Equal(new byte[] { 1, 2, 3 }, file.Payload!.ToArray(16));
+                Assert.Equal(new byte[] { 1, 2, 3 }, file.Bytes!.ToArray(16));
             });
     }
 
     [Fact]
     public void PlacesRootManifestAfterFirstObjectSpaceManifest() {
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(CreateSection().ToBytes()));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(CreateSection().ToBytes()));
         OneNoteFileNodeId[] declarations = store.RootFileNodeList.Nodes
             .Where(node => node.Id == OneNoteFileNodeId.ObjectSpaceManifestListReference || node.Id == OneNoteFileNodeId.ObjectSpaceManifestRoot)
             .Select(node => node.Id)
@@ -267,7 +267,7 @@ public sealed class SectionWriterTests {
 
         data[sentinelOffset + 4] ^= 0x01;
         OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
-            OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+            OneNoteRevisionStore.Load(new MemoryStream(data)));
         Assert.Equal("ONENOTE_TRANSACTION_CHECKSUM", exception.Code);
     }
 
@@ -309,7 +309,7 @@ public sealed class SectionWriterTests {
         Assert.Equal(3U, resultList.List.Format);
         Assert.Equal(2, resultList.List.Level);
         Assert.Equal(4, resultList.List.DisplayIndex);
-        Assert.Equal(OneNoteParagraphAlignment.Center, resultList.Style.Alignment);
+        Assert.Equal(OfficeAlignment.Center, resultList.Style.Alignment);
         Assert.Equal(6, resultList.Style.SpaceAfterHalfInches);
         Assert.Equal("Paragraph author", resultList.Author!.Name);
         Assert.Equal("Recent author", roundTrip.Pages[0].MostRecentAuthor);
@@ -317,13 +317,13 @@ public sealed class SectionWriterTests {
         OneNoteTable resultTable = Assert.IsType<OneNoteTable>(result.Children[1]);
         Assert.True(resultTable.BordersVisible);
         Assert.Equal(3, Assert.Single(resultTable.ColumnWidthsHalfInches));
-        Assert.Equal(0xFF112233U, Assert.Single(Assert.Single(resultTable.Rows).Cells).ShadingColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x11, 0x22, 0x33), Assert.Single(Assert.Single(resultTable.Rows).Cells).ShadingColor);
         OneNoteImage resultImage = Assert.IsType<OneNoteImage>(result.Children[2]);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, resultImage.Payload!.ToArray(16));
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, resultImage.Bytes!.ToArray(16));
         Assert.Equal(2.5, resultImage.WidthHalfInches);
         Assert.Equal(1.25, resultImage.HeightHalfInches);
         OneNoteEmbeddedFile resultFile = Assert.IsType<OneNoteEmbeddedFile>(result.Children[3]);
-        Assert.Equal(new byte[] { 5, 6, 7 }, resultFile.Payload!.ToArray(16));
+        Assert.Equal(new byte[] { 5, 6, 7 }, resultFile.Bytes!.ToArray(16));
         OneNoteParagraph resultMath = Assert.IsType<OneNoteParagraph>(result.Children[4]);
         Assert.Equal("x+y", Assert.Single(resultMath.Runs).MathExpression!.ToPlainText());
     }
@@ -405,8 +405,8 @@ public sealed class SectionWriterTests {
             Label = "Important",
             IsCheckable = true,
             CreatedUtc = created,
-            TextColorArgb = 0xFFFF0000,
-            HighlightColorArgb = 0xFFFFFF00
+            TextColor = OfficeColor.FromRgb(0xFF, 0x00, 0x00),
+            HighlightColor = OfficeColor.FromRgb(0xFF, 0xFF, 0x00)
         });
         paragraph.Tags.Add(new OneNoteTag {
             ActionItemType = 105,
@@ -421,10 +421,10 @@ public sealed class SectionWriterTests {
         });
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
         OneNoteRevisionStoreObject definition = Assert.Single(store.Objects, item => item.Jcid.Value == OneNoteSchema.JcidNoteTagSharedDefinition);
         Assert.Equal(1U, definition.ReferenceCount);
         // OneNote stores tag colors as COLORREF (0x00BBGGRR).
@@ -438,8 +438,8 @@ public sealed class SectionWriterTests {
                 Assert.Equal(8U, normal.ActionItemType);
                 Assert.Equal(1U, normal.Shape);
                 Assert.Equal("Important", normal.Label);
-                Assert.Equal(0xFFFF0000U, normal.TextColorArgb);
-                Assert.Equal(0xFFFFFF00U, normal.HighlightColorArgb);
+                Assert.Equal(OfficeColor.FromRgb(0xFF, 0x00, 0x00), normal.TextColor);
+                Assert.Equal(OfficeColor.FromRgb(0xFF, 0xFF, 0x00), normal.HighlightColor);
                 Assert.Equal(created, normal.CreatedUtc);
             },
             task => {
@@ -468,7 +468,7 @@ public sealed class SectionWriterTests {
             CreatedUtc = created
         });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
 
@@ -489,7 +489,7 @@ public sealed class SectionWriterTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Tags.Add(new OneNoteTag { IsTask = true, IsCheckable = false });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());
 
@@ -499,7 +499,7 @@ public sealed class SectionWriterTests {
     [Fact]
     public void PageDeletionMarkerCanBeSetAndClearedAcrossPreservedWrites() {
         var section = new OneNoteSection { Name = "Deleted pages" };
-        section.Pages.Add(new OneNotePage { Title = "Recoverable", IsDeleted = true });
+        section.AddPage(new OneNotePage { Title = "Recoverable", IsDeleted = true });
 
         OneNoteSection deleted = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         Assert.True(Assert.Single(deleted.Pages).IsDeleted);
@@ -519,10 +519,10 @@ public sealed class SectionWriterTests {
         conflictParagraph.Runs.Add(new OneNoteTextRun { Text = "Conflicting content" });
         conflict.DirectContent.Add(conflictParagraph);
         page.ConflictPages.Add(conflict);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
         var materializer = new OneNoteObjectSpaceMaterializer(store);
         OneNoteMaterializedObjectSpace sectionSpace = materializer.FindCurrentSpaceByRootJcid(
             OneNoteSchema.JcidSectionNode,
@@ -583,7 +583,7 @@ public sealed class SectionWriterTests {
         conflictVersion.DirectContent.Add(new OneNoteImage {
             FileName = "historical.png",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
         conflict.VersionHistory.Add(conflictVersion);
         current.ConflictPages.Add(conflict);
@@ -592,11 +592,11 @@ public sealed class SectionWriterTests {
         var versionConflict = new OneNotePage { Title = "Version conflict", IsConflictPage = true };
         versionConflict.DirectContent.Add(new OneNoteEmbeddedFile {
             FileName = "evidence.bin",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
         });
         version.ConflictPages.Add(versionConflict);
         current.VersionHistory.Add(version);
-        section.Pages.Add(current);
+        section.AddPage(current);
 
         byte[] data = section.ToBytes(new OneNoteSaveOptions { StorageFormat = storageFormat });
         OneNotePage roundTrip = Assert.Single(OneNoteSection.Load(new MemoryStream(data)).Pages);
@@ -604,12 +604,12 @@ public sealed class SectionWriterTests {
         OneNotePage nestedVersion = Assert.Single(Assert.Single(roundTrip.ConflictPages).VersionHistory);
         Assert.Equal("Conflict version", nestedVersion.Title);
         OneNoteImage image = Assert.IsType<OneNoteImage>(Assert.Single(Assert.Single(nestedVersion.Outlines).Children));
-        Assert.Equal(new byte[] { 1, 2, 3 }, image.Payload!.ToArray(16));
+        Assert.Equal(new byte[] { 1, 2, 3 }, image.Bytes!.ToArray(16));
 
         OneNotePage nestedConflict = Assert.Single(Assert.Single(roundTrip.VersionHistory).ConflictPages);
         Assert.Equal("Version conflict", nestedConflict.Title);
         OneNoteEmbeddedFile file = Assert.IsType<OneNoteEmbeddedFile>(Assert.Single(Assert.Single(nestedConflict.Outlines).Children));
-        Assert.Equal(new byte[] { 4, 5, 6 }, file.Payload!.ToArray(16));
+        Assert.Equal(new byte[] { 4, 5, 6 }, file.Bytes!.ToArray(16));
     }
 
     [Fact]
@@ -630,7 +630,7 @@ public sealed class SectionWriterTests {
         OneNoteSection section = CreateSection();
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section, Guid.NewGuid(), "Example.one");
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(OneNotePackageStoreWriter.Write(graph)));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(OneNotePackageStoreWriter.Write(graph)));
 
         OneNoteRevisionStoreObject header = Assert.Single(store.Objects, item => item.Id.Identifier == new Guid("B4760B1A-FBDF-4AE3-9D08-53219D8A8D21"));
         Assert.Equal(OneNoteSchema.JcidPropertyContainer, header.Jcid.Value);
@@ -643,7 +643,7 @@ public sealed class SectionWriterTests {
         var outline = new OneNoteOutline();
 
         var listed = new OneNoteParagraph { List = new OneNoteListInfo { Ordered = true, Format = 3, Level = 2, Restart = true, DisplayIndex = 4, FontFamily = "Aptos" } };
-        listed.Style.Alignment = OneNoteParagraphAlignment.Center;
+        listed.Style.Alignment = OfficeAlignment.Center;
         listed.Style.SpaceAfterHalfInches = 6;
         listed.Author = new OneNoteAuthor { Name = "Paragraph author" };
         listed.Runs.Add(new OneNoteTextRun { Text = "List item" });
@@ -652,7 +652,7 @@ public sealed class SectionWriterTests {
         var table = new OneNoteTable { BordersVisible = true };
         table.ColumnWidthsHalfInches.Add(3);
         var row = new OneNoteTableRow();
-        var cell = new OneNoteTableCell { ShadingColorArgb = 0xFF112233 };
+        var cell = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgb(0x11, 0x22, 0x33) };
         var cellText = new OneNoteParagraph();
         cellText.Runs.Add(new OneNoteTextRun { Text = "Cell" });
         cell.Content.Add(cellText);
@@ -665,22 +665,22 @@ public sealed class SectionWriterTests {
             AltText = "pixel",
             WidthHalfInches = 2.5,
             HeightHalfInches = 1.25,
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
         });
         outline.Children.Add(new OneNoteEmbeddedFile {
             FileName = "notes.txt",
             SourcePath = "C:\\source\\notes.txt",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 5, 6, 7 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 5, 6, 7 })
         });
         outline.Children.Add(new OneNoteMath { Text = "x+y" });
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         return section;
     }
 
     private static OneNoteSection CreateSection() {
-        var section = new OneNoteSection { Name = "Writer sample", ColorArgb = 0xFF336699U };
+        var section = new OneNoteSection { Name = "Writer sample", Color = OfficeColor.FromRgb(0x33, 0x66, 0x99) };
         var parent = new OneNotePage {
             Title = "Parent page",
             Level = 0,
@@ -701,8 +701,8 @@ public sealed class SectionWriterTests {
         paragraph.Runs.Add(second);
         outline.Children.Add(paragraph);
         parent.Outlines.Add(outline);
-        section.Pages.Add(parent);
-        section.Pages.Add(new OneNotePage { Title = "Child page", Level = 1 });
+        section.AddPage(parent);
+        section.AddPage(new OneNotePage { Title = "Child page", Level = 1 });
         return section;
     }
 
@@ -710,7 +710,7 @@ public sealed class SectionWriterTests {
         var section = new OneNoteSection { Name = "Native table" };
         var page = new OneNotePage { Title = "Table" };
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 
@@ -742,12 +742,12 @@ public sealed class SectionWriterTests {
         versionOutline.Children.Add(versionParagraph);
         version.Outlines.Add(versionOutline);
         page.VersionHistory.Add(version);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 
     private static void AssertVersionHistoryRoundTrip(byte[] data) {
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(data));
         OneNotePage current = Assert.Single(roundTrip.Pages);
         OneNotePage version = Assert.Single(current.VersionHistory);

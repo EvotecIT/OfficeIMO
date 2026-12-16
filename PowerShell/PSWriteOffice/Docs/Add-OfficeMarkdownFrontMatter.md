@@ -26,10 +26,27 @@ Adds YAML front matter to a Markdown document.
 
 ### EXAMPLE 1
 ```powershell
-PS> MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops','summary') }
+MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops','summary') }
 ```
 
 Sets the document header using the supplied key/value pairs.
+
+### EXAMPLE 2
+```powershell
+$meta = [ordered]@{
+    title = 'October patching summary'
+    date = '2026-10-26'
+    tags = @('patching', 'windows')
+    draft = $false
+}
+New-OfficeMarkdown -Path .\Site\content\posts\2026-10-26-patching.md {
+    MarkdownFrontMatter -InputObject $meta
+    MarkdownHeading 'October patching summary'
+    MarkdownParagraph '214 servers were patched; 3 need a manual reboot.'
+}
+```
+
+Writes ordered front matter with tags and a draft flag that the site generator reads.
 
 ## PARAMETERS
 
@@ -55,7 +72,7 @@ Front matter data expressed as a hashtable or object.
 ```yaml
 Type: Object
 Parameter Sets: Context, Document
-Aliases: Data
+Aliases: None
 Possible values:
 
 Required: True
@@ -66,7 +83,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the updated Markdown document.
+Return the front matter block this command set.
 
 ```yaml
 Type: SwitchParameter
@@ -90,7 +107,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.FrontMatterBlock`
 
 ## RELATED LINKS
 

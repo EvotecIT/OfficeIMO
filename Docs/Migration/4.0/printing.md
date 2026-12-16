@@ -46,7 +46,7 @@ Printing types drop the `Pdf` and `Office` prefixes.
 
 ## `PrintRequest`
 
-A request is created from a file, a stream or an open document, and the printer name is optional. `PrintAsync(path)` prints a file in one call. The request holds the PDF password and permission policy. Call `WithConversion()` from `OfficeIMO.Workflows` for formats other than PDF, XPS, PNG and JPEG.
+A request is created from a file, a stream or an open document, and the printer name is optional. The request holds the PDF password and permission policy. Call `WithConversion()` from `OfficeIMO.Workflows` for formats other than PDF, XPS, PNG and JPEG.
 
 ```csharp
 // Before
@@ -97,3 +97,30 @@ An open `PdfDocument` becomes a request with `document.ToPrintRequest(printerNam
 | --- | --- |
 | `PrintRequest.FromDocument(document, printerName)` | `document.ToPrintRequest(printerName)` |
 | `await printers.PrintAsync(path, printerName)` | `await printers.PrintAsync(PrintRequest.FromFile(path, printerName))` |
+
+## Printing other formats goes through `WithConversion`
+
+`WithConversion` is the one way to print a format that needs converting to PDF. It takes the conversion options first and an optional source format for streams whose contents don't identify it. The `PrintAsync(path, conversion)` shortcut is gone: build the request with `PrintRequest.FromFile(path).WithConversion(conversion)` and pass it to `PrintAsync`.
+
+| Before | After |
+| --- | --- |
+| `WithConversion(OfficeDocumentFormat.` | `WithConversion(sourceFormat: OfficeDocumentFormat.` |
+
+```csharp
+// Before
+await printers.PrintAsync("proposal.docx", new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
+PrintRequest notes = PrintRequest.FromStream(stream).WithConversion(OfficeDocumentFormat.Markdown, options);
+
+// After
+await printers.PrintAsync(PrintRequest.FromFile("proposal.docx")
+    .WithConversion(new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+PrintRequest notes = PrintRequest.FromStream(stream).WithConversion(options, OfficeDocumentFormat.Markdown);
+```
+
+## `PrintDeliveryOptions.MaxRasterDpi`
+
+The raster resolution cap follows the `Max…` limit naming.
+
+| Before | After |
+| --- | --- |
+| `MaximumRasterDpi` | `MaxRasterDpi` |

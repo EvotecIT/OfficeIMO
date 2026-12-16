@@ -43,8 +43,8 @@ public partial class Word {
         WordParagraph[] paragraphs = {
             source.AddParagraph(), source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0],
             source.Sections[0].PageSetup.Header.AddParagraph(), source.Sections[0].PageSetup.Footer.AddParagraph(),
-            references.AddFootNote("Footnote ").Paragraph.FootNote!.Paragraphs![1],
-            references.AddEndNote("Endnote ").Paragraph.EndNote!.Paragraphs![1]
+            references.AddFootnote("Footnote ").Paragraph.Footnote!.Paragraphs![1],
+            references.AddEndnote("Endnote ").Paragraph.Endnote!.Paragraphs![1]
         };
         foreach (WordParagraph paragraph in paragraphs) {
             WordField field = paragraph.AddField(WordFieldType.Date, advanced: complex);

@@ -169,8 +169,8 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
-            Assert.False(row.AllowRowToBreakAcrossPages);
-            Assert.True(row.RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.False(row.AllowRowBreakAcrossPages);
+            Assert.True(row.RepeatHeaderRow);
         }
 
         [Fact]
@@ -302,14 +302,14 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
-            Assert.Equal((short)120, checked((short?)(row.Cells[0].MarginTop?.ToTwips())));
-            Assert.Null(checked((short?)(row.Cells[0].MarginLeft?.ToTwips())));
-            Assert.Equal((short)160, checked((short?)(row.Cells[0].MarginBottom?.ToTwips())));
-            Assert.Null(checked((short?)(row.Cells[0].MarginRight?.ToTwips())));
-            Assert.Equal((short)120, checked((short?)(row.Cells[1].MarginTop?.ToTwips())));
-            Assert.Equal((short)240, checked((short?)(row.Cells[1].MarginLeft?.ToTwips())));
-            Assert.Equal((short)160, checked((short?)(row.Cells[1].MarginBottom?.ToTwips())));
-            Assert.Equal((short)300, checked((short?)(row.Cells[1].MarginRight?.ToTwips())));
+            Assert.Equal((short)120, checked((short?)(row.Cells[0].PaddingTop?.ToTwips())));
+            Assert.Null(checked((short?)(row.Cells[0].PaddingLeft?.ToTwips())));
+            Assert.Equal((short)160, checked((short?)(row.Cells[0].PaddingBottom?.ToTwips())));
+            Assert.Null(checked((short?)(row.Cells[0].PaddingRight?.ToTwips())));
+            Assert.Equal((short)120, checked((short?)(row.Cells[1].PaddingTop?.ToTwips())));
+            Assert.Equal((short)240, checked((short?)(row.Cells[1].PaddingLeft?.ToTwips())));
+            Assert.Equal((short)160, checked((short?)(row.Cells[1].PaddingBottom?.ToTwips())));
+            Assert.Equal((short)300, checked((short?)(row.Cells[1].PaddingRight?.ToTwips())));
         }
 
         [Fact]
@@ -334,8 +334,8 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
-            Assert.Equal(OfficeColor.Parse("FF0000"), row.Cells[0].ShadingFillColor);
-            Assert.Equal(OfficeColor.Parse("FFFF00"), row.Cells[1].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FF0000"), row.Cells[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("FFFF00"), row.Cells[1].FillColor);
         }
 
         [Fact]
@@ -480,13 +480,13 @@ namespace OfficeIMO.Tests {
             WordParagraph firstCellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
             WordParagraph secondCellParagraph = table.Rows[0].Cells[1].Paragraphs[0];
             Assert.Equal("A1", firstCellParagraph.Text);
-            Assert.Equal(WordParagraphAlignment.Center, firstCellParagraph.Alignment);
-            Assert.Equal(120, checked((int?)(firstCellParagraph.LineSpacingAfter?.ToTwips())));
-            Assert.Equal(360, checked((int?)(firstCellParagraph.IndentationBefore?.ToTwips())));
+            Assert.Equal(OfficeAlignment.Center, firstCellParagraph.Alignment);
+            Assert.Equal(120, checked((int?)(firstCellParagraph.SpacingAfter?.ToTwips())));
+            Assert.Equal(360, checked((int?)(firstCellParagraph.IndentStart?.ToTwips())));
             Assert.Equal("B1", secondCellParagraph.Text);
             Assert.Null(secondCellParagraph.Alignment);
-            Assert.Null(checked((int?)(secondCellParagraph.LineSpacingAfter?.ToTwips())));
-            Assert.Null(checked((int?)(secondCellParagraph.IndentationBefore?.ToTwips())));
+            Assert.Null(checked((int?)(secondCellParagraph.SpacingAfter?.ToTwips())));
+            Assert.Null(checked((int?)(secondCellParagraph.IndentStart?.ToTwips())));
         }
 
         [Fact]
@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
             WordParagraph[] runs = result.Document.Paragraphs.ToArray();
             Assert.Equal(19, runs.Length);
             Assert.Equal("plain ", runs[0].Text);
-            Assert.Null(runs[0].Underline);
+            Assert.False(runs[0].Underline);
             Assert.False(runs[0].Strikethrough);
             Assert.False(runs[0].DoubleStrikethrough);
             Assert.False(runs[0].Outline);
@@ -644,7 +644,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(runs[0].VerticalTextAlignment);
             Assert.Null(runs[0].Highlight);
             Assert.Equal("under ", runs[1].Text);
-            Assert.Equal(WordUnderlineStyle.Single, runs[1].Underline);
+            Assert.Equal(OfficeTextDecorationStyle.Single, runs[1].UnderlineStyle);
             Assert.Equal("sized ", runs[2].Text);
             Assert.Equal(14, runs[2].FontSize?.ToPoints());
             FontSizeComplexScript complexScriptSize = Assert.IsType<FontSizeComplexScript>(runs[2].RunXml()?.RunProperties?.FontSizeComplexScript);
@@ -678,7 +678,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("mark ", runs[16].Text);
             Assert.Equal(WordHighlightColor.Yellow, runs[16].Highlight);
             Assert.Equal("space ", runs[17].Text);
-            Assert.Equal(OfficeLength.Emus(80L * 635), runs[17].Spacing);
+            Assert.Equal(OfficeLength.Emus(80L * 635), runs[17].CharacterSpacing);
             Assert.Equal("direct", runs[18].Text);
             Assert.Equal(OfficeColor.Parse("336699"), runs[18].Color);
         }
@@ -774,9 +774,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("left", paragraphs[0].Text);
             Assert.Null(paragraphs[0].Alignment);
             Assert.Equal("center", paragraphs[1].Text);
-            Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].Alignment);
+            Assert.Equal(OfficeAlignment.Center, paragraphs[1].Alignment);
             Assert.Equal("right", paragraphs[2].Text);
-            Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].Alignment);
+            Assert.Equal(OfficeAlignment.Right, paragraphs[2].Alignment);
         }
 
         [Fact]
@@ -789,19 +789,19 @@ namespace OfficeIMO.Tests {
             WordParagraph[] paragraphs = result.Document.Paragraphs.ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("plain", paragraphs[0].Text);
-            Assert.Null(checked((int?)(paragraphs[0].LineSpacingBefore?.ToTwips())));
-            Assert.Null(checked((int?)(paragraphs[0].IndentationBefore?.ToTwips())));
+            Assert.Null(checked((int?)(paragraphs[0].SpacingBefore?.ToTwips())));
+            Assert.Null(checked((int?)(paragraphs[0].IndentStart?.ToTwips())));
             Assert.Equal("formatted", paragraphs[1].Text);
-            Assert.Equal(240, checked((int?)(paragraphs[1].LineSpacingBefore?.ToTwips())));
-            Assert.Equal(120, checked((int?)(paragraphs[1].LineSpacingAfter?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraphs[1].SpacingBefore?.ToTwips())));
+            Assert.Equal(120, checked((int?)(paragraphs[1].SpacingAfter?.ToTwips())));
             Assert.Equal(360, paragraphs[1].NativeLineSpacingValue);
-            Assert.Equal(720, checked((int?)(paragraphs[1].IndentationBefore?.ToTwips())));
-            Assert.Equal(360, checked((int?)(paragraphs[1].IndentationAfter?.ToTwips())));
-            Assert.Equal(240, checked((int?)(paragraphs[1].IndentationFirstLine?.ToTwips())));
+            Assert.Equal(720, checked((int?)(paragraphs[1].IndentStart?.ToTwips())));
+            Assert.Equal(360, checked((int?)(paragraphs[1].IndentEnd?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraphs[1].FirstLineIndent?.ToTwips())));
             Assert.Equal("hanging", paragraphs[2].Text);
-            Assert.Equal(720, checked((int?)(paragraphs[2].IndentationBefore?.ToTwips())));
-            Assert.Equal(360, checked((int?)(paragraphs[2].IndentationHanging?.ToTwips())));
-            Assert.Null(checked((int?)(paragraphs[2].IndentationFirstLine?.ToTwips())));
+            Assert.Equal(720, checked((int?)(paragraphs[2].IndentStart?.ToTwips())));
+            Assert.Equal(360, checked((int?)(paragraphs[2].HangingIndent?.ToTwips())));
+            Assert.Null(checked((int?)(paragraphs[2].FirstLineIndent?.ToTwips())));
         }
 
         [Fact]
@@ -835,9 +835,9 @@ namespace OfficeIMO.Tests {
             WordParagraph[] paragraphs = result.Document.Paragraphs.ToArray();
             Assert.Equal(2, paragraphs.Length);
             Assert.Equal("plain", paragraphs[0].Text);
-            Assert.Null(paragraphs[0].ShadingFillColor);
+            Assert.Null(paragraphs[0].ParagraphFillColor);
             Assert.Equal("shaded", paragraphs[1].Text);
-            Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ParagraphFillColor);
         }
 
         [Fact]
@@ -946,14 +946,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInStyleLevelParagraphNumbering() {
             byte[] docBytes = LegacyDocTestBuilder.CreateUnicodeDocWithBuiltInStyleLevelParagraphNumbering();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
             result.EnsureNoImportErrors();
             WordParagraph paragraph = Assert.Single(result.Document.Paragraphs);
             Assert.Equal("built-in style numbered", paragraph.Text);
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             Styles styles = WordPartXml.Styles(result.Document);
             Style style = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == headingStyleId);
@@ -1085,7 +1085,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph paragraph = Assert.Single(result.Document.Paragraphs);
             Assert.Equal("bidirectional paragraph", paragraph.Text);
-            Assert.True(paragraph.BiDi);
+            Assert.True(paragraph.RightToLeft);
         }
 
         [Fact]
@@ -1258,10 +1258,10 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             WordParagraph paragraph = Assert.Single(result.Document.Paragraphs);
             Assert.Equal("built in heading", paragraph.Text);
-            Assert.Equal(WordParagraphStyles.Heading1.ToStringStyle(), paragraph.StyleId);
+            Assert.Equal(WordParagraphStyle.Heading1.ToStringStyle(), paragraph.StyleId);
 
             Styles styles = WordPartXml.Styles(result.Document);
-            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyles.Heading1.ToStringStyle());
+            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyle.Heading1.ToStringStyle());
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyle.StyleParagraphProperties);
             Justification justification = Assert.IsType<Justification>(paragraphProperties.GetFirstChild<Justification>());
             Assert.Equal(JustificationValues.Center, justification.Val!.Value);
@@ -1314,9 +1314,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("LegacyDocInheritedHeading", paragraph.StyleId);
 
             Styles styles = WordPartXml.Styles(result.Document);
-            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyles.Heading1.ToStringStyle());
+            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyle.Heading1.ToStringStyle());
             BasedOn headingBasedOn = Assert.IsType<BasedOn>(headingStyle.GetFirstChild<BasedOn>());
-            Assert.Equal(WordParagraphStyles.Normal.ToStringStyle(), headingBasedOn.Val!.Value);
+            Assert.Equal(WordParagraphStyle.Normal.ToStringStyle(), headingBasedOn.Val!.Value);
             StyleParagraphProperties headingParagraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyle.StyleParagraphProperties);
             Justification headingJustification = Assert.IsType<Justification>(headingParagraphProperties.GetFirstChild<Justification>());
             Assert.Equal(JustificationValues.Center, headingJustification.Val!.Value);
@@ -1328,7 +1328,7 @@ namespace OfficeIMO.Tests {
 
             Style childStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocInheritedHeading");
             BasedOn childBasedOn = Assert.IsType<BasedOn>(childStyle.GetFirstChild<BasedOn>());
-            Assert.Equal(WordParagraphStyles.Heading1.ToStringStyle(), childBasedOn.Val!.Value);
+            Assert.Equal(WordParagraphStyle.Heading1.ToStringStyle(), childBasedOn.Val!.Value);
             StyleRunProperties childRunProperties = Assert.IsType<StyleRunProperties>(childStyle.StyleRunProperties);
             Assert.NotNull(childRunProperties.GetFirstChild<Italic>());
             Assert.NotNull(childRunProperties.GetFirstChild<ItalicComplexScript>());
@@ -1916,13 +1916,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Body with note", result.Document.Sections[0].Paragraphs[0].Text);
                 Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Footnote);
 
-                WordFootNote footnote = Assert.Single(result.Document.FootNotes);
+                WordFootnote footnote = Assert.Single(result.Document.Footnotes);
                 Assert.Equal("Projected footnote", footnote.Paragraphs![1].Text);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordFootNote reloadedFootnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote reloadedFootnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal("Projected footnote", reloadedFootnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docxPath);
@@ -1945,7 +1945,7 @@ namespace OfficeIMO.Tests {
                 diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
             Assert.Contains(result.Summary.Diagnostics, diagnostic =>
                 diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            Assert.Empty(endnote ? result.Document.EndNotes : result.Document.FootNotes);
+            Assert.Empty(endnote ? result.Document.Endnotes : result.Document.Footnotes);
             Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
             Assert.ThrowsAny<OfficeConversionException>(() => result.Summary.ThrowIfLoss());
         }
@@ -1994,13 +1994,13 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with formatted note", result.Document.Sections[0].Paragraphs[0].Text);
 
-                WordFootNote footnote = Assert.Single(result.Document.FootNotes);
+                WordFootnote footnote = Assert.Single(result.Document.Footnotes);
                 AssertFormattedNoteRuns(footnote.Paragraphs!);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordFootNote reloadedFootnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote reloadedFootnote = Assert.Single(reloaded.Footnotes);
                 AssertFormattedNoteRuns(reloadedFootnote.Paragraphs!);
             } finally {
                 DeleteIfExists(docxPath);
@@ -2020,13 +2020,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Body with endnote", result.Document.Sections[0].Paragraphs[0].Text);
                 Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Endnote);
 
-                WordEndNote endnote = Assert.Single(result.Document.EndNotes);
+                WordEndnote endnote = Assert.Single(result.Document.Endnotes);
                 Assert.Equal("Projected endnote", endnote.Paragraphs![1].Text);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordEndNote reloadedEndnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote reloadedEndnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal("Projected endnote", reloadedEndnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docxPath);
@@ -2045,13 +2045,13 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with formatted endnote", result.Document.Sections[0].Paragraphs[0].Text);
 
-                WordEndNote endnote = Assert.Single(result.Document.EndNotes);
+                WordEndnote endnote = Assert.Single(result.Document.Endnotes);
                 AssertFormattedNoteRuns(endnote.Paragraphs!);
 
                 result.Document.Save(docxPath);
 
                 using WordDocument reloaded = WordDocument.Load(docxPath);
-                WordEndNote reloadedEndnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote reloadedEndnote = Assert.Single(reloaded.Endnotes);
                 AssertFormattedNoteRuns(reloadedEndnote.Paragraphs!);
             } finally {
                 DeleteIfExists(docxPath);
@@ -2215,7 +2215,7 @@ namespace OfficeIMO.Tests {
         private static void AddCustomParagraphStyle(Styles styles, string styleId, string styleName, StyleRunProperties runProperties) {
             var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
             style.Append(new StyleName { Val = styleName });
-            style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+            style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
             style.Append(runProperties);
             styles.Append(style);
         }
@@ -2459,27 +2459,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedText, paragraph.Xml().Descendants<Text>().Select(text => text.Text).ToArray());
         }
 
-        private static void AssertHeaderFooterParagraphFormatting(WordParagraph paragraph, WordParagraphAlignment expectedAlignment) {
+        private static void AssertHeaderFooterParagraphFormatting(WordParagraph paragraph, OfficeAlignment expectedAlignment) {
             Assert.Equal(expectedAlignment, paragraph.Alignment);
-            Assert.Equal(240, checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-            Assert.Equal(120, checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+            Assert.Equal(120, checked((int?)(paragraph.SpacingAfter?.ToTwips())));
             Assert.Equal(360, paragraph.NativeLineSpacingValue);
-            Assert.Equal(720, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-            Assert.Equal(360, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
-            Assert.Equal(240, checked((int?)(paragraph.IndentationFirstLine?.ToTwips())));
+            Assert.Equal(720, checked((int?)(paragraph.IndentStart?.ToTwips())));
+            Assert.Equal(360, checked((int?)(paragraph.IndentEnd?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraph.FirstLineIndent?.ToTwips())));
         }
 
-        private static void ApplyNoteParagraphFormatting(WordParagraph paragraph, WordParagraphAlignment alignment) {
+        private static void ApplyNoteParagraphFormatting(WordParagraph paragraph, OfficeAlignment alignment) {
             paragraph.Alignment = alignment;
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-            paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-            paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+            paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
         }
 
-        private static void AssertNoteParagraphFormatting(IReadOnlyList<WordParagraph> paragraphs, string expectedText, WordParagraphAlignment expectedAlignment) {
+        private static void AssertNoteParagraphFormatting(IReadOnlyList<WordParagraph> paragraphs, string expectedText, OfficeAlignment expectedAlignment) {
             WordParagraph paragraph = Assert.Single(paragraphs, noteParagraph => noteParagraph.Text == expectedText);
             AssertHeaderFooterParagraphFormatting(paragraph, expectedAlignment);
         }
@@ -3079,11 +3079,11 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Visit ");
-                    paragraph.AddHyperlink("OfficeIMO", new Uri("https://officeimo.net/docs"), addStyle: true);
+                    paragraph.AddHyperlink("OfficeIMO", new Uri("https://officeimo.net/docs"), new WordHyperlinkOptions { ApplyStyle = true });
                     paragraph.AddText(" today");
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Table link", new Uri("mailto:support@example.org"), addStyle: true);
+                    table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Table link", new Uri("mailto:support@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
 
                     document.Save(docPath);
                 }
@@ -3125,7 +3125,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Mixed ");
-                    paragraph.AddHyperlink("A", new Uri("https://officeimo.net/mixed"), addStyle: true);
+                    paragraph.AddHyperlink("A", new Uri("https://officeimo.net/mixed"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new TabChar()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -3166,7 +3166,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    document.AddParagraph("Jump ").AddHyperlink("inside", "TargetBookmark", addStyle: true);
+                    document.AddParagraph("Jump ").AddBookmarkLink("inside", "TargetBookmark", new WordHyperlinkOptions { ApplyStyle = true });
                     document.AddParagraph("Target").AddBookmark("TargetBookmark");
 
                     document.Save(docPath);
@@ -3670,7 +3670,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Open ");
-                paragraph.AddHyperlink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
+                paragraph.AddHyperlink("site", new Uri("https://officeimo.net/docs"), new WordHyperlinkOptions { ApplyStyle = true });
                 WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, h => h.AppendChild(new Run(new FootnoteReference { Id = 1 })));
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -3690,9 +3690,9 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 document.AddParagraph("Macro project");
-                document.AddMacro(macroPath);
+                document.AddVbaProject(macroPath);
 
-                Assert.True(document.HasMacros);
+                Assert.True(document.HasVbaProject);
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -3710,33 +3710,33 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-inline-control"), addStyle: true);
+                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, bodyParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC body hyperlink inline content control", "BodyLinkOne", "BodyLinkNested", "BodyLinkTwo"));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
-                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell@example.org"), addStyle: true);
+                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, cellParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC table hyperlink inline content control", "CellLinkOne", "CellLinkNested", "CellLinkTwo"));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
-                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-inline-control"), addStyle: true);
+                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, headerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC header hyperlink inline content control", "HeaderLinkOne", "HeaderLinkNested", "HeaderLinkTwo"));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer@example.org"), addStyle: true);
+                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footer hyperlink inline content control", "FooterLinkOne", "FooterLinkNested", "FooterLinkTwo"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), addStyle: true);
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
+                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footnote hyperlink inline content control", "FootnoteLinkOne", "FootnoteLinkNested", "FootnoteLinkTwo"));
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote@example.org"), addStyle: true);
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
+                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC endnote hyperlink inline content control", "EndnoteLinkOne", "EndnoteLinkNested", "EndnoteLinkTwo"));
 
                     document.Save(docPath);
@@ -3766,13 +3766,13 @@ namespace OfficeIMO.Tests {
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FooterLinkOneFooterLinkNestedFooterLinkTwo")!;
                 Assert.Equal("mailto:footer@example.org", footerLink.Uri?.ToString());
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordHyperlink footnoteLink = Assert.Single(
                     DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FootnoteLinkOneFootnoteLinkNestedFootnoteLinkTwo")!;
                 Assert.Equal("https://officeimo.net/footnote-inline-control", footnoteLink.Uri?.ToString());
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 WordHyperlink endnoteLink = Assert.Single(
                     DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteLinkOneEndnoteLinkNestedEndnoteLinkTwo")!;
@@ -3867,7 +3867,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Body with footer total pages");
                     WordFooter footer = document.Sections[0].PageSetup.Footer;
-                    footer.AddParagraph("Page ").AddPageNumber(includeTotalPages: true);
+                    footer.AddParagraph("Page ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
                     document.Save(docPath);
                 }
@@ -3913,7 +3913,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Body with styled footer page number");
                     WordFooter footer = document.Sections[0].PageSetup.Footer;
-                    footer.AddPageNumber(WordPageNumberStyle.PageNumberXofY);
+                    footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PageNumberXofY });
 
                     document.Save(docPath);
                 }
@@ -4296,7 +4296,7 @@ namespace OfficeIMO.Tests {
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Header ");
-                    header.AddHyperlink("site", new Uri("https://officeimo.net/header"), addStyle: true);
+                    header.AddHyperlink("site", new Uri("https://officeimo.net/header"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, header.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
                         h.Append(new Run(new Text("tab") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4307,7 +4307,7 @@ namespace OfficeIMO.Tests {
                     });
                     header.AddText(" done");
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footer.AddHyperlink("mail", new Uri("mailto:footer@example.org"), addStyle: true);
+                    footer.AddHyperlink("mail", new Uri("mailto:footer@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
                         h.Append(new Run(new Text("break") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4436,9 +4436,9 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with linked notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote ").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperlink("site", new Uri("https://officeimo.net/footnote"), addStyle: true);
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote ").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
+                    footnoteBody.AddHyperlink("site", new Uri("https://officeimo.net/footnote"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
                         h.Append(new Run(new Text("tab") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4448,9 +4448,9 @@ namespace OfficeIMO.Tests {
                         h.Append(new Run(new Text("page") { Space = SpaceProcessingModeValues.Preserve }));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote ").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperlink("mail", new Uri("mailto:endnote@example.org"), addStyle: true);
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote ").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
+                    endnoteBody.AddHyperlink("mail", new Uri("mailto:endnote@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
                         h.Append(new Run(new Text("break") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4467,7 +4467,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Equal("Body with linked notes", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 IReadOnlyList<WordParagraph> footnoteRuns = footnote.Paragraphs!;
                 string footnoteText = string.Concat(footnoteRuns.Select(GetNoteRunText));
                 Assert.Equal(" footnote site\ttab\vreturn\fpage", footnoteText);
@@ -4484,7 +4484,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(footnoteBreaks[0].Type);
                 Assert.Equal(BreakValues.Page, footnoteBreaks[1].Type!.Value);
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 IReadOnlyList<WordParagraph> endnoteRuns = endnote.Paragraphs!;
                 string endnoteText = string.Concat(endnoteRuns.Select(GetNoteRunText));
                 Assert.Equal(" endnote mail\vbreak\vreturn", endnoteText);
@@ -4511,8 +4511,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with controlled notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("FootnoteContentOne") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4520,7 +4520,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditFootnotes(document, footnotes => {
                         Footnote sourceFootnote = footnotes
                             .Elements<Footnote>()
-                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == footnoteReference.Footnote!.ReferenceId);
                         sourceFootnote.RemoveAllChildren<Paragraph>();
                         sourceFootnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote content control" }),
@@ -4532,8 +4532,8 @@ namespace OfficeIMO.Tests {
                                 new Paragraph(new Run(new Text("FootnoteContentTwo") { Space = SpaceProcessingModeValues.Preserve })))));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("EndnoteContentOne") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4541,7 +4541,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditEndnotes(document, endnotes => {
                         Endnote sourceEndnote = endnotes
                             .Elements<Endnote>()
-                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == endnoteReference.Endnote!.ReferenceId);
                         sourceEndnote.RemoveAllChildren<Paragraph>();
                         sourceEndnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote content control" }),
@@ -4562,12 +4562,12 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Equal("Body with controlled notes", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 string footnoteText = string.Concat(footnote.Paragraphs!.Select(GetNoteRunText));
                 Assert.Equal(" FootnoteContentOneFootnoteContentNestedFootnoteContentTwo", footnoteText);
                 Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtBlock>());
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 string endnoteText = string.Concat(endnote.Paragraphs!.Select(GetNoteRunText));
                 Assert.Equal(" EndnoteContentOneEndnoteContentNestedEndnoteContentTwo", endnoteText);
                 Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtBlock>());
@@ -4584,11 +4584,11 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with bookmark-only note content controls");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
                     WordPartXml.EditFootnotes(document, footnotes => {
                         Footnote sourceFootnote = footnotes
                             .Elements<Footnote>()
-                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == footnoteReference.Footnote!.ReferenceId);
                         sourceFootnote.RemoveAllChildren<Paragraph>();
                         sourceFootnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC footnote bookmark-only content control" }),
@@ -4598,11 +4598,11 @@ namespace OfficeIMO.Tests {
                                 new Paragraph(new Run(new Text("FootnoteAfterBookmark") { Space = SpaceProcessingModeValues.Preserve })))));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
                     WordPartXml.EditEndnotes(document, endnotes => {
                         Endnote sourceEndnote = endnotes
                             .Elements<Endnote>()
-                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == endnoteReference.Endnote!.ReferenceId);
                         sourceEndnote.RemoveAllChildren<Paragraph>();
                         sourceEndnote.Append(new SdtBlock(
                             new SdtProperties(new SdtAlias { Val = "Legacy DOC endnote bookmark-only content control" }),
@@ -4622,11 +4622,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "FootnoteBookmarkOnlyContentControl");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteBookmarkOnlyContentControl");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph footnoteParagraph = AssertSingleParagraphWithBookmarkStart(footnote.Paragraphs!, "FootnoteBookmarkOnlyContentControl");
                 AssertLeadingZeroLengthBookmarkContent(footnoteParagraph, "FootnoteBookmarkOnlyContentControl", "FootnoteAfterBookmark", expectedPrefix: " ");
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 WordParagraph endnoteParagraph = AssertSingleParagraphWithBookmarkStart(endnote.Paragraphs!, "EndnoteBookmarkOnlyContentControl");
                 AssertLeadingZeroLengthBookmarkContent(endnoteParagraph, "EndnoteBookmarkOnlyContentControl", "EndnoteAfterBookmark", expectedPrefix: " ");
 
@@ -4689,8 +4689,8 @@ namespace OfficeIMO.Tests {
                     });
 
                     WordParagraph noteReferences = document.AddParagraph("Body with inline controlled notes");
-                    WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = noteReferences.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(CreateInlineContentControl(
@@ -4700,8 +4700,8 @@ namespace OfficeIMO.Tests {
                             CreateTextRun("FootnoteInlineTwo")));
                     });
 
-                    WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = noteReferences.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(CreateInlineContentControl(
@@ -4729,9 +4729,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloadedSection.PageSetup.Header.Paragraphs, paragraph => paragraph.Text == "HeaderInlineOneHeaderInlineNestedHeaderInlineTwo");
                 Assert.Contains(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "FooterInlineOneFooterInlineNestedFooterInlineTwo");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" FootnoteInlineOneFootnoteInlineNestedFootnoteInlineTwo", string.Concat(footnote.Paragraphs!.Select(GetNoteRunText)));
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" EndnoteInlineOneEndnoteInlineNestedEndnoteInlineTwo", string.Concat(endnote.Paragraphs!.Select(GetNoteRunText)));
 
                 Assert.Empty(WordPartXml.Document(reloaded).Descendants<SdtRun>());
@@ -4752,8 +4752,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with bookmarked notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4762,8 +4762,8 @@ namespace OfficeIMO.Tests {
                             new BookmarkEnd { Id = "71" });
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4783,13 +4783,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteBookmark");
 
                 WordParagraph reloadedFootnoteParagraph = Assert.Single(
-                    Assert.Single(reloaded.FootNotes).Paragraphs!,
+                    Assert.Single(reloaded.Footnotes).Paragraphs!,
                     paragraph => paragraph.Bookmark?.Name == "FootnoteBookmark");
                 Assert.Equal(" FootnoteMarked", reloadedFootnoteParagraph.Xml().InnerText);
                 AssertNoteBookmarkContent(reloadedFootnoteParagraph, "FootnoteBookmark", "FootnoteMarked", expectedPrefix: " ");
 
                 WordParagraph reloadedEndnoteParagraph = Assert.Single(
-                    Assert.Single(reloaded.EndNotes).Paragraphs!,
+                    Assert.Single(reloaded.Endnotes).Paragraphs!,
                     paragraph => paragraph.Bookmark?.Name == "EndnoteBookmark");
                 Assert.Equal(" EndnoteMarked", reloadedEndnoteParagraph.Xml().InnerText);
                 AssertNoteBookmarkContent(reloadedEndnoteParagraph, "EndnoteBookmark", "EndnoteMarked", expectedPrefix: " ");
@@ -4806,8 +4806,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with cross bookmarked notes");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph firstFootnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph firstFootnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     firstFootnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4822,8 +4822,8 @@ namespace OfficeIMO.Tests {
                             new BookmarkEnd { Id = "73" });
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph firstEndnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph firstEndnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     firstEndnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(
@@ -4848,14 +4848,14 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "FootnoteCrossBookmark");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteCrossBookmark");
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph firstFootnoteParagraph = AssertSingleParagraphWithBookmarkStart(footnote.Paragraphs!, "FootnoteCrossBookmark");
                 WordParagraph secondFootnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     footnote.Paragraphs!,
                     AssertBookmarkStartId(firstFootnoteParagraph, "FootnoteCrossBookmark"));
                 AssertCrossParagraphBookmarkContent(firstFootnoteParagraph, secondFootnoteParagraph, "FootnoteCrossBookmark", "FootnoteFirst", "FootnoteSecond", expectedPrefix: " ");
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 WordParagraph firstEndnoteParagraph = AssertSingleParagraphWithBookmarkStart(endnote.Paragraphs!, "EndnoteCrossBookmark");
                 WordParagraph secondEndnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     endnote.Paragraphs!,
@@ -4874,8 +4874,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with note level bookmarks");
 
-                    WordParagraph footnoteReference = paragraph.AddFootNote("footnote placeholder").Paragraph;
-                    WordParagraph firstFootnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("footnote placeholder").Paragraph;
+                    WordParagraph firstFootnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     firstFootnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("FootnoteFirst") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4888,13 +4888,13 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditFootnotes(document, footnotes => {
                         Footnote footnote = footnotes
                             .Elements<Footnote>()
-                            .Single(note => note.Id?.Value == footnoteReference.FootNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == footnoteReference.Footnote!.ReferenceId);
                         footnote.InsertBefore(new BookmarkStart { Id = "75", Name = "FootnoteLevelBookmark" }, footnote.Elements<Paragraph>().Single(item => item.InnerText == "FootnoteFirst"));
                         footnote.InsertBefore(new BookmarkEnd { Id = "75" }, footnote.Elements<Paragraph>().Single(item => item.InnerText == "FootnoteSecond"));
                     });
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("endnote placeholder").Paragraph;
-                    WordParagraph firstEndnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("endnote placeholder").Paragraph;
+                    WordParagraph firstEndnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     firstEndnoteBody.Edit(p => {
                         p.RemoveAllChildren<Run>();
                         p.Append(new Run(new Text("EndnoteFirst") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4907,7 +4907,7 @@ namespace OfficeIMO.Tests {
                     WordPartXml.EditEndnotes(document, endnotes => {
                         Endnote endnote = endnotes
                             .Elements<Endnote>()
-                            .Single(note => note.Id?.Value == endnoteReference.EndNote!.ReferenceId);
+                            .Single(note => note.Id?.Value == endnoteReference.Endnote!.ReferenceId);
                         endnote.InsertBefore(new BookmarkStart { Id = "76", Name = "EndnoteLevelBookmark" }, endnote.Elements<Paragraph>().Single(item => item.InnerText == "EndnoteFirst"));
                         endnote.InsertBefore(new BookmarkEnd { Id = "76" }, endnote.Elements<Paragraph>().Single(item => item.InnerText == "EndnoteSecond"));
                     });
@@ -4922,14 +4922,14 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "FootnoteLevelBookmark");
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "EndnoteLevelBookmark");
 
-                WordFootNote reloadedFootnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote reloadedFootnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph firstReloadedFootnoteParagraph = AssertSingleParagraphWithBookmarkStart(reloadedFootnote.Paragraphs!, "FootnoteLevelBookmark");
                 WordParagraph secondReloadedFootnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     reloadedFootnote.Paragraphs!,
                     AssertBookmarkStartId(firstReloadedFootnoteParagraph, "FootnoteLevelBookmark"));
                 AssertParagraphBoundaryBookmarkContent(firstReloadedFootnoteParagraph, secondReloadedFootnoteParagraph, "FootnoteLevelBookmark", "FootnoteFirst", "FootnoteSecond", expectedPrefix: " ");
 
-                WordEndNote reloadedEndnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote reloadedEndnote = Assert.Single(reloaded.Endnotes);
                 WordParagraph firstReloadedEndnoteParagraph = AssertSingleParagraphWithBookmarkStart(reloadedEndnote.Paragraphs!, "EndnoteLevelBookmark");
                 WordParagraph secondReloadedEndnoteParagraph = AssertSingleParagraphWithBookmarkEnd(
                     reloadedEndnote.Paragraphs!,
@@ -5059,22 +5059,22 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Body with formatted header footer paragraphs");
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Formatted header");
-                    header.Alignment = WordParagraphAlignment.Center;
-                    header.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    header.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    header.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-                    header.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    header.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-                    header.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+                    header.Alignment = OfficeAlignment.Center;
+                    header.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    header.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    header.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+                    header.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    header.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+                    header.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
 
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Formatted footer");
-                    footer.Alignment = WordParagraphAlignment.Right;
-                    footer.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    footer.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    footer.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-                    footer.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    footer.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-                    footer.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+                    footer.Alignment = OfficeAlignment.Right;
+                    footer.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    footer.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    footer.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+                    footer.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    footer.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+                    footer.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
 
                     document.Save(docPath);
                 }
@@ -5087,8 +5087,8 @@ namespace OfficeIMO.Tests {
                 WordParagraph footerParagraph = Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs);
                 Assert.Equal("Formatted header", headerParagraph.Text);
                 Assert.Equal("Formatted footer", footerParagraph.Text);
-                AssertHeaderFooterParagraphFormatting(headerParagraph, WordParagraphAlignment.Center);
-                AssertHeaderFooterParagraphFormatting(footerParagraph, WordParagraphAlignment.Right);
+                AssertHeaderFooterParagraphFormatting(headerParagraph, OfficeAlignment.Center);
+                AssertHeaderFooterParagraphFormatting(footerParagraph, OfficeAlignment.Right);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5101,7 +5101,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with native note");
-                    paragraph.AddFootNote("Native footnote");
+                    paragraph.AddFootnote("Native footnote");
 
                     document.Save(docPath);
                 }
@@ -5130,7 +5130,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Body with native note", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" Native footnote", footnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docPath);
@@ -5145,8 +5145,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph reference = paragraph.AddFootNote("plain ").Paragraph;
-                    WordParagraph noteBody = reference.FootNote!.Paragraphs![1];
+                    WordParagraph reference = paragraph.AddFootnote("plain ").Paragraph;
+                    WordParagraph noteBody = reference.Footnote!.Paragraphs![1];
                     noteBody.AddText("bold ").Bold();
                     noteBody.AddText("italic").Italic();
 
@@ -5170,7 +5170,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 AssertFormattedNoteRuns(footnote.Paragraphs!, expectedPrefix: " ");
             } finally {
                 DeleteIfExists(docPath);
@@ -5184,7 +5184,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with native endnote");
-                    paragraph.AddEndNote("Native endnote");
+                    paragraph.AddEndnote("Native endnote");
 
                     document.Save(docPath);
                 }
@@ -5214,7 +5214,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Body with native endnote", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" Native endnote", endnote.Paragraphs![1].Text);
             } finally {
                 DeleteIfExists(docPath);
@@ -5228,14 +5228,14 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with note page fields");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote page ").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
-                    footnoteBody.AddPageNumber(includeTotalPages: true);
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote page ").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
+                    footnoteBody.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                     footnoteBody.AddText(" done");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote page ").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
-                    endnoteBody.AddPageNumber(includeTotalPages: true);
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote page ").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
+                    endnoteBody.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                     endnoteBody.AddText(" done");
 
                     document.Save(docPath);
@@ -5250,8 +5250,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                AssertNotePageFields(Assert.Single(reloaded.FootNotes).Paragraphs!, " Footnote page ");
-                AssertNotePageFields(Assert.Single(reloaded.EndNotes).Paragraphs!, " Endnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Footnotes).Paragraphs!, " Footnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Endnotes).Paragraphs!, " Endnote page ");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5264,15 +5264,15 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body with note complex page fields");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote page ").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote page ").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
                     footnoteBody.AddField(WordFieldType.Page, advanced: true);
                     footnoteBody.AddText(" of ");
                     footnoteBody.AddField(WordFieldType.NumPages, advanced: true);
                     footnoteBody.AddText(" done");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote page ").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote page ").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
                     endnoteBody.AddField(WordFieldType.Page, advanced: true);
                     endnoteBody.AddText(" of ");
                     endnoteBody.AddField(WordFieldType.NumPages, advanced: true);
@@ -5290,8 +5290,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                AssertNotePageFields(Assert.Single(reloaded.FootNotes).Paragraphs!, " Footnote page ");
-                AssertNotePageFields(Assert.Single(reloaded.EndNotes).Paragraphs!, " Endnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Footnotes).Paragraphs!, " Footnote page ");
+                AssertNotePageFields(Assert.Single(reloaded.Endnotes).Paragraphs!, " Endnote page ");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5305,8 +5305,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph reference = paragraph.AddEndNote("plain ").Paragraph;
-                    WordParagraph noteBody = reference.EndNote!.Paragraphs![1];
+                    WordParagraph reference = paragraph.AddEndnote("plain ").Paragraph;
+                    WordParagraph noteBody = reference.Endnote!.Paragraphs![1];
                     noteBody.AddText("bold ").Bold();
                     noteBody.AddText("italic").Italic();
 
@@ -5333,7 +5333,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 AssertFormattedNoteRuns(endnote.Paragraphs!, expectedPrefix: " ");
             } finally {
                 DeleteIfExists(docPath);
@@ -5348,13 +5348,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Centered footnote").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Centered footnote");
-                    ApplyNoteParagraphFormatting(footnoteBody, WordParagraphAlignment.Center);
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Centered footnote").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Centered footnote");
+                    ApplyNoteParagraphFormatting(footnoteBody, OfficeAlignment.Center);
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Right endnote").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Right endnote");
-                    ApplyNoteParagraphFormatting(endnoteBody, WordParagraphAlignment.Right);
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Right endnote").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Right endnote");
+                    ApplyNoteParagraphFormatting(endnoteBody, OfficeAlignment.Right);
 
                     document.Save(docPath);
                 }
@@ -5363,10 +5363,10 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
-                AssertNoteParagraphFormatting(footnote.Paragraphs!, " Centered footnote", WordParagraphAlignment.Center);
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
-                AssertNoteParagraphFormatting(endnote.Paragraphs!, " Right endnote", WordParagraphAlignment.Right);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
+                AssertNoteParagraphFormatting(footnote.Paragraphs!, " Centered footnote", OfficeAlignment.Center);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
+                AssertNoteParagraphFormatting(endnote.Paragraphs!, " Right endnote", OfficeAlignment.Right);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5380,13 +5380,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote first").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote first").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
                     WordParagraph footnoteEmpty = footnoteBody.AddParagraph();
                     footnoteEmpty.AddParagraph("Footnote last");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote first").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote first").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
                     WordParagraph endnoteEmpty = endnoteBody.AddParagraph();
                     endnoteEmpty.AddParagraph("Endnote last");
 
@@ -5398,12 +5398,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" Footnote first", footnote.Paragraphs![1].Text);
                 Assert.Equal(string.Empty, footnote.Paragraphs[2].Text);
                 Assert.Equal("Footnote last", footnote.Paragraphs[3].Text);
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" Endnote first", endnote.Paragraphs![1].Text);
                 Assert.Equal(string.Empty, endnote.Paragraphs[2].Text);
                 Assert.Equal("Endnote last", endnote.Paragraphs[3].Text);
@@ -5420,8 +5420,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote first").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote first").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
                     footnoteBody.AddBreak();
                     footnoteBody.AddText("Footnote second");
                     footnoteBody.Edit(p => p.Append(new Run(new CarriageReturn())));
@@ -5429,8 +5429,8 @@ namespace OfficeIMO.Tests {
                     footnoteBody.AddBreak(WordBreakType.Column);
                     footnoteBody.AddText("Footnote column");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote first").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote first").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
                     endnoteBody.AddBreak();
                     endnoteBody.AddText("Endnote second");
                     endnoteBody.Edit(p => p.Append(new Run(new CarriageReturn())));
@@ -5445,8 +5445,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.FootNotes).Paragraphs![1], " Footnote first", "Footnote second", "Footnote return", "Footnote column");
-                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.EndNotes).Paragraphs![1], " Endnote first", "Endnote second", "Endnote return", "Endnote column");
+                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.Footnotes).Paragraphs![1], " Footnote first", "Footnote second", "Footnote return", "Footnote column");
+                AssertNoteTextWrappingCarriageReturnAndColumnBreaks(Assert.Single(reloaded.Endnotes).Paragraphs![1], " Endnote first", "Endnote second", "Endnote return", "Endnote column");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5460,13 +5460,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote first").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote first").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote first");
                     footnoteBody.AddBreak(WordBreakType.Page);
                     footnoteBody.AddText("Footnote page");
 
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote first").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote first").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote first");
                     endnoteBody.AddBreak(WordBreakType.Page);
                     endnoteBody.AddText("Endnote page");
 
@@ -5477,8 +5477,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
-                AssertNotePageBreak(Assert.Single(reloaded.FootNotes).Paragraphs![1], " Footnote first", "Footnote page");
-                AssertNotePageBreak(Assert.Single(reloaded.EndNotes).Paragraphs![1], " Endnote first", "Endnote page");
+                AssertNotePageBreak(Assert.Single(reloaded.Footnotes).Paragraphs![1], " Footnote first", "Footnote page");
+                AssertNotePageBreak(Assert.Single(reloaded.Endnotes).Paragraphs![1], " Endnote first", "Endnote page");
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5831,7 +5831,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph();
                     paragraph.AddText("plain ");
-                    paragraph.AddText("under ").Underline(WordUnderlineStyle.Single);
+                    paragraph.AddText("under ").UnderlineStyle(OfficeTextDecorationStyle.Single);
                     paragraph.AddText("sized ").FontSize(global::OfficeIMO.OfficeLength.Points(14));
                     paragraph.AddText("strike ").Strikethrough();
                     paragraph.AddText("double ").DoubleStrikethrough();
@@ -5853,13 +5853,13 @@ namespace OfficeIMO.Tests {
                         r.RunProperties ??= new RunProperties();
                         r.RunProperties.NoProof = new NoProof();
                     });
-                    paragraph.AddText("caps ").CapsStyle(WordCapsStyle.Caps);
+                    paragraph.AddText("caps ").Capitalization(OfficeCapitalization.AllCaps);
                     paragraph.AddText("small ").SmallCaps();
                     paragraph.AddText("super ").Superscript();
                     paragraph.AddText("sub ").Subscript();
                     paragraph.AddText("mark ").Highlight(WordHighlightColor.Yellow);
                     WordParagraph spaced = paragraph.AddText("space ");
-                    spaced.Spacing = OfficeLength.Emus((long)(80) * 635);
+                    spaced.CharacterSpacing = OfficeLength.Emus((long)(80) * 635);
                     paragraph.AddText("color").Color(OfficeColor.Parse("336699"));
 
                     document.Save(docPath);
@@ -5877,7 +5877,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] runs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(18, runs.Length);
                 Assert.Equal("plain ", runs[0].Text);
-                Assert.Null(runs[0].Underline);
+                Assert.False(runs[0].Underline);
                 Assert.False(runs[0].Strikethrough);
                 Assert.False(runs[0].DoubleStrikethrough);
                 Assert.False(runs[0].Outline);
@@ -5890,7 +5890,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(runs[0].VerticalTextAlignment);
                 Assert.Null(runs[0].Highlight);
                 Assert.Equal("under ", runs[1].Text);
-                Assert.Equal(WordUnderlineStyle.Single, runs[1].Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, runs[1].UnderlineStyle);
                 Assert.Equal("sized ", runs[2].Text);
                 Assert.Equal(14, runs[2].FontSize?.ToPoints());
                 Assert.Equal("strike ", runs[3].Text);
@@ -5920,7 +5920,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("mark ", runs[15].Text);
                 Assert.Equal(WordHighlightColor.Yellow, runs[15].Highlight);
                 Assert.Equal("space ", runs[16].Text);
-                Assert.Equal(OfficeLength.Emus(80L * 635), runs[16].Spacing);
+                Assert.Equal(OfficeLength.Emus(80L * 635), runs[16].CharacterSpacing);
                 Assert.Equal("color", runs[17].Text);
                 Assert.Equal(OfficeColor.Parse("336699"), runs[17].Color);
             } finally {
@@ -6266,7 +6266,7 @@ namespace OfficeIMO.Tests {
                     });
 
                     WordParagraph linked = document.AddParagraph("Link ");
-                    linked.AddHyperlink("A", new Uri("https://officeimo.net/hyphens"), addStyle: true);
+                    linked.AddHyperlink("A", new Uri("https://officeimo.net/hyphens"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, linked.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new NoBreakHyphen()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6281,10 +6281,10 @@ namespace OfficeIMO.Tests {
                     footer.Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].Edit(p => p.Append(new Run(new NoBreakHyphen()), new Run(new Text("NoBreak")), new Run(new SoftHyphen()), new Run(new Text("Soft"))));
 
                     document.Save(docPath);
                 }
@@ -6301,8 +6301,8 @@ namespace OfficeIMO.Tests {
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Equal($"Header{noBreak}NoBreak{soft}Soft", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs).Xml().InnerText);
                 Assert.Equal($"Footer{noBreak}NoBreak{soft}Soft", Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs).Xml().InnerText);
-                Assert.Equal($" Footnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.FootNotes).Paragraphs![1].Xml().InnerText);
-                Assert.Equal($" Endnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.EndNotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal($" Footnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.Footnotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal($" Endnote{noBreak}NoBreak{soft}Soft", Assert.Single(reloaded.Endnotes).Paragraphs![1].Xml().InnerText);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6318,7 +6318,7 @@ namespace OfficeIMO.Tests {
                     body.Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     WordParagraph linked = document.AddParagraph("Link ");
-                    linked.AddHyperlink("A", new Uri("https://officeimo.net/rendered-page-break"), addStyle: true);
+                    linked.AddHyperlink("A", new Uri("https://officeimo.net/rendered-page-break"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, linked.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new LastRenderedPageBreak()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6331,10 +6331,10 @@ namespace OfficeIMO.Tests {
                     footer.Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     document.Save(docPath);
                 }
@@ -6353,8 +6353,8 @@ namespace OfficeIMO.Tests {
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Equal("HeaderAfter", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs).Xml().InnerText);
                 Assert.Equal("FooterAfter", Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs).Xml().InnerText);
-                Assert.Equal(" FootnoteAfter", Assert.Single(reloaded.FootNotes).Paragraphs![1].Xml().InnerText);
-                Assert.Equal(" EndnoteAfter", Assert.Single(reloaded.EndNotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal(" FootnoteAfter", Assert.Single(reloaded.Footnotes).Paragraphs![1].Xml().InnerText);
+                Assert.Equal(" EndnoteAfter", Assert.Single(reloaded.Endnotes).Paragraphs![1].Xml().InnerText);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6369,35 +6369,35 @@ namespace OfficeIMO.Tests {
                     WordParagraph body = document.AddParagraph("Body");
                     body.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
                     WordParagraph bodyLink = document.AddParagraph("BodyLink ");
-                    bodyLink.AddHyperlink("site", new Uri("https://officeimo.net/proofing"), addStyle: true);
+                    bodyLink.AddHyperlink("site", new Uri("https://officeimo.net/proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, bodyLink.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cell = table.Rows[0].Cells[0].AddParagraph("Cell", removeExistingParagraphs: true);
                     cell.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.GrammarStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.GrammarEnd }));
-                    cell.AddHyperlink("link", new Uri("https://officeimo.net/table-proofing"), addStyle: true);
+                    cell.AddHyperlink("link", new Uri("https://officeimo.net/table-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, cell.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Header");
                     header.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    header.AddHyperlink("link", new Uri("https://officeimo.net/header-proofing"), addStyle: true);
+                    header.AddHyperlink("link", new Uri("https://officeimo.net/header-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, header.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Footer");
                     footer.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    footer.AddHyperlink("link", new Uri("https://officeimo.net/footer-proofing"), addStyle: true);
+                    footer.AddHyperlink("link", new Uri("https://officeimo.net/footer-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs![1];
                     footnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    footnoteBody.AddHyperlink("link", new Uri("https://officeimo.net/footnote-proofing"), addStyle: true);
+                    footnoteBody.AddHyperlink("link", new Uri("https://officeimo.net/footnote-proofing"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
-                    WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote").Paragraph;
+                    WordParagraph endnoteBody = endnoteReference.Endnote!.Paragraphs![1];
                     endnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    endnoteBody.AddHyperlink("link", new Uri("mailto:endnote-proofing@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("link", new Uri("mailto:endnote-proofing@example.org"), new WordHyperlinkOptions { ApplyStyle = true });
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     document.Save(docPath);
@@ -6443,14 +6443,14 @@ namespace OfficeIMO.Tests {
                     link => link?.Uri?.ToString() == "https://officeimo.net/footer-proofing")!;
                 Assert.Equal("link", footerHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(footerHyperlink).Descendants<ProofError>());
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.Equal(" FootnoteAfterlink", footnote.Paragraphs![1].Xml().InnerText);
                 WordHyperlink footnoteHyperlink = Assert.Single(
                     DistinctHyperlinks(footnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/footnote-proofing")!;
                 Assert.Equal("link", footnoteHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(footnoteHyperlink).Descendants<ProofError>());
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.Equal(" EndnoteAfterlink", endnote.Paragraphs![1].Xml().InnerText);
                 WordHyperlink endnoteHyperlink = Assert.Single(
                     DistinctHyperlinks(endnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
@@ -6487,11 +6487,11 @@ namespace OfficeIMO.Tests {
                     footer.Edit(AddProofErrorAroundComplexFieldResults);
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
-                    WordParagraph footnoteBody = paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1];
+                    WordParagraph footnoteBody = paragraph.AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs![1];
                     footnoteBody.AddField(WordFieldType.Page, advanced: true);
                     footnoteBody.Edit(AddProofErrorAroundComplexFieldResults);
 
-                    WordParagraph endnoteBody = paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1];
+                    WordParagraph endnoteBody = paragraph.AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs![1];
                     endnoteBody.AddField(WordFieldType.Page, advanced: true);
                     endnoteBody.Edit(AddProofErrorAroundComplexFieldResults);
 
@@ -6515,11 +6515,11 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
                 Assert.Contains(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "Footer field " && HasCachedPageField(paragraph));
 
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 Assert.DoesNotContain(footnote.Paragraphs!, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
                 Assert.Contains(footnote.Paragraphs!, paragraph => paragraph.Text == " Footnote" && HasCachedPageField(paragraph));
 
-                WordEndNote endnote = Assert.Single(reloaded.EndNotes);
+                WordEndnote endnote = Assert.Single(reloaded.Endnotes);
                 Assert.DoesNotContain(endnote.Paragraphs!, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
                 Assert.Contains(endnote.Paragraphs!, paragraph => paragraph.Text == " Endnote" && HasCachedPageField(paragraph));
             } finally {
@@ -6534,8 +6534,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("left");
-                    document.AddParagraph("center").Alignment = WordParagraphAlignment.Center;
-                    document.AddParagraph("right").Alignment = WordParagraphAlignment.Right;
+                    document.AddParagraph("center").Alignment = OfficeAlignment.Center;
+                    document.AddParagraph("right").Alignment = OfficeAlignment.Right;
 
                     document.Save(docPath);
                 }
@@ -6548,9 +6548,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("left", paragraphs[0].Text);
                 Assert.Null(paragraphs[0].Alignment);
                 Assert.Equal("center", paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].Alignment);
+                Assert.Equal(OfficeAlignment.Center, paragraphs[1].Alignment);
                 Assert.Equal("right", paragraphs[2].Text);
-                Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].Alignment);
+                Assert.Equal(OfficeAlignment.Right, paragraphs[2].Alignment);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6564,15 +6564,15 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("plain");
                     WordParagraph formatted = document.AddParagraph("formatted");
-                    formatted.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    formatted.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    formatted.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-                    formatted.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    formatted.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-                    formatted.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+                    formatted.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    formatted.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    formatted.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+                    formatted.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    formatted.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+                    formatted.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
                     WordParagraph hanging = document.AddParagraph("hanging");
-                    hanging.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    hanging.IndentationHanging = global::OfficeIMO.OfficeLength.Points(18D);
+                    hanging.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    hanging.HangingIndent = global::OfficeIMO.OfficeLength.Points(18D);
 
                     document.Save(docPath);
                 }
@@ -6583,19 +6583,19 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] paragraphs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(3, paragraphs.Length);
                 Assert.Equal("plain", paragraphs[0].Text);
-                Assert.Null(checked((int?)(paragraphs[0].LineSpacingBefore?.ToTwips())));
-                Assert.Null(checked((int?)(paragraphs[0].IndentationBefore?.ToTwips())));
+                Assert.Null(checked((int?)(paragraphs[0].SpacingBefore?.ToTwips())));
+                Assert.Null(checked((int?)(paragraphs[0].IndentStart?.ToTwips())));
                 Assert.Equal("formatted", paragraphs[1].Text);
-                Assert.Equal(240, checked((int?)(paragraphs[1].LineSpacingBefore?.ToTwips())));
-                Assert.Equal(120, checked((int?)(paragraphs[1].LineSpacingAfter?.ToTwips())));
+                Assert.Equal(240, checked((int?)(paragraphs[1].SpacingBefore?.ToTwips())));
+                Assert.Equal(120, checked((int?)(paragraphs[1].SpacingAfter?.ToTwips())));
                 Assert.Equal(360, paragraphs[1].NativeLineSpacingValue);
-                Assert.Equal(720, checked((int?)(paragraphs[1].IndentationBefore?.ToTwips())));
-                Assert.Equal(360, checked((int?)(paragraphs[1].IndentationAfter?.ToTwips())));
-                Assert.Equal(240, checked((int?)(paragraphs[1].IndentationFirstLine?.ToTwips())));
+                Assert.Equal(720, checked((int?)(paragraphs[1].IndentStart?.ToTwips())));
+                Assert.Equal(360, checked((int?)(paragraphs[1].IndentEnd?.ToTwips())));
+                Assert.Equal(240, checked((int?)(paragraphs[1].FirstLineIndent?.ToTwips())));
                 Assert.Equal("hanging", paragraphs[2].Text);
-                Assert.Equal(720, checked((int?)(paragraphs[2].IndentationBefore?.ToTwips())));
-                Assert.Equal(360, checked((int?)(paragraphs[2].IndentationHanging?.ToTwips())));
-                Assert.Null(checked((int?)(paragraphs[2].IndentationFirstLine?.ToTwips())));
+                Assert.Equal(720, checked((int?)(paragraphs[2].IndentStart?.ToTwips())));
+                Assert.Equal(360, checked((int?)(paragraphs[2].HangingIndent?.ToTwips())));
+                Assert.Null(checked((int?)(paragraphs[2].FirstLineIndent?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6892,7 +6892,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("bidirectional paragraph");
-                    paragraph.BiDi = true;
+                    paragraph.RightToLeft = true;
 
                     document.Save(docPath);
                 }
@@ -6907,7 +6907,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordParagraph reloadedParagraph = Assert.Single(reloaded.Paragraphs);
                 Assert.Equal("bidirectional paragraph", reloadedParagraph.Text);
-                Assert.True(reloadedParagraph.BiDi);
+                Assert.True(reloadedParagraph.RightToLeft);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6957,7 +6957,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("plain");
                     WordParagraph shaded = document.AddParagraph("shaded");
-                    shaded.ShadingFillColor = OfficeColor.Parse("FF0000");
+                    shaded.ParagraphFillColor = OfficeColor.Parse("FF0000");
 
                     document.Save(docPath);
                 }
@@ -6973,9 +6973,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] paragraphs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(2, paragraphs.Length);
                 Assert.Equal("plain", paragraphs[0].Text);
-                Assert.Null(paragraphs[0].ShadingFillColor);
+                Assert.Null(paragraphs[0].ParagraphFillColor);
                 Assert.Equal("shaded", paragraphs[1].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ParagraphFillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -7070,7 +7070,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Custom Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(
                         new Justification { Val = JustificationValues.Center },
                         new SpacingBetweenLines { Before = "120", After = "240" },
@@ -7103,7 +7103,7 @@ namespace OfficeIMO.Tests {
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 Assert.Equal("Native DOC Custom Style", customStyle.StyleName!.Val!.Value);
                 BasedOn basedOn = Assert.IsType<BasedOn>(customStyle.GetFirstChild<BasedOn>());
-                Assert.Equal(WordParagraphStyles.Normal.ToStringStyle(), basedOn.Val!.Value);
+                Assert.Equal(WordParagraphStyle.Normal.ToStringStyle(), basedOn.Val!.Value);
 
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.Equal(JustificationValues.Center, paragraphProperties.GetFirstChild<Justification>()!.Val!.Value);
@@ -7139,7 +7139,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Underline Spacing Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleRunProperties(
                         new Spacing { Val = 80 },
                         new Underline { Val = UnderlineValues.Single }));
@@ -7184,7 +7184,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Language Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleRunProperties(
                         new RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
                         new Spacing { Val = 40 },
@@ -7329,7 +7329,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Suppress Line Numbers Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressLineNumbers()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled suppress line numbers").StyleId(styleId);
@@ -7363,7 +7363,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Suppress Auto Hyphens Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressAutoHyphens()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled suppress auto hyphens").StyleId(styleId);
@@ -7397,7 +7397,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Contextual Spacing Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new ContextualSpacing()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled contextual spacing").StyleId(styleId);
@@ -7431,7 +7431,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Mirror Indents Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new MirrorIndents()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled mirror indents").StyleId(styleId);
@@ -7465,7 +7465,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Pagination Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(
                         new KeepLines(),
                         new KeepNext(),
@@ -7521,7 +7521,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC " + label + " Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(CreateParagraphProperty(propertyType)));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled " + text).StyleId(styleId);
@@ -7556,7 +7556,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Text Alignment Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new TextAlignment { Val = VerticalTextAlignmentValues.Bottom }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled text alignment").StyleId(styleId);
@@ -7591,7 +7591,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Outline Level Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new OutlineLevel { Val = 3 }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled outline level").StyleId(styleId);
@@ -7631,7 +7631,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC BiDi Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new BiDi()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled bidirectional paragraph").StyleId(styleId);
@@ -7658,7 +7658,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleFormattingAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -7682,7 +7682,7 @@ namespace OfficeIMO.Tests {
                             new NoProof());
                     });
 
-                    document.AddParagraph("Styled built-in paragraph").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in paragraph").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -7722,7 +7722,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_BlocksUnsupportedBuiltInStyleFormattingBeforeCreatingFile() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using WordDocument document = WordDocument.Create();
@@ -7734,7 +7734,7 @@ namespace OfficeIMO.Tests {
                     }
 
                     headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
-                    document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyle.Heading1);
                 });
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -7749,7 +7749,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStylePaginationFlagsAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -7767,7 +7767,7 @@ namespace OfficeIMO.Tests {
                             new WidowControl());
                     });
 
-                    document.AddParagraph("Styled built-in pagination paragraph").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in pagination paragraph").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -7808,7 +7808,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocCustomStyleBasedOnFormattedBuiltInStyleAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
             const string customStyleId = "NativeDocBasedOnHeading";
             const string projectedCustomStyleId = "LegacyDocNativeDOCBasedOnHeading";
 
@@ -7873,7 +7873,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_BlocksUnsupportedBuiltInBaseStyleFormattingBeforeCreatingFile() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
             const string customStyleId = "NativeDocUnsupportedBuiltInBaseStyle";
 
             try {
@@ -8202,7 +8202,7 @@ namespace OfficeIMO.Tests {
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
                     table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
-                    table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FF0000");
+                    table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FF0000");
                     table.Rows[0].Cells[0].AddParagraph("direct", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("styled", removeExistingParagraphs: true);
 
@@ -8214,9 +8214,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("direct", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].FillColor);
                 Assert.Equal("styled", reloadedTable.Rows[0].Cells[1].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[0].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -8259,9 +8259,9 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     WordParagraph formatted = table.Rows[0].Cells[0].AddParagraph("Centered", removeExistingParagraphs: true);
-                    formatted.Alignment = WordParagraphAlignment.Center;
-                    formatted.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    formatted.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D);
+                    formatted.Alignment = OfficeAlignment.Center;
+                    formatted.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    formatted.IndentStart = global::OfficeIMO.OfficeLength.Points(18D);
                     table.Rows[0].Cells[1].AddParagraph("Plain", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -8274,12 +8274,12 @@ namespace OfficeIMO.Tests {
                 WordParagraph formattedCellParagraph = reloadedTable.Rows[0].Cells[0].Paragraphs[0];
                 WordParagraph plainCellParagraph = reloadedTable.Rows[0].Cells[1].Paragraphs[0];
                 Assert.Equal("Centered", formattedCellParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, formattedCellParagraph.Alignment);
-                Assert.Equal(120, checked((int?)(formattedCellParagraph.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(formattedCellParagraph.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Center, formattedCellParagraph.Alignment);
+                Assert.Equal(120, checked((int?)(formattedCellParagraph.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(formattedCellParagraph.IndentStart?.ToTwips())));
                 Assert.Equal("Plain", plainCellParagraph.Text);
                 Assert.Null(plainCellParagraph.Alignment);
-                Assert.Equal(0, checked((int?)(plainCellParagraph.LineSpacingAfter?.ToTwips())));
+                Assert.Equal(0, checked((int?)(plainCellParagraph.SpacingAfter?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -8366,7 +8366,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
-                    table.GridColumnWidth = new List<int> { 1800, 3600 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+                    table.GridColumnWidths = new List<int> { 1800, 3600 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
                     foreach (WordTableCell cell in table.Rows[0].Cells) {
                         cell.Width = null;
                     }
@@ -8470,7 +8470,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table.GridColumnWidth = new List<int> { short.MaxValue + 1 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+                table.GridColumnWidths = new List<int> { short.MaxValue + 1 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
                 table.Rows[0].Cells[0].Width = null;
                 table.Rows[0].Cells[0].AddParagraph("Too wide", removeExistingParagraphs: true);
 
@@ -8490,8 +8490,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-                    table.Rows[0].AllowRowToBreakAcrossPages = false;
+                    table.Rows[0].RepeatHeaderRow = true;
+                    table.Rows[0].AllowRowBreakAcrossPages = false;
                     table.Rows[0].Cells[0].AddParagraph("Header", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -8511,8 +8511,8 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("Header", row.Cells[0].Paragraphs[0].Text);
-                Assert.True(row.RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.False(row.AllowRowToBreakAcrossPages);
+                Assert.True(row.RepeatHeaderRow);
+                Assert.False(row.AllowRowBreakAcrossPages);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -8924,11 +8924,11 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("Default sides", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
-                    table.Rows[0].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Points(8D);
+                    table.Rows[0].Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
+                    table.Rows[0].Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Points(8D);
                     table.Rows[0].Cells[1].AddParagraph("Specific sides", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Points(12D);
-                    table.Rows[0].Cells[1].MarginRight = global::OfficeIMO.OfficeLength.Points(15D);
+                    table.Rows[0].Cells[1].PaddingLeft = global::OfficeIMO.OfficeLength.Points(12D);
+                    table.Rows[0].Cells[1].PaddingRight = global::OfficeIMO.OfficeLength.Points(15D);
 
                     document.Save(docPath);
                 }
@@ -8944,15 +8944,15 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("Default sides", row.Cells[0].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(row.Cells[0].MarginTop?.ToTwips())));
-                Assert.Equal((short)108, checked((short?)(row.Cells[0].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(row.Cells[0].MarginBottom?.ToTwips())));
-                Assert.Equal((short)108, checked((short?)(row.Cells[0].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(row.Cells[0].PaddingTop?.ToTwips())));
+                Assert.Equal((short)108, checked((short?)(row.Cells[0].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(row.Cells[0].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)108, checked((short?)(row.Cells[0].PaddingRight?.ToTwips())));
                 Assert.Equal("Specific sides", row.Cells[1].Paragraphs[0].Text);
-                Assert.Equal((short)0, checked((short?)(row.Cells[1].MarginTop?.ToTwips())));
-                Assert.Equal((short)240, checked((short?)(row.Cells[1].MarginLeft?.ToTwips())));
-                Assert.Equal((short)0, checked((short?)(row.Cells[1].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(row.Cells[1].MarginRight?.ToTwips())));
+                Assert.Equal((short)0, checked((short?)(row.Cells[1].PaddingTop?.ToTwips())));
+                Assert.Equal((short)240, checked((short?)(row.Cells[1].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)0, checked((short?)(row.Cells[1].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(row.Cells[1].PaddingRight?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -8971,7 +8971,7 @@ namespace OfficeIMO.Tests {
                     table.StyleDetails.MarginDefaultRight = global::OfficeIMO.OfficeLength.Points(15);
                     table.Rows[0].Cells[0].AddParagraph("Defaults", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("Override", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Points(12D);
+                    table.Rows[0].Cells[1].PaddingLeft = global::OfficeIMO.OfficeLength.Points(12D);
 
                     document.Save(docPath);
                 }
@@ -8990,15 +8990,15 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("Defaults", row.Cells[0].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(row.Cells[0].MarginTop?.ToTwips())));
-                Assert.Equal((short)180, checked((short?)(row.Cells[0].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(row.Cells[0].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(row.Cells[0].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(row.Cells[0].PaddingTop?.ToTwips())));
+                Assert.Equal((short)180, checked((short?)(row.Cells[0].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(row.Cells[0].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(row.Cells[0].PaddingRight?.ToTwips())));
                 Assert.Equal("Override", row.Cells[1].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(row.Cells[1].MarginTop?.ToTwips())));
-                Assert.Equal((short)240, checked((short?)(row.Cells[1].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(row.Cells[1].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(row.Cells[1].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(row.Cells[1].PaddingTop?.ToTwips())));
+                Assert.Equal((short)240, checked((short?)(row.Cells[1].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(row.Cells[1].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(row.Cells[1].PaddingRight?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9059,7 +9059,7 @@ namespace OfficeIMO.Tests {
                     styledTable.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
                     styledTable.Rows[0].Cells[0].AddParagraph("Styled defaults", removeExistingParagraphs: true);
                     styledTable.Rows[0].Cells[1].AddParagraph("Styled override", removeExistingParagraphs: true);
-                    styledTable.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Points(12D);
+                    styledTable.Rows[0].Cells[1].PaddingLeft = global::OfficeIMO.OfficeLength.Points(12D);
 
                     WordTable directSpacingTable = document.AddTable(1, 1, WordTableStyle.TableNormal);
                     directSpacingTable.Edit(t => {
@@ -9091,24 +9091,24 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(12), styledReloaded.StyleDetails!.CellSpacing);
                 WordTableRow styledRow = Assert.Single(styledReloaded.Rows);
                 Assert.Equal("Styled defaults", styledRow.Cells[0].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(styledRow.Cells[0].MarginTop?.ToTwips())));
-                Assert.Equal((short)180, checked((short?)(styledRow.Cells[0].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(styledRow.Cells[0].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(styledRow.Cells[0].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(styledRow.Cells[0].PaddingTop?.ToTwips())));
+                Assert.Equal((short)180, checked((short?)(styledRow.Cells[0].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(styledRow.Cells[0].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(styledRow.Cells[0].PaddingRight?.ToTwips())));
                 Assert.Equal("Styled override", styledRow.Cells[1].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(styledRow.Cells[1].MarginTop?.ToTwips())));
-                Assert.Equal((short)240, checked((short?)(styledRow.Cells[1].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(styledRow.Cells[1].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(styledRow.Cells[1].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(styledRow.Cells[1].PaddingTop?.ToTwips())));
+                Assert.Equal((short)240, checked((short?)(styledRow.Cells[1].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(styledRow.Cells[1].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(styledRow.Cells[1].PaddingRight?.ToTwips())));
 
                 WordTable directSpacingReloaded = reloaded.Tables[1];
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(4), directSpacingReloaded.StyleDetails!.CellSpacing);
                 WordTableRow directRow = Assert.Single(directSpacingReloaded.Rows);
                 Assert.Equal("Direct spacing", directRow.Cells[0].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(directRow.Cells[0].MarginTop?.ToTwips())));
-                Assert.Equal((short)180, checked((short?)(directRow.Cells[0].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(directRow.Cells[0].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(directRow.Cells[0].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(directRow.Cells[0].PaddingTop?.ToTwips())));
+                Assert.Equal((short)180, checked((short?)(directRow.Cells[0].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(directRow.Cells[0].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(directRow.Cells[0].PaddingRight?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9157,7 +9157,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("Red", removeExistingParagraphs: true);
-                    table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FF0000");
+                    table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FF0000");
                     table.Rows[0].Cells[1].AddParagraph("Plain", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -9174,9 +9174,9 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("Red", row.Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), row.Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), row.Cells[0].FillColor);
                 Assert.Equal("Plain", row.Cells[1].Paragraphs[0].Text);
-                Assert.Null(row.Cells[1].ShadingFillColor);
+                Assert.Null(row.Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9329,7 +9329,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument document = WordDocument.Create();
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 table.Rows[0].Cells[0].AddParagraph("Custom", removeExistingParagraphs: true);
-                table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("336699");
+                table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("336699");
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -9385,16 +9385,16 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].FillColor);
                 Assert.Equal(WordBorderStyle.Double, reloadedTable.Rows[0].Cells[0].Borders.BottomStyle);
                 Assert.Equal(OfficeColor.Parse("0000FF"), reloadedTable.Rows[0].Cells[0].Borders.BottomColor);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), reloadedTable.Rows[0].Cells[0].Borders.BottomSize);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(1), reloadedTable.Rows[0].Cells[0].Borders.BottomSpace);
                 Assert.Equal("B1", reloadedTable.Rows[0].Cells[1].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].FillColor);
                 Assert.Equal(WordBorderStyle.Double, reloadedTable.Rows[0].Cells[1].Borders.BottomStyle);
                 Assert.Equal("A2", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
-                Assert.Null(reloadedTable.Rows[1].Cells[0].ShadingFillColor);
+                Assert.Null(reloadedTable.Rows[1].Cells[0].FillColor);
                 Assert.Null(reloadedTable.Rows[1].Cells[0].Borders.BottomStyle);
             } finally {
                 DeleteIfExists(docPath);
@@ -9442,7 +9442,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[0].Cells[0].FillColor);
                 Assert.Equal(WordBorderStyle.Single, reloadedTable.Rows[0].Cells[0].Borders.TopStyle);
                 Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].Borders.TopColor);
                 Assert.Equal(WordBorderStyle.Dashed, reloadedTable.Rows[0].Cells[0].Borders.BottomStyle);
@@ -9450,11 +9450,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordBorderStyle.Dotted, reloadedTable.Rows[0].Cells[0].Borders.RightStyle);
                 Assert.Equal(OfficeColor.Parse("000000"), reloadedTable.Rows[0].Cells[0].Borders.RightColor);
                 Assert.Equal("A2", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].FillColor);
                 Assert.Equal(WordBorderStyle.Double, reloadedTable.Rows[1].Cells[0].Borders.BottomStyle);
                 Assert.Equal(OfficeColor.Parse("0000FF"), reloadedTable.Rows[1].Cells[0].Borders.BottomColor);
                 Assert.Equal("B1", reloadedTable.Rows[0].Cells[1].Paragraphs[0].Text);
-                Assert.Null(reloadedTable.Rows[0].Cells[1].ShadingFillColor);
+                Assert.Null(reloadedTable.Rows[0].Cells[1].FillColor);
                 Assert.Null(reloadedTable.Rows[0].Cells[1].Borders.TopStyle);
                 Assert.Null(reloadedTable.Rows[0].Cells[1].Borders.RightStyle);
             } finally {
@@ -9493,7 +9493,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Center;
-                    table.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Points(18D);
+                    table.Rows[0].Cells[1].PaddingLeft = global::OfficeIMO.OfficeLength.Points(18D);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
                     table.Rows[1].Cells[1].AddParagraph("B2", removeExistingParagraphs: true);
 
@@ -9511,14 +9511,14 @@ namespace OfficeIMO.Tests {
                 Assert.True(firstStyledCell.FitText);
                 Assert.False(firstStyledCell.WrapText);
                 Assert.True(firstStyledCell.HideMark);
-                Assert.Equal((short)120, checked((short?)(firstStyledCell.MarginTop?.ToTwips())));
-                Assert.Equal((short)180, checked((short?)(firstStyledCell.MarginLeft?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(firstStyledCell.PaddingTop?.ToTwips())));
+                Assert.Equal((short)180, checked((short?)(firstStyledCell.PaddingLeft?.ToTwips())));
 
                 WordTableCell directOverrideCell = reloadedTable.Rows[0].Cells[1];
                 Assert.Equal("B1", directOverrideCell.Paragraphs[0].Text);
                 Assert.Equal(OfficeTextVerticalAlignment.Center, directOverrideCell.VerticalAlignment);
-                Assert.Equal((short)120, checked((short?)(directOverrideCell.MarginTop?.ToTwips())));
-                Assert.Equal((short)360, checked((short?)(directOverrideCell.MarginLeft?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(directOverrideCell.PaddingTop?.ToTwips())));
+                Assert.Equal((short)360, checked((short?)(directOverrideCell.PaddingLeft?.ToTwips())));
 
                 WordTableCell untouchedCell = reloadedTable.Rows[1].Cells[0];
                 Assert.Equal("A2", untouchedCell.Paragraphs[0].Text);
@@ -9527,8 +9527,8 @@ namespace OfficeIMO.Tests {
                 Assert.False(untouchedCell.FitText);
                 Assert.True(untouchedCell.WrapText);
                 Assert.False(untouchedCell.HideMark);
-                Assert.Equal((short)0, checked((short?)(untouchedCell.MarginTop?.ToTwips())));
-                Assert.Equal((short)108, checked((short?)(untouchedCell.MarginLeft?.ToTwips())));
+                Assert.Equal((short)0, checked((short?)(untouchedCell.PaddingTop?.ToTwips())));
+                Assert.Equal((short)108, checked((short?)(untouchedCell.PaddingLeft?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9688,8 +9688,8 @@ namespace OfficeIMO.Tests {
                     });
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
-                    directOverride.Alignment = WordParagraphAlignment.Right;
-                    directOverride.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+                    directOverride.Alignment = OfficeAlignment.Right;
+                    directOverride.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
                     table.Rows[1].Cells[1].AddParagraph("B2", removeExistingParagraphs: true);
 
@@ -9702,21 +9702,21 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordParagraph firstStyled = reloadedTable.Rows[0].Cells[0].Paragraphs[0];
                 Assert.Equal("A1", firstStyled.Text);
-                Assert.Equal(WordParagraphAlignment.Center, firstStyled.Alignment);
-                Assert.Equal(120, checked((int?)(firstStyled.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(firstStyled.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Center, firstStyled.Alignment);
+                Assert.Equal(120, checked((int?)(firstStyled.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(firstStyled.IndentStart?.ToTwips())));
 
                 WordParagraph directStyled = reloadedTable.Rows[0].Cells[1].Paragraphs[0];
                 Assert.Equal("B1", directStyled.Text);
-                Assert.Equal(WordParagraphAlignment.Right, directStyled.Alignment);
-                Assert.Equal(240, checked((int?)(directStyled.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(directStyled.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Right, directStyled.Alignment);
+                Assert.Equal(240, checked((int?)(directStyled.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(directStyled.IndentStart?.ToTwips())));
 
                 WordParagraph unstyled = reloadedTable.Rows[1].Cells[0].Paragraphs[0];
                 Assert.Equal("A2", unstyled.Text);
                 Assert.Null(unstyled.Alignment);
-                Assert.Null(checked((int?)(unstyled.LineSpacingAfter?.ToTwips())));
-                Assert.Null(checked((int?)(unstyled.IndentationBefore?.ToTwips())));
+                Assert.Null(checked((int?)(unstyled.SpacingAfter?.ToTwips())));
+                Assert.Null(checked((int?)(unstyled.IndentStart?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9783,9 +9783,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("R1C1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[2].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[2].Cells[0].FillColor);
 
                 Assert.Equal(OfficeTextVerticalAlignment.Bottom, reloadedTable.Rows[0].Cells[0].VerticalAlignment);
                 Assert.False(reloadedTable.Rows[0].Cells[1].WrapText);
@@ -9832,11 +9832,11 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].FillColor);
                 Assert.Equal("A2", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
-                Assert.Null(reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[1].Cells[1].ShadingFillColor);
+                Assert.Null(reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Null(reloadedTable.Rows[1].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9894,10 +9894,10 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("0000FF"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[1].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("0000FF"), reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Null(reloadedTable.Rows[1].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9948,10 +9948,10 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Null(reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("0000FF"), reloadedTable.Rows[1].Cells[1].ShadingFillColor);
+                Assert.Null(reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[0].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("0000FF"), reloadedTable.Rows[1].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10073,12 +10073,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloadedTable.Rows.Count);
                 Assert.Equal("Styled header", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
                 Assert.Equal(720, checked((int?)(reloadedTable.Rows[0].Height?.ToTwips())));
-                Assert.True(reloadedTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.False(reloadedTable.Rows[0].AllowRowToBreakAcrossPages);
+                Assert.True(reloadedTable.Rows[0].RepeatHeaderRow);
+                Assert.False(reloadedTable.Rows[0].AllowRowBreakAcrossPages);
                 Assert.Equal("Styled body", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
                 Assert.Null(checked((int?)(reloadedTable.Rows[1].Height?.ToTwips())));
-                Assert.False(reloadedTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.True(reloadedTable.Rows[1].AllowRowToBreakAcrossPages);
+                Assert.False(reloadedTable.Rows[1].RepeatHeaderRow);
+                Assert.True(reloadedTable.Rows[1].AllowRowBreakAcrossPages);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10141,12 +10141,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloadedTable.Rows.Count);
                 Assert.Equal("Inherited header", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
                 Assert.Equal(720, checked((int?)(reloadedTable.Rows[0].Height?.ToTwips())));
-                Assert.True(reloadedTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.False(reloadedTable.Rows[0].AllowRowToBreakAcrossPages);
+                Assert.True(reloadedTable.Rows[0].RepeatHeaderRow);
+                Assert.False(reloadedTable.Rows[0].AllowRowBreakAcrossPages);
                 Assert.Equal("Inherited body", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
                 Assert.Null(checked((int?)(reloadedTable.Rows[1].Height?.ToTwips())));
-                Assert.False(reloadedTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.True(reloadedTable.Rows[1].AllowRowToBreakAcrossPages);
+                Assert.False(reloadedTable.Rows[1].RepeatHeaderRow);
+                Assert.True(reloadedTable.Rows[1].AllowRowBreakAcrossPages);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10241,8 +10241,8 @@ namespace OfficeIMO.Tests {
                     table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
                     table.Rows[0].Cells[0].AddParagraph("Inherited", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("Direct", removeExistingParagraphs: true);
-                    directOverride.Alignment = WordParagraphAlignment.Right;
-                    directOverride.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+                    directOverride.Alignment = OfficeAlignment.Right;
+                    directOverride.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
 
                     document.Save(docPath);
                 }
@@ -10254,15 +10254,15 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 WordParagraph inheritedParagraph = row.Cells[0].Paragraphs[0];
                 Assert.Equal("Inherited", inheritedParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, inheritedParagraph.Alignment);
-                Assert.Equal(120, checked((int?)(inheritedParagraph.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(inheritedParagraph.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Center, inheritedParagraph.Alignment);
+                Assert.Equal(120, checked((int?)(inheritedParagraph.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(inheritedParagraph.IndentStart?.ToTwips())));
 
                 WordParagraph directParagraph = row.Cells[1].Paragraphs[0];
                 Assert.Equal("Direct", directParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Right, directParagraph.Alignment);
-                Assert.Equal(240, checked((int?)(directParagraph.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(directParagraph.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Right, directParagraph.Alignment);
+                Assert.Equal(240, checked((int?)(directParagraph.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(directParagraph.IndentStart?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10363,7 +10363,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument restored = WordDocument.Load(docPath);
                 WordTableCell cell = Assert.Single(restored.Tables).Rows[0].Cells[0];
                 Assert.Equal("Styled", cell.Paragraphs[0].Text);
-                Assert.Null(cell.ShadingFillColor);
+                Assert.Null(cell.FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10408,9 +10408,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].FillColor);
                 Assert.Equal("B1", reloadedTable.Rows[0].Cells[1].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10523,7 +10523,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("First", removeExistingParagraphs: true);
                     WordParagraph second = table.Rows[0].Cells[0].AddParagraph("Second");
-                    second.Alignment = WordParagraphAlignment.Right;
+                    second.Alignment = OfficeAlignment.Right;
                     table.Rows[0].Cells[1].AddParagraph("Single", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -10539,7 +10539,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("First", row.Cells[0].Paragraphs[0].Text);
                 Assert.Null(row.Cells[0].Paragraphs[0].Alignment);
                 Assert.Equal("Second", row.Cells[0].Paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
+                Assert.Equal(OfficeAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
                 Assert.Single(row.Cells[1].Paragraphs);
                 Assert.Equal("Single", row.Cells[1].Paragraphs[0].Text);
             } finally {
@@ -10795,8 +10795,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Body");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Rich footnote").Paragraph;
-                    WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Rich footnote");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Rich footnote").Paragraph;
+                    WordParagraph footnoteBody = footnoteReference.Footnote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Rich footnote");
                     footnoteBody.Edit(p => {
                         ParagraphProperties paragraphProperties = p.GetFirstChild<ParagraphProperties>() ?? p.PrependChild(new ParagraphProperties());
                         paragraphProperties.Append(new ParagraphMarkRunProperties(new Bold()));
@@ -10808,7 +10808,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument reloaded = WordDocument.Load(docPath);
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
-                WordFootNote footnote = Assert.Single(reloaded.FootNotes);
+                WordFootnote footnote = Assert.Single(reloaded.Footnotes);
                 WordParagraph reloadedFootnoteBody = footnote.Paragraphs!.Single(noteParagraph => noteParagraph.Text == " Rich footnote");
                 ParagraphMarkRunProperties paragraphMarkRunProperties = Assert.IsType<ParagraphMarkRunProperties>(
                     reloadedFootnoteBody.Xml().ParagraphProperties?.GetFirstChild<ParagraphMarkRunProperties>());
@@ -10837,12 +10837,12 @@ namespace OfficeIMO.Tests {
                         .PageSetup.Footer
                         .AddParagraph("Footer section break"),
                     "footnote" => document.AddParagraph("Footnote reference")
-                        .AddFootNote("Footnote section break").Paragraph
-                        .FootNote!.Paragraphs!
+                        .AddFootnote("Footnote section break").Paragraph
+                        .Footnote!.Paragraphs!
                         .Single(noteParagraph => noteParagraph.Text == "Footnote section break"),
                     "endnote" => document.AddParagraph("Endnote reference")
-                        .AddEndNote("Endnote section break").Paragraph
-                        .EndNote!.Paragraphs!
+                        .AddEndnote("Endnote section break").Paragraph
+                        .Endnote!.Paragraphs!
                         .Single(noteParagraph => noteParagraph.Text == "Endnote section break"),
                     _ => throw new ArgumentOutOfRangeException(nameof(storyKind), storyKind, null)
                 };
@@ -11064,8 +11064,8 @@ namespace OfficeIMO.Tests {
                 section.PageSetup.Footer.AddParagraph("Footer ").AddDeletedText("deleted", "Bob", revisionDate);
 
                 WordParagraph paragraph = document.AddParagraph("Notes");
-                paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1].AddInsertedText(" inserted", "Alice", revisionDate);
-                paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1].AddDeletedText(" deleted", "Bob", revisionDate);
+                paragraph.AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs![1].AddInsertedText(" inserted", "Alice", revisionDate);
+                paragraph.AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs![1].AddDeletedText(" deleted", "Bob", revisionDate);
 
                 document.Save(docPath);
 
@@ -11098,7 +11098,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph anchor = document.AddParagraph("Commented");
-                anchor.AddComment("OfficeIMO", "OI", "Comment ");
+                anchor.AddComment("Comment ", "OfficeIMO", "OI");
                 WordComment comment = Assert.Single(document.Comments);
                 comment.Paragraphs[0].AddInsertedText("inserted", "Alice", revisionDate);
                 comment.Paragraphs[0].AddDeletedText("deleted", "Bob", revisionDate);
@@ -11199,7 +11199,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Commented");
-                paragraph.AddComment("OfficeIMO", "OI", "Native DOC comment");
+                paragraph.AddComment("Native DOC comment", "OfficeIMO", "OI");
 
                 document.Save(docPath);
 
@@ -11256,11 +11256,11 @@ namespace OfficeIMO.Tests {
                         .PageSetup.Header
                         .AddParagraph("Review header");
                     WordParagraph first = document.AddParagraph("First review paragraph");
-                    first.AddComment("OfficeIMO", "A1", "First comment");
-                    first.AddFootNote("Review footnote");
-                    first.AddEndNote("Review endnote");
+                    first.AddComment("First comment", "OfficeIMO", "A1");
+                    first.AddFootnote("Review footnote");
+                    first.AddEndnote("Review endnote");
                     WordParagraph second = document.AddParagraph("Second review paragraph");
-                    second.AddComment("OfficeIMO", "B2", "Second comment");
+                    second.AddComment("Second comment", "OfficeIMO", "B2");
 
                     document.Save(docPath);
                 }
@@ -11270,8 +11270,8 @@ namespace OfficeIMO.Tests {
                     new[] { "First comment", "Second comment" },
                     reloaded.Comments.Select(comment => comment.Text).ToArray());
                 Assert.Equal(new[] { "A1", "B2" }, reloaded.Comments.Select(comment => comment.Initials).ToArray());
-                Assert.Equal(" Review footnote", Assert.Single(reloaded.FootNotes).Paragraphs![1].Text);
-                Assert.Equal(" Review endnote", Assert.Single(reloaded.EndNotes).Paragraphs![1].Text);
+                Assert.Equal(" Review footnote", Assert.Single(reloaded.Footnotes).Paragraphs![1].Text);
+                Assert.Equal(" Review endnote", Assert.Single(reloaded.Endnotes).Paragraphs![1].Text);
                 Assert.Contains(
                     reloaded.Sections[0].PageSetup.Header.Paragraphs,
                     paragraph => paragraph.Text == "Review header");
@@ -11287,9 +11287,9 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Commented");
-                paragraph.AddComment("OfficeIMO", "OI", "Parent comment");
+                paragraph.AddComment("Parent comment", "OfficeIMO", "OI");
                 WordComment comment = Assert.Single(document.Comments);
-                comment.AddReply("Reviewer", "RV", "Reply comment");
+                comment.AddReply("Reply comment", "Reviewer", "RV");
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -11307,7 +11307,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Commented");
-                paragraph.AddComment("OfficeIMO", "OI", "Resolved comment");
+                paragraph.AddComment("Resolved comment", "OfficeIMO", "OI");
                 Assert.Single(document.Comments).MarkResolved();
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -11331,8 +11331,8 @@ namespace OfficeIMO.Tests {
                 AddCommentMarkers(section.PageSetup.Footer.AddParagraph("Footer "), "102");
 
                 WordParagraph paragraph = document.AddParagraph("Notes");
-                AddCommentMarkers(paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1], "103");
-                AddCommentMarkers(paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1], "104");
+                AddCommentMarkers(paragraph.AddFootnote("Footnote").Paragraph.Footnote!.Paragraphs![1], "103");
+                AddCommentMarkers(paragraph.AddEndnote("Endnote").Paragraph.Endnote!.Paragraphs![1], "104");
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -11424,7 +11424,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 document.AddParagraph("Floating picture")
-                    .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                    .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Square });
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -11492,11 +11492,11 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Pictures in stories");
-                    WordParagraph footnoteReference = paragraph.AddFootNote("Footnote ").Paragraph;
-                    footnoteReference.FootNote!.Paragraphs![1].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(18));
-                    WordParagraph endnoteReference = paragraph.AddEndNote("Endnote ").Paragraph;
-                    endnoteReference.EndNote!.Paragraphs![1].AddImage(pngPath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
-                    paragraph.AddComment("OfficeIMO", "OI", "Comment ");
+                    WordParagraph footnoteReference = paragraph.AddFootnote("Footnote ").Paragraph;
+                    footnoteReference.Footnote!.Paragraphs![1].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(18));
+                    WordParagraph endnoteReference = paragraph.AddEndnote("Endnote ").Paragraph;
+                    endnoteReference.Endnote!.Paragraphs![1].AddImage(pngPath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+                    paragraph.AddComment("Comment ", "OfficeIMO", "OI");
                     Assert.Single(document.Comments).Paragraphs[0].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
 
                     document.Save(docPath);
@@ -11508,10 +11508,10 @@ namespace OfficeIMO.Tests {
                     Assert.Contains("doc-pictures-projected", loadResult.ImportReport.DiagnosticsByCode.Keys);
 
                     WordImage footnoteImage = Assert.Single(
-                        Assert.Single(reloaded.FootNotes).Paragraphs!,
+                        Assert.Single(reloaded.Footnotes).Paragraphs!,
                         paragraph => paragraph.IsImage).Image!;
                     WordImage endnoteImage = Assert.Single(
-                        Assert.Single(reloaded.EndNotes).Paragraphs!,
+                        Assert.Single(reloaded.Endnotes).Paragraphs!,
                         paragraph => paragraph.IsImage).Image!;
                     WordImage commentImage = Assert.Single(
                         Assert.Single(reloaded.Comments).Paragraphs,
@@ -11532,8 +11532,8 @@ namespace OfficeIMO.Tests {
                 }
 
                 using WordDocument roundTripped = WordDocument.Load(roundTripPath);
-                Assert.Single(Assert.Single(roundTripped.FootNotes).Paragraphs!, paragraph => paragraph.IsImage);
-                Assert.Single(Assert.Single(roundTripped.EndNotes).Paragraphs!, paragraph => paragraph.IsImage);
+                Assert.Single(Assert.Single(roundTripped.Footnotes).Paragraphs!, paragraph => paragraph.IsImage);
+                Assert.Single(Assert.Single(roundTripped.Endnotes).Paragraphs!, paragraph => paragraph.IsImage);
                 Assert.Single(Assert.Single(roundTripped.Comments).Paragraphs, paragraph => paragraph.IsImage);
             } finally {
                 DeleteIfExists(docPath);
@@ -11589,7 +11589,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Landscape section");
-                    document.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    document.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     document.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     document.Sections[0].PageSetup.Margins.Type = WordMargin.Narrow;
                     document.PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(((DocumentFormat.OpenXml.UInt32Value)540U) / 20D);
@@ -11626,7 +11626,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Portrait section");
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
-                    secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     secondSection.PageSetup.Margins.Type = WordMargin.Narrow;
                     secondSection.AddParagraph("Landscape section");
@@ -11800,7 +11800,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
-                    secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     secondSection.PageSetup.Margins.Type = WordMargin.Narrow;
                     secondSection.AddParagraph("Landscape after table");
@@ -11907,11 +11907,11 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("A1 first", removeExistingParagraphs: true);
                     WordParagraph secondCellParagraph = table.Rows[0].Cells[0].AddParagraph("A1 second");
-                    secondCellParagraph.Alignment = WordParagraphAlignment.Right;
+                    secondCellParagraph.Alignment = OfficeAlignment.Right;
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
-                    secondSection.PageSetup.Size.PageSize = WordPageSize.Letter;
+                    secondSection.PageSetup.Size.PaperSize = WordPaperSize.Letter;
                     secondSection.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     secondSection.PageSetup.Margins.Type = WordMargin.Narrow;
                     secondSection.AddParagraph("Landscape after rich table");
@@ -11927,7 +11927,7 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("A1 first", row.Cells[0].Paragraphs[0].Text);
                 Assert.Equal("A1 second", row.Cells[0].Paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
+                Assert.Equal(OfficeAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
                 Assert.Equal("B1", row.Cells[1].Paragraphs[0].Text);
                 Assert.Equal("Landscape after rich table", Assert.Single(reloaded.Sections[1].Paragraphs).Text);
                 Assert.Equal(OfficePageOrientation.Landscape, reloaded.Sections[1].PageSetup.Orientation);

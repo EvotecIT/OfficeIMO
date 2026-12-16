@@ -2,7 +2,7 @@ using global::CodeGlyphX;
 using OfficeIMO.Drawing;
 using OfficeIMO.CodeGlyphX;
 
-namespace OfficeIMO.PowerPoint;
+namespace OfficeIMO.PowerPoint.CodeGlyphX;
 
 /// <summary>Adds CodeGlyphX QR codes and barcodes to slides as SVG pictures with a PNG fallback.</summary>
 public static class PowerPointBarcodeExtensions {
@@ -23,7 +23,7 @@ public static class PowerPointBarcodeExtensions {
     /// <param name="box">Area the code fits into, such as a cell of <c>SlideSize.GetContentBox(...)</c>.</param>
     /// <param name="configure">Optional colors, error correction and alternative text; a width or height set here replaces the box size.</param>
     /// <returns>The native picture, for animation, links and other slide settings.</returns>
-    public static PowerPointImage AddQrCode(this PowerPointSlide slide, string payload, PowerPointLayoutBox box,
+    public static PowerPointImage AddQrCode(this PowerPointSlide slide, string payload, OfficeRect box,
         Action<OfficeBarcodeOptions>? configure = null) =>
         slide.AddBarcode(SymbolFormat.QrCode, payload, box, configure);
 
@@ -48,7 +48,7 @@ public static class PowerPointBarcodeExtensions {
     /// <param name="box">Area the code fits into; linear barcodes fill its width and height.</param>
     /// <param name="configure">Optional colors, quiet zone, human-readable text and alternative text; a width or height set here replaces the box size.</param>
     /// <returns>The native picture, for animation, links and other slide settings.</returns>
-    public static PowerPointImage AddBarcode(this PowerPointSlide slide, SymbolFormat format, string payload, PowerPointLayoutBox box,
+    public static PowerPointImage AddBarcode(this PowerPointSlide slide, SymbolFormat format, string payload, OfficeRect box,
         Action<OfficeBarcodeOptions>? configure = null) {
         if (slide == null) throw new ArgumentNullException(nameof(slide));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, options => {
@@ -63,8 +63,13 @@ public static class PowerPointBarcodeExtensions {
 
     private static PowerPointImage Place(PowerPointSlide slide, OfficeBarcodeRendering rendering, OfficeLength left, OfficeLength top) {
         using var stream = new MemoryStream(rendering.Svg, writable: false);
-        PowerPointImage picture = slide.AddImage(stream, OfficeImageFormat.Svg, left, top, rendering.Width, rendering.Height);
-        picture.AltText = rendering.AlternativeText;
+        PowerPointImage picture = slide.AddImage(stream, left, top, rendering.Width, rendering.Height);
+        if (rendering.Decorative) {
+            picture.Decorative = true;
+        } else {
+            picture.AltText = rendering.AltText;
+            if (rendering.AltTextTitle != null) picture.AltTextTitle = rendering.AltTextTitle;
+        }
         return picture;
     }
 }

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Text layout and raster effects shared by managed image-editing consumers.</summary>
-public static class OfficeRasterText {
+internal static class OfficeRasterText {
     /// <summary>Estimates peak managed text scratch storage beyond the target RGBA pixel buffer.</summary>
     /// <remarks>Includes the full-image glyph mask, an optional outline surface, row scratch and fixed working overhead.
     /// The estimate is conservative even for empty text or a clipped rectangle. It excludes caller-retained source and result images,

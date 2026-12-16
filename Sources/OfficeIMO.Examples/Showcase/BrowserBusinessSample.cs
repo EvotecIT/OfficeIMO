@@ -46,8 +46,8 @@ internal static class BrowserBusinessSample {
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(size);
             paragraph.Bold = bold;
             paragraph.Color = OfficeIMO.OfficeColor.FromRgb(15, 23, 42);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(size == 16 ? 14 : 3);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(size == 26 ? 10 : 6);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(size == 16 ? 14 : 3);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(size == 26 ? 10 : 6);
         }
 
         void Table(string[,] values) {
@@ -59,12 +59,12 @@ internal static class BrowserBusinessSample {
                     paragraph.FontFamily = "Carlito";
                     paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
                     paragraph.Bold = row == 0;
-                    paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(3D);
-                    paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
-                    table.Rows[row].Cells[column].MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
-                    table.Rows[row].Cells[column].MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
+                    paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(3D);
+                    paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
+                    table.Rows[row].Cells[column].PaddingTop = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
+                    table.Rows[row].Cells[column].PaddingBottom = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
                     if (row == 0) {
-                        table.Rows[row].Cells[column].ShadingFillColor = OfficeColor.Parse("E8EEF8");
+                        table.Rows[row].Cells[column].FillColor = OfficeColor.Parse("E8EEF8");
                     }
                 }
             }

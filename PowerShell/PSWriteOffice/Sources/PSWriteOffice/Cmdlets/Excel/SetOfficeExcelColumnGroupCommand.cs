@@ -33,6 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Groups each quarter's three months and collapses them, so the sheet shows the quarterly totals first.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelColumnGroup", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelColumnGroupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

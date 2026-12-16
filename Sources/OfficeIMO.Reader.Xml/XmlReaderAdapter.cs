@@ -7,7 +7,7 @@ internal static partial class XmlReaderAdapter {
     /// <summary>
     /// Reads XML content from a path with tree-aware chunking.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, XmlReadOptions? xmlOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, ReaderXmlOptions? xmlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
@@ -24,7 +24,7 @@ internal static partial class XmlReaderAdapter {
     /// <summary>
     /// Reads XML content from a stream with tree-aware chunking.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, XmlReadOptions? xmlOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderXmlOptions? xmlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -34,7 +34,7 @@ internal static partial class XmlReaderAdapter {
         return Read(stream, new SourceMetadata { Path = sourcePath, SourceId = BuildSourceId(sourcePath) }, effectiveReaderOptions, options, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, XmlReadOptions? xmlOptions, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderXmlOptions? xmlOptions, CancellationToken cancellationToken) {
         var options = Normalize(xmlOptions);
         var sourcePath = source.Path;
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
@@ -74,7 +74,7 @@ internal static partial class XmlReaderAdapter {
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(
         SourceMetadata source,
         IReadOnlyList<StructuredRow> rows,
-        XmlReadOptions options,
+        ReaderXmlOptions options,
         bool computeHashes,
         CancellationToken cancellationToken) {
         if (rows.Count == 0) {
@@ -242,10 +242,10 @@ internal static partial class XmlReaderAdapter {
         return value.Replace("\\", "\\\\").Replace("|", "\\|");
     }
 
-    private static XmlReadOptions Normalize(XmlReadOptions? options) {
-        var source = options ?? new XmlReadOptions();
+    private static ReaderXmlOptions Normalize(ReaderXmlOptions? options) {
+        var source = options ?? new ReaderXmlOptions();
 
-        var normalized = new XmlReadOptions {
+        var normalized = new ReaderXmlOptions {
             ChunkRows = source.ChunkRows,
             MaxDepth = source.MaxDepth,
             MaxNodes = source.MaxNodes,
@@ -278,7 +278,7 @@ internal static partial class XmlReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         if (!chunk.TokenEstimate.HasValue) {
             chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         }
@@ -318,7 +318,7 @@ internal static partial class XmlReaderAdapter {
             SourceId = sourceId,
             SourceHash = computeHash ? TryComputeFileSha256(path) : null,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
@@ -328,7 +328,7 @@ internal static partial class XmlReaderAdapter {
 
         try {
             if (stream.CanSeek) {
-                source.LengthBytes = stream.Length;
+                source.Length = stream.Length;
             }
         } catch {
             // Best-effort metadata.
@@ -435,6 +435,6 @@ internal static partial class XmlReaderAdapter {
         public string SourceId { get; set; } = string.Empty;
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

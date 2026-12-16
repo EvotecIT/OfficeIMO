@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Decodes the common native normalized RGB/gray color representation.</summary>
 internal static class IWorkColorReader {
-    internal static bool TryRead(IWorkWireMessage owner, int field, out IWorkColor? color,
+    internal static bool TryRead(IWorkWireMessage owner, int field, out OfficeColor? color,
         ref bool complete) {
         color = null;
         bool hasColor = owner.HasField(field);
@@ -31,7 +31,7 @@ internal static class IWorkColorReader {
             complete = false;
             return false;
         }
-        color = new IWorkColor(Component(red), Component(green), Component(blue),
+        color = OfficeColor.FromRgba(Component(red), Component(green), Component(blue),
             alpha >= 1f ? byte.MaxValue : (byte)Math.Floor(alpha * byte.MaxValue));
         return true;
     }

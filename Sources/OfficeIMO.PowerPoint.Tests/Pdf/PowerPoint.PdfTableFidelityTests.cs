@@ -16,7 +16,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         using (var presentation = PowerPointDocument.Create()) {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
             presentation.ThemeLatinFonts("Helvetica", "Helvetica");
-            var table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(132),global::OfficeIMO.OfficeLength.Points(40));
+            var table = presentation.AddSlide().AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(132), Height = global::OfficeIMO.OfficeLength.Points(40) });
             table.StyleId = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
             table.FirstRow = true;
             table.BandedRows = true;
@@ -26,7 +26,7 @@ public sealed class PowerPointPdfTableFidelityTests {
             table.GetCell(0, 1).Text = "Status";
             table.GetCell(1, 0).Text = "Packed";
             table.GetCell(1, 1).Text = "Watch";
-            table.GetCell(1, 1).HorizontalAlignment = PowerPointTextAlignment.Center;
+            table.GetCell(1, 1).HorizontalAlignment = OfficeAlignment.Center;
             presentation.Save(saved);
         }
         saved.Position = 0;
@@ -34,8 +34,8 @@ public sealed class PowerPointPdfTableFidelityTests {
         var conversion = reopened.ConvertToPdfWithEvidence();
         var item = TableItem(conversion.Value);
         var style = item.Block.Style!;
-        Assert.Equal(7.2D, style.CellPaddingX.ToPoints());
-        Assert.Equal(3.6D, style.CellPaddingY.ToPoints());
+        Assert.Equal(7.2D, style.EffectiveCellPaddingLeft);
+        Assert.Equal(3.6D, style.EffectiveCellPaddingTop);
         Assert.True(item.Height > 40D);
         Assert.Equal(item.Height, style.RowMinHeights!.Sum(value => value!.Value.ToPoints()), 5);
         Assert.True(item.Block.Cells[0][1].ShrinkTextToFit);
@@ -65,7 +65,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         using var presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
         presentation.ThemeLatinFonts("Helvetica", "Helvetica");
-        var table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(24));
+        var table = presentation.AddSlide().AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(24) });
         table.StyleId = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
         table.FirstRow = true;
         table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
@@ -105,7 +105,7 @@ public sealed class PowerPointPdfTableFidelityTests {
     public void PlainTableHasNoPdfPresetFillAndLaterRunsDoNotInheritFirstRunsDirectFormatting() {
         using var presentation = PowerPointDocument.Create();
         presentation.ThemeLatinFonts("Helvetica", "Helvetica");
-        var table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
+        var table = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(60) });
         table.ApplyStyle(PowerPointTableStylePreset.Plain);
         table.StyleId = null;
         table.FirstRow = true;
@@ -123,7 +123,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         var item = TableItem(conversion.Value);
         var style = item.Block.Style!;
         Assert.Null(style.HeaderFill);
-        Assert.Null(style.RowStripeFill);
+        Assert.Null(style.BandedRowFill);
         Assert.False(style.HeaderBold);
         Assert.True(item.Block.Cells[0][0].Runs[0].Bold);
         Assert.False(item.Block.Cells[0][0].Runs[1].Bold);
@@ -139,7 +139,7 @@ public sealed class PowerPointPdfTableFidelityTests {
     public void LegacyTablePreviewRetainsRowsThatGrowBeyondTheAuthoredFrame(bool onMaster) {
         using var presentation = PowerPointDocument.Create();
         presentation.ThemeLatinFonts("Helvetica", "Helvetica");
-        var table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(12));
+        var table = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(12) });
         table.StyleId = null;
         var cell = table.GetCell(0, 0);
         cell.Text = "First\nSecond\nTail";
@@ -148,7 +148,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         if (onMaster) {
             // Legacy export wraps master frames without attaching them to a
             // consuming slide. Theme tokens must resolve through that part.
-            presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
+            presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("112233"));
             var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(table.OwnerSlide!));
             master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap").SetAttribute("accent1", "accent2");
             cell.FontFamily = "+mn-lt";
@@ -172,7 +172,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         // frame, rather than only checking its enlarged model dimensions.
         var pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
             PageSetup = {
-                Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(preview.Width), global::OfficeIMO.OfficeLength.Points(preview.Height)),
+                Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(preview.Width), global::OfficeIMO.OfficeLength.Points(preview.Height)),
                 Margins = { Left = OfficeIMO.OfficeLength.Points(0), Top = OfficeIMO.OfficeLength.Points(0), Right = OfficeIMO.OfficeLength.Points(0), Bottom = OfficeIMO.OfficeLength.Points(0) }
             }
         });

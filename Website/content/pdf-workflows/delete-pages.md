@@ -34,13 +34,14 @@ Deletion is an output transformation, not an in-place edit. The browser requires
 ## Delete pages from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("packet.pdf");
-PdfPageSelector pagesToRemove = PdfPageSelector.Parse("2,4-6");
-PdfDocument result = source.Pages.Delete(pagesToRemove);
+OfficePageSelector pagesToRemove = OfficePageSelector.Parse("2,4-6");
+source.Pages.Remove(pagesToRemove);
 
-File.WriteAllBytes("packet.cleaned.pdf", result.ToBytes());
+source.Save("packet.cleaned.pdf");
 ```
 
 Validate the output page count and required content before replacing or archiving any original outside OfficeIMO. Application code owns storage and overwrite policy; the PDF API returns a new document model.

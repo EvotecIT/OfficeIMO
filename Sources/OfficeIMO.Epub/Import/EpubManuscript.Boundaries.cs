@@ -1,6 +1,6 @@
 namespace OfficeIMO.Epub;
 
-public static partial class EpubManuscript {
+internal static partial class EpubManuscript {
     /// <summary>Plans heading boundaries before cloning so document-local relationships retain their original elements.</summary>
     private static HashSet<XElement> PlanChapterBoundaries(XElement body, EpubManuscriptOptions options,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {

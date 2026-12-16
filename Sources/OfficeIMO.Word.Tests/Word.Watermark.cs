@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                 firstSection.PageSetup.Margins.Type = WordMargin.Normal;
 
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                var watermark = firstHeader.AddWatermark(WordWatermarkStyle.Text, "Watermark");
+                var watermark = firstHeader.AddWatermark(new WordWatermarkOptions { Text = "Watermark" });
 
                 document.AddSection();
                 var secondSection = GetSection(document, 1);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Watermark", watermark.Text);
 
                 var secondHeader = GetHeader(document, 1, HeaderFooterValues.Default);
-                secondHeader.AddWatermark(WordWatermarkStyle.Text, "Draft");
+                secondHeader.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
                 document.Settings.BackgroundColor(Color.Azure);
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
                 var thirdSection = GetSection(document, 2);
                 _ = thirdSection.PageSetup.Header;
                 var thirdHeader = GetHeader(document, 2, HeaderFooterValues.Default);
-                var thirdWatermark = thirdHeader.AddWatermark(WordWatermarkStyle.Text, "Check me");
+                var thirdWatermark = thirdHeader.AddWatermark(new WordWatermarkOptions { Text = "Check me" });
                 thirdWatermark.Rotation = 180;
 
                 var section2Watermark = Assert.Single(thirdHeader.Watermarks);
@@ -167,13 +167,13 @@ namespace OfficeIMO.Tests {
 
                 _ = document.PageSetup.Header;
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                firstHeader.AddWatermark(WordWatermarkStyle.Text, "Watermark");
+                firstHeader.AddWatermark(new WordWatermarkOptions { Text = "Watermark" });
 
                 document.AddSection();
                 var secondSection = GetSection(document, 1);
                 _ = secondSection.PageSetup.Header;
                 var secondHeader = GetHeader(document, 1, HeaderFooterValues.Default);
-                secondHeader.AddWatermark(WordWatermarkStyle.Text, "Draft");
+                secondHeader.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
                 document.Settings.BackgroundColor(Color.Azure);
                 document.AddSection();
 
@@ -216,7 +216,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(document.Watermarks);
 
                 var firstSection = GetSection(document, 0);
-                firstSection.AddWatermark(WordWatermarkStyle.Text, "Confidential");
+                firstSection.AddWatermark(new WordWatermarkOptions { Text = "Confidential" });
 
                 document.AddPageBreak();
                 document.AddPageBreak();
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(document.Watermarks);
 
                 var section = document.AddSection();
-                section.AddWatermark(WordWatermarkStyle.Text, "Second Mark");
+                section.AddWatermark(new WordWatermarkOptions { Text = "Second Mark" });
 
                 Assert.Equal(2, document.Watermarks.Count);
 
@@ -235,7 +235,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, document.Watermarks.Count);
 
-                thirdSection.AddWatermark(WordWatermarkStyle.Text, "New");
+                thirdSection.AddWatermark(new WordWatermarkOptions { Text = "New" });
 
                 document.AddPageBreak();
                 document.AddPageBreak();
@@ -285,9 +285,9 @@ namespace OfficeIMO.Tests {
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.First);
                 var evenHeader = GetHeader(document, 0, HeaderFooterValues.Even);
 
-                defaultHeader.AddWatermark(WordWatermarkStyle.Text, "Default");
-                firstHeader.AddWatermark(WordWatermarkStyle.Text, "First");
-                evenHeader.AddWatermark(WordWatermarkStyle.Text, "Even");
+                defaultHeader.AddWatermark(new WordWatermarkOptions { Text = "Default" });
+                firstHeader.AddWatermark(new WordWatermarkOptions { Text = "First" });
+                evenHeader.AddWatermark(new WordWatermarkOptions { Text = "Even" });
 
                 var sectionWatermarks = GetSection(document, 0).Watermarks;
                 Assert.Equal(3, sectionWatermarks.Count);
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
                 _ = document.PageSetup.Header;
                 var imagePath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                firstHeader.AddWatermark(WordWatermarkStyle.Image, imagePath);
+                firstHeader.AddWatermark(new WordWatermarkOptions { ImagePath = imagePath });
                 document.Save();
             }
 
@@ -330,7 +330,7 @@ namespace OfficeIMO.Tests {
                 _ = document.PageSetup.Header;
                 var imagePath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                var watermark = firstHeader.AddWatermark(WordWatermarkStyle.Image, imagePath);
+                var watermark = firstHeader.AddWatermark(new WordWatermarkOptions { ImagePath = imagePath });
                 Assert.True(watermark.Width > global::OfficeIMO.OfficeLength.Zero);
                 Assert.True(watermark.Height > global::OfficeIMO.OfficeLength.Zero);
                 watermark.Width = global::OfficeIMO.OfficeLength.Inches(2);
@@ -361,8 +361,12 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Test");
                     _ = document.PageSetup.Header;
                     var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                    var watermark = firstHeader.AddWatermark(WordWatermarkStyle.Text, "Offset",
-                        global::OfficeIMO.OfficeLength.Millimeters(25.4), global::OfficeIMO.OfficeLength.Centimeters(-1.27), 2.0);
+                    var watermark = firstHeader.AddWatermark(new WordWatermarkOptions {
+                        Text = "Offset",
+                        HorizontalOffset = global::OfficeIMO.OfficeLength.Millimeters(25.4),
+                        VerticalOffset = global::OfficeIMO.OfficeLength.Centimeters(-1.27),
+                        Scale = 2.0
+                    });
                     Assert.Equal(global::OfficeIMO.OfficeLength.Points(72), watermark.HorizontalOffset);
                     Assert.Equal(global::OfficeIMO.OfficeLength.Points(-36), watermark.VerticalOffset);
                     Assert.Equal(global::OfficeIMO.OfficeLength.Points(1055.7), watermark.Width);
@@ -436,7 +440,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                var watermark = firstHeader.AddWatermark(WordWatermarkStyle.Text, "Hex");
+                var watermark = firstHeader.AddWatermark(new WordWatermarkOptions { Text = "Hex" });
                 watermark.Color = Color.Red;
                 document.Save();
             }
@@ -460,7 +464,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                var watermark = firstHeader.AddWatermark(WordWatermarkStyle.Text, "Upper");
+                var watermark = firstHeader.AddWatermark(new WordWatermarkOptions { Text = "Upper" });
                 watermark.Color = OfficeColor.Parse("#FF00FF");
                 document.Save();
             }
@@ -481,40 +485,40 @@ namespace OfficeIMO.Tests {
 
                 // OfficeIMO colors
                 var redHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                var red = redHeader.AddWatermark(WordWatermarkStyle.Text, "Red");
+                var red = redHeader.AddWatermark(new WordWatermarkOptions { Text = "Red" });
                 red.Color = Color.Red;
 
                 document.AddSection();
                 _ = document.Sections[1].PageSetup.Header;
                 var greenHeader = GetHeader(document, 1, HeaderFooterValues.Default);
-                var green = greenHeader.AddWatermark(WordWatermarkStyle.Text, "Green");
+                var green = greenHeader.AddWatermark(new WordWatermarkOptions { Text = "Green" });
                 green.Color = Color.Green;
 
                 document.AddSection();
                 _ = document.Sections[2].PageSetup.Header;
                 var blueHeader = GetHeader(document, 2, HeaderFooterValues.Default);
-                var blue = blueHeader.AddWatermark(WordWatermarkStyle.Text, "Blue");
+                var blue = blueHeader.AddWatermark(new WordWatermarkOptions { Text = "Blue" });
                 blue.Color = Color.Blue;
 
                 // Hex without '#'
                 document.AddSection();
                 _ = document.Sections[3].PageSetup.Header;
                 var magentaHeader = GetHeader(document, 3, HeaderFooterValues.Default);
-                var magenta = magentaHeader.AddWatermark(WordWatermarkStyle.Text, "Magenta");
+                var magenta = magentaHeader.AddWatermark(new WordWatermarkOptions { Text = "Magenta" });
                 magenta.Color = OfficeColor.Parse("FF00FF");
 
                 // Hex with '#'
                 document.AddSection();
                 _ = document.Sections[4].PageSetup.Header;
                 var cyanHeader = GetHeader(document, 4, HeaderFooterValues.Default);
-                var cyan = cyanHeader.AddWatermark(WordWatermarkStyle.Text, "Cyan");
+                var cyan = cyanHeader.AddWatermark(new WordWatermarkOptions { Text = "Cyan" });
                 cyan.Color = OfficeColor.Parse("#00ffff");
 
                 // Named color string
                 document.AddSection();
                 _ = document.Sections[5].PageSetup.Header;
                 var yellowHeader = GetHeader(document, 5, HeaderFooterValues.Default);
-                var yellow = yellowHeader.AddWatermark(WordWatermarkStyle.Text, "Yellow");
+                var yellow = yellowHeader.AddWatermark(new WordWatermarkOptions { Text = "Yellow" });
                 yellow.Color = OfficeColor.Parse("yellow");
 
                 document.Save();
@@ -565,7 +569,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var firstHeader = GetHeader(document, 0, HeaderFooterValues.Default);
-                var watermark = firstHeader.AddWatermark(WordWatermarkStyle.Text, "Color");
+                var watermark = firstHeader.AddWatermark(new WordWatermarkOptions { Text = "Color" });
                 watermark.Color = Color.Parse(input);
                 document.Save();
             }

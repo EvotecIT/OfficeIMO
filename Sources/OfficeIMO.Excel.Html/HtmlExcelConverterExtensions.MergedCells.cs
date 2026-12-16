@@ -166,7 +166,7 @@ public static partial class HtmlExcelConverterExtensions {
     private static void CollectImportedRichTextRuns(
         INode source,
         IReadOnlyDictionary<string, string> inheritedCss,
-        ExcelUnderlineStyle? inheritedNativeUnderline,
+        OfficeTextDecorationStyle? inheritedNativeUnderline,
         bool suppressCssUnderline,
         List<ExcelRichTextRun> runs) {
         foreach (INode child in source.ChildNodes) {
@@ -190,7 +190,7 @@ public static partial class HtmlExcelConverterExtensions {
                 semanticCss,
                 ParseInlineStyle(element.GetAttribute("style")));
             bool invalidNativeUnderline = HasInvalidNativeUnderline(element);
-            ExcelUnderlineStyle? nativeUnderline = invalidNativeUnderline
+            OfficeTextDecorationStyle? nativeUnderline = invalidNativeUnderline
                 ? null
                 : ResolveNativeUnderline(element) ?? inheritedNativeUnderline;
             CollectImportedRichTextRuns(element, effectiveCss, nativeUnderline,
@@ -264,45 +264,45 @@ public static partial class HtmlExcelConverterExtensions {
     private static void ApplyImportedCellStyle(IElement source, ExcelCell target, IReadOnlyDictionary<string, string> css) {
         if (IsCssBold(css)) target.Bold();
         if (IsCssItalic(css)) target.Italic();
-        ExcelUnderlineStyle? underline = ResolveImportedUnderline(source, css);
-        if (underline.HasValue && underline.Value != ExcelUnderlineStyle.None) target.Underline(underline.Value);
+        OfficeTextDecorationStyle? underline = ResolveImportedUnderline(source, css);
+        if (underline.HasValue && underline.Value != OfficeTextDecorationStyle.None) target.UnderlineStyle(underline.Value);
         if (HasDecoration(css, "line-through") ||
             string.Equals(source.GetAttribute("data-officeimo-excel-strikethrough"), "true", StringComparison.OrdinalIgnoreCase)) {
             target.Strikethrough();
         }
         string nativeVerticalAlign = (source.GetAttribute("data-officeimo-excel-vertical-align") ?? string.Empty).Trim();
-        if (Enum.TryParse(nativeVerticalAlign, ignoreCase: true, out ExcelVerticalTextAlignment nativeAlignment)
-            && Enum.IsDefined(typeof(ExcelVerticalTextAlignment), nativeAlignment)) {
-            target.VerticalTextAlignment(nativeAlignment);
+        if (Enum.TryParse(nativeVerticalAlign, ignoreCase: true, out OfficeTextBaseline nativeAlignment)
+            && Enum.IsDefined(typeof(OfficeTextBaseline), nativeAlignment)) {
+            target.Baseline(nativeAlignment);
         } else if (TryGetCss(css, "vertical-align", out string verticalAlign)) {
             if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) target.Superscript();
             if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) target.Subscript();
-            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) target.Baseline();
+            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) target.Baseline(OfficeTextBaseline.Normal);
         }
         if (TryGetCss(css, "font-family", out string fontFamily)) target.FontFamily(HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty);
         if (TryGetCssPoints(css, "font-size", out double fontSize)) target.FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.Color(fontColor);
+        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.FontColor(fontColor);
     }
 
     private static ExcelRichTextRun CreateImportedRichTextRun(
         string text,
         IReadOnlyDictionary<string, string> css,
-        ExcelUnderlineStyle? nativeUnderline,
+        OfficeTextDecorationStyle? nativeUnderline,
         bool suppressCssUnderline) {
-        ExcelUnderlineStyle? underline = nativeUnderline ?? (suppressCssUnderline ? null : ResolveImportedUnderline(css));
+        OfficeTextDecorationStyle? underline = nativeUnderline ?? (suppressCssUnderline ? null : ResolveImportedUnderline(css));
         var run = new ExcelRichTextRun(text);
         if (HasCss(css, "font-weight")) run.Bold = IsCssBold(css);
         if (HasCss(css, "font-style")) run.Italic = IsCssItalic(css);
         if (!suppressCssUnderline && (nativeUnderline.HasValue || HasDecorationDeclaration(css))) {
-            run.Underline = underline.HasValue && underline.Value != ExcelUnderlineStyle.None;
+            run.Underline = underline.HasValue && underline.Value != OfficeTextDecorationStyle.None;
             run.UnderlineStyle = underline;
         }
         if (HasDecorationDeclaration(css)) run.Strikethrough = HasDecoration(css, "line-through");
         TryGetCss(css, "vertical-align", out string verticalAlign);
         if (!string.IsNullOrEmpty(verticalAlign)) {
-            if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = ExcelVerticalTextAlignment.Superscript;
-            if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = ExcelVerticalTextAlignment.Subscript;
-            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = ExcelVerticalTextAlignment.Baseline;
+            if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = OfficeTextBaseline.Superscript;
+            if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = OfficeTextBaseline.Subscript;
+            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = OfficeTextBaseline.Normal;
         }
         TryGetCss(css, "font-family", out string fontFamily);
         if (!string.IsNullOrEmpty(fontFamily)) run.FontFamily = HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty;
@@ -313,10 +313,10 @@ public static partial class HtmlExcelConverterExtensions {
         return run;
     }
 
-    private static ExcelUnderlineStyle? ResolveNativeUnderline(IElement source) {
+    private static OfficeTextDecorationStyle? ResolveNativeUnderline(IElement source) {
         string exact = (source.GetAttribute("data-officeimo-excel-underline") ?? string.Empty).Trim();
-        return Enum.TryParse(exact, ignoreCase: true, out ExcelUnderlineStyle native)
-            && Enum.IsDefined(typeof(ExcelUnderlineStyle), native)
+        return Enum.TryParse(exact, ignoreCase: true, out OfficeTextDecorationStyle native)
+            && Enum.IsDefined(typeof(OfficeTextDecorationStyle), native)
             ? native
             : null;
     }
@@ -326,18 +326,18 @@ public static partial class HtmlExcelConverterExtensions {
         return !string.IsNullOrWhiteSpace(exact) && !ResolveNativeUnderline(source).HasValue;
     }
 
-    private static ExcelUnderlineStyle? ResolveImportedUnderline(IElement source, IReadOnlyDictionary<string, string> css) {
-        ExcelUnderlineStyle? native = ResolveNativeUnderline(source);
+    private static OfficeTextDecorationStyle? ResolveImportedUnderline(IElement source, IReadOnlyDictionary<string, string> css) {
+        OfficeTextDecorationStyle? native = ResolveNativeUnderline(source);
         if (native.HasValue) return native.Value;
         return ResolveImportedUnderline(css);
     }
 
-    private static ExcelUnderlineStyle? ResolveImportedUnderline(IReadOnlyDictionary<string, string> css) {
+    private static OfficeTextDecorationStyle? ResolveImportedUnderline(IReadOnlyDictionary<string, string> css) {
         if (!HasDecoration(css, "underline")) return null;
         return TryGetCss(css, "text-decoration-style", out string style)
             && style.Equals("double", StringComparison.OrdinalIgnoreCase)
-            ? ExcelUnderlineStyle.Double
-            : ExcelUnderlineStyle.Single;
+            ? OfficeTextDecorationStyle.Double
+            : OfficeTextDecorationStyle.Single;
     }
 
     private static IReadOnlyDictionary<string, string> ParseInlineStyle(string? value) {

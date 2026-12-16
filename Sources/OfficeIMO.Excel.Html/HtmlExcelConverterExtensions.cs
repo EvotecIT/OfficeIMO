@@ -281,7 +281,7 @@ public static partial class HtmlExcelConverterExtensions {
                 continue;
             }
 
-            sheet.SetComment(row, column, text, ReadAuthor(item));
+            sheet.AddComment(row, column, text, ReadAuthor(item));
             result.Comments++;
         }
     }
@@ -344,7 +344,7 @@ public static partial class HtmlExcelConverterExtensions {
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 Name = name.Length == 0 ? null : name,
-                Description = description.Length == 0 ? null : description
+                AltText = description.Length == 0 ? null : description
             });
         } else if (IsTwoCellImageAnchor(item)) {
             importedImage = AddTwoCellImage(item, sheet, result, budget, bytes, contentType, row, column, width, height, offsetX, offsetY, name, description);
@@ -356,7 +356,7 @@ public static partial class HtmlExcelConverterExtensions {
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 Name = name.Length == 0 ? null : name,
-                Description = description.Length == 0 ? null : description
+                AltText = description.Length == 0 ? null : description
             });
         }
 
@@ -425,7 +425,7 @@ public static partial class HtmlExcelConverterExtensions {
                     OffsetX = offsetX,
                     OffsetY = offsetY,
                     Name = name.Length == 0 ? null : name,
-                    Description = description.Length == 0 ? null : description
+                    AltText = description.Length == 0 ? null : description
                 });
             }
             OfficeLength endOffsetX = ReadImageLength(item, "to-offset-x", TryReadDoubleAttribute(item, "data-officeimo-to-offset-x", out double endOffsetXPixels) ? endOffsetXPixels : 0D, false, budget, result);
@@ -437,7 +437,7 @@ public static partial class HtmlExcelConverterExtensions {
                 EndOffsetX = endOffsetX,
                 EndOffsetY = endOffsetY,
                 Name = name.Length == 0 ? null : name,
-                Description = description.Length == 0 ? null : description
+                AltText = description.Length == 0 ? null : description
             });
             if (toRow <= row || toColumn <= column) {
                 importedImage.SetNativeTwoCellEndingMarker(toRow, toColumn, endOffsetX, endOffsetY);
@@ -455,7 +455,7 @@ public static partial class HtmlExcelConverterExtensions {
             OffsetX = offsetX,
             OffsetY = offsetY,
             Name = name.Length == 0 ? null : name,
-            Description = description.Length == 0 ? null : description
+            AltText = description.Length == 0 ? null : description
         });
     }
 
@@ -737,7 +737,8 @@ public static partial class HtmlExcelConverterExtensions {
         bool hasHorizontalFlip = TryReadBoolAttribute(item, "data-officeimo-flip-horizontal", out bool horizontalFlip);
         bool hasVerticalFlip = TryReadBoolAttribute(item, "data-officeimo-flip-vertical", out bool verticalFlip);
         if (hasHorizontalFlip || hasVerticalFlip) {
-            image.Flip(hasHorizontalFlip && horizontalFlip, hasVerticalFlip && verticalFlip);
+            image.HorizontalFlip = hasHorizontalFlip && horizontalFlip;
+            image.VerticalFlip = hasVerticalFlip && verticalFlip;
         }
 
         double left = NormalizeCrop(item, "data-officeimo-crop-left", budget, result);
@@ -747,7 +748,7 @@ public static partial class HtmlExcelConverterExtensions {
         NormalizeCropPair(ref left, ref right, result, "horizontal");
         NormalizeCropPair(ref top, ref bottom, result, "vertical");
         if (left > 0D || top > 0D || right > 0D || bottom > 0D) {
-            image.CropRatio(left, top, right, bottom);
+            image.Crop = new OfficeImageSourceCrop(left, top, right, bottom);
         }
     }
 

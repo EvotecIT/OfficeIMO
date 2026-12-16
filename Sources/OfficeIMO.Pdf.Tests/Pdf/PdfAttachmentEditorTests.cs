@@ -39,7 +39,6 @@ public class PdfAttachmentEditorTests {
         Assert.Equal("approved", Encoding.UTF8.GetString(Assert.Single(replaced.ToDocument().Attachments.Extract()).Bytes));
         Assert.Empty(removed.ToDocument().Attachments.Extract());
         Assert.Equal(snapshot, source);
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Fact]
@@ -73,7 +72,7 @@ public class PdfAttachmentEditorTests {
         Assert.Equal(new[] { "beta.txt", "data.xml", "renamed.txt" }, attachments.Select(static attachment => attachment.FileName));
         PdfExtractedAttachment data = Assert.Single(attachments, static attachment => attachment.FileName == "data.xml");
         Assert.Equal(PdfAssociatedFileRelationship.Data, data.Relationship);
-        Assert.Equal("application/xml", data.MimeType);
+        Assert.Equal("application/xml", data.ContentType);
         Assert.Equal(created, data.CreationDate);
         Assert.Equal(modified, data.ModificationDate);
         Assert.Contains("/AF [", Encoding.ASCII.GetString(output), StringComparison.Ordinal);

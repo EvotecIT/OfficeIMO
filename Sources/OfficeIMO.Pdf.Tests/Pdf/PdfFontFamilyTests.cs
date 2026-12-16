@@ -1604,7 +1604,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal("sample-warning", warning.Code);
         Assert.Contains("Conversion result", PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
 
-        PdfDocumentConversionResult processed = result.Process(document => document.UpdateProperties(title: "Processed conversion result"));
+        PdfDocumentConversionResult processed = result.Process(document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Processed conversion result" })));
 
         PdfConversionWarning processedWarning = Assert.Single(processed.Warnings);
         Assert.Equal("sample-warning", processedWarning.Code);
@@ -2236,9 +2236,9 @@ public partial class PdfFontFamilyTests {
             underline: true,
             color: global::OfficeIMO.OfficeColor.FromRgb(1, 2, 3),
             italic: true,
-            strike: true,
+            strikethrough: true,
             fontSize: global::OfficeIMO.OfficeLength.Points(14),
-            baseline: PdfTextBaseline.Superscript,
+            baseline: OfficeTextBaseline.Superscript,
             backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(250, 240, 200));
 
         PdfTextRun run = Assert.Single(plan.ToTextRuns(new[] { PdfStandardFont.Courier }, template));
@@ -2248,9 +2248,9 @@ public partial class PdfFontFamilyTests {
         Assert.True(run.Bold);
         Assert.True(run.Underline);
         Assert.True(run.Italic);
-        Assert.True(run.Strike);
+        Assert.True(run.Strikethrough);
         Assert.Equal(14, (run.FontSize?.ToPoints()));
-        Assert.Equal(PdfTextBaseline.Superscript, run.Baseline);
+        Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
         Assert.Equal(template.Color, run.Color);
         Assert.Equal(template.BackgroundColor, run.BackgroundColor);
     }
@@ -2751,7 +2751,7 @@ public partial class PdfFontFamilyTests {
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column.Table(new[] {
                 new[] { "Name", "Value" },
                 new[] { "Beta", "2" }
-            }, style: rowColumnStyle))))))
+            }, new PdfTableOptions { Style = rowColumnStyle }))))))
             .ToBytes();
 
         string topLevelRaw = Encoding.ASCII.GetString(topLevelBytes);
@@ -2777,7 +2777,7 @@ public partial class PdfFontFamilyTests {
             new[] { PdfStandardFont.TimesRoman });
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)) },
+                PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)) },
                 CompressContentStreams = false
             })
             .RegisterEmbeddedFontFallbacks(fallbackSet)
@@ -2785,8 +2785,8 @@ public partial class PdfFontFamilyTests {
                 .Text("Canvas Łódź", global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(28), fontSize: global::OfficeIMO.OfficeLength.Points(12))
                 .TextBox("Ramka Zażółć", global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(190), global::OfficeIMO.OfficeLength.Points(42), new PdfCanvasTextBoxStyle {
                     FontSize = global::OfficeIMO.OfficeLength.Points(11),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                    PaddingLeft = global::OfficeIMO.OfficeLength.Points(4), PaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                    PaddingTop = global::OfficeIMO.OfficeLength.Points(4), PaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
                 }))
             .ToBytes();
 
@@ -2811,7 +2811,7 @@ public partial class PdfFontFamilyTests {
             new[] { PdfStandardFont.TimesRoman });
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)) }
+                PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)) }
             })
             .RegisterEmbeddedFontFallbacks(fallbackSet)
             .Canvas(canvas => canvas.Text(marker, global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(28), fontSize: global::OfficeIMO.OfficeLength.Points(12)))
@@ -3325,7 +3325,7 @@ public partial class PdfFontFamilyTests {
                 bytes = PdfDocument.Create(new PdfCreateOptions {
                     CompressContentStreams = false,
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(792)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(792)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
                     }
                 })

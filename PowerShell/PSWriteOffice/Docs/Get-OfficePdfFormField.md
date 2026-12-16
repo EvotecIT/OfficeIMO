@@ -31,12 +31,29 @@ Gets simple AcroForm fields from a PDF.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePdfFormField -Path .\Examples\Documents\Request.pdf |
+Get-OfficePdfFormField -Path .\Examples\Documents\Request.pdf |
     Select-Object Name, FieldType, Value
 Set-OfficePdfFormField -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Value @{ Requester = 'Ada Lovelace' }
 ```
 
 Reads form field names so the fill hashtable can use the right keys.
+
+### EXAMPLE 2
+```powershell
+Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
+                $fields = @{}
+                Get-OfficePdfFormField -LiteralPath $_.FullName | ForEach-Object { $fields[$_.Name] = $_.Value }
+                [pscustomobject]@{
+                    File        = $_.Name
+                    Requester   = $fields['Requester']
+                    System      = $fields['System']
+                    AccessLevel = $fields['AccessLevel']
+                    Approved    = $fields['Approved']
+                }
+            } | Export-OfficeExcel -Path .\Forms\Access-Requests.xlsx
+```
+
+Reads the same fields from every returned form and exports one row per form to Excel.
 
 ## PARAMETERS
 

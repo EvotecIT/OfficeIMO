@@ -14,7 +14,7 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
 
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -33,7 +33,7 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
 
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });
@@ -47,7 +47,7 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
         MarkdownDocument document = MarkdownDocument.Parse("[open](acme-safe:resource)");
         var defaultOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
@@ -57,7 +57,7 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
 
         var configuredOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
@@ -73,7 +73,7 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
 
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         });

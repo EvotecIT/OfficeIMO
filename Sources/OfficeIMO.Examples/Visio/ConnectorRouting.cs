@@ -16,20 +16,20 @@ namespace OfficeIMO.Examples.Visio {
             page.MoveShapesAwayOnDrop = true;
             page.ResizePageToFitLayout = true;
             page.EnableLayoutGrid = true;
-            page.LayoutGridSizing(1.2, 0.45);
+            page.LayoutGridSizing(OfficeLength.Inches(1.2), OfficeLength.Inches(0.45));
             page.ConnectorRouteStyle = VisioPageRouteStyle.FlowchartTopToBottom;
             page.ConnectorRouteAppearance = VisioLineRouteExtension.Straight;
             page.LineJumpStyle = VisioLineJumpStyle.Gap;
             page.LineJumpCode = VisioLineJumpCode.DisplayOrder;
             page.HorizontalLineJumpDirection = VisioHorizontalLineJumpDirection.Up;
             page.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Right;
-            page.ConnectorSpacing(0.25, 0.45);
+            page.ConnectorSpacing(OfficeLength.Inches(0.25), OfficeLength.Inches(0.45));
 
-            VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(2), OfficeLength.Inches(6.2), "Intake");
-            VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("decision"), "review", OfficeLength.Inches(5.5), OfficeLength.Inches(6.2), "Needs review?");
-            VisioShape approve = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "approve", OfficeLength.Inches(9), OfficeLength.Inches(6.2), "Approve");
-            VisioShape rework = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "rework", OfficeLength.Inches(5.5), OfficeLength.Inches(3.1), "Rework");
-            VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(9), OfficeLength.Inches(3.1), "Archive");
+            VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(0.8), OfficeLength.Inches(1.8), "Intake", "intake");
+            VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("decision"), OfficeLength.Inches(4.5), OfficeLength.Inches(1.6), "Needs review?", "review");
+            VisioShape approve = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(7.8), OfficeLength.Inches(1.8), "Approve", "approve");
+            VisioShape rework = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(4.3), OfficeLength.Inches(4.9), "Rework", "rework");
+            VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), OfficeLength.Inches(7.8), OfficeLength.Inches(4.9), "Archive", "archive");
             review.PlacementStyle = VisioPlacementStyle.HierarchyLeftToRightMiddle;
             review.PlacementFlip = VisioPlacementFlip.Horizontal | VisioPlacementFlip.Rotate90;
             review.PlowCode = VisioShapePlowCode.Always;
@@ -40,14 +40,14 @@ namespace OfficeIMO.Examples.Visio {
             review.ApplyStyle(theme.Decision);
             archive.ApplyStyle(theme.Success);
 
-            page.AddConnector(intake, review, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            page.AddConnector(intake, review, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .RouteOrthogonal()
                 .ApplyStyle(theme.DataConnector);
 
-            VisioConnector yes = page.AddConnector(review, approve, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            VisioConnector yes = page.AddConnector(review, approve, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .RouteOrthogonal()
                 .ApplyStyle(theme.Connector)
-                .PlaceLabel(0.58, offsetY: 0.2);
+                .PlaceLabel(0.58, offsetY: OfficeLength.Inches(0.2));
             yes.Label = "yes";
             yes.RouteStyle = VisioPageRouteStyle.FlowchartLeftToRight;
             yes.RouteAppearance = VisioLineRouteExtension.Curved;
@@ -57,17 +57,17 @@ namespace OfficeIMO.Examples.Visio {
             yes.VerticalJumpDirection = VisioVerticalLineJumpDirection.Right;
             yes.RerouteBehavior = VisioConnectorRerouteBehavior.OnCrossover;
 
-            VisioConnector no = page.AddConnector(review, rework, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top)
-                .RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, -0.25)
+            VisioConnector no = page.AddConnector(review, rework, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top })
+                .RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, OfficeLength.Inches(-0.25))
                 .ApplyStyle(theme.ControlConnector)
-                .PlaceLabel(0.55, offsetX: -0.35);
+                .PlaceLabel(0.55, offsetX: OfficeLength.Inches(-0.35));
             no.Label = "no";
 
-            page.AddConnector(rework, archive, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .RouteThrough(VisioConnectorWaypoint.At(7.2, 3.1), VisioConnectorWaypoint.At(7.2, 3.9))
+            page.AddConnector(rework, archive, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
+                .RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(7.2), OfficeLength.Inches(3.1)), VisioConnectorWaypoint.At(OfficeLength.Inches(7.2), OfficeLength.Inches(3.9)))
                 .ApplyStyle(theme.ControlConnector);
 
-            page.FitToContent(0.7, 0.55);
+            page.FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
             document.Save();
             if (openVisio) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(filePath) { UseShellExecute = true });

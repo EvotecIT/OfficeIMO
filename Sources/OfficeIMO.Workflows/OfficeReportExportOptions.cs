@@ -1,11 +1,18 @@
+using System.Globalization;
+using OfficeIMO.Reporting;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Html;
 
 namespace OfficeIMO.Workflows;
 
-/// <summary>The rows, parameter values and output choices for exporting a report file.</summary>
-public sealed class OfficeReportExportOptions : OfficeOutputOptions {
+/// <summary>The rows, parameter values and report-specific output choices for converting an RPT, RDL or RDLC file.</summary>
+/// <remarks>
+/// Pass it as <see cref="OfficeConversionOptions.RouteOptions"/> to <see cref="OfficeConverter"/> after
+/// <see cref="OfficeWorkflow.RegisterConversions"/>. The destination's extension selects the format. The conversion options own
+/// the loss policy, output limit, file conflict handling and publication guard. No query runs and no server is contacted.
+/// </remarks>
+public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
     /// <summary>New settings with lower size limits for reports and data from outside sources. Change them freely.</summary>
     public static OfficeReportExportOptions UntrustedDefaults => new() {
         Crystal = CrystalReportLoadOptions.UntrustedDefaults, UseUntrustedLimits = true
@@ -28,6 +35,9 @@ public sealed class OfficeReportExportOptions : OfficeOutputOptions {
     /// <summary>Gets the settings for Crystal reports, including the format key and whether to use the saved rows. RDL and RDLC files accept only the defaults for those two.</summary>
     public CrystalReportLoadOptions Crystal { get; private set; } = new();
 
+    /// <summary>Gets or sets the culture for text that report formulas produce. Null uses the report's own language.</summary>
+    public CultureInfo? Culture { get; set; }
+
     /// <summary>Gets or sets the dataset written to a CSV file. Required when the report has several.</summary>
     public string? DatasetName { get; set; }
 
@@ -37,33 +47,40 @@ public sealed class OfficeReportExportOptions : OfficeOutputOptions {
     /// <summary>Gets or sets whether an HTML file keeps the report pages or adapts to the window.</summary>
     public ReportHtmlLayout HtmlLayout { get; set; }
 
-    /// <summary>Gets or sets a check that runs before rendering and again before the file is published.</summary>
-    public IOfficePublicationGuard? PublicationGuard { get; set; }
-
     internal bool UseUntrustedLimits { get; private set; }
 
-    /// <summary>Creates an independent copy of these settings. The rows and parameter values are shared, not copied.</summary>
-    public OfficeReportExportOptions Clone() => (OfficeReportExportOptions)CloneCore();
-
-    /// <inheritdoc />
-    protected override OfficeOutputOptions CloneCore() {
-        var copy = new OfficeReportExportOptions {
-            DataPath = DataPath, Data = Data, Parameters = Parameters, Crystal = Crystal.Clone(), DatasetName = DatasetName,
-            ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout, PublicationGuard = PublicationGuard, UseUntrustedLimits = UseUntrustedLimits
-        };
-        CopyOutputOptionsTo(copy);
-        return copy;
+    /// <summary>Reads the rows and parameter values for a loaded report, to attach with <see cref="ReportDocument.WithData"/>.</summary>
+    /// <param name="report">The report loaded with <see cref="CrystalReport.Load(string, CrystalReportLoadOptions?, CancellationToken)"/> or <c>RdlReport.Load</c>.</param>
+    /// <param name="cancellationToken">Cancels reading.</param>
+    /// <returns>The typed tables and parameter values. Empty when no rows or parameters were supplied.</returns>
+    /// <exception cref="ArgumentException">Both a data file and rows were supplied, or rows were combined with the saved data.</exception>
+    /// <exception cref="InvalidDataException">The rows do not match the report's fields or exceed the row limit.</exception>
+    public ReportData ReadData(ReportDocument report, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(report);
+        ValidateCore();
+        return OfficeReportInput.Read(report, this, cancellationToken);
     }
 
+    /// <summary>Creates an independent copy of these settings without checking them. The rows and parameter values are shared, not copied.</summary>
+    public OfficeReportExportOptions Clone() => new() {
+        DataPath = DataPath, Data = Data, Parameters = Parameters, Crystal = Crystal.Clone(), Culture = Culture, DatasetName = DatasetName,
+        ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout, UseUntrustedLimits = UseUntrustedLimits
+    };
+
+    IOfficeConversionRouteOptions IOfficeConversionRouteOptions.Clone() => Clone();
+
     /// <inheritdoc />
-    protected override void ValidateCore() {
+    /// <exception cref="ArgumentException">The settings combine a data file with rows, rows with the saved data, or name an undefined layout.</exception>
+    public IOfficeConversionRouteOptions Snapshot() {
+        ValidateCore();
+        return Clone();
+    }
+
+    private void ValidateCore() {
         if (!Enum.IsDefined(typeof(ReportExcelLayout), ExcelLayout)) throw new ArgumentOutOfRangeException(nameof(ExcelLayout));
         if (!Enum.IsDefined(typeof(ReportHtmlLayout), HtmlLayout)) throw new ArgumentOutOfRangeException(nameof(HtmlLayout));
-    }
-
-    internal static OfficeReportExportOptions CreateEffective(OfficeReportExportOptions? options) {
-        var effective = options?.Clone() ?? new OfficeReportExportOptions();
-        effective.Validate();
-        return effective;
+        if (DataPath != null && Data != null) throw new ArgumentException("Use either a data file or rows, not both.");
+        if (Crystal.UseSavedData && (DataPath != null || Data != null))
+            throw new ArgumentException("Use either the saved data or your own rows, not both.");
     }
 }

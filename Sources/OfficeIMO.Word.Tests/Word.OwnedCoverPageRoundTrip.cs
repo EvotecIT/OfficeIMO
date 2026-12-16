@@ -11,7 +11,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using WordDocument document = WordDocument.Load(fixture);
         document.AddCoverPage(WordCoverPageTemplate.Austin);
-        document.AddTableOfContent();
+        document.AddTableOfContents();
 
         using var saved = new MemoryStream(document.ToBytes());
         using var package = new ZipArchive(saved, ZipArchiveMode.Read);

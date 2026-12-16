@@ -12,7 +12,7 @@ public sealed partial class NativeAppleExportTests {
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
         Assert.Equal(2, references.Length);
         var documents = references.Select(reference => (reference, document: session.ReadItem(reference,
-            new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true)).Document)).ToArray();
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document)).ToArray();
         var message = Assert.Single(documents, item => item.document.Subject == "OfficeIMO validation — Zażółć 日本語");
         var child = Assert.Single(documents, item => item.document.Subject == "OfficeIMO child mailbox");
         EmailStoreFolderInfo childFolder = Assert.Single(session.Folders, folder => folder.Id == child.reference.FolderId);
@@ -84,7 +84,7 @@ public sealed partial class NativeAppleExportTests {
     private const string ContactPhotoHash = "81a3243cc7e9270f8d3c197fe7573ac999ac4de9a24e87ce32f7ec2f13b020f6";
 
     private static string SerializeZone(ContentLineComponent zone) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars[0].Components.Add(zone);
         return document.ToIcs();
     }

@@ -52,7 +52,7 @@ public sealed class FssHttpPackageTests {
         DuplicateSecondUserRevisionIdentifier(data);
 
         OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
-            OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+            OneNoteRevisionStore.Load(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_REVISION_ID", exception.Code);
     }
@@ -67,7 +67,7 @@ public sealed class FssHttpPackageTests {
         ChangeFirstNonStorageElementToStorageIndex(data);
 
         OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
-            OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+            OneNoteRevisionStore.Load(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_STORAGE_INDEX", exception.Code);
     }
@@ -88,7 +88,7 @@ public sealed class FssHttpPackageTests {
         byte[] data = OneNotePackageStoreWriter.Write(graph);
         ReplaceFirstCellReferenceContext(data, objectId, DefaultContext);
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         OneNoteRevisionStoreObject record = Assert.Single(store.Objects, item => item.Id.Equals(objectId));
         OneNotePropertyValue? property = record.PropertySet?.Find(ObjectSpaceReferenceProperty);
@@ -104,7 +104,7 @@ public sealed class FssHttpPackageTests {
         byte[] data = WriteObjectWithTrailingNullReference(targetId, objectId);
         RemoveTrailingNullExtendedGuid(data, objectId, nullCompactId: true);
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         OneNoteRevisionStoreObject record = Assert.Single(store.Objects, item => item.Id.Equals(objectId));
         OneNotePropertyValue? property = record.PropertySet?.Find(ObjectReferencesProperty);
@@ -121,7 +121,7 @@ public sealed class FssHttpPackageTests {
         OneNoteExtendedGuid objectId = Id();
         byte[] data = WriteObjectWithTrailingNullReference(targetId, objectId);
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         OneNotePropertyValue property = Assert.Single(store.Objects, item => item.Id.Equals(objectId)).PropertySet!.Find(ObjectReferencesProperty)!;
         Assert.Equal(targetId, property.ReferencedIds[0]);
@@ -146,7 +146,7 @@ public sealed class FssHttpPackageTests {
         byte[] data = ReplacePropertySet(WriteObjectWithTrailingNullReference(targetId, objectId), objectId,
             new OneNoteEncodedPropertySet(encoded.Data, new[] { mappedId }, encoded.CellReferences));
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         OneNotePropertyValue property = Assert.Single(store.Objects, item => item.Id.Equals(objectId)).PropertySet!.Find(ObjectReferencesProperty)!;
         Assert.Equal(mappedId, Assert.Single(property.ReferencedIds));
@@ -165,7 +165,7 @@ public sealed class FssHttpPackageTests {
             new OneNoteEncodedPropertySet(encoded.Data,
                 new[] { targetId, new OneNoteExtendedGuid(targetId.Identifier, targetId.Value + 1, 17) }, encoded.CellReferences));
 
-        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNoteRevisionStore.Load(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_MAPPING", exception.Code);
     }
@@ -190,7 +190,7 @@ public sealed class FssHttpPackageTests {
                 Array.Empty<OneNoteExtendedGuid>(), encoded.CellReferences));
         }
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         OneNoteExtendedGuid reference = Assert.Single(Assert.Single(store.Objects, item => item.Id.Equals(objectId))
             .PropertySet!.Find(ObjectReferencesProperty)!.ReferencedIds);
@@ -237,7 +237,7 @@ public sealed class FssHttpPackageTests {
             encoded.CellReferences.Where(cell => cell.First.Identifier != Guid.Empty && cell.Second.Identifier != Guid.Empty).ToArray());
         byte[] data = ReplacePropertySet(OneNotePackageStoreWriter.Write(graph), objectId, replacement);
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
 
         OneNotePropertySet result = Assert.Single(store.Objects, item => item.Id.Equals(objectId)).PropertySet!;
         for (int kind = 0; kind < 3; kind++) {
@@ -253,7 +253,7 @@ public sealed class FssHttpPackageTests {
         RemoveTrailingNullExtendedGuid(data, objectId, nullCompactId: false);
 
         OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
-            OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+            OneNoteRevisionStore.Load(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_MAPPING_COUNT", exception.Code);
     }
@@ -273,7 +273,7 @@ public sealed class FssHttpPackageTests {
 
         OneNoteSection section = OneNoteSection.Load(new MemoryStream(data));
         OneNoteEmbeddedFile file = Assert.Single(section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>());
-        Assert.Equal(payload, file.Payload!.ToArray(payload.Length));
+        Assert.Equal(payload, file.Bytes!.ToArray(payload.Length));
     }
 
     [Fact]
@@ -284,11 +284,11 @@ public sealed class FssHttpPackageTests {
 
         OneNoteSection section = OneNoteSection.Load(new MemoryStream(data), new OneNoteLoadOptions { MaxAssetBytes = 300, MaxTotalAssetBytes = 600 });
 
-        Assert.Equal(new[] { first, second }, section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>().Select(file => file.Payload!.ToArray(300)).ToArray());
-        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStoreReader.Read(
+        Assert.Equal(new[] { first, second }, section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>().Select(file => file.Bytes!.ToArray(300)).ToArray());
+        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStore.Load(
             new MemoryStream(data),
             new OneNoteLoadOptions { MaxAssetBytes = 299 })).Code);
-        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStoreReader.Read(
+        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStore.Load(
             new MemoryStream(data),
             new OneNoteLoadOptions { MaxAssetBytes = 300, MaxTotalAssetBytes = 599 })).Code);
     }
@@ -305,7 +305,7 @@ public sealed class FssHttpPackageTests {
         Buffer.BlockCopy(shorter, 0, data, offset, shorter.Length);
 
         OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
-            OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+            OneNoteRevisionStore.Load(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_ITEM_LENGTH", exception.Code);
     }
@@ -473,10 +473,10 @@ public sealed class FssHttpPackageTests {
         for (int index = 0; index < payloads.Length; index++) {
             page.DirectContent.Add(new OneNoteEmbeddedFile {
                 FileName = "attachment-" + index + ".bin",
-                Payload = OneNoteBinaryPayload.FromBytes(payloads[index])
+                Bytes = OneNoteBinaryPayload.FromBytes(payloads[index])
             });
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section.ToBytes(new OneNoteSaveOptions { StorageFormat = OneNoteStorageFormat.FileSynchronizationPackage });
     }
 

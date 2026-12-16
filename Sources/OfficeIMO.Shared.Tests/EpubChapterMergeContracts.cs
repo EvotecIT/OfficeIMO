@@ -30,7 +30,7 @@ public sealed class EpubChapterMergeContracts {
 
     [Fact]
     public void MergeRecombinesSplitStructuralContainersWithoutDuplicatingTheirIdentifiers() {
-        var book = EpubPublication.Create("Split and merge", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Split and merge", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<section id='shell'><div id='inner'><h1>First</h1><p id='cut'>Second <a href='#shell'>Section</a></p></div></section>");
         string original = book.GetContentXml("one").Root!.Element(Html + "body")!.Value;
         book.SplitChapter("one", "cut", "two", "EPUB/parts/two.xhtml", "Two");
@@ -91,7 +91,7 @@ public sealed class EpubChapterMergeContracts {
 
     [Fact]
     public void MergedOriginsFollowRenameAndCannotBeMaskedByReusingTheRemovedPath() {
-        var authored = EpubPublication.Create("Origins", "en");
+        var authored = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Origins", Language = "en" });
         foreach (string id in new[] { "one", "two", "three" }) authored.AddChapter(id, "EPUB/" + id + ".xhtml", id, "<p>" + id + "</p>");
         var book = EpubPublication.Load(new MemoryStream(authored.Write().Bytes));
         book.MergeChapters("one", "two", "second-start");
@@ -110,7 +110,7 @@ public sealed class EpubChapterMergeContracts {
 
     [Fact]
     public void CombinedChapterCannotExceedTheLoadedEntryBudget() {
-        var book = EpubPublication.Create("Budget", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Budget", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>" + new string('a', 1500) + "</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>" + new string('b', 1500) + "</p>");
         byte[] bytes = book.Write().Bytes;
@@ -122,7 +122,7 @@ public sealed class EpubChapterMergeContracts {
 
     [Fact]
     public void RepeatedMergesRetainEveryOriginalResourceIdentity() {
-        var authored = EpubPublication.Create("Origins", "en");
+        var authored = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Origins", Language = "en" });
         foreach (string id in new[] { "one", "two", "three" }) authored.AddChapter(id, "EPUB/" + id + ".xhtml", id, "<p>" + id + "</p>");
         var book = EpubPublication.Load(new MemoryStream(authored.Write().Bytes));
         book.MergeChapters("two", "three", "third-start");
@@ -135,7 +135,7 @@ public sealed class EpubChapterMergeContracts {
 
     [Fact]
     public void SharedContainerAccessibilityReferenceCannotBeRedirectedToAnEmptyBoundary() {
-        var book = EpubPublication.Create("Local reference", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Local reference", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<section id='shared'><p>First</p></section>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<section id='shared'><p aria-describedby='shared'>Second</p></section>");
         byte[] before = book.Write().Bytes;
@@ -145,7 +145,7 @@ public sealed class EpubChapterMergeContracts {
 
     [Fact]
     public void RemovingAnExternalHtmlBaseCannotRetargetLinksToAnExistingLocalResource() {
-        var book = EpubPublication.Create("External base", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "External base", Language = "en" });
         foreach (string id in new[] { "one", "two" }) {
             book.AddChapter(id, "EPUB/" + id + ".xhtml", id, "<p><a href='appendix.xhtml'>External appendix</a></p>");
             var xml = book.GetContentXml(id);
@@ -179,7 +179,7 @@ public sealed class EpubChapterMergeContracts {
     private static string Link(XDocument document, string id) => document.Descendants(Html + "a").Single(element => (string?)element.Attribute("id") == id).Attribute("href")!.Value;
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Merge", "en", new EpubPublicationCreateOptions { Version = version });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Merge", Language = "en", Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<h1>One</h1><p id='first'>First<a id='forward' href='parts/two.xhtml#second'>Next</a></p>");
         book.AddChapter("two", "EPUB/parts/two.xhtml", "Two", "<p id='second'>Second<a href='../one.xhtml#first'>Back</a><a id='top' href=''>Top</a></p>");
         book.AddChapter("other", "EPUB/back/other.xhtml", "Other", "<p><a id='incoming' href='../parts/two.xhtml#second'>Incoming</a></p>");

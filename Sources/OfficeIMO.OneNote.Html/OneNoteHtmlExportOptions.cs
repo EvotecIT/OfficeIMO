@@ -25,7 +25,7 @@ public enum OneNoteHtmlProjectionMode {
 public sealed class OneNoteHtmlExportOptions : OfficeOutputOptions {
     private OneNoteMarkdownExportOptions _projectionOptions = new OneNoteMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Embedded };
     private MarkdownHtmlExportOptions _htmlOptions = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } };
-    private OneNotePageRenderingOptions _pageRendering = new OneNotePageRenderingOptions();
+    private OneNoteImageExportOptions _pageRendering = new OneNoteImageExportOptions();
 
     /// <summary>HTML content contract. Defaults to <see cref="OneNoteHtmlProjectionMode.SemanticDocument"/>.</summary>
     public OneNoteHtmlProjectionMode Mode { get; set; } = OneNoteHtmlProjectionMode.SemanticDocument;
@@ -53,7 +53,7 @@ public sealed class OneNoteHtmlExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>Page rendering options shared with image and PDF export, used only by <see cref="OneNoteHtmlProjectionMode.VisualPages"/>.</summary>
-    public OneNotePageRenderingOptions PageRendering {
+    public OneNoteImageExportOptions PageRendering {
         get => _pageRendering;
         set => _pageRendering = value ?? throw new ArgumentNullException(nameof(value));
     }

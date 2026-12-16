@@ -11,7 +11,7 @@ Saves a live PDF to its associated path or a new destination without closing it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficePdf [[-Path] <string>] -Document <PdfDocument> [-Show] [-AllowLoss] [-Password <securestring>] [-OwnerPassword <securestring>] [-Permission <PdfStandardPermissions>] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficePdf [[-Path] <string>] -Document <PdfDocument> [-Show] [-SaveOptions <PdfSaveOptions>] [-AllowLoss] [-Password <securestring>] [-OwnerPassword <securestring>] [-Permission <PdfStandardPermissions>] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -66,6 +66,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -156,6 +172,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options, or a hashtable of their properties. Parameters given explicitly override them.
+
+```yaml
+Type: PdfSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

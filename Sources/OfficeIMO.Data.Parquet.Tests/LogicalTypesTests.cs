@@ -35,9 +35,9 @@ public sealed class LogicalTypesTests {
             (ParquetField.Primitive("fixed", ParquetType.FixedBinary, length: 3), new byte[] { 214, 0, 0 })
         };
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, new[] { columns }, columns.Select(item => item.Field).ToArray(),
+        ParquetFile.Write(file, new[] { columns }, columns.Select(item => item.Field).ToArray(),
             items => items.Select(item => item.Value).ToArray());
-        using var reader = ParquetDocument.Open(file);
+        using var reader = ParquetFile.Open(file);
         Assert.True(reader.Read());
         for (int i = 0; i < columns.Length; i++) {
             object value = reader.GetValue(i);

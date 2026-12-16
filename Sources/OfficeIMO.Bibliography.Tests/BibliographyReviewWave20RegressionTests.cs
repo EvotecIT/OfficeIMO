@@ -5,7 +5,7 @@ public sealed class BibliographyReviewWave20RegressionTests {
     [InlineData("")]
     [InlineData(" ")]
     public void Blank_CSL_keywords_remain_distinct_from_an_absent_list(string keyword) {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Keywords" };
         item.Keywords.Add(keyword);
         document.Items.Add(item);
@@ -76,7 +76,7 @@ public sealed class BibliographyReviewWave20RegressionTests {
     [InlineData("")]
     [InlineData(" ")]
     public void Blank_EndNote_dates_remain_distinct_from_an_absent_date(string literal) {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Date" };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = literal });
         document.Items.Add(item);

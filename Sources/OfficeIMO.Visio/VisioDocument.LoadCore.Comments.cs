@@ -99,7 +99,7 @@ namespace OfficeIMO.Visio {
                     comment.EditedAt = ParseCommentDate(editDate);
                 }
 
-                page.Comments.Add(comment);
+                page.CommentList.Add(comment);
             }
         }
 

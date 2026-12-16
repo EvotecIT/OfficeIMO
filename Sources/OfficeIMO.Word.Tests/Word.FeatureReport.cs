@@ -19,16 +19,16 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Intro");
                 document.AddTable(2, 2);
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
-                document.AddParagraph("Comment target").AddComment("Jane Doe", "JD", "Review note");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote anchor").AddEndnote("Endnote body");
+                document.AddParagraph("Comment target").AddComment("Review note", "Jane Doe", "JD");
                 var revisionParagraph = document.AddParagraph();
                 revisionParagraph.AddInsertedText("Inserted text", "Jane Doe");
                 revisionParagraph.AddDeletedText("Deleted text", "Jane Doe");
                 document.AddParagraph("Choice").AddCheckBox(true, "Approval", "ApprovalTag");
                 document.AddParagraph("External ").AddHyperlink("site", new Uri("https://example.com"));
                 document.AddEmbeddedFragment("<html><body><p>Imported</p></body></html>", WordAlternativeFormatImportPartType.Html);
-                document.AddMacro(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
+                document.AddVbaProject(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
                 document.ApplicationProperties.HasDigitalSignatureMetadata = true;
                 document.Save(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
             }
@@ -183,9 +183,9 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var chart = document.AddEmptyChart("Revenue");
-                chart.AddCategories(new List<string> { "Q1", "Q2" });
-                chart.AddLine("Sales", new List<int> { 10, 20 }, OfficeIMO.OfficeColor.Blue);
+                var chart = document.AddChart(OfficeIMO.OfficeChartType.Line,
+                    new OfficeIMO.OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeIMO.OfficeSeries("Sales", new[] { 10D, 20D }) { Color = OfficeIMO.OfficeColor.Blue } }),
+                    new WordChartOptions { Title = "Revenue" });
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
                 const string omml = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath></m:oMathPara>";
                 document.AddEquation(omml);
@@ -335,7 +335,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Linked logo")
-                    .AddImage(new Uri("https://example.com/assets/logo.png"), OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked logo" });
+                    .AddLinkedImage(new Uri("https://example.com/assets/logo.png"), OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked logo" });
                 document.Save();
             }
 

@@ -214,7 +214,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelPowerQueryMetadataResult`
+- `OfficeIMO.Excel.ExcelPackagePartInfo`
 
 ## RELATED LINKS
 

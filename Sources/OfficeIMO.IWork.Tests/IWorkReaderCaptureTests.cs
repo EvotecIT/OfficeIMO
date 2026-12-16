@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
             File.WriteAllBytes(path, package.ToArray());
             var readerOptions = new ReaderOptions { ComputeHashes = false };
             var bounded = new ReaderIWorkOptions {
-                ReadOptions = new OfficeIMO.IWork.IWorkLoadOptions { MaxPackageBytes = package.Length - 1 }
+                ReadOptions = new OfficeIMO.IWork.IWorkLoadOptions { MaxInputBytes = package.Length - 1 }
             };
             package.Position = 5;
             Assert.Throws<IOException>(() => pathInput
@@ -47,7 +47,7 @@ public sealed partial class IWorkBoundaryTests {
             var reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().Build();
             OfficeDocumentReadResult read = pathInput ? reader.ReadDocument(path, readerOptions)
                 : reader.ReadDocument(package, "bounded.pages", readerOptions);
-            Assert.Equal(package.Length, read.Source.LengthBytes);
+            Assert.Equal(package.Length, read.Source.Length);
             Assert.Null(read.Source.SourceHash);
             Assert.Contains(read.Chunks, chunk => chunk.Text == "Bounded captured content");
             Assert.All(read.Chunks, chunk => { Assert.Null(chunk.SourceHash); Assert.Null(chunk.ChunkHash); });
@@ -98,10 +98,10 @@ public sealed partial class IWorkBoundaryTests {
             byte[] capturedBytes = chunksOnly ? replacement.ToArray() : originalBytes;
             string expectedHash = Convert.ToHexString(SHA256.HashData(capturedBytes)).ToLowerInvariant();
             Assert.Equal(expectedHash, result.Source.SourceHash);
-            Assert.Equal(capturedBytes.LongLength, result.Source.LengthBytes);
+            Assert.Equal(capturedBytes.LongLength, result.Source.Length);
             Assert.All(result.Chunks, chunk => {
                 Assert.Equal(expectedHash, chunk.SourceHash);
-                Assert.Equal(capturedBytes.LongLength, chunk.SourceLengthBytes);
+                Assert.Equal(capturedBytes.LongLength, chunk.SourceLength);
             });
             string capturedText = chunksOnly ? "Replacement content" : "Captured original content";
             string otherText = chunksOnly ? "Captured original content" : "Replacement content";

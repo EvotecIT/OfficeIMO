@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfReadStreamTests {
     private static byte[] BuildPdf() {
         return PdfDocument.Create()
-            .Meta(title: "Stream read", author: "OfficeIMO", subject: "Read", keywords: "stream,pdf")
+            .WithInfo(title: "Stream read", author: "OfficeIMO", subject: "Read", keywords: "stream,pdf")
             .Paragraph(p => p.AddText("Stream readable text"))
             .ToBytes();
     }

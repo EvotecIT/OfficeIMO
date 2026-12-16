@@ -11,7 +11,7 @@ Creates PowerPoint to ODP conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointOdpOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoSpeakerNotes] [-NoBasicFormatting] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [<CommonParameters>]
+New-OfficePowerPointOdpOptions [-FailOnLoss] [-NoImages] [-NoSpeakerNotes] [-NoBasicFormatting] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,16 +26,24 @@ Convert-OfficeDocument -Path ./Review.pptx -OutputPath ./Review.odp -Options $op
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficePowerPointOdpOptions -FailOnLoss
+Get-ChildItem -Path .\Archive\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\Archive\2025-Odp -Options $options -NoClobber
+```
+
+Converts a folder of decks to ODP for the archive and stops on any deck whose conversion would drop content.
+
 ## PARAMETERS
 
-### -LossPolicy
-Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).
+### -FailOnLoss
+Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.
 
 ```yaml
-Type: OfficeLossPolicy
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
-Possible values: Report, Fail
+Possible values:
 
 Required: False
 Position: named

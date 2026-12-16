@@ -43,8 +43,8 @@ public static partial class OfficeImageReader {
         [".dib"] = OfficeImageFormat.Dib,
     };
 
-    /// <summary>The authoritative extension inventory shared by native identification and in-process file selectors.</summary>
-    internal static System.Collections.Generic.IReadOnlyList<string> KnownExtensions { get; } =
+    /// <summary>The image file extensions, with the dot, that <see cref="OfficeImageReader"/> identifies, such as <c>.png</c>.</summary>
+    public static System.Collections.Generic.IReadOnlyList<string> KnownExtensions { get; } =
         new System.Collections.Generic.List<string>(ImageFormats.Keys).AsReadOnly();
 
     /// <summary>
@@ -180,8 +180,9 @@ public static partial class OfficeImageReader {
         string? fileName,
         CancellationToken cancellationToken,
         out OfficeImageInfo info,
-        out OfficePngContainerValidation pngValidation) =>
-        TryIdentifyCore(data, fileName, allowExtensionFallback: false, cancellationToken, out info, out pngValidation);
+        out OfficePngContainerValidation pngValidation,
+        long retainedManagedBytes = 0L) =>
+        TryIdentifyCore(data, fileName, allowExtensionFallback: false, cancellationToken, out info, out pngValidation, retainedManagedBytes);
 
     /// <summary>
     /// Validates a complete bounded image payload and observes cancellation while parsing and decoding it.
@@ -255,7 +256,8 @@ public static partial class OfficeImageReader {
         bool allowExtensionFallback,
         CancellationToken cancellationToken,
         out OfficeImageInfo info,
-        out OfficePngContainerValidation pngValidation) {
+        out OfficePngContainerValidation pngValidation,
+        long retainedManagedBytes = 0L) {
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
         pngValidation = default;
         if (data == null || data.Length == 0) {
@@ -263,7 +265,7 @@ public static partial class OfficeImageReader {
         }
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (TryReadPng(data, cancellationToken, out info, out pngValidation) ||
+        if (TryReadPng(data, cancellationToken, out info, out pngValidation, retainedManagedBytes) ||
             TryReadJpeg(data, cancellationToken, out info) ||
             TryReadGif(data, out info) ||
             TryReadBmp(data, out info) ||

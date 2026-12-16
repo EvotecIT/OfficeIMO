@@ -194,7 +194,7 @@ internal static partial class PdfWriter {
                                 }
                                 else Decoration(x, width, runY - size * .15D, segment.UnderlineStyle);
                             }
-                            if (segment.Strike) Decoration(x, width, runY + size * .32D, segment.StrikeStyle);
+                            if (segment.Strike) Decoration(x, width, runY + size * .32D, segment.StrikethroughStyle);
                         }
                         cursor += width;
                     }

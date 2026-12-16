@@ -15,15 +15,15 @@ namespace OfficeIMO.PowerPoint {
         private bool _pendingEdits;
 
         /// <summary>Replaces text in the package, or returns false, having changed nothing, for the model to replace it.</summary>
-        private bool TryReplaceAllInPackage(string text, string replacement, PowerPointTextSearchOptions? options, out int count) {
+        private bool TryReplaceAllInPackage(string text, string replacement, OfficeTextSearchOptions? options, out int count) {
             count = 0;
             // Notes are rewritten whole by the model.
-            if (options?.IncludeNotes == true || GetPackage(edit: true) is not { } package) return false;
+            if (options is PowerPointTextSearchOptions { IncludeNotes: true } || GetPackage(edit: true) is not { } package) return false;
             try {
                 List<string>? slides = ReadSlideParts(package);
                 if (slides == null) return false;
                 var search = new PowerPointTreeReplace.Search(text, replacement, OfficeTextSearch.GetComparison(options),
-                    options?.WholeWords == true, options?.IncludeTables ?? true);
+                    options?.WholeWords == true, options is not PowerPointTextSearchOptions { IncludeTables: false });
                 // Every slide is planned before any is changed, so a slide that declines leaves the others as they were.
                 var edits = new List<PowerPointTreeReplace.Edit>();
                 int total = 0;

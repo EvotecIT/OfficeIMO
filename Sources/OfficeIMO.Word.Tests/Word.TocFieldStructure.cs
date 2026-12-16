@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
             AssertFieldCharactersNested(WordPartXml.Body(document));
-            SdtContentBlock content = document.TableOfContent!.Xml().SdtContentBlock!;
+            SdtContentBlock content = document.TableOfContents!.Xml().SdtContentBlock!;
             // Word's ToC begins with its first entry (or the content control's title); there is no empty line above it.
             Paragraph first = content.Elements<Paragraph>().First(paragraph => !IsTocHeadingParagraph(paragraph));
             Assert.Contains(first.Descendants<FieldCode>(), code => code.Text.TrimStart().StartsWith("TOC", StringComparison.Ordinal));
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = LoadTocFixture(TocFieldEndParagraphFixture);
             if (splitTocKeyword) {
                 // Word can split an instruction across runs, even inside the TOC keyword.
-                document.TableOfContent!.Edit(block => {
+                document.TableOfContents!.Edit(block => {
                     FieldCode code = block.Descendants<FieldCode>()
                         .First(code => code.Text.TrimStart().StartsWith("TOC", StringComparison.Ordinal));
                     int keyword = code.Text.IndexOf("TOC", StringComparison.Ordinal);
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
-            SdtBlock regenerated = document.TableOfContent!.Xml();
+            SdtBlock regenerated = document.TableOfContents!.Xml();
             Paragraph first = regenerated.SdtContentBlock!.Elements<Paragraph>().First();
             Assert.StartsWith("Topic 1", string.Concat(first.Descendants<Text>().Select(text => text.Text)), StringComparison.Ordinal);
             Assert.Equal(30, regenerated.Descendants<Hyperlink>().Count());
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_TocTitleWithItsOwnFieldIsKeptWhenRegenerated() {
             using WordDocument document = LoadTocFixture(TocFieldEndParagraphFixture);
-            document.TableOfContent!.Edit(block => block.SdtContentBlock!.InsertAt(new Paragraph(
+            document.TableOfContents!.Edit(block => block.SdtContentBlock!.InsertAt(new Paragraph(
                 new ParagraphProperties(new ParagraphStyleId { Val = "TOCHeading" }),
                 new Run(new Text("Contents of ") { Space = SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
-            SdtBlock regenerated = document.TableOfContent!.Xml();
+            SdtBlock regenerated = document.TableOfContents!.Xml();
             Paragraph first = regenerated.SdtContentBlock!.Elements<Paragraph>().First();
             Assert.StartsWith("Contents of ", string.Concat(first.Descendants<Text>().Select(text => text.Text)), StringComparison.Ordinal);
             Assert.Contains(first.Descendants<FieldCode>(), code => code.Text.Contains("DOCPROPERTY", StringComparison.Ordinal));
@@ -77,10 +77,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_TocWithoutTitleIsDrawnWithoutTitleInPdf() {
             using WordDocument document = CreateLeveledHeadings();
-            document.TableOfContent!.Edit(block => {
+            document.TableOfContents!.Edit(block => {
                 foreach (Paragraph title in block.SdtContentBlock!.Elements<Paragraph>().Where(IsTocHeadingParagraph).ToList()) title.Remove();
             });
-            Assert.Null(document.TableOfContent.TitleParagraph);
+            Assert.Null(document.TableOfContents.TitleParagraph);
 
             using var stream = new MemoryStream();
             document.SaveAsPdf(stream);
@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
                     properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "120", After = "360" };
                     properties.ContextualSpacing = new ContextualSpacing();
                 });
-                foreach (WordParagraph paragraph in document.Paragraphs.Where(paragraph => paragraph.Style == WordParagraphStyles.Heading3)) {
-                    paragraph.Style = WordParagraphStyles.Heading2;
+                foreach (WordParagraph paragraph in document.Paragraphs.Where(paragraph => paragraph.Style == WordParagraphStyle.Heading3)) {
+                    paragraph.Style = WordParagraphStyle.Heading2;
                 }
             }
             stored.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+            WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
             Assert.Equal("Known", Assert.Single(index.RefreshIndex().Entries).Term);
 #if NET
 #endif
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
             string hiddenInstruction = captionList ? " SEQ Figure " : " XE Hidden ";
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                source.AddTableOfContent();
+                source.AddTableOfContents();
                 source.AddParagraph("Visible source").Edit(paragraph => paragraph.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = instruction }));
                 var extension = new OpenXmlUnknownElement("w", "extLst", w);
@@ -177,9 +177,9 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            WordTableOfContent table = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+            WordTableOfContents table = Assert.IsType<WordTableOfContents>(document.TableOfContents);
             if (captionList) {
-                Assert.Single(table.RefreshListOfFigures().Entries);
+                Assert.Single(table.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" }).Entries);
             } else {
                 Assert.Equal("Known", Assert.Single(table.RefreshIndex().Entries).Term);
             }
@@ -192,9 +192,9 @@ namespace OfficeIMO.Tests {
         [InlineData("index")]
         public void Test_CaptionListAndIndexRefreshKeepFieldCharactersNested(string kind) {
             using WordDocument document = LoadTocFixture(TocFieldEndParagraphFixture);
-            WordTableOfContent table = document.TableOfContent!;
+            WordTableOfContents table = document.TableOfContents!;
 
-            if (kind == "figures") table.RefreshListOfFigures();
+            if (kind == "figures") table.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
             else table.RefreshIndex();
 
             AssertFieldCharactersNested(WordPartXml.Body(document));
@@ -257,13 +257,13 @@ namespace OfficeIMO.Tests {
 
         private static WordDocument CreateLeveledHeadings() {
             WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             document.AddPageBreak();
             for (int index = 1; index <= 12; index++) {
-                WordParagraphStyles style = (index % 3) switch {
-                    1 => WordParagraphStyles.Heading1,
-                    2 => WordParagraphStyles.Heading2,
-                    _ => WordParagraphStyles.Heading3
+                WordParagraphStyle style = (index % 3) switch {
+                    1 => WordParagraphStyle.Heading1,
+                    2 => WordParagraphStyle.Heading2,
+                    _ => WordParagraphStyle.Heading3
                 };
                 document.AddParagraph("Entry " + index).Style = style;
                 document.AddParagraph("Body " + index);

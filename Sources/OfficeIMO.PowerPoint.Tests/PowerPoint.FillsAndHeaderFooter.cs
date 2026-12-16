@@ -16,20 +16,16 @@ public class PowerPointFillAndHeaderFooterTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle);
-            shape.Fill = new PowerPointGradientFill(new[] {
-                new PowerPointGradientStop(0D, OfficeColor.Parse("FF0000")),
-                new PowerPointGradientStop(0.5D, OfficeColor.Parse("00FF00")),
-                new PowerPointGradientStop(1D, OfficeColor.Parse("0000FF"))
-            }, PowerPointGradientType.Linear, 90D);
+            shape.Fill = OfficeShapeFill.LinearGradient(90D, OfficeColor.Parse("FF0000"), OfficeColor.Parse("00FF00"), OfficeColor.Parse("0000FF"));
             PowerPointTextBox box = slide.AddTextBox("Pattern");
-            box.Fill = new PowerPointPatternFill(PowerPointPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+            box.Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
             PowerPointAutoShape pictured = slide.AddShape(OfficePresetShapeType.Ellipse);
-            pictured.Fill = new PowerPointPictureFill(png, OfficeImageFormat.Png) { Tile = true, Transparency = 0.25D };
+            pictured.Fill = OfficeShapeFill.Picture(png, "image/png", tile: true, opacity: 0.75D);
             PowerPointTable table = slide.AddTable(2, 2);
-            table.GetCell(0, 0).Fill = new PowerPointGradientFill(new[] {
-                new PowerPointGradientStop(0D, OfficeColor.Parse("FFFFFF")), new PowerPointGradientStop(1D, OfficeColor.Parse("000000"))
-            }, PowerPointGradientType.Circle);
-            table.GetCell(1, 1).Fill = new PowerPointPictureFill(png, OfficeImageFormat.Png);
+            table.GetCell(0, 0).Fill = OfficeShapeFill.PathGradient(OfficeGradientPathShape.Circle, new[] {
+                new OfficeGradientStop(0D, OfficeColor.Parse("FFFFFF")), new OfficeGradientStop(1D, OfficeColor.Parse("000000"))
+            });
+            table.GetCell(1, 1).Fill = OfficeShapeFill.Picture(png, "image/png");
             Assert.Empty(presentation.ValidateWithSchema());
             presentation.Save();
         }
@@ -37,27 +33,28 @@ public class PowerPointFillAndHeaderFooterTests {
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
             PowerPointSlide slide = reopened.Slides[0];
-            var gradient = Assert.IsType<PowerPointGradientFill>(slide.Shapes.OfType<PowerPointAutoShape>().First().Fill);
-            Assert.Equal(3, gradient.Stops.Count);
-            Assert.Equal(0.5D, gradient.Stops[1].Position);
-            Assert.Equal("00FF00", gradient.Stops[1].Color.ToRgbHex());
-            Assert.Equal(90D, gradient.Angle);
-            var pattern = Assert.IsType<PowerPointPatternFill>(slide.TextBoxes.Single(box => box.Text == "Pattern").Fill);
-            Assert.Equal(PowerPointPatternType.DarkDownwardDiagonal, pattern.Pattern);
-            Assert.Equal("112233", pattern.Foreground.ToRgbHex());
-            var picture = Assert.IsType<PowerPointPictureFill>(slide.Shapes.OfType<PowerPointAutoShape>().Last().Fill);
+            OfficeShapeFill gradient = slide.Shapes.OfType<PowerPointAutoShape>().First().Fill!;
+            Assert.Equal(OfficeShapeFillKind.LinearGradient, gradient.Kind);
+            Assert.Equal(3, gradient.GradientStops.Count);
+            Assert.Equal(0.5D, gradient.GradientStops[1].Offset);
+            Assert.Equal("00FF00", gradient.GradientStops[1].Color.ToRgbHex());
+            Assert.Equal(90D, gradient.GradientAngleDegrees);
+            OfficeShapeFill pattern = slide.TextBoxes.Single(box => box.Text == "Pattern").Fill!;
+            Assert.Equal(OfficePresetPatternType.DarkDownwardDiagonal, pattern.Pattern);
+            Assert.Equal("112233", pattern.Color.ToRgbHex());
+            OfficeShapeFill picture = slide.Shapes.OfType<PowerPointAutoShape>().Last().Fill!;
             Assert.Equal(png, picture.ImageBytes);
             Assert.True(picture.Tile);
-            Assert.Equal(0.25D, picture.Transparency, 3);
+            Assert.Equal(0.75D, picture.Opacity!.Value, 3);
             PowerPointTable table = slide.Tables.Single();
-            Assert.Equal(PowerPointGradientType.Circle, Assert.IsType<PowerPointGradientFill>(table.GetCell(0, 0).Fill).Type);
-            Assert.Equal(PowerPointFillKind.Picture, table.GetCell(1, 1).Fill!.Kind);
+            Assert.Equal(OfficeGradientPathShape.Circle, table.GetCell(0, 0).Fill!.GradientPath);
+            Assert.Equal(OfficeShapeFillKind.Picture, table.GetCell(1, 1).Fill!.Kind);
             Assert.Null(table.GetCell(0, 1).Fill);
 
             // Replacing the only picture fill removes its image once nothing uses it.
-            slide.Shapes.OfType<PowerPointAutoShape>().Last().Fill = PowerPointFill.NoFill;
+            slide.Shapes.OfType<PowerPointAutoShape>().Last().Fill = OfficeShapeFill.None;
             table.GetCell(1, 1).Fill = null;
-            Assert.Equal(PowerPointFillKind.None, slide.Shapes.OfType<PowerPointAutoShape>().Last().Fill!.Kind);
+            Assert.Equal(OfficeShapeFillKind.None, slide.Shapes.OfType<PowerPointAutoShape>().Last().Fill!.Kind);
             reopened.Save();
         }
 
@@ -76,15 +73,16 @@ public class PowerPointFillAndHeaderFooterTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle);
-            shape.Fill = new PowerPointPictureFill(png, OfficeImageFormat.Png);
+            shape.Fill = OfficeShapeFill.Picture(png, "image/png");
             PowerPointTable table = slide.AddTable(1, 2);
-            table.GetCell(0, 0).Fill = new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(0, 255, 0), OfficeImageFormat.Png);
-            table.GetCell(0, 1).Fill = new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(0, 0, 255), OfficeImageFormat.Png);
+            table.GetCell(0, 0).Fill = OfficeShapeFill.Picture(PdfPngTestImages.CreateRgbPng(0, 255, 0));
+            table.GetCell(0, 1).Fill = OfficeShapeFill.Picture(PdfPngTestImages.CreateRgbPng(0, 0, 255));
 
             shape.FillColor = OfficeColor.Parse("336699");
             table.GetCell(0, 0).FillColor = OfficeColor.Parse("FFFFFF");
             table.GetCell(0, 1).NoFill = true;
-            Assert.Equal("336699", Assert.IsType<PowerPointSolidFill>(shape.Fill).Color.ToRgbHex());
+            Assert.Equal(OfficeShapeFillKind.Solid, shape.Fill!.Kind);
+            Assert.Equal("336699", shape.Fill.Color.ToRgbHex());
             Assert.True(table.GetCell(0, 1).NoFill);
             presentation.Save();
         }
@@ -101,91 +99,92 @@ public class PowerPointFillAndHeaderFooterTests {
         PowerPointAutoShape patterned = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
         PowerPointAutoShape pictured = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
         PowerPointAutoShape shaded = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
-        patterned.Fill = new PowerPointPatternFill(PowerPointPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
-        pictured.Fill = new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(255, 0, 0), OfficeImageFormat.Png);
-        shaded.Fill = PowerPointGradientFill.Linear(OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+        patterned.Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.DarkDownwardDiagonal, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+        pictured.Fill = OfficeShapeFill.Picture(PdfPngTestImages.CreateRgbPng(255, 0, 0));
+        shaded.Fill = OfficeShapeFill.LinearGradient(0D, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
         Edit(presentation, 1, "<a:fgClr>.*?</a:fgClr>", "<a:fgClr><a:schemeClr val=\"accent1\"><a:alpha val=\"50000\"/></a:schemeClr></a:fgClr>");
         Edit(presentation, 2, "<a:stretch>", "<a:srcRect l=\"10000\" r=\"20000\"/><a:stretch>");
         Edit(presentation, 3, " rotWithShape=\"1\"", "");
 
-        // A pattern in a transformed theme colour is still a local fill: unsupported, not inherited, and kept as it is.
-        PowerPointFill pattern = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill!;
-        Assert.Equal(PowerPointFillKind.Unsupported, pattern.Kind);
+        // A pattern in a transformed theme colour is still a local fill: it reads as its closest description, not as
+        // inherited, and assigning it back keeps the markup. Another slide gets the description.
+        OfficeShapeFill pattern = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill!;
+        Assert.Equal(OfficeShapeFillKind.Pattern, pattern.Kind);
         presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().Fill = pattern;
         Assert.Contains("<a:alpha val=\"50000\"", Xml(presentation, 1));
-        Assert.Throws<NotSupportedException>(() => presentation.Slides[1].Shapes.OfType<PowerPointAutoShape>().Single().Fill = pattern);
 
         // A cropped picture keeps its crop when only its transparency changes.
         PowerPointAutoShape picture = presentation.Slides[1].Shapes.OfType<PowerPointAutoShape>().Single();
-        PowerPointPictureFill fill = Assert.IsType<PowerPointPictureFill>(picture.Fill);
-        fill.Transparency = 0.5D;
-        picture.Fill = fill;
+        OfficeShapeFill fill = picture.Fill!;
+        picture.Fill = OfficeShapeFill.Picture(fill.ImageBytes!, fill.ImageContentType, fill.Tile, opacity: 0.5D);
         Assert.Contains("<a:srcRect l=\"10000\" r=\"20000\"", Xml(presentation, 2));
         Assert.Contains("alphaModFix", Xml(presentation, 2));
 
         // DrawingML rotates a gradient with its shape unless it says otherwise; a gradient written back keeps its scaling
         // and the focus of a path gradient. Raw edits replace the slide's shapes, so each step reads the shape again.
-        Assert.True(Assert.IsType<PowerPointGradientFill>(Shape(presentation, 2).Fill).RotateWithShape);
+        Assert.True(Shape(presentation, 2).Fill!.RotateWithShape);
         Edit(presentation, 3, "scaled=\"(0|false)\"", "scaled=\"1\"");
         Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
         Assert.Contains("scaled=\"1\"", Xml(presentation, 3));
-        Shape(presentation, 2).Fill = new PowerPointGradientFill(new[] { new PowerPointGradientStop(0, OfficeColor.Parse("112233")), new PowerPointGradientStop(1, OfficeColor.Parse("FFFFFF")) },
-            PowerPointGradientType.Circle);
+        Shape(presentation, 2).Fill = OfficeShapeFill.PathGradient(OfficeGradientPathShape.Circle,
+            new[] { new OfficeGradientStop(0, OfficeColor.Parse("112233")), new OfficeGradientStop(1, OfficeColor.Parse("FFFFFF")) });
         Edit(presentation, 3, "<a:fillToRect [^>]*/>", "<a:fillToRect l=\"100000\" t=\"100000\"/>");
         Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
         Assert.Contains("<a:fillToRect l=\"100000\" t=\"100000\"", Xml(presentation, 3));
         Assert.Empty(presentation.ValidateWithSchema());
     }
 
-    // An unsupported picture fill keeps its picture when restored after another fill removed it, and can't be assigned
-    // to a part of another presentation with the same name.
+    // An approximated picture fill keeps its picture and effects when restored after another fill removed it; a part of
+    // another presentation with the same name gets the description instead.
     [Fact]
-    public void An_unsupported_picture_fill_is_restored_with_its_picture_in_its_own_presentation_only() {
+    public void An_approximated_picture_fill_is_restored_with_its_picture_in_its_own_presentation_only() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         using PowerPointDocument other = PowerPointDocument.Create(new MemoryStream());
         PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
         PowerPointAutoShape elsewhere = other.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
         byte[] png = PdfPngTestImages.CreateRgbPng(255, 0, 0);
-        shape.Fill = new PowerPointPictureFill(png, OfficeImageFormat.Png);
+        shape.Fill = OfficeShapeFill.Picture(png, "image/png");
         Edit(presentation, 1, "(<a:blip [^>]*)/>", "$1><a:grayscl/></a:blip>");
 
-        PowerPointFill saved = Shape(presentation, 0).Fill!;
-        Assert.Equal(PowerPointFillKind.Unsupported, saved.Kind);
-        Shape(presentation, 0).Fill = PowerPointFill.NoFill;
+        OfficeShapeFill saved = Shape(presentation, 0).Fill!;
+        Assert.Equal(OfficeShapeFillKind.Picture, saved.Kind);
+        Shape(presentation, 0).Fill = OfficeShapeFill.None;
         Assert.DoesNotContain("blip", Xml(presentation, 1));
         Shape(presentation, 0).Fill = saved;
         Assert.Contains("<a:grayscl", Xml(presentation, 1));
         string id = System.Text.RegularExpressions.Regex.Match(Xml(presentation, 1), "r:embed=\"([^\"]+)\"").Groups[1].Value;
         PowerPointPackageRelationship image = presentation.GetPackagePart("/ppt/slides/slide1.xml")!.Relationships.Single(relationship => relationship.Id == id);
         Assert.Equal(png, presentation.GetPackagePart(image.TargetPartName!)!.ReadBytes());
-        Assert.Throws<NotSupportedException>(() => elsewhere.Fill = saved);
+        // Another presentation gets the picture without the effect it can't describe.
+        elsewhere.Fill = saved;
+        Assert.DoesNotContain("<a:grayscl", other.GetPackagePart("/ppt/slides/slide1.xml")!.ReadXml());
+        Assert.Contains("blip", other.GetPackagePart("/ppt/slides/slide1.xml")!.ReadXml());
     }
 
     // Values the model reads must be the values the markup holds, and markup it can't hold stays when a fill is assigned back.
     [Fact]
     public void Fills_read_percent_values_and_keep_colour_transforms_rotation_and_extensions_they_cant_model() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill = new PowerPointSolidFill(OfficeColor.Parse("FF0000"));
+        presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill = OfficeShapeFill.Solid(OfficeColor.Parse("FF0000"));
         presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill =
-            PowerPointGradientFill.Linear(OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
+            OfficeShapeFill.LinearGradient(0D, OfficeColor.Parse("112233"), OfficeColor.Parse("FFFFFF"));
         presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle).Fill =
-            new PowerPointPictureFill(PdfPngTestImages.CreateRgbPng(255, 0, 0), OfficeImageFormat.Png) { Transparency = 0.5D };
+            OfficeShapeFill.Picture(PdfPngTestImages.CreateRgbPng(255, 0, 0), opacity: 0.5D);
 
         // An absolute luminance makes the red black; the colour can't be modelled, so the fill is kept as written.
         Edit(presentation, 1, "<a:srgbClr val=\"FF0000\"\\s*/>", "<a:srgbClr val=\"FF0000\"><a:lum val=\"0\"/></a:srgbClr>");
-        Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 0).Fill!.Kind);
+        Assert.Equal("FF0000", Shape(presentation, 0).Fill!.Color.ToRgbHex());
         Shape(presentation, 0).Fill = Shape(presentation, 0).Fill;
         Assert.Contains("<a:lum val=\"0\"", Xml(presentation, 1));
 
         Edit(presentation, 2, "pos=\"100000\"", "pos=\"100%\"");
-        Assert.Equal(1D, Assert.IsType<PowerPointGradientFill>(Shape(presentation, 1).Fill).Stops[1].Position);
+        Assert.Equal(1D, Shape(presentation, 1).Fill!.GradientStops[1].Offset);
 
         Edit(presentation, 3, "amt=\"50000\"", "amt=\"50%\"");
         Edit(presentation, 3, " rotWithShape=\"(1|true)\"", " rotWithShape=\"0\"");
-        PowerPointPictureFill picture = Assert.IsType<PowerPointPictureFill>(Shape(presentation, 2).Fill);
-        Assert.Equal(0.5D, picture.Transparency, 3);
-        picture.Transparency = 0.25D;
-        Shape(presentation, 2).Fill = picture;
+        OfficeShapeFill picture = Shape(presentation, 2).Fill!;
+        Assert.Equal(0.5D, picture.Opacity!.Value, 3);
+        Shape(presentation, 2).Fill = OfficeShapeFill.Picture(picture.ImageBytes!, picture.ImageContentType, picture.Tile, opacity: 0.75D);
         Assert.Matches("rotWithShape=\"(0|false)\"", Xml(presentation, 3));
 
         // The resolution its tiles are sized by stays too; two transparencies compose, which one value can't hold.
@@ -193,12 +192,12 @@ public class PowerPointFillAndHeaderFooterTests {
         Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
         Assert.Contains("dpi=\"150\"", Xml(presentation, 3));
         Edit(presentation, 3, "(<a:alphaModFix [^>]*/>)", "$1$1");
-        Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 2).Fill!.Kind);
+        Assert.Null(Shape(presentation, 2).Fill!.Opacity);
         Edit(presentation, 3, "(<a:alphaModFix [^>]*/>)\\1", "$1");
 
         // A picture with an extension, such as its SVG version, keeps it.
         Edit(presentation, 3, "</a:blip>", "<a:extLst><a:ext uri=\"{96DAC541-7B7A-43D3-8B79-37D633B846F1}\"/></a:extLst></a:blip>");
-        Assert.Equal(PowerPointFillKind.Unsupported, Shape(presentation, 2).Fill!.Kind);
+        Assert.Equal(OfficeShapeFillKind.Picture, Shape(presentation, 2).Fill!.Kind);
         Shape(presentation, 2).Fill = Shape(presentation, 2).Fill;
         Assert.Contains("96DAC541", Xml(presentation, 3));
     }

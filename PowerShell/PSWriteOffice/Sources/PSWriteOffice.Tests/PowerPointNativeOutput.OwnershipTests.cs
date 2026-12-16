@@ -1,3 +1,4 @@
+using OfficeIMO;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 
@@ -103,8 +104,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             PowerPointSlide -Document $deck -Title 'Authored frame' {
                 $script:list = PowerPointList 'Ready' -PassThru
                 $list.FillColor = '127733'
-                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Shadow($list, '112233', $null, $null, 45, 35, $false)
-                $list.TextDirection = [OfficeIMO.PowerPoint.PowerPointTextDirection]::Vertical
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Shadow($list, '112233', $null, $null, 45, 0.65, $false)
+                $list.TextDirection = [OfficeIMO.Drawing.OfficeDrawingTextDirection]::Vertical
             }
             """);
         var list = Get<PowerPointTextBox>(runspace, "list");
@@ -112,7 +113,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         using var saved = PowerPointDocument.Load(Save(deck, "authored-frame.pptx"));
         var stored = Assert.Single(saved.Slides[0].TextBoxes, b => b.Text.Contains("Ready", StringComparison.Ordinal));
         Assert.Equal(OfficeIMO.OfficeColor.Parse("127733"), stored.FillColor);
-        Assert.Equal(PowerPointTextDirection.Vertical, stored.TextDirection);
+        Assert.Equal(OfficeIMO.Drawing.OfficeDrawingTextDirection.Vertical, stored.TextDirection);
         using var package = PresentationDocument.Open(Path.Combine(_root, "authored-frame.pptx"), false);
         var shape = Assert.Single(package.PresentationPart!.SlideParts.Single().Slide!.Descendants<DocumentFormat.OpenXml.Presentation.Shape>(),
             s => s.TextBody?.InnerText == "Ready");

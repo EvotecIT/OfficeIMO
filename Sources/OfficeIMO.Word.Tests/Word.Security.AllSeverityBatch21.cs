@@ -21,8 +21,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = true,
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
-                Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(50))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(50))
             });
         }
 
@@ -59,15 +59,15 @@ public partial class Word {
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "ConditionalFill";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "DirectFill";
-            table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("F4CCCC");
+            table.Rows[0].Cells[1].FillColor = OfficeColor.Parse("F4CCCC");
             table.Rows[1].Cells[0].Paragraphs[0].Text = "BaseFill";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "BasePeer";
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
-                Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
 

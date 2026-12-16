@@ -9,19 +9,31 @@ schema: 2.0.0
 Checks an identifier against a local scheme and reports its validation status.
 
 ## SYNTAX
-### __AllParameterSets
+### Result (Default)
 ```powershell
 Test-OfficeEntity [-Value] <string> -Scheme <string> [-IncludeValue] [<CommonParameters>]
 ```
 
+### Quiet
+```powershell
+Test-OfficeEntity [-Value] <string> -Scheme <string> -Quiet [<CommonParameters>]
+```
+
 ## DESCRIPTION
-Checks an identifier against a local scheme and reports its validation status.
+Returns the scheme, validity, status and check digit; -IncludeValue adds the value and its normalized and formatted
+spellings, and -Quiet returns only whether the value is valid.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 Test-OfficeEntity -Scheme PL.NIP -Value '5260001246'
+```
+
+
+### EXAMPLE 2
+```powershell
+$numbers | Where-Object { Test-OfficeEntity -Scheme PL.NIP -Value $_ -Quiet }
 ```
 
 
@@ -32,11 +44,27 @@ Return the original value and available normalized and formatted spellings.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Result
 Aliases: None
 Possible values:
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Quiet
+Returns whether the value is valid as a Boolean instead of the result.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Quiet
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -48,7 +76,7 @@ Scheme identifier from Get-OfficeEntityScheme.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Result, Quiet
 Aliases: None
 Possible values:
 
@@ -64,7 +92,7 @@ Identifier to validate.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Result, Quiet
 Aliases: None
 Possible values:
 
@@ -85,6 +113,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `System.Management.Automation.PSObject`
+- `System.Boolean`
 
 ## RELATED LINKS
 

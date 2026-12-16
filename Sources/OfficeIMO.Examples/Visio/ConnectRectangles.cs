@@ -13,33 +13,25 @@ namespace OfficeIMO.Examples.Visio {
             VisioDocument document = VisioDocument.Create(filePath);
             document.RequestRecalcOnOpen();
             VisioPage page = document.AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
-            
-            VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start") {
-                NameU = "Rectangle",
-                FillColor = Color.LightGreen,
-                LineColor = Color.DarkGreen,
-                LineWeight = 0.025
-            };
-            
-            VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "End") {
-                NameU = "Rectangle",
-                FillColor = Color.LightCoral,
-                LineColor = Color.DarkRed,
-                LineWeight = 0.025
-            };
-            
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            
-            var connector = new VisioConnector(start, end) {
-                LineColor = Color.Blue,
-                LineWeight = 0.02,
-                Kind = ConnectorKind.RightAngle,
-                BeginArrow = EndArrow.Arrow,
-                EndArrow = EndArrow.Triangle,
+
+            VisioShape start = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
+            start.FillColor = Color.LightGreen;
+            start.StrokeColor = Color.DarkGreen;
+            start.StrokeWidth = OfficeLength.Inches(0.025);
+
+            VisioShape end = page.AddRectangle(OfficeLength.Inches(4.5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
+            end.FillColor = Color.LightCoral;
+            end.StrokeColor = Color.DarkRed;
+            end.StrokeWidth = OfficeLength.Inches(0.025);
+
+            page.AddConnector(start, end, new VisioConnectorOptions {
+                StrokeColor = Color.Blue,
+                StrokeWidth = OfficeLength.Inches(0.02),
+                Kind = OfficeConnectorKind.Elbow,
+                StartArrow = OfficeLineMarkerKind.Arrow,
+                EndArrow = OfficeLineMarkerKind.Triangle,
                 Label = "Start to End"
-            };
-            page.Connectors.Add(connector);
+            });
             
             document.Save();
 

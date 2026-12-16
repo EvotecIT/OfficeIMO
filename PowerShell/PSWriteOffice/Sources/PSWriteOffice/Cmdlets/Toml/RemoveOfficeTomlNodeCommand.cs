@@ -16,6 +16,7 @@ namespace PSWriteOffice.Cmdlets.Toml;
 /// <example><summary>Remove a table of an array of tables if it is there.</summary>
 /// <code>Remove-OfficeTomlNode -Document $document -Select 'bin[1]' -ErrorAction SilentlyContinue</code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficeTomlNode", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class RemoveOfficeTomlNodeCommand : OfficeDocumentCmdlet<TomlDocument> {
     /// <summary>Paths of the keys, tables or items to remove.</summary>
     [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]

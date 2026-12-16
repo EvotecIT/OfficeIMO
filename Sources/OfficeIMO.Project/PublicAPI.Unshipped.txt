@@ -638,3 +638,10 @@ static OfficeIMO.Project.ProjectTimephasedValueFluent.Unit(this OfficeIMO.Projec
 static OfficeIMO.Project.ProjectViewOptionsFluent.Margin(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
 static OfficeIMO.Project.ProjectViewOptionsFluent.PageHeight(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
 static OfficeIMO.Project.ProjectViewOptionsFluent.PageWidth(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
+*REMOVED*OfficeIMO.Project.ProjectLoadOptions.MaxCharacters.get -> long
+*REMOVED*OfficeIMO.Project.ProjectLoadOptions.MaxCharacters.set -> void
+*REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.MaxCharacters(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, long value) -> OfficeIMO.Project.ProjectLoadOptions!
+OfficeIMO.Project.ProjectLoadOptions.MaxXmlCharacters.get -> long
+OfficeIMO.Project.ProjectLoadOptions.MaxXmlCharacters.set -> void
+static OfficeIMO.Project.ProjectLoadOptionsFluent.MaxXmlCharacters(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, long value) -> OfficeIMO.Project.ProjectLoadOptions!
+OfficeIMO.Project.ProjectLoadOptions.Clone() -> OfficeIMO.Project.ProjectLoadOptions!

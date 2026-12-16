@@ -273,8 +273,8 @@ public sealed class HtmlEditableLayoutWordTests {
         Assert.Equal(2286000L, positioned.Width.ToEmus());
         Assert.Equal(685800L, positioned.Height.ToEmus());
         Assert.Equal(OfficeColor.Parse("DBEAFE"), positioned.FillColor);
-        Assert.Equal(WordImageTextWrapping.InFrontOfText, positioned.WrapText);
-        Assert.Equal(WordImageTextWrapping.Square, floating.WrapText);
+        Assert.Equal(WordTextWrapping.InFrontOfText, positioned.WrapText);
+        Assert.Equal(WordTextWrapping.Square, floating.WrapText);
         Assert.NotEmpty(reopened.Find("Flex remains", new global::OfficeIMO.OfficeTextSearchOptions { MatchCase = true }).Paragraphs);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.RegionProjected);

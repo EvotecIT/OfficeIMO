@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
             VisioMaster squareMaster = new("3", "Square", masterSquareShape);
             VisioShape square = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Second") { Master = squareMaster };
 
-            page.Shapes.Add(rect);
-            page.Shapes.Add(square);
+            page.ShapeList.Add(rect);
+            page.ShapeList.Add(square);
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);

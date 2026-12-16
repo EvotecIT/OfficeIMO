@@ -133,3 +133,56 @@ static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeReaderConversionExtensions.ToPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 static OfficeIMO.OfficeReaderConversionExtensions.ToPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+*REMOVED*OfficeIMO.OfficeConversionOptions.PlainText.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.PowerPoint.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.Html.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.PowerPoint.get -> OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions?
+*REMOVED*OfficeIMO.OfficeConversionOptions.Markdown.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.Html.get -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions?
+*REMOVED*OfficeIMO.OfficeConversionOptions.Excel.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.Word.set -> void
+*REMOVED*static OfficeIMO.OfficeBatchReport.Load(string! path) -> OfficeIMO.OfficeBatchReport!
+*REMOVED*OfficeIMO.OfficeConversionOptions.PlainText.get -> OfficeIMO.Pdf.PdfTextImportOptions?
+*REMOVED*OfficeIMO.OfficeConversionOptions.Word.get -> OfficeIMO.Word.Pdf.WordPdfExportOptions?
+*REMOVED*static OfficeIMO.OfficeDocument.InspectAccessibility(object! document, OfficeIMO.OfficeAccessibilityPolicyProfile profile = OfficeIMO.OfficeAccessibilityPolicyProfile.Default, string? password = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeAccessibilityReport!
+*REMOVED*OfficeIMO.OfficeConversionOptions.Markdown.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions?
+*REMOVED*OfficeIMO.OfficeBatchReport.Save(string! path) -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.Excel.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions?
+*REMOVED*static OfficeIMO.OfficeBatchOptions.Load(string! path) -> OfficeIMO.OfficeBatchOptions!
+OfficeIMO.OfficeConversionOptions.PowerPointPdf.get -> OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions?
+OfficeIMO.OfficeAccessibilityOptions.Password.set -> void
+OfficeIMO.OfficeAccessibilityOptions.OfficeAccessibilityOptions() -> void
+OfficeIMO.OfficeConversionOptions.WordPdf.get -> OfficeIMO.Word.Pdf.WordPdfExportOptions?
+OfficeIMO.OfficeConversionOptions.PlainTextPdf.set -> void
+static OfficeIMO.OfficeBatchReport.Load(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeBatchReport!
+OfficeIMO.OfficeAccessibilityOptions.Profile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
+OfficeIMO.OfficeBatchReport.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
+OfficeIMO.OfficeAccessibilityOptions.Password.get -> string?
+OfficeIMO.OfficeConversionOptions.PowerPointPdf.set -> void
+OfficeIMO.OfficeConversionOptions.ExcelPdf.set -> void
+OfficeIMO.OfficeConversionOptions.HtmlPdf.set -> void
+OfficeIMO.OfficeConversionOptions.MarkdownPdf.set -> void
+OfficeIMO.OfficeAccessibilityOptions.Profile.set -> void
+OfficeIMO.OfficeConversionOptions.WordPdf.set -> void
+static OfficeIMO.OfficeDocument.InspectAccessibility(object! document, OfficeIMO.OfficeAccessibilityOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeAccessibilityReport!
+OfficeIMO.OfficeAccessibilityOptions
+OfficeIMO.OfficeConversionOptions.HtmlPdf.get -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions?
+static OfficeIMO.OfficeBatchOptions.Load(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeBatchOptions!
+OfficeIMO.OfficeConversionOptions.PlainTextPdf.get -> OfficeIMO.Pdf.PdfTextImportOptions?
+OfficeIMO.OfficeConversionOptions.MarkdownPdf.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions?
+OfficeIMO.OfficeConversionOptions.ExcelPdf.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions?
+static OfficeIMO.OfficeConverter.GetExtension(OfficeIMO.OfficeDocumentFormat format) -> string!
+static OfficeIMO.OfficeConverter.GetFormat(string! extension) -> OfficeIMO.OfficeDocumentFormat
+static OfficeIMO.OfficeBatchReport.ToItemEventJson(OfficeIMO.OfficeBatchItemReport! item) -> string!
+static OfficeIMO.OfficeBatchReport.ToSummaryEventJson(OfficeIMO.OfficeBatchSummary! summary, bool succeeded) -> string!
+OfficeIMO.OfficeBatchOptions.RouteFilter.get -> System.Func<string!, bool>?
+OfficeIMO.OfficeBatchOptions.RouteFilter.set -> void
+OfficeIMO.OfficeBatchOutputSelection
+OfficeIMO.OfficeConversionOptions.ForRoute(string! routeId) -> OfficeIMO.OfficeConversionOptions!
+OfficeIMO.OfficeConversionOptions.ResourceDirectory.get -> string?
+OfficeIMO.OfficeConversionOptions.ResourceDirectory.set -> void
+static OfficeIMO.OfficeBatchOutputSelection.EnsureNoLinks(string! path) -> void
+static OfficeIMO.OfficeBatchOutputSelection.ObserveSkip(string! input, string! output, bool skipExisting, bool skipUpToDate) -> OfficeIMO.OfficeBatchItemReport?
+static OfficeIMO.OfficeConverter.FindRoutes(string! sourcePath, string! targetExtension, OfficeIMO.OfficeConversionOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionCapability!>!
+*REMOVED*static OfficeIMO.OfficeDocument.RemoveHiddenData(string! inputPath, string! outputPath, OfficeIMO.OfficeHiddenDataOptions? options = null, OfficeIMO.OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeIMO.OfficeSignatureMutationPolicy.BlockSave) -> OfficeIMO.OfficeHiddenDataReport!
+static OfficeIMO.OfficeDocument.RemoveHiddenData(string! inputPath, string! outputPath, OfficeIMO.OfficeHiddenDataOptions? options = null, OfficeIMO.OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeIMO.OfficeSignatureMutationPolicy.BlockSave, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> OfficeIMO.OfficeHiddenDataReport!

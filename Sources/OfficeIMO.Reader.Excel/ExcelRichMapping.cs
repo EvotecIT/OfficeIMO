@@ -157,7 +157,7 @@ internal static class ExcelRichMapping {
         int tableIndex = 0;
         foreach (ExcelWorksheetInfo sheet in worksheets) {
             Dictionary<(int Row, int Column), ExcelCellInfo> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
-            foreach (ExcelTableInspectionInfo table in sheet.Tables) {
+            foreach (ExcelTableInfo table in sheet.Tables) {
                 ExcelRangeSelection tableRange = new ExcelRangeSelection(table.StartRow, table.StartColumn, table.EndRow, table.EndColumn);
                 ExcelRangeSelection? projectedRange = IntersectExcelRanges(tableRange, selectedRange);
                 if (!projectedRange.HasValue) continue;

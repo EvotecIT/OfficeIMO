@@ -36,12 +36,6 @@ internal static partial class PdfWriter {
             if (style.FooterSeparatorWidth.ToPoints() < 0 || double.IsNaN(style.FooterSeparatorWidth.ToPoints()) || double.IsInfinity(style.FooterSeparatorWidth.ToPoints())) {
                 throw new ArgumentException("Table footer separator width must be a non-negative finite value.");
             }
-            if (style.CellPaddingX.ToPoints() < 0 || double.IsNaN(style.CellPaddingX.ToPoints()) || double.IsInfinity(style.CellPaddingX.ToPoints())) {
-                throw new ArgumentException("Table horizontal cell padding must be a non-negative finite value.");
-            }
-            if (style.CellPaddingY.ToPoints() < 0 || double.IsNaN(style.CellPaddingY.ToPoints()) || double.IsInfinity(style.CellPaddingY.ToPoints())) {
-                throw new ArgumentException("Table vertical cell padding must be a non-negative finite value.");
-            }
             if (style.MinRowHeight.ToPoints() < 0 || double.IsNaN(style.MinRowHeight.ToPoints()) || double.IsInfinity(style.MinRowHeight.ToPoints())) {
                 throw new ArgumentException("Table minimum row height must be a non-negative finite value.");
             }

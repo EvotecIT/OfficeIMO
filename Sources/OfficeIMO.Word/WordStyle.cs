@@ -217,8 +217,13 @@ public sealed partial class WordStyle {
         }
     }
 
-    /// <summary>Gets or sets the theme colour of the text, so it follows changes to the document theme.</summary>
-    public WordThemeColor? ThemeColor {
+    /// <summary>Gets or sets the theme colour role of the text, so it follows changes to the document theme.</summary>
+    public OfficeColorRole? ThemeColor {
+        get => ThemeColorToken is { } color ? WordTextFormattingMaps.ToOffice(color) : null;
+        set => ThemeColorToken = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+    }
+
+    internal WordThemeColor? ThemeColorToken {
         get {
             string? token = ReadRun().ModelChild("color").WAttr("themeColor");
             return token == null ? null
@@ -247,8 +252,21 @@ public sealed partial class WordStyle {
         set => SetRunOnOff("i", "iCs", value);
     }
 
-    /// <summary>Gets or sets the underline.</summary>
-    public WordUnderlineStyle? Underline {
+    /// <summary>Gets or sets whether text is underlined; <see langword="null"/> leaves it to the base style.
+    /// Setting <see langword="true"/> keeps an existing underline style or writes a single underline.</summary>
+    public bool? Underline {
+        get => UnderlineToken is { } style ? style != WordUnderlineStyle.None : null;
+        set => UnderlineToken = value == null ? null
+            : value.Value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : WordUnderlineStyle.None;
+    }
+
+    /// <summary>Gets or sets the underline style; <see langword="null"/> leaves it to the base style.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle {
+        get => UnderlineToken is { } style ? WordTextFormattingMaps.ToOffice(style) : null;
+        set => UnderlineToken = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+    }
+
+    internal WordUnderlineStyle? UnderlineToken {
         get {
             OfficeXmlNode underline = ReadRun().ModelChild("u");
             string? token = underline.WVal();
@@ -269,7 +287,12 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets or sets capitalization: all capitals, small capitals, or explicitly neither.</summary>
-    public WordCapsStyle? CapsStyle {
+    public OfficeCapitalization? Capitalization {
+        get => CapsStyle is { } caps ? WordTextFormattingMaps.ToOffice(caps) : null;
+        set => CapsStyle = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+    }
+
+    internal WordCapsStyle? CapsStyle {
         get {
             OfficeXmlNode run = ReadRun();
             bool? caps = ReadOnOff(run.ModelChild("caps"));
@@ -306,7 +329,12 @@ public sealed partial class WordStyle {
     // Paragraph formatting ---------------------------------------------------------------------------------------
 
     /// <summary>Gets or sets paragraph alignment.</summary>
-    public WordParagraphAlignment? ParagraphAlignment {
+    public OfficeAlignment? Alignment {
+        get => Justification is { } justification ? WordTextFormattingMaps.ToOffice(justification) : null;
+        set => Justification = value == null ? null : WordTextFormattingMaps.ToWord(value.Value, null);
+    }
+
+    internal WordParagraphAlignment? Justification {
         get {
             string? token = ReadParagraph().ModelChild("jc").WVal();
             return token == null ? null
@@ -321,19 +349,19 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets or sets the indentation before the text (left in left-to-right paragraphs).</summary>
-    public OfficeLength? IndentationBefore {
+    public OfficeLength? IndentStart {
         get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("left"));
         set => SetIndentation(indentation => indentation.SetAttribute(W, "left", Twips(value)));
     }
 
     /// <summary>Gets or sets the indentation after the text (right in left-to-right paragraphs).</summary>
-    public OfficeLength? IndentationAfter {
+    public OfficeLength? IndentEnd {
         get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("right"));
         set => SetIndentation(indentation => indentation.SetAttribute(W, "right", Twips(value)));
     }
 
     /// <summary>Gets or sets the first-line indentation. Setting it removes a hanging indentation.</summary>
-    public OfficeLength? IndentationFirstLine {
+    public OfficeLength? FirstLineIndent {
         get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("firstLine"));
         set => SetIndentation(indentation => {
             indentation.SetAttribute(W, "firstLine", Twips(value));
@@ -342,7 +370,7 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets or sets the hanging indentation. Setting it removes a first-line indentation.</summary>
-    public OfficeLength? IndentationHanging {
+    public OfficeLength? HangingIndent {
         get => ReadTwips(ReadParagraph().ModelChild("ind").WAttr("hanging"));
         set => SetIndentation(indentation => {
             indentation.SetAttribute(W, "hanging", Twips(value));
@@ -351,19 +379,19 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets or sets the spacing before the paragraph.</summary>
-    public OfficeLength? LineSpacingBefore {
+    public OfficeLength? SpacingBefore {
         get => ReadTwips(ReadParagraph().ModelChild("spacing").WAttr("before"));
         set => SetSpacing(spacing => spacing.SetAttribute(W, "before", Twips(value)));
     }
 
     /// <summary>Gets or sets the spacing after the paragraph.</summary>
-    public OfficeLength? LineSpacingAfter {
+    public OfficeLength? SpacingAfter {
         get => ReadTwips(ReadParagraph().ModelChild("spacing").WAttr("after"));
         set => SetSpacing(spacing => spacing.SetAttribute(W, "after", Twips(value)));
     }
 
     /// <summary>Gets or sets line spacing as a multiple, an exact height or a minimum height.</summary>
-    public WordLineSpacing? LineSpacing {
+    public OfficeLineSpacing? LineSpacing {
         get {
             OfficeXmlNode spacing = ReadParagraph().ModelChild("spacing");
             return WordLineSpacing.Read(spacing.WAttr("line"), spacing.WAttr("lineRule"));
@@ -435,7 +463,7 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets or sets the paragraph background colour.</summary>
-    public OfficeColor? ShadingFillColor {
+    public OfficeColor? ParagraphFillColor {
         get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(ReadParagraph().ModelChild("shd"), _document));
         set {
             OfficeXmlNode paragraph = EnsureParagraph();

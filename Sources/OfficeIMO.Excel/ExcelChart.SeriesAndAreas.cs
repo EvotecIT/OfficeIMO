@@ -108,44 +108,7 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>
-        /// Sets the fill color for one point in a chart series by index.
-        /// </summary>
-        public ExcelChart SetSeriesPointFillColor(int seriesIndex, int pointIndex, OfficeColor color) {
-            ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-            ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
-
-            bool applied = ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
-                ApplyPointFill(series, pointIndex, color);
-            });
-
-            if (!applied) {
-                throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
-            }
-
-            Save();
-            return this;
-        }
-
-        /// <summary>
-        /// Sets the fill color for one point in a chart series by name.
-        /// </summary>
-        public ExcelChart SetSeriesPointFillColor(string seriesName, int pointIndex, OfficeColor color, bool ignoreCase = true) {
-            ArgumentNullException.ThrowIfNull(seriesName);
-            ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
-
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, (OfficeXmlNode series) => {
-                ApplyPointFill(series, pointIndex, color);
-            });
-
-            if (!applied) {
-                throw new InvalidOperationException($"Series '{seriesName}' was not found.");
-            }
-
-            Save();
-            return this;
-        }
-
+#pragma warning disable RS0026 // The series is chosen by plot-order index or by name.
         /// <summary>
         /// Sets the marker style for a chart series by index.
         /// </summary>
@@ -171,7 +134,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the marker style for a chart series by name.
         /// </summary>
-        public ExcelChart SetSeriesMarkerByName(string seriesName, OfficeChartMarkerShape? style = null, OfficeLength? size = null, OfficeColor? fillColor = null, OfficeColor? lineColor = null, OfficeLength? lineWidth = null, bool ignoreCase = true) {
+        public ExcelChart SetSeriesMarker(string seriesName, OfficeChartMarkerShape? style = null, OfficeLength? size = null, OfficeColor? fillColor = null, OfficeColor? lineColor = null, OfficeLength? lineWidth = null, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
             if (size.HasValue && (size.Value < OfficeLength.Points(2) || size.Value > OfficeLength.Points(72))) {
                 throw new ArgumentOutOfRangeException(nameof(size), "Marker size must be between 2 and 72.");
@@ -189,6 +152,7 @@ namespace OfficeIMO.Excel {
             Save();
             return this;
         }
+#pragma warning restore RS0026
 
         /// <summary>
         /// Sets chart area fill/line styling.
@@ -196,7 +160,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetChartAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
-            ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
+            ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
             OfficeXmlNode chartSpace = ChartSpaceNode();
             if (chartSpace.IsNone) {
@@ -217,7 +181,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetPlotAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
-            ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
+            ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {
@@ -233,20 +197,15 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Adds or replaces a trendline for a chart series by index.
+        /// Adds, replaces or removes the trendline of a chart series.
         /// </summary>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-        public ExcelChart SetSeriesTrendline(int seriesIndex, OfficeChartTrendlineType type,
-#pragma warning restore RS0026
-            int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null,
-            bool displayEquation = false, bool displayRSquared = false, OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
+        /// <param name="seriesIndex">Zero-based series position in plot order.</param>
+        /// <param name="trendline">The trendline to draw, or null to remove the series' trendlines.</param>
+        public ExcelChart SetSeriesTrendline(int seriesIndex, OfficeChartTrendline? trendline) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-            ValidateTrendline(type, order, period, forward, backward, lineColor, lineWidth);
+            if (trendline != null) ValidateTrendline(trendline);
 
-            bool applied = ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
-                ApplyTrendline(series, type, order, period, forward, backward, intercept, displayEquation, displayRSquared, lineColor, lineWidth);
-            });
-
+            bool applied = ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => ApplyTrendline(series, trendline));
             if (!applied) {
                 throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             }
@@ -256,21 +215,16 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Adds or replaces a trendline for a chart series by name.
+        /// Adds, replaces or removes the trendline of the chart series with this name.
         /// </summary>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-        public ExcelChart SetSeriesTrendline(string seriesName, OfficeChartTrendlineType type,
-#pragma warning restore RS0026
-            int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null,
-            bool displayEquation = false, bool displayRSquared = false, OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
-            bool ignoreCase = true) {
+        /// <param name="seriesName">The series name.</param>
+        /// <param name="trendline">The trendline to draw, or null to remove the series' trendlines.</param>
+        /// <param name="ignoreCase">Whether the name is matched without regard to case.</param>
+        public ExcelChart SetSeriesTrendline(string seriesName, OfficeChartTrendline? trendline, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
-            ValidateTrendline(type, order, period, forward, backward, lineColor, lineWidth);
+            if (trendline != null) ValidateTrendline(trendline);
 
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, (OfficeXmlNode series) => {
-                ApplyTrendline(series, type, order, period, forward, backward, intercept, displayEquation, displayRSquared, lineColor, lineWidth);
-            });
-
+            bool applied = ApplySeriesByName(seriesName, ignoreCase, (OfficeXmlNode series) => ApplyTrendline(series, trendline));
             if (!applied) {
                 throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             }
@@ -279,40 +233,20 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
-        /// <summary>
-        /// Removes trendlines from a chart series by index.
-        /// </summary>
-        public ExcelChart ClearSeriesTrendline(int seriesIndex) {
-            ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
+        private static void ValidateTrendline(OfficeChartTrendline trendline) =>
+            ValidateTrendline(trendline.Type, trendline.Order, trendline.Period, ForecastOrNull(trendline.Forward),
+                ForecastOrNull(trendline.Backward), trendline.Color, trendline.Width);
 
-            bool applied = ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
+        private static double? ForecastOrNull(double value) => value > 0D ? value : null;
+
+        private static void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendline? trendline) {
+            if (trendline == null) {
                 series.RemoveChildren(C, "trendline");
-            });
-
-            if (!applied) {
-                throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
+                return;
             }
-
-            Save();
-            return this;
-        }
-
-        /// <summary>
-        /// Removes trendlines from a chart series by name.
-        /// </summary>
-        public ExcelChart ClearSeriesTrendline(string seriesName, bool ignoreCase = true) {
-            ArgumentNullException.ThrowIfNull(seriesName);
-
-            bool applied = ApplySeriesByName(seriesName, ignoreCase, (OfficeXmlNode series) => {
-                series.RemoveChildren(C, "trendline");
-            });
-
-            if (!applied) {
-                throw new InvalidOperationException($"Series '{seriesName}' was not found.");
-            }
-
-            Save();
-            return this;
+            ApplyTrendline(series, trendline.Type, trendline.Order, trendline.Period, ForecastOrNull(trendline.Forward),
+                ForecastOrNull(trendline.Backward), trendline.Intercept, trendline.DisplayEquation, trendline.DisplayRSquared,
+                trendline.Color, trendline.Width);
         }
 
         private static void ApplyPointFill(OfficeXmlNode series, int pointIndex, OfficeColor color) {

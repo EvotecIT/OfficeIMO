@@ -41,8 +41,8 @@ internal static partial class PdfWriter {
             Array.Copy(ancestors, panels, ancestors.Length);
             panels[ancestors.Length] = panel;
             IReadOnlyList<IPdfBlock> children = ResolveContainerContentBlocks(container, style,
-                currentOpts.MarginLeft.ToPoints() + frame.X + style.PaddingX.ToPoints(), frame.ContentWidth, currentOpts.DefaultFontSize.ToPoints());
-            AppendFootnoteUnits(children, frame.X + style.PaddingX.ToPoints(), frame.ContentWidth, panels, units);
+                currentOpts.MarginLeft.ToPoints() + frame.X + style.LeftPadding, frame.ContentWidth, currentOpts.DefaultFontSize.ToPoints());
+            AppendFootnoteUnits(children, frame.X + style.LeftPadding, frame.ContentWidth, panels, units);
             // Empty static panels still have a measurable decoration/padding box.
             if (start == units.Count) units.Add(new FootnoteUnit { Panels = panels });
             panel.End = units.Count;

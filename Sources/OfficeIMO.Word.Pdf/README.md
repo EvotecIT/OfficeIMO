@@ -42,7 +42,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 
 using var document = WordDocument.Create("report.docx");
-document.AddParagraph("PDF export").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("PDF export").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("This document is exported through OfficeIMO.Pdf.");
 
 document.SaveAsPdf("report.pdf");
@@ -101,7 +101,7 @@ using var document = WordDocument.Load("proposal.docx");
 
 var options = new WordPdfExportOptions {
     Orientation = OfficePageOrientation.Portrait,
-    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Centimeters(1.5)),
+    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Centimeters(1.5)),
     PdfOptions = { Metadata = { Title = "Customer proposal", Author = "Evotec" } },
     IncludePageNumbers = true,
     PageNumberFormat = "Page {current} of {total}"

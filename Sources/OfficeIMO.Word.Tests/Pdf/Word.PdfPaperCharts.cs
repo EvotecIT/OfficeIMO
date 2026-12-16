@@ -18,9 +18,9 @@ public sealed class WordPdfPaperChartsTests {
     [InlineData(2000, 200D)]
     public void SetCountAxis_PdfProjection_PreservesZeroAndReadableIntegerTicks(int count, double interval) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddEmptyChart("Outcome counts");
-        chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
-        chart.AddBar("Checks", new[] { count, 1 }, OfficeColor.Parse("276749"));
+        WordChart chart = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new[] { "Passed", "Failed" },
+            new[] { new OfficeSeries("Checks", new double[] { count, 1 }) { Color = OfficeColor.Parse("276749") } }),
+            new WordChartOptions { Title = "Outcome counts" });
         chart.CountAxis().CountAxis().PaperStyle();
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
         Assert.NotNull(snapshot);
@@ -38,9 +38,9 @@ public sealed class WordPdfPaperChartsTests {
     [InlineData(true)]
     public void DataTable_WithPaperFrameOrCountAxisRetainsNativeSeries(bool countAxis) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddEmptyChart("Evidence counts");
-        chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
-        chart.AddBar("Checks", new[] { 4, 1 }, OfficeColor.Blue);
+        WordChart chart = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new[] { "Passed", "Failed" },
+            new[] { new OfficeSeries("Checks", new double[] { 4, 1 }) { Color = OfficeColor.Blue } }),
+            new WordChartOptions { Title = "Evidence counts" });
         WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(), true));
         if (countAxis) chart.CountAxis();
         else chart.PaperStyle();
@@ -60,20 +60,17 @@ public sealed class WordPdfPaperChartsTests {
     [InlineData("pie", true)]
     public void PaperCountLabels_OnlyRequestOutsideEndForSupportedGroups(string kind, bool outsideEnd) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddEmptyChart("Counts");
-        chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
-        if (kind == "pie") chart.AddPie("Passed", 4).AddPie("Failed", 1);
-        else if (kind == "doughnut") chart.AddDoughnut("Passed", 4).AddDoughnut("Failed", 1);
-        else if (kind == "line") chart.AddLine("Checks", new[] { 4, 1 }.ToList(), OfficeColor.Blue);
-        else if (kind == "area") chart.AddArea("Checks", new[] { 4, 1 }.ToList(), OfficeColor.Blue);
-        else {
-            chart.AddBar("Checks", new[] { 4, 1 }, OfficeColor.Blue);
-            WordChartXml.Edit(document, chart, space => space.Descendants<C.BarGrouping>().Single().Val = kind switch {
-                "stacked" => C.BarGroupingValues.Stacked,
-                "percentStacked" => C.BarGroupingValues.PercentStacked,
-                _ => C.BarGroupingValues.Clustered
-            });
-        }
+        OfficeChartType type = kind switch {
+            "pie" => OfficeChartType.Pie,
+            "doughnut" => OfficeChartType.Doughnut,
+            "line" => OfficeChartType.Line,
+            "area" => OfficeChartType.Area,
+            "stacked" => OfficeChartType.BarStacked,
+            "percentStacked" => OfficeChartType.BarStacked100,
+            _ => OfficeChartType.BarClustered
+        };
+        WordChart chart = document.AddChart(type, new OfficeChartData(new[] { "Passed", "Failed" },
+            new[] { new OfficeSeries("Checks", new double[] { 4, 1 }) }), new WordChartOptions { Title = "Counts" });
         chart.PaperStyle().PaperStyle();
         Assert.NotEmpty(WordChartXml.Read(chart).Descendants<C.DataLabels>());
         Assert.All(WordChartXml.Read(chart).Descendants<C.DataLabels>(), labels => {
@@ -87,9 +84,8 @@ public sealed class WordPdfPaperChartsTests {
     [Fact]
     public void SetPaperStyle_PiePdfProjection_RemovesChartSpaceBorder() {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddEmptyChart("Outcomes");
-        chart.AddPie("Passed", 2);
-        chart.AddPie("Failed", 1);
+        WordChart chart = document.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "Passed", "Failed" },
+            new[] { new OfficeSeries("Values", new double[] { 2, 1 }) }), new WordChartOptions { Title = "Outcomes" });
         chart.PaperStyle(percentageLabels: true);
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
         Assert.False(snapshot!.Style.ShowBorder);

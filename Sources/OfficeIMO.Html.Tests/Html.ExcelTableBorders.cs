@@ -46,8 +46,8 @@ public class HtmlExcelTableBorders {
         sheet.Range("A1:B2").Merge();
         sheet.ColumnWidth(1, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
         sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(15)));
-        sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeLength.Points(15)));
+        sheet.RowHeight(1, OfficeLength.Points(15));
+        sheet.RowHeight(2, OfficeLength.Points(15));
         sheet.Range("B1:B2").Border(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
         sheet.Range("A2:B2").Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
 

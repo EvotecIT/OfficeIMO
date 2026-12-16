@@ -234,7 +234,7 @@ public class PdfPermissionPolicyTests {
                 CreateOutlineFromHeadings = true,
                 IncludeXmpMetadata = true
             }.SrgbOutputIntent().Encryption(encryption))
-            .Meta(title: "Direct title", author: "OfficeIMO")
+            .WithInfo(title: "Direct title", author: "OfficeIMO")
             .Bookmark("DirectAnchor")
             .H1("Direct logical heading")
             .Paragraph(paragraph => paragraph.AddBookmarkLink("Jump", "DirectAnchor"))
@@ -249,7 +249,7 @@ public class PdfPermissionPolicyTests {
         Assert.Null(restrictedPreflight.DocumentInfo);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.Metadata);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.XmpMetadata);
-        Assert.Throws<PdfPermissionDeniedException>(() => restricted.Outlines);
+        Assert.Throws<PdfPermissionDeniedException>(() => restricted.Bookmarks);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.NamedDestinations);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.FormFields);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.OutputIntents);
@@ -274,7 +274,7 @@ public class PdfPermissionPolicyTests {
         Assert.Equal("Ada", Assert.Single(authorizedPreflight.DocumentInfo!.FormFields).Value);
         Assert.Equal("Direct title", authorized.Metadata.Title);
         Assert.Equal("Direct title", authorized.XmpMetadata?.Title);
-        Assert.NotEmpty(authorized.Outlines);
+        Assert.NotEmpty(authorized.Bookmarks);
         Assert.Contains(authorized.NamedDestinations, destination => destination.Name == "DirectAnchor");
         Assert.Equal("Ada", Assert.Single(authorized.FormFields).Value);
         Assert.NotEmpty(authorized.OutputIntents);
@@ -330,7 +330,7 @@ public class PdfPermissionPolicyTests {
         };
         PdfDocument plain = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Plain page"));
         var mergeOptions = new PdfMergeOptions {
-            ResizePages = new PdfPageResizeOptions(PdfPageSizes.A4)
+            ResizePages = new PdfPageResizeOptions(OfficePageSizes.A4)
         };
 
         PdfMergeResult result = PdfDocument.MergeResult(
@@ -428,11 +428,11 @@ public class PdfPermissionPolicyTests {
             SourceReadOptions = sourceReadOptions
         };
 
-        PdfDocument appended = PdfDocument.Load(target).Pages.Append(
+        PdfDocument appended = PdfDocument.Load(target).Edited(copy => copy.Pages.Append(
             source,
             OfficePageSelector.From(2),
-            importOptions);
-        PdfDocument prepended = PdfDocument.Load(target).Pages.Prepend(source, importOptions);
+            importOptions));
+        PdfDocument prepended = PdfDocument.Load(target).Edited(copy => copy.Pages.Prepend(source, importOptions: importOptions));
         PdfDocument encryptedSourceDocument = PdfDocument.Load(source, sourceReadOptions);
         PdfOperationResult<PdfDocument> inserted = PdfDocument.Load(target).Pages.InsertResult(
             1,
@@ -467,7 +467,7 @@ public class PdfPermissionPolicyTests {
             }
         };
 
-        byte[] result = PdfDocument.Load(target).Pages.Insert(insertBeforePageNumber, source, importOptions).ToBytes();
+        byte[] result = PdfDocument.Load(target).Edited(copy => copy.Pages.Insert(insertBeforePageNumber, source, importOptions: importOptions)).ToBytes();
         PdfReadDocument read = PdfReadDocument.Open(result);
         Assert.Equal(5, read.Pages.Count);
         string[] expected = insertBeforePageNumber switch {
@@ -488,12 +488,12 @@ public class PdfPermissionPolicyTests {
             PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
         };
 
-        PdfDocument deleted = PdfDocument.Load(source, options).Pages.Delete(3);
-        PdfDocument moved = PdfDocument.Load(source, options).Pages.Move(1, 3);
-        PdfDocument rotated = PdfDocument.Load(source, options).Pages.Rotate(90, 1);
-        PdfDocument boxed = PdfDocument.Load(source, options).Pages.SetCropBox(10, 10, 300, 500, 1);
-        PdfDocument reordered = PdfDocument.Load(source, options).Pages.Reorder(3, 2, 1).ToDocument();
-        PdfDocument duplicated = PdfDocument.Load(source, options).Pages.Duplicate(2);
+        PdfDocument deleted = PdfDocument.Load(source, options).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(3)));
+        PdfDocument moved = PdfDocument.Load(source, options).Edited(copy => copy.Pages.Move(1, OfficePageSelector.From(3)));
+        PdfDocument rotated = PdfDocument.Load(source, options).Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(1)));
+        PdfDocument boxed = PdfDocument.Load(source, options).Edited(copy => copy.Pages.SetCropBox(10, 10, 300, 500, OfficePageSelector.From(1)));
+        PdfDocument reordered = PdfDocument.Load(source, options).Pages.Reorder(OfficePageSelector.From(3, 2, 1)).ToDocument();
+        PdfDocument duplicated = PdfDocument.Load(source, options).Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(2)));
 
         Assert.Equal(2, deleted.Inspect().PageCount);
         Assert.Equal(3, moved.Inspect().PageCount);
@@ -538,11 +538,11 @@ public class PdfPermissionPolicyTests {
         var values = new Dictionary<string, string> { ["Name"] = "After" };
         var data = new PdfFormDataSet(new[] { new PdfFormDataField("Name", new[] { "Imported" }) });
 
-        PdfDocument filled = PdfDocument.Load(source, options).Forms.Fill(values);
-        PdfDocument appended = PdfDocument.Load(source, ownerOptions).Forms.AppendRevision(values);
-        PdfDocument flattened = PdfDocument.Load(source, options).Forms.Flatten();
-        PdfDocument filledAndFlattened = PdfDocument.Load(source, options).Forms.FillAndFlatten(values);
-        PdfDocument imported = PdfDocument.Load(source, options).Forms.ImportXfdf(data.ToXfdf());
+        PdfDocument filled = PdfDocument.Load(source, options).Edited(copy => copy.Forms.Fill(values));
+        PdfDocument appended = PdfDocument.Load(source, ownerOptions).Edited(copy => copy.Forms.AppendRevision(values));
+        PdfDocument flattened = PdfDocument.Load(source, options).Edited(copy => copy.Forms.Flatten());
+        PdfDocument filledAndFlattened = PdfDocument.Load(source, options).Edited(copy => copy.Forms.Fill(values, new PdfFormFillerOptions { Flatten = true }));
+        PdfDocument imported = PdfDocument.Load(source, options).Edited(copy => copy.Forms.ImportXfdf(data.ToXfdf()));
 
         Assert.Equal("After", Assert.Single(filled.Inspect().FormFields).Value);
         Assert.Equal("After", Assert.Single(appended.Inspect().FormFields).Value);
@@ -564,7 +564,7 @@ public class PdfPermissionPolicyTests {
         };
 
         OfficeHiddenDataResult cleaned = PdfDocument.Load(source, options).RemoveHiddenData();
-        PdfDocument updated = PdfDocument.Load(source, options).UpdateProperties(title: "Authenticated title");
+        PdfDocument updated = PdfDocument.Load(source, options).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Authenticated title" }));
         Assert.True(cleaned.Length > 0);
         Assert.Equal("Authenticated title", updated.Reader.Metadata().Title);
 

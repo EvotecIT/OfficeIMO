@@ -26,7 +26,7 @@ public partial class Word {
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell fill";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Assert.Equal(OfficeColor.Parse("00FF00"), restored.Tables[0].Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("00FF00"), restored.Tables[0].Rows[0].Cells[0].FillColor);
     }
 
     [Theory]

@@ -1,11 +1,11 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Mobi;
 
 /// <summary>An unencrypted PalmDOC, Mobipocket or Kindle Format 8 ebook, read and ready to convert to EPUB.</summary>
 public sealed class MobiDocument {
-    /// <summary>Maximum Palm database input size.</summary>
-    public const long MaxInputBytes = 64L * 1024 * 1024;
+    internal const long MaxInputBytes = 64L * 1024 * 1024;
 
     private readonly MobiReader.Book _book;
 
@@ -34,8 +34,9 @@ public sealed class MobiDocument {
     public EpubPublication ToEpub(EpubConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         EpubConversionOptions.Run(options, () => MobiReader.Project(_book, cancellationToken));
 
-    private static MobiDocument Read(Stream stream, string sourceName, MobiLoadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(stream);
-        return new MobiDocument(MobiReader.Read(stream, sourceName, options?.MaxInputBytes ?? MaxInputBytes, cancellationToken));
-    }
+    private static MobiDocument Read(Stream stream, string sourceName, MobiLoadOptions? options, CancellationToken cancellationToken) =>
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mobi, options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            return new MobiDocument(MobiReader.Read(stream, sourceName, options?.MaxInputBytes ?? MaxInputBytes, cancellationToken));
+        });
 }

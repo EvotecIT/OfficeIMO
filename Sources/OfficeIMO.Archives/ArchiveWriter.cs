@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 /// <summary>Writes an archive: create one with <see cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>,
-/// add entries in order, then call <see cref="Finish"/> or dispose the writer. ZIP, TAR (plain or compressed), 7z, CAB,
+/// add entries in order, then call <see cref="Complete"/> or dispose the writer. ZIP, TAR (plain or compressed), 7z, CAB,
 /// ar, cpio and ISO 9660 archives can be written; single compressed streams are written by
 /// <see cref="ArchiveCodec.Compress(Stream, Stream, ArchiveCompression, ArchiveCompressionOptions?, CancellationToken)"/>.</summary>
 /// <remarks>The asynchronous methods read entry content and write the archive asynchronously; encoding runs on the calling
@@ -17,6 +17,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     private bool _finished, _disposed;
     private int _entries;
     private long _bytes;
+    private readonly System.Diagnostics.Stopwatch _timer = System.Diagnostics.Stopwatch.StartNew();
+    private OfficeConversionReport? _report;
 
     private protected ArchiveWriter(ArchiveFormat format, ArchiveWriterOptions? options) {
         Format = format;
@@ -181,10 +183,14 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         }
     }
 
-    /// <summary>Completes the archive. Dispose also finishes it unless an entry failed.</summary>
-    public void Finish() {
-        if (_finished) return;
+    /// <summary>Completes the archive and publishes a file destination. Dispose also completes it unless an entry failed.</summary>
+    /// <param name="cancellationToken">Cancels before the remaining bytes are written.</param>
+    /// <returns>The format written, the number of entries and, for a file destination, the published files: the archive
+    /// or its volumes in order. Calling it again returns the same report.</returns>
+    public OfficeConversionReport Complete(CancellationToken cancellationToken = default) {
+        if (_finished) return _report!;
         ThrowIfClosed();
+        cancellationToken.ThrowIfCancellationRequested();
         try {
             FinishCore();
             _output?.Flush();
@@ -193,13 +199,15 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             throw;
         }
         _finished = true;
-        Publish();
+        return Publish();
     }
 
     /// <summary>Completes the archive, writing its remaining bytes asynchronously.</summary>
-    public async Task FinishAsync(CancellationToken cancellationToken = default) {
-        if (_finished) return;
+    /// <inheritdoc cref="Complete(CancellationToken)"/>
+    public async Task<OfficeConversionReport> CompleteAsync(CancellationToken cancellationToken = default) {
+        if (_finished) return _report!;
         ThrowIfClosed();
+        cancellationToken.ThrowIfCancellationRequested();
         try {
             ArchiveOutputStream? output = _output;
             output?.BeginBuffering();
@@ -217,14 +225,19 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             throw;
         }
         _finished = true;
-        Publish();
+        return Publish();
     }
 
-    private void Publish() {
+    private OfficeConversionReport Publish() {
         _publish?.Invoke();
         _publish = null; _abandon = null;
+        string target = Format.ToString();
+        var report = new OfficeConversionReport("Archive entries", target, PublishedPaths.Count > 0 ? PublishedPaths[0] : null,
+            _entries, _timer.Elapsed);
+        _report = PublishedPaths.Count > 1 ? report.WithOutputFiles(PublishedPaths) : report;
         _settings.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, _entries, _entries,
             destinationPath: PublishedPaths.Count > 0 ? PublishedPaths[PublishedPaths.Count - 1] : null, completedBytes: _bytes));
+        return _report;
     }
 
     /// <summary>Finishes the archive unless an entry failed, then releases the destination unless it was left open.</summary>
@@ -245,7 +258,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         if (_disposed) return;
         if (!_finished && !Faulted && !CoreFaulted) {
             try {
-                await FinishAsync().ConfigureAwait(false);
+                await CompleteAsync().ConfigureAwait(false);
             } catch {
                 Dispose();
                 throw;
@@ -267,7 +280,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     /// <summary>Finishes an unfinished archive during disposal unless a write failed.</summary>
     private protected void FinishOnDispose() {
-        if (!_finished && !Faulted && !CoreFaulted) Finish();
+        if (!_finished && !Faulted && !CoreFaulted) Complete();
     }
 
     /// <summary>Stops disposal from finishing an archive whose operation failed or was cancelled.</summary>
@@ -395,7 +408,7 @@ internal sealed class ArchiveOutputStream : Stream {
     }
 }
 
-/// <summary>Collects entries for writers that need the whole member list before writing, then writes them at Finish.
+/// <summary>Collects entries for writers that need the whole member list before writing, then writes them at Complete.
 /// File content is copied when it is added into one shared staging store, kept in memory up to 8 MiB in total and then
 /// moved to a single private temporary file, so many added files never hold more than that in memory. An entry that
 /// fails or is cancelled while it is added faults the writer, and disposal then releases resources without writing.</summary>
@@ -411,10 +424,10 @@ internal sealed class ArchiveWriteBuffer {
 
     /// <param name="destination">The archive destination.</param>
     /// <param name="leaveOpen">Whether disposal leaves the destination open.</param>
-    /// <param name="write">Writes the collected entries at Finish.</param>
+    /// <param name="write">Writes the collected entries at Complete.</param>
     /// <param name="checkSizes">Receives the entry's copied length and the total copied so far after each block, and
     /// throws when the format cannot hold them, so an oversized source stops copying instead of filling temporary
-    /// storage before Finish rejects it.</param>
+    /// storage before Complete rejects it.</param>
     internal ArchiveWriteBuffer(Stream destination, bool leaveOpen, Action<Stream, IReadOnlyList<ArchiveWriteEntry>> write,
         Action<long, long>? checkSizes = null) {
         ArgumentNullException.ThrowIfNull(destination);
@@ -422,7 +435,7 @@ internal sealed class ArchiveWriteBuffer {
         _destination = destination; _leaveOpen = leaveOpen; _write = write; _checkSizes = checkSizes;
     }
 
-    /// <summary>Accepts an entry, copying file content now so the source can be released before Finish. A failed or
+    /// <summary>Accepts an entry, copying file content now so the source can be released before Complete. A failed or
     /// cancelled copy faults the writer, so disposal does not publish an archive without that entry.</summary>
     internal void Add(ArchiveWriteEntry entry, CancellationToken token) {
         ThrowIfUnavailable();

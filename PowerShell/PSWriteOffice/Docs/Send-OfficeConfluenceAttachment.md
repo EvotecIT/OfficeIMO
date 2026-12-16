@@ -26,10 +26,20 @@ Uploads or versions a Confluence page attachment.
 
 ### EXAMPLE 1
 ```powershell
-PS> Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Path .\report.xlsx -Comment 'Daily refresh'
+Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Path .\report.xlsx -Comment 'Daily refresh'
 ```
 
 Uses Confluence's multipart attachment endpoint without automatically retrying the write.
+
+### EXAMPLE 2
+```powershell
+Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 50 Name, Id, WorkingSet64 |
+    Export-OfficeExcel -Path .\Out\Top-Memory.xlsx
+Get-ChildItem -Path .\Out -Filter *.xlsx |
+    Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Comment "Weekly upload $(Get-Date -Format 'yyyy-MM-dd')"
+```
+
+Generates a workbook and uploads every report in the folder with a comment.
 
 ## PARAMETERS
 

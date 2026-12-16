@@ -19,9 +19,9 @@ sales.Columns.Add("Amount", typeof(decimal));
 sales.Rows.Add("North", 10m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-var data = new ReportData(sales);
-report.SaveAsPdf("Sales.pdf", data);
-report.SaveAsImages("Pages", data, new ReportImageExportOptions { Scale = 2 });
+var filled = report.WithData(new ReportData(sales));
+filled.SaveAsPdf("Sales.pdf");
+filled.SaveAsImages("Pages", new ReportImageExportOptions { Scale = 2 });
 ```
 
 `SaveAsImages` writes one PNG per page, and `ToImages` returns them in memory. Both use the same pages as the PDF.

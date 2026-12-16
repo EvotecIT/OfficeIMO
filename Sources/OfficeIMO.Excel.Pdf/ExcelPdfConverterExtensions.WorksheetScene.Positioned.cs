@@ -30,8 +30,8 @@ public static partial class ExcelPdfConverterExtensions {
         if (group.Grids.Count < 2 || options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas
             || options.IncludeSheetHeadings || !options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths) || !options.Uses(ExcelPdfWorksheetFeatures.RowHeights)) return null;
 
-        PdfCore.PdfPageSize size = GetEffectivePageSize(options, null);
-        PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, null);
+        global::OfficeIMO.OfficePageSize size = GetEffectivePageSize(options, null);
+        global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, null);
         double pageWidth = size.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints();
         double pageHeight = size.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints();
         double originLeft = group.Grids.Min(grid => grid.Left);
@@ -71,7 +71,7 @@ public static partial class ExcelPdfConverterExtensions {
         plan.PageSetup is { Orientation: not null } or { PaperSizeCode: not null } or { Scale: not null }
             or { FitToWidth: not null } or { FitToHeight: not null } or { Margins: not null }
         || plan.PrintOptions is { HorizontalCentered: true } or { VerticalCentered: true }
-        || plan.HeaderFooter is { } running && (running.DifferentFirstPage || running.DifferentOddEven
+        || plan.HeaderFooter is { } running && (running.DifferentFirstPage || running.DifferentOddAndEvenPages
             || running.HeaderHasPicturePlaceholder || running.FooterHasPicturePlaceholder || running.SourceImageByteCount > 0
             || EnumerateHeaderFooterTextZones(running).Any(text => !string.IsNullOrEmpty(text)));
 
@@ -93,7 +93,7 @@ public static partial class ExcelPdfConverterExtensions {
         ExcelDateSystem dateSystem, List<PositionedWorksheetGrid> grids, ExcelPdfExportOptions options,
         IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations,
         PdfCore.PdfStandardFont defaultFontFamily) {
-        PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, null);
+        global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, null);
         pdf.Section(page => {
             ApplyWorksheetPageSetup(page, null, options);
             foreach (PositionedWorksheetGrid grid in grids) {

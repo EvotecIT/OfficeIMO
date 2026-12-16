@@ -35,6 +35,17 @@ Export-OfficeWordGoogleDocument -Path .\Report.docx -Mode Plan
 ```
 
 
+### EXAMPLE 2
+```powershell
+$plan = Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Mode Plan
+$plan.Report
+$session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reports-service.json
+$options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report' -FolderId $env:REPORTS_FOLDER_ID
+Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Session $session -Options $options -FailOnLoss
+```
+
+Review the plan, then upload with a session and a title, failing if content would be lost.
+
 ## PARAMETERS
 
 ### -Document

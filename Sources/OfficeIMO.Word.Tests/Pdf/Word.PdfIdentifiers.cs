@@ -50,7 +50,7 @@ public sealed class WordPdfIdentifierTests {
         string display = WordPaperText.WithIdentifierBreaks(identifier).Replace('\u200C', '\u200B');
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width + 40), global::OfficeIMO.OfficeLength.Points(792)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width + 40), global::OfficeIMO.OfficeLength.Points(792)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
             },
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers

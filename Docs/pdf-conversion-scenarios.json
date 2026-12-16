@@ -260,7 +260,7 @@
       "id": "email-document",
       "sourceFormats": [ "eml", "msg", "oft", "tnef" ],
       "status": "direct-loss-aware-adapter",
-      "stages": [ "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Email.Image", "OfficeIMO.Html.Pdf" ],
+      "stages": [ "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Email.Pdf", "OfficeIMO.Html.Pdf" ],
       "implementationProject": "Sources/OfficeIMO/OfficeIMO.csproj",
       "evidenceTest": "Sources/OfficeIMO.Tests/OfficeConverter.ReaderTests.cs#EmailConversion_RendersStyledMessageAndKeepsReaderTextOnlyOnRequest",
       "diagnosticContract": "The direct façade renders the message header, sanitized body, inline resources and attachment list through the HTML-to-PDF engine and reports body-projection findings with the rendering findings; the TextOnly profile keeps the Reader email policies and their evidence through the shared searchable PDF projection."

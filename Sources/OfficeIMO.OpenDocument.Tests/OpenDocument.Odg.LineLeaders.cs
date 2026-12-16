@@ -14,12 +14,12 @@ public sealed class OpenDocumentOdgLineLeaderTests {
     [InlineData("wave", OfficeTextTabLineLeaderStyle.Wave)]
     public void TypedDeclarationsSurviveContainersCloneImportAndReadOnlyProjection(string pattern, OfficeTextTabLineLeaderStyle expected) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var paragraph = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Line").AddParagraph("A\tB");
-        var stop = new OdfTabStop(OdfLength.Points(100));
-        paragraph.TabStops(new[] { stop.WithLineLeader(new OdfTabLineLeader(pattern, "double", "2pt", OdfColor.Parse("#0000ff"))) });
+        var paragraph = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8), "Line").AddParagraph("A\tB");
+        var stop = new OdfTabStop(OfficeLength.Points(100));
+        paragraph.TabStops(new[] { stop.WithLineLeader(new OdfTabLineLeader(pattern, "double", "2pt", OfficeColor.Parse("#0000ff"))) });
         Assert.Null(stop.LineLeader);
         var imported = OdgDocument.Create(); imported.ImportPage(document, 0);
-        document.ClonePage(0, "Cloned");
+        document.DuplicatePage(0, "Cloned");
         foreach (var owner in new[] { document, imported }) {
             using var package = new MemoryStream(); owner.Save(package); package.Position = 0;
             using var flat = new MemoryStream(); owner.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
@@ -63,8 +63,8 @@ public sealed class OpenDocumentOdgLineLeaderTests {
 
     [Fact]
     public void TextStyleWithoutTextDoesNotSuppressLinesAndTypeNoneSuppressesPaint() {
-        var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8)).AddParagraph("A\tB");
-        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader("wave", "none")) });
+        var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8)).AddParagraph("A\tB");
+        paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(100)).WithLineLeader(new OdfTabLineLeader("wave", "none")) });
         var element = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         element.SetAttributeValue(OdfNamespaces.Style + "leader-text-style", "UnusedTextStyle");
         var result = document.Pages[0].ProjectDrawing();
@@ -84,8 +84,8 @@ public sealed class OpenDocumentOdgLineLeaderTests {
     [InlineData("unknown")]
     public void UnsupportedWidthsPreserveSourceAndTabSpacingAndStrictProjectionRejects(string width) {
         Assert.ThrowsAny<ArgumentException>(() => new OdfTabLineLeader(width: width));
-        var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8)).AddParagraph("A\tB");
-        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader()) });
+        var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8)).AddParagraph("A\tB");
+        paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(100)).WithLineLeader(new OdfTabLineLeader()) });
         var element = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         element.SetAttributeValue(OdfNamespaces.Style + "leader-width", width);
         string before = document.GetXml("content.xml").ToString();

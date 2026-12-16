@@ -402,9 +402,10 @@ internal sealed partial class OfficeImoAgentService {
             },
             Stores = new ReaderEmailStoreOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable,
-                ItemReadOptions = new EmailStoreItemReadOptions(
-                    AgentEmailParts,
-                    preferStreamingAttachmentContent: true),
+                ItemReadOptions = new EmailStoreItemReadOptions {
+                    Parts = AgentEmailParts,
+                    PreferStreamingAttachmentContent = true
+                },
                 MaxItems = MaximumSearchResults,
                 StreamAttachmentContent = true,
                 ComputeSourceHash = false

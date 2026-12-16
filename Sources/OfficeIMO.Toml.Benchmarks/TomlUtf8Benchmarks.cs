@@ -23,7 +23,7 @@ public class TomlUtf8Benchmarks {
             var bytes = Encoding.UTF8.GetBytes(text);
             using var stream = new MemoryStream(bytes, writable: false);
             using var document = TomlDocument.Load(stream);
-            using var direct = TomlDocument.ParseUtf8(bytes);
+            using var direct = TomlDocument.Load(bytes);
             var peer = TomlLibraries.LoadCsToml(bytes);
             var expected = TomlContentCheck.LeavesTomlyn(TomlLibraries.LoadTomlyn(text));
             string? mismatch = TomlContentCheck.Compare("OfficeIMO stream", expected, TomlContentCheck.LeavesOfficeIMO(document))
@@ -44,7 +44,7 @@ public class TomlUtf8Benchmarks {
     public long OfficeIMOTomlUtf8WithValues() {
         long count = 0;
         foreach (var bytes in _inputs) {
-            using var document = TomlDocument.ParseUtf8(bytes);
+            using var document = TomlDocument.Load(bytes);
             count += TomlLibraries.CountOfficeIMO(document.Root);
         }
         return count;

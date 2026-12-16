@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
         string sourcePath = VerifyNativeLcmFixture(".numbers", "a5c781b1795f9a7386c929fb5dd532db84d0bafcd3ca281eef1b441aa02541a5");
         string nativePath = VerifyNativeLcmFixture(".xlsx", "098676da5f0c297b0db3180ae97f9e4854dbe1fb76a1976320c1a4e11ab08322");
 
-        using var source = IWorkSourceDocument.Load(sourcePath);
+        using var source = IWorkDocument.Load(sourcePath);
         Assert.Throws<InvalidDataException>(() => source.ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));
         using var result = source.ConvertToExcel(new() {
             Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true

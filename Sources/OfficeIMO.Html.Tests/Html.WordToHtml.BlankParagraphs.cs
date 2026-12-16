@@ -24,7 +24,7 @@ public class HtmlWordToHtmlBlankParagraphs {
     public void BlankParagraphTakesTheSizeOfItsParagraphMark() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.Alignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = OfficeAlignment.Center;
         var paragraphProperties = paragraph.Node().WChild("pPr");
         var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
         var size = markProperties.Append(markProperties.CreateElement(WordXml.W, "sz"));
@@ -93,7 +93,7 @@ public class HtmlWordToHtmlBlankParagraphs {
     public void BlankParagraphWithAHiddenMarkIsLeftOut() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.Alignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = OfficeAlignment.Center;
         var paragraphProperties = paragraph.Node().WChild("pPr");
         var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
         markProperties.Append(markProperties.CreateElement(WordXml.W, "vanish"));

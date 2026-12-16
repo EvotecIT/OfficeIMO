@@ -104,8 +104,7 @@
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odp.Pdf" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Ods.Pdf" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odt.Pdf" /></ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Tool" />
-    <InternalsVisibleTo Include="OfficeIMO.Studio.Core" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Studio.Core" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Tool.Tests" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" /></ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
@@ -115,7 +114,7 @@
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Web.Converter" /><InternalsVisibleTo Include="OfficeIMO.Web.Converter.Tests" /></ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Studio" />
-    <InternalsVisibleTo Include="PSWriteOffice" />
+    <InternalsVisibleTo Include="OfficeIMO.Studio.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.OpenDocument.Converters.Tests" />
   </ItemGroup>

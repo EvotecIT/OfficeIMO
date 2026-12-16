@@ -76,7 +76,7 @@ internal static partial class PdfWriter {
         System.Collections.Generic.List<PdfTextRun>? result = null;
         for (int index = 0; index < source.Count; index++) {
             PdfTextRun run = source[index];
-            PdfTextRun mapped = run.Baseline != PdfTextBaseline.Normal && run.InlineElement == null && run.FontSize.HasValue
+            PdfTextRun mapped = run.Baseline != OfficeTextBaseline.Normal && run.InlineElement == null && run.FontSize.HasValue
                 ? MapImportedScriptRun(run, baseFont, options) : run;
             if (result == null && !ReferenceEquals(mapped, run)) {
                 result = new System.Collections.Generic.List<PdfTextRun>(source.Count);
@@ -97,7 +97,7 @@ internal static partial class PdfWriter {
     }
 
     private sealed record ImportedScriptGeometry(PdfCreateOptions Options, PdfStandardFont BaseFont, double SourceSize,
-        PdfTextBaseline Baseline, string? FontFamily, PdfStandardFont? StandardFont, bool Bold, bool Italic,
+        OfficeTextBaseline Baseline, string? FontFamily, PdfStandardFont? StandardFont, bool Bold, bool Italic,
         double? ScriptSize, double Offset);
 
     private static PdfTextRun MapImportedScriptRun(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
@@ -110,7 +110,7 @@ internal static partial class PdfWriter {
             double? scriptSize = null;
             double offset = 0D;
             if (ResolveImportedScriptMetric(run, baseFont, options) is { } metric) {
-                bool superscript = run.Baseline == PdfTextBaseline.Superscript;
+                bool superscript = run.Baseline == OfficeTextBaseline.Superscript;
                 scriptSize = Math.Max(0.5D, RoundToHalfPoint(size * metric.SizeRatio));
                 double magnitude = RoundToHalfPoint(Math.Min(size * metric.OffsetRatio, size * (superscript ? 0.35D : 0.08D)));
                 offset = superscript ? magnitude : -magnitude;
@@ -129,7 +129,7 @@ internal static partial class PdfWriter {
         PdfNamedFontFace? named = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face)
             ? face : null;
         OfficeIMO.Drawing.OfficeOpenTypeDecorationMetrics? metrics = ResolveFontDecorationMetrics(ResolveFontForRun(run, baseFont), named, options);
-        return run.Baseline == PdfTextBaseline.Superscript ? metrics?.Superscript : metrics?.Subscript;
+        return run.Baseline == OfficeTextBaseline.Superscript ? metrics?.Superscript : metrics?.Subscript;
     }
 
     private static System.Collections.Generic.IReadOnlyList<PdfTextRun> ApplyInheritedRunFontStyle(

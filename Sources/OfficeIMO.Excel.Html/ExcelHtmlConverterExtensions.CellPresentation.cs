@@ -71,15 +71,15 @@ public static partial class ExcelHtmlConverterExtensions {
             AppendCss(css, "background-image", "linear-gradient(90deg,transparent " + Percent(start) + ",#" + barColor + " " + Percent(start) + ",#" + barColor + " " + Percent(end) + ",transparent " + Percent(end) + ")");
         }
 
-        AppendCss(css, "text-align", ResolveTextAlign(style.HorizontalAlignment, valueKind));
-        AppendCss(css, "vertical-align", style.VerticalAlignment switch {
+        AppendCss(css, "text-align", ResolveTextAlign(style.HorizontalAlignmentToken, valueKind));
+        AppendCss(css, "vertical-align", style.VerticalAlignmentToken switch {
             "top" => "top",
             "center" => "middle",
             "bottom" => "bottom",
             _ => null
         });
         if (style.WrapText) AppendCss(css, "white-space", "pre-wrap");
-        if (style.TextIndent is uint indent && indent > 0U) {
+        if (style.Indent is uint indent && indent > 0U) {
             AppendCss(css, "padding-left", (indent * 9U).ToString(CultureInfo.InvariantCulture) + "pt");
         }
 
@@ -110,16 +110,16 @@ public static partial class ExcelHtmlConverterExtensions {
     }
 
     private static string? ResolveCellFillHex(ExcelCellStyleInfo style) {
-        if (style.FillPatternType == null) return null;
-        if (style.FillPatternType == "gradient") return ToCssHex(style.FillGradientStartColorArgb);
-        if (style.FillPatternType == "solid") return style.FillColorHex ?? ToCssHex(style.FillPatternForegroundColorArgb);
+        if (style.FillPatternToken == null) return null;
+        if (style.FillPatternToken == "gradient") return ToCssHex(style.FillGradientStartColorArgb);
+        if (style.FillPatternToken == "solid") return style.FillColorHex ?? ToCssHex(style.FillPatternForegroundColorArgb);
         // Pattern fills are approximated by their dominant foreground colour.
         return ToCssHex(style.FillPatternForegroundColorArgb) ?? style.FillColorHex;
     }
 
     /// <summary>Reports background simplification without changing authored text colours to conceal it.</summary>
     private static void ReportCssFillFidelity(ExcelCellStyleInfo style, int row, int column, CellFidelityDiagnostics diagnostics) {
-        string? pattern = style.FillPatternType;
+        string? pattern = style.FillPatternToken;
         if (string.IsNullOrWhiteSpace(pattern) || pattern == "none" || pattern == "solid") return;
         diagnostics.Add(HtmlConversionDiagnosticCodes.ContentApproximated,
             pattern == "gradient" ? "The gradient cell fill is represented by its first colour."

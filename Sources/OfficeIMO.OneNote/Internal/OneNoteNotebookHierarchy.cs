@@ -2,8 +2,8 @@ namespace OfficeIMO.OneNote;
 
 internal static class OneNoteNotebookHierarchy {
     internal static IReadOnlyList<OneNoteNotebookHierarchyItem> Order(
-        IList<OneNoteSection> sections,
-        IList<OneNoteSectionGroup> groups) {
+        IReadOnlyList<OneNoteSection> sections,
+        IReadOnlyList<OneNoteSectionGroup> groups) {
         var items = new List<OneNoteNotebookHierarchyItem>(sections.Count + groups.Count);
         int sequence = 0;
         foreach (OneNoteSection section in sections) items.Add(new OneNoteNotebookHierarchyItem(section, sequence++));

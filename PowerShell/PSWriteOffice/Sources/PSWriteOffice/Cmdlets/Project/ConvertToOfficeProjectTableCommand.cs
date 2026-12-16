@@ -9,6 +9,14 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Maps PowerShell rows to a bounded project entity table.</summary>
 ///   <code>Import-Csv ./tasks.csv | ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'ID'; Name = 'Task' }</code>
 /// </example>
+/// <example>
+///   <summary>Prepare tasks and resources from a tracker.</summary>
+///   <code>$tasks = Import-OfficeCsv -Path .\Data\Tracker-Tasks.csv |
+///     ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'Id'; Name = 'Title' }
+/// $resources = Import-OfficeCsv -Path .\Data\Tracker-People.csv |
+///     ConvertTo-OfficeProjectTable -Kind Resources -ColumnMap @{ Uid = 'Id'; Name = 'FullName' }</code>
+///   <para>Maps two exports to task and resource tables ready for Import-OfficeProjectTable.</para>
+/// </example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeProjectTable", DefaultParameterSetName = "InputObject")]
 [OutputType(typeof(ProjectMappedTable))]
 public sealed class ConvertToOfficeProjectTableCommand : PSCmdlet {

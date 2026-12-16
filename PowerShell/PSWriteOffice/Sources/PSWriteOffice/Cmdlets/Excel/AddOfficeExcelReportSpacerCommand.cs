@@ -35,6 +35,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportSpacer", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportSpacer")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportSpacerCommand : PSCmdlet {
     /// <summary>Auto-fit all rows.</summary>
     [Parameter(ParameterSetName = "Default", Position = 0)]

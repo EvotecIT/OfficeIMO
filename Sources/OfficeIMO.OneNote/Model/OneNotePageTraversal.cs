@@ -37,7 +37,7 @@ internal static class OneNotePageTraversal {
     /// <summary>Enumerates a notebook's current pages in native table-of-contents order.</summary>
     public static IReadOnlyList<OneNotePageReference> Flatten(
         OneNoteNotebook notebook,
-        int maxSectionGroupDepth = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth) {
+        int maxSectionGroupDepth = OneNoteLoadOptions.DefaultMaxSectionGroupDepth) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentOutOfRangeException.ThrowIfNegative(maxSectionGroupDepth);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(maxSectionGroupDepth, OneNoteSaveOptions.MaxTraversalDepth);
@@ -52,8 +52,8 @@ internal static class OneNotePageTraversal {
     }
 
     private static void AddHierarchy(
-        IList<OneNoteSection> sections,
-        IList<OneNoteSectionGroup> groups,
+        IReadOnlyList<OneNoteSection> sections,
+        IReadOnlyList<OneNoteSectionGroup> groups,
         string groupPath,
         int depth,
         int maxDepth,

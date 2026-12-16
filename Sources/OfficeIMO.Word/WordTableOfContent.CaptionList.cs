@@ -4,26 +4,26 @@ using OfficeIMO.Word.OpenXml;
 using System.Globalization;
 
 namespace OfficeIMO.Word {
-    public partial class WordTableOfContent {
+    public partial class WordTableOfContents {
         private const string DefaultCaptionListPageNumberMode = "Estimated from explicit page breaks; Word may recalculate layout on open.";
 
         /// <summary>
-        /// Regenerates visible list entries from generated caption paragraphs that contain a matching SEQ field.
+        /// Regenerates visible list entries from caption paragraphs that contain a matching SEQ field, such as a list of figures or tables.
         /// </summary>
-        /// <param name="sequenceIdentifier">Caption sequence identifier, for example <c>Figure</c> or <c>Table</c>.</param>
-        /// <param name="title">Optional title shown above the generated list.</param>
+        /// <param name="options">The caption sequence and title; <c>null</c> keeps the sequence named by the list's field.</param>
         /// <returns>A report describing the generated caption-list entries.</returns>
-        public WordCaptionListRefreshReport RefreshCaptionList(string sequenceIdentifier, string? title = null) {
+        public WordCaptionListRefreshReport RefreshCaptionList(WordCaptionListRefreshOptions? options = null) {
             if (ContentNode.IsNone) {
                 throw new InvalidOperationException("Table of contents content block is missing.");
             }
 
-            string normalizedSequence = NormalizeCaptionSequenceIdentifier(sequenceIdentifier);
+            string normalizedSequence = NormalizeCaptionSequenceIdentifier(options?.SequenceIdentifier ?? GetExistingCaptionSequence() ?? "Figure");
             string instruction = GetCaptionListInstruction(normalizedSequence);
             ISet<int> pageNumberSuppressedLevels = GetTocPageNumberSuppressedLevels(instruction);
             string pageNumberSeparator = GetTocPageNumberSeparator(instruction);
             _ = ReadTocUpdateOnOpen();
             var entries = CollectCaptionEntries(normalizedSequence, out int skippedCaptionCount).ToArray();
+            string? title = options?.Title;
             string listTitle = string.IsNullOrWhiteSpace(title) ? "List of " + normalizedSequence + "s" : title!.Trim();
 
             ReplaceCaptionListContent(instruction, normalizedSequence, listTitle, entries, pageNumberSuppressedLevels, pageNumberSeparator);
@@ -36,20 +36,16 @@ namespace OfficeIMO.Word {
                 DefaultCaptionListPageNumberMode);
         }
 
-        /// <summary>
-        /// Regenerates a generated list of figures from caption paragraphs that contain <c>SEQ Figure</c> fields.
-        /// </summary>
-        /// <returns>A report describing the generated figure-list entries.</returns>
-        public WordCaptionListRefreshReport RefreshListOfFigures() {
-            return RefreshCaptionList("Figure", "List of Figures");
-        }
-
-        /// <summary>
-        /// Regenerates a generated list of tables from caption paragraphs that contain <c>SEQ Table</c> fields.
-        /// </summary>
-        /// <returns>A report describing the generated table-list entries.</returns>
-        public WordCaptionListRefreshReport RefreshListOfTables() {
-            return RefreshCaptionList("Table", "List of Tables");
+        private string? GetExistingCaptionSequence() {
+            WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(GetTocInstruction());
+            if (parsed.FieldType != WordFieldType.TOC || parsed.Diagnostics.Count != 0) return null;
+            foreach (string fieldSwitch in parsed.Switches) {
+                string trimmed = fieldSwitch.Trim();
+                if (!trimmed.StartsWith("\\c", StringComparison.OrdinalIgnoreCase)) continue;
+                string value = TrimFieldArgument(trimmed.Substring(2).Trim());
+                if (value.Length > 0) return value;
+            }
+            return null;
         }
 
         private IReadOnlyList<CaptionListEntry> CollectCaptionEntries(string sequenceIdentifier, out int skippedCaptionCount) {

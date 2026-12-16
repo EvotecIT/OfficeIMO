@@ -8,9 +8,27 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Thin wrapper over OfficeIMO.Word paragraph tab stops.</para>
 /// <example>
 ///   <summary>Add a decimal tab stop.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordTabStop -Position 3in -Alignment Decimal -Leader Dot }</code>
 ///   <para>Adds a decimal tab stop at three inches.</para>
+/// </example>
+/// <example>
+///   <summary>Build a dotted-leader agenda.</summary>
+///   <code>$agenda = @(
+///     [pscustomobject]@{ Session = 'Welcome and goals'; Time = '09:00' }
+///     [pscustomobject]@{ Session = 'Platform roadmap'; Time = '09:30' }
+///     [pscustomobject]@{ Session = 'Security review'; Time = '11:00' }
+/// )
+///
+/// New-OfficeWord -Path .\Events\Planning-Day.docx {
+///     WordHeading 'Planning day agenda'
+///     foreach ($item in $agenda) {
+///         WordParagraph {
+///             WordTabStop -Position 15cm -Alignment Right -Leader Dot
+///             WordText "$($item.Session)`t$($item.Time)"
+///         }
+///     }
+/// }</code>
+///   <para>Uses a dot leader and one tab stop per paragraph to align session times.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTabStop", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTabStop))]

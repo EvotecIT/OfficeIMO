@@ -9,9 +9,14 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <para>Pass the result to Convert-OfficeDocument -Options when converting RTF files to PDF.</para>
 /// <example>
 ///   <summary>Render text only, keeping notes and metadata, with bounded system-font discovery.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaxSystemFontFamilies 32
 /// Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options</code>
+/// </example>
+/// <example>
+///   <summary>Archive RTF correspondence as PDF.</summary>
+///   <code>$pdf = New-OfficeRtfPdfOptions -AllowDocumentFontEmbedding -DefaultImageWidth 12cm
+/// Convert-OfficeDocument -Path .\Correspondence\*.rtf -To Pdf -OutputDirectory .\Archive\Pdf -Options $pdf</code>
+///   <para>Embeds the fonts the documents use and gives images without a size a default width.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeRtfPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(RtfPdfExportOptions))]

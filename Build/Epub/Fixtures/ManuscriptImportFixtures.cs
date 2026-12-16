@@ -10,9 +10,9 @@ internal static class ManuscriptImportFixtures {
         using var word = WordDocument.Create();
         word.Properties.Title = "Word manuscript";
         word.Properties.Author = "OfficeIMO";
-        word.AddParagraph("Opening").Style(WordParagraphStyles.Heading1);
-        word.AddParagraph("This chapter has a note.").AddFootNote("A note from the Word manuscript.");
-        word.AddParagraph("Closing").Style(WordParagraphStyles.Heading1);
+        word.AddParagraph("Opening").Style(WordParagraphStyle.Heading1);
+        word.AddParagraph("This chapter has a note.").AddFootnote("A note from the Word manuscript.");
+        word.AddParagraph("Closing").Style(WordParagraphStyle.Heading1);
         word.AddParagraph("The end of the manuscript.");
 
         const string markdown = """
@@ -65,9 +65,9 @@ internal static class ManuscriptImportFixtures {
         async Task AddAsync(string format, string extension, OfficeDocumentFormat sourceFormat, byte[] bytes, string? title = null, int expectedChapters = 2,
             string? expectedLoss = null) {
             var options = new EpubManuscriptOptions { Title = title, Identifier = "urn:officeimo:fixture:manuscript:" + format };
-            EpubManuscriptResult result = await BookManuscriptImporter.ImportBytesAsync(bytes, extension, options);
+            var result = await BookManuscriptImporter.ImportBytesAsync(bytes, extension, options);
             VerifyReport(result.Report, expectedLoss);
-            EpubPublication publication = result.Publication;
+            EpubPublication publication = result.Value;
             if (publication.Spine.Count != expectedChapters) throw new InvalidDataException("Unexpected chapter count in the " + format + " manuscript.");
             publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
                 AccessModes = ["textual"],

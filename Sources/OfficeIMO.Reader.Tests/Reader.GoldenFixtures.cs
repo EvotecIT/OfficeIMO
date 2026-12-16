@@ -47,7 +47,7 @@ public sealed class ReaderGoldenFixtureTests {
         var inputPath = GetInputPath("sample.xml");
         var chunks = XmlReaderAdapter.Read(
             inputPath,
-            xmlOptions: new XmlReadOptions {
+            xmlOptions: new ReaderXmlOptions {
                 ChunkRows = 4,
                 IncludeMarkdown = true
             }).ToList();
@@ -73,9 +73,10 @@ public sealed class ReaderGoldenFixtureTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddCsvHandler(new ReaderCsvOptions { ChunkRows = 2, IncludeMarkdown = true })
             .AddMarkdownHandler()
-            .AddArchiveHandler(
-                new ArchiveTraversalOptions { DeterministicOrder = true },
-                new ReaderArchiveOptions { ReadNestedArchives = false })
+            .AddArchiveHandler(new ReaderArchiveOptions {
+                Traversal = new ArchiveTraversalOptions { DeterministicOrder = true },
+                ReadNestedArchives = false
+            })
             .Build();
         var chunks = reader.Enumerate(
             zipStream, "golden.zip", new ReaderOptions {

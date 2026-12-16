@@ -21,10 +21,10 @@ internal partial class HtmlToWordConverter {
         int order = 0;
         foreach (HtmlRenderLayoutRegion region in projection.Regions.OrderBy(item => item.PaintOrder)) {
             cancellationToken.ThrowIfCancellationRequested();
-            WordImageTextWrapping wrapping = region.RegionKind == HtmlRenderLayoutRegionKind.Floating
-                ? WordImageTextWrapping.Square
-                : region.ZIndex < 0 ? WordImageTextWrapping.BehindText : WordImageTextWrapping.InFrontOfText;
-            WordTextBox textBox = document.AddTextBox(region.SourceText, wrapping);
+            WordTextWrapping wrapping = region.RegionKind == HtmlRenderLayoutRegionKind.Floating
+                ? WordTextWrapping.Square
+                : region.ZIndex < 0 ? WordTextWrapping.BehindText : WordTextWrapping.InFrontOfText;
+            WordTextBox textBox = document.AddTextBox(region.SourceText, new WordTextBoxOptions { Wrapping = wrapping });
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             int horizontalOffset = ToBoundedAnchorOffset(region.X, emusPerCssPixel, out bool horizontalSimplified);

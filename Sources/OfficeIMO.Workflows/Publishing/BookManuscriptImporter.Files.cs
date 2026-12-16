@@ -13,7 +13,7 @@ public static partial class BookManuscriptImporter {
         OfficeHtmlResourceResolver.CreateResolver(manuscriptPath, maxResourceBytes);
 
     /// <summary>Imports a local DOCX, Markdown, HTML, TXT, RTF or ODT file, resolving local assets only within its physical parent directory.</summary>
-    public static async Task<EpubManuscriptResult> ImportFileAsync(string path, EpubManuscriptOptions? options = null,
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportFileAsync(string path, EpubManuscriptOptions? options = null,
         long maxInputBytes = 64L * 1024 * 1024, CancellationToken cancellationToken = default) {
         if ((path == null || string.IsNullOrWhiteSpace(path))) throw new ArgumentException("A manuscript path is required.", nameof(path));
         if (maxInputBytes <= 0 || maxInputBytes > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
@@ -28,15 +28,14 @@ public static partial class BookManuscriptImporter {
             BaseUri = new Uri(fullPath), ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
         };
         byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(fullPath, maxInputBytes, cancellationToken);
-        return await ImportBytesCoreAsync(bytes, extension, operation, htmlOptions,
-            Path.GetFileNameWithoutExtension(fullPath), cancellationToken).ConfigureAwait(false);
+        return (await ImportBytesCoreAsync(bytes, extension, operation, htmlOptions,
+            Path.GetFileNameWithoutExtension(fullPath), cancellationToken).ConfigureAwait(false)).ToConversionResult();
     }
 
     /// <summary>Imports an application-owned DOCX, Markdown, HTML, TXT, RTF or ODT snapshot without opening files or resolving assets implicitly.</summary>
-    public static Task<EpubManuscriptResult> ImportBytesAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
-        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
-        return ImportBytesCoreAsync(bytes, extension, options, htmlOptions, null, cancellationToken);
-    }
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportBytesAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
+        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
+        (await ImportBytesCoreAsync(bytes, extension, options, htmlOptions, null, cancellationToken).ConfigureAwait(false)).ToConversionResult();
 
     private static async Task<EpubManuscriptResult> ImportBytesCoreAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {

@@ -10,6 +10,15 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 
 /// <summary>Creates an RTF document, optionally with paragraphs from -Text or the pipeline.</summary>
 /// <example><summary>Use the native OfficeRtf command.</summary><code>New-OfficeRtf -Path .\Note.rtf -Text 'Server maintenance starts at 22:00.'</code></example>
+/// <example>
+///   <summary>Write styled paragraphs.</summary>
+///   <code>New-OfficeRtf -Path .\Notes\Change-Notice.rtf -Content {
+///     RtfParagraph 'Change notice' -Bold -Alignment Center
+///     RtfParagraph 'The file servers restart on Saturday at 22:00.'
+///     RtfParagraph 'Save your work before you leave.' -Italic
+/// }</code>
+///   <para>A content block of RtfParagraph commands, saved when the block ends.</para>
+/// </example>
 [Cmdlet("New", "OfficeRtf", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(RtfDocument))]
 public sealed class NewOfficeRtfCommand : OfficeCmdlet {
@@ -52,7 +61,7 @@ public sealed class NewOfficeRtfCommand : OfficeCmdlet {
             if (Content != null) { using (OfficeDocumentContext.Push(document)) Content.InvokeReturnAsIs(); }
             else foreach (string paragraph in _paragraphs) document.AddParagraph(paragraph);
             PdfCommandUtilities.EnsureDirectory(output!);
-            OfficeIMO.Core.Internal.OfficeFileOutput.Write(output!, Force, temporary => document.Save(temporary));
+            OfficeFile.Save(output!, temporary => document.Save(temporary), Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
         } finally { document.Dispose(); }
         if (Show) OfficeShow.Open(output!);
         if (PassThru) WriteObject(new FileInfo(output!));

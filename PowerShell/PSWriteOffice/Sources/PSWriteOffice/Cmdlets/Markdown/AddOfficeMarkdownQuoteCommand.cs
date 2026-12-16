@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown block quote.</summary>
 /// <example>
 ///   <summary>Add an executive takeaway quote.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ExecutiveSummary.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Executive summary'
 ///     Add-OfficeMarkdownQuote -Text 'The release is ready when examples, generated docs, and artifact readback all agree.'
@@ -15,8 +14,19 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends a quote block to the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>Quote the best survey comments.</summary>
+///   <code>$comments = Import-OfficeCsv -Path .\Data\Survey.csv | Where-Object { [int]$_.Score -ge 9 } | Select-Object -First 3
+/// New-OfficeMarkdown -Path .\Reports\Customer-Voice.md {
+///     MarkdownHeading 'What customers said'
+///     foreach ($comment in $comments) {
+///         MarkdownQuote "$($comment.Comment) ($($comment.Company))"
+///     }
+/// }</code>
+///   <para>Adds the top three comments from a customer survey as quotes.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownQuote", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownQuote") ]
 public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
 {
@@ -31,7 +41,7 @@ public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the quote.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -39,11 +49,12 @@ public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Quote(Text ?? string.Empty);
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        doc.AddQuote(Text ?? string.Empty);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

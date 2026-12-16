@@ -51,7 +51,7 @@ namespace OfficeIMO.Word.Html {
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
                 // before the list markers are resolved. With revisions, the projection finds it after the
                 // revision policy runs, so an inserted or deleted table of contents follows that policy.
-                if (!exportInspection.HasRevisions) _ = document.TableOfContent;
+                if (!exportInspection.HasRevisions) _ = document.TableOfContents;
                 Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
                     ReportKnownExportLimitations(document, options, exportInspection);
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
@@ -238,7 +238,7 @@ namespace OfficeIMO.Word.Html {
             // The spacing the page's paragraph rule gives a p, and the line spacing and line height its body rule gives,
             // when the page has the rules.
             (int Before, int After)? pageParagraphSpacing = null;
-            WordLineSpacing? pageLineSpacing = null;
+            OfficeLineSpacing? pageLineSpacing = null;
             double? pageLineHeight = null;
             bool inlineSpacing = options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None &&
                 (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment || options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.Inline);
@@ -349,8 +349,8 @@ namespace OfficeIMO.Word.Html {
             Stack<IElement> itemStack = new Stack<IElement>();
             Stack<int> listNumberStack = new Stack<int>();
 
-            List<(int Number, WordFootNote Note)> footnotes = new();
-            List<(int Number, WordEndNote Note)> endnotes = new();
+            List<(int Number, WordFootnote Note)> footnotes = new();
+            List<(int Number, WordEndnote Note)> endnotes = new();
             List<(int Number, WordComment Comment)> comments = new();
             Dictionary<long, int> footnoteMap = new();
             Dictionary<long, int> endnoteMap = new();
@@ -612,8 +612,8 @@ namespace OfficeIMO.Word.Html {
                         if (!string.IsNullOrEmpty(imgObj.AltText)) {
                             SetOutputAttribute(img, "alt", imgObj.AltText!, "Image:alt");
                         }
-                        if (!string.IsNullOrEmpty(imgObj.Title)) {
-                            SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
+                        if (!string.IsNullOrEmpty(imgObj.AltTextTitle)) {
+                            SetOutputAttribute(img, "title", imgObj.AltTextTitle!, "Image:title");
                         }
                         IElement imgFrame = ApplyImageEffects(htmlDoc, img, imgObj, options, ref imageFilterCount, target);
                         ApplyFloatingImageLayout(htmlDoc, imgFrame, imgObj, run._document);
@@ -1095,7 +1095,7 @@ namespace OfficeIMO.Word.Html {
 
             var tableOfContentsLinks = new List<(IElement Anchor, OfficeXmlNode Heading)>();
             // Headings get ids only when a table of contents needs link targets, so other output is unchanged.
-            bool documentHasTableOfContents = document.TableOfContent != null;
+            bool documentHasTableOfContents = document.TableOfContents != null;
             var renderedHeadingIds = new Dictionary<OfficeXmlNode, string>();
             // Headings whose id is a Word bookmark name; their table of contents links follow a renamed bookmark.
             var bookmarkHeadings = new HashSet<OfficeXmlNode>();
@@ -1120,7 +1120,7 @@ namespace OfficeIMO.Word.Html {
 
             // A Word TOC is a field whose stored result may be stale or empty. HTML cannot update fields, so the
             // table of contents is regenerated from the document headings, the same way the PDF export builds it.
-            void AppendTableOfContents(IElement parent, WordTableOfContent tableOfContent) {
+            void AppendTableOfContents(IElement parent, WordTableOfContents tableOfContent) {
                 int minLevel = Math.Max(1, tableOfContent.MinLevel);
                 int maxLevel = Math.Max(minLevel, tableOfContent.MaxLevel);
                 var nav = CreateOutputElement(htmlDoc, "nav");
@@ -1244,8 +1244,8 @@ namespace OfficeIMO.Word.Html {
                 // A text-only code block cannot carry rendered inline artifacts.
                 if (para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage ||
                     run.IsStructuredDocumentTag || run.IsEquation ||
-                    (options.IncludeFootnotes && run.FootNote != null) ||
-                    (options.IncludeEndnotes && run.EndNote != null) ||
+                    (options.IncludeFootnotes && run.Footnote != null) ||
+                    (options.IncludeEndnotes && run.Endnote != null) ||
                     (options.IncludeComments && run.RunNode().Elements(WordXml.W, "commentReference").Any(WordConverterNodes.IsModelElement)))) return false;
                 if (string.Equals(para.StyleId, "Code", StringComparison.Ordinal) ||
                     string.Equals(para.StyleId, "HTMLPreformatted", StringComparison.Ordinal) ||
@@ -1462,7 +1462,7 @@ namespace OfficeIMO.Word.Html {
                 if (IsCodeParagraph(para)) {
                     var pre = CreateOutputElement(htmlDoc, "pre");
                     ApplyBookmarkId(pre, para);
-                    if (para.IndentationBefore is OfficeLength codeIndent && codeIndent > OfficeLength.Zero) {
+                    if (para.IndentStart is OfficeLength codeIndent && codeIndent > OfficeLength.Zero) {
                         // Code inside a list item keeps the item's indent.
                         SetOutputAttribute(pre, "style", $"margin-left:{FormatTwips(checked((int)codeIndent.ToTwips()))}", "CodeBlock:indent");
                     }
@@ -1487,7 +1487,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(element, "class", GetSafeStyleClassName(para.StyleId), "Paragraph:class");
                     paragraphStyles.Add(para.StyleId!);
                 }
-                if (para.BiDi) {
+                if (para.RightToLeft) {
                     SetOutputAttribute(element, "dir", "rtl", "Paragraph:direction");
                 }
                 // Inline paragraph styles: alignment, shading background, and paragraph borders
@@ -1495,7 +1495,7 @@ namespace OfficeIMO.Word.Html {
                 if (KeepsManualHyphens(para)) {
                     pStyles.Add(ManualHyphensCss);
                 }
-                var alignCss = GetTextAlignCss(para.Alignment);
+                var alignCss = GetTextAlignCss(para.Justification);
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
                 }
@@ -1532,20 +1532,20 @@ namespace OfficeIMO.Word.Html {
                 if (!inBorderGroup && (!isBlockQuote || options.IncludeParagraphIndentationStyles)) {
                     // Word keeps the text at its indent and draws a side border outside it, past the
                     // border's w:space, so the margin gives up the space and the border's width.
-                    int leftTwips = checked((int)(para.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                    int leftTwips = checked((int)(para.IndentStart?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
                     if (leftTwips != 0) {
                         pStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                     }
-                    int rightTwips = checked((int)(para.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                    int rightTwips = checked((int)(para.IndentEnd?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
                     if (rightTwips != 0) {
                         pStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                     }
                 }
                 if (options.IncludeParagraphIndentationStyles) {
-                    if (para.IndentationFirstLine.HasValue && para.IndentationFirstLine.Value != OfficeLength.Zero) {
-                        pStyles.Add($"text-indent:{FormatTwips(checked((int)para.IndentationFirstLine.Value.ToTwips()))}");
-                    } else if (para.IndentationHanging.HasValue && para.IndentationHanging.Value != OfficeLength.Zero) {
-                        pStyles.Add($"text-indent:{FormatTwips(-checked((int)para.IndentationHanging.Value.ToTwips()))}");
+                    if (para.FirstLineIndent.HasValue && para.FirstLineIndent.Value != OfficeLength.Zero) {
+                        pStyles.Add($"text-indent:{FormatTwips(checked((int)para.FirstLineIndent.Value.ToTwips()))}");
+                    } else if (para.HangingIndent.HasValue && para.HangingIndent.Value != OfficeLength.Zero) {
+                        pStyles.Add($"text-indent:{FormatTwips(-checked((int)para.HangingIndent.Value.ToTwips()))}");
                     }
                 }
                 // The spacing before a group and after it lies outside the box, on the group itself.
@@ -1563,18 +1563,18 @@ namespace OfficeIMO.Word.Html {
                     if (groupPart != BorderGroupPart.First) {
                         if (SuppressesContextualSpacing(para, before: true)) {
                             pStyles.Add("margin-top:0");
-                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.LineSpacingBefore, spacing.Before, pageSpacing?.Before)) {
+                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.SpacingBefore, spacing.Before, pageSpacing?.Before)) {
                             pStyles.Add($"margin-top:{SpacingCss(spacing.Before)}");
                         }
                     }
                     if (groupPart != BorderGroupPart.Last) {
                         if (SuppressesContextualSpacing(para, before: false)) {
                             pStyles.Add("margin-bottom:0");
-                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.LineSpacingAfter, spacing.After, pageSpacing?.After)) {
+                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.SpacingAfter, spacing.After, pageSpacing?.After)) {
                             pStyles.Add($"margin-bottom:{SpacingCss(spacing.After)}");
                         }
                     }
-                    WordLineSpacing? lineSpacing = para.LineSpacing;
+                    OfficeLineSpacing? lineSpacing = para.LineSpacing;
                     if (inlineSpacing && level == 0) lineSpacing ??= ParagraphLineSpacing(para);
                     // Line spacing the paragraph inherits is written where it, or the paragraph's font, gives another
                     // line height than the page's, which a heading's own line-height replaces.
@@ -1583,7 +1583,7 @@ namespace OfficeIMO.Word.Html {
                         (inheritedLine != pageLine || FontChangesLineHeight(para))) {
                         lineSpacing = inheritedLine;
                     }
-                    if (lineSpacing is WordLineSpacing { MultipleValue: double multiple } && multiple > 0) {
+                    if (lineSpacing is OfficeLineSpacing { MultipleValue: double multiple } && multiple > 0) {
                         // Word's single line is the font's own line height, not 1em.
                         double lineHeight = WordLineHeight.ToCssLineHeight(multiple, ParagraphSingleLineRatio(para));
                         pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
@@ -1604,13 +1604,13 @@ namespace OfficeIMO.Word.Html {
                     // Tab stops count from the text column's edge; the first line starts at its exported indents
                     // and later lines at the exported left indent.
                     int lineStart = 0;
-                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentationBefore is OfficeLength indent) {
+                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentStart is OfficeLength indent) {
                         lineStart += checked((int)indent.ToTwips());
                     }
                     int continuationLineStart = lineStart;
                     if (options.IncludeParagraphIndentationStyles) {
-                        if (para.IndentationFirstLine is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
-                        else if (para.IndentationHanging is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
+                        if (para.FirstLineIndent is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
+                        else if (para.HangingIndent is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
                     }
                     LayOutTabs(element, para, lineStart, continuationLineStart);
                 }
@@ -1692,11 +1692,11 @@ namespace OfficeIMO.Word.Html {
                 groupStyles.AddRange(GetParagraphBorderCss(first));
                 var borderBox = GetParagraphBorderBox(first);
                 groupStyles.AddRange(borderBox.Padding);
-                int leftTwips = checked((int)(first.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                int leftTwips = checked((int)(first.IndentStart?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
                 if (leftTwips != 0) {
                     groupStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                 }
-                int rightTwips = checked((int)(first.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                int rightTwips = checked((int)(first.IndentEnd?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
                 if (rightTwips != 0) {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }
@@ -1748,7 +1748,7 @@ namespace OfficeIMO.Word.Html {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
                 ApplyManualHyphens(htmlDoc, item, para);
-                if (para.BiDi) {
+                if (para.RightToLeft) {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
                 AppendRuns(item, para);
@@ -1786,7 +1786,7 @@ namespace OfficeIMO.Word.Html {
             void AppendTableCaption(IElement tableElement, WordParagraph captionParagraph) {
                 var caption = CreateOutputElement(htmlDoc, "caption");
                 ApplyBookmarkId(caption, captionParagraph);
-                if (captionParagraph.BiDi) {
+                if (captionParagraph.RightToLeft) {
                     SetOutputAttribute(caption, "dir", "rtl", "TableCaption:direction");
                 }
                 if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(captionParagraph.StyleId)) {
@@ -1908,7 +1908,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 int headerRowCount = 0;
-                while (headerRowCount < table.Rows.Count && table.Rows[headerRowCount].RepeatHeaderRowAtTheTopOfEachPage) {
+                while (headerRowCount < table.Rows.Count && table.Rows[headerRowCount].RepeatHeaderRow) {
                     headerRowCount++;
                 }
                 // A table style's first-row formatting makes the first row a header even when it is
@@ -2316,7 +2316,7 @@ namespace OfficeIMO.Word.Html {
                 AppendRuns(li, paragraph);
                 // A list item's text starts at its left indent, where Word puts the text after the number: the paragraph's
                 // own indent, otherwise its numbering level's.
-                int listLineStart = paragraph.IndentationBefore is OfficeLength listIndent
+                int listLineStart = paragraph.IndentStart is OfficeLength listIndent
                     ? checked((int)listIndent.ToTwips())
                     : listInfo.LeftIndentTwips ?? 0;
                 LayOutTabs(li, paragraph, listLineStart, listLineStart);
@@ -2733,7 +2733,7 @@ namespace OfficeIMO.Word.Html {
                                 }
                             }
                         }
-                    } else if (element is WordTableOfContent tableOfContent) {
+                    } else if (element is WordTableOfContents tableOfContent) {
                         CloseLists();
                         activeDefinitionList = null;
                         AppendTableOfContents(sectionParent, tableOfContent);

@@ -13,7 +13,7 @@ public sealed class PdfTableTextReuseTests {
         byte[] Render(bool explicitSize) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -21,7 +21,8 @@ public sealed class PdfTableTextReuseTests {
             var style = PdfTableStyles.Minimal();
             style.HeaderRowCount = 0;
             style.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-            style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100) };
             PdfTextRun Plain() => PdfTextRun.Create("AB", fontSize: explicitSize ? OfficeLength.Points(10) : (OfficeLength?)null);
             PdfTextRun styled = horizontalScaling
@@ -33,7 +34,7 @@ public sealed class PdfTableTextReuseTests {
                 new PdfTableCell(new[] { Plain() })
             } };
             PdfDocument document = PdfDocument.Create(options);
-            if (rowColumn) document.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)));
+            if (rowColumn) document.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style })));
             else document.Table(rows, style: style);
             return document.ToBytes();
         }
@@ -57,7 +58,7 @@ public sealed class PdfTableTextReuseTests {
         byte[] Render(bool explicitSize) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -65,7 +66,8 @@ public sealed class PdfTableTextReuseTests {
             var style = PdfTableStyles.Minimal();
             style.HeaderRowCount = 0;
             style.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-            style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(270) };
             // Imported Word tables retain this policy after their grid widths
             // are resolved. Oversized no-wrap text must fit that page frame.
@@ -77,7 +79,7 @@ public sealed class PdfTableTextReuseTests {
             }).ToArray();
             PdfDocument document = PdfDocument.Create(options);
             if (rowColumn) document.Compose(root => root.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))));
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))));
             else document.Table(rows, style: style);
             return document.ToBytes();
         }
@@ -97,7 +99,7 @@ public sealed class PdfTableTextReuseTests {
         byte[] Render(bool explicitSize) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(420)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(420)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -109,8 +111,10 @@ public sealed class PdfTableTextReuseTests {
             var style = PdfTableStyles.Minimal();
             style.HeaderRowCount = 0;
             style.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-            style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-            style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(35), null };
@@ -119,7 +123,7 @@ public sealed class PdfTableTextReuseTests {
                 new PdfTableCell(new[] { PdfTextRun.Create("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau",
                     fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null)) })
             }).ToArray();
-            return PdfDocument.Create(options).Columns(content => content.Table(rows, style: style),
+            return PdfDocument.Create(options).Columns(content => content.Table(rows, new PdfTableOptions { Style = style }),
                 new PdfMultiColumnOptions {
                     BalanceLastPage = false,
                     ColumnDefinitions = new[] {
@@ -180,15 +184,17 @@ public sealed class PdfTableTextReuseTests {
     private static byte[] CreateViewportTable(bool rowColumn, bool explicitSize) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(800)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(800)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         };
         var style = PdfTableStyles.Minimal();
         style.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(70) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120) };
         var rows = new List<PdfTableCell[]>();
@@ -206,7 +212,7 @@ public sealed class PdfTableTextReuseTests {
         PdfDocument document = PdfDocument.Create(options);
         if (rowColumn) {
             document.Compose(root => root.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))));
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))));
         } else {
             document.Table(rows, style: style);
         }
@@ -217,7 +223,7 @@ public sealed class PdfTableTextReuseTests {
         int count = rowColumn ? 12 : 96;
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(800)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(800)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -242,7 +248,7 @@ public sealed class PdfTableTextReuseTests {
         PdfDocument document = PdfDocument.Create(options);
         if (rowColumn) {
             document.Compose(root => root.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))));
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))));
         } else {
             document.Table(rows, style: style);
         }

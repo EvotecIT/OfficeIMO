@@ -19,13 +19,13 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 | [Create a PowerPoint presentation](/docs/tasks/create-powerpoint-presentation/) | [`New-OfficePowerPoint`](/api/powershell/new-officepowerpoint/) | [`PowerPointDocument.Create`](/api/powerpoint/officeimo-powerpoint-powerpointdocument/#method-create-officeimo-powerpoint-powerpointcreateoptions) |
 | [Create a PDF](/docs/tasks/create-pdf/) | [`New-OfficePdf`](/api/powershell/new-officepdf/) | [`PdfDocument.Create`](/api/pdf/officeimo-pdf-pdfdocument/#method-create-officeimo-pdf-pdfcreateoptions) |
 | [Write Markdown and HTML](/docs/tasks/write-markdown-html/) | [`New-OfficeMarkdown`](/api/powershell/new-officemarkdown/) | [`MarkdownDocument.Create`](/api/markdown/officeimo-markdown-markdowndocument/#method-create-officeimo-markdown-markdowncreateoptions) |
-| [Draw a Visio diagram](/docs/tasks/draw-visio-diagram/) | [`New-OfficeVisio`](/api/powershell/new-officevisio/) | [`VisioDocument.Create`](/api/visio/officeimo-visio-visiodocument/#method-create) |
+| [Draw a Visio diagram](/docs/tasks/draw-visio-diagram/) | [`New-OfficeVisio`](/api/powershell/new-officevisio/) | [`VisioDocument.Create`](/api/visio/officeimo-visio-visiodocument/#method-create-officeimo-visio-visiocreateoptions) |
 
 ## Convert and combine
 
 | Task | PowerShell | .NET |
 | --- | --- | --- |
-| [Convert documents to PDF](/docs/tasks/convert-to-pdf/) | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions) |
+| [Convert documents to PDF](/docs/tasks/convert-to-pdf/) | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions-threading-cancellationtoken) |
 | [Merge, split and reorder PDF pages](/docs/tasks/merge-split-pdf/) | [`Merge-OfficeDocument`](/api/powershell/merge-officedocument/) | [`PdfDocument.Append`](/api/pdf/officeimo-pdf-pdfdocument/#method-append-officeimo-pdf-pdfdocument-officeimo-pdf-pdfmergeoptions-threading-cancellationtoken) |
 
 ## Read and compare

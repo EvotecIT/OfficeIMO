@@ -131,15 +131,15 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             return paragraph.Style.Value switch {
-                WordParagraphStyles.Heading1 => 1,
-                WordParagraphStyles.Heading2 => 2,
-                WordParagraphStyles.Heading3 => 3,
-                WordParagraphStyles.Heading4 => 4,
-                WordParagraphStyles.Heading5 => 5,
-                WordParagraphStyles.Heading6 => 6,
-                WordParagraphStyles.Heading7 => 7,
-                WordParagraphStyles.Heading8 => 8,
-                WordParagraphStyles.Heading9 => 9,
+                WordParagraphStyle.Heading1 => 1,
+                WordParagraphStyle.Heading2 => 2,
+                WordParagraphStyle.Heading3 => 3,
+                WordParagraphStyle.Heading4 => 4,
+                WordParagraphStyle.Heading5 => 5,
+                WordParagraphStyle.Heading6 => 6,
+                WordParagraphStyle.Heading7 => 7,
+                WordParagraphStyle.Heading8 => 8,
+                WordParagraphStyle.Heading9 => 9,
                 _ => 0
             };
         }
@@ -157,7 +157,7 @@ namespace OfficeIMO.Word.Pdf {
             return (CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap), UsesNativeContextualSpacing(paragraph));
         }
 
-        private static void RenderNativeTableOfContents(INativePdfFlow pdf, WordTableOfContent tableOfContent, IReadOnlyList<NativeTableOfContentsEntry> entries, double? contentWidth,
+        private static void RenderNativeTableOfContents(INativePdfFlow pdf, WordTableOfContents tableOfContent, IReadOnlyList<NativeTableOfContentsEntry> entries, double? contentWidth,
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             var levelStyles = new Dictionary<int, (PdfCore.PdfParagraphStyle? Style, bool ContextualSpacing)>();
             PdfCore.PdfTableOfContentsEntry[] navigation = entries
@@ -176,7 +176,7 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfTableOfContentsEntry current = navigation[index], next = navigation[index + 1];
                 if (current.ParagraphStyle == null || next.ParagraphStyle == null) continue;
                 double declaredAfter = current.ParagraphStyle.SpacingAfter?.ToPoints() ?? 0D;
-                double before = next.ParagraphStyle.SpacingBefore.ToPoints();
+                double before = next.ParagraphStyle.SpacingBefore.GetValueOrDefault().ToPoints();
                 bool contextual = current.Level == next.Level && levelStyles[current.Level].ContextualSpacing;
                 if (contextual) {
                     current.ParagraphStyle = current.ParagraphStyle.Clone();

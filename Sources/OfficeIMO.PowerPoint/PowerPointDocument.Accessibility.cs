@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
                 var shapeInfos = new List<PowerPointAccessibilityShapeInfo>(shapes.Count);
                 foreach (PowerPointShape shape in shapes) {
                     shapeInfos.Add(new PowerPointAccessibilityShapeInfo(shape.ReadingOrder, shape.Id, shape.Name,
-                        shape.Title, shape.AltText, shape.Decorative, shape.Language, shape.ShapeContentType));
+                        shape.AltTextTitle, shape.AltText, shape.Decorative, shape.Language, shape.ShapeContentType));
                     if (findings != null) InspectShapeAccessibility(slide, slideIndex, shape, shapes, resolved, findings);
                 }
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
                 box.ShapePlaceholderType == PowerPointPlaceholderType.Title ||
                 box.ShapePlaceholderType == PowerPointPlaceholderType.CenteredTitle);
             title ??= textBoxes.FirstOrDefault(box =>
-                string.Equals(box.Title, "Slide title", StringComparison.OrdinalIgnoreCase));
+                string.Equals(box.AltTextTitle, "Slide title", StringComparison.OrdinalIgnoreCase));
             title ??= textBoxes.Where(box => box.Top.ToPoints() <= slideHeightPoints * 0.32D)
                 .OrderByDescending(box => box.FontSize?.ToPoints() ?? 0).ThenBy(box => box.Top.ToPoints()).FirstOrDefault();
             return string.IsNullOrWhiteSpace(title?.Text) ? null : NormalizeVisibleText(title!.Text);
@@ -87,11 +87,11 @@ namespace OfficeIMO.PowerPoint {
             PowerPointAccessibilityOptions options, IList<OfficeAccessibilityFinding> findings) {
             if (shape.Decorative) return;
             bool informativeVisual = IsInformativeVisual(shape);
-            if (informativeVisual && options.RequireShapeTitles && string.IsNullOrWhiteSpace(shape.Title)) {
+            if (informativeVisual && options.RequireShapeTitles && string.IsNullOrWhiteSpace(shape.AltTextTitle)) {
                 findings.Add(ShapeFinding(options.Profile, "accessibility-missing-shape-title",
                     "The informative visual does not define a concise accessibility title.", slideIndex, shape));
             }
-            if (informativeVisual && options.RequireAlternativeText && string.IsNullOrWhiteSpace(shape.AltText)) {
+            if (informativeVisual && options.RequireAltText && string.IsNullOrWhiteSpace(shape.AltText)) {
                 findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                     "accessibility-missing-alternative-text",
                     "The informative visual is neither decorative nor described with alternative text.",
@@ -243,7 +243,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeColor? ResolveBackgroundColor(PowerPointSlide slide, PowerPointTextBox textBox,
             IReadOnlyList<PowerPointShape> shapes) {
-            if (textBox.ResolveFillColorForExport() is OfficeColor ownFill && (textBox.FillTransparency ?? 0) < 50) {
+            if (textBox.ResolveFillColorForExport() is OfficeColor ownFill && (textBox.FillOpacity ?? 1D) > 0.5D) {
                 return ownFill;
             }
             int textBoxIndex = IndexOfReference(shapes, textBox);
@@ -253,12 +253,12 @@ namespace OfficeIMO.PowerPoint {
             PowerPointShape? containingShape = earlierShapes
                 .Where(shape => !ReferenceEquals(shape, textBox) && !shape.Hidden &&
                                 shape.ResolveFillColorForExport().HasValue &&
-                                (shape.FillTransparency ?? 0) < 50 && Contains(shape, textBox))
+                                (shape.FillOpacity ?? 1D) > 0.5D && Contains(shape, textBox))
                 .LastOrDefault();
             if (containingShape != null) return containingShape.ResolveFillColorForExport();
             PowerPointSlideBackground background = slide.GetBackground();
             return background.Kind == PowerPointSlideBackgroundKind.SolidColor
-                ? ParseColor(background.Color) : null;
+                ? background.Color : null;
         }
 
         private static int IndexOfReference(IReadOnlyList<PowerPointShape> shapes, PowerPointShape target) {

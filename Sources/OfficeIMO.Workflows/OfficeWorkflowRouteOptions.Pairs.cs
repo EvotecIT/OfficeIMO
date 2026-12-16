@@ -85,11 +85,8 @@ public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>ODP to PowerPoint conversion options, limits and loss policy.</summary>
     public OfficeIMO.PowerPoint.OpenDocument.OdpPowerPointExportOptions? OdpPowerPoint { get; set; }
 
-    /// <summary>OneNote native reading and asset limits.</summary>
+    /// <summary>OneNote native reading and asset limits, notebook hierarchy, package budgets and section-error policy.</summary>
     public OfficeIMO.OneNote.OneNoteLoadOptions? OneNoteLoad { get; set; }
-
-    /// <summary>OneNote notebook hierarchy, package budgets and section-error policy.</summary>
-    public OfficeIMO.OneNote.OneNoteNotebookReaderOptions? OneNoteNotebookLoad { get; set; }
 
     /// <summary>OneNote native section output settings.</summary>
     public OfficeIMO.OneNote.OneNoteSaveOptions? OneNoteSave { get; set; }
@@ -170,10 +167,10 @@ public sealed partial class OfficeWorkflowRouteOptions {
             "ods-xlsx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdsExcel = copy.OdsExcel },
             "pptx-odp" => new OfficeWorkflowRouteOptions { PowerPointOdp = copy.PowerPointOdp, OpenDocumentSave = copy.OpenDocumentSave },
             "odp-pptx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdpPowerPoint = copy.OdpPowerPoint },
-            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteHtml = copy.OneNoteHtml },
+            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteHtml = copy.OneNoteHtml },
             "html-onenote" => new OfficeWorkflowRouteOptions { HtmlOneNote = copy.HtmlOneNote, OneNoteSave = copy.OneNoteSave },
-            "onenote-markdown" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
-            "onenote-pdf" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf },
+            "onenote-markdown" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
+            "onenote-pdf" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf },
             "asciidoc-pdf" => new OfficeWorkflowRouteOptions { AsciiDocLoad = copy.AsciiDocLoad, AsciiDocPdf = copy.AsciiDocPdf },
             "latex-pdf" => new OfficeWorkflowRouteOptions { LatexLoad = copy.LatexLoad, LatexPdf = copy.LatexPdf },
             "odt-pdf" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdtPdf = copy.OdtPdf },
@@ -218,7 +215,6 @@ public sealed partial class OfficeWorkflowRouteOptions {
         copy.PowerPointOdp = PowerPointOdp?.Clone();
         copy.OdpPowerPoint = OdpPowerPoint?.Clone();
         copy.OneNoteLoad = Snapshot(OneNoteLoad);
-        copy.OneNoteNotebookLoad = Snapshot(OneNoteNotebookLoad);
         copy.OneNoteSave = Snapshot(OneNoteSave);
         copy.OneNoteHtml = OneNoteHtml?.Clone();
         copy.HtmlOneNote = HtmlOneNote?.Clone();

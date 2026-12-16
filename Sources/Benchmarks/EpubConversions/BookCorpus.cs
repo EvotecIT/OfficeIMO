@@ -26,7 +26,7 @@ internal static class BookCorpus {
 
     internal static byte[] CreateEpub(BookScale scale) {
         var (chapters, imagesPerChapter) = Size(scale);
-        var book = EpubPublication.Create(Title, "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:benchmark:field-guide" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = Title, Language = "en", Identifier = "urn:officeimo:benchmark:field-guide" });
         var css = new StringBuilder(Stylesheet);
         for (int rule = 0; rule < 128; rule++) css.Append(".notation-").Append(rule).Append("{font-style:italic;margin-left:1em}");
         book.AddStylesheet("book-style", "EPUB/styles/book.css", css.ToString());
@@ -59,6 +59,6 @@ internal static class BookCorpus {
         for (int y = 12; y < 168; y++)
             for (int x = 12; x < 228; x++)
                 bitmap.SetPixel(x, y, OfficeColor.FromRgb((byte)((x + index) % 256), (byte)y, 78));
-        return OfficeRasterImageEncoder.Encode(bitmap, OfficeImageExportFormat.Png);
+        return bitmap.ToBytes(OfficeImageExportFormat.Png);
     }
 }

@@ -396,11 +396,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Beta", text);
                 WordParagraphInfo alpha = snapshot.Sections.SelectMany(section => section.Elements)
                     .OfType<WordParagraphInfo>().Single(paragraph => paragraph.Text == "Alpha");
-                Assert.Equal(nameof(WordCapsStyle.SmallCaps), Assert.Single(alpha.Runs).CapsStyle);
-                Assert.Equal(nameof(WordVerticalTextPosition.Superscript), Assert.Single(alpha.Runs).VerticalTextAlignment);
+                Assert.Equal(OfficeCapitalization.SmallCaps, Assert.Single(alpha.Runs).Capitalization);
+                Assert.Equal(OfficeTextBaseline.Superscript, Assert.Single(alpha.Runs).Baseline);
                 WordParagraphInfo beta = snapshot.Sections.SelectMany(section => section.Elements)
                     .OfType<WordParagraphInfo>().Single(paragraph => paragraph.Text == "Beta");
-                Assert.Equal(nameof(WordVerticalTextPosition.Subscript), Assert.Single(beta.Runs).VerticalTextAlignment);
+                Assert.Equal(OfficeTextBaseline.Subscript, Assert.Single(beta.Runs).Baseline);
                 Assert.Equal("revision-7", imported.Source.RevisionId);
                 Assert.Equal(7, imported.Source.DriveVersion);
             }
@@ -437,7 +437,7 @@ namespace OfficeIMO.Tests {
             await Assert.ThrowsAsync<InvalidDataException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-large", session, new GoogleDocsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
-                    MaxResponseBytes = 32,
+                    MaxInputBytes = 32,
                 }));
             await Assert.ThrowsAsync<InvalidDataException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-large", session, new GoogleDocsImportOptions {
@@ -537,9 +537,9 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = WordDocument.Create(filePath);
                 WordParagraph paragraph = document.AddParagraph("Styled");
-                paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(12.75D);
+                paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(12.75D);
                 using var imageStream = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
-                paragraph.AddImage(imageStream, "pixel.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+                paragraph.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" });
                 Assert.Single(document.Images).Width = OfficeIMO.OfficeLength.Pixels(15.5D);
                 CultureInfo previousCulture = CultureInfo.CurrentCulture;
                 try {
@@ -571,7 +571,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph imageParagraph = document.AddParagraph("Image ");
                 byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
                 using (var imageStream = new MemoryStream(png)) {
-                    imageParagraph.AddImage(imageStream, "pixel.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+                    imageParagraph.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" });
                 }
                 WordImage image = Assert.Single(document.Images);
 
@@ -579,9 +579,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph tableParagraph = table.Rows[0].Cells[0].Paragraphs[0];
                 tableParagraph.Text = "Cell";
 
-                body.AddComment("Alice", "A", "Please review");
+                body.AddComment("Please review", "Alice", "A");
                 WordComment comment = Assert.Single(document.Comments, candidate => candidate.ParentComment == null);
-                WordComment reply = comment.AddReply("Bob", "B", "Reviewed");
+                WordComment reply = comment.AddReply("Reviewed", "Bob", "B");
 
                 GoogleDocsSyncCheckpoint baseline = GoogleDocsDiffPlanner.CreateCheckpoint(document);
                 const string bodyPath = "section/0/paragraph/0";
@@ -590,7 +590,7 @@ namespace OfficeIMO.Tests {
                 const string replyPath = "comment/0/reply/0";
 
                 body.PageBreakBefore = true;
-                body.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D);
+                body.IndentStart = global::OfficeIMO.OfficeLength.Points(18D);
                 GoogleDocsSyncCheckpoint layoutChanged = GoogleDocsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(baseline.ContentHashes[bodyPath], layoutChanged.ContentHashes[bodyPath]);
 
@@ -616,11 +616,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsDuplicateCommentThread.docx");
             try {
                 using var document = WordDocument.Create(filePath);
-                document.AddParagraph("First").AddComment("Alice", "A", "First root");
+                document.AddParagraph("First").AddComment("First root", "Alice", "A");
                 WordComment first = WordComment.GetAllComments(document)
                     .Single(comment => comment.Text == "First root");
-                first.AddReply("Bob", "B", "Only reply");
-                document.AddParagraph("Second").AddComment("Carol", "C", "Second root");
+                first.AddReply("Only reply", "Bob", "B");
+                document.AddParagraph("Second").AddComment("Second root", "Carol", "C");
                 WordComment duplicate = WordComment.GetAllComments(document)
                     .Single(comment => comment.Text == "Second root");
                 WordPackageXml.EditCommentsEx(document, commentsEx => {
@@ -683,9 +683,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsComments.docx");
             try {
                 using var document = WordDocument.Create(filePath);
-                document.AddParagraph("Review target").AddComment("Alice", "A", "Please review");
+                document.AddParagraph("Review target").AddComment("Please review", "Alice", "A");
                 WordComment comment = WordComment.GetAllComments(document).Single();
-                comment.AddReply("Bob", "B", "Reviewed");
+                comment.AddReply("Reviewed", "Bob", "B");
                 var driveBodies = new List<string>();
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(async request => {
                     if (request.Method == HttpMethod.Post && request.RequestUri!.AbsoluteUri == "https://docs.googleapis.com/v1/documents") {
@@ -720,9 +720,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsCommentReplacement.docx");
             try {
                 using var document = WordDocument.Create(filePath);
-                document.AddParagraph("Review target").AddComment("Alice", "A", "Please review");
+                document.AddParagraph("Review target").AddComment("Please review", "Alice", "A");
                 WordComment comment = WordComment.GetAllComments(document).Single();
-                comment.AddReply("Bob", "B", "Reviewed");
+                comment.AddReply("Reviewed", "Bob", "B");
                 int createdCommentItems = 0;
                 int deletedCommentItems = 0;
                 int commentListReads = 0;

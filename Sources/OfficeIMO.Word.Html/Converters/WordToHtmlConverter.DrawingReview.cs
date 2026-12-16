@@ -7,7 +7,7 @@ namespace OfficeIMO.Word.Html {
         private static void ApplyImageReviewMetadata(IElement element, WordImage image, WordHtmlExportOptions options) {
             if (!options.IncludeDrawingReviewMetadata) return;
 
-            WordImageTextWrapping? wrap;
+            WordTextWrapping? wrap;
             try {
                 wrap = image.WrapText;
             } catch (InvalidOperationException) {
@@ -17,9 +17,9 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
 
-            SetOutputAttribute(element, "data-officeimo-wrap", (wrap ?? WordImageTextWrapping.InLineWithText).ToString(), "ImageReview:wrap");
+            SetOutputAttribute(element, "data-officeimo-wrap", (wrap ?? WordTextWrapping.InLineWithText).ToString(), "ImageReview:wrap");
             SetOutputAttribute(element, "data-officeimo-anchor",
-                wrap == WordImageTextWrapping.InLineWithText ? "inline" : "floating", "ImageReview:anchor");
+                wrap == WordTextWrapping.InLineWithText ? "inline" : "floating", "ImageReview:anchor");
             AppendOptionalAttribute(element, "data-officeimo-rotation", image.Rotation, "ImageReview:rotation");
             AppendOptionalAttribute(element, "data-officeimo-crop-top", (image.CropTopRatio is double cropRatio2 ? (int?)System.Math.Round(cropRatio2 * 100000D, System.MidpointRounding.AwayFromZero) : null), "ImageReview:crop-top");
             AppendOptionalAttribute(element, "data-officeimo-crop-right", (image.CropRightRatio is double cropRatio4 ? (int?)System.Math.Round(cropRatio4 * 100000D, System.MidpointRounding.AwayFromZero) : null), "ImageReview:crop-right");
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Html {
             AppendOptionalAttribute(element, "data-officeimo-flip-horizontal", image.HorizontalFlip, "ImageReview:flip-horizontal");
             AppendOptionalAttribute(element, "data-officeimo-flip-vertical", image.VerticalFlip, "ImageReview:flip-vertical");
 
-            if (wrap == WordImageTextWrapping.InLineWithText) return;
+            if (wrap == WordTextWrapping.InLineWithText) return;
             try {
                 SetOutputAttribute(element, "data-officeimo-horizontal-relative", image.HorizontalPositionRelativeFrom.ToString(), "ImageReview:horizontal-relative");
                 SetOutputAttribute(element, "data-officeimo-vertical-relative", image.VerticalPositionRelativeFrom.ToString(), "ImageReview:vertical-relative");
@@ -53,6 +53,10 @@ namespace OfficeIMO.Word.Html {
 
         private static void AppendOptionalAttribute(IElement element, string name, int? value, string source) {
             if (value.HasValue) SetOutputAttribute(element, name, value.Value.ToString(CultureInfo.InvariantCulture), source);
+        }
+
+        private static void AppendOptionalAttribute(IElement element, string name, double? value, string source) {
+            if (value.HasValue) SetOutputAttribute(element, name, value.Value.ToString("R", CultureInfo.InvariantCulture), source);
         }
 
         private static void AppendOptionalAttribute(IElement element, string name, long? value, string source) {

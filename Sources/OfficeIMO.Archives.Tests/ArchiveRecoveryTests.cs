@@ -17,7 +17,7 @@ public sealed class ArchiveRecoveryTests {
             writer.AddFile("docs/first.txt", Text("first"), Time);
             writer.AddFile("docs/second.txt", Text("second"), Time);
             writer.AddFile("third.txt", Text("third"), Time);
-            writer.Finish();
+            writer.Complete();
         }
         return output.ToArray();
     }
@@ -30,10 +30,10 @@ public sealed class ArchiveRecoveryTests {
         throw new InvalidOperationException(name);
     }
 
-    private static (ArchiveRecoveryReport Report, Dictionary<string, byte[]> Files, ArchiveReader Inspection) Recover(byte[] damaged,
+    private static (ArchiveRecoveryResult Report, Dictionary<string, byte[]> Files, ArchiveReader Inspection) Recover(byte[] damaged,
         ArchiveFormat? format = null) {
         var repaired = new MemoryStream();
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, format);
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, format);
         repaired.Position = 0;
         ArchiveReader inspection = ArchiveReader.Open(repaired);
         var files = inspection.ReadFiles().ToDictionary(file => file.Entry.Path, file => file.Data.ToArray());
@@ -100,7 +100,7 @@ public sealed class ArchiveRecoveryTests {
         long limit = Text("second").Length + Text("third").Length;
 
         var repaired = new MemoryStream();
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(zip), repaired,
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(zip), repaired,
             options: new ArchiveExtractionOptions { MaxExpandedBytes = limit });
 
         // The rejected first member used part of the allowance, so the third no longer fits.
@@ -134,7 +134,7 @@ public sealed class ArchiveRecoveryTests {
         byte[] damaged = Enumerable.Repeat("PK\u0003\u0004"u8.ToArray(), 64 * 1024).SelectMany(bytes => bytes).ToArray();
 
         var repaired = new MemoryStream();
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, ArchiveFormat.Zip);
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, ArchiveFormat.Zip);
 
         Assert.Empty(report.Members);
         ArchiveSkippedRange skipped = Assert.Single(report.SkippedRanges);
@@ -149,7 +149,7 @@ public sealed class ArchiveRecoveryTests {
             writer.AddFile("Docs/first.txt", Text("first"), Time);
             writer.AddFile("Xocs/second.txt", Text("refused"), Time);
             writer.AddFile("Docs/second.txt", Text("second"), Time);
-            writer.Finish();
+            writer.Complete();
         }
         byte[] zip = output.ToArray();
         int refused = LocalHeader(zip, "Xocs/second.txt");
@@ -177,7 +177,7 @@ public sealed class ArchiveRecoveryTests {
         using (ArchiveWriter writer = ArchiveWriter.Create(output, format, leaveOpen: true)) {
             writer.Add(ArchiveWriteEntry.Directory("docs", Time, 0x1ed));
             foreach (var file in files) writer.Add(ArchiveWriteEntry.File(file.Path, file.Content, Time, file.Mode));
-            writer.Finish();
+            writer.Complete();
         }
         return output.ToArray();
     }
@@ -308,7 +308,7 @@ public sealed class ArchiveRecoveryTests {
             writer.Add(ArchiveWriteEntry.SymbolicLink("empty-link", "x", Time));
             writer.Add(ArchiveWriteEntry.HardLink("case-link", "Readme", Time));
             writer.Add(ArchiveWriteEntry.File("last.txt", Text("last"), Time));
-            writer.Finish();
+            writer.Complete();
         }
         byte[] tar = output.ToArray();
         SetLinkName(tar, Find(tar, "empty-link"u8.ToArray()), "");
@@ -381,9 +381,9 @@ public sealed class ArchiveRecoveryTests {
     [Fact]
     public void AnEmptyCompressedTarIsDetectedAndRecoversNothing() {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.TarGZip, leaveOpen: true)) writer.Finish();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.TarGZip, leaveOpen: true)) writer.Complete();
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(output.ToArray()), new MemoryStream());
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(output.ToArray()), new MemoryStream());
         Assert.Equal(ArchiveFormat.TarGZip, report.SourceFormat);
         Assert.Empty(report.Members);
     }
@@ -452,7 +452,7 @@ public sealed class ArchiveRecoveryTests {
         byte[] damaged = input.ToArray();
         var budget = new ArchiveOperationBudget();
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(damaged), new MemoryStream(), ArchiveFormat.TarGZip,
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(damaged), new MemoryStream(), ArchiveFormat.TarGZip,
             new ArchiveExtractionOptions { OperationBudget = budget });
         Assert.NotNull(report.DecodingError);
         // One measuring pass and two decoding passes each read the compressed stream.
@@ -465,7 +465,7 @@ public sealed class ArchiveRecoveryTests {
         byte[] skippable = { 0x50, 0x2a, 0x4d, 0x18, 4, 0, 0, 0, 1, 2, 3, 4 };
         byte[] archive = skippable.Concat(tar).ToArray();
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
             options: new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarLz4 } });
         Assert.Equal(ArchiveFormat.TarLz4, report.SourceFormat);
         Assert.Contains(report.Members, member => member.Path == "first.txt");
@@ -486,13 +486,13 @@ public sealed class ArchiveRecoveryTests {
         using var output = new MemoryStream();
         using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, leaveOpen: true)) {
             for (int index = 0; index < 2000; index++) writer.Add(ArchiveWriteEntry.File("f" + index.ToString("D4"), Array.Empty<byte>(), Time));
-            writer.Finish();
+            writer.Complete();
         }
         byte[] tar = output.ToArray();
         for (int index = 1; index < 2000; index += 2) tar[index * 512 + 148] ^= 0x01; // every other header fails its checksum
         var source = new CountingStream(tar);
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(source, new MemoryStream());
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(source, new MemoryStream());
         Assert.Equal(1000, report.Members.Count);
         Assert.True(source.BytesRead <= 8L * tar.Length, source.BytesRead.ToString());
     }
@@ -501,7 +501,7 @@ public sealed class ArchiveRecoveryTests {
     public void AnOversizedListedMemberIsSkippedWhenTheSizeLimitIsDeferred() {
         byte[] archive = Write(ArchiveFormat.SevenZip, ("large.txt", new byte[] { 1, 2 }, 0x1a4), ("small.txt", new byte[] { 3 }, 0x1a4));
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
             options: new ArchiveExtractionOptions { MaxEntryBytes = 1, DeferSevenZipEntrySizeLimitUntilRead = true });
         Assert.Contains(report.Members, member => member.Path == "small.txt");
         Assert.Equal(new[] { "large.txt" }, report.SkippedMembers.Select(member => member.Path));
@@ -515,13 +515,13 @@ public sealed class ArchiveRecoveryTests {
             writer.Add(ArchiveWriteEntry.File("Docs/first.txt", Text("first"), Time));
             writer.Add(ArchiveWriteEntry.File("Xocs/second.txt", Text("second"), Time));
             writer.Add(ArchiveWriteEntry.File("last.txt", Text("last"), Time));
-            writer.Finish();
+            writer.Complete();
         }
         byte[] cpio = output.ToArray();
         cpio[Find(cpio, "Xocs/second.txt"u8.ToArray())] = (byte)'d'; // collides with "Docs" when written to ZIP
         cpio[Find(cpio, "last line"u8.ToArray())] ^= 0x20; // fails the per-file sum
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(cpio), new MemoryStream());
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(cpio), new MemoryStream());
         Assert.Equal(new[] { "docs/second.txt", "last.txt" }, report.SkippedMembers.Select(member => member.Path));
     }
 
@@ -533,7 +533,7 @@ public sealed class ArchiveRecoveryTests {
                    leaveOpen: true)) {
             writer.AddFile(name, Text("long"), Time);
             writer.AddFile("last.txt", Text("last"), Time);
-            writer.Finish();
+            writer.Complete();
         }
         byte[] zip = output.ToArray();
         int header = LocalHeader(zip, name);
@@ -541,7 +541,7 @@ public sealed class ArchiveRecoveryTests {
         for (int index = 0; index < name.Length; index++)
             if (name[index] == 'n') zip[header + 30 + index] = 0x82; // "é" in code page 437
 
-        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(),
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(),
             options: new ArchiveExtractionOptions { MaxPathLength = 100000, MaxPathDepth = 1000, ZipLegacyCodePage = 437 },
             writerOptions: new ArchiveWriterOptions { MaxPathLength = 100000, MaxPathDepth = 1000 });
         Assert.Equal(new[] { "last.txt" }, report.Members.Select(member => member.Path));

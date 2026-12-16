@@ -6,7 +6,7 @@ internal static partial class IWorkTableReader {
     private const uint FilterSetArchive = 6220;
     private static readonly int[] UnassessedExtentFields = { 5, 7, 9, 10, 11 };
 
-    private static void AssessHiddenStates(IWorkSourceDocument source, IWorkArchiveRecord model,
+    private static void AssessHiddenStates(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, int rows, int columns, HashSet<int> hiddenRows, HashSet<int> hiddenColumns,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
@@ -45,7 +45,7 @@ internal static partial class IWorkTableReader {
             model.EntryPath, model.Identifier, global::OfficeIMO.OfficeConversionLossKind.Unassessed));
     }
 
-    private static void AssessHiddenExtent(IWorkSourceDocument source, IWorkArchiveRecord model,
+    private static void AssessHiddenExtent(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage modelMessage, IWorkWireMessage extent, ulong expectedDirection, string path,
         int dimensionCount, bool singleStateSet, HashSet<int> hidden, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references, ref bool complete) {
@@ -109,7 +109,7 @@ internal static partial class IWorkTableReader {
             ? IWorkSourceDeclarationIssueKind.InvalidValue : IWorkSourceDeclarationIssueKind.UnsupportedField);
     }
 
-    private static void AssessVisibilityFilter(IWorkSourceDocument source, IWorkArchiveRecord owner,
+    private static void AssessVisibilityFilter(IWorkDocument source, IWorkArchiveRecord owner,
         IWorkWireMessage message, int field, string path, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references, ref bool complete) {
         if (!message.HasField(field)) return;

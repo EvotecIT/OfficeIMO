@@ -21,7 +21,7 @@ public sealed partial class CsvRowWriter
     /// arrays before formatting. Readers that expose custom or otherwise unsafe field
     /// types use the established sequential writer to preserve provider-owned values.
     /// </remarks>
-    public void WriteDataReaderParallel(
+    internal void WriteDataReaderParallel(
         IDataReader reader,
         CsvWriteParallelOptions? parallelOptions = null,
         CancellationToken cancellationToken = default)
@@ -34,7 +34,7 @@ public sealed partial class CsvRowWriter
         parallelOptions.GetBatchSize();
         if (degreeOfParallelism == 1)
         {
-            WriteDataReader(reader, cancellationToken);
+            WriteDataReaderSequential(reader, cancellationToken);
             return;
         }
 
@@ -48,7 +48,7 @@ public sealed partial class CsvRowWriter
 
         if (!ParallelRowMappingExtensions.TryCreateIndependentSnapshotPlan(reader, out bool[] cloneColumns))
         {
-            WriteDataReader(reader, cancellationToken);
+            WriteDataReaderSequential(reader, cancellationToken);
             return;
         }
 

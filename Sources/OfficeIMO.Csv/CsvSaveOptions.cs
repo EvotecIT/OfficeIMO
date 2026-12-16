@@ -119,10 +119,11 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     public CsvEscapeMode EscapeMode { get; set; }
 
     /// <summary>
-    /// PowerShell <c>ConvertTo-Csv -UseQuotes Never</c> parity for PSWriteOffice: unquoted fields are
-    /// written unchanged even when they contain the delimiter or a line break.
+    /// Gets or sets whether fields are written unchanged when <see cref="QuoteMode"/> is <see cref="CsvQuoteMode.Never"/>, even when they
+    /// contain the delimiter or a line break, as PowerShell's <c>ConvertTo-Csv -UseQuotes Never</c> does. Such output cannot always be read
+    /// back. By default those fields are refused.
     /// </summary>
-    internal bool WriteUnquotedFieldsLiterally { get; set; }
+    public bool WriteUnquotedFieldsLiterally { get; set; }
 
     // Writers carry one quote-mode value; literal and backslash-escaped output are internal unquoted variants.
     internal CsvQuoteMode ResolvedQuoteMode => EscapeMode switch
@@ -146,6 +147,18 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     /// </summary>
     public char? EscapeCharacter { get; set; }
 
+    /// <summary>
+    /// Rewrites one complete RFC 4180 record, without its line break, with this options' <see cref="QuoteCharacter"/> and
+    /// <see cref="EscapeCharacter"/>. A record is returned unchanged when they are the RFC 4180 defaults.
+    /// </summary>
+    /// <param name="record">A record written with the double quote as quote and escape character.</param>
+    /// <returns>The record with the configured quoting.</returns>
+    public string RequoteRecord(string record)
+    {
+        if (record is null) throw new ArgumentNullException(nameof(record));
+        return CsvQuotingTextWriter.RewriteRecord(record, this);
+    }
+
     /// <summary>Gets whether fields use a quote or escape character other than the RFC 4180 double quote.</summary>
     internal bool UsesCustomQuoting =>
         (QuoteCharacter != '"' || (EscapeCharacter is not null && EscapeCharacter != '"'))
@@ -157,6 +170,12 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     public IList<string> QuoteFields { get; set; } = new List<string>();
 
     /// <summary>
+    /// Gets or sets bounded, ordered parallel row formatting for data reader and data table writes, or
+    /// <see langword="null"/> (the default) to format rows on one thread. Output order always matches source order.
+    /// </summary>
+    public CsvWriteParallelOptions? ParallelProcessing { get; set; }
+
+    /// <summary>
     /// Creates an independent copy of these save options.
     /// </summary>
     public CsvSaveOptions Clone() => (CsvSaveOptions)CloneCore();
@@ -166,6 +185,11 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     {
         var clone = (CsvSaveOptions)MemberwiseClone();
         clone.QuoteFields = QuoteFields is null ? null! : new List<string>(QuoteFields);
+        clone.ParallelProcessing = ParallelProcessing is null ? null : new CsvWriteParallelOptions {
+            MaxDegreeOfParallelism = ParallelProcessing.MaxDegreeOfParallelism,
+            BatchSize = ParallelProcessing.BatchSize,
+            MaxBufferedCellsPerBatch = ParallelProcessing.MaxBufferedCellsPerBatch
+        };
         if (Culture is { IsReadOnly: false }) clone.Culture = (CultureInfo)Culture.Clone();
         if (Encoding is { IsReadOnly: false }) clone.Encoding = (Encoding)Encoding.Clone();
         return clone;

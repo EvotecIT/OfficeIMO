@@ -25,7 +25,7 @@ Describe 'PSWriteOffice public API consistency' {
         New-Item -ItemType Directory -Path $assetsPath | Out-Null
 
         foreach ($options in @(
-            New-OfficeHtmlConversionOptions -BaseUri $assetsPath
+            New-OfficeHtmlLoadOptions -BaseUri $assetsPath
             New-OfficeHtmlRenderOptions -BaseUri $assetsPath
         )) {
             $options.BaseUri.IsAbsoluteUri | Should -BeTrue
@@ -33,7 +33,7 @@ Describe 'PSWriteOffice public API consistency' {
             $options.BaseUri.AbsoluteUri | Should -Match '/$'
         }
 
-        (New-OfficeHtmlConversionOptions -BaseUri 'https://example.test/assets/').BaseUri.AbsoluteUri |
+        (New-OfficeHtmlLoadOptions -BaseUri 'https://example.test/assets/').BaseUri.AbsoluteUri |
             Should -Be 'https://example.test/assets/'
     }
 
@@ -118,7 +118,7 @@ Describe 'PSWriteOffice public API consistency' {
             $completion.CompletionMatches.CompletionText | Should -Contain 'RebeccaPurple'
             $completion.CompletionMatches.CompletionText | Should -Contain 'Red'
         } finally {
-            Close-OfficeWord -Document $document -Confirm:$false
+            Close-OfficeWord -Document $document
         }
     }
 
@@ -139,10 +139,7 @@ Describe 'PSWriteOffice public API consistency' {
 
     It 'bounds native Visio index domains without representing galleries as enums' {
         $contracts = @(
-            @{ Command = 'Add-OfficeVisioConnector'; Parameter = 'LinePattern'; Min = 0; Max = 23 }
-            @{ Command = 'Add-OfficeVisioRectangle'; Parameter = 'LinePattern'; Min = 0; Max = 23 }
-            @{ Command = 'Add-OfficeVisioRectangle'; Parameter = 'FillPattern'; Min = 0; Max = 40 }
-            @{ Command = 'Add-OfficeVisioStencilShape'; Parameter = 'LinePattern'; Min = 0; Max = 23 }
+            @{ Command = 'Add-OfficeVisioShape'; Parameter = 'FillPattern'; Min = 0; Max = 40 }
             @{ Command = 'Add-OfficeVisioStencilShape'; Parameter = 'FillPattern'; Min = 0; Max = 40 }
         )
 

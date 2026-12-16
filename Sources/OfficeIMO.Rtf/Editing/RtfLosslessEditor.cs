@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Rtf.Syntax;
 
 namespace OfficeIMO.Rtf;
@@ -22,21 +23,29 @@ public sealed partial class RtfLosslessEditor {
         new RtfText(position, text, rawText, text.Any(character => character > 127) && rawText.Contains(@"\u") ? 1 : (int?)null);
 
     /// <summary>
-    /// Replaces literal visible text contained inside individual text nodes.
+    /// Replaces visible text contained inside individual text nodes and returns how many matches were replaced.
     /// </summary>
-    public int ReplaceText(string oldText, string newText, StringComparison comparison = StringComparison.Ordinal) {
-        ArgumentNullException.ThrowIfNull(oldText);
-        ArgumentNullException.ThrowIfNull(newText);
-        if (oldText.Length == 0) throw new ArgumentException("Text to replace cannot be empty.", nameof(oldText));
+    /// <param name="text">The text to find, or a regular expression when <paramref name="options"/> selects one.</param>
+    /// <param name="replacement">The text that replaces each match. A regular-expression replacement may refer to captured groups, such as <c>$1</c>.</param>
+    /// <param name="options">Case, whole-word and match-mode settings, or null for literal ordinal case-insensitive matching.</param>
+    public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(replacement);
+        if (text.Length == 0) throw new ArgumentException("Text to replace cannot be empty.", nameof(text));
+        bool regularExpression = OfficeTextSearch.IsRegularExpression(options);
+        if (regularExpression) OfficeTextSearch.CreateRegex(text, options);
+        StringComparison comparison = OfficeTextSearch.GetComparison(options);
 
         int replacements = 0;
         RtfGroup root = RewriteGroup(_syntaxTree.Root, skipTextReplacement: false, node => {
-            if (node is not RtfText text || text.Text.IndexOf(oldText, comparison) < 0) {
+            if (node is not RtfText textNode || (!regularExpression && textNode.Text.IndexOf(text, comparison) < 0)) {
                 return node;
             }
 
-            string replaced = Replace(text.Text, oldText, newText, comparison, ref replacements);
-            return CreateEncodedText(text.Position, replaced, RtfTextEncoding.EncodeText(replaced));
+            int before = replacements;
+            string replaced = OfficeTextSearch.Replace(textNode.Text, text, replacement, options, ref replacements);
+            if (replacements == before) return node;
+            return CreateEncodedText(textNode.Position, replaced, RtfTextEncoding.EncodeText(replaced));
         });
 
         if (replacements > 0) {
@@ -106,26 +115,57 @@ public sealed partial class RtfLosslessEditor {
     /// </summary>
     public string ToRtf() => _syntaxTree.ToRtf();
 
-    /// <summary>
-    /// Serializes the edited syntax tree to source-preserving bytes without semantic normalization.
-    /// </summary>
-    public byte[] ToBytesLossless() => RtfBytePreservingEncoding.ToBytes(ToRtf());
-
-    /// <summary>
-    /// Saves the edited syntax tree to a file without semantic normalization.
-    /// </summary>
-    public void SaveLossless(string path) {
-        ArgumentNullException.ThrowIfNull(path);
-        RtfBytePreservingEncoding.WriteAllText(path, ToRtf());
+    /// <summary>Returns the edited syntax tree as source-preserving bytes, without semantic normalization.</summary>
+    /// <param name="options">Output limits and report delivery, or null for the defaults. Encoding and writer settings do not apply.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public byte[] ToBytes(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.Check(Encode(), effective);
     }
 
-    /// <summary>
-    /// Saves the edited syntax tree to a stream without semantic normalization.
-    /// </summary>
-    public void SaveLossless(Stream stream) {
-        ArgumentNullException.ThrowIfNull(stream);
-        RtfBytePreservingEncoding.WriteTo(stream, ToRtf());
+    /// <summary>Saves the edited syntax tree to a file, without semantic normalization.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">File conflict, output limits and report delivery, or null for the defaults. Encoding and writer settings do not apply.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public OfficeConversionReport Save(string path, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.SaveToPath("RTF", path, effective, 1, _ => Encode(), cancellationToken);
     }
+
+    /// <summary>Saves the edited syntax tree to a stream, which stays open, without semantic normalization.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Output limits and report delivery, or null for the defaults. Encoding and writer settings do not apply.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public OfficeConversionReport Save(Stream stream, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.SaveToStream("RTF", stream, effective, 1, _ => Encode(), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the edited syntax tree to a file; see <see cref="Save(string, RtfSaveOptions?, CancellationToken)"/>.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">File conflict, output limits and report delivery, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public Task<OfficeConversionReport> SaveAsync(string path, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.SaveToPathAsync("RTF", path, effective, 1, _ => Encode(), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the edited syntax tree to a stream; see <see cref="Save(Stream, RtfSaveOptions?, CancellationToken)"/>.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Output limits and report delivery, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.SaveToStreamAsync("RTF", stream, effective, 1, _ => Encode(), cancellationToken);
+    }
+
+    private byte[] Encode() => RtfBytePreservingEncoding.ToBytes(ToRtf());
 
     /// <summary>
     /// Reads the edited syntax tree into a fresh semantic document.
@@ -162,25 +202,6 @@ public sealed partial class RtfLosslessEditor {
 
         string? destination = group.Destination;
         return RtfDestinationRegistry.ShouldSkipTextReplacement(destination);
-    }
-
-    private static string Replace(string text, string oldText, string newText, StringComparison comparison, ref int replacements) {
-        var builder = new StringBuilder(text.Length);
-        int current = 0;
-        while (current < text.Length) {
-            int match = text.IndexOf(oldText, current, comparison);
-            if (match < 0) {
-                builder.Append(text, current, text.Length - current);
-                break;
-            }
-
-            builder.Append(text, current, match - current);
-            builder.Append(newText);
-            current = match + oldText.Length;
-            replacements++;
-        }
-
-        return builder.ToString();
     }
 
     private static RtfGroup SetUserPropertyInRoot(RtfGroup root, RtfUserProperty property) {

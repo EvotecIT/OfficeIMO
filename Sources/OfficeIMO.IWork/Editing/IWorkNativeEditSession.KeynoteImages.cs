@@ -35,13 +35,13 @@ public sealed partial class IWorkNativeEditSession {
         if (_source.Kind != IWorkDocumentKind.Keynote) throw new InvalidOperationException("Image editing requires a Keynote source.");
         if (_source.ContainerEntries.Any(entry => entry.Path == "Index.zip"))
             throw new NotSupportedException("Edits to nested Index.zip sources are not supported.");
-        IWorkSourceDocument view = _source.WithCancellation(cancellationToken);
+        IWorkDocument view = _source.WithCancellation(cancellationToken);
         IWorkKeynoteProjection projection = view.ReadKeynote();
         var matches = projection.Slides.SelectMany(slide => slide.Images.Select(image => (Slide: slide, Image: image)))
             .Where(item => SameIdentity(item.Image.SourceIdentity, identity)).Take(2).ToArray();
         if (matches.Length != 1) throw new ArgumentException("The identity must resolve to exactly one direct image in this source.", nameof(identity));
         var selected = matches[0]; var image = selected.Image;
-        if (image.HasMask || image.Geometry == null || image.Geometry.RotationDegrees != 0 || projection.SlideSize == null)
+        if (image.HasMask || image.Geometry == null || image.Geometry.Rotation != 0 || projection.SlideSize == null)
             throw new NotSupportedException("Image editing requires complete unrotated, unmasked geometry and a known slide canvas.");
         IWorkArchiveRecord? record = view.Index.Find(identity.RecordIdentifier);
         if (record == null || record.MessageType != 3005 || record.PayloadIndex != 0 || !SameIdentity(new(record), identity))

@@ -32,19 +32,18 @@ can write EPUB, PDF, HTML or Markdown.
 officeimo convert book.mobi book.pdf
 ```
 
-To create an AZW3, pass an EPUB stream and an output stream to the writer.
+To create an AZW3, load the EPUB with its chapter markup and resources and call `SaveAsAzw3`.
 
 ```csharp
+using OfficeIMO.Epub;
 using OfficeIMO.Mobi;
 
-using var epub = File.OpenRead("book.epub");
-using var azw3 = File.Create("book.azw3");
-OfficeIMO.OfficeConversionReport report = MobiWriter.WriteAzw3(epub, azw3);
+EpubDocument epub = EpubDocument.Load("book.epub", new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
+OfficeIMO.OfficeConversionReport report = epub.SaveAsAzw3("book.azw3");
 ```
 
 The report lists conversion losses. Set `LossPolicy = OfficeLossPolicy.Fail` on `EpubAzw3ExportOptions` to reject a
-conversion with reported loss before the writer emits bytes. For staged file
-publication with overwrite protection, use the conversion hosts.
+conversion with reported loss before any bytes are written.
 
 ```sh
 officeimo convert book.epub book.azw3

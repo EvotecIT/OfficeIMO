@@ -18,7 +18,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
     private static readonly byte[] Raster = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
     private const string Tail = " tail";
-    private IWorkSourceDocument? _source;
+    private IWorkDocument? _source;
     private IWorkPagesProjection? _projection;
     private WordDocument? _converted;
     private IWorkConversionReport? _report;
@@ -26,7 +26,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
     internal IWork09Workload(int units) : base(CreateInput(units), units) { }
 
     public override void Execute(string operation) {
-        _source = IWorkSourceDocument.Load(Input);
+        _source = IWorkDocument.Load(Input);
         if (operation == "LoadInspect") _projection = _source.ReadPages();
         else if (operation == "ConvertSave") {
             _converted = _source.ToWord(new IWorkConversionOptions {
@@ -45,7 +45,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
         if (_source == null || _projection == null) throw new InvalidOperationException("The legacy XML operation did not produce a source projection.");
         Require(_source.Kind == IWorkDocumentKind.Pages && _source.Records.Count == 0, "source generation");
         Require(_source.Entries.Count == 2, "captured entry count");
-        Require(_source.Entries.Single(entry => entry.Path == "shared.png").GetBytes().SequenceEqual(Raster), "captured raster");
+        Require(_source.Entries.Single(entry => entry.Path == "shared.png").ToBytes().SequenceEqual(Raster), "captured raster");
         Require(_projection.Body.Paragraphs.Count == Units && _projection.Images.Count == Units
             && _projection.Drawables.Count == Units, "projected occurrence count");
         Require(_projection.Sections.Count == 0 && _projection.Tables.Count == 0
@@ -58,11 +58,11 @@ internal sealed class IWork09Workload : MigrationWorkload {
             Require(paragraph.Text == Prefix(index) + Tail, "body text " + index);
             IWorkInlineObject anchor = paragraph.Runs.Single(run => run.InlineObject != null).InlineObject!;
             IWorkImageAsset image = _projection.Images[index];
-            Require(image.PackagePath == "shared.png" && image.MediaType == "image/png"
-                && image.PixelWidth == 1 && image.PixelHeight == 1 && image.GetBytes().SequenceEqual(Raster), "raster occurrence " + index);
+            Require(image.PackagePath == "shared.png" && image.ContentType == "image/png"
+                && image.PixelWidth == 1 && image.PixelHeight == 1 && image.ToBytes().SequenceEqual(Raster), "raster occurrence " + index);
             Require(image.Geometry is { } frame && frame.Left.ToPoints() == 0 && frame.Top.ToPoints() == 0
                 && frame.Width.ToPoints() == Width(index) && frame.Height.ToPoints() == Height(index)
-                && frame.RotationDegrees == 0 && !image.HasMask, "source frame " + index);
+                && frame.Rotation == 0 && !image.HasMask, "source frame " + index);
             Require(image.SourceIdentity != null && identities.Add(image.SourceIdentity.RecordIdentifier)
                 && anchor.Drawable.RecordIdentifier == image.SourceIdentity.RecordIdentifier
                 && attachments.Add(anchor.Attachment.RecordIdentifier)

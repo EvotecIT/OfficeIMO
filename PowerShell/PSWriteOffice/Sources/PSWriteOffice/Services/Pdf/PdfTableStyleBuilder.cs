@@ -115,14 +115,14 @@ internal static class PdfTableStyleBuilder
         if (options.HeaderFill != null) style.HeaderFill = PdfCommandUtilities.ParseColor(options.HeaderFill);
         if (options.HeaderTextColor != null) style.HeaderTextColor = PdfCommandUtilities.ParseColor(options.HeaderTextColor);
         if (options.TextColor != null) style.TextColor = PdfCommandUtilities.ParseColor(options.TextColor);
-        if (options.RowStripeFill != null) style.RowStripeFill = PdfCommandUtilities.ParseColor(options.RowStripeFill);
+        if (options.RowStripeFill != null) style.BandedRowFill = PdfCommandUtilities.ParseColor(options.RowStripeFill);
         if (options.BorderColor != null) style.BorderColor = PdfCommandUtilities.ParseColor(options.BorderColor);
         if (options.BorderWidth.HasValue) style.BorderWidth = global::OfficeIMO.OfficeLength.Points(options.BorderWidth.Value);
         if (options.FontSize.HasValue) style.FontSize = global::OfficeIMO.OfficeLength.Points(options.FontSize.Value);
         if (options.HeaderFontSize.HasValue) style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(options.HeaderFontSize.Value);
         if (options.LineHeight.HasValue) style.LineHeight = options.LineHeight.Value;
-        if (options.CellPaddingX.HasValue) style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(options.CellPaddingX.Value);
-        if (options.CellPaddingY.HasValue) style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(options.CellPaddingY.Value);
+        if (options.CellPaddingX.HasValue) { style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(options.CellPaddingX.Value); style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(options.CellPaddingX.Value); }
+        if (options.CellPaddingY.HasValue) { style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(options.CellPaddingY.Value); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(options.CellPaddingY.Value); }
         if (options.CellPaddingLeft.HasValue) style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(options.CellPaddingLeft.Value);
         if (options.CellPaddingRight.HasValue) style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(options.CellPaddingRight.Value);
         if (options.CellPaddingTop.HasValue) style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(options.CellPaddingTop.Value);
@@ -135,7 +135,7 @@ internal static class PdfTableStyleBuilder
         if (options.CaptionFontSize.HasValue) style.CaptionFontSize = global::OfficeIMO.OfficeLength.Points(options.CaptionFontSize.Value);
         if (options.CaptionSpacingAfter.HasValue) style.CaptionSpacingAfter = global::OfficeIMO.OfficeLength.Points(options.CaptionSpacingAfter.Value);
         if (options.MaxWidth.HasValue) style.MaxWidth = global::OfficeIMO.OfficeLength.Points(options.MaxWidth.Value);
-        if (options.LeftIndent.HasValue) style.LeftIndent = global::OfficeIMO.OfficeLength.Points(options.LeftIndent.Value);
+        if (options.LeftIndent.HasValue) style.IndentStart = global::OfficeIMO.OfficeLength.Points(options.LeftIndent.Value);
         if (options.MinimumShrinkFontSize.HasValue) style.MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(options.MinimumShrinkFontSize.Value);
         if (options.ColumnWidthPoints is { Length: > 0 }) style.ColumnWidths = options.ColumnWidthPoints.Select(value => (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(value)).ToList();
         if (options.ColumnMinWidthPoints is { Length: > 0 }) style.ColumnMinWidths = options.ColumnMinWidthPoints.Select(value => (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(value)).ToList();
@@ -154,7 +154,7 @@ internal static class PdfTableStyleBuilder
         }
 
         if (options.NoHeaderFill == true) style.HeaderFill = null;
-        if (options.NoRowStripeFill == true) style.RowStripeFill = null;
+        if (options.NoRowStripeFill == true) style.BandedRowFill = null;
         if (options.HeaderRowCount.HasValue) style.HeaderRowCount = options.HeaderRowCount.Value;
         if (options.RepeatHeaderRowCount.HasValue) style.RepeatHeaderRowCount = options.RepeatHeaderRowCount.Value;
         if (options.FooterRowCount.HasValue) style.FooterRowCount = options.FooterRowCount.Value;

@@ -9,7 +9,14 @@ public sealed partial class RtfDocument {
         return ApplyParagraphListFormatting(ApplyParagraphInheritance(result));
     }
 
-    internal RtfParagraph GetParagraphFormatting(RtfParagraph paragraph) => ApplyParagraphListFormatting(ApplyParagraphInheritance(paragraph.CopyFormattingView()));
+    internal RtfParagraph GetParagraphFormatting(RtfParagraph paragraph) => ApplyParagraphListFormatting(ApplyParagraphInheritance(BindFormattingView(paragraph.CopyFormattingView())));
+
+    // Colours set through the public members get table indexes before inheritance compares indexes.
+    private T BindFormattingView<T>(T view) where T : IRtfColorElement {
+        foreach (IRtfColorElement style in _styles) style.BindColors(this);
+        view.BindColors(this);
+        return view;
+    }
 
     private RtfParagraph ApplyParagraphInheritance(RtfParagraph result) {
         foreach (RtfStyle style in GetFormattingStyleChain(result.StyleId ?? 0, RtfStyleKind.Paragraph).Reverse()) {
@@ -97,7 +104,7 @@ public sealed partial class RtfDocument {
         return ApplyRunInheritance(paragraph, result);
     }
 
-    internal RtfRun GetRunFormatting(RtfParagraph paragraph, RtfRun run) => ApplyRunInheritance(paragraph, run.CopyFormattingView());
+    internal RtfRun GetRunFormatting(RtfParagraph paragraph, RtfRun run) => ApplyRunInheritance(paragraph, BindFormattingView(run.CopyFormattingView()));
 
     private RtfRun ApplyRunInheritance(RtfParagraph paragraph, RtfRun result) {
         IEnumerable<RtfStyle> styles = GetFormattingStyleChain(result.StyleId, RtfStyleKind.Character).Reverse();

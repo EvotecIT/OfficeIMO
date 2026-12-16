@@ -21,10 +21,31 @@ Sets a typed zero-based cell value in an OpenDocument spreadsheet.
 
 ### EXAMPLE 1
 ```powershell
-PS> Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
+Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
             Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value $true
 ```
 
+
+### EXAMPLE 2
+```powershell
+$disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3'
+New-OfficeOpenDocument -Path .\Reports\Disks.ods {
+    OpenDocumentSheet 'Disks' {
+        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Drive'
+        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Free GB'
+        Set-OfficeOpenDocumentCell -Row 1 -Column 3 -Value 'Checked'
+        $row = 2
+        foreach ($disk in $disks) {
+            Set-OfficeOpenDocumentCell -Row $row -Column 1 -Value $disk.DeviceID
+            Set-OfficeOpenDocumentCell -Row $row -Column 2 -Value ([math]::Round($disk.FreeSpace / 1GB, 1))
+            Set-OfficeOpenDocumentCell -Row $row -Column 3 -Value (Get-Date)
+            $row++
+        }
+    }
+}
+```
+
+Writes typed numbers and dates so the spreadsheet can sum and sort them.
 
 ## PARAMETERS
 

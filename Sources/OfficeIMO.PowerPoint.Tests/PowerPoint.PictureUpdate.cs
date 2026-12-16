@@ -12,6 +12,9 @@ namespace OfficeIMO.Tests {
             new object[] { "snail.bmp", OfficeImageFormat.Bmp, "image/bmp" },
         };
 
+        public static IEnumerable<object[]> ReplacementImageData =>
+            ImageData.Select(data => new[] { data[0], data[2] });
+
         [Fact]
         public void UpdateImageDropsTheOldVectorSourceOfAnSvgPicture() {
             byte[] original = System.Text.Encoding.UTF8.GetBytes(
@@ -19,10 +22,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             using var vector = new MemoryStream(original, writable: false);
-            PowerPointImage picture = slide.AddImage(vector, OfficeImageFormat.Svg);
+            PowerPointImage picture = slide.AddImage(vector);
             Assert.Equal("image/svg+xml", picture.ContentType);
 
-            picture.UpdateImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "Kulek.jpg"));
+            picture.ReplaceImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "Kulek.jpg"));
 
             using var reopened = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
             var part = reopened.PresentationPart!.SlideParts.Single();
@@ -35,7 +38,7 @@ namespace OfficeIMO.Tests {
             byte[] svg = System.Text.Encoding.UTF8.GetBytes(
                 "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><rect width='40' height='20' fill='#1F3864'/></svg>");
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            PowerPointImage picture = presentation.AddSlide().AddImage(new MemoryStream(svg), OfficeImageFormat.Svg,
+            PowerPointImage picture = presentation.AddSlide().AddImage(new MemoryStream(svg),
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
             Assert.Equal("image/svg+xml", picture.ContentType);
 
@@ -120,8 +123,8 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [MemberData(nameof(ImageData))]
-        public void CanUpdatePicture(string newImage, OfficeImageFormat type, string expectedContentType) {
+        [MemberData(nameof(ReplacementImageData))]
+        public void CanUpdatePicture(string newImage, string expectedContentType) {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             string originalImage = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
             string newImagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", newImage);
@@ -130,7 +133,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointImage picture = slide.AddImage(originalImage);
                 using FileStream stream = new(newImagePath, FileMode.Open, FileAccess.Read);
-                picture.UpdateImage(stream, type);
+                picture.ReplaceImage(stream);
                 Assert.Equal(expectedContentType, picture.ContentType);
                 Assert.Equal(expectedContentType, picture.ContentType);
                 presentation.Save();
@@ -157,12 +160,12 @@ namespace OfficeIMO.Tests {
             PowerPointGroupShape group = owner.GroupShapes(owner.Shapes);
             PowerPointSlide other = deck.AddSlide();
 
-            Assert.Single(other.GetGroupImages(group)).UpdateImage(replacement);
+            Assert.Single(group.Images).ReplaceImage(replacement);
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
             PowerPointSlide first = reopened.Slides[0];
             PowerPointGroupShape reopenedGroup = Assert.Single(first.Shapes.OfType<PowerPointGroupShape>());
-            Assert.Equal(File.ReadAllBytes(replacement), Assert.Single(first.GetGroupImages(reopenedGroup)).GetImageBytes());
+            Assert.Equal(File.ReadAllBytes(replacement), Assert.Single(reopenedGroup.Images).ToBytes());
             Assert.Empty(reopened.Slides[1].Images);
         }
 
@@ -175,10 +178,10 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointImage original = slide.AddImage(originalImage);
-                PowerPointImage duplicate = Assert.IsType<PowerPointImage>(slide.DuplicateShape(original, OfficeIMO.OfficeLength.Emus(250000), OfficeIMO.OfficeLength.Emus(0)));
+                PowerPointImage duplicate = Assert.IsType<PowerPointImage>(original.Duplicate(OfficeIMO.OfficeLength.Emus(250000), OfficeIMO.OfficeLength.Emus(0)));
 
                 using FileStream stream = new(replacementImage, FileMode.Open, FileAccess.Read);
-                original.UpdateImage(stream, OfficeImageFormat.Jpeg);
+                original.ReplaceImage(stream);
 
                 Assert.Equal("image/jpeg", original.ContentType);
                 Assert.Equal("image/png", duplicate.ContentType);

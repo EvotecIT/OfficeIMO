@@ -40,8 +40,8 @@ public partial class Word {
         if (partial) {
             WordParagraph preceding = source.AddParagraph("P");
             preceding.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            preceding.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
-            preceding.LineSpacingBefore = preceding.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            preceding.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
+            preceding.SpacingBefore = preceding.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             WordSection columns = source.AddSection(WordSectionBreakType.Continuous);
             columns.ColumnCount = 2;
             columns.ColumnsSpace = global::OfficeIMO.OfficeLength.Points(12);
@@ -51,15 +51,15 @@ public partial class Word {
             p.RemoveAllChildren<W.Run>();
             p.Append(TextLine("A", 12, true), TextLine("B", 12, false));
         });
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height));
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.Edit(p => p.ParagraphProperties!.WidowControl = new W.WidowControl { Val = widowControl });
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string before = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
-            Margins = new PdfPageMargins(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
+            Margins = new OfficeInsets(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Equal(before, WordPartXml.Document(document).OuterXml);
@@ -92,27 +92,27 @@ public partial class Word {
         SetColumnStory(source.PageSetup.Footer);
         WordParagraph tall = source.AddParagraph();
         tall.Edit(p => p.Append(TextLine("A", 12, false)));
-        tall.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(100));
-        tall.LineSpacingBefore = tall.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        tall.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(100));
+        tall.SpacingBefore = tall.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph ordinary = source.AddParagraph();
         ordinary.Edit(p => {
             foreach (char letter in "BCDEFGHIJK") p.Append(TextLine(letter.ToString(), 12, letter != 'K'));
         });
-        ordinary.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
-        ordinary.LineSpacingBefore = ordinary.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        ordinary.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
+        ordinary.SpacingBefore = ordinary.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         ordinary.Edit(p => p.ParagraphProperties!.WidowControl = new W.WidowControl { Val = false });
         if (balanced) {
             source.AddSection(WordSectionBreakType.Continuous).ColumnCount = 1;
             WordParagraph after = source.AddParagraph();
             after.Edit(p => p.Append(TextLine("Z", 12, false)));
-            after.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
-            after.LineSpacingBefore = after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            after.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
+            after.SpacingBefore = after.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
-            Margins = new PdfPageMargins(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
+            Margins = new OfficeInsets(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
@@ -132,8 +132,8 @@ public partial class Word {
     private static void SetColumnStory(WordHeaderFooter story) {
         for (int index = 0; index < 3; index++) {
             WordParagraph blank = story.AddParagraph();
-            blank.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(32));
-            blank.LineSpacingBefore = blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            blank.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(32));
+            blank.SpacingBefore = blank.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
     }
 }

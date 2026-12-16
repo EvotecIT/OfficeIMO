@@ -301,7 +301,7 @@ public class RtfPdfImportTests {
         document.AddList(new[] { new PdfCore.PdfListItem("Open", marker: "1."), new PdfCore.PdfListItem("Read", marker: "2."), new PdfCore.PdfListItem("Close", marker: "(3)") });
         document.AddParagraph("Outline.");
         var flat = new PdfCore.PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
-        var nested = new PdfCore.PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
+        var nested = new PdfCore.PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
         document.AddList(new[] { new PdfCore.PdfListItem("Plan", marker: "1.") }, style: flat);
         document.AddList(new[] { new PdfCore.PdfListItem("Draft", marker: "1.1.") }, style: nested);
         document.AddList(new[] { new PdfCore.PdfListItem("Build", marker: "2.") }, style: flat);
@@ -387,12 +387,12 @@ public class RtfPdfImportTests {
     private static byte[] CreateSemanticPdf() =>
         PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
-                    Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
-                DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
+                DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
+                Metadata = { Title = "PDF Import Title", Author = "OfficeIMO", Subject = "PDF to RTF", Keywords = "pdf,rtf" }
             })
-            .Meta(title: "PDF Import Title", author: "OfficeIMO", subject: "PDF to RTF", keywords: "pdf,rtf")
             .H1("Clinical Summary")
             .Paragraph(p => p.AddText("This semantic paragraph should become one imported RTF paragraph."))
             .Bullets(new[] { "First bullet", "Second bullet" })

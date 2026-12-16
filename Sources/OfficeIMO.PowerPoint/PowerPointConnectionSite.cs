@@ -22,16 +22,4 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Direction a connector leaves the site, in degrees clockwise from the positive x-axis (0 right, 90 down).</summary>
         public double Angle { get; }
     }
-
-    /// <summary>
-    ///     Connector geometry family.
-    /// </summary>
-    public enum PowerPointConnectorKind {
-        /// <summary>A straight line between the two ends.</summary>
-        Straight,
-        /// <summary>Horizontal and vertical segments with right-angle bends.</summary>
-        Elbow,
-        /// <summary>A smooth curve.</summary>
-        Curved
-    }
 }

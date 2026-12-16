@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet data = document.AddSheet("Data");
                 for (int row = 1; row <= 4; row++) data.Cell(row, 1).Value("Row " + row);
                 data.Cell(1, 5).Value("Kept");
-                data.SetComment(1, 1, "Check the totals.", "Private Author");
+                data.AddComment(1, 1, "Check the totals.", "Private Author");
                 data.AddThreadedComment("A2", "Is this final?", "Private Reviewer");
                 data.RowHidden(3, true);
                 data.ColumnHidden(4, true);
@@ -81,8 +81,8 @@ namespace OfficeIMO.Tests {
             sheet.AddThreadedComment("A1", "Is this final?", "Private Reviewer");
             string id = sheet.GetThreadedComments().Single().Id!;
             // Excel writes the legacy note behind a threaded comment with a "tc={id}" author.
-            sheet.SetComment(1, 1, "[Threaded comment] Is this final?", "tc=" + id);
-            sheet.SetComment(2, 1, "Check the totals.", "Private Author");
+            sheet.AddComment(1, 1, "[Threaded comment] Is this final?", "tc=" + id);
+            sheet.AddComment(2, 1, "Check the totals.", "Private Author");
 
             OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.PersonalIdentities });
 

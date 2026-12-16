@@ -105,7 +105,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly List<LinkItem> _links = new();
         private readonly List<CalloutItem> _callouts = new();
         private VisioStyleTheme _theme = VisioStyleTheme.Technical();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 11;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.8;
@@ -129,13 +129,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Network Topology" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated topology page.</summary>
-        public VisioNetworkTopologyDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioNetworkTopologyDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -152,49 +153,59 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Sets outer page margins used by the automatic layout.</summary>
-        public VisioNetworkTopologyDiagramBuilder Margins(double left, double top, double right = 0.8, double bottom = 0.8) {
-            ValidateNonNegative(left, nameof(left));
-            ValidateNonNegative(top, nameof(top));
-            ValidateNonNegative(right, nameof(right));
-            ValidateNonNegative(bottom, nameof(bottom));
-            _leftMargin = left;
-            _topMargin = top;
-            _rightMargin = right;
-            _bottomMargin = bottom;
+        public VisioNetworkTopologyDiagramBuilder Margins(OfficeLength left, OfficeLength top, OfficeLength? right = null, OfficeLength? bottom = null) {
+            double leftInches = left.ToInches();
+            double topInches = top.ToInches();
+            double rightInches = (right ?? OfficeLength.Inches(0.8D)).ToInches();
+            double bottomInches = (bottom ?? OfficeLength.Inches(0.8D)).ToInches();
+            ValidateNonNegative(leftInches, nameof(left));
+            ValidateNonNegative(topInches, nameof(top));
+            ValidateNonNegative(rightInches, nameof(right));
+            ValidateNonNegative(bottomInches, nameof(bottom));
+            _leftMargin = leftInches;
+            _topMargin = topInches;
+            _rightMargin = rightInches;
+            _bottomMargin = bottomInches;
             return this;
         }
 
         /// <summary>Sets the default network node size.</summary>
-        public VisioNetworkTopologyDiagramBuilder NodeSize(double width, double height) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _nodeWidth = width;
-            _nodeHeight = height;
+        public VisioNetworkTopologyDiagramBuilder NodeSize(OfficeLength width, OfficeLength height) {
+            double widthInches = width.ToInches();
+            double heightInches = height.ToInches();
+            ValidatePositive(widthInches, nameof(width));
+            ValidatePositive(heightInches, nameof(height));
+            _nodeWidth = widthInches;
+            _nodeHeight = heightInches;
             return this;
         }
 
         /// <summary>Sets spacing between automatic layers and rows.</summary>
-        public VisioNetworkTopologyDiagramBuilder Spacing(double columnGap, double rowGap) {
-            ValidateNonNegative(columnGap, nameof(columnGap));
-            ValidateNonNegative(rowGap, nameof(rowGap));
-            _columnGap = columnGap;
-            _rowGap = rowGap;
+        public VisioNetworkTopologyDiagramBuilder Spacing(OfficeLength columnGap, OfficeLength rowGap) {
+            double columnGapInches = columnGap.ToInches();
+            double rowGapInches = rowGap.ToInches();
+            ValidateNonNegative(columnGapInches, nameof(columnGap));
+            ValidateNonNegative(rowGapInches, nameof(rowGap));
+            _columnGap = columnGapInches;
+            _rowGap = rowGapInches;
             return this;
         }
 
         /// <summary>Adds a centered editable title above the automatically placed topology.</summary>
-        public VisioNetworkTopologyDiagramBuilder Title(string? text = null, string id = "title", double height = 0.45, double gap = 0.35) {
+        public VisioNetworkTopologyDiagramBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             if (IsIdInUse(normalizedId)) {
                 throw new ArgumentException($"A network topology item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _titleGap = gapInches;
             return this;
         }
 
@@ -309,14 +320,16 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Adds a semantic callout connected to a known topology node using a generated callout id.</summary>
-        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, pinX, pinY, configure);
         }
 
         /// <summary>Adds a semantic callout connected to a known topology node.</summary>
-        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string id, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string id, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
+            double pinXInches = pinX.ToInches();
+            double pinYInches = pinY.ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
@@ -324,25 +337,26 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new ArgumentException($"A network topology item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidateFinite(pinX, nameof(pinX));
-            ValidateFinite(pinY, nameof(pinY));
+            ValidateFinite(pinXInches, nameof(pinX));
+            ValidateFinite(pinYInches, nameof(pinY));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinX, pinY, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinXInches, pinYInches, options));
             return this;
         }
 
         /// <summary>Adds a semantic callout placed beside a known topology node using a generated callout id.</summary>
-        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, placement, gap, configure);
         }
 
         /// <summary>Adds a semantic callout placed beside a known topology node.</summary>
-        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioNetworkTopologyDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
@@ -351,12 +365,12 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             ValidatePlacement(placement, nameof(placement));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidateNonNegative(gapInches, nameof(gap));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gap, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gapInches, options));
             return this;
         }
 
@@ -493,7 +507,7 @@ namespace OfficeIMO.Visio.Diagrams {
                     string.Empty,
                     _theme,
                     _unit);
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
                 VisioNetworkDiagramVisuals.AddBackgroundZoneCaption(
                     page,
                     CreateGeneratedAdornmentId(VisioNetworkDiagramVisuals.CreateBackgroundZoneCaptionId(zone.Id), page),
@@ -513,7 +527,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 };
                 VisioNetworkDiagramVisuals.GetNodeStyle(_theme, node.Kind).ApplyTo(shape);
                 node.Shape = shape;
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
             }
         }
 
@@ -530,10 +544,10 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioConnector connector = page.AddConnector(from.Shape, to.Shape, ConnectorKind.RightAngle, fromSide, toSide);
                 VisioNetworkDiagramVisuals.GetConnectorStyle(_theme, link.Kind).ApplyTo(connector);
                 connector.Label = link.Label;
-                connector.RouteOrthogonal(offset: (routeIndex % 5) * 0.06);
+                connector.RouteOrthogonalInches(offset: (routeIndex % 5) * 0.06);
                 if (!string.IsNullOrWhiteSpace(link.Label)) {
-                    connector.PlaceLabel(0.5, offsetY: 0.16);
-                    connector.ResizeLabelToText(maximumWidth: 1.4);
+                    connector.PlaceLabelInches(0.5, offsetY: 0.16);
+                    connector.ResizeLabelToTextInches(maximumWidth: 1.4);
                 }
 
                 routeIndex++;
@@ -558,11 +572,11 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioCalloutOptions CreateCalloutOptions() {
             return new VisioCalloutOptions {
                 ShapeStyle = _theme.Container.Clone(),
-                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, EndArrow.None) {
-                    Kind = ConnectorKind.RightAngle,
+                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, OfficeLineMarkerKind.None) {
+                    RoutingKind = ConnectorKind.RightAngle,
                     TextStyle = _theme.Connector.TextStyle?.Clone()
                 },
-                RouteOffset = 0.08D
+                RouteOffset = OfficeLength.Inches(0.08D)
             };
         }
 

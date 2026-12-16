@@ -25,7 +25,7 @@ namespace OfficeIMO.Word {
             }
 
             using WordDocument document = WordDocument.Create(outputPath);
-            document.AddParagraph("Word Comparison Redline").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Word Comparison Redline").SetStyle(WordParagraphStyle.Heading1);
             document.AddParagraph(WordComparisonReportWriter.ToTextSummary(result));
 
             if (options.IncludeSummary) {
@@ -1230,7 +1230,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void AppendRedlineSummary(WordDocument document, WordComparisonResult result) {
-            document.AddParagraph("Summary").SetStyle(WordParagraphStyles.Heading2);
+            document.AddParagraph("Summary").SetStyle(WordParagraphStyle.Heading2);
             WordTable table = document.AddTable(4, 2);
             IReadOnlyList<WordTableRow> rows = table.Rows;
             SetRowText(rows[0], "Metric", "Value");
@@ -1240,7 +1240,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void AppendRedlineFindingsTable(WordDocument document, WordComparisonResult result) {
-            document.AddParagraph("Findings").SetStyle(WordParagraphStyles.Heading2);
+            document.AddParagraph("Findings").SetStyle(WordParagraphStyle.Heading2);
             WordTable table = document.AddTable(result.Findings.Count + 1, 6);
             // The row list is read once: each read of WordTable.Rows walks the whole table.
             IReadOnlyList<WordTableRow> rows = table.Rows;
@@ -1259,7 +1259,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void AppendTrackedRedlineFindings(WordDocument document, WordComparisonResult result, WordComparisonOptions options) {
-            document.AddParagraph("Tracked Changes").SetStyle(WordParagraphStyles.Heading2);
+            document.AddParagraph("Tracked Changes").SetStyle(WordParagraphStyle.Heading2);
             if (result.Findings.Count == 0) {
                 document.AddParagraph("No tracked changes were generated because no structural differences were detected.");
                 return;

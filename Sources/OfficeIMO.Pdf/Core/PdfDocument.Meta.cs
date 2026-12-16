@@ -21,7 +21,7 @@ public sealed partial class PdfDocument : IDisposable {
     private readonly System.Collections.Generic.List<IPdfBlock> _blocks = new();
     private PdfCreateOptions? _optionsStorage;
     private readonly System.Collections.Generic.Stack<System.Action<IPdfBlock>>? _blockScopes;
-    private readonly PdfDocumentSource? _source;
+    private PdfDocumentSource? _source;
     private PdfPipelineReport? _pipeline;
     private PdfDocumentPages? _pages;
     private PdfDocumentReader? _reader;
@@ -113,39 +113,24 @@ public sealed partial class PdfDocument : IDisposable {
         return new PdfDocument(options).Compose(compose);
     }
 
-#pragma warning disable RS0026, RS0027 // Each input type has one overload; byte arrays and memory are distinct inputs.
-    /// <summary>
-    /// Loads a PDF from a byte array without copying it.
-    /// </summary>
-    /// <param name="bytes">The complete PDF file. The document reads it in place, so keep it unchanged while the document is in use.</param>
-    /// <param name="options">Optional password, parsing mode, and read limits.</param>
-    /// <param name="cancellationToken">Cancels the initial read.</param>
-    /// <remarks>
-    /// Objects and page dictionaries are parsed from <paramref name="bytes"/> when they are first read, and saving writes
-    /// from it, so changing the array after loading gives undefined results: reads may return the changed content or
-    /// fail. Use <see cref="Load(Stream, PdfLoadOptions?, CancellationToken)"/> or copy the array first when it must be reused.
-    /// The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.
-    /// </remarks>
-    public static PdfDocument Load(byte[] bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        Guard.NotNull(bytes, nameof(bytes));
-        return Load((ReadOnlyMemory<byte>)bytes, options, cancellationToken);
-    }
-
+#pragma warning disable RS0026, RS0027 // Each input type has one overload.
     /// <summary>Loads a PDF from memory without copying it. Keep the memory unchanged while the document is in use.</summary>
-    /// <param name="bytes">The complete PDF file.</param>
+    /// <param name="bytes">The complete PDF file; a byte array converts implicitly.</param>
     /// <param name="options">Optional password, parsing mode, and read limits.</param>
     /// <param name="cancellationToken">Cancels the initial read.</param>
     /// <remarks>The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.</remarks>
-    public static PdfDocument Load(ReadOnlyMemory<byte> bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
+    public static PdfDocument Load(ReadOnlyMemory<byte> bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         RejectInputWindow(options);
         return new PdfDocument(PdfDocumentSource.FromBorrowedMemory(bytes, options), cancellationToken);
-    }));
+    });
 
     /// <summary>
     /// Loads an existing PDF from bytes and snapshots the caller-owned input once.
     /// </summary>
-    internal static PdfDocument LoadSnapshot(byte[] pdf, PdfLoadOptions? loadOptions = null) =>
-        new PdfDocument(PdfDocumentSource.FromCallerBytes(pdf, loadOptions));
+    internal static PdfDocument LoadSnapshot(byte[] pdf, PdfLoadOptions? loadOptions = null,
+        Action<OfficeConversionReport>? onReport = null) =>
+        OfficeReportDelivery.LoadValue(OfficeLimitOwners.Pdf, onReport, () =>
+            new PdfDocument(PdfDocumentSource.FromCallerBytes(pdf, loadOptions)));
 
     /// <summary>
     /// Opens a byte buffer owned by a trusted OfficeIMO adapter without making another snapshot.
@@ -181,12 +166,12 @@ public sealed partial class PdfDocument : IDisposable {
     /// as they are needed; it protects the file against writes where the system allows that, and falls back to a
     /// bounded snapshot otherwise.
     /// </remarks>
-    public static PdfDocument Load(string path, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
+    public static PdfDocument Load(string path, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         PdfDocumentSource source = IsSeekable(options, allowWindow: false)
             ? PdfDocumentSource.FromSeekablePath(path, options, cancellationToken)
             : PdfDocumentSource.FromPath(path, options, cancellationToken);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-    }));
+    });
 
     /// <summary>Loads a PDF from a readable stream.</summary>
     /// <param name="stream">The stream that holds the PDF.</param>
@@ -195,19 +180,19 @@ public sealed partial class PdfDocument : IDisposable {
     /// <remarks>
     /// By default a seekable stream is read from the beginning into a buffer the document owns and its position is
     /// restored, so the stream can be disposed or reused after this call. To avoid that copy when the file is already
-    /// in a byte array, use <see cref="Load(byte[], PdfLoadOptions?, CancellationToken)"/>.
+    /// in a byte array, use <see cref="Load(ReadOnlyMemory{byte}, PdfLoadOptions?, CancellationToken)"/>.
     /// With <see cref="PdfInputMode.Seekable"/>, the PDF starts at the stream's current position and, when
     /// <see cref="PdfLoadOptions.InputLength"/> is set, spans that many bytes, so a PDF embedded in a larger stream can
     /// be read in place. The initial admission scans the whole PDF with bounded reads and encoded streams are fetched
     /// as needed later. Keep the stream open and unchanged until the document is disposed; each operation preserves
     /// its position, and the caller still owns the stream. Use a separate stream for concurrent caller I/O.
     /// </remarks>
-    public static PdfDocument Load(Stream stream, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
+    public static PdfDocument Load(Stream stream, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         PdfDocumentSource source = IsSeekable(options, allowWindow: true)
             ? PdfDocumentSource.FromSeekableStream(stream, options!.InputLength, options, cancellationToken)
             : PdfDocumentSource.FromStream(stream, options, cancellationToken);
         return new PdfDocument(source, cancellationToken);
-    }));
+    });
 #pragma warning restore RS0026, RS0027
 
     /// <summary>Loads a PDF file asynchronously.</summary>
@@ -218,11 +203,10 @@ public sealed partial class PdfDocument : IDisposable {
     public static Task<PdfDocument> LoadAsync(
         string path,
         PdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Pdf, async () => {
-        if (IsSeekable(options, allowWindow: false)) return Load(path, options, cancellationToken);
-        PdfDocumentSource source = await PdfDocumentSource
-            .FromPathAsync(path, options, cancellationToken)
-            .ConfigureAwait(false);
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Pdf, options?.OnReport, async () => {
+        PdfDocumentSource source = IsSeekable(options, allowWindow: false)
+            ? PdfDocumentSource.FromSeekablePath(path, options, cancellationToken)
+            : await PdfDocumentSource.FromPathAsync(path, options, cancellationToken).ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
     });
 
@@ -234,11 +218,10 @@ public sealed partial class PdfDocument : IDisposable {
     public static Task<PdfDocument> LoadAsync(
         Stream stream,
         PdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Pdf, async () => {
-        if (IsSeekable(options, allowWindow: true)) return Load(stream, options, cancellationToken);
-        PdfDocumentSource source = await PdfDocumentSource
-            .FromStreamAsync(stream, options, cancellationToken)
-            .ConfigureAwait(false);
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Pdf, options?.OnReport, async () => {
+        PdfDocumentSource source = IsSeekable(options, allowWindow: true)
+            ? PdfDocumentSource.FromSeekableStream(stream, options!.InputLength, options, cancellationToken)
+            : await PdfDocumentSource.FromStreamAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken);
     });
 
@@ -283,7 +266,7 @@ public sealed partial class PdfDocument : IDisposable {
         LazyInitializer.EnsureInitialized(ref _resources, () => new PdfDocumentResources(this))!;
 
     /// <summary>Existing-page text search and editing operations.</summary>
-    public PdfDocumentTextEditor Text => Volatile.Read(ref _text) ??
+    public PdfDocumentTextEditor TextEditor => Volatile.Read(ref _text) ??
         LazyInitializer.EnsureInitialized(ref _text, () => new PdfDocumentTextEditor(this))!;
 
     /// <summary>Existing-page image placement discovery and editing operations.</summary>
@@ -348,36 +331,6 @@ public sealed partial class PdfDocument : IDisposable {
     /// </summary>
     public PdfDocumentForms Forms => Volatile.Read(ref _forms) ??
         LazyInitializer.EnsureInitialized(ref _forms, () => new PdfDocumentForms(this))!;
-
-    /// <summary>
-    /// Sets PDF metadata. Only values provided are updated; missing parameters keep previous values.
-    /// Pass an empty string to clear a previously assigned value.
-    /// </summary>
-    /// <param name="title">Document title metadata.</param>
-    /// <param name="author">Document author metadata.</param>
-    /// <param name="subject">Document subject metadata.</param>
-    /// <param name="keywords">Document keywords metadata.</param>
-    /// <returns>This <see cref="PdfDocument"/> for chaining.</returns>
-    public PdfDocument Meta(string? title = null, string? author = null, string? subject = null, string? keywords = null) {
-        EnsureGeneratedDocument();
-
-        if (title != null) {
-            _title = title.Length == 0 ? null : title;
-        }
-
-        if (author != null) {
-            _author = author.Length == 0 ? null : author;
-        }
-
-        if (subject != null) {
-            _subject = subject.Length == 0 ? null : subject;
-        }
-
-        if (keywords != null) {
-            _keywords = keywords.Length == 0 ? null : keywords;
-        }
-        return this;
-    }
 
     // Internal getters for writer/compose
     internal System.Collections.Generic.IEnumerable<IPdfBlock> Blocks => _blocks;
@@ -665,6 +618,45 @@ public sealed partial class PdfDocument : IDisposable {
             : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions, readDocument);
         return new PdfDocument(source, Pipeline.Append(step));
     }
+
+    /// <summary>
+    /// Makes an edit built as a separate internal document the content of this document. The edit is complete
+    /// before this runs, so a failed edit never reaches here and leaves the document unchanged. The associated
+    /// path, conversion input and editor objects stay; the previous source is released.
+    /// </summary>
+    internal void Adopt(PdfDocument edited) {
+        Guard.NotNull(edited, nameof(edited));
+        if (ReferenceEquals(edited, this)) return;
+        PdfDocumentSource? previous = _source;
+        PdfDocumentSource? next = edited._source;
+        if (next is null) {
+            throw new InvalidOperationException("An edit must produce PDF bytes.");
+        }
+
+        PdfPipelineReport? pipeline = Volatile.Read(ref edited._pipeline);
+        edited._source = null;
+        edited._pipeline = null;
+        _source = next;
+        Volatile.Write(ref _pipeline, pipeline);
+        Volatile.Write(ref _completedOutput, null);
+        DiscardPassedTextPreflight();
+        if (previous is not null && !ReferenceEquals(previous, next)) previous.Dispose();
+    }
+
+    /// <summary>Makes edited bytes the content of this document and records the edit in the pipeline.</summary>
+    internal void AdoptBytes(byte[] inputBytes, byte[] outputBytes, PdfLoadOptions? readOptions, string operationName, CancellationToken cancellationToken = default) =>
+        Adopt(WithBytes(inputBytes, outputBytes, readOptions, operationName, cancellationToken: cancellationToken));
+
+    /// <summary>Makes an editor's output the content of this document and returns the editor's evidence.</summary>
+    internal T ApplyEdit<T>(T result, string operationName, CancellationToken cancellationToken = default) where T : class, IPdfEditOutput {
+        Guard.NotNull(result, nameof(result));
+        AdoptBytes(result.PdfBytes, result.EditReadOptions, operationName, cancellationToken);
+        return result;
+    }
+
+    /// <summary>Makes edited bytes the content of this document, using the current bytes as the edit input.</summary>
+    internal void AdoptBytes(byte[] outputBytes, PdfLoadOptions? readOptions, string operationName, CancellationToken cancellationToken = default) =>
+        AdoptBytes(GetBytesForOperation(cancellationToken), outputBytes, readOptions, operationName, cancellationToken);
 
     private sealed class Scope : System.IDisposable {
         private readonly PdfDocument _doc;

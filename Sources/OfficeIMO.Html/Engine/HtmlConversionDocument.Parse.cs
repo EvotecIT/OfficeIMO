@@ -1,30 +1,35 @@
+using OfficeIMO.Core.Internal;
 using AngleSharp.Html.Dom;
 
 namespace OfficeIMO.Html;
 
 public sealed partial class HtmlConversionDocument {
+    private static IEnumerable<OfficeDiagnostic> LoadDiagnostics(HtmlConversionDocument document) =>
+        document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, lossKind: d.LossKind));
+
     /// <summary>
     /// Parses HTML and builds a shared conversion document with logical, style, resource, and normalized-output evidence.
     /// </summary>
-    /// <param name="html">HTML source text.</param>
+    /// <param name="text">HTML source text.</param>
     /// <param name="options">Parsing and trust options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels parsing.</param>
-    public static HtmlConversionDocument Parse(string html, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(html);
+    public static HtmlConversionDocument Parse(string text, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("HTML", options?.OnReport, () => {
+        ArgumentNullException.ThrowIfNull(text);
 
         HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
+        resolved.OnReport = null;
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlConversionInputGuard.ValidateSource(html, resolved.Limits);
+        HtmlConversionInputGuard.ValidateSource(text, resolved.Limits);
         // Keep the existing provider's retained native tree until owned nodes are requested.
         // This avoids eagerly duplicating the DOM for render-only and semantic-only callers.
         Dom.HtmlDocument? sourceSnapshot = null;
         IHtmlDocument document;
         if (ReferenceEquals(resolved.ParserProvider, Providers.AngleSharpHtmlParser.Instance)) {
-            document = HtmlDocumentParser.ParseDocument(html, cancellationToken);
+            document = HtmlDocumentParser.ParseDocument(text, cancellationToken);
         } else {
             try {
-                sourceSnapshot = resolved.ParserProvider.ParseDocument(html, new Dom.HtmlParseOptions {
+                sourceSnapshot = resolved.ParserProvider.ParseDocument(text, new Dom.HtmlParseOptions {
                     MaxInputCharacters = resolved.Limits.MaxInputCharacters,
                     MaxNodes = resolved.Limits.MaxHtmlNodes,
                     MaxDepth = resolved.Limits.MaxHtmlDepth
@@ -39,16 +44,17 @@ public sealed partial class HtmlConversionDocument {
         HtmlConversionInputGuard.ValidateDocument(document, resolved.Limits, cancellationToken);
         Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, resolved.BaseUri);
         cancellationToken.ThrowIfCancellationRequested();
-        return new HtmlConversionDocument(html, document, resolved, baseUri, sourceSnapshot);
-    }
+        return new HtmlConversionDocument(text, document, resolved, baseUri, sourceSnapshot);
+    }, LoadDiagnostics);
 
     /// <summary>Creates a conversion snapshot from an owned tree without reparsing its serialized markup.</summary>
     /// <param name="document">Owned tree to capture. It is copied; later edits to it do not change the snapshot.</param>
     /// <param name="options">Trust and limit options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels validation, cloning, projection and serialization.</param>
-    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("HTML", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(document);
         HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
+        resolved.OnReport = null;
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         Dom.HtmlDocument snapshot = HtmlConversionInputGuard.CaptureOwnedTree(document, resolved.Limits, cancellationToken);
@@ -58,7 +64,7 @@ public sealed partial class HtmlConversionDocument {
         Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(native, resolved.BaseUri);
         cancellationToken.ThrowIfCancellationRequested();
         return new HtmlConversionDocument(source, native, resolved, baseUri, snapshot);
-    }
+    }, LoadDiagnostics);
 
     /// <summary>Edits an independent source snapshot and retains this conversion's trust, resource and fidelity options.</summary>
     public HtmlConversionDocument Edit(Action<Dom.HtmlDocument> edit) {
@@ -94,7 +100,7 @@ public sealed partial class HtmlConversionDocument {
             ResourceUrlPolicy = (options.ResourceUrlPolicy ?? HtmlUrlPolicy.CreateEmbeddedResourceProfile()).Clone(),
             Limits = options.Limits.Clone(),
             MaxResponsiveImageCandidates = options.Limits.MaxResponsiveImageCandidates,
-            UseBodyContentsOnly = options.UseBodyContentsOnly,
+            BodyContentsOnly = options.BodyContentsOnly,
             PreserveComments = source.PreserveComments,
             PreserveStyleElements = source.PreserveStyleElements,
             RemoveEventHandlerAttributes = source.RemoveEventHandlerAttributes,
@@ -106,7 +112,7 @@ public sealed partial class HtmlConversionDocument {
         HtmlNormalizationOptions normalization = ConfigureNormalization(document, options);
         HtmlNormalizationOptions source = options.NormalizationOptions ?? new HtmlNormalizationOptions();
         normalization.BaseElementBaseUri = source.BaseElementBaseUri ?? source.BaseUri ?? options.BaseUri;
-        normalization.UseBodyContentsOnly = false;
+        normalization.BodyContentsOnly = false;
         // Target adapters still need source comments and significant whitespace so they can
         // apply their own supported-feature and diagnostic policies. The normalized review
         // representation may remain compact, but the adapter DOM must not be lossy.

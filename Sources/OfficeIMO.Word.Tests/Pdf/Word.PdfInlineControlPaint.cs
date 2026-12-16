@@ -22,7 +22,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(false, out WordParagraph paragraph);
         using WordDocument reference = CreateDocument(false, out WordParagraph referenceParagraph);
         foreach (WordParagraph target in new[] { paragraph, referenceParagraph }) {
-            target.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
+            target.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
             target.Edit(paragraphXml => paragraphXml.ParagraphProperties!.TextAlignment = new W.TextAlignment {
                 Val = new VerticalTextAlignmentValues(alignment)
             });
@@ -214,8 +214,8 @@ public sealed partial class WordPdfInlineContentControlTests {
     }
 
     private static WordPdfExportOptions InlinePaintOptions() => new WordPdfExportOptions {
-        IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(160)),
-        Margins = new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24))
+        IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(160)),
+        Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24))
     };
 
     private static (int Left, int Top, int Right, int Bottom, int Pixels) InlineControlYellowBounds(byte[] bytes) {

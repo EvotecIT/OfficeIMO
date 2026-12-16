@@ -69,14 +69,14 @@ Describe 'Shared tabular input contracts' {
         {
             New-OfficeExcel -Path $limitedPath {
                 Add-OfficeExcelReportSheet -Name 'Report' {
-                    Add-OfficeExcelReportTable -InputObject $row -FlattenOptions @{ MaxCollectionItems = 2 }
+                    Add-OfficeExcelReportTable -InputObject $row -MaxCollectionItems 2
                 }
             }
         } | Should -Throw '*collection*at least 3 items*-MaxCollectionItems 2*Rerun with -MaxCollectionItems 3 or higher*'
 
         New-OfficeExcel -Path $limitedPath {
             Add-OfficeExcelReportSheet -Name 'Report' {
-                Add-OfficeExcelReportTable -InputObject $row -FlattenOptions @{ MaxCollectionItems = 3 }
+                Add-OfficeExcelReportTable -InputObject $row -MaxCollectionItems 3
             }
         }
 
@@ -144,10 +144,10 @@ Describe 'Shared tabular input contracts' {
         $path = Join-Path $TestDrive 'Export-CollectionLimit.xlsx'
 
         {
-            $row | Export-OfficeExcel -Path $path  -ErrorAction Stop -FlattenOptions @{ MaxCollectionItems = 2 }
+            $row | Export-OfficeExcel -Path $path  -ErrorAction Stop -MaxCollectionItems 2
         } | Should -Throw '*collection*at least 3 items*-MaxCollectionItems 2*Rerun with -MaxCollectionItems 3 or higher*'
 
-        $row | Export-OfficeExcel -Path $path -FlattenOptions @{ MaxCollectionItems = 3 }
+        $row | Export-OfficeExcel -Path $path -MaxCollectionItems 3
         $result = @(Import-OfficeExcel -Path $path -Sheet 'Sheet1')
         $result[0].Tags | Should -Be 'One, Two, Three'
     }
@@ -162,10 +162,10 @@ Describe 'Shared tabular input contracts' {
         $path = Join-Path $TestDrive 'DataSet-CollectionLimit.xlsx'
 
         {
-            $dataSet | Export-OfficeExcel -Path $path  -ErrorAction Stop -FlattenOptions @{ MaxCollectionItems = 2 }
+            $dataSet | Export-OfficeExcel -Path $path  -ErrorAction Stop -MaxCollectionItems 2
         } | Should -Throw '*collection*at least 3 items*-MaxCollectionItems 2*Rerun with -MaxCollectionItems 3 or higher*'
 
-        $dataSet | Export-OfficeExcel -Path $path -FlattenOptions @{ MaxCollectionItems = 3 }
+        $dataSet | Export-OfficeExcel -Path $path -MaxCollectionItems 3
         $result = @(Import-OfficeExcel -Path $path -Sheet 'Rows')
         $result[0].Tags | Should -Be 'One, Two, Three'
     }
@@ -174,7 +174,7 @@ Describe 'Shared tabular input contracts' {
         $row = [ordered]@{ A = 1; B = 2; C = 3 }
         $path = Join-Path $TestDrive 'TopLevelDictionary.xlsx'
 
-        { $row | Export-OfficeExcel -Path $path  -ErrorAction Stop -FlattenOptions @{ MaxCollectionItems = 2 } } |
+        { $row | Export-OfficeExcel -Path $path  -ErrorAction Stop -MaxCollectionItems 2 } |
             Should -Not -Throw
 
         $result = @(Import-OfficeExcel -Path $path -Sheet 'Sheet1')
@@ -399,7 +399,7 @@ Describe 'Shared tabular input contracts' {
         New-OfficeExcel -Path $excelPath {
             Add-OfficeExcelReportSheet -Name 'Report' {
                 Add-OfficeExcelReportTable -InputObject $inputRow `
-                    -CollectionSeparator ' | ' -FlattenOptions @{ DictionaryEntrySeparator = '; '; DictionaryKeyValueSeparator = ': ' }
+                    -CollectionSeparator ' | ' -DictionaryEntrySeparator '; ' -DictionaryKeyValueSeparator ': '
             }
         }
 
@@ -466,7 +466,7 @@ Describe 'Shared tabular input contracts' {
         $reader = New-TestTabularContractReader
         try {
             Export-OfficeExcel -Path $path -InputObject $reader `
-                -CollectionSeparator ' | ' -FlattenOptions @{ DictionaryEntrySeparator = '; '; DictionaryKeyValueSeparator = ': ' }
+                -CollectionSeparator ' | ' -DictionaryEntrySeparator '; ' -DictionaryKeyValueSeparator ': '
         } finally {
             $reader.Dispose()
         }
@@ -487,7 +487,7 @@ Describe 'Shared tabular input contracts' {
         }
 
         Export-OfficeExcel -Path $path -InputObject $row `
-            -CollectionSeparator ' | ' -FlattenOptions @{ DictionaryEntrySeparator = '; '; DictionaryKeyValueSeparator = ': ' }
+            -CollectionSeparator ' | ' -DictionaryEntrySeparator '; ' -DictionaryKeyValueSeparator ': '
 
         $rows = @(Import-OfficeExcel -Path $path -Sheet 'Sheet1')
         $rows[0].Tags | Should -Be 'One | Two'

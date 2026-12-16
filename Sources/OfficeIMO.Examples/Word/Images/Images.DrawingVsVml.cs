@@ -1,5 +1,6 @@
 using OfficeIMO.Word;
 using Color = OfficeIMO.OfficeColor;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class Images {
@@ -12,9 +13,9 @@ namespace OfficeIMO.Examples.Word {
             string drawingFile = Path.Combine(folderPath, "DrawingVsVml.Drawing.docx");
             using (WordDocument doc = WordDocument.Create(drawingFile)) {
                 doc.AddParagraph().AddImage(img);
-                doc.AddShapeDrawing(WordShapeType.Ellipse, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
-                doc.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
-                doc.AddShapeDrawing(WordShapeType.RoundedRectangle, OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(30));
+                doc.AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40));
+                doc.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+                doc.AddShape(OfficePresetShapeType.RoundRectangle, OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(30));
                 doc.AddTextBox("Text");
                 doc.Save();
             }
@@ -22,10 +23,10 @@ namespace OfficeIMO.Examples.Word {
             string vmlFile = Path.Combine(folderPath, "DrawingVsVml.Vml.docx");
             using (WordDocument doc = WordDocument.Create(vmlFile)) {
                 doc.AddImage(img,options:new OfficeIMO.Word.WordImageOptions { Vml = true });
-                doc.AddShape(WordShapeType.Ellipse, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), Color.Red, Color.Blue);
-                doc.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), Color.Green, Color.Black);
-                doc.AddShape(WordShapeType.RoundedRectangle, OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(30), Color.Yellow, Color.Black, OfficeIMO.OfficeLength.Points(1), arcSize: 0.3);
-                doc.AddTextBoxVml("Text");
+                doc.AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), new WordShapeOptions { FillColor = Color.Red, StrokeColor = Color.Blue, Vml = true });
+                doc.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { FillColor = Color.Green, StrokeColor = Color.Black, Vml = true });
+                doc.AddShape(OfficePresetShapeType.RoundRectangle, OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { FillColor = Color.Yellow, StrokeColor = Color.Black, StrokeWidth = OfficeIMO.OfficeLength.Points(1), ArcSize = 0.3, Vml = true });
+                doc.AddTextBox("Text", new WordTextBoxOptions { Vml = true });
                 doc.Save();
             }
 

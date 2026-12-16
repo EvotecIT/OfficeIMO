@@ -1,9 +1,10 @@
 namespace OfficeIMO.Markup;
 
-internal sealed class OfficeMarkupResolvedTransition {
+/// <summary>A slide transition expression split into its effect, the PowerPoint transition it names and its attributes.</summary>
+public sealed class OfficeMarkupResolvedTransition {
     private readonly Dictionary<string, string> _attributes;
 
-    public OfficeMarkupResolvedTransition(string rawText, string? effect, string? resolvedIdentifier, bool hasArguments, Dictionary<string, string> attributes) {
+    internal OfficeMarkupResolvedTransition(string rawText, string? effect, string? resolvedIdentifier, bool hasArguments, Dictionary<string, string> attributes) {
         RawText = rawText ?? string.Empty;
         Effect = effect;
         ResolvedIdentifier = resolvedIdentifier;
@@ -11,10 +12,15 @@ internal sealed class OfficeMarkupResolvedTransition {
         _attributes = attributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Gets the trimmed transition expression.</summary>
     public string RawText { get; }
+    /// <summary>Gets the first word of the expression, such as <c>push</c>.</summary>
     public string? Effect { get; }
+    /// <summary>Gets the PowerPoint transition the effect and its direction name, such as <c>PushLeft</c>, or null when it names none.</summary>
     public string? ResolvedIdentifier { get; }
+    /// <summary>Gets whether the expression has words after the effect.</summary>
     public bool HasArguments { get; }
+    /// <summary>Gets the <c>name=value</c> attributes after the effect; a bare word has an empty value. Names ignore case.</summary>
     public IReadOnlyDictionary<string, string> Attributes => _attributes;
 }
 

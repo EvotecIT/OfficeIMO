@@ -11,7 +11,7 @@ Adds styled Markdown text to a paragraph or list item content block.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeMarkdownText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Code] [-Link <string>] [<CommonParameters>]
+Add-OfficeMarkdownText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Code] [-Link <string>] [-LinkBookmark <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,6 +22,12 @@ Adds styled Markdown text to a paragraph or list item content block.
 ### EXAMPLE 1
 ```powershell
 MarkdownParagraph { MarkdownText 'Status: '; MarkdownText 'Healthy' -Bold -Italic }
+```
+
+
+### EXAMPLE 2
+```powershell
+MarkdownParagraph { MarkdownText 'See '; MarkdownText 'the summary' -LinkBookmark summary }
 ```
 
 
@@ -76,7 +82,23 @@ Accept wildcard characters: False
 ```
 
 ### -Link
-Optional hyperlink URL.
+URL or relative path the text links to.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LinkBookmark
+Heading anchor in this document the text links to, written as #anchor.
 
 ```yaml
 Type: String

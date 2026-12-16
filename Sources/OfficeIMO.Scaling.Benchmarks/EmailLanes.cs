@@ -11,9 +11,9 @@ internal static class EmailFixtures {
             From = new EmailAddress("sender@example.com", "Sender")
         };
         message.Body.Text = "Body text.";
-        message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "To")));
+        message.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "To")));
         for (int i = 0; i < count; i++) {
-            message.Attachments.Add(new EmailAttachment {
+            message.AddAttachment(new EmailAttachment {
                 FileName = $"file{i}.bin",
                 ContentType = "application/octet-stream",
                 Content = AttachmentContent
@@ -67,7 +67,7 @@ internal sealed class MsgRecipientWriteLane : ScalingLane {
     protected override void Prepare(int units) {
         _message = EmailFixtures.WithAttachments(0);
         for (int i = 1; i < units; i++) {
-            _message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress($"r{i}@example.com", $"Recipient {i}")));
+            _message.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress($"r{i}@example.com", $"Recipient {i}")));
         }
     }
 

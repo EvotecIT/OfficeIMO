@@ -22,12 +22,12 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             }
         });
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         OdfConversionMapping timing = Assert.Single(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing");
         Assert.Equal(OdfConversionMappingStatus.Unsupported, timing.Status);
         Assert.Equal(9, timing.Count);
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.Equal(source.Slides.Count, reopened.Slides.Count);
         Assert.Equal("fade", reopened.Slides[10].TransitionStyle);
     }
@@ -38,7 +38,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        source.Slides[0].AddImage(image, OfficeImageFormat.Png);
+        source.Slides[0].AddImage(image);
         using var fixture = new PowerPointPptxFixture(source);
         Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();
@@ -135,7 +135,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
     public void AuthoredColorMapOverrideIsExplicitLossWithoutFlaggingDefaultMarker() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "theme");
         using var fixture = new PowerPointPptxFixture(source);
         SlidePart slide = fixture.Package.PresentationPart!.SlideParts.First();
@@ -304,7 +304,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     public void PerSlideNotesBackgroundAndMasterVisibilityAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "notes-slide-appearance");
 
         using (var fixture = new PowerPointPptxFixture(source)) {
@@ -394,8 +394,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        source.Slides[0].AddImage(image, OfficeImageFormat.Png);
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
+        source.Slides[0].AddImage(image);
+        OdfConversionResult<OdpDocument> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "shape-locks");
 
         using var fixture = new PowerPointPptxFixture(source);
@@ -414,7 +414,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        source.Slides[0].AddImage(image, OfficeImageFormat.Png);
+        source.Slides[0].AddImage(image);
         using var fixture = new PowerPointPptxFixture(source);
         Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();
@@ -427,7 +427,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
     public void AuthoredViewPropertiesAreExplicitLossWithoutFlaggingStockDefaults() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "view-settings");
         using var fixture = new PowerPointPptxFixture(source);
         fixture.Package.PresentationPart!.ViewPropertiesPart!.ViewProperties!
@@ -480,14 +480,14 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             .Append(new A.NonVisualDrawingPropertiesExtensionList());
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "shape-accessibility");
     }
 
     [Fact]
     public void OdpCustomShowIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide("First");
         XDocument content = source.Package.GetXml("content.xml");
         XElement presentation = content.Descendants(OdfNamespaces.Office + "presentation").Single();
@@ -501,7 +501,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpPlaybackSettingsWithoutNamedShowAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide("First");
         XElement presentation = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Office + "presentation").Single();
@@ -514,8 +514,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpParagraphMarginsAndCharacterSpacingAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpTextBox box = source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Text");
+        OdpDocument source = OdpDocument.Create();
+        OdpTextBox box = source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "Text");
         OdfStyle style = source.Styles.CreateNamed("SpacedParagraph", OdfStyleFamily.Paragraph);
         style.SetProperty(OdfNamespaces.Style + "paragraph-properties", OdfNamespaces.Fo + "margin-left", "1cm");
         style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Fo + "letter-spacing", "0.2cm");
@@ -526,8 +526,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpInlineCharacterSpacingIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpTextBox box = source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "");
+        OdpDocument source = OdpDocument.Create();
+        OdpTextBox box = source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "");
         OdfStyle style = source.Styles.CreateNamed("SpacedRun", OdfStyleFamily.Text);
         style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Fo + "letter-spacing", "0.1cm");
         box.Paragraphs[0].AddRun("Text").StyleName = style.Name;
@@ -537,8 +537,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpTextOutlineAndNumericWeightAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpTextBox box = source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Text");
+        OdpDocument source = OdpDocument.Create();
+        OdpTextBox box = source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "Text");
         OdfStyle style = source.Styles.CreateNamed("Outlined", OdfStyleFamily.Paragraph);
         style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-outline", "true");
         style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Fo + "font-weight", "700");
@@ -549,8 +549,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpTableProtectionIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XElement cell = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.SetAttributeValue(OdfNamespaces.Table + "protected", "true");
@@ -561,10 +561,10 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpLayerAssignmentAndNavigationOrderAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        slide.AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 2));
-        slide.AddGroup().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2), "Nested");
+        slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
+        slide.AddGroup().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2), "Nested");
         XDocument content = source.Package.GetXml("content.xml");
         content.Descendants(OdfNamespaces.Draw + "rect").Single()
             .SetAttributeValue(OdfNamespaces.Draw + "layer", "hidden");
@@ -608,12 +608,12 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpBasicShapeTextIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        slide.AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 2));
-        slide.AddEllipse(OdfRect.FromCentimeters(1, 4, 4, 2));
-        slide.AddLine(OdfLength.Centimeters(1), OdfLength.Centimeters(7),
-            OdfLength.Centimeters(5), OdfLength.Centimeters(7));
+        slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
+        slide.AddEllipse(OdfTestGeometry.Cm(1, 4, 4, 2));
+        slide.AddLine(OfficeLength.Centimeters(1), OfficeLength.Centimeters(7),
+            OfficeLength.Centimeters(5), OfficeLength.Centimeters(7));
         XDocument content = source.Package.GetXml("content.xml");
         content.Descendants(OdfNamespaces.Draw + "rect").Single().Add(
             new XElement(OdfNamespaces.Text + "p", "Rectangle label"));
@@ -633,8 +633,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpTypedTableValueIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XElement cell = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.SetAttributeValue(OdfNamespaces.Office + "value-type", "float");
@@ -646,8 +646,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpDirectShapeGeometryAndPresentationStyleAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
         XElement element = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "rect").Single();
         element.SetAttributeValue(OdfNamespaces.Draw + "corner-radius", "0.2cm");
@@ -665,7 +665,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpTransitionSoundWithoutVisualEffectIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
         XElement page = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "page").Single();
@@ -678,9 +678,9 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpDefaultParagraphFormattingAndNoteHeadingAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2)).AddParagraph("Default paragraph");
+        slide.AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2)).AddParagraph("Default paragraph");
         slide.GetOrCreateSpeakerNotes().AddParagraph("Ordinary note");
         XElement styles = source.Package.GetXml("styles.xml").Root!
             .Element(OdfNamespaces.Office + "styles")!;
@@ -703,8 +703,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
 
     [Fact]
     public void OdpNormalDefaultTextEmphasisDoesNotReportLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2))
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2))
             .AddParagraph("Plain text");
         XElement styles = source.Package.GetXml("styles.xml").Root!
             .Element(OdfNamespaces.Office + "styles")!;
@@ -729,14 +729,14 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     private static void AssertLoss(PowerPointDocument source, string feature) {
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status != OdfConversionMappingStatus.Converted);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
-    private static void AssertLoss(OdpPresentation source, string feature) {
+    private static void AssertLoss(OdpDocument source, string feature) {
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&

@@ -44,23 +44,24 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
     /// <summary>Adds the normal and legacy spreadsheet handlers with one immutable option set for every legacy route.</summary>
     public static OfficeDocumentReaderBuilder AddExcelAndLegacyHandlers(
         this OfficeDocumentReaderBuilder builder,
-        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? legacyImportOptions = null,
         ReaderExcelOptions? options = null,
         bool replaceExisting = false) {
         AddExcelHandler(builder, options, replaceExisting);
-        return AddLegacySpreadsheetHandler(builder, legacyImportOptions, options, replaceExisting);
+        return AddLegacySpreadsheetHandler(builder, options, replaceExisting);
     }
 
-    /// <summary>Adds safe read-only handlers for selected legacy spreadsheet families.</summary>
+    /// <summary>
+    /// Adds safe read-only handlers for selected legacy spreadsheet families. <see cref="ReaderExcelOptions.LegacyImport"/>
+    /// sets the import options.
+    /// </summary>
     public static OfficeDocumentReaderBuilder AddLegacySpreadsheetHandler(
         this OfficeDocumentReaderBuilder builder,
-        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? importOptions = null,
         ReaderExcelOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderExcelOptions configured = ExcelReaderAdapter.Clone(options);
-        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? configuredImport = LegacySpreadsheetReaderAdapter.Clone(importOptions);
-        long legacyMaxInputBytes = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes;
+        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? configuredImport = configured.LegacyImport;
+        long legacyMaxInputBytes = configuredImport?.MaxInputBytes ?? new global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions().MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             SupportsTextAndMetadata = false,

@@ -75,54 +75,6 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// Formula metadata discovered during workbook analysis.
-    /// </summary>
-    public sealed class ExcelFormulaInfo {
-        internal ExcelFormulaInfo(string sheetName, string address, string formula, IReadOnlyList<string> references, IReadOnlyList<string> functions, bool hasExternalReference, bool isVolatile) {
-            SheetName = sheetName;
-            Address = address;
-            Formula = formula;
-            References = references;
-            Functions = functions;
-            HasExternalReference = hasExternalReference;
-            IsVolatile = isVolatile;
-        }
-
-        /// <summary>Gets the containing worksheet name.</summary>
-        public string SheetName { get; }
-        /// <summary>Gets the formula cell address.</summary>
-        public string Address { get; }
-        /// <summary>Gets the formula text without a leading equals sign.</summary>
-        public string Formula { get; }
-        /// <summary>Gets distinct cell and range references found in the formula.</summary>
-        public IReadOnlyList<string> References { get; }
-        /// <summary>Gets distinct function names found in the formula.</summary>
-        public IReadOnlyList<string> Functions { get; }
-        /// <summary>Gets whether the formula text contains an opening bracket, which can indicate an external workbook or a structured table reference.</summary>
-        public bool HasExternalReference { get; }
-        /// <summary>Gets whether the formula uses a known volatile function.</summary>
-        public bool IsVolatile { get; }
-    }
-
-    /// <summary>
-    /// Workbook formula intelligence report.
-    /// </summary>
-    public sealed class ExcelFormulaAnalysisReport {
-        internal ExcelFormulaAnalysisReport(IReadOnlyList<ExcelFormulaInfo> formulas) {
-            Formulas = formulas;
-        }
-
-        /// <summary>Gets analyzed formulas in workbook order.</summary>
-        public IReadOnlyList<ExcelFormulaInfo> Formulas { get; }
-        /// <summary>Gets the total number of formulas.</summary>
-        public int FormulaCount => Formulas.Count;
-        /// <summary>Gets the number of formulas using known volatile functions.</summary>
-        public int VolatileFormulaCount => Formulas.Count(formula => formula.IsVolatile);
-        /// <summary>Gets the number of formulas whose text contains an opening bracket, including external-workbook and structured table references.</summary>
-        public int ExternalReferenceCount => Formulas.Count(formula => formula.HasExternalReference);
-    }
-
-    /// <summary>
     /// Named range metadata with scope and hidden state.
     /// </summary>
     public sealed class ExcelNamedRangeInfo {
@@ -131,7 +83,7 @@ namespace OfficeIMO.Excel {
             Reference = reference;
             SheetName = sheetName;
             Hidden = hidden;
-            BuiltIn = builtIn;
+            IsBuiltIn = builtIn;
         }
 
         /// <summary>Gets the defined name.</summary>
@@ -142,8 +94,8 @@ namespace OfficeIMO.Excel {
         public string? SheetName { get; }
         /// <summary>Gets whether Excel hides the name from normal user interfaces.</summary>
         public bool Hidden { get; }
-        /// <summary>Gets whether the name uses Excel's built-in <c>_xlnm.</c> prefix.</summary>
-        public bool BuiltIn { get; }
+        /// <summary>Gets whether the name is an Excel built-in such as <c>_xlnm.Print_Area</c>.</summary>
+        public bool IsBuiltIn { get; }
     }
 
     /// <summary>
@@ -240,7 +192,7 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelDocument {
         // Kept in a nested class so the set initializes on its own, apart from the workbook's shared static state.
-        private static class WorkbookIntelligenceFunctions {
+        internal static class WorkbookIntelligenceFunctions {
             internal static readonly HashSet<string> Volatile = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
                 "NOW", "TODAY", "RAND", "RANDARRAY", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
             };
@@ -279,46 +231,25 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Analyzes formulas for references, opening brackets that may indicate special references, and volatile functions.
+        /// Returns defined names with their scope, hidden and built-in state.
         /// </summary>
-        public ExcelFormulaAnalysisReport AnalyzeFormulas() {
-            var formulas = new List<ExcelFormulaInfo>();
-            foreach (ExcelSheet sheet in Sheets) {
-                foreach (ExcelFormulaCell cell in sheet.EnumerateFormulaCells()) {
-                    string? formulaText = cell.FormulaText;
-                    if (string.IsNullOrWhiteSpace(formulaText)) continue;
-
-                    string address = cell.Reference ?? string.Empty;
-                    ExcelFormulaSyntaxTree syntaxTree = ExcelFormulaSyntaxTree.Parse(formulaText!);
-                    var references = syntaxTree.Nodes
-                        .OfType<ExcelFormulaReferenceSyntax>()
-                        .Select(reference => reference.Text)
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray();
-                    var functions = syntaxTree.Nodes
-                        .OfType<ExcelFormulaFunctionSyntax>()
-                        .Select(function => function.Name)
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray();
-
-                    formulas.Add(new ExcelFormulaInfo(
-                        sheet.Name,
-                        address,
-                        formulaText!,
-                        references,
-                        functions,
-                        formulaText!.IndexOf('[') >= 0,
-                        functions.Any(function => WorkbookIntelligenceFunctions.Volatile.Contains(function))));
-                }
+        /// <param name="scope">Sheet whose local names to return; <see langword="null"/> returns every workbook and sheet-scoped name.</param>
+        /// <param name="includeBuiltIn">Whether to include Excel built-in names such as <c>_xlnm.Print_Area</c>.</param>
+        /// <param name="includeHidden">Whether to include names hidden from Excel's name manager.</param>
+        /// <returns>Names in workbook order. External workbook references show the linked workbook name.</returns>
+        public IReadOnlyList<ExcelNamedRangeInfo> GetNamedRanges(ExcelSheet? scope = null, bool includeBuiltIn = true, bool includeHidden = true) {
+            IReadOnlyList<ExcelNamedRangeInfo> names = ReadNamedRanges(includeBuiltIn, includeHidden);
+            var result = new List<ExcelNamedRangeInfo>(names.Count);
+            foreach (ExcelNamedRangeInfo name in names) {
+                if (scope != null && !string.Equals(name.SheetName, scope.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                result.Add(name.Reference.IndexOf('[') >= 0
+                    ? new ExcelNamedRangeInfo(name.Name, ShowExternalWorkbookReferences(name.Reference), name.SheetName, name.Hidden, name.IsBuiltIn)
+                    : name);
             }
-
-            return new ExcelFormulaAnalysisReport(formulas);
+            return result.AsReadOnly();
         }
 
-        /// <summary>
-        /// Returns all workbook and sheet-scoped defined names with scope and hidden metadata.
-        /// </summary>
-        public IReadOnlyList<ExcelNamedRangeInfo> ListNamedRanges(bool includeBuiltIn = true, bool includeHidden = true) =>
+        internal IReadOnlyList<ExcelNamedRangeInfo> ReadNamedRanges(bool includeBuiltIn = true, bool includeHidden = true) =>
             ExecuteReadWithoutMaterializing(() => {
                 if (TryReadWorkbookObjectPackage((includeBuiltIn, includeHidden), static (package, filter) => {
                     string part = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)
@@ -361,7 +292,7 @@ namespace OfficeIMO.Excel {
             string? reference = GetNamedRangeText(oldName, scope);
             if (reference == null) return false;
 
-            bool hidden = ListNamedRanges(includeBuiltIn: true, includeHidden: true)
+            bool hidden = ReadNamedRanges(includeBuiltIn: true, includeHidden: true)
                 .FirstOrDefault(item => string.Equals(item.Name, oldName, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(item.SheetName, scope?.Name, StringComparison.OrdinalIgnoreCase))?.Hidden ?? false;
 
@@ -481,7 +412,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddDefinedNameDiagnostics(ICollection<ExcelWorkbookDiagnosticIssue> issues) {
-            var names = ListNamedRanges(includeBuiltIn: true, includeHidden: true);
+            var names = ReadNamedRanges(includeBuiltIn: true, includeHidden: true);
             foreach (var duplicate in names.GroupBy(name => (name.SheetName ?? string.Empty) + "|" + name.Name, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1)) {
                 issues.Add(new ExcelWorkbookDiagnosticIssue("DefinedName", OfficeDiagnosticSeverity.Warning, $"Duplicate defined name '{duplicate.First().Name}' in the same scope.", duplicate.First().SheetName, repairAction: "Run workbook doctor with RepairDefinedNames enabled."));
             }
@@ -492,12 +423,12 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddFormulaDiagnostics(ICollection<ExcelWorkbookDiagnosticIssue> issues) {
-            foreach (ExcelFormulaInfo formula in AnalyzeFormulas().Formulas) {
+            foreach (ExcelFormulaCellInfo formula in InspectFormulas(evaluateSupport: false).Formulas) {
                 if (formula.HasExternalReference) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", OfficeDiagnosticSeverity.Warning, "Formula text contains an opening bracket, which can indicate an external workbook or a structured table reference.", formula.SheetName, formula.Address, "Review the formula before automated refresh or distribution."));
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", OfficeDiagnosticSeverity.Warning, "Formula text contains an opening bracket, which can indicate an external workbook or a structured table reference.", formula.SheetName, formula.CellReference, "Review the formula before automated refresh or distribution."));
                 }
                 if (formula.IsVolatile) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", OfficeDiagnosticSeverity.Information, "Formula uses a volatile function.", formula.SheetName, formula.Address));
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", OfficeDiagnosticSeverity.Information, "Formula uses a volatile function.", formula.SheetName, formula.CellReference));
                 }
             }
         }

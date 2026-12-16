@@ -135,7 +135,7 @@ public sealed class ReaderIWorkTests {
     [Fact]
     public void KeynoteProjectsSlidesNotesTablesAndImagePayloads() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddIWorkHandler(new ReaderIWorkOptions { IncludeImagePayloads = true })
+            .AddIWorkHandler(new ReaderIWorkOptions { IncludeAssetPayloads = true })
             .Build();
 
         OfficeDocumentReadResult notes = reader.ReadDocument(Fixture("nim-iwork/simple.key"));

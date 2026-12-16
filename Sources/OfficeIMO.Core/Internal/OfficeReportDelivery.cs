@@ -86,6 +86,40 @@ internal static class OfficeReportDelivery {
         return Deliver(onReport, value, timer.Elapsed, report, discard);
     }
 
+    /// <summary>Translates parser errors inside the read boundary, leaving callback exceptions untouched.</summary>
+    internal static T LoadDocument<T>(string format, Action<OfficeConversionReport>? onReport, Func<T> read,
+        Func<T, IEnumerable<OfficeDiagnostic>>? diagnostics = null) {
+        if (onReport == null) return OfficeInvalidFile.Read(format, read);
+        return LoadValue(format, onReport, () => OfficeInvalidFile.Read(format, read), diagnostics);
+    }
+
+    /// <summary>Delivers an input report without translating errors from a text parser or a format-specific reader.</summary>
+    internal static T LoadValue<T>(string format, Action<OfficeConversionReport>? onReport, Func<T> read,
+        Func<T, IEnumerable<OfficeDiagnostic>>? diagnostics = null) {
+        if (onReport == null) return read();
+        return Load(onReport, read,
+            (value, elapsed) => LoadReport(format, value, elapsed, diagnostics), static value => (value as IDisposable)?.Dispose());
+    }
+
+    /// <inheritdoc cref="LoadDocument{T}"/>
+    internal static Task<T> LoadDocumentAsync<T>(string format, Action<OfficeConversionReport>? onReport, Func<Task<T>> read,
+        Func<T, IEnumerable<OfficeDiagnostic>>? diagnostics = null) {
+        if (onReport == null) return OfficeInvalidFile.ReadAsync(format, read);
+        return LoadValueAsync(format, onReport, () => OfficeInvalidFile.ReadAsync(format, read), diagnostics);
+    }
+
+    /// <inheritdoc cref="LoadValue{T}"/>
+    internal static Task<T> LoadValueAsync<T>(string format, Action<OfficeConversionReport>? onReport, Func<Task<T>> read,
+        Func<T, IEnumerable<OfficeDiagnostic>>? diagnostics = null) {
+        if (onReport == null) return read();
+        return LoadAsync(onReport, read,
+            (value, elapsed) => LoadReport(format, value, elapsed, diagnostics), static value => (value as IDisposable)?.Dispose());
+    }
+
+    private static OfficeConversionReport LoadReport<T>(string format, T value, TimeSpan elapsed,
+        Func<T, IEnumerable<OfficeDiagnostic>>? diagnostics) =>
+        new(format, format, itemsWritten: 1, elapsed: elapsed, diagnostics: diagnostics?.Invoke(value));
+
     private static T Deliver<T>(Action<OfficeConversionReport> onReport, T value, TimeSpan elapsed,
         Func<T, TimeSpan, OfficeConversionReport> report, Action<T> discard) {
         try {

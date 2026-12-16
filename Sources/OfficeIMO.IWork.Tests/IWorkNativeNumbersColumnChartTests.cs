@@ -16,7 +16,7 @@ public sealed partial class IWorkBoundaryTests {
         // Numbers Creator Studio 16.0 imported an independently generated linked Excel chart,
         // then saved the editable Numbers file and exported the separate Apple XLSX reference.
         // The corpus copy excludes unused stock images and generated previews. Its IWA payloads are unchanged.
-        using var source = IWorkSourceDocument.Load(VerifyNativeChartFixture(".numbers", NativeChartSourceSha));
+        using var source = IWorkDocument.Load(VerifyNativeChartFixture(".numbers", NativeChartSourceSha));
         var preliminary = source.ReadNumbers();
         Assert.True(preliminary.HasEditableContent, string.Join(" ", preliminary.Diagnostics.Select(item => item.ToString())));
         using var result = source.ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
@@ -56,12 +56,12 @@ public sealed partial class IWorkBoundaryTests {
         using var editable = ExcelDocument.Load(saved);
         var sheet = Assert.Single(editable.Sheets);
         var picture = Assert.Single(sheet.Charts);
-        Assert.True(picture.TryGetSnapshot(out var snapshot));
+        Assert.True(picture.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal("Inventory summary", snapshot.Title);
         Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartType);
-        Assert.Equal((1, 6), (snapshot.RowIndex, snapshot.ColumnIndex));
-        Assert.Equal(projected.Geometry.WidthPoints, snapshot.Width.ToPoints(), 3);
-        Assert.Equal(projected.Geometry.HeightPoints, snapshot.Height.ToPoints(), 3);
+        // The shared snapshot is sized in whole pixels.
+        Assert.Equal(projected.Geometry.WidthPoints, snapshot.Width.ToPoints(), 0.75);
+        Assert.Equal(projected.Geometry.HeightPoints, snapshot.Height.ToPoints(), 0.75);
 
         sheet.Cell(3, 2).Formula("6+7");
         Assert.Equal(1, editable.Calculate());
@@ -70,7 +70,8 @@ public sealed partial class IWorkBoundaryTests {
         changed.Position = 0;
         using var reopened = ExcelDocument.Load(changed);
         var updated = Assert.Single(Assert.Single(reopened.Sheets).Charts);
-        Assert.True(updated.TryGetData(out var data));
+        Assert.True(updated.TryGetOfficeSnapshot(out var updatedSnapshot));
+        OfficeChartData data = updatedSnapshot.Data;
         Assert.Equal(new[] { 3d, 13d, 5d }, data.Series[0].Values);
         Assert.Equal(new[] { 19d, 34d, 52d }, data.Series[1].Values);
         IReadOnlyList<OfficeOpenXmlValidationError> validationErrors = reopened.ValidateDocument();
@@ -81,9 +82,9 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Numbers_16_unsupported_or_malformed_linked_chart_requires_partial_conversion_and_retains_its_table(bool malformedIndex) {
-        using var source = IWorkSourceDocument.Load(VerifyNativeChartFixture(".numbers", NativeChartSourceSha));
+        using var source = IWorkDocument.Load(VerifyNativeChartFixture(".numbers", NativeChartSourceSha));
         IWorkArchiveRecord chart = Assert.Single(source.Records, record => record.IsPrimary && record.MessageType == 5021);
-        byte[] payload = chart.GetPayload();
+        byte[] payload = chart.ToBytes();
         byte[] model = source.Index.Message(chart).GetBytes(10000)!;
         int offset;
         byte replacement;
@@ -103,7 +104,7 @@ public sealed partial class IWorkBoundaryTests {
             new Dictionary<IWorkArchiveRecord, byte[]> { [chart] = payload },
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
-        using var unsupported = IWorkSourceDocument.Load(bytes);
+        using var unsupported = IWorkDocument.Load(bytes);
         Assert.Throws<InvalidDataException>(() => unsupported.ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));
         using var partial = unsupported.ConvertToExcel(new() {
             Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true

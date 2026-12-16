@@ -7,9 +7,21 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a footnote reference to a Word paragraph.</summary>
 /// <example>
 ///   <summary>Add a footnote inside the Word DSL.</summary>
-///   <prefix>PS&gt; </prefix>
-///   <code>Add-OfficeWordParagraph -Text 'Service availability' { Add-OfficeWordFootnote -Text 'Measured from successful health probes.' }</code>
+///   <code>Add-OfficeWordParagraph -Content { WordText 'Service availability'; Add-OfficeWordFootnote -Text 'Measured from successful health probes.' }</code>
 ///   <para>Creates a footnote reference on the current paragraph.</para>
+/// </example>
+/// <example>
+///   <summary>Cite sources in a quarterly summary.</summary>
+///   <code>New-OfficeWord -Path .\Reports\Q3-Summary.docx {
+///     WordHeading 'Q3 summary'
+///     WordParagraph {
+///         WordText 'Ticket volume fell 8%'
+///         WordFootnote 'Service desk reporting, July-September 2026.'
+///         WordText ' while first-contact resolution reached 74%.'
+///         WordFootnote 'Customer survey, 1,240 responses.'
+///     }
+/// }</code>
+///   <para>Attaches a source note to each metric so readers can trace every figure.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordFootnote", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
@@ -37,7 +49,7 @@ public sealed class AddOfficeWordFootnoteCommand : PSCmdlet
         }
 
         var paragraph = ResolveParagraph();
-        var note = paragraph.AddFootNote(Text.Trim()).Paragraph;
+        var note = paragraph.AddFootnote(Text.Trim()).Paragraph;
 
         if (PassThru.IsPresent)
         {

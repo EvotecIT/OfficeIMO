@@ -8,16 +8,6 @@ BeforeAll {
 }
 
 Describe 'Scripts written for PSWriteOffice 3.5' {
-    It 'exports and imports a worksheet with -FilePath and -WorksheetName' {
-        $path = Join-Path $TestDrive 'Legacy.xlsx'
-        [pscustomobject] @{ Name = 'legacy'; Amount = 3 } |
-            Export-OfficeExcel -FilePath $path -WorksheetName Data
-
-        $rows = @(Import-OfficeExcel -FilePath $path -WorksheetName Data)
-        $rows.Count | Should -Be 1
-        $rows[0].Name | Should -Be 'legacy'
-    }
-
     It 'Close-OfficeExcel <Outcome> when a workbook from New-OfficeExcel is closed <Case>' -ForEach @(
         @{ Case = 'without being saved'; Outcome = 'warns'; Save = $false; Warns = $true }
         @{ Case = 'after Save-OfficeExcel'; Outcome = 'stays silent'; Save = $true; Warns = $false }

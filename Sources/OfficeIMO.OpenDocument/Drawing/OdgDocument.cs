@@ -12,21 +12,20 @@ public sealed partial class OdgDocument : OdfDocument {
     public static OdgDocument Create() => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics), null);
 
     /// <summary>Creates an empty ODF 1.4 drawing associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Graphics });
+    public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Graphics);
     /// <summary>Loads an ODG package or flat .fodg drawing from a path.</summary>
-    public new static OdgDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+    public new static OdgDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return new OdgDocument(package, fullPath);
-    });
+    }, LoadDiagnostics);
     /// <summary>Loads an ODG package or flat ODG XML from a caller-owned stream.</summary>
-    public new static OdgDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdgDocument(OdfPackage.Load(stream, options, cancellationToken), null));
+    public new static OdgDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => new OdgDocument(OdfPackage.Load(stream, options, cancellationToken), null), LoadDiagnostics);
     /// <summary>Asynchronously loads an ODG package from a path.</summary>
     public new static Task<OdgDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false) as OdgDocument
-            ?? throw new InvalidDataException("Document is not an OpenDocument drawing."));
+        OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => await LoadPathAsync(path, options, cancellationToken).ConfigureAwait(false) as OdgDocument ?? throw new InvalidDataException("Document is not an OpenDocument drawing."), LoadDiagnostics);
     /// <summary>Asynchronously loads an ODG package from a caller-owned stream.</summary>
     public new static Task<OdgDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => new OdgDocument(await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false), null));
+        OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => new OdgDocument(await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false), null), LoadDiagnostics);
 
     /// <summary>Document-wide layers, inherited by pages without their own or master layer set.</summary>
     public OdgLayers Layers => new OdgLayers(this, EnsureContainer(GetXml("styles.xml").Root!, OdfNamespaces.Office + "master-styles"), "styles.xml");
@@ -36,7 +35,7 @@ public sealed partial class OdgDocument : OdfDocument {
     public IReadOnlyList<OdgPage> Pages => DrawingBody.Elements(OdfNamespaces.Draw + "page").Select(element => new OdgPage(this, element)).ToList();
 
     /// <summary>Adds a page with its own layout and master. Dimensions default to A4 portrait.</summary>
-    public OdgPage AddPage(string? name = null, OdfLength? width = null, OdfLength? height = null) {
+    public OdgPage AddPage(string? name = null, OfficeLength? width = null, OfficeLength? height = null) {
         string pageName = name ?? NextName(Pages.Select(page => page.Name), "Page");
         if (string.IsNullOrWhiteSpace(pageName)) throw new ArgumentException("Page name cannot be empty.", nameof(name));
         if (Pages.Any(page => page.Name == pageName)) throw new ArgumentException("Page names must be unique.", nameof(name));
@@ -65,14 +64,14 @@ public sealed partial class OdgDocument : OdfDocument {
         page.Element.Remove(); MarkPartDirty("content.xml");
     }
     /// <summary>Moves a page to a zero-based position.</summary>
-    public void MovePage(int sourceIndex, int destinationIndex) {
+    public void MovePage(int index, int newIndex) {
         var pages = DrawingBody.Elements(OdfNamespaces.Draw + "page").ToList();
-        ArgumentOutOfRangeException.ThrowIfNegative(sourceIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(sourceIndex, pages.Count);
-        ArgumentOutOfRangeException.ThrowIfNegative(destinationIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(destinationIndex, pages.Count);
-        XElement page = pages[sourceIndex]; page.Remove(); pages.RemoveAt(sourceIndex);
-        if (destinationIndex == pages.Count) DrawingBody.Add(page); else pages[destinationIndex].AddBeforeSelf(page);
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, pages.Count);
+        ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, pages.Count);
+        XElement page = pages[index]; page.Remove(); pages.RemoveAt(index);
+        if (newIndex == pages.Count) DrawingBody.Add(page); else pages[newIndex].AddBeforeSelf(page);
         MarkPartDirty("content.xml");
     }
     internal static string NextName(IEnumerable<string> existing, string prefix) {

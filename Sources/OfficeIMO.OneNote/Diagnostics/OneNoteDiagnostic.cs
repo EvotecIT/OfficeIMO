@@ -4,6 +4,8 @@ namespace OfficeIMO.OneNote;
 /// A structured diagnostic emitted while reading or writing OneNote data.
 /// </summary>
 public sealed class OneNoteDiagnostic {
+    internal OfficeDiagnostic ToOfficeDiagnostic() => new(Code, Severity, Message, SourcePath);
+
     /// <summary>Stable diagnostic identifier.</summary>
     public string Code { get; set; } = string.Empty;
 

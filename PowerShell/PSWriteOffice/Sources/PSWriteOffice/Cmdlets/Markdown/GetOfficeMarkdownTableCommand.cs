@@ -8,9 +8,15 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Gets Markdown tables from a Markdown document.</summary>
 /// <example>
 ///   <summary>Read tables as PowerShell objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject</code>
 ///   <para>Returns table rows as PowerShell objects using the Markdown header row as property names.</para>
+/// </example>
+/// <example>
+///   <summary>Turn a wiki inventory into a workbook.</summary>
+///   <code>Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+///     Where-Object Environment -eq 'Production' |
+///     Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers</code>
+///   <para>Reads the server table maintained in Markdown and exports the production rows to Excel.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeMarkdownTable", DefaultParameterSetName = "Document")]
 [OutputType(typeof(TableBlock), typeof(PSObject))]
@@ -33,9 +39,9 @@ public sealed class GetOfficeMarkdownTableCommand : PSCmdlet {
     /// <summary>Markdown source text.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetText), AllowEmptyString]
     public string Text { get; set; } = string.Empty;
-    /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
-    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? LoadOptions { get; set; }
+    /// <summary>Load options, or a hashtable of their properties.</summary>
+    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText), OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
+    public MarkdownLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Emit table rows as PowerShell objects instead of raw table blocks.</summary>
     [Parameter]

@@ -99,7 +99,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="wordDocument">Parent document.</param>
         /// <param name="coverPageTemplate">Template to insert.</param>
-        public WordCoverPage(WordDocument wordDocument, WordCoverPageTemplate coverPageTemplate) {
+        internal WordCoverPage(WordDocument wordDocument, WordCoverPageTemplate coverPageTemplate) {
             _document = wordDocument ?? throw new ArgumentNullException(nameof(wordDocument));
             byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.CoverPages,
                 coverPageTemplate.ToString(), nameof(coverPageTemplate));

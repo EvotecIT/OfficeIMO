@@ -16,17 +16,17 @@ Get-OfficeMarkdownTable [-Document <MarkdownDocument>] [-AsObject] [<CommonParam
 
 ### Path
 ```powershell
-Get-OfficeMarkdownTable [-Path] <string> [-LoadOptions <Object[]>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-AsObject] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownTable -LiteralPath <string> [-LoadOptions <Object[]>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-AsObject] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownTable -Text <string> [-LoadOptions <Object[]>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-AsObject] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,10 +36,19 @@ Gets Markdown tables from a Markdown document.
 
 ### EXAMPLE 1
 ```powershell
-PS> Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
+Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
 ```
 
 Returns table rows as PowerShell objects using the Markdown header row as property names.
+
+### EXAMPLE 2
+```powershell
+Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+                Where-Object Environment -eq 'Production' |
+                Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers
+```
+
+Reads the server table maintained in Markdown and exports the production rows to Excel.
 
 ## PARAMETERS
 
@@ -92,10 +101,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native reader options and optional native-property hashtable overrides.
+Load options, or a hashtable of their properties.
 
 ```yaml
-Type: Object[]
+Type: MarkdownLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

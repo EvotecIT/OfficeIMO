@@ -73,10 +73,10 @@ public partial class Word {
     public void SaveAsPdf_NumbersRepliesToRepliesInTheirThread() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Reviewed text with a comment.")
-            .AddComment("Anna Smith", "AS", "Check the figure.")
-            .AddReply("Bob Jones", "BJ", "Which one?")
-            .AddReply("Carol King", "CK", "The second.");
-        document.AddParagraph("Another reviewed line.").AddComment("Anna Smith", "AS", "Rephrase.");
+            .AddComment("Check the figure.", "Anna Smith", "AS")
+            .AddReply("Which one?", "Bob Jones", "BJ")
+            .AddReply("The second.", "Carol King", "CK");
+        document.AddParagraph("Another reviewed line.").AddComment("Rephrase.", "Anna Smith", "AS");
 
         using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var labels = read.GetPage(1).GetWords().Where(word => word.Text.StartsWith("[", StringComparison.Ordinal) && word.Text.EndsWith("]:", StringComparison.Ordinal))
@@ -90,7 +90,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("One line with many long comments.");
         string sentences = string.Concat(Enumerable.Repeat("This comment explains the change in some detail. ", 40));
-        for (int index = 1; index <= 5; index++) paragraph.AddComment("Anna Smith", "AS", sentences + "End" + index);
+        for (int index = 1; index <= 5; index++) paragraph.AddComment(sentences + "End" + index, "Anna Smith", "AS");
 
         using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = read.GetPage(1);
@@ -108,8 +108,8 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_ReportsCommentsThePaneDoesNotShow() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Reviewed body text.").AddComment("Anna Smith", "AS", "Shown in the pane.");
-        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
+        document.AddParagraph("Reviewed body text.").AddComment("Shown in the pane.", "Anna Smith", "AS");
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Left out.", "Anna Smith", "AS");
 
         using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
 
@@ -124,7 +124,7 @@ public partial class Word {
     public void SaveAsPdf_SuggestsAllMarkupOnlyWhenAnotherViewHidesComments(WordPdfMarkupView view, bool suggestsAllMarkup) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body text.");
-        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Header comment.");
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Header comment.", "Anna Smith", "AS");
 
         using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
 
@@ -162,7 +162,7 @@ public partial class Word {
     public void SaveAsPdf_CountsOnlyOmittedCommentsAsCrossingATable(WordPdfMarkupView view) {
         using WordDocument document = WordDocument.Create();
         WordParagraph reviewed = document.AddParagraph("Reviewed");
-        WordComment parent = reviewed.AddComment("Anna Smith", "AS", "Spans the table.");
+        WordComment parent = reviewed.AddComment("Spans the table.", "Anna Smith", "AS");
         document.AddTable(1, 1);
         WordParagraph after = document.AddParagraph("After");
         // The comment's range and mark now end after the table, so Word draws no balloon for it.
@@ -174,7 +174,7 @@ public partial class Word {
         after.ParagraphNode.Append(reference);
         // A reply with its own range on plain text is still drawn. The markers that share the parent's range
         // are taken out, so the reply keeps only its own.
-        WordComment reply = parent.AddReply("Bob Jones", "BJ", "Answered here.");
+        WordComment reply = parent.AddReply("Answered here.", "Bob Jones", "BJ");
         RemoveCommentMarkers(reviewed.ParagraphNode, reply.Id!);
         RemoveCommentMarkers(after.ParagraphNode, reply.Id!);
         WordParagraph answered = document.AddParagraph("Answered");
@@ -186,7 +186,7 @@ public partial class Word {
         replyEnd.SetAttribute(WordXml.W, "id", reply.Id);
         OfficeXmlNode referenceRun = answeredNode.Append(answeredNode.CreateElement(WordXml.W, "r"));
         referenceRun.Append(referenceRun.CreateElement(WordXml.W, "commentReference")).SetAttribute(WordXml.W, "id", reply.Id);
-        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Left out.", "Anna Smith", "AS");
 
         using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
 
@@ -291,7 +291,7 @@ public partial class Word {
         var package = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
             WordParagraph paragraph = source.AddParagraph("Reviewed text with a comment.");
-            paragraph.AddComment("Anna Smith", "AS", "Check the figure.").AddReply("Bob Jones", "BJ", "Fixed.");
+            paragraph.AddComment("Check the figure.", "Anna Smith", "AS").AddReply("Fixed.", "Bob Jones", "BJ");
             source.Save(package);
         }
 

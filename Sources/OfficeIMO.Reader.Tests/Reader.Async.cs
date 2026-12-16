@@ -52,7 +52,7 @@ public sealed class ReaderAsyncTests {
 
         try {
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .WithMaxConcurrentReads(1)
+                .MaxConcurrentReads(1)
                 .AddHandler(new ReaderHandlerRegistration {
                     Id = "officeimo.tests.sync.path",
                     Kind = ReaderInputKind.Text,
@@ -150,7 +150,7 @@ public sealed class ReaderAsyncTests {
 
         try {
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .WithMaxConcurrentReads(3)
+                .MaxConcurrentReads(3)
                 .AddHandler(new ReaderHandlerRegistration {
                     Id = "officeimo.tests.async.batch",
                     Kind = ReaderInputKind.Text,

@@ -19,8 +19,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.Runspace = runspace;
         shell.AddScript("""
             Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout $layout -Type Title `
-                -X 1in -Width 20cm -TextMargin 6pt,8pt -Size 31.5pt -Font 'Arial' `
-                -Color Accent2 -Highlight '#FFFF00' -Bold -Italic -Underline Double -PassThru
+                -Left 1in -Width 20cm -TextMargin 6pt,8pt -Size 31.5pt -Font 'Arial' `
+                -Color Accent2 -BackgroundColor '#FFFF00' -Bold -Italic -Underline Double -PassThru
             Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 1 -Type Title -Bold:$false -Italic:$false
             """);
         var result = shell.Invoke();
@@ -39,16 +39,16 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal("Template title", run.Text);
         Assert.Equal(31.5, run.FontSize!.Value.ToPoints());
         Assert.Equal("Arial", run.FontFamily);
-        Assert.Equal(OfficeIMO.OfficeColor.Parse(saved.GetThemeColor(PowerPointThemeColor.Accent2)!), run.Color);
+        Assert.Equal(saved.GetThemeColor(OfficeColorRole.Accent2), run.Color);
         Assert.Equal(OfficeColor.Parse("FFFF00"), run.BackgroundColor);
         Assert.False(run.Bold);
         Assert.False(run.Italic);
-        Assert.Equal(PowerPointUnderlineStyle.Double, run.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
     }
 
     [Theory]
-    [InlineData("X", 60, 40, 600, 120)]
-    [InlineData("Y", 30, 60, 600, 120)]
+    [InlineData("Left", 60, 40, 600, 120)]
+    [InlineData("Top", 30, 60, 600, 120)]
     [InlineData("Width", 30, 40, 60, 120)]
     [InlineData("Height", 30, 40, 600, 60)]
     public void PartialLayoutBoundsPreserveTheInheritedMasterTransform(string parameter, int x, int y, int width, int height) {
@@ -115,10 +115,10 @@ public sealed partial class PowerPointContentWorkflowTests {
     }
 
     [Theory]
-    [InlineData("-X 1in -TextMargin 1pt,2pt,3pt")]
-    [InlineData("-X 1in -Width -1pt")]
-    [InlineData("-X 1in -TextMargin 1pt,2147483648emu")]
-    [InlineData("-X 1in -BulletChar '*' -Numbering ArabicPeriod")]
+    [InlineData("-Left 1in -TextMargin 1pt,2pt,3pt")]
+    [InlineData("-Left 1in -Width -1pt")]
+    [InlineData("-Left 1in -TextMargin 1pt,2147483648emu")]
+    [InlineData("-Left 1in -BulletChar '*' -Numbering ArabicPeriod")]
     public void InvalidLayoutPlaceholderArgumentsLeaveExistingNativeBoundsUnchanged(string arguments) {
         using var document = PowerPointDocument.Create();
         var box = document.EnsureLayoutPlaceholderTextBox(0, 0, PowerPointPlaceholderType.Title);

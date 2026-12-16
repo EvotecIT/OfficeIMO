@@ -21,7 +21,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
         Assert.Empty(document.LegacyDocUnsupportedFeatures);
         AssertHyphens(document, edited: false);
-        WordParagraph run = Assert.Single(document.FootNotes).Paragraphs!.First(paragraph => paragraph.Text.Contains("Foot"));
+        WordParagraph run = Assert.Single(document.Footnotes).Paragraphs!.First(paragraph => paragraph.Text.Contains("Foot"));
         run.Text(run.Text.Replace("Foot", "EditedFoot"));
         using var output = new MemoryStream();
         document.Save(output);
@@ -34,8 +34,8 @@ public partial class Word {
             WordParagraphInfo body = Assert.Single(doc.Inspect().Sections.SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
             Assert.Equal("Before\u2011[F] between\u00AD[E] after", string.Concat(body.Runs.Select(run =>
                 run.Footnote != null ? "[F]" : run.Endnote != null ? "[E]" : run.Text)));
-            WordFootNote footnote = Assert.Single(doc.FootNotes);
-            WordEndNote endnote = Assert.Single(doc.EndNotes);
+            WordFootnote footnote = Assert.Single(doc.Footnotes);
+            WordEndnote endnote = Assert.Single(doc.Endnotes);
             Assert.Equal(footnote.ReferenceId, Assert.Single(body.Runs, run => run.Footnote != null).Footnote!.ReferenceId);
             Assert.Equal(endnote.ReferenceId, Assert.Single(body.Runs, run => run.Endnote != null).Endnote!.ReferenceId);
             Assert.Equal(new[] { (edited ? "EditedFoot" : "Foot") + "\u2011keep\u00ADsoft" }, footnote.TextParagraphs);
@@ -49,11 +49,11 @@ public partial class Word {
     public void LegacyWord69_AutomaticNotesRetainAnchorsFormattingEncodingAndEditableDocx(int version) {
         using WordDocument document = WordDocument.Load(new MemoryStream(CreateWord69NotesFixture((ushort)version)));
         Assert.Empty(document.LegacyDocUnsupportedFeatures);
-        Assert.Single(document.FootNotes);
-        Assert.Single(document.EndNotes);
+        Assert.Single(document.Footnotes);
+        Assert.Single(document.Endnotes);
         AssertWord69NotePackage(document, new[] { "Fřtnote", "", "Second para" }, "Eøndnote");
-        document.FootNotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Second para").Text("Edited footnote");
-        document.EndNotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Eøndnote").Text("Edited endnote");
+        document.Footnotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Second para").Text("Edited footnote");
+        document.Endnotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Eøndnote").Text("Edited endnote");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;
@@ -77,8 +77,8 @@ public partial class Word {
             });
 
             WordParagraph added = document.AddParagraph("Later " + prefix);
-            if (endnote) added.AddEndNote("Later endnote");
-            else added.AddFootNote("Later footnote");
+            if (endnote) added.AddEndnote("Later endnote");
+            else added.AddFootnote("Later footnote");
 
             W.Styles styles = WordPartXml.Styles(document);
             Assert.Equal(authoredStyle, styles.Elements<W.Style>().Single(style => style.StyleId?.Value == prefix + "Text").OuterXml);
@@ -169,10 +169,10 @@ public partial class Word {
         document.Save(allowed, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         allowed.Position = 0;
         using WordDocument reopened = WordDocument.Load(allowed);
-        Assert.Single(reopened.EndNotes);
-        Assert.Contains(reopened.EndNotes[0].Paragraphs!, paragraph => paragraph.Text == "Eøndnote");
+        Assert.Single(reopened.Endnotes);
+        Assert.Contains(reopened.Endnotes[0].Paragraphs!, paragraph => paragraph.Text == "Eøndnote");
         if (invariant == "custom-mark") {
-            Assert.Empty(reopened.FootNotes);
+            Assert.Empty(reopened.Footnotes);
             Assert.Contains("*", WordPartXml.Body(reopened).InnerText);
         }
         if (invariant == "note-table-controls") {
@@ -181,7 +181,7 @@ public partial class Word {
             Assert.Equal(new[] { "", "Cell" }, retained.Elements<W.Paragraph>().Select(paragraph => paragraph.InnerText));
         }
         if (invariant == "nested-note-marker") {
-            Assert.Contains(reopened.FootNotes[0].Paragraphs!, paragraph => paragraph.Text.Contains("Known") && paragraph.Text.Contains("orphan"));
+            Assert.Contains(reopened.Footnotes[0].Paragraphs!, paragraph => paragraph.Text.Contains("Known") && paragraph.Text.Contains("orphan"));
         }
     }
 
@@ -224,8 +224,8 @@ public partial class Word {
             + BitConverter.ToInt32(main, 0x3C) + BitConverter.ToInt32(main, 0x48);
         using WordDocument accepted = WordDocument.Load(new MemoryStream(source),
             new WordLoadOptions { MaxDecodedCharacters = total });
-        Assert.Single(accepted.FootNotes);
-        Assert.Single(accepted.EndNotes);
+        Assert.Single(accepted.Footnotes);
+        Assert.Single(accepted.Endnotes);
         Assert.Equal(nameof(WordLoadOptions.MaxDecodedCharacters), Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(new MemoryStream(source),
             new WordLoadOptions { MaxDecodedCharacters = total - 1 })).LimitName);
     }

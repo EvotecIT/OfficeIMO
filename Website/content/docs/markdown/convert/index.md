@@ -50,7 +50,7 @@ File.WriteAllText("status.md", "# Status\n\n| Service | State |\n| --- | --- |\n
 MarkdownDocument document = MarkdownDocument.Load("status.md");
 OfficeConversionReport report = document.SaveAsHtml("status.html", new MarkdownHtmlExportOptions {
     DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Service status" },
-    Style = MarkdownHtmlStyle.Clean
+    Style = OfficeHtmlStyle.Clean
 });
 
 Console.WriteLine($"{report.Target}: {report.OutputPath}");

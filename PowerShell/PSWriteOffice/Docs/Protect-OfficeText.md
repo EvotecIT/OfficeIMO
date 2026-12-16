@@ -25,6 +25,13 @@ Protect-OfficeText -Text $text -Entity Email
 ```
 
 
+### EXAMPLE 2
+```powershell
+Protect-OfficeText -Text $text -Entity Email -MaskStyle Fixed
+```
+
+Use a fixed character for the whole address.
+
 ## PARAMETERS
 
 ### -Entity

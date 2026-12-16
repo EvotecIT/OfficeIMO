@@ -25,7 +25,7 @@ namespace OfficeIMO.Visio {
             CancellationToken cancellationToken) {
             if (packageType is not (VisioPackageType.Drawing or VisioPackageType.Stencil or VisioPackageType.Template))
                 throw new NotSupportedException("Binary import reconstructs macro-free drawing, stencil and template packages.");
-            VsdImportOptions operation = VsdImportOptions.From(options.Limits ?? throw new ArgumentNullException(nameof(options.Limits)));
+            VsdImportOptions operation = VsdImportOptions.From(options);
             if (bytes.Length > operation.Limits.MaxInputBytes)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, nameof(LegacyImportLimits.MaxInputBytes),
                     operation.Limits.MaxInputBytes, bytes.Length, "The binary Visio source is larger than the configured input budget.");

@@ -215,7 +215,7 @@ public sealed class ExcelNativeAuthoringContracts {
         Assert.Equal(cancellation.Token, Assert.Throws<OperationCanceledException>(() =>
             sheet.WriteData(rows, cancellationToken: cancellation.Token)).CancellationToken);
         Assert.Equal(cancellation.Token, Assert.Throws<OperationCanceledException>(() =>
-            sheet.AddTable(rows, new ExcelTableOptions { CancellationToken = cancellation.Token })).CancellationToken);
+            sheet.AddTable(rows, cancellationToken: cancellation.Token)).CancellationToken);
         Assert.Empty(sheet.GetTables());
     }
 

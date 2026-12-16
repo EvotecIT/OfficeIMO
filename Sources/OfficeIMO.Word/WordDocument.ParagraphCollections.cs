@@ -158,9 +158,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs referencing endnotes.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsEndNotes {
+        public IReadOnlyList<WordParagraph> ParagraphsEndnotes {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsEndNote).ToList();
+                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsEndnote).ToList();
             }
         }
 
@@ -203,9 +203,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs referencing footnotes.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsFootNotes {
+        public IReadOnlyList<WordParagraph> ParagraphsFootnotes {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsFootNote).ToList();
+                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsFootnote).ToList();
             }
         }
     }

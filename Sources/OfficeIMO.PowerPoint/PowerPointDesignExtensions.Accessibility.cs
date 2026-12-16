@@ -18,36 +18,36 @@ namespace OfficeIMO.PowerPoint {
 
                 if (shape is PowerPointTextBox textBox && !string.IsNullOrWhiteSpace(textBox.Text)) {
                     textBox.SetLanguage(language);
-                    textBox.Title = ReferenceEquals(textBox, detectedTitle)
+                    textBox.AltTextTitle = ReferenceEquals(textBox, detectedTitle)
                         ? "Slide title"
                         : CreateAccessibleTitle(textBox.Text, "Text");
                 } else if (shape is PowerPointTable table) {
                     table.SetLanguage(language);
                     table.HeaderRow = true;
-                    table.Title ??= "Data table";
+                    table.AltTextTitle ??= "Data table";
                     table.AltText ??= "Data table with " + table.Rows + " row(s) and " + table.Columns + " column(s).";
                 } else if (shape is PowerPointChart chart) {
-                    chart.Title ??= "Data chart";
+                    chart.AltTextTitle ??= "Data chart";
                     if (string.IsNullOrWhiteSpace(chart.AltText) && chart.TryGetOfficeSnapshot(out _)) {
                         chart.AltText = chart.CreateDataSummary();
                     }
                 } else if (shape is PowerPointSmartArt smartArt) {
-                    smartArt.Title ??= "Diagram";
+                    smartArt.AltTextTitle ??= "Diagram";
                     smartArt.AltText ??= "Diagram with " + smartArt.NodeCount + " editable node(s).";
                 } else if (shape.ShapeContentType == PowerPointShapeContentType.Picture ||
                            shape.ShapeContentType == PowerPointShapeContentType.Media) {
                     if (string.IsNullOrWhiteSpace(shape.AltText)) {
                         shape.Decorative = true;
                     } else {
-                        shape.Title ??= CreateAccessibleTitle(shape.AltText, "Visual");
+                        shape.AltTextTitle ??= CreateAccessibleTitle(shape.AltText, "Visual");
                     }
                 } else if (!string.IsNullOrWhiteSpace(shape.Name)) {
-                    shape.Title ??= shape.Name;
+                    shape.AltTextTitle ??= shape.Name;
                 }
             }
 
             if (detectedTitle != null && !string.IsNullOrWhiteSpace(requestedTitle)) {
-                detectedTitle.Title = "Slide title";
+                detectedTitle.AltTextTitle = "Slide title";
             }
             return slide;
         }

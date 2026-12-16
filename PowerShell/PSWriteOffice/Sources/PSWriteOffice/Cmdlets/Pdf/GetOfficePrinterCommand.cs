@@ -1,22 +1,18 @@
 using System.Management.Automation;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
-#endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Lists system printer queues, or the current state of a named queue. Requires PowerShell 7.6 or newer.</summary>
 /// <para>Use Get-OfficePrinterCapability for paper sources, media, duplex, color and resolution details of a queue or IPP printer.</para>
-/// <example><summary>Discover queues and trays.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Discover queues and trays.</summary>
 /// <code>Get-OfficePrinter
 /// (Get-OfficePrinterCapability -Name 'Office printer').PaperSources</code></example>
-/// <example><summary>Show why a printer stopped, then follow its state until Ctrl+C.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Show why a printer stopped, then follow its state until Ctrl+C.</summary>
 /// <code>Get-OfficePrinter -Name 'Office printer' -Status
 /// Get-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePrinter", DefaultParameterSetName = "Printer")]
-#if !FRAMEWORK
 [OutputType(typeof(PrinterInfo), typeof(PrinterStatus))]
-#endif
 public sealed class GetOfficePrinterCommand : OfficePrinterCommandBase {
     /// <summary>Printer name patterns for the printer list; Status takes one exact printer name or IPP printer URI, without wildcards.</summary>
     [Parameter(Position = 0, ParameterSetName = "Printer")]

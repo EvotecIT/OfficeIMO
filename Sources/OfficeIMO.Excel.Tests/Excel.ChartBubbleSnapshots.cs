@@ -72,7 +72,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         });
         ExcelChart chart = document.Sheets.Single().Charts.Single();
 
-        Assert.True(chart.TryGetData(out OfficeChartData data));
+        Assert.True(chart.TryGetChartData(out OfficeChartData data));
         Assert.Equal(OfficeChartAxisGroup.Secondary, Assert.Single(data.Series).AxisGroup);
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(OfficeChartAxisGroup.Secondary, Assert.Single(snapshot.Data.Series).AxisGroup);

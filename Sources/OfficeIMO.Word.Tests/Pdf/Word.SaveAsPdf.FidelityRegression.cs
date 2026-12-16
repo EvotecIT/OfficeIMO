@@ -87,8 +87,8 @@ public partial class Word {
         string docPath = Path.Combine(_directoryWithFiles, "PdfHeadingEquationAndField.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfHeadingEquationAndField.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddTableOfContent();
-            WordParagraph heading = document.AddParagraph("Equation ").Style(WordParagraphStyles.Heading1);
+            document.AddTableOfContents();
+            WordParagraph heading = document.AddParagraph("Equation ").Style(WordParagraphStyle.Heading1);
             heading.Edit(paragraphXml => {
                 paragraphXml.Append(new M.OfficeMath(new M.Run(new M.Text("math-token"))));
                 paragraphXml.Append(new SimpleField(new Run(new Text(" 2020") { Space = SpaceProcessingModeValues.Preserve })) {
@@ -286,8 +286,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220)),
-                Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(24))
             });
         }
 
@@ -433,7 +433,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_UnderlinesTheSpaceWithinAnUnderlinedWordRun() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Elite Performance").Underline = WordUnderlineStyle.Single;
+        document.AddParagraph("Elite Performance").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
         string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
@@ -448,7 +448,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_WordsUnderlineIntentionallyLeavesTheSpaceClear() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Elite Performance").Underline = WordUnderlineStyle.Words;
+        document.AddParagraph("Elite Performance").UnderlineStyle = OfficeTextDecorationStyle.Words;
 
         string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
@@ -534,8 +534,8 @@ public partial class Word {
         string docPath = Path.Combine(_directoryWithFiles, "PdfSimpleFieldsListToc.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfSimpleFieldsListToc.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddTableOfContent();
-            WordParagraph heading = document.AddParagraph("Release ").Style(WordParagraphStyles.Heading1);
+            document.AddTableOfContents();
+            WordParagraph heading = document.AddParagraph("Release ").Style(WordParagraphStyle.Heading1);
             heading.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("2020") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " DATE \\@ \"yyyy\" "
             }));

@@ -15,14 +15,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double gutterCm = 1.0;
             const double titleHeightCm = 1.4;
             const double bodyGapCm = 0.8;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-            PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect titleBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-            PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
-            PowerPointLayoutBox[] columns = bodyBox.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutterCm));
-            PowerPointLayoutBox leftColumn = columns[0];
-            PowerPointLayoutBox rightColumn = columns[1];
+            OfficeRect[] columns = bodyBox.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutterCm));
+            OfficeRect leftColumn = columns[0];
+            OfficeRect rightColumn = columns[1];
 
             if (File.Exists(imagePath)) {
                 slide.BackgroundImage(imagePath);
@@ -35,9 +35,9 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double captionGapCm = 0.6;
             const double captionHeightCm = 1.2;
             double canvasHeightCm = leftColumn.Height.ToCentimeters() - captionGapCm - captionHeightCm;
-            PowerPointLayoutBox canvasBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect canvasBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(canvasHeightCm));
-            PowerPointLayoutBox captionBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect captionBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters() + canvasHeightCm + captionGapCm),                OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(captionHeightCm));
 
             PowerPointAutoShape card = slide.AddRectangle(
@@ -45,7 +45,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     "Hero Card")
                 .Fill(OfficeColor.Parse("E7F7FF"))
                 .Stroke(OfficeColor.Parse("007ACC"), global::OfficeIMO.OfficeLength.Points(2));
-            card.FillTransparency = 6;
+            card.FillOpacity = 0.94D;
             card.Rotation = -1.5;
 
             PowerPointAutoShape accent = slide.AddRectangle(
@@ -96,7 +96,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             } else {
                 PowerPointTextBox placeholder = slide.AddTextBox("(image placeholder)",rightColumn);
                 placeholder.FillColor = OfficeColor.Parse("F3F3F3");
-                placeholder.OutlineColor = OfficeColor.Parse("CCCCCC");
+                placeholder.StrokeColor = OfficeColor.Parse("CCCCCC");
                 placeholder.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 

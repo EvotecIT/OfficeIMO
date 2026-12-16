@@ -22,8 +22,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MissingLayoutEngineLeavesTheTableOfContentsUnchanged() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
-            document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+            document.AddTableOfContents();
+            document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
             string before = WordPartXml.Document(document).OuterXml;
             Assert.Throws<InvalidOperationException>(() => document.UpdateFields(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = true, UseLayoutPagination = true
@@ -36,10 +36,10 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void Test_LockedTocPreservesNestedFieldsButUpdatesIndependentTitle(bool regenerate) {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
-            document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            document.AddTableOfContents();
+            document.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
-            document.TableOfContent!.Edit(block => {
+            document.TableOfContents!.Edit(block => {
                 block.Descendants<FieldChar>().First(x => x.FieldCharType?.Value == FieldCharValues.Begin).FieldLock = true;
                 var titleField = new SimpleField(new Run(new Text("old"))) { Instruction = "DATE" };
                 block.GetFirstChild<SdtContentBlock>()!.PrependChild(new Paragraph(titleField));
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             var pageReferences = report.Results.Where(x => x.FieldType == WordFieldType.PageRef).ToList();
             Assert.NotEmpty(pageReferences);
             Assert.All(pageReferences, x => Assert.Equal(WordFieldUpdateStatus.Skipped, x.Status));
-            SimpleField titleField = document.TableOfContent!.Xml().Descendants<SimpleField>()
+            SimpleField titleField = document.TableOfContents!.Xml().Descendants<SimpleField>()
                 .Single(field => field.Instruction?.Value?.Contains("DATE") == true);
             Assert.NotEqual("old", titleField.InnerText);
         }
@@ -60,10 +60,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_DefaultUpdateKeepsPageNumbersOfAnUnregeneratedToc() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
-            document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            document.AddTableOfContents();
+            document.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
-            document.TableOfContent!.Edit(block => {
+            document.TableOfContents!.Edit(block => {
                 var nodes = block.Descendants().ToList();
                 int code = nodes.FindIndex(node => node is FieldCode fieldCode && fieldCode.Text.Contains("PAGEREF"));
                 int separator = nodes.FindIndex(code, node => node is FieldChar { FieldCharType.Value: var type } && type == FieldCharValues.Separate);
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
 
             WordFieldUpdateResult pageReference = report.Results.Single(x => x.FieldType == WordFieldType.PageRef);
             Assert.Equal(WordFieldUpdateStatus.Skipped, pageReference.Status);
-            Assert.Contains("7", document.TableOfContent!.Xml().Descendants<Text>().Select(text => text.Text));
+            Assert.Contains("7", document.TableOfContents!.Xml().Descendants<Text>().Select(text => text.Text));
         }
 
         [Fact]
@@ -170,19 +170,19 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void Test_UpdateFieldsDoesNotRegenerateLockedToc(bool tablesOfContentsOnly) {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
-            document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            document.AddTableOfContents();
+            document.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
-            document.TableOfContent!.Edit(block => {
+            document.TableOfContents!.Edit(block => {
                 FieldChar begin = block.Descendants<FieldChar>().First(x => x.FieldCharType?.Value == FieldCharValues.Begin);
                 begin.FieldLock = true;
             });
-            string before = document.TableOfContent!.Xml().OuterXml;
+            string before = document.TableOfContents!.Xml().OuterXml;
             WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = !tablesOfContentsOnly,
                 TablesOfContentsOnly = tablesOfContentsOnly
             });
-            Assert.Equal(before, document.TableOfContent!.Xml().OuterXml);
+            Assert.Equal(before, document.TableOfContents!.Xml().OuterXml);
             Assert.Equal(WordFieldUpdateStatus.Skipped, report.Results.Single(x => x.FieldType == WordFieldType.TOC).Status);
         }
 
@@ -191,16 +191,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsLayoutToc.docx");
             string? pageReference;
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddPageBreak();
-                document.AddParagraph("Layout Overview").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Layout Overview").Style = WordParagraphStyle.Heading1;
                 for (int index = 0; index < 120; index++) {
                     document.AddParagraph("Body line " + index + " that fills the page so the next heading flows onto a later page without an explicit break.");
                 }
 
-                document.AddParagraph("Layout Details").Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Layout Details").Style = WordParagraphStyle.Heading2;
                 document.AddPageBreak();
-                document.AddParagraph("Layout Appendix").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Layout Appendix").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Appendix target").AddBookmark("AppendixTarget");
                 document.AddParagraph("See page ").AddField(WordFieldType.PageRef, parameters: new List<string> { "AppendixTarget" });
 
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                SdtBlock block = document.TableOfContent!.Xml();
+                SdtBlock block = document.TableOfContents!.Xml();
                 Dictionary<string, int> pages = ReadTocEntryPages(block);
 
                 Assert.Equal(new[] { "Layout Overview", "Layout Details", "Layout Appendix" }, pages.Keys.ToArray());
@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
 
                 // Updating again rebuilds the same entries from the regenerated field.
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true, UseLayoutPagination = true }.WithPdfLayoutPagination());
-                Assert.Equal(pages, ReadTocEntryPages(document.TableOfContent!.Xml()));
+                Assert.Equal(pages, ReadTocEntryPages(document.TableOfContents!.Xml()));
             }
         }
 
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Dictionary<string, int> pages = ReadTocEntryPages(document.TableOfContent!.Xml());
+                Dictionary<string, int> pages = ReadTocEntryPages(document.TableOfContents!.Xml());
                 Assert.NotEmpty(pages);
                 Assert.All(pages.Values, _ => Assert.True(_ >= 1));
                 Assert.Equal(pages.Values.OrderBy(_ => _).ToArray(), pages.Values.ToArray());
@@ -267,8 +267,8 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsKeepsCallerUpdateFieldsOnOpen() {
             using WordDocument document = WordDocument.Create();
             document.Settings.UpdateFieldsOnOpen = true;
-            document.AddTableOfContent();
-            document.AddParagraph("Kept heading").Style = WordParagraphStyles.Heading1;
+            document.AddTableOfContents();
+            document.AddParagraph("Kept heading").Style = WordParagraphStyle.Heading1;
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
 
@@ -278,8 +278,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsKeepsUpdateFieldsOnOpenSetAfterTableOfContents() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
-            document.AddParagraph("Kept heading").Style = WordParagraphStyles.Heading1;
+            document.AddTableOfContents();
+            document.AddParagraph("Kept heading").Style = WordParagraphStyle.Heading1;
             document.Settings.UpdateFieldsOnOpen = true;
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
@@ -290,9 +290,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsClearsTableOfContentsUpdateOnOpenAfterSetLevels() {
             using WordDocument document = WordDocument.Create();
-            WordTableOfContent toc = document.AddTableOfContent();
+            WordTableOfContents toc = document.AddTableOfContents();
             toc.Levels(1, 2);
-            document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
 

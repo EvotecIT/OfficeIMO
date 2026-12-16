@@ -5,45 +5,15 @@ namespace OfficeIMO.Drawing.Tests;
 
 public sealed class DrawingConversionCapabilities {
     [Fact]
-    public void CapabilityCatalog_PreservesTheOriginalPublicConstructorSignature() {
-        Type[] originalParameters = [
-            typeof(string),
-            typeof(string),
-            typeof(string),
-            typeof(OfficeConversionInputKind),
-            typeof(IEnumerable<string>),
-            typeof(string),
-            typeof(string),
-            typeof(string),
-            typeof(string),
-            typeof(OfficeConversionFidelityKind),
-            typeof(string),
-            typeof(bool),
-            typeof(bool)
-        ];
+    public void CapabilityWithoutFormattingAssessmentRetainsSupportEvidence() {
+        var route = OfficeConversionCapabilityCatalog.All.First();
+        var capability = new OfficeConversionCapability(route.Id, route.Source, route.Target, route.InputKind,
+            route.SourceExtensions, route.TargetExtension, route.PackageId, route.Api, route.Description,
+            route.Fidelity, route.ResultContract, false, true, route.SupportLevel, route.SupportEvidence, route.KnownLimitations);
 
-        Assert.NotNull(typeof(OfficeConversionCapability).GetConstructor(originalParameters));
-
-        Type[] originalExplicitAssessmentParameters = [
-            typeof(string),
-            typeof(string),
-            typeof(string),
-            typeof(OfficeConversionInputKind),
-            typeof(IEnumerable<string>),
-            typeof(string),
-            typeof(string),
-            typeof(string),
-            typeof(string),
-            typeof(OfficeConversionFidelityKind),
-            typeof(string),
-            typeof(bool),
-            typeof(bool),
-            typeof(OfficeConversionSupportLevel),
-            typeof(string),
-            typeof(string)
-        ];
-
-        Assert.NotNull(typeof(OfficeConversionCapability).GetConstructor(originalExplicitAssessmentParameters));
+        Assert.Equal(OfficeConversionTextFormattingKind.Unspecified, capability.TextFormatting);
+        Assert.Equal(route.SupportEvidence, capability.SupportEvidence);
+        Assert.Equal(route.KnownLimitations, capability.KnownLimitations);
     }
 
     [Fact]

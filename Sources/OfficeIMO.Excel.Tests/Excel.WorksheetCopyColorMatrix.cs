@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                         TargetSheetNames = new Dictionary<string, string> { ["Data"] = "Copy" }
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = mode });
+                    targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 }
 
                 targetDocument.Save();

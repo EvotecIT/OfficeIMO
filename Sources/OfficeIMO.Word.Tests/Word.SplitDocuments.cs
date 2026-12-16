@@ -68,16 +68,16 @@ namespace OfficeIMO.Tests {
             _ = source.PageSetup.Header;
             source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Report header");
             source.AddParagraph("Cover").AddImage(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32));
-            source.AddParagraph("Cover note").AddFootNote("Cover footnote");
+            source.AddParagraph("Cover note").AddFootnote("Cover footnote");
 
             WordSection landscape = source.AddSection();
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            source.AddParagraph("Findings").AddComment("Reviewer", "R", "Check findings");
+            source.AddParagraph("Findings").AddComment("Check findings", "Reviewer", "R");
             WordList list = source.AddList(WordListStyle.Numbered);
             list.AddItem("First finding");
 
             source.AddSection();
-            source.AddParagraph("Appendix").AddEndNote("Appendix endnote");
+            source.AddParagraph("Appendix").AddEndnote("Appendix endnote");
 
             IReadOnlyList<WordDocument> pieces = source.SplitBySection();
             try {
@@ -127,10 +127,10 @@ namespace OfficeIMO.Tests {
         public void Test_SplitByHeadingStartsAtLevelAndTrimsMarkersCrossingPieces() {
             using var source = WordDocument.Create();
             source.AddParagraph("Report title");
-            source.AddParagraph("Chapter A").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Chapter A").Style = WordParagraphStyle.Heading1;
             WordParagraph opening = source.AddParagraph("Opening text");
-            source.AddParagraph("Detail A.1").Style = WordParagraphStyles.Heading2;
-            source.AddParagraph("Chapter B").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Detail A.1").Style = WordParagraphStyle.Heading2;
+            source.AddParagraph("Chapter B").Style = WordParagraphStyle.Heading1;
             WordParagraph closing = source.AddParagraph("Closing text");
 
             // A bookmark and a complex field that start in chapter A and end in chapter B.
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                 string chunkId = WordPartXml.MainPart(document).AddAlternativeFormatPart(WordAlternativeFormatImportPartType.Html,
                     System.Text.Encoding.UTF8.GetBytes("<html><body><p>Imported</p></body></html>"));
                 WordPartXml.EditBody(document, body => body.PrependChild(new AltChunk { Id = chunkId }));
-                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
                 package = document.ToBytes(encrypted ? new WordSaveOptions { Password = password } : null);
             }
 
@@ -305,13 +305,14 @@ namespace OfficeIMO.Tests {
         public void RegeneratingAndSplittingKeepsTheOwnedTableOfContentsAndPendingChanges() {
             using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
             using WordDocument source = WordDocument.Load(fixture);
-            source.AddParagraph("First new heading").Style = WordParagraphStyles.Heading1;
-            source.AddTableOfContent();
+            source.AddParagraph("First new heading").Style = WordParagraphStyle.Heading1;
+            source.AddTableOfContents();
             WordParagraph held = source.AddParagraph("Pending edit");
-            WordTableOfContent regenerated = source.RegenerateTableOfContent();
+            WordTableOfContents regenerated = source.TableOfContents!;
+            regenerated.Refresh();
             regenerated.Text = "Contents for the fixture";
             source.AddSection();
-            source.AddParagraph("Second new heading").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Second new heading").Style = WordParagraphStyle.Heading1;
             held.Text = "Retained body edit";
             source.DocumentVariables["SplitDraft"] = "Pending";
             source.AutoUpdateToc = true;
@@ -322,8 +323,8 @@ namespace OfficeIMO.Tests {
                 using var first = new MemoryStream(pieces[0].ToBytes());
                 using WordDocument reopened = WordDocument.Load(first);
                 Assert.Equal("Pending", reopened.DocumentVariables["SplitDraft"]);
-                Assert.Equal("Contents for the fixture", reopened.TableOfContent!.Text);
-                var toc = reopened.TableOfContent.SdtNode;
+                Assert.Equal("Contents for the fixture", reopened.TableOfContents!.Text);
+                var toc = reopened.TableOfContents.SdtNode;
                 var following = toc.NextSibling;
                 Assert.Equal("Retained body edit", following.InnerText);
                 Assert.Contains(pieces[1].Paragraphs, paragraph => paragraph.Text == "Second new heading");

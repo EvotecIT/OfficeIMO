@@ -40,8 +40,8 @@ public sealed class WordProcessorRunContent {
         Bold = source.Bold;
         Italic = source.Italic;
         Strikethrough = source.Strike;
-        Underline = source.Underline;
-        VerticalPosition = source.VerticalPosition;
+        UnderlineStyle = source.Underline is { } underline ? WordTextFormattingMaps.ToOffice(underline) : null;
+        Baseline = source.VerticalPosition is { } position ? WordTextFormattingMaps.ToOffice(position) : null;
         FontSize = source.FontSizePoints.HasValue ? global::OfficeIMO.OfficeLength.Points(source.FontSizePoints.Value) : null;
         FontFamily = source.FontFamily;
         Color = Helpers.ParseNativeColor(source.ColorHex);
@@ -57,9 +57,9 @@ public sealed class WordProcessorRunContent {
     /// <summary>Gets whether strike-through was recovered.</summary>
     public bool Strikethrough { get; }
     /// <summary>Gets the recovered underline style.</summary>
-    public WordUnderlineStyle? Underline { get; }
-    /// <summary>Gets the recovered vertical text position.</summary>
-    public WordVerticalTextPosition? VerticalPosition { get; }
+    public global::OfficeIMO.OfficeTextDecorationStyle? UnderlineStyle { get; }
+    /// <summary>Gets the recovered superscript or subscript position.</summary>
+    public global::OfficeIMO.OfficeTextBaseline? Baseline { get; }
     /// <summary>Gets the recovered font size.</summary>
     public global::OfficeIMO.OfficeLength? FontSize { get; }
     /// <summary>Gets the recovered font family.</summary>
@@ -96,11 +96,11 @@ public sealed class WordProcessorStyleContent {
         Name = source.Name;
         Bold = source.Bold;
         Italic = source.Italic;
-        Underline = source.Underline;
+        UnderlineStyle = source.Underline is { } underline ? WordTextFormattingMaps.ToOffice(underline) : null;
         FontSize = source.FontSizePoints.HasValue ? global::OfficeIMO.OfficeLength.Points(source.FontSizePoints.Value) : null;
         FontFamily = source.FontFamily;
         Color = Helpers.ParseNativeColor(source.ColorHex);
-        Alignment = source.Alignment;
+        Alignment = source.Alignment is { } alignment ? WordTextFormattingMaps.ToOffice(alignment) : null;
         LineSpacing = source.LineSpacingPoints.HasValue ? global::OfficeIMO.OfficeLength.Points(source.LineSpacingPoints.Value) : null;
         SpacingBefore = source.SpacingBeforePoints.HasValue ? global::OfficeIMO.OfficeLength.Points(source.SpacingBeforePoints.Value) : null;
         SpacingAfter = source.SpacingAfterPoints.HasValue ? global::OfficeIMO.OfficeLength.Points(source.SpacingAfterPoints.Value) : null;
@@ -115,7 +115,7 @@ public sealed class WordProcessorStyleContent {
     /// <summary>Gets whether italic is part of the style.</summary>
     public bool Italic { get; }
     /// <summary>Gets the recovered underline style.</summary>
-    public WordUnderlineStyle? Underline { get; }
+    public global::OfficeIMO.OfficeTextDecorationStyle? UnderlineStyle { get; }
     /// <summary>Gets the recovered font size.</summary>
     public global::OfficeIMO.OfficeLength? FontSize { get; }
     /// <summary>Gets the recovered font family.</summary>
@@ -123,7 +123,7 @@ public sealed class WordProcessorStyleContent {
     /// <summary>Gets the recovered RGB color.</summary>
     public global::OfficeIMO.OfficeColor? Color { get; }
     /// <summary>Gets recovered paragraph alignment.</summary>
-    public WordParagraphAlignment? Alignment { get; }
+    public global::OfficeIMO.OfficeAlignment? Alignment { get; }
     /// <summary>Gets recovered physical line spacing.</summary>
     public global::OfficeIMO.OfficeLength? LineSpacing { get; }
     /// <summary>Gets recovered spacing before the paragraph.</summary>
@@ -145,7 +145,7 @@ public sealed class WordProcessorParagraphContent : WordProcessorBlockContent {
         Runs = source.Runs.ConvertAll(static run => new WordProcessorRunContent(run)).AsReadOnly();
         IsList = source.IsList;
         ListLevel = source.ListLevel;
-        Alignment = source.Alignment;
+        Alignment = source.Alignment is { } alignment ? WordTextFormattingMaps.ToOffice(alignment) : null;
         PageBreakBefore = source.PageBreakBefore;
         KeepWithNext = source.KeepWithNext;
         KeepLinesTogether = source.KeepLinesTogether;
@@ -163,7 +163,7 @@ public sealed class WordProcessorParagraphContent : WordProcessorBlockContent {
     /// <summary>Gets the recovered list nesting level.</summary>
     public int ListLevel { get; }
     /// <summary>Gets recovered alignment.</summary>
-    public WordParagraphAlignment? Alignment { get; }
+    public global::OfficeIMO.OfficeAlignment? Alignment { get; }
     /// <summary>Gets whether the source requested a page break before this paragraph.</summary>
     public bool PageBreakBefore { get; }
     /// <summary>Gets whether the source requested keeping this paragraph with the next.</summary>
@@ -255,7 +255,9 @@ public sealed class WordProcessorDetection {
 /// <summary>Options for reading WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class WordProcessorImportOptions {
-    /// <summary>Gets or sets hard resource limits.</summary>
+    /// <summary>Gets or sets the maximum source size in bytes. The default is 64 MiB.</summary>
+    public long MaxInputBytes { get; set; } = LegacyImportLimits.DefaultMaxInputBytes;
+    /// <summary>Gets or sets hard resource limits for recovered text, records, items, streams and images.</summary>
     public LegacyImportLimits Limits { get; set; } = new();
     /// <summary>Gets or sets an explicit family when the source signature is weak or damaged.</summary>
     public WordProcessorFormat? FormatHint { get; set; }

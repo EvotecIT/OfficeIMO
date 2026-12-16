@@ -189,8 +189,9 @@ namespace OfficeIMO.Tests {
         public void CompareStructureHonorsRevisionTextAndLocationIgnoreOptionsWhenMatching() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_revision_ignore_location_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                _ = document.PageSetup.Header;
-                document.Sections[0].AddHeaderParagraph("Tracked header", removeExistingParagraphs: true)
+                WordHeader header = document.PageSetup.Header;
+                foreach (WordParagraph existing in header.Paragraphs.ToList()) existing.Remove();
+                header.AddParagraph("Tracked header")
                     .AddInsertedText("Header revision", "OfficeIMO Tests", new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc));
                 document.Save();
             }
@@ -321,7 +322,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_paragraph_format_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Formatted paragraph").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Formatted paragraph").Style(WordParagraphStyle.Heading1);
                 document.Save();
             }
 
@@ -726,7 +727,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceInsertsDeletedContentControlsIntoOriginalFootnote() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_deleted_footnote_sdt_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
                 document.Save();
             }
 
@@ -734,7 +735,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_deleted_footnote_sdt_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
+                document.AddParagraph("Footnote anchor").AddFootnote("Footnote body");
                 document.Save();
             }
 
@@ -979,12 +980,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshSplitComplexInstruction.docx");
 
             using WordDocument document = WordDocument.Create(filePath);
-            WordTableOfContent toc = document.AddTableOfContent();
+            WordTableOfContents toc = document.AddTableOfContents();
             ReplaceTocInstructionWithSplitComplexField(toc);
             WordPartXml.EditBody(document, body => body.Append(CreateTcFieldParagraph("Alpha", "A")));
             WordPartXml.EditBody(document, body => body.Append(CreateTcFieldParagraph("Beta", "B")));
 
-            WordTableOfContentRefreshReport report = toc.RefreshEntries();
+            WordTableOfContentsRefreshReport report = toc.Refresh();
 
             Assert.Equal(1, report.EntryCount);
             Assert.Equal("Alpha", Assert.Single(report.Entries).Text);
@@ -996,12 +997,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshSplitComplexInstruction.docx");
 
             using WordDocument document = WordDocument.Create(filePath);
-            WordTableOfContent index = document.AddTableOfContent();
+            WordTableOfContents index = document.AddTableOfContents();
             ReplaceIndexInstructionWithSplitComplexField(index);
             AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" \\f \"A\" ");
             AddIndexEntryParagraph(document, "Beta topic", " XE \"Beta\" \\f \"B\" ");
 
-            WordIndexRefreshReport report = index.RefreshIndex("Split Complex Index");
+            WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Split Complex Index" });
 
             WordIndexEntry entry = Assert.Single(report.Entries);
             Assert.Equal("Alpha", entry.Term);
@@ -1021,7 +1022,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<Paragraph>(), paragraph =>
                     paragraph.Descendants<FieldCode>().Any(fieldCode => fieldCode.Text.Contains("AUTHOR", StringComparison.Ordinal)));
@@ -1047,7 +1048,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 OpenXmlElement[] bodyChildren = WordPartXml.Body(document).ChildElements.ToArray();
 
                 Assert.IsType<Paragraph>(bodyChildren[0]);
@@ -1075,7 +1076,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 OpenXmlElement[] bodyChildren = WordPartXml.Body(document).ChildElements.ToArray();
 
                 Assert.IsType<Paragraph>(bodyChildren[0]);
@@ -1107,7 +1108,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 OpenXmlElement[] bodyChildren = WordPartXml.Body(document).ChildElements.ToArray();
 
                 Assert.IsType<Paragraph>(bodyChildren[0]);
@@ -1371,12 +1372,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListUniqueRelatedBookmarkIds.docx");
 
             using WordDocument document = WordDocument.Create(filePath);
-            WordTableOfContent list = document.AddTableOfContent();
+            WordTableOfContents list = document.AddTableOfContents();
             AddGeneratedCaptionParagraph(document, "_BodyCaptionUnique", "Figure", "1", "Body deployment view");
             document.PageSetup.Header!.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
             document.PageSetup.Footer!.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
-            WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+            WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
             Assert.Equal(3, report.EntryCount);
             string[] bookmarkIds = WordPartXml.Headers(document).SelectMany(part => part.Descendants<BookmarkStart>())
@@ -1478,7 +1479,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                document.AddParagraph("New comment target").AddComment("OfficeIMO Tests", "OT", "New comment");
+                document.AddParagraph("New comment target").AddComment("New comment", "OfficeIMO Tests", "OT");
 
                 var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.DoesNotContain(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "0000000A");
@@ -1504,7 +1505,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                document.AddParagraph("New comment target").AddComment("OfficeIMO Tests", "OT", "New comment");
+                document.AddParagraph("New comment target").AddComment("New comment", "OfficeIMO Tests", "OT");
 
                 var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "80000001");
@@ -1528,7 +1529,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordComment parent = Assert.Single(WordComment.GetAllComments(document));
-                parent.AddReply("OfficeIMO Tests", "OT", "Imported reply");
+                parent.AddReply("Imported reply", "OfficeIMO Tests", "OT");
 
                 var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
@@ -1562,7 +1563,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordComment parent = Assert.Single(WordComment.GetAllComments(document));
-                parent.AddReply("OfficeIMO Tests", "OT", "Imported reply");
+                parent.AddReply("Imported reply", "OfficeIMO Tests", "OT");
 
                 string parentParaId = Assert.Single(
                     WordPartXml.Comments(document)!.Elements<Comment>(),
@@ -1832,7 +1833,7 @@ namespace OfficeIMO.Tests {
             mainPart.Document.Save();
         }
 
-        private static void ReplaceTocInstructionWithSplitComplexField(WordTableOfContent toc) {
+        private static void ReplaceTocInstructionWithSplitComplexField(WordTableOfContents toc) {
             toc.Edit(block => {
                 SimpleField field = block.Descendants<SimpleField>().First();
                 Paragraph paragraph = field.Ancestors<Paragraph>().First();
@@ -1851,7 +1852,7 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static void ReplaceIndexInstructionWithSplitComplexField(WordTableOfContent index) {
+        private static void ReplaceIndexInstructionWithSplitComplexField(WordTableOfContents index) {
             index.Edit(block => {
                 SimpleField field = block.Descendants<SimpleField>().First();
                 Paragraph paragraph = field.Ancestors<Paragraph>().First();

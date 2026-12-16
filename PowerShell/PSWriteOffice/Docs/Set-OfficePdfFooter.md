@@ -11,12 +11,12 @@ Composes running PDF Footer text, child runs or the native builder inside New-Of
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Set-OfficePdfFooter [[-Text] <string>] [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-FirstPage] [-EvenPage] [<CommonParameters>]
+Set-OfficePdfFooter [[-Text] <string>] [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-Type <OfficeHeaderFooterKind>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Set-OfficePdfFooter [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-FirstPage] [-EvenPage] [<CommonParameters>]
+Set-OfficePdfFooter [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-Size <OfficeLength>] [-Type <OfficeHeaderFooterKind>] [<CommonParameters>]
 ```
 
 ### Builder
@@ -34,6 +34,23 @@ Composes running PDF Footer text, child runs or the native builder inside New-Of
 New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }
 ```
 
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
+    Set-OfficePdfFooter -Alignment Right {
+        PdfText 'Employee handbook - '
+        PdfPageNumber
+    }
+    Set-OfficePdfFooter -Alignment Left -Type Even {
+        PdfPageNumber
+        PdfText ' - Employee handbook'
+    }
+    PdfHeading 'Welcome'
+}
+```
+
+Puts the page number on the outside edge: right on odd pages, left on even pages.
 
 ## PARAMETERS
 
@@ -85,38 +102,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -EvenPage
-Configure the even page variant.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -FirstPage
-Configure the first page variant.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Size
 Text size; bare numbers mean points.
 
@@ -144,6 +129,22 @@ Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Type
+Pages the footer appears on: Default (every page without its own variant), First or Even.
+
+```yaml
+Type: OfficeHeaderFooterKind
+Parameter Sets: Text, Content
+Aliases: None
+Possible values: Default, First, Even
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

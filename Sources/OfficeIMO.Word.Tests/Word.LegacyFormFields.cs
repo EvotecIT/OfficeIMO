@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(surname.CalculateOnExit);
 
                 WordFormField agree = fields[1];
-                Assert.True(agree.Checked);
+                Assert.True(agree.IsChecked);
                 Assert.False(agree.DefaultChecked);
                 Assert.Equal(12, agree.CheckBoxSize?.ToPoints());
                 Assert.Throws<InvalidOperationException>(() => agree.Text);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
 
                 surname.Text = "smith";
                 Assert.Throws<ArgumentException>(() => surname.Text = "a much longer name");
-                agree.Checked = false;
+                agree.IsChecked = false;
                 colour.SelectedIndex = 2;
                 Assert.Throws<ArgumentOutOfRangeException>(() => colour.SelectedIndex = 3);
                 saved = document.ToBytes();
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument reloaded = WordDocument.Load(new MemoryStream(saved));
             Assert.Equal("SMITH", reloaded.FormFields[0].Text);
-            Assert.False(reloaded.FormFields[1].Checked);
+            Assert.False(reloaded.FormFields[1].IsChecked);
             Assert.Equal("Blue", reloaded.FormFields[2].SelectedItem);
         }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                 WordFormField size = document.AddParagraph("Size: ").AddFormField(WordFormFieldType.DropDown, "Size");
                 size.Items = new[] { "S", "M", "L" };
                 size.DefaultIndex = 1;
-                document.Settings.ProtectionType = WordDocumentProtectionType.Forms;
+                document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.Forms });
                 saved = document.ToBytes();
             }
 
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, fields.Count);
                 Assert.Equal("Your name", fields[0].Text);
                 Assert.Equal(40, fields[0].MaxLength);
-                Assert.True(fields[1].Checked);
+                Assert.True(fields[1].IsChecked);
                 Assert.Equal(new[] { "S", "M", "L" }, fields[2].Items);
                 Assert.Equal("M", fields[2].SelectedItem);
 

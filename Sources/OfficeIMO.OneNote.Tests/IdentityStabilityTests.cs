@@ -23,24 +23,24 @@ public sealed class IdentityStabilityTests {
     [Fact]
     public void RepeatedNotebookWritesRetainHierarchyAndNestedTocIdentities() {
         var notebook = new OneNoteNotebook { Name = "Stable notebook" };
-        notebook.Sections.Add(CreateSection("Root"));
+        notebook.AddSection(CreateSection("Root"));
         var group = new OneNoteSectionGroup { Name = "Group" };
-        group.Sections.Add(CreateSection("Nested"));
-        notebook.SectionGroups.Add(group);
+        group.AddSection(CreateSection("Nested"));
+        notebook.AddSectionGroup(group);
 
         byte[] firstToc = OneNoteTableOfContentsWriter.Write(notebook);
         AssertNotebookIdentitiesAssigned(notebook, includeSectionContent: false);
         string[] assignedToc = CaptureNotebookIdentities(notebook);
         byte[] secondToc = OneNoteTableOfContentsWriter.Write(notebook);
         Assert.Equal(
-            CaptureNotebookIdentities(OneNoteNotebookReader.Read(new MemoryStream(firstToc))),
-            CaptureNotebookIdentities(OneNoteNotebookReader.Read(new MemoryStream(secondToc))));
+            CaptureNotebookIdentities(OneNoteNotebook.Load(new MemoryStream(firstToc))),
+            CaptureNotebookIdentities(OneNoteNotebook.Load(new MemoryStream(secondToc))));
         Assert.Equal(assignedToc, CaptureNotebookIdentities(notebook));
 
-        byte[] firstPackage = OneNotePackageWriter.Write(notebook);
+        byte[] firstPackage = notebook.ToBytes();
         AssertNotebookIdentitiesAssigned(notebook, includeSectionContent: true);
         string[] assignedPackage = CaptureNotebookIdentities(notebook);
-        byte[] secondPackage = OneNotePackageWriter.Write(notebook);
+        byte[] secondPackage = notebook.ToBytes();
         OneNoteNotebook firstRead = OneNotePackageReader.Read(new MemoryStream(firstPackage), "first.onepkg");
         OneNoteNotebook secondRead = OneNotePackageReader.Read(new MemoryStream(secondPackage), "second.onepkg");
 
@@ -62,7 +62,7 @@ public sealed class IdentityStabilityTests {
         second.Author = shared;
         page.DirectContent.Add(first);
         page.DirectContent.Add(second);
-        section.Pages.Add(page);
+        section.AddPage(page);
         var options = new OneNoteSaveOptions { StorageFormat = storageFormat };
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes(options)));
@@ -108,7 +108,7 @@ public sealed class IdentityStabilityTests {
         listed.Runs[0].Style.Bold = true;
         listed.Runs[1].Hyperlink = "https://example.invalid/item";
         listed.List = new OneNoteListInfo { Ordered = true, Level = 1, DisplayIndex = 2 };
-        listed.Style.Alignment = OneNoteParagraphAlignment.Center;
+        listed.Style.Alignment = OfficeAlignment.Center;
         listed.Author = new OneNoteAuthor { Name = "Stable author" };
         listed.Tags.Add(new OneNoteTag {
             ActionItemType = 0,
@@ -120,7 +120,7 @@ public sealed class IdentityStabilityTests {
         var table = new OneNoteTable { BordersVisible = true };
         table.ColumnWidthsHalfInches.Add(3);
         var row = new OneNoteTableRow();
-        var cell = new OneNoteTableCell { ShadingColorArgb = 0xFFF0F0F0U };
+        var cell = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgb(0xF0, 0xF0, 0xF0) };
         cell.Content.Add(Paragraph("Cell"));
         row.Cells.Add(cell);
         table.Rows.Add(row);
@@ -129,12 +129,12 @@ public sealed class IdentityStabilityTests {
         page.DirectContent.Add(new OneNoteImage {
             FileName = "diagram.png",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
         page.DirectContent.Add(new OneNoteEmbeddedFile {
             FileName = "notes.txt",
             MediaType = "text/plain",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
         });
         page.DirectContent.Add(new OneNoteMath { Text = "x + y" });
 
@@ -156,7 +156,7 @@ public sealed class IdentityStabilityTests {
         version.DirectContent.Add(Paragraph("Version text"));
         page.VersionHistory.Add(version);
 
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

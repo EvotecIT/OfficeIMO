@@ -26,10 +26,10 @@ Describe 'Word table cell padding' {
             $cells = @($doc.Tables[0] | Get-OfficeWordTableCell)
             $cells.Count | Should -Be 4
             foreach ($cell in $cells) {
-                [math]::Abs($cell.MarginTop.ToCentimeters() - 0.12) | Should -BeLessThan 0.002
-                [math]::Abs($cell.MarginBottom.ToCentimeters() - 0.14) | Should -BeLessThan 0.002
-                [math]::Abs($cell.MarginLeft.ToCentimeters() - 0.16) | Should -BeLessThan 0.002
-                [math]::Abs($cell.MarginRight.ToCentimeters() - 0.18) | Should -BeLessThan 0.002
+                [math]::Abs($cell.PaddingTop.ToCentimeters() - 0.12) | Should -BeLessThan 0.002
+                [math]::Abs($cell.PaddingBottom.ToCentimeters() - 0.14) | Should -BeLessThan 0.002
+                [math]::Abs($cell.PaddingLeft.ToCentimeters() - 0.16) | Should -BeLessThan 0.002
+                [math]::Abs($cell.PaddingRight.ToCentimeters() - 0.18) | Should -BeLessThan 0.002
             }
             $cells[2].Paragraphs[0].Text | Should -Be 'Warsaw'
             $report = Test-OfficeDocument -Path $path -Check Security,Schema
@@ -49,8 +49,8 @@ Describe 'Word table cell padding' {
         $doc = Open-OfficeWord -Path $path
         try {
             $cell = $doc.Tables[0].Rows[1].Cells[0]
-            $cell.MarginTop | Should -BeNullOrEmpty
-            [math]::Abs($cell.MarginLeft.ToCentimeters() - 0.16) | Should -BeLessThan 0.002
+            $cell.PaddingTop | Should -BeNullOrEmpty
+            [math]::Abs($cell.PaddingLeft.ToCentimeters() - 0.16) | Should -BeLessThan 0.002
             $cell.Paragraphs[0].Text | Should -Be 'Dublin'
         } finally { $doc | Close-OfficeWord }
     }

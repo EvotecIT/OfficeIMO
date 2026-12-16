@@ -18,9 +18,9 @@ internal sealed partial class PublisherPageProjector {
         if (_publication.Text.Frames.TryGetValue(shape.Id, out PublisherFrameState? frame))
             return new FrameRectangle(frame.X, frame.Y, frame.Width, frame.Height);
         if (_publication.Pictures.TryGetValue(shape.Id, out PublisherPicture? picture) && picture.CanEdit)
-            return new FrameRectangle(picture.X, picture.Y, picture.Width, picture.Height);
+            return new FrameRectangle(picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints);
         if (_publication.Shapes.TryGetValue(shape.Id, out PublisherShape? vector) && vector.CanEdit)
-            return new FrameRectangle(vector.X, vector.Y, vector.Width, vector.Height);
+            return new FrameRectangle(vector.XPoints, vector.YPoints, vector.WidthPoints, vector.HeightPoints);
         var origin = PageOrigin(shape);
         var bounds = PublisherNativeGeometry.Bounds(shape, origin.X, origin.Y);
         return new FrameRectangle(bounds.X, bounds.Y, bounds.Width, bounds.Height);

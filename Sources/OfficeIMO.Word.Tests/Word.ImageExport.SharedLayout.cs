@@ -93,26 +93,13 @@ public sealed class WordSharedPageLayoutTests {
         using WordDocument document = CreateDocument();
         var sequential = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .3D });
         var parallel = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .3D, MaxDegreeOfParallelism = 4 });
-        var asynchronous = await document.ToImagesAsync(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .3D, MaxDegreeOfParallelism = 2 });
+        var asynchronous = (await document.ToImagesAsync(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .3D, MaxDegreeOfParallelism = 2 })).Value;
         Assert.True(sequential.Count > 2);
         Assert.Equal(sequential.Select(image => image.Bytes), parallel.Select(image => image.Bytes), ByteArrayComparer.Instance);
         Assert.Equal(sequential.Select(image => image.Bytes), asynchronous.Select(image => image.Bytes), ByteArrayComparer.Instance);
         Assert.Equal(sequential.Select(image => image.Name), asynchronous.Select(image => image.Name));
-        Assert.Equal((await document.ToImageAsync(new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("2") })).Bytes,
+        Assert.Equal((await document.ToImageAsync(new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("2") })).Value.Bytes,
             document.ToImage(new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("2") }).Bytes);
-    }
-
-    [Fact]
-    public async Task WordConsumersReceiveTheBatchPagesInOrder() {
-        using WordDocument document = CreateDocument();
-        var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .3D, MaxDegreeOfParallelism = 2 };
-        var batch = document.ToImages(options);
-        var streamed = new List<OfficeImageExportResult>();
-        document.ToImages(streamed.Add, options);
-        var streamedAsync = new List<OfficeImageExportResult>();
-        await document.ToImagesAsync((image, _) => { streamedAsync.Add(image); return Task.CompletedTask; }, options);
-        Assert.Equal(batch.Select(image => image.Bytes), streamed.Select(image => image.Bytes), ByteArrayComparer.Instance);
-        Assert.Equal(batch.Select(image => image.Bytes), streamedAsync.Select(image => image.Bytes), ByteArrayComparer.Instance);
     }
 
     [Fact]
@@ -129,10 +116,10 @@ public sealed class WordSharedPageLayoutTests {
     public void SharedLayoutHonorsConversionSettingsAndClonesThem() {
         using WordDocument document = CreateDocument();
         var options = new WordImageExportOptions {
-            LayoutOptions = new WordPdfExportOptions { PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }
+            LayoutOptions = new WordPdfExportOptions { PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }
         };
         WordImageExportOptions clone = options.Clone();
-        options.LayoutOptions.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(800));
+        options.LayoutOptions.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(800));
         var expected = document.ConvertToPdfWithEvidence(clone.LayoutOptions).ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg });
         clone.Format = OfficeImageExportFormat.Svg;
         var actual = document.ToImages(clone);

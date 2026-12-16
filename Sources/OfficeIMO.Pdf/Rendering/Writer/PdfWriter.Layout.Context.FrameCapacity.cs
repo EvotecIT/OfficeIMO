@@ -40,7 +40,7 @@ internal static partial class PdfWriter {
                 if (index == activeContainerScopes.Count) break;
                 var scope = activeContainerScopes[index];
                 var frame = ResolveContainerFrame(scope.Container, scope.Style, frameX, frameWidth);
-                frameX = frame.X + scope.Style.PaddingX.ToPoints();
+                frameX = frame.X + scope.Style.LeftPadding;
                 frameWidth = frame.ContentWidth;
                 bottom += scope.Style.FragmentBottomInset.ToPoints();
                 top -= scope.Style.GetFragmentTopPadding(isContinuation: true);

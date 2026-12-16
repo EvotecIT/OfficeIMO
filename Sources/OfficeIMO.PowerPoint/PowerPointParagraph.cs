@@ -184,27 +184,6 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointTextRun AddText(string text) => InsertRun(text);
 
         /// <summary>
-        /// Appends text as a new run with basic formatting and returns that run.
-        /// </summary>
-        public PowerPointTextRun AddFormattedText(string text, bool bold = false, bool italic = false,
-            PowerPointUnderlineStyle? underline = null, bool strikethrough = false) {
-            PowerPointTextRun wrapper = InsertRun(text);
-            if (bold) {
-                wrapper.Bold = true;
-            }
-            if (italic) {
-                wrapper.Italic = true;
-            }
-            if (underline != null) {
-                wrapper.UnderlineStyle = underline;
-            }
-            if (strikethrough) {
-                wrapper.Strikethrough = true;
-            }
-            return wrapper;
-        }
-
-        /// <summary>
         /// Runs within the paragraph.
         /// </summary>
         public IReadOnlyList<PowerPointTextRun> Runs {
@@ -228,10 +207,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Gets or sets paragraph alignment.
         /// </summary>
-        public PowerPointTextAlignment? Alignment {
-            get => Properties.Attribute("algn") is { } token && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointTextAlignment alignment)
-                ? alignment : null;
-            set => SetProperty("algn", value?.ToOpenXmlToken());
+        public OfficeAlignment? Alignment {
+            get => PowerPointTextValueMaps.ReadAlignment(Properties.Attribute("algn"));
+            set => SetProperty("algn", PowerPointTextValueMaps.WriteAlignment(value));
         }
 
         /// <summary>
@@ -246,7 +224,7 @@ namespace OfficeIMO.PowerPoint {
         /// Sets paragraph alignment and returns the paragraph for chaining.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetAlignment(PowerPointTextAlignment alignment) {
+        internal PowerPointParagraph SetAlignment(OfficeAlignment alignment) {
             Alignment = alignment;
             return this;
         }
@@ -354,17 +332,31 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Gets or sets line spacing as a physical length.
+        /// Gets or sets line spacing: a multiple of the line height or an exact height. DrawingML has no minimum
+        /// height, so <see cref="OfficeLineSpacing.AtLeast" /> is stored as an exact height. Null removes it.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? LineSpacing {
+        public OfficeLineSpacing? LineSpacing {
+            get => ExactLineSpacing is { } height ? OfficeLineSpacing.Exact(height)
+                : LineSpacingMultiple is { } multiple ? OfficeLineSpacing.Multiple(multiple) : null;
+            set {
+                if (value is not { } spacing) {
+                    SetSpacing("lnSpc", "spcPts", null);
+                } else if (spacing.MultipleValue is { } multiple) {
+                    LineSpacingMultiple = multiple;
+                } else {
+                    ExactLineSpacing = spacing.Height;
+                }
+            }
+        }
+
+        // Line spacing stored as an exact height (a:spcPts).
+        internal global::OfficeIMO.OfficeLength? ExactLineSpacing {
             get => FromSpacingPoints(SpacingValue("lnSpc", "spcPts"));
             set => SetSpacing("lnSpc", "spcPts", value == null ? null : ToSpacingPoints(value.Value));
         }
 
-        /// <summary>
-        /// Gets or sets line spacing as a multiplier (1.0 = 100%).
-        /// </summary>
-        public double? LineSpacingMultiplier {
+        // Line spacing stored as a multiple of the line height (a:spcPct).
+        internal double? LineSpacingMultiple {
             get => FromSpacingPercent(SpacingValue("lnSpc", "spcPct"));
             set => SetSpacing("lnSpc", "spcPct", value == null ? null : ToSpacingPercent(value.Value));
         }
@@ -373,17 +365,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets line spacing and returns the paragraph for chaining.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetLineSpacing(global::OfficeIMO.OfficeLength value) {
+        internal PowerPointParagraph SetLineSpacing(OfficeLineSpacing value) {
             LineSpacing = value;
-            return this;
-        }
-
-        /// <summary>
-        /// Sets line spacing as a multiplier (1.0 = 100%) and returns the paragraph for chaining.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetLineSpacingMultiplier(double multiplier) {
-            LineSpacingMultiplier = multiplier;
             return this;
         }
 
@@ -598,34 +581,23 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Applies an auto-numbered bullet to the paragraph.
+        /// Applies the numbering style and continues the list unless a start value is supplied.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetNumbered(PowerPointNumberingScheme style, int startAt = 1) {
-            OfficeXmlNode numbered = SetAutoNumber(style);
-            numbered.SetInt32Attribute("startAt", startAt);
-        }
-
-        /// <summary>
-        /// Applies an auto-numbered bullet to the paragraph without resetting the start value.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetNumbered(PowerPointNumberingScheme style) => SetAutoNumber(style);
-
-        private OfficeXmlNode SetAutoNumber(PowerPointNumberingScheme style) {
+        internal void SetNumbered(PowerPointNumberingScheme style, int? start = null) {
             OfficeXmlNode properties = EnsureProperties();
             ClearBulletInternal(properties);
             OfficeXmlNode numbered = properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buAutoNum", ATextParagraphPropertiesView.Order);
             numbered.SetAttribute("type", style.ToOpenXmlToken());
-            return numbered;
+            if (start.HasValue) numbered.SetInt32Attribute("startAt", start.Value);
         }
 
         /// <summary>
         /// Applies a default auto-numbered bullet (Arabic period) to the paragraph.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetNumbered(int startAt = 1) {
-            SetNumbered(PowerPointNumberingScheme.ArabicPeriod, startAt);
+        internal void SetNumbered(int start = 1) {
+            SetNumbered(PowerPointNumberingScheme.ArabicPeriod, start);
         }
 
         /// <summary>

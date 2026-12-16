@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             firstCell.SplitVertically(1);
             Assert.False(cellBelow.HasVerticalMerge);
 
-            WordTableRow addedRow = table.AddRow(2);
+            WordTableRow addedRow = table.AddRowWithCells(2);
             Assert.Same(addedRow, table.Rows[2]);
             Assert.Equal(2, firstRows.Count);
 

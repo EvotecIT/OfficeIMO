@@ -12,190 +12,72 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath);
             document.RequestRecalcOnOpen();
-            VisioPage page = document.AddPage("Colored Shapes", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Colored Shapes", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21));
+            page.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
+
+            // Positions are the top-left corner of each box, measured from the page's top-left corner, in inches.
+            VisioShape AddBox(double left, double top, double width, double height, string text, Color fill, Color stroke, double strokeWidthInches) {
+                VisioShape shape = page.AddRectangle(OfficeLength.Inches(left), OfficeLength.Inches(top), OfficeLength.Inches(width), OfficeLength.Inches(height), text);
+                shape.FillColor = fill;
+                shape.StrokeColor = stroke;
+                shape.StrokeWidth = OfficeLength.Inches(strokeWidthInches);
+                return shape;
+            }
 
             // Row 1: Basic colored rectangles
-            var blueRect = new VisioShape("1", OfficeLength.Inches(1.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Blue") {
-                FillColor = Color.LightBlue,
-                LineColor = Color.DarkBlue,
-                LineWeight = 0.02,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(blueRect);
+            AddBox(0.75, 0.75, 1.5, 1, "Blue", Color.LightBlue, Color.DarkBlue, 0.02);
+            AddBox(2.75, 0.75, 1.5, 1, "Green", Color.LightGreen, Color.DarkGreen, 0.03);
+            AddBox(4.75, 0.75, 1.5, 1, "Red", Color.LightPink, Color.DarkRed, 0.025);
+            AddBox(6.75, 0.75, 1.5, 1, "Yellow", Color.LightYellow, Color.Orange, 0.02);
+            AddBox(8.75, 0.75, 1.5, 1, "Purple", Color.Lavender, Color.Purple, 0.03);
 
-            var greenRect = new VisioShape("2", OfficeLength.Inches(3.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Green") {
-                FillColor = Color.LightGreen,
-                LineColor = Color.DarkGreen,
-                LineWeight = 0.03,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(greenRect);
+            // Row 2: Different line styles
+            VisioShape dashedRect = AddBox(0.75, 2.75, 1.5, 1, "Dashed", Color.LightCyan, Color.Black, 0.02);
+            dashedRect.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
 
-            var redRect = new VisioShape("3", OfficeLength.Inches(5.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Red") {
-                FillColor = Color.LightPink,
-                LineColor = Color.DarkRed,
-                LineWeight = 0.025,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(redRect);
+            AddBox(2.75, 2.75, 1.5, 1, "Thick", Color.Beige, Color.Brown, 0.08);
 
-            var yellowRect = new VisioShape("4", OfficeLength.Inches(7.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Yellow") {
-                FillColor = Color.LightYellow,
-                LineColor = Color.Orange,
-                LineWeight = 0.02,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(yellowRect);
+            VisioShape noFillRect = AddBox(4.75, 2.75, 1.5, 1, "No Fill", Color.Transparent, Color.Navy, 0.04);
+            noFillRect.FillPattern = 0; // No fill
 
-            var purpleRect = new VisioShape("5", OfficeLength.Inches(9.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Purple") {
-                FillColor = Color.Lavender,
-                LineColor = Color.Purple,
-                LineWeight = 0.03,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(purpleRect);
-
-            // Row 2: Different line patterns
-            var dashedRect = new VisioShape("6", OfficeLength.Inches(1.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Dashed") {
-                FillColor = Color.LightCyan,
-                LineColor = Color.Black,
-                LineWeight = 0.02,
-                LinePattern = 2, // Dashed
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(dashedRect);
-
-            var thickBorderRect = new VisioShape("7", OfficeLength.Inches(3.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Thick") {
-                FillColor = Color.Beige,
-                LineColor = Color.Brown,
-                LineWeight = 0.08, // Very thick
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(thickBorderRect);
-
-            var noFillRect = new VisioShape("8", OfficeLength.Inches(5.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "No Fill") {
-                FillColor = Color.Transparent,
-                LineColor = Color.Navy,
-                LineWeight = 0.04,
-                LinePattern = 1, // Solid
-                FillPattern = 0  // No fill
-            };
-            page.Shapes.Add(noFillRect);
-
-            var gradientSimRect = new VisioShape("9", OfficeLength.Inches(7.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Gradient") {
-                FillColor = Color.FromRgb(200, 220, 255), // Light blue gradient simulation
-                LineColor = Color.SteelBlue,
-                LineWeight = 0.025,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(gradientSimRect);
-
-            var grayRect = new VisioShape("10", OfficeLength.Inches(9.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Gray") {
-                FillColor = Color.LightGray,
-                LineColor = Color.DarkGray,
-                LineWeight = 0.02,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(grayRect);
+            AddBox(6.75, 2.75, 1.5, 1, "Gradient", Color.FromRgb(200, 220, 255), Color.SteelBlue, 0.025);
+            AddBox(8.75, 2.75, 1.5, 1, "Gray", Color.LightGray, Color.DarkGray, 0.02);
 
             // Row 3: Larger shapes with data
-            var dataShape1 = new VisioShape("11", OfficeLength.Inches(2.5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1.5), "Data Box 1") {
-                FillColor = Color.FromRgb(255, 245, 230), // Light peach
-                LineColor = Color.Coral,
-                LineWeight = 0.03,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
+            VisioShape dataShape1 = AddBox(1.5, 4.5, 2, 1.5, "Data Box 1", Color.FromRgb(255, 245, 230), Color.Coral, 0.03);
             dataShape1.Data["Type"] = "Process";
             dataShape1.Data["Status"] = "Active";
             dataShape1.Data["Owner"] = "Team A";
-            page.Shapes.Add(dataShape1);
 
-            var dataShape2 = new VisioShape("12", OfficeLength.Inches(5.5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1.5), "Data Box 2") {
-                FillColor = Color.FromRgb(240, 255, 240), // Honeydew
-                LineColor = Color.ForestGreen,
-                LineWeight = 0.03,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
+            VisioShape dataShape2 = AddBox(4.5, 4.5, 2, 1.5, "Data Box 2", Color.FromRgb(240, 255, 240), Color.ForestGreen, 0.03);
             dataShape2.Data["Type"] = "Database";
             dataShape2.Data["Status"] = "Online";
             dataShape2.Data["Size"] = "Large";
-            page.Shapes.Add(dataShape2);
 
-            var dataShape3 = new VisioShape("13", OfficeLength.Inches(8.5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1.5), "Data Box 3") {
-                FillColor = Color.FromRgb(255, 240, 245), // Lavender blush
-                LineColor = Color.MediumVioletRed,
-                LineWeight = 0.03,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
+            VisioShape dataShape3 = AddBox(7.5, 4.5, 2, 1.5, "Data Box 3", Color.FromRgb(255, 240, 245), Color.MediumVioletRed, 0.03);
             dataShape3.Data["Type"] = "Output";
             dataShape3.Data["Status"] = "Complete";
             dataShape3.Data["Format"] = "PDF";
-            page.Shapes.Add(dataShape3);
 
-            // Add connectors between data shapes
-            var connector1 = new VisioConnector(dataShape1, dataShape2) {
-                LineColor = Color.Blue,
-                LineWeight = 0.02,
-                LinePattern = 1,
-                EndArrow = EndArrow.Arrow
-            };
-            page.Connectors.Add(connector1);
-
-            var connector2 = new VisioConnector(dataShape2, dataShape3) {
-                LineColor = Color.Green,
-                LineWeight = 0.02,
-                LinePattern = 1,
-                EndArrow = EndArrow.Arrow
-            };
-            page.Connectors.Add(connector2);
+            // Connectors between the data shapes
+            page.AddConnector(dataShape1, dataShape2, new VisioConnectorOptions {
+                StrokeColor = Color.Blue,
+                StrokeWidth = OfficeLength.Inches(0.02),
+                EndArrow = OfficeLineMarkerKind.Arrow
+            });
+            page.AddConnector(dataShape2, dataShape3, new VisioConnectorOptions {
+                StrokeColor = Color.Green,
+                StrokeWidth = OfficeLength.Inches(0.02),
+                EndArrow = OfficeLineMarkerKind.Arrow
+            });
 
             // Row 4: Special effects
-            var shadowShape = new VisioShape("14", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "Shadow") {
-                FillColor = Color.FromRgb(240, 240, 240),
-                LineColor = Color.Black,
-                LineWeight = 0.01,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(shadowShape);
-
-            var roundedShape = new VisioShape("15", OfficeLength.Inches(4.5), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "Rounded") {
-                FillColor = Color.SkyBlue,
-                LineColor = Color.DodgerBlue,
-                LineWeight = 0.025,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(roundedShape);
-
-            var doubleLineShape = new VisioShape("16", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "Double") {
-                FillColor = Color.Wheat,
-                LineColor = Color.SaddleBrown,
-                LineWeight = 0.015,
-                LinePattern = 3, // Double line pattern if supported
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(doubleLineShape);
-
-            var transparentShape = new VisioShape("17", OfficeLength.Inches(9.5), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "50% Trans") {
-                FillColor = Color.FromRgba(0, 0, 255, 128), // Semi-transparent blue
-                LineColor = Color.Blue,
-                LineWeight = 0.02,
-                LinePattern = 1, // Solid
-                FillPattern = 1  // Solid
-            };
-            page.Shapes.Add(transparentShape);
+            AddBox(1.1, 6.5, 1.8, 1.2, "Shadow", Color.FromRgb(240, 240, 240), Color.Black, 0.01);
+            AddBox(3.6, 6.5, 1.8, 1.2, "Rounded", Color.SkyBlue, Color.DodgerBlue, 0.025);
+            VisioShape dottedShape = AddBox(6.1, 6.5, 1.8, 1.2, "Dotted", Color.Wheat, Color.SaddleBrown, 0.015);
+            dottedShape.StrokeDashStyle = OfficeStrokeDashStyle.Dot;
+            AddBox(8.6, 6.5, 1.8, 1.2, "50% Trans", Color.FromRgba(0, 0, 255, 128), Color.Blue, 0.02);
 
             document.Save();
 

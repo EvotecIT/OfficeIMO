@@ -41,16 +41,16 @@ namespace OfficeIMO.Excel.Benchmarks {
                 ExcelSheet sheet = document.AddSheet("Report");
                 for (int column = 1; column <= Columns; column++) {
                     sheet.Cell(1, column).Value("Header " + column);
-                    sheet.Cell(1, column).Bold().FillColor(OfficeColor.Parse("D9EAF7")).Color(OfficeColor.Parse("1F4E79"));
+                    sheet.Cell(1, column).Bold().FillColor(OfficeColor.Parse("D9EAF7")).FontColor(OfficeColor.Parse("1F4E79"));
                 }
                 if (StyleInBatch) sheet.Batch(WriteRows); else WriteRows(sheet);
-                sheet.Range("A1:L" + (RowCount + 1)).CreateTable("Report", hasHeader: true, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:L" + (RowCount + 1), hasHeader: true, name: "Report", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sheet.View.Freeze(1, 0);
                 for (int column = 1; column <= Columns; column++) {
                     sheet.ColumnWidth(column, OfficeIMO.Excel.ExcelColumnWidth.Characters(18 + column));
                     sheet.Range(1, column, RowCount + 1, column).WrapText();
                 }
-                for (int row = 2; row <= RowCount + 1; row++) sheet.RowHeight(row, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+                for (int row = 2; row <= RowCount + 1; row++) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(42));
                 sheet.View.ShowGridlines = false;
                 sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);

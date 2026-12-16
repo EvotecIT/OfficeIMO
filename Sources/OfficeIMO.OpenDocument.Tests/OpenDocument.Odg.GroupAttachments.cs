@@ -12,7 +12,7 @@ public sealed class OpenDocumentOdgGroupAttachmentTests {
         group.Children.AddRectangle(Rect(20, 15, 20, 20));
         var nested = group.Children.AddGroup();
         var child = nested.Children.AddEllipse(Rect(20, 30, 20, 20));
-        child.Transform = "scale(2 1) translate(10pt 5pt)";
+        child.NativeTransform = "scale(2 1) translate(10pt 5pt)";
         var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(250, 35));
         connector.AttachStartToShape(group);
         Assert.Equal(90, connector.X1.ToPoints(), 5);
@@ -81,6 +81,6 @@ public sealed class OpenDocumentOdgGroupAttachmentTests {
         Assert.Contains(connector.ConnectorRouteCommands, command => command.Point.Y > 20);
     }
 
-    private static OdfRect Rect(double x, double y, double width, double height) =>
-        new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Rect(double x, double y, double width, double height) =>
+        new OfficeRect(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height));
 }

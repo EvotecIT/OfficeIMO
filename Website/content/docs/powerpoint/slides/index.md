@@ -21,7 +21,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`PowerPointSlide` is where slide content goes. Text boxes, pictures, tables, and charts are placed by position and size. `OfficeLength` states the unit (`Centimeters`, `Points`, `Inches`, `Emus`), and `PowerPointLayoutBox` bundles a position and size so you can reuse one region. For tables and charts see [PowerPoint charts and tables](/docs/powerpoint/charts-tables/).
+`PowerPointSlide` is where slide content goes. Text boxes, pictures, tables, and charts are placed by position and size. `OfficeLength` states the unit (`Centimeters`, `Points`, `Inches`, `Emus`), and `OfficeRect` bundles a position and size so you can reuse one region. For tables and charts see [PowerPoint charts and tables](/docs/powerpoint/charts-tables/).
 
 ## Add a title and a text box
 
@@ -32,14 +32,14 @@ using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 using PowerPointDocument presentation = PowerPointDocument.Create("results.pptx");
-PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
+OfficeRect content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 
 PowerPointSlide slide = presentation.AddSlide();
-PowerPointTextBox title = slide.AddTitle("Quarterly results", new PowerPointLayoutBox(
+PowerPointTextBox title = slide.AddTitle("Quarterly results", new OfficeRect(
     content.Left, content.Top, content.Width, OfficeLength.Centimeters(1.4)));
 PowerPointTextStyle.Title.WithColor(OfficeColor.Parse("1F4E79")).Apply(title.Paragraphs[0]);
 
-PowerPointTextBox intro = slide.AddTextBox("Generated from the reporting pipeline.", new PowerPointLayoutBox(
+PowerPointTextBox intro = slide.AddTextBox("Generated from the reporting pipeline.", new OfficeRect(
     content.Left, content.Top + OfficeLength.Centimeters(1.8), content.Width, OfficeLength.Centimeters(1)));
 intro.ApplyTextStyle(PowerPointTextStyle.Body);
 
@@ -51,14 +51,14 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\results.pptx {
     Add-OfficePowerPointSlide -Title 'Quarterly results' {
-        Add-OfficePowerPointTextBox -Text 'Generated from the reporting pipeline.' -X 2cm -Y 4cm -Width 20cm -Height 2cm
+        Add-OfficePowerPointTextBox -Text 'Generated from the reporting pipeline.' -Left 2cm -Top 4cm -Width 20cm -Height 2cm
     }
 }
 ```
 
 ## Format text in a paragraph
 
-`AddText` and `AddFormattedText` return the run they create, so formatting applies to that run only. Paragraph-level settings such as alignment and spacing go in the `AddParagraph` callback.
+`AddText` returns the run it creates, so formatting applies to that run only. Paragraph-level settings such as alignment and spacing go in the `AddParagraph` callback.
 
 ### C#
 
@@ -76,14 +76,14 @@ box.TextMargins(OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.2),
 box.TextAutoFit = PowerPointTextAutoFit.Normal;
 
 PowerPointParagraph heading = box.AddParagraph("Highlights", p => {
-    p.Alignment = PowerPointTextAlignment.Left;
+    p.Alignment = OfficeAlignment.Left;
     p.SpaceAfter = OfficeLength.Points(6);
 });
 PowerPointTextStyle.Subtitle.Apply(heading);
 
 PowerPointParagraph line = box.AddParagraph();
 line.AddText("Ship ");
-line.AddFormattedText("faster", bold: true).Color(OfficeColor.Parse("C00000"));
+line.AddText("faster").Bold(true).Color(OfficeColor.Parse("C00000"));
 line.AddText(" with generated decks.");
 
 presentation.Save();
@@ -94,7 +94,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\formatted.pptx {
     Add-OfficePowerPointSlide -Title 'Highlights' {
-        Add-OfficePowerPointTextBox -X 2cm -Y 4cm -Width 20cm -Height 4cm {
+        Add-OfficePowerPointTextBox -Left 2cm -Top 4cm -Width 20cm -Height 4cm {
             Add-OfficePowerPointParagraph {
                 Add-OfficePowerPointText 'Ship '
                 Add-OfficePowerPointText 'faster' -Bold -Color '#C00000'
@@ -118,21 +118,21 @@ using OfficeIMO.PowerPoint;
 
 using PowerPointDocument presentation = PowerPointDocument.Create("agenda.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
 PowerPointSlide slide = presentation.AddSlide();
-PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
+OfficeRect content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 slide.AddTitle("Release review", content.TakeTop(OfficeLength.Centimeters(2))).FontSize = OfficeLength.Points(36);
 
-PowerPointLayoutBox[] halves = content
-    .Inset(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero)
+OfficeRect[] halves = content
+    .Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero))
     .SplitColumns(2, OfficeLength.Centimeters(1));
 AddPanel(halves[0], "Done since last time", OfficeTheme.Modern.Palette.Accent1)
-    .AddBullets(["Release shipped on schedule", "Customer guide updated", "Support team trained"]);
+    .AddList(["Release shipped on schedule", "Customer guide updated", "Support team trained"]);
 AddPanel(halves[1], "Next steps, in order", OfficeTheme.Modern.Palette.Accent2)
     .AddNumberedList(["Review adoption metrics", "Agree the December scope", "Prepare the next milestone"]);
 
 presentation.Save();
 
 // A heading on a coloured band, with a panel below it for the list.
-PowerPointTextBox AddPanel(PowerPointLayoutBox area, string heading, OfficeColor color) {
+PowerPointTextBox AddPanel(OfficeRect area, string heading, OfficeColor color) {
     PowerPointTextBox band = slide.AddTextBox(heading, area.TakeTop(OfficeLength.Centimeters(1.8)));
     band.FillColor = color;
     band.Color = OfficeColor.White;
@@ -141,7 +141,7 @@ PowerPointTextBox AddPanel(PowerPointLayoutBox area, string heading, OfficeColor
     band.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
 
     PowerPointTextBox list = slide.AddTextBox(string.Empty,
-        area.Inset(OfficeLength.Zero, OfficeLength.Centimeters(1.8), OfficeLength.Zero, OfficeLength.Zero));
+        area.Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(1.8), OfficeLength.Zero, OfficeLength.Zero)));
     list.FillColor = OfficeColor.Parse("F5F7FC");
     list.FontSize = OfficeLength.Points(24);
     return list;
@@ -185,7 +185,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\evidence.pptx {
     Add-OfficePowerPointSlide -Title 'Deployment health' {
-        Add-OfficePowerPointImage -Path .\dashboard.png -X 2cm -Y 4cm -Width 16cm -Height 9cm -AlternativeText 'Dashboard showing all regions healthy'
+        Add-OfficePowerPointImage -Path .\dashboard.png -Left 2cm -Top 4cm -Width 16cm -Height 9cm -AltText 'Dashboard showing all regions healthy'
     }
 }
 ```

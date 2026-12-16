@@ -11,17 +11,17 @@ Adds a Markdown table from objects.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficeMarkdownTable [-InputObject] <Object> [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-PassThru] [<CommonParameters>]
+Add-OfficeMarkdownTable [-InputObject] <Object> [-Property <string[]>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-PassThru] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficeMarkdownTable [-InputObject] <Object> -Document <MarkdownDocument> [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-PassThru] [<CommonParameters>]
+Add-OfficeMarkdownTable [-InputObject] <Object> -Document <MarkdownDocument> [-Property <string[]>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-PassThru] [<CommonParameters>]
 ```
 
 ### PipelineDocument
 ```powershell
-Add-OfficeMarkdownTable [-InputObject] <Object> -Document <MarkdownDocument> [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-PassThru] [<CommonParameters>]
+Add-OfficeMarkdownTable [-InputObject] <Object> -Document <MarkdownDocument> [-Property <string[]>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,15 +31,16 @@ Adds a Markdown table from objects.
 
 ### EXAMPLE 1
 ```powershell
-PS> MarkdownTable -InputObject $rows
+MarkdownTable -InputObject $rows
 ```
 
 Appends a Markdown table using the supplied objects.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = New-OfficeMarkdown -Path .\Report.md
-$doc | MarkdownTable -InputObject $summary -PassThru | MarkdownTable -InputObject $details
+$doc = New-OfficeMarkdown -Path .\Report.md
+$doc | MarkdownTable -InputObject $summary
+$doc | MarkdownTable -InputObject $details -Property Name, Status
 Save-OfficeMarkdown -Document $doc
 ```
 
@@ -176,10 +177,26 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the table.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Context, Document, PipelineDocument
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Property
+Properties to include as columns, in this order. Defaults to every property of the first row.
+
+```yaml
+Type: String[]
 Parameter Sets: Context, Document, PipelineDocument
 Aliases: None
 Possible values:
@@ -217,7 +234,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

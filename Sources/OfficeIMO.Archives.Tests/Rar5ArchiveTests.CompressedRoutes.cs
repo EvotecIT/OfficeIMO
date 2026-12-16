@@ -27,7 +27,7 @@ public sealed partial class Rar5ArchiveTests {
         ReplaceNameAndRefreshHeader(data, Find(data, originalName), originalName, "payload.txt");
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 41 });
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { OperationBudget = budget }).Build();
+            .AddArchiveHandler(options: new ReaderArchiveOptions { OperationBudget = budget }).Build();
         using var input = new MemoryStream(data, writable: false);
         var chunks = reader.Enumerate(input, "documents.rar", new ReaderOptions { ComputeHashes = false }).ToArray();
         ReaderChunk document = Assert.Single(chunks);
@@ -50,7 +50,7 @@ public sealed partial class Rar5ArchiveTests {
         }
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 11, MaxSelectedBytes = 11 });
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { OperationBudget = budget }).Build();
+            .AddArchiveHandler(options: new ReaderArchiveOptions { OperationBudget = budget }).Build();
         using var input = new MemoryStream(data, writable: false);
         var chunks = reader.Enumerate(input, "documents.rar", new ReaderOptions { ComputeHashes = false }).ToArray();
         Assert.Collection(chunks, first => Assert.Equal("abcdefde", first.Text.TrimEnd('\r', '\n')),

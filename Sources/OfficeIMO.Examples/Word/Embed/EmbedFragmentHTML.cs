@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddEmbeddedFragment(htmlContent, WordAlternativeFormatImportPartType.Html);
 
-                document.EmbeddedDocuments[0].Save("C:\\TEMP\\EmbeddedFragment.html");
+                System.IO.File.WriteAllBytes("C:\\TEMP\\EmbeddedFragment.html", document.EmbeddedDocuments[0].ToBytes());
 
                 Console.WriteLine("Embedded documents in word: " + document.EmbeddedDocuments.Count);
                 Console.WriteLine("Embedded documents in Section 0: " + document.Sections[0].EmbeddedDocuments.Count);

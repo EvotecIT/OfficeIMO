@@ -42,7 +42,7 @@
             },
             {
               "name": "WriteProfile",
-              "type": "OfficeMarkdownWriteProfile",
+              "type": "OfficeIMO.Markdown.MarkdownOutputProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -153,7 +153,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -177,6 +177,12 @@
             },
             {
               "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -207,7 +213,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -234,6 +240,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -249,7 +261,13 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -308,7 +326,7 @@
             },
             {
               "name": "WriteProfile",
-              "type": "OfficeMarkdownWriteProfile",
+              "type": "OfficeIMO.Markdown.MarkdownOutputProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -346,6 +364,12 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -369,7 +393,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases a MarkdownDocument opened without a content block, without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -508,7 +532,7 @@
             },
             {
               "name": "Style",
-              "type": "MarkdownHtmlStyle",
+              "type": "OfficeHtmlStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -723,7 +747,7 @@
             },
             {
               "name": "WriteProfile",
-              "type": "OfficeMarkdownWriteProfile",
+              "type": "OfficeIMO.Markdown.MarkdownOutputProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -791,7 +815,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates Markdown-to-PDF options for Convert-OfficeDocument -To Pdf.",
-      "outputType": "OfficeIMO.Markdown.Pdf.MarkdownToPdfOptions",
+      "outputType": "OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1029,11 +1053,89 @@
               "type": "MarkdownLoadOptions.MarkdownDialectProfile",
               "mandatory": false,
               "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "LoadOptions",
+          "default": false,
+          "parameters": [
+            {
+              "name": "SlideBreak",
+              "type": "MarkdownSlideBreak",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Where a new slide starts: ThematicBreakOrHeading (default: a --- line or a heading at -TitleHeadingLevel), ThematicBreak (--- lines only) or Heading (headings only)."
+            },
+            {
+              "name": "TitleHeadingLevel",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Heading level (1-6, default 1) that becomes the slide title and, with Heading breaks, starts a slide. Deeper headings stay as slide content."
+            },
+            {
+              "name": "NoBlockquoteNotes",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Keep blockquotes on the slide as quotes; by default they become the speaker notes of their slide."
+            },
+            {
+              "name": "NoFrontMatter",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Ignore YAML front matter; by default its title, subtitle and author fill the first slide."
+            },
+            {
+              "name": "SlideSize",
+              "type": "PowerPointSlideSizePreset",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Same values as New-OfficePowerPoint -SlideSize."
+            },
+            {
+              "name": "BaseDirectory",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Folder for relative image paths; default: the folder of the Markdown file."
+            },
+            {
+              "name": "AllowLocalImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowedImageDirectory",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowRemoteImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoDataUriImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxDataUriImageBytes",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
             },
             {
               "name": "LoadOptions",
               "type": "MarkdownLoadOptions",
-              "mandatory": false,
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -1093,7 +1195,7 @@
       "alias": "MarkdownHeading",
       "status": "existing",
       "synopsis": "Adds a heading (levels 1-6).",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1177,7 +1279,7 @@
       "alias": "MarkdownParagraph",
       "status": "existing",
       "synopsis": "Adds a paragraph from text or from MarkdownText runs in a content block.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1288,7 +1390,7 @@
       "alias": "MarkdownText",
       "status": "new",
       "synopsis": "Adds a styled inline run to the enclosing Markdown paragraph or list item.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1331,6 +1433,12 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "LinkBookmark",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1354,7 +1462,7 @@
       "alias": "MarkdownList",
       "status": "existing",
       "synopsis": "Adds a bulleted or numbered list from strings or from MarkdownListItem children.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1513,7 +1621,7 @@
       "alias": "MarkdownListItem",
       "status": "new",
       "synopsis": "Adds an item to the enclosing MarkdownList from text or a content block.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1562,7 +1670,7 @@
       "alias": "MarkdownTaskList",
       "status": "existing",
       "synopsis": "Adds a GitHub-style task list with checked and unchecked items.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1655,7 +1763,7 @@
       "alias": "MarkdownTable",
       "status": "existing",
       "synopsis": "Adds a table from objects; columns come from their properties.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1714,6 +1822,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1781,6 +1895,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1850,6 +1970,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1873,7 +1999,7 @@
       "alias": "MarkdownImage",
       "status": "existing",
       "synopsis": "Adds an image reference.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -1887,12 +2013,6 @@
               "position": 0,
               "pipeline": "none",
               "notes": "Image path or URL written into the Markdown; not resolved or read."
-            },
-            {
-              "name": "Alt",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
             },
             {
               "name": "Title",
@@ -1915,6 +2035,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1939,12 +2065,6 @@
               "notes": "Image path or URL written into the Markdown; not resolved or read."
             },
             {
-              "name": "Alt",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Title",
               "type": "string",
               "mandatory": false,
@@ -1967,6 +2087,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1976,12 +2102,12 @@
         {
           "title": "Add an image",
           "description": "References a diagram with alternative text.",
-          "code": "New-OfficeMarkdown -Path .\\Overview.md {\n    MarkdownImage .\\Images\\architecture.png -Alt 'Architecture overview'\n}"
+          "code": "New-OfficeMarkdown -Path .\\Overview.md {\n    MarkdownImage .\\Images\\architecture.png -AltText 'Architecture overview'\n}"
         },
         {
           "title": "Embed a chart rendered from a workbook",
           "description": "Renders the revenue chart from the Q3 workbook to PNG and references it in the report at 600 pixels wide.",
-          "code": "Export-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\\Reports\\revenue.png\nNew-OfficeMarkdown -Path .\\Reports\\Q3-Sales.md {\n    MarkdownHeading 'Q3 sales'\n    MarkdownImage .\\revenue.png -Alt 'Revenue by region' -Title 'Q3 revenue' -Width 600px\n}"
+          "code": "Export-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\\Reports\\revenue.png\nNew-OfficeMarkdown -Path .\\Reports\\Q3-Sales.md {\n    MarkdownHeading 'Q3 sales'\n    MarkdownImage .\\revenue.png -AltText 'Revenue by region' -Title 'Q3 revenue' -Width 600px\n}"
         }
       ]
     },
@@ -1990,7 +2116,7 @@
       "alias": "MarkdownCode",
       "status": "existing",
       "synopsis": "Adds a fenced code block.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2071,7 +2197,7 @@
       "alias": "MarkdownCallout",
       "status": "existing",
       "synopsis": "Adds a callout (admonition) block such as NOTE, TIP or WARNING.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2166,7 +2292,7 @@
       "alias": "MarkdownQuote",
       "status": "existing",
       "synopsis": "Adds a block quote.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2233,7 +2359,7 @@
       "alias": "MarkdownDetails",
       "status": "existing",
       "synopsis": "Adds a collapsible details/summary block whose body is a content block.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2326,7 +2452,7 @@
       "alias": "MarkdownDefinitionList",
       "status": "existing",
       "synopsis": "Adds a definition list from term/definition pairs.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2393,7 +2519,7 @@
       "alias": "MarkdownFrontMatter",
       "status": "existing",
       "synopsis": "Adds YAML front matter from an object or dictionary.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.FrontMatterBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2460,7 +2586,7 @@
       "alias": "MarkdownHorizontalRule",
       "status": "existing",
       "synopsis": "Adds a horizontal rule.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2513,7 +2639,7 @@
       "alias": "MarkdownTableOfContents",
       "status": "existing",
       "synopsis": "Adds a table of contents for the document, the previous heading or a named section.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument",
+      "outputType": "OfficeIMO.Markdown.IMarkdownBlock",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2747,7 +2873,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists headings with level, text, anchor and position.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument+HeadingInfo",
+      "outputType": "HeadingInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2808,7 +2934,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2863,7 +2989,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2913,7 +3039,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2976,7 +3102,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Returns tables as table blocks, or their rows as objects with -AsObject.",
-      "outputType": "OfficeIMO.Markdown.TableBlock, PSCustomObject",
+      "outputType": "OfficeIMO.Markdown.TableBlock, System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -3011,7 +3137,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3040,7 +3166,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3064,7 +3190,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3096,7 +3222,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Returns front matter entries, optionally filtered by key.",
-      "outputType": "OfficeIMO.Markdown.FrontMatterBlock+Entry",
+      "outputType": "System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -3138,7 +3264,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3174,7 +3300,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3205,7 +3331,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3244,7 +3370,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Walks the Markdown syntax tree and returns node records or raw nodes.",
-      "outputType": "PSCustomObject, OfficeIMO.Markdown.MarkdownObject",
+      "outputType": "System.Management.Automation.PSObject, OfficeIMO.Markdown.MarkdownObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -3298,7 +3424,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3346,7 +3472,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3389,7 +3515,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3494,6 +3620,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Property",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -3522,7 +3654,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates an RTF document, optionally with paragraphs from -Text or the pipeline.",
-      "outputType": "System.IO.FileInfo, OfficeIMO.Rtf.RtfDocument",
+      "outputType": "OfficeIMO.Rtf.RtfDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -3647,8 +3779,8 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Reads an RTF file or RTF text into an RtfDocument with its embedded payloads and diagnostics.",
-      "outputType": "OfficeIMO.Rtf.RtfDocument",
-      "shouldProcess": false,
+      "outputType": "OfficeIMO.Rtf.RtfDocument, System.IO.FileInfo",
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Path",
@@ -3656,11 +3788,48 @@
           "parameters": [
             {
               "name": "Path",
-              "type": "string",
+              "type": "string[]",
               "mandatory": true,
               "position": 0,
               "pipeline": "byValue",
               "wildcards": true
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Rtf.RtfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Rtf.RtfSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3670,7 +3839,7 @@
           "parameters": [
             {
               "name": "LiteralPath",
-              "type": "string",
+              "type": "string[]",
               "mandatory": true,
               "pipeline": "byPropertyName",
               "wildcards": false,
@@ -3678,6 +3847,43 @@
                 "PSPath",
                 "FullName"
               ]
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Rtf.RtfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Rtf.RtfSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3689,6 +3895,18 @@
               "name": "Text",
               "type": "string",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Rtf.RtfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
               "pipeline": "none"
             }
           ]
@@ -3748,6 +3966,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Rtf.RtfSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -3771,7 +4001,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases an RtfDocument without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -3845,7 +4075,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.Rtf.RtfUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3875,7 +4105,13 @@
             },
             {
               "name": "Link",
-              "type": "System.Uri",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LinkBookmark",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3924,7 +4160,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.Rtf.RtfUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3954,7 +4190,13 @@
             },
             {
               "name": "Link",
-              "type": "System.Uri",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LinkBookmark",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3980,71 +4222,42 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Edits an RTF file losslessly: replaces text, appends paragraphs and sets document properties and variables.",
-      "outputType": "System.IO.FileInfo",
+      "outputType": "System.Int32",
       "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Path",
-          "default": true,
+          "default": false,
           "parameters": [
             {
               "name": "Path",
-              "type": "string",
+              "type": "string[]",
               "mandatory": true,
-              "position": 0,
               "pipeline": "byValue",
               "wildcards": true
             },
             {
-              "name": "OutputPath",
+              "name": "Pattern",
               "type": "string",
               "mandatory": true,
+              "position": 0,
               "pipeline": "none"
             },
             {
-              "name": "OldText",
+              "name": "Replacement",
               "type": "string",
-              "mandatory": false,
+              "mandatory": true,
+              "position": 1,
               "pipeline": "none"
             },
             {
-              "name": "NewText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CaseInsensitive",
+              "name": "SimpleMatch",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "AppendParagraph",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DocumentProperty",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UserProperty",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DocumentVariable",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
+              "name": "CaseSensitive",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4057,7 +4270,7 @@
           "parameters": [
             {
               "name": "LiteralPath",
-              "type": "string",
+              "type": "string[]",
               "mandatory": true,
               "pipeline": "byPropertyName",
               "wildcards": false,
@@ -4067,55 +4280,97 @@
               ]
             },
             {
-              "name": "OutputPath",
+              "name": "Pattern",
               "type": "string",
               "mandatory": true,
+              "position": 0,
               "pipeline": "none"
             },
             {
-              "name": "OldText",
+              "name": "Replacement",
               "type": "string",
-              "mandatory": false,
+              "mandatory": true,
+              "position": 1,
               "pipeline": "none"
             },
             {
-              "name": "NewText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CaseInsensitive",
+              "name": "SimpleMatch",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "AppendParagraph",
-              "type": "string[]",
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Context",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "DocumentProperty",
-              "type": "IDictionary",
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Document",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Rtf.RtfDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "UserProperty",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DocumentVariable",
-              "type": "IDictionary",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
+              "name": "CaseSensitive",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4127,8 +4382,8 @@
       "examples": [
         {
           "title": "Replace text in an RTF file",
-          "description": "Writes a copy with every 2025 replaced by 2026, keeping all other formatting.",
-          "code": "Update-OfficeRtfText -Path .\\Letter.rtf -OutputPath .\\Letter-2026.rtf -OldText '2025' -NewText '2026'"
+          "description": "Makes a copy and replaces every 2025 in it with 2026, keeping all other formatting.",
+          "code": "Copy-Item -Path .\\Letter.rtf -Destination .\\Letter-2026.rtf\nUpdate-OfficeRtfText -Path .\\Letter-2026.rtf -Pattern '2025' -Replacement '2026' -SimpleMatch"
         },
         {
           "title": "Fill a welcome letter for each customer",
@@ -4337,59 +4592,6 @@
       ]
     },
     {
-      "name": "New-OfficeHtmlRtfOptions",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Creates HTML-to-RTF options for Convert-OfficeDocument -To Rtf.",
-      "outputType": "OfficeIMO.Word.Html.HtmlWordExportOptions",
-      "shouldProcess": false,
-      "parameterSets": [
-        {
-          "name": "Default",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Font",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "BasePath",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "StylesheetPath",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "StylesheetContent",
-              "type": "string[]",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Preserves the existing HTML/CSS import through the native HTML-to-Word-to-RTF route. Canonical registered HtmlRtfImport slot receives this actual native type; direct semantic HtmlRtf and CSS import settings are mutually exclusive.",
-      "examples": [
-        {
-          "title": "Set the RTF font for HTML input",
-          "description": "Uses Calibri for text that has no font in the HTML.",
-          "code": "Convert-OfficeDocument -Path .\\Notice.html -To Rtf -OutputPath .\\Notice.rtf -Options (New-OfficeHtmlRtfOptions -Font Calibri)"
-        },
-        {
-          "title": "Convert email templates with their stylesheet",
-          "description": "Resolves images relative to the template folder and applies the shared CSS before writing RTF.",
-          "code": "$rtf = New-OfficeHtmlRtfOptions -Font Calibri -BasePath .\\Templates -StylesheetPath .\\Templates\\mail.css\nGet-ChildItem -Path .\\Templates -Filter *.html | Convert-OfficeDocument -To Rtf -OutputDirectory .\\Templates\\Rtf -Options $rtf"
-        }
-      ]
-    },
-    {
       "name": "New-OfficeOpenDocument",
       "alias": null,
       "status": "existing",
@@ -4502,7 +4704,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Opens an OpenDocument package (ODT, ODS, ODP, ODG, flat XML), optionally editing it in a content block.",
-      "outputType": "OfficeIMO.OpenDocument.OdfDocument, System.IO.FileInfo",
+      "outputType": "OfficeIMO.OpenDocument.OdfDocument, OfficeIMO.OpenDocument.OdtDocument, OfficeIMO.OpenDocument.OdsDocument, OfficeIMO.OpenDocument.OdpDocument, OfficeIMO.OpenDocument.OdgDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -4531,60 +4733,6 @@
               "pipeline": "none"
             },
             {
-              "name": "MaxPackageBytes",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxEntries",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxEntryUncompressedBytes",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxTotalUncompressedBytes",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxTotalKdfIterations",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxCompressionRatio",
-              "type": "double",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxDepth",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxXmlCharacters",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxXmlDepth",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
@@ -4592,6 +4740,18 @@
             },
             {
               "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.OpenDocument.OdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4627,60 +4787,6 @@
               "pipeline": "none"
             },
             {
-              "name": "MaxPackageBytes",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxEntries",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxEntryUncompressedBytes",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxTotalUncompressedBytes",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxTotalKdfIterations",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxCompressionRatio",
-              "type": "double",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxDepth",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxXmlCharacters",
-              "type": "long",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxXmlDepth",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,
@@ -4688,6 +4794,18 @@
             },
             {
               "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.OpenDocument.OdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4710,7 +4828,7 @@
         {
           "title": "Open an encrypted file from an untrusted source",
           "description": "Prompts for the password and caps the package size before reading.",
-          "code": "$password = Read-Host -Prompt 'Spreadsheet password' -AsSecureString\n$doc = Open-OfficeOpenDocument -Path .\\Uploads\\Budget.ods -Password $password -MaxPackageBytes 50MB"
+          "code": "$password = Read-Host -Prompt 'Spreadsheet password' -AsSecureString\n$doc = Open-OfficeOpenDocument -Path .\\Uploads\\Budget.ods -Password $password -LoadOptions @{ MaxInputBytes = 50MB }"
         }
       ]
     },
@@ -4762,6 +4880,12 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -4785,7 +4909,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases an OpenDocument document without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -4924,7 +5048,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.OpenDocument.OdfTextDecorationStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5020,7 +5144,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.OpenDocument.OdfTextDecorationStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5134,7 +5258,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OdpPresentation",
+              "type": "OdpDocument",
               "mandatory": false,
               "pipeline": "value"
             },
@@ -5171,7 +5295,7 @@
         {
           "title": "Build an agenda deck",
           "description": "Adds one slide per agenda item with a title and the owner.",
-          "code": "$agenda = Import-OfficeCsv -Path .\\Data\\Agenda.csv\nNew-OfficeOpenDocument -Path .\\Decks\\Town-Hall.odp {\n    foreach ($item in $agenda) {\n        OpenDocumentSlide $item.Topic {\n            OpenDocumentTextBox $item.Topic -Y 1cm -Height 3cm\n            OpenDocumentTextBox \"Presented by $($item.Owner)\" -Y 5cm -Height 2cm\n        }\n    }\n}"
+          "code": "$agenda = Import-OfficeCsv -Path .\\Data\\Agenda.csv\nNew-OfficeOpenDocument -Path .\\Decks\\Town-Hall.odp {\n    foreach ($item in $agenda) {\n        OpenDocumentSlide $item.Topic {\n            OpenDocumentTextBox $item.Topic -Top 1cm -Height 3cm\n            OpenDocumentTextBox \"Presented by $($item.Owner)\" -Top 5cm -Height 2cm\n        }\n    }\n}"
         }
       ]
     },
@@ -5198,18 +5322,6 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -5256,7 +5368,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.OpenDocument.OdfTextDecorationStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5283,6 +5395,18 @@
               "type": "OfficeIMO.OfficeAlignment",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -5297,7 +5421,7 @@
         {
           "title": "Lay out a title and a summary",
           "description": "Positions two text boxes with lengths in centimeters.",
-          "code": "New-OfficeOpenDocument -Path .\\Decks\\Results.odp {\n    OpenDocumentSlide 'Results' {\n        OpenDocumentTextBox 'Q3 results' -X 2cm -Y 1.5cm -Width 22cm -Height 3cm -Name Title\n        OpenDocumentTextBox 'Revenue grew 12% and churn fell to 2.1%.' -X 2cm -Y 6cm -Width 22cm -Height 8cm -Name Summary\n    }\n}"
+          "code": "New-OfficeOpenDocument -Path .\\Decks\\Results.odp {\n    OpenDocumentSlide 'Results' {\n        OpenDocumentTextBox 'Q3 results' -Left 2cm -Top 1.5cm -Width 22cm -Height 3cm -Name Title\n        OpenDocumentTextBox 'Revenue grew 12% and churn fell to 2.1%.' -Left 2cm -Top 6cm -Width 22cm -Height 8cm -Name Summary\n    }\n}"
         }
       ]
     },
@@ -5558,6 +5682,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Epub.EpubPublicationLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Epub.EpubSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5598,6 +5734,18 @@
             {
               "name": "Show",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Epub.EpubPublicationLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Epub.EpubSaveOptions",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -5687,6 +5835,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Epub.EpubSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -5701,7 +5861,7 @@
         {
           "title": "Save an edited, signed book",
           "description": "Removes signatures that the edit invalidated and returns the write report.",
-          "code": "$book = Open-OfficeEpub -Path .\\Library\\Policies.epub\nSet-OfficeEpubMetadata -Document $book -Title 'Policies 2026'\nSave-OfficeEpub -Document $book -Path .\\Library\\Policies-2026.epub -RemoveInvalidatedSignatures -PassThru"
+          "code": "$book = Open-OfficeEpub -Path .\\Library\\Policies.epub\nSet-OfficeEpubDocumentProperty -Document $book -Title 'Policies 2026'\nSave-OfficeEpub -Document $book -Path .\\Library\\Policies-2026.epub -RemoveInvalidatedSignatures -PassThru"
         }
       ]
     },
@@ -5710,7 +5870,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases an EPUB publication without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -6006,7 +6166,7 @@
       "notes": "Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
     },
     {
-      "name": "Set-OfficeEpubMetadata",
+      "name": "Set-OfficeEpubDocumentProperty",
       "alias": null,
       "status": "existing",
       "synopsis": "Sets publication title, language and author.",
@@ -6054,12 +6214,12 @@
         {
           "title": "Change the title",
           "description": "Sets a new publication title.",
-          "code": "Set-OfficeEpubMetadata -Document $book -Title 'Operations handbook'"
+          "code": "Set-OfficeEpubDocumentProperty -Document $book -Title 'Operations handbook'"
         },
         {
           "title": "Fix metadata across a library",
           "description": "Sets the language and author on every book in a folder and saves each one.",
-          "code": "Get-ChildItem -Path .\\Library -Filter *.epub | ForEach-Object {\n    $book = Open-OfficeEpub -LiteralPath $_.FullName\n    Set-OfficeEpubMetadata -Document $book -Language en-GB -Author 'Evotec Documentation'\n    Save-OfficeEpub -Document $book\n}"
+          "code": "Get-ChildItem -Path .\\Library -Filter *.epub | ForEach-Object {\n    $book = Open-OfficeEpub -LiteralPath $_.FullName\n    Set-OfficeEpubDocumentProperty -Document $book -Language en-GB -Author 'Evotec Documentation'\n    Save-OfficeEpub -Document $book\n}"
         }
       ],
       "notes": "Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
@@ -6069,8 +6229,8 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Parses a AsciiDoc file or text into a OfficeIMO.AsciiDoc.AsciiDocDocument.",
-      "outputType": "OfficeIMO.AsciiDoc.AsciiDocDocument",
-      "shouldProcess": false,
+      "outputType": "OfficeIMO.AsciiDoc.AsciiDocDocument, System.IO.FileInfo",
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Path",
@@ -6078,7 +6238,7 @@
           "parameters": [
             {
               "name": "Path",
-              "type": "string",
+              "type": "string[]",
               "mandatory": true,
               "position": 0,
               "pipeline": "byValue",
@@ -6087,6 +6247,37 @@
             {
               "name": "LoadOptions",
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocSaveOptions",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6098,7 +6289,7 @@
           "parameters": [
             {
               "name": "LiteralPath",
-              "type": "string",
+              "type": "string[]",
               "mandatory": true,
               "pipeline": "byPropertyName",
               "wildcards": false,
@@ -6110,6 +6301,37 @@
             {
               "name": "LoadOptions",
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocSaveOptions",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6171,7 +6393,7 @@
             {
               "name": "Path",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0,
               "pipeline": "none"
             },
@@ -6202,11 +6424,23 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
       ],
-      "notes": "-Path is optional for a document opened from a file. -Mode and -LineEnding are the whole writer options, so the command has no -Options.",
+      "notes": "Omit -Path to use the file the document was created for or opened from.",
       "examples": [
         {
           "title": "Save an AsciiDoc document",
@@ -6293,6 +6527,259 @@
           "title": "Check uploaded docs before publishing",
           "description": "Report parse diagnostics for each file under the same limits.",
           "code": "$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add-OfficeAsciiDocHeading",
+      "alias": "AsciiDocHeading",
+      "status": "new",
+      "synopsis": "Appends a section heading to an AsciiDoc document.",
+      "outputType": "System.Void, OfficeIMO.AsciiDoc.AsciiDocBlock",
+      "parameterSets": [
+        {
+          "name": "Context",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Level",
+              "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Document",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Level",
+              "type": "int",
+              "mandatory": false
+            },
+            {
+              "name": "Document",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Add a heading inside a content block.",
+          "description": "",
+          "code": "New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocHeading 'Install' -Level 2 }"
+        },
+        {
+          "title": "Organize a runbook",
+          "description": "Starts each deployment phase with a heading at the same level.",
+          "code": "New-OfficeAsciiDoc -Path ./runbook.adoc {\n    foreach ($phase in 'Prepare', 'Deploy', 'Verify') {\n        AsciiDocHeading $phase -Level 2\n        AsciiDocParagraph \"Record the results of $phase here.\"\n    }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add-OfficeAsciiDocParagraph",
+      "alias": "AsciiDocParagraph",
+      "status": "new",
+      "synopsis": "Appends a paragraph to an AsciiDoc document. Text that would start another block, such as a heading marker, stays paragraph text.",
+      "outputType": "System.Void, OfficeIMO.AsciiDoc.AsciiDocBlock",
+      "parameterSets": [
+        {
+          "name": "Context",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Document",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Document",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Add a paragraph with inline markup.",
+          "description": "",
+          "code": "New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocParagraph 'Run *Install-Module* first.' }"
+        },
+        {
+          "title": "Write a review summary",
+          "description": "Writes two paragraphs under the review heading.",
+          "code": "New-OfficeAsciiDoc -Path ./review.adoc {\n    AsciiDocHeading 'Release review' -Level 2\n    AsciiDocParagraph 'The build passed.'\n    AsciiDocParagraph 'The operations team will review the rollout date.'\n}"
+        }
+      ]
+    },
+    {
+      "name": "Close-OfficeAsciiDoc",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Closes a live AsciiDoc document without saving it.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "Document",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Close a document after reading it.",
+          "description": "",
+          "code": "$document = Open-OfficeAsciiDoc -Path ./notes.adoc\n            $document.Blocks.Count\n            $document | Close-OfficeAsciiDoc"
+        },
+        {
+          "title": "Close the selected document",
+          "description": "Closes the object returned by Open-OfficeAsciiDoc.",
+          "code": "Close-OfficeAsciiDoc -Document $document"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeAsciiDoc",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Creates a live AsciiDoc document, or saves the document a content block builds.",
+      "outputType": "OfficeIMO.AsciiDoc.AsciiDocDocument, System.IO.FileInfo",
+      "parameterSets": [
+        {
+          "name": "Live",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": false,
+              "position": 0,
+              "aliases": [
+                "FilePath"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Content",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.AsciiDoc.AsciiDocSaveOptions",
+              "mandatory": false
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "aliases": [
+                "FilePath"
+              ]
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Write a document in one block.",
+          "description": "",
+          "code": "New-OfficeAsciiDoc -Path ./notes.adoc {\n                AsciiDocHeading 'Release notes'\n                AsciiDocParagraph 'The *importer* keeps source formatting.'\n            }"
+        },
+        {
+          "title": "Compose a live document and save it later.",
+          "description": "",
+          "code": "$document = New-OfficeAsciiDoc\n$document | Add-OfficeAsciiDocParagraph -Text 'Draft'\n$document | Save-OfficeAsciiDoc -Path ./notes.adoc\n$document | Close-OfficeAsciiDoc"
         }
       ]
     },
@@ -6434,6 +6921,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Latex.LatexSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -6541,11 +7040,44 @@
       ]
     },
     {
+      "name": "Close-OfficeLatex",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Closes a live LaTeX document without saving it.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "Document",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Latex.LatexDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Close a document after reading it.",
+          "description": "",
+          "code": "$document = Open-OfficeLatex -Path ./paper.tex\n            $document.Diagnostics\n            $document | Close-OfficeLatex"
+        },
+        {
+          "title": "Close the selected document",
+          "description": "Closes the object returned by Open-OfficeLatex.",
+          "code": "Close-OfficeLatex -Document $document"
+        }
+      ]
+    },
+    {
       "name": "Open-OfficeIWork",
       "alias": null,
       "status": "renamed",
       "synopsis": "Opens a Pages, Numbers or Keynote file as a read-only source document.",
-      "outputType": "OfficeIMO.IWork.IWorkSourceDocument",
+      "outputType": "OfficeIMO.IWork.IWorkDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -6623,7 +7155,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates the read options for Open-OfficeIWork.",
-      "outputType": "OfficeIMO.IWork.IWorkReadOptions",
+      "outputType": "OfficeIMO.IWork.IWorkLoadOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -6632,12 +7164,6 @@
             {
               "name": "NoSourceRecords",
               "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxPackageBytes",
-              "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6682,6 +7208,12 @@
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "MaxInputBytes",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -6696,7 +7228,40 @@
         {
           "title": "Open untrusted Keynote files lean",
           "description": "Lower the package limits and drop source records for files from email.",
-          "code": "$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxPackageBytes 52428800 -MaxProjectedImageBytes 20971520\nGet-ChildItem -Path .\\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }"
+          "code": "$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxInputBytes 52428800 -MaxProjectedImageBytes 20971520\nGet-ChildItem -Path .\\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }"
+        }
+      ]
+    },
+    {
+      "name": "Close-OfficeIWork",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Closes an iWork document that Open-OfficeIWork returned.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "Document",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.IWork.IWorkDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Close a Numbers file after reading its sheets.",
+          "description": "",
+          "code": "$source = Open-OfficeIWork -Path .\\Quarterly.numbers\n            $source.ReadNumbers().Sheets | Select-Object Name\n            $source | Close-OfficeIWork"
+        },
+        {
+          "title": "Close the selected document",
+          "description": "Closes the object returned by Open-OfficeIWork.",
+          "code": "Close-OfficeIWork -Document $source"
         }
       ]
     },
@@ -6722,7 +7287,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.OneNote.OneNoteLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6745,7 +7310,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "object[]",
+              "type": "OfficeIMO.OneNote.OneNoteLoadOptions",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6771,7 +7336,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates the section read options for Open-OfficeOneNote.",
-      "outputType": "OfficeIMO.OneNote.OneNoteReaderOptions",
+      "outputType": "OfficeIMO.OneNote.OneNoteLoadOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -6841,7 +7406,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates the notebook read options for Open-OfficeOneNote.",
-      "outputType": "OfficeIMO.OneNote.OneNoteNotebookReaderOptions",
+      "outputType": "OfficeIMO.OneNote.OneNoteLoadOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -6901,11 +7466,57 @@
       ]
     },
     {
+      "name": "Close-OfficeOneNote",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Closes a OneNote section or notebook that Open-OfficeOneNote returned, releasing what it holds.",
+      "outputType": "System.Void",
+      "parameterSets": [
+        {
+          "name": "Section",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Section",
+              "type": "OfficeIMO.OneNote.OneNoteSection",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        },
+        {
+          "name": "Notebook",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Notebook",
+              "type": "OfficeIMO.OneNote.OneNoteNotebook",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "shouldProcess": true,
+      "examples": [
+        {
+          "title": "Close a section after reading its pages.",
+          "description": "",
+          "code": "$section = Open-OfficeOneNote -Path .\\Operations.one\n            $section.Pages | Select-Object Title\n            $section | Close-OfficeOneNote"
+        },
+        {
+          "title": "Close the selected section",
+          "description": "Closes the object returned by Open-OfficeOneNote.",
+          "code": "Close-OfficeOneNote -Section $section"
+        }
+      ]
+    },
+    {
       "name": "Import-OfficeCsv",
       "alias": null,
       "status": "existing",
       "synopsis": "Reads CSV files or text as objects, hashtables, a DataTable, a data reader or a CsvDocument.",
-      "outputType": "PSCustomObject, Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Generic.Dictionary`2, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -8437,12 +9048,6 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "CompressionType",
               "type": "CsvCompressionType",
               "mandatory": false,
@@ -8475,6 +9080,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8590,12 +9201,6 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "CompressionType",
               "type": "CsvCompressionType",
               "mandatory": false,
@@ -8631,6 +9236,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -8651,7 +9262,8 @@
               "pipeline": "none",
               "wildcards": false,
               "aliases": [
-                "PSPath"
+                "PSPath",
+                "LP"
               ]
             },
             {
@@ -8746,12 +9358,6 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "CompressionType",
               "type": "CsvCompressionType",
               "mandatory": false,
@@ -8787,6 +9393,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -8807,7 +9419,8 @@
               "pipeline": "none",
               "wildcards": false,
               "aliases": [
-                "PSPath"
+                "PSPath",
+                "LP"
               ]
             },
             {
@@ -8901,12 +9514,6 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "CompressionType",
               "type": "CsvCompressionType",
               "mandatory": false,
@@ -8939,6 +9546,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -9186,7 +9799,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Converts CSV text into objects, hashtables, a DataTable, a data reader or a CsvDocument.",
-      "outputType": "PSCustomObject, Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10131,6 +10744,12 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -10154,7 +10773,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases a YamlDocument opened without a content block, without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10189,7 +10808,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Gets nodes of a YamlDocument by path, with their values and 1-based positions.",
-      "outputType": "PSCustomObject",
+      "outputType": "System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10237,7 +10856,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Sets the value at a path in a YamlDocument, creating missing mappings on the way.",
-      "outputType": "PSCustomObject",
+      "outputType": "System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10298,7 +10917,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Removes mapping entries or sequence items from a YamlDocument by path.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10340,7 +10959,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a YamlDocument.",
-      "outputType": "OfficeIMO.Yaml.YamlPatchReport",
+      "outputType": "OfficeIMO.OfficeEditReport, System.String",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10424,7 +11043,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Converts YAML text to PowerShell objects, as ConvertFrom-Json does for JSON.",
-      "outputType": "PSCustomObject, System.Collections.Specialized.OrderedDictionary, System.Object[]",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Specialized.OrderedDictionary, System.Object[]",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10550,7 +11169,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reads YAML files as PowerShell objects.",
-      "outputType": "PSCustomObject, System.Collections.Specialized.OrderedDictionary, System.Object[]",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Specialized.OrderedDictionary, System.Object[]",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10752,7 +11371,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Tests whether YAML files or text load, returning a Boolean or the error position.",
-      "outputType": "System.Boolean, PSWriteOffice.Models.Yaml.OfficeYamlTestResult",
+      "outputType": "OfficeIMO.OfficeValidationReport, System.Boolean",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10797,7 +11416,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Detailed",
+              "name": "Quiet",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10849,7 +11468,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Detailed",
+              "name": "Quiet",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10897,7 +11516,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Detailed",
+              "name": "Quiet",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10915,7 +11534,7 @@
         {
           "title": "Report where broken files fail",
           "description": "Tests every YAML file under the deploy folder and lists the position of each failure.",
-          "code": "Get-ChildItem -Path .\\Deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |\n    Where-Object { -not $_.IsValid } |\n    Select-Object -Property Path, Line, Column, Code, Message"
+          "code": "Get-ChildItem -Path .\\Deploy -Recurse -Filter *.yaml | Test-OfficeYaml |\n    Where-Object { -not $_.IsValid } |\n    ForEach-Object Diagnostics |\n    Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, @{ n = 'Line'; e = { $_.Details.Line } }, Code, Message"
         }
       ]
     },
@@ -11202,6 +11821,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Toml.TomlSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -11225,7 +11856,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Releases a TomlDocument opened without a content block, without saving.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11260,7 +11891,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Gets nodes of a TomlDocument by path, with their values and 1-based positions.",
-      "outputType": "PSCustomObject",
+      "outputType": "System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11308,7 +11939,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Sets the value at a path in a TomlDocument, adding missing tables on the way.",
-      "outputType": "PSCustomObject",
+      "outputType": "System.Management.Automation.PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11363,7 +11994,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Removes keys, tables or array items from a TomlDocument by path.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11405,7 +12036,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a TomlDocument.",
-      "outputType": "OfficeIMO.Toml.TomlPatchReport",
+      "outputType": "OfficeIMO.OfficeEditReport, System.String",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11489,7 +12120,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Converts TOML text to PowerShell objects, as ConvertFrom-Json does for JSON.",
-      "outputType": "PSCustomObject, System.Collections.Specialized.OrderedDictionary",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Specialized.OrderedDictionary",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11591,7 +12222,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reads TOML files as PowerShell objects.",
-      "outputType": "PSCustomObject, System.Collections.Specialized.OrderedDictionary",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Specialized.OrderedDictionary",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11745,7 +12376,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Tests whether TOML files or text load, returning a Boolean or the error position.",
-      "outputType": "System.Boolean, PSWriteOffice.Models.Toml.OfficeTomlTestResult",
+      "outputType": "OfficeIMO.OfficeValidationReport, System.Boolean",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11772,7 +12403,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Detailed",
+              "name": "Quiet",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11806,7 +12437,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Detailed",
+              "name": "Quiet",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11836,7 +12467,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Detailed",
+              "name": "Quiet",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11854,16 +12485,16 @@
         {
           "title": "Report where broken files fail",
           "description": "Tests every TOML file under the crates folder and lists the position of each failure.",
-          "code": "Get-ChildItem -Path .\\Crates -Recurse -Filter *.toml | Test-OfficeToml -Detailed |\n    Where-Object { -not $_.IsValid } |\n    Select-Object -Property Path, Line, Column, Code, Message"
+          "code": "Get-ChildItem -Path .\\Crates -Recurse -Filter *.toml | Test-OfficeToml |\n    Where-Object { -not $_.IsValid } |\n    ForEach-Object Diagnostics |\n    Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, @{ n = 'Line'; e = { $_.Details.Line } }, Code, Message"
         }
       ]
     },
     {
-      "name": "New-OfficeHtmlConversionOptions",
+      "name": "New-OfficeHtmlLoadOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates HTML input options (profile, trust, base URI, body handling) for HTML conversions and image export.",
-      "outputType": "OfficeIMO.Html.HtmlConversionDocumentOptions",
+      "outputType": "OfficeIMO.Html.HtmlLoadOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11908,12 +12539,12 @@
         {
           "title": "Treat HTML input as untrusted",
           "description": "Creates options that apply the untrusted-input rules during conversion.",
-          "code": "$options = New-OfficeHtmlConversionOptions -Trust Untrusted"
+          "code": "$options = New-OfficeHtmlLoadOptions -Trust Untrusted"
         },
         {
           "title": "Convert saved web pages to Word",
           "description": "Uses the document profile and resolves relative links against the original site.",
-          "code": "$html = New-OfficeHtmlConversionOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted\nGet-ChildItem -Path .\\SavedPages -Filter *.html | Convert-OfficeDocument -To Word -OutputDirectory .\\Policies -Options $html"
+          "code": "$html = New-OfficeHtmlLoadOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted\nGet-ChildItem -Path .\\SavedPages -Filter *.html | Convert-OfficeDocument -To Word -OutputDirectory .\\Policies -Options $html"
         }
       ]
     },
@@ -12074,8 +12705,8 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -12092,7 +12723,7 @@
         {
           "title": "Capture a status page for a report",
           "description": "Renders the page continuously at high resolution on white and refuses diagnosed loss.",
-          "code": "$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -LossPolicy Fail -ResourceTimeoutSeconds 10\nExport-OfficeDocumentImage -Path .\\Exports\\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\\Reports\\status.png -Options $render"
+          "code": "$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -ResourceTimeoutSeconds 10\nExport-OfficeDocumentImage -Path .\\Exports\\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\\Reports\\status.png -Options $render"
         }
       ]
     },
@@ -12166,7 +12797,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates plain-text-to-PDF options (encoding, tab size, limits) for Convert-OfficeDocument -To Pdf.",
-      "outputType": "OfficeIMO.Pdf.PdfPlainTextOptions",
+      "outputType": "OfficeIMO.Pdf.PdfTextImportOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -12389,7 +13020,7 @@
         "Width": "Width",
         "Height": "Height"
       },
-      "hint": "MarkdownImage .\\chart.png -Alt 'Chart' -Width 400px"
+      "hint": "MarkdownImage .\\chart.png -AltText 'Chart' -Width 400px"
     },
     {
       "old": "MarkdownImage",
@@ -12876,15 +13507,15 @@
         "Html": "Text",
         "Markdown": "Text",
         "OutPath": "OutputPath",
-        "FontFamily": "New-OfficeHtmlRtfOptions -Font",
-        "BasePath": "New-OfficeHtmlRtfOptions -BasePath",
-        "StylesheetPath": "New-OfficeHtmlRtfOptions -StylesheetPath",
-        "StylesheetContent": "New-OfficeHtmlRtfOptions -StylesheetContent",
+        "FontFamily": "New-OfficeHtmlWordOptions -Font",
+        "BasePath": "New-OfficeHtmlWordOptions -BasePath",
+        "StylesheetPath": "New-OfficeHtmlWordOptions -StylesheetPath",
+        "StylesheetContent": "New-OfficeHtmlWordOptions -StylesheetContent",
         "PreserveRawHtmlAsText": "New-OfficeMarkdownRtfOptions -PreserveRawHtmlAsText",
         "PassThru": null
       },
       "hint": "Convert-OfficeDocument -Path .\\Report.docx -To Rtf -OutputPath .\\Report.rtf",
-      "reason": "File conversion: the four per-source path parameters become one -Path (source format from the extension), -WordDocument becomes -Document, HTML/Markdown strings use -Text -From Html|Markdown, and RTF text (formerly returned without -OutputPath) uses -AsString. Settings move to New-OfficeHtmlRtfOptions and New-OfficeMarkdownRtfOptions."
+      "reason": "File conversion: the four per-source path parameters become one -Path (source format from the extension), -WordDocument becomes -Document, HTML/Markdown strings use -Text -From Html|Markdown, and RTF text (formerly returned without -OutputPath) uses -AsString. Settings move to New-OfficeHtmlWordOptions and New-OfficeMarkdownRtfOptions."
     },
     {
       "old": "ConvertTo-Rtf",
@@ -12973,12 +13604,11 @@
       "action": "keep",
       "new": "Add-OfficeOpenDocumentTextBox",
       "parameters": {
-        "X": "X",
-        "Y": "Y",
-        "Width": "Width",
-        "Height": "Height"
+        "X": "Left",
+        "Y": "Top"
       },
-      "hint": "OpenDocumentTextBox 'Agenda' -X 2cm -Y 2cm -Width 20cm -Height 3cm"
+      "hint": "OpenDocumentTextBox 'Agenda' -Left 2cm -Top 2cm -Width 20cm -Height 3cm",
+      "reason": "Positions use the shared -Left and -Top names."
     },
     {
       "old": "Set-OfficeOpenDocumentCell",
@@ -13093,12 +13723,13 @@
     {
       "old": "Set-OfficeEpubMetadata",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Set-OfficeEpubMetadata",
+      "action": "rename",
+      "new": "Set-OfficeEpubDocumentProperty",
       "parameters": {
         "Publication": "Document"
       },
-      "reason": "-Document replaces -Publication."
+      "reason": "Document properties use one name across formats.",
+      "hint": "Use Set-OfficeEpubDocumentProperty."
     },
     {
       "old": "Get-OfficeAsciiDoc",
@@ -13342,13 +13973,14 @@
     {
       "old": "New-OfficeHtmlConversionOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeHtmlConversionOptions",
+      "action": "rename",
+      "new": "New-OfficeHtmlLoadOptions",
       "parameters": {
         "UseBodyContentsOnly": "NoBodyContentsOnly",
         "IncludeNormalizedHtml": "NoNormalizedHtml"
       },
-      "reason": "On-by-default switches become -No switches."
+      "reason": "The command creates HtmlLoadOptions, like the other New-Office*LoadOptions commands.",
+      "hint": "Use New-OfficeHtmlLoadOptions."
     },
     {
       "old": "New-OfficeHtmlRenderOptions",
@@ -13488,6 +14120,46 @@
       "new": "PowerPointText",
       "hint": "PowerPointText 'Ready' -Bold",
       "reason": "Ppt is the only PowerPoint prefix; styled runs are PptText."
+    },
+    {
+      "old": "New-OfficeMarkdownReaderOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeMarkdownLoadOptions",
+      "hint": "$options = New-OfficeMarkdownLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeAsciiDocReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeAsciiDocLoadOptions",
+      "hint": "$options = New-OfficeAsciiDocLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeLatexReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeLatexLoadOptions",
+      "hint": "$options = New-OfficeLatexLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeIWorkReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeIWorkLoadOptions",
+      "hint": "$options = New-OfficeIWorkLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeOneNoteReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeOneNoteLoadOptions",
+      "hint": "$options = New-OfficeOneNoteLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
     }
   ]
 }

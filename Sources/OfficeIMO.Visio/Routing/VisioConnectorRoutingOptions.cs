@@ -5,7 +5,9 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorRoutingOptions {
         /// <summary>Padding added around each obstacle while testing route intersections.</summary>
-        public double Padding { get; set; } = 0.15D;
+        public OfficeLength Padding { get => OfficeLength.Inches(PaddingInches); set => PaddingInches = value.ToInches(); }
+
+        internal double PaddingInches { get; set; } = 0.15D;
 
         /// <summary>Number of positive and negative routing lanes to try on each axis.</summary>
         public int MaxLanes { get; set; } = 12;
@@ -36,7 +38,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         public VisioConnectorRoutingOptions Clone() {
             return new VisioConnectorRoutingOptions {
-                Padding = Padding,
+                PaddingInches = PaddingInches,
                 MaxLanes = MaxLanes,
                 IncludeContainers = IncludeContainers,
                 IncludeBackgroundSurfaces = IncludeBackgroundSurfaces,

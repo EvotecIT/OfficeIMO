@@ -8,13 +8,13 @@ public sealed class XpsInterleavingTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void InterleavedMetadataPagesAndResourcesLoadAndSaveAsLogicalParts(XpsFormat format) {
-        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); doc.AddPage(100, 80).AddPath("M0,0H20V20Z");
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80))).AddPath("M0,0H20V20Z");
         doc.AddResource("Metadata/data.bin", new byte[] { 1, 2, 3, 4, 5 }, "application/octet-stream");
         byte[] interleaved = Interleave(doc.ToBytes());
         var loaded = XpsDocument.Load(interleaved);
         Assert.Equal(doc.Pages[0].ToSvg().Svg, loaded.Pages[0].ToSvg().Svg);
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, loaded.GetPartBytes("Metadata/data.bin"));
-        loaded.AddPage(120, 60); Assert.Equal(2, XpsDocument.Load(loaded.ToBytes()).Pages.Count);
+        loaded.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(120), global::OfficeIMO.OfficeLength.Pixels(60))); Assert.Equal(2, XpsDocument.Load(loaded.ToBytes()).Pages.Count);
         Assert.DoesNotContain(loaded.PartNames, p => p.EndsWith(".piece", StringComparison.Ordinal));
     }
 

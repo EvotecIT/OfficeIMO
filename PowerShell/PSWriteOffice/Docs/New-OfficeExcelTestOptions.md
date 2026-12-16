@@ -110,7 +110,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `PSWriteOffice.Cmdlets.Excel.ExcelTestOptions`: Excel-only diagnostic policy forwarded by Test-OfficeDocument.
 
 ## RELATED LINKS
 

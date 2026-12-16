@@ -153,7 +153,7 @@ public sealed partial class PdfExtractedImage {
     public string? FileExtension => GetPayloadFacts().FileExtension;
 
     /// <summary>Suggested MIME type when the bytes are a complete image file.</summary>
-    public string? MimeType => GetPayloadFacts().MimeType;
+    public string? ContentType => GetPayloadFacts().MimeType;
 
     /// <summary>True when <see cref="Bytes"/> is a complete image file rather than a raw PDF image stream.</summary>
     public bool IsImageFile => GetPayloadFacts().IsImageFile;

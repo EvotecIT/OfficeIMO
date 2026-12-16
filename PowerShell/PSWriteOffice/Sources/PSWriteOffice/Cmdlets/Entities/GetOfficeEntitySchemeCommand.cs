@@ -5,6 +5,11 @@ namespace PSWriteOffice.Cmdlets.Entities;
 
 /// <summary>Lists registered identifier schemes and their validation rules.</summary>
 /// <example><summary>List Polish schemes.</summary><code>Get-OfficeEntityScheme -Country PL</code></example>
+/// <example>
+///   <summary>Inspect the IBAN scheme.</summary>
+///   <code>Get-OfficeEntityScheme -Scheme IBAN</code>
+///   <para>Look up a scheme by identifier.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeEntityScheme")]
 [OutputType(typeof(EntityScheme))]
 public sealed class GetOfficeEntitySchemeCommand : PSCmdlet {

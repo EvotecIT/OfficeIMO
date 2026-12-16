@@ -5,9 +5,9 @@ namespace OfficeIMO.Excel {
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelRowLayoutOptions {
         /// <summary>
-        /// Explicit row height as characters or a physical length. Use <see cref="ClearHeight"/> to remove a custom height.
+        /// Explicit row height. Use <see cref="ClearHeight"/> to remove a custom height.
         /// </summary>
-        public ExcelColumnWidth? Height { get; set; }
+        public OfficeLength? Height { get; set; }
 
         /// <summary>
         /// Clears any custom row height before optional auto-fit is applied.

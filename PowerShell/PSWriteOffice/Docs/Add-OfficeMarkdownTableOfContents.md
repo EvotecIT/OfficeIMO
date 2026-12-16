@@ -36,7 +36,7 @@ Adds a Markdown table of contents placeholder.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release Report'
     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
     Add-OfficeMarkdownParagraph -Text 'Current state and risks.'
@@ -47,6 +47,21 @@ PS> New-OfficeMarkdown -Path .\Report.md {
 ```
 
 Inserts a generated table of contents for headings in the document.
+
+### EXAMPLE 2
+```powershell
+New-OfficeMarkdown -Path .\Docs\Runbook.md {
+    MarkdownHeading 'Payroll service runbook'
+    MarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Numbered -Placement Top
+    MarkdownHeading 'Start and stop' -Level 2
+    MarkdownHeading 'Health checks' -Level 2
+    MarkdownHeading 'Database' -Level 3
+    MarkdownHeading 'Queues' -Level 3
+    MarkdownHeading 'Escalation' -Level 2
+}
+```
+
+Adds a titled, numbered table of contents covering levels 2 and 3.
 
 ## PARAMETERS
 
@@ -115,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the updated Markdown document.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -203,7 +218,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

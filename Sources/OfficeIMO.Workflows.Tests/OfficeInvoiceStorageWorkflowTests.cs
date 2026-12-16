@@ -5,8 +5,8 @@ using Xunit;
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class OfficeInvoiceStorageWorkflowTests {
-    private static byte[] Xml() => InvoiceSerializer.Write(InvoiceFixture.Create(),
-        new(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931));
+    private static byte[] Xml() => InvoiceSerializer.ToBytes(InvoiceFixture.Create(),
+        new() { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 });
 
     [Fact]
     public async Task LocalEditingUsesVerifiedSourcesAndKeepsExistingOutputsWithRename() {
@@ -93,7 +93,7 @@ public sealed class OfficeInvoiceStorageWorkflowTests {
         File.WriteAllBytes(input, Xml());
         var result = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
             InputPath = input, Operation = OfficeInvoiceWorkflowOperation.EditSource, SourceEdits = new(number: "EDITED"), OutputPath = output,
-            MaxInputBytes = inputLimit ? 1 : InvoiceProfileDeclaration.MaxXmlBytes, MaxOutputBytes = inputLimit ? 65536 : 1
+            MaxInputBytes = inputLimit ? 1 : new InvoiceLoadOptions().MaxInputBytes, MaxOutputBytes = inputLimit ? 65536 : 1
         });
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status); Assert.False(File.Exists(output));
         Assert.Single(Directory.GetFiles(files.Root));

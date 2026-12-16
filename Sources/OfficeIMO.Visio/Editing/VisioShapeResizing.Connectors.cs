@@ -25,5 +25,5 @@ internal static partial class VisioShapeResizing {
     }
 
     private static VisioConnectionPoint? ScalePoint(VisioConnectionPoint? point, Node? node) => point == null || node == null ? point :
-        new VisioConnectionPoint(point.X * node.X, point.Y * node.Y, point.DirX, point.DirY);
+        new VisioConnectionPoint(point.XInches * node.X, point.YInches * node.Y, point.DirX, point.DirY);
 }

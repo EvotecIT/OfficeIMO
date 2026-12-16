@@ -84,8 +84,8 @@ public sealed partial class OdgShape {
             }
             if (shape.ElementName is not ("g" or "rect" or "ellipse" or "circle" or "frame" or "custom-shape" or "path" or "polygon" or "polyline"))
                 throw new NotSupportedException("Obstacle routing requires bounded shapes or groups of bounded shapes.");
-            OdfRect box = shape.AttachmentBounds;
-            double x = box.X.ToPoints(), y = box.Y.ToPoints(), w = box.Width.ToPoints(), h = box.Height.ToPoints();
+            OdfPointBounds box = shape.AttachmentBounds;
+            double x = box.Left, y = box.Top, w = box.Width, h = box.Height;
             if (!Finite(x) || !Finite(y) || !Finite(w) || !Finite(h) || w < 0 || h < 0)
                 throw new InvalidDataException("Obstacle bounds must be finite and nonnegative.");
             OfficeTransform transform = shape.PageTransform.Then(routingTransform);

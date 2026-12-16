@@ -43,13 +43,15 @@ public sealed class ParquetColumnReader : IDisposable {
     private readonly Stream _source;
     private readonly Footer _footer;
     private readonly ParquetReadOptions _options;
+    private readonly bool _leaveOpen;
     private readonly SchemaNode[] _columns;
     private readonly int[] _groups;
     private readonly DecodeBudget _total;
     private readonly CancellationToken _token;
     private bool _closed;
 
-    internal ParquetColumnReader(Stream source, Footer footer, ParquetReadOptions options, CancellationToken token) {
+    internal ParquetColumnReader(Stream source, Footer footer, ParquetReadOptions options, bool leaveOpen, CancellationToken token) {
+        _leaveOpen = leaveOpen;
         _source = source;
         _footer = footer;
         _options = options;
@@ -60,7 +62,6 @@ public sealed class ParquetColumnReader : IDisposable {
         RowGroupRowCounts = Array.AsReadOnly(_groups.Select(index => footer.Groups[index].Rows).ToArray());
     }
 
-    internal ParquetColumnReader OwnFile() { _options.LeaveOpen = false; return this; }
 
     /// <summary>Gets the schema of the selected columns.</summary>
     public IReadOnlyList<ParquetField> Schema { get; }
@@ -185,10 +186,10 @@ public sealed class ParquetColumnReader : IDisposable {
         return index;
     }
 
-    /// <summary>Closes the reader and, unless LeaveOpen is set, its stream.</summary>
+    /// <summary>Closes the reader and, unless it was opened with <c>leaveOpen</c>, its stream.</summary>
     public void Dispose() {
         if (_closed) return;
         _closed = true;
-        if (!_options.LeaveOpen) _source.Dispose();
+        if (!_leaveOpen) _source.Dispose();
     }
 }

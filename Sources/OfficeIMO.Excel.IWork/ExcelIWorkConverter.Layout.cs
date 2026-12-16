@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel.IWork;
 
 public static partial class ExcelIWorkConverter {
     /// <summary>Builds the in-memory workbook for a PDF renderer that carries the source cell padding.</summary>
-    internal static NumbersExcelConversion ToExcelPdfSource(this IWorkSourceDocument source,
+    internal static NumbersExcelConversion ToExcelPdfSource(this IWorkDocument source,
         IWorkConversionOptions options) {
         NumbersExcelConversion result = ProjectNumbers(source, options, renderSourcePadding: true);
         return options.ApplyLossPolicy(result, result.Report);
@@ -58,5 +58,5 @@ public static partial class ExcelIWorkConverter {
 
     private static bool HasNonDefaultGeometry(IWorkTable table) =>
         table.Geometry is { } geometry
-        && (geometry.LeftPoints != 0 || geometry.TopPoints != 0 || geometry.RotationDegrees != 0);
+        && (geometry.LeftPoints != 0 || geometry.TopPoints != 0 || geometry.Rotation != 0);
 }

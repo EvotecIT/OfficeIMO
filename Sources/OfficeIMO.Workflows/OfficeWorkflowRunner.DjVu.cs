@@ -9,7 +9,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static (byte[], OfficeWorkflowConversionEvidence) ConvertDjVu(ValidatedRequest request, byte[] input,
         OfficeWorkflowRenderingOptions settings, CancellationToken token) {
         var document = DjVuDocument.Load(input, new DjVuLoadOptions {
-            MaxSourceBytes = Math.Min(256L * 1024 * 1024, request.Limits.MaxInputBytes)
+            MaxInputBytes = Math.Min(256L * 1024 * 1024, request.Limits.MaxInputBytes)
         }, token);
         var options = settings.DjVu?.Clone() ?? new DjVuPdfExportOptions();
         options.MaxOutputBytes = Math.Min(options.MaxOutputBytes, request.Limits.MaxOutputBytes);

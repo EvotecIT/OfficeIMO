@@ -11,18 +11,18 @@ internal static partial class WindowsPrinterSettings {
     /// turned the other way stays on the current device page, rotated as the driver turns landscape (<paramref name="landscapeTurn"/>
     /// degrees counter-clockwise, 90 or 270), so it lands upright on the fed paper. A different paper size starts a new device page.
     /// </summary>
-    internal static (PdfPageSize Device, int QuarterTurns)[] DeviceLayout(IReadOnlyList<PrintSheet?> sheets, bool turnSheets, int landscapeTurn) {
-        var layout = new (PdfPageSize, int)[sheets.Count];
-        PdfPageSize? device = null;
+    internal static (OfficePageSize Device, int QuarterTurns)[] DeviceLayout(IReadOnlyList<PrintSheet?> sheets, bool turnSheets, int landscapeTurn) {
+        var layout = new (OfficePageSize, int)[sheets.Count];
+        OfficePageSize? device = null;
         int turn = landscapeTurn == 270 ? 3 : 1;
         for (int index = 0; index < sheets.Count; index++) {
             if (sheets[index] is not PrintSheet sheet) {
                 layout[index] = (device ?? sheets.First(item => item is not null)!.PaperSize, 0);
                 continue;
             }
-            if (device is PdfPageSize current && SamePaper(sheet.PaperSize, current)) {
+            if (device is OfficePageSize current && SamePaper(sheet.PaperSize, current)) {
                 layout[index] = (current, 0);
-            } else if (turnSheets && device is PdfPageSize page && SameTurnedPaper(sheet.PaperSize, page)) {
+            } else if (turnSheets && device is OfficePageSize page && SameTurnedPaper(sheet.PaperSize, page)) {
                 // A landscape sheet on a portrait page turns as the driver turns landscape; a portrait sheet on a landscape page turns back.
                 bool landscapeSheet = sheet.PaperSize.Width.ToPoints() > sheet.PaperSize.Height.ToPoints();
                 layout[index] = (page, landscapeSheet ? turn : 4 - turn);
@@ -34,11 +34,11 @@ internal static partial class WindowsPrinterSettings {
         return layout;
     }
 
-    internal static bool SamePaper(PdfPageSize first, PdfPageSize second) =>
+    internal static bool SamePaper(OfficePageSize first, OfficePageSize second) =>
         Math.Abs(first.Width.ToPoints() - second.Width.ToPoints()) < 0.01 && Math.Abs(first.Height.ToPoints() - second.Height.ToPoints()) < 0.01;
 
     /// <summary>Whether <paramref name="first"/> is <paramref name="second"/> turned a quarter, such as A4 landscape and A4 portrait.</summary>
-    internal static bool SameTurnedPaper(PdfPageSize first, PdfPageSize second) =>
+    internal static bool SameTurnedPaper(OfficePageSize first, OfficePageSize second) =>
         Math.Abs(first.Width.ToPoints() - second.Height.ToPoints()) < 0.01 && Math.Abs(first.Height.ToPoints() - second.Width.ToPoints()) < 0.01;
 
     // Public DEVMODEW offsets and dmFields flags (wingdi.h).
@@ -53,7 +53,7 @@ internal static partial class WindowsPrinterSettings {
 
     /// <summary>Settings for one run of sheets with the same paper.</summary>
     internal readonly struct DevModeRequest {
-        internal DevModeRequest(PdfPageSize paper, short paperCode, PrintDuplex duplex, string? paperSourceId, short copies,
+        internal DevModeRequest(OfficePageSize paper, short paperCode, PrintDuplex duplex, string? paperSourceId, short copies,
             PrintQuality quality = PrintQuality.PrinterDefault, string? mediaTypeId = null) {
             Paper = paper; PaperCode = paperCode; Duplex = duplex; PaperSourceId = paperSourceId; Copies = copies; Quality = quality; MediaTypeId = mediaTypeId;
         }
@@ -62,7 +62,7 @@ internal static partial class WindowsPrinterSettings {
         internal string? MediaTypeId { get; }
         /// <summary>dmPrintQuality: DMRES_DRAFT (-1), DMRES_MEDIUM (-3) or DMRES_HIGH (-4).</summary>
         internal short PrintQualityValue => Quality switch { PrintQuality.Draft => -1, PrintQuality.Normal => -3, _ => -4 };
-        internal PdfPageSize Paper { get; }
+        internal OfficePageSize Paper { get; }
         internal short PaperCode { get; }
         internal PrintDuplex Duplex { get; }
         internal string? PaperSourceId { get; }
@@ -121,7 +121,7 @@ internal static partial class WindowsPrinterSettings {
     /// Where a sheet goes on the paper the driver feeds, in device pixels from the paper's corner. A sheet on its own paper covers it; on other
     /// paper it is centered at its own size, reduced where it would not fit.
     /// </summary>
-    internal static (int X, int Y, int Width, int Height) PlaceSheet(PdfPageSize sheet, bool ownPaper, int physicalWidth, int physicalHeight, int dpiX, int dpiY) {
+    internal static (int X, int Y, int Width, int Height) PlaceSheet(OfficePageSize sheet, bool ownPaper, int physicalWidth, int physicalHeight, int dpiX, int dpiY) {
         if (ownPaper) return (0, 0, physicalWidth, physicalHeight);
         double width = sheet.Width.ToPoints() / 72 * dpiX, height = sheet.Height.ToPoints() / 72 * dpiY;
         double scale = Math.Min(1, Math.Min(physicalWidth / width, physicalHeight / height));
@@ -147,7 +147,7 @@ internal static partial class WindowsPrinterSettings {
     }
 
     /// <summary>Uses the driver's own code for the paper size, then the standard DMPAPER codes, then a custom size.</summary>
-    internal static short ResolvePaperCode(PdfPageSize paper, IReadOnlyList<PrinterMedia> driverPapers) {
+    internal static short ResolvePaperCode(OfficePageSize paper, IReadOnlyList<PrinterMedia> driverPapers) {
         PrinterMedia? match = PdfPrinterMediaNames.Match(driverPapers, null, paper);
         if (match is not null && short.TryParse(match.Id, NumberStyles.None, CultureInfo.InvariantCulture, out short code) && code > 0 && code != CustomPaperCode) return code;
         foreach ((short standard, double width, double height) in StandardPapers)

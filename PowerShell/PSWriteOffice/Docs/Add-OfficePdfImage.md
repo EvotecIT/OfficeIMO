@@ -11,22 +11,22 @@ Adds a raster image or reusable native visual to PDF content.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Add-OfficePdfImage [-Path] <string> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage [-Path] <string> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### DocumentPath
 ```powershell
-Add-OfficePdfImage [-Path] <string> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage [-Path] <string> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### InputObject
 ```powershell
-Add-OfficePdfImage -InputObject <Object> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage -InputObject <Object> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### DocumentInputObject
 ```powershell
-Add-OfficePdfImage -InputObject <Object> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage -InputObject <Object> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,21 +36,37 @@ Adds a raster image or reusable native visual to PDF content.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePdfImage -Path 'C:\Path'
+New-OfficePdf -Path .\Diagram.pdf {
+    PdfImage .\Images\Network-Topology.png
+}
 ```
 
+Adds a PNG at its natural size, scaled down to fit the page width when needed.
 
 ### EXAMPLE 2
 ```powershell
-Add-OfficePdfImage -InputObject 'Value' -Document 'Value'
+New-OfficePdf -Path .\Reports\Portal-Launch.pdf {
+    Set-OfficePdfHeader {
+        PdfImage .\Branding\Logo.png -Height 1cm
+    }
+    PdfHeading 'Customer portal launch'
+    PdfImage .\Images\Portal-Home.png -Width 14cm -Alignment Center -AltText 'Portal home page with the new navigation bar'
+}
 ```
 
+Places a fixed-size logo in the header and a centered screenshot with alternative text in the body.
 
 ### EXAMPLE 3
 ```powershell
-Add-OfficePdfImage -Path 'C:\Path' -Document 'Value'
+$svg = Get-Content -Path .\Images\Org-Chart.svg -Raw
+$visual = ConvertTo-OfficeVisual -InputObject $svg -AltText 'Organization chart'
+New-OfficePdf -Path .\Reports\Org-Chart.pdf {
+    PdfHeading 'Organization'
+    PdfImage -InputObject $visual -Width 16cm -Alignment Center
+}
 ```
 
+Converts SVG text into a visual and adds it to the flow, for diagrams produced by other tools.
 
 ## PARAMETERS
 
@@ -70,8 +86,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AlternativeText
-AlternativeText for this content.
+### -AltText
+Alternative text for screen readers and tagged PDF output.
 
 ```yaml
 Type: String
@@ -317,7 +333,7 @@ SvgPolicy for a reusable visual input.
 Type: OfficeVisualSvgPolicy
 Parameter Sets: InputObject, DocumentInputObject
 Aliases: None
-Possible values: PreserveVector, RasterizeWhenNeeded, RequireVector
+Possible values: PreserveVector, RasterizeWhenNeeded
 
 Required: False
 Position: named

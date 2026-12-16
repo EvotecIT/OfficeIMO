@@ -28,7 +28,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] svg = System.Text.Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>"
             + "<foreignObject width='10' height='10'><div xmlns='http://www.w3.org/1999/xhtml'>Visible HTML</div></foreignObject></svg>");
-        slide.AddImage(new MemoryStream(svg), OfficeImageFormat.Svg, global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0),
+        slide.AddImage(new MemoryStream(svg), global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
         slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20)).FillColor = OfficeColor.Parse("D7263D");
 
@@ -51,7 +51,7 @@ public partial class PowerPointSaveAsPdfTests {
                 OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(24));
             byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>" +
                 "<rect width='40' height='20' fill='#ff0000'/></svg>");
-            slide.AddImage(new MemoryStream(svg), OfficeImageFormat.Svg, global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0),
+            slide.AddImage(new MemoryStream(svg), global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0),
                 global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)));
         }
 
@@ -70,7 +70,7 @@ public partial class PowerPointSaveAsPdfTests {
         using (var presentation = PowerPointDocument.Create(stream)) {
             byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>" +
                 "<rect width='40' height='20' fill='#ff0000'/></svg>");
-            presentation.AddSlide().AddImage(new MemoryStream(svg), OfficeImageFormat.Svg, global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0),
+            presentation.AddSlide().AddImage(new MemoryStream(svg), global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0),
                 global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)));
             presentation.Save();
         }

@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                document.AcceptRevisions("Alice");
+                document.AcceptRevisions(new WordRevisionFilter { Author = "Alice" });
 
                 var body = WordPartXml.Body(document);
 
@@ -151,29 +151,6 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "AddedByBob");
                 Assert.Contains(body.Descendants<DeletedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "RemovedByBob");
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "AddedByAlice");
-            }
-        }
-
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
-        public void Test_AcceptRejectRevisions_ByAuthor_RejectsBlankAuthor(string? authorName) {
-            string filePath = Path.Combine(_directoryWithFiles, "TrackedChangesBlankAuthor.docx");
-            File.Delete(filePath);
-
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph().AddInsertedText("AddedByAlice", "Alice");
-
-                ArgumentException acceptError = authorName is null
-                    ? Assert.Throws<ArgumentNullException>(() => document.AcceptRevisions(authorName!))
-                    : Assert.Throws<ArgumentException>(() => document.AcceptRevisions(authorName));
-                ArgumentException rejectError = authorName is null
-                    ? Assert.Throws<ArgumentNullException>(() => document.RejectRevisions(authorName!))
-                    : Assert.Throws<ArgumentException>(() => document.RejectRevisions(authorName));
-                Assert.Equal("authorName", acceptError.ParamName);
-                Assert.Equal("authorName", rejectError.ParamName);
-                Assert.Contains(WordPartXml.Body(document).Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
             }
         }
 
@@ -225,7 +202,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                document.RejectRevisions("Alice");
+                document.RejectRevisions(new WordRevisionFilter { Author = "Alice" });
 
                 var body = WordPartXml.Body(document);
 
@@ -324,7 +301,7 @@ namespace OfficeIMO.Tests {
                 second.AddInsertedText("ParagraphTwo", "Alice");
 
                 WordTable table = document.AddTable(1, 1);
-                table.FirstRow.FirstCell.Paragraphs[0].AddInsertedText("TableInsertion", "Alice");
+                table.Rows[0].FirstCell.Paragraphs[0].AddInsertedText("TableInsertion", "Alice");
                 document.Save();
             }
 
@@ -362,7 +339,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 1);
-                table.FirstRow.FirstCell.Paragraphs[0].Edit(paragraph => {
+                table.Rows[0].FirstCell.Paragraphs[0].Edit(paragraph => {
                     paragraph.RemoveAllChildren<Run>();
                     paragraph.Append(new InsertedRun(
                         new Run(new Text("Outer ") { Space = SpaceProcessingModeValues.Preserve }),

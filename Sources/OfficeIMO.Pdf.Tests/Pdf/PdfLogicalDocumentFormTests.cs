@@ -7,56 +7,56 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfDocumentReadResultTests {
     [Fact]
     public void Load_ExposesSimpleAcroFormFields() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildHierarchicalFormPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildHierarchicalFormPdf()).Inspect();
 
-        Assert.True(logical.HasFormFields);
-        Assert.True(logical.HasAcroFormNeedAppearances);
-        Assert.Equal(true, logical.AcroFormNeedAppearances);
-        Assert.True(logical.RequiresAcroFormAppearanceRegeneration);
-        Assert.True(logical.HasAcroFormSignatureFlags);
-        Assert.Equal(1, logical.AcroFormSignatureFlags);
-        Assert.True(logical.AcroFormSignaturesExist);
-        Assert.False(logical.AcroFormAppendOnly);
-        Assert.True(logical.HasAcroFormDefaultAppearance);
-        Assert.Equal("/Helv 7 Tf 0.5 g", logical.AcroFormDefaultAppearance);
-        Assert.Equal(new[] { "Person.Name", "AcceptTerms", "Selection.Country" }, logical.FormFields.Select(field => field.Name).ToArray());
-        Assert.Equal("OfficeIMO", logical.FormFields[0].Value);
-        Assert.Equal("InheritedDraft", logical.FormFields[0].DefaultValue);
-        Assert.Equal(64, logical.FormFields[0].MaxLength);
-        Assert.True(logical.FormFields[0].IsReadOnly);
-        Assert.Equal("/Helv 10 Tf 0 g", logical.FormFields[0].DefaultAppearance);
-        Assert.Equal(2, logical.FormFields[0].Quadding);
-        Assert.Equal(PdfFormFieldTextAlignment.Right, logical.FormFields[0].TextAlignment);
-        Assert.Equal("Yes", logical.FormFields[1].Value);
-        Assert.Equal("DE", logical.FormFields[2].Value);
-        Assert.Equal("PL", logical.FormFields[2].DefaultValue);
-        Assert.Equal("/Helv 8 Tf 0 0 1 rg", logical.FormFields[2].DefaultAppearance);
-        Assert.Equal(PdfFormFieldTextAlignment.Center, logical.FormFields[2].TextAlignment);
-        Assert.Equal(2, logical.FormFields[2].OptionCount);
-        Assert.Equal(new[] { "DE" }, logical.FormFields[2].SelectedOptions.Select(option => option.ExportValue).ToArray());
-        Assert.Equal(new[] { "PL" }, logical.FormFields[2].DefaultSelectedOptions.Select(option => option.ExportValue).ToArray());
-        Assert.Equal(3, logical.FormFieldsByName.Count);
-        Assert.Contains("Person.Name", logical.FormFieldNames);
-        Assert.Contains("AcceptTerms", logical.FormFieldNames);
-        Assert.Contains("Selection.Country", logical.FormFieldNames);
+        Assert.True(logicalInfo.HasReadableFormFields);
+        Assert.True(logicalInfo.HasAcroFormNeedAppearances);
+        Assert.Equal(true, logicalInfo.AcroFormNeedAppearances);
+        Assert.True(logicalInfo.RequiresAcroFormAppearanceRegeneration);
+        Assert.True(logicalInfo.HasAcroFormSignatureFlags);
+        Assert.Equal(1, logicalInfo.AcroFormSignatureFlags);
+        Assert.True(logicalInfo.AcroFormSignaturesExist);
+        Assert.False(logicalInfo.AcroFormAppendOnly);
+        Assert.True(logicalInfo.HasAcroFormDefaultAppearance);
+        Assert.Equal("/Helv 7 Tf 0.5 g", logicalInfo.AcroFormDefaultAppearance);
+        Assert.Equal(new[] { "Person.Name", "AcceptTerms", "Selection.Country" }, logicalInfo.FormFields.Select(field => field.Name).ToArray());
+        Assert.Equal("OfficeIMO", logicalInfo.FormFields[0].Value);
+        Assert.Equal("InheritedDraft", logicalInfo.FormFields[0].DefaultValue);
+        Assert.Equal(64, logicalInfo.FormFields[0].MaxLength);
+        Assert.True(logicalInfo.FormFields[0].IsReadOnly);
+        Assert.Equal("/Helv 10 Tf 0 g", logicalInfo.FormFields[0].DefaultAppearance);
+        Assert.Equal(2, logicalInfo.FormFields[0].Quadding);
+        Assert.Equal(PdfFormFieldTextAlignment.Right, logicalInfo.FormFields[0].TextAlignment);
+        Assert.Equal("Yes", logicalInfo.FormFields[1].Value);
+        Assert.Equal("DE", logicalInfo.FormFields[2].Value);
+        Assert.Equal("PL", logicalInfo.FormFields[2].DefaultValue);
+        Assert.Equal("/Helv 8 Tf 0 0 1 rg", logicalInfo.FormFields[2].DefaultAppearance);
+        Assert.Equal(PdfFormFieldTextAlignment.Center, logicalInfo.FormFields[2].TextAlignment);
+        Assert.Equal(2, logicalInfo.FormFields[2].OptionCount);
+        Assert.Equal(new[] { "DE" }, logicalInfo.FormFields[2].SelectedOptions.Select(option => option.ExportValue).ToArray());
+        Assert.Equal(new[] { "PL" }, logicalInfo.FormFields[2].DefaultSelectedOptions.Select(option => option.ExportValue).ToArray());
+        Assert.Equal(3, logicalInfo.FormFieldsByName.Count);
+        Assert.Contains("Person.Name", logicalInfo.FormFieldNames);
+        Assert.Contains("AcceptTerms", logicalInfo.FormFieldNames);
+        Assert.Contains("Selection.Country", logicalInfo.FormFieldNames);
 
-        Assert.True(logical.TryGetFormField("Person.Name", out PdfFormField? nameField));
+        Assert.True(logicalInfo.TryGetFormField("Person.Name", out PdfFormField? nameField));
         Assert.Equal("OfficeIMO", nameField!.Value);
         Assert.Equal(new[] { "InheritedDraft" }, nameField.DefaultValues);
         Assert.True(nameField.HasDefaultAppearance);
-        Assert.True(logical.TryGetFormField("AcceptTerms", out PdfFormField? acceptField));
+        Assert.True(logicalInfo.TryGetFormField("AcceptTerms", out PdfFormField? acceptField));
         Assert.Equal("Yes", acceptField!.Value);
-        Assert.True(logical.TryGetFormField("Selection.Country", out PdfFormField? countryField));
+        Assert.True(logicalInfo.TryGetFormField("Selection.Country", out PdfFormField? countryField));
         Assert.True(countryField!.IsChoiceField);
-        Assert.False(logical.TryGetFormField("Missing", out PdfFormField? missingField));
+        Assert.False(logicalInfo.TryGetFormField("Missing", out PdfFormField? missingField));
         Assert.Null(missingField);
     }
 
     [Fact]
     public void Load_ExposesAcroFormFieldKindsAndFlags() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildFieldKindFormPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildFieldKindFormPdf()).Inspect();
 
-        PdfFormField text = logical.FormFieldsByName["Notes"];
+        PdfFormField text = logicalInfo.FormFieldsByName["Notes"];
         Assert.Equal(PdfFormFieldKind.Text, text.Kind);
         Assert.True(text.IsTextField);
         Assert.True(text.IsReadOnly);
@@ -76,23 +76,23 @@ public partial class PdfDocumentReadResultTests {
         Assert.False(text.IsButtonField);
         Assert.False(text.IsChoiceField);
 
-        PdfFormField checkBox = logical.FormFieldsByName["Accept"];
+        PdfFormField checkBox = logicalInfo.FormFieldsByName["Accept"];
         Assert.Equal(PdfFormFieldKind.Button, checkBox.Kind);
         Assert.True(checkBox.IsButtonField);
         Assert.True(checkBox.IsCheckBox);
         Assert.False(checkBox.IsRadioButton);
         Assert.False(checkBox.IsPushButton);
 
-        PdfFormField radio = logical.FormFieldsByName["Choice"];
+        PdfFormField radio = logicalInfo.FormFieldsByName["Choice"];
         Assert.True(radio.IsRadioButton);
         Assert.True(radio.IsNoToggleToOff);
         Assert.False(radio.IsCheckBox);
 
-        PdfFormField pushButton = logical.FormFieldsByName["Submit"];
+        PdfFormField pushButton = logicalInfo.FormFieldsByName["Submit"];
         Assert.True(pushButton.IsPushButton);
         Assert.False(pushButton.IsCheckBox);
 
-        PdfFormField choice = logical.FormFieldsByName["Country"];
+        PdfFormField choice = logicalInfo.FormFieldsByName["Country"];
         Assert.Equal(PdfFormFieldKind.Choice, choice.Kind);
         Assert.Equal("[PL US]", choice.Value);
         Assert.Equal(new[] { "PL", "US" }, choice.Values);
@@ -125,22 +125,23 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal(2, choice.DefaultSelectedOptionCount);
         Assert.Equal(new[] { "DE", "US" }, choice.DefaultSelectedOptions.Select(option => option.ExportValue).ToArray());
 
-        PdfFormField signature = logical.FormFieldsByName["Approval"];
+        PdfFormField signature = logicalInfo.FormFieldsByName["Approval"];
         Assert.Equal(PdfFormFieldKind.Signature, signature.Kind);
         Assert.True(signature.IsSignatureField);
 
-        Assert.Same(text, Assert.Single(logical.GetFormFields(PdfFormFieldKind.Text)));
-        Assert.Equal(new[] { "Accept", "Choice", "Submit" }, logical.GetFormFields(PdfFormFieldKind.Button).Select(field => field.Name).ToArray());
-        Assert.Same(choice, Assert.Single(logical.FormFieldsByKind[PdfFormFieldKind.Choice]));
-        Assert.Same(signature, Assert.Single(logical.GetFormFields(PdfFormFieldKind.Signature)));
-        Assert.Empty(logical.GetFormFields(PdfFormFieldKind.Unknown));
+        Assert.Same(text, Assert.Single(logicalInfo.GetFormFields(PdfFormFieldKind.Text)));
+        Assert.Equal(new[] { "Accept", "Choice", "Submit" }, logicalInfo.GetFormFields(PdfFormFieldKind.Button).Select(field => field.Name).ToArray());
+        Assert.Same(choice, Assert.Single(logicalInfo.FormFieldsByKind[PdfFormFieldKind.Choice]));
+        Assert.Same(signature, Assert.Single(logicalInfo.GetFormFields(PdfFormFieldKind.Signature)));
+        Assert.Empty(logicalInfo.GetFormFields(PdfFormFieldKind.Unknown));
     }
 
     [Fact]
     public void Load_ExposesAcroFormWidgetGeometry() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildWidgetFormPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildWidgetFormPdf()).Inspect();
 
-        PdfFormField field = Assert.Single(logical.FormFields);
+        PdfFormField field = Assert.Single(logicalInfo.FormFields);
         Assert.Equal("AcceptTerms", field.Name);
         Assert.Equal("Btn", field.FieldType);
         Assert.Equal("Yes", field.Value);
@@ -148,10 +149,10 @@ public partial class PdfDocumentReadResultTests {
         Assert.True(field.HasPageNumbers);
         Assert.Equal(1, field.PageNumberCount);
         Assert.Equal(new[] { 1 }, field.PageNumbers);
-        Assert.Same(field, Assert.Single(logical.FormFieldsByPageNumber[1]));
-        Assert.Same(field, Assert.Single(logical.GetFormFields(1)));
-        Assert.Empty(logical.GetFormFields(2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => logical.GetFormFields(0));
+        Assert.Same(field, Assert.Single(logicalInfo.FormFieldsByPageNumber[1]));
+        Assert.Same(field, Assert.Single(logicalInfo.GetFormFields(1)));
+        Assert.Empty(logicalInfo.GetFormFields(2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => logicalInfo.GetFormFields(0));
 
         PdfFormWidget widget = Assert.Single(field.Widgets);
         Assert.Same(widget, Assert.Single(field.WidgetsByPageNumber[1]));
@@ -174,8 +175,9 @@ public partial class PdfDocumentReadResultTests {
 
         PdfLogicalPage page = Assert.Single(logical.Pages);
         PdfLogicalFormWidget logicalWidget = Assert.Single(page.FormWidgets);
-        Assert.Same(field, logicalWidget.Field);
-        Assert.Same(widget, logicalWidget.SourceWidget);
+        Assert.Equal(field.ObjectNumber, logicalWidget.Field.ObjectNumber);
+        Assert.Same(Assert.Single(logicalWidget.Field.Widgets), logicalWidget.SourceWidget);
+        Assert.Equal(widget.ObjectNumber, logicalWidget.SourceWidget.ObjectNumber);
         Assert.Equal(PdfLogicalElementKind.FormWidget, logicalWidget.Kind);
         Assert.Equal("AcceptTerms", logicalWidget.FieldName);
         Assert.Equal("Btn", logicalWidget.FieldType);

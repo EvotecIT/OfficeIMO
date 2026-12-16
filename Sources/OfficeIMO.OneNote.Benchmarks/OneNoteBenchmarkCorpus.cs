@@ -18,7 +18,7 @@ internal static class OneNoteBenchmarkCorpus {
     internal static OneNoteSection CreateSection(int pageCount) {
         var section = new OneNoteSection { Name = "Benchmark section" };
         for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-            section.Pages.Add(CreatePage(pageIndex));
+            section.AddPage(CreatePage(pageIndex));
         }
         return section;
     }

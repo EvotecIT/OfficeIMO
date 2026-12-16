@@ -592,7 +592,7 @@ public static partial class WordRtfConverterExtensions {
                     destination.AddGeneratedText(generatedText.Kind, generatedText.FallbackText).Note = generatedText.Note;
                     break;
                 case RtfImage image:
-                    RtfImage copy = destination.AddImage(image.Format, image.Data);
+                    RtfImage copy = destination.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format });
                     CopyImage(image, copy);
                     break;
                 case RtfBreak rtfBreak:
@@ -902,7 +902,7 @@ public static partial class WordRtfConverterExtensions {
             }
 
             if (run.Hyperlink != null) {
-                wordRun = wordParagraph.AddHyperlink(run.Text, run.Hyperlink, addStyle: true).Paragraph;
+                wordRun = wordParagraph.AddHyperlink(run.Text, run.Hyperlink, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
             } else {
                 wordRun = wordParagraph.AddText(run.Text);
             }

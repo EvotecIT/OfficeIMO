@@ -5,9 +5,9 @@ public sealed partial class IWorkKeynoteDocument : IDisposable {
     public string? FilePath { get; private set; }
 
     /// <summary>Creates a native authoring model associated with a path, without writing a file.</summary>
-    public static IWorkKeynoteDocument Create(string path) {
+    public static IWorkKeynoteDocument Create(string path, IWorkKeynoteCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var document = Create(); document.FilePath = Path.GetFullPath(path); return document;
+        var document = Create(options); document.FilePath = Path.GetFullPath(path); return document;
     }
 
     /// <summary>Completes this managed authoring model's lifetime. No native application, file or caller stream is retained.</summary>

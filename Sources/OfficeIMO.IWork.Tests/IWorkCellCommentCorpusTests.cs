@@ -22,14 +22,14 @@ public sealed class IWorkCellCommentCorpusTests {
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(applePath))).ToLowerInvariant());
         using var apple = SpreadsheetDocument.Open(applePath, false);
         var workbook = apple.WorkbookPart!;
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback, string.Join("\n", result.Report.Diagnostics.Select(d => d.Code + ": " + d.Message)));
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         var reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().Build();
         OfficeDocumentReadResult read = reader.ReadDocument(path);
         string json = read.ToJson();
-        OfficeDocumentReadResult transported = OfficeDocumentReadResultJson.Deserialize(json);
+        OfficeDocumentReadResult transported = OfficeDocumentReadResult.Parse(json);
         Assert.Equal(json, transported.ToJson());
         foreach (JsonElement expected in manifest.RootElement.GetProperty("cases").EnumerateArray()) {
             string sourceSheet = expected.GetProperty("sheet").GetString()!, sourceTable = expected.GetProperty("table").GetString()!;

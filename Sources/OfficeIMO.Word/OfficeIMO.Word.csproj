@@ -73,6 +73,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeDrawingColorTransforms.cs" Link="SharedSource\OpenXml\OfficeDrawingColorTransforms.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartAutomaticColors.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartAutomaticColors.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartThemeWriter.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartThemeWriter.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartDataLabels.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartDataLabels.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartTextReader*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartCategoryGeometry.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartCategoryGeometry.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartPlotSemantics.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartPlotSemantics.cs" />
@@ -114,7 +115,6 @@
         <InternalsVisibleTo Include="OfficeIMO.IWork.Tests" />
         <InternalsVisibleTo Include="OfficeIMO.IWork.AotSmoke" />
         <InternalsVisibleTo Include="OfficeIMO.Markup.Tests" />
-        <InternalsVisibleTo Include="PSWriteOffice" />
         <InternalsVisibleTo Include="OfficeIMO.Markdown.Tests" />
         <InternalsVisibleTo Include="OfficeIMO.Pdf.Tests" />
         <InternalsVisibleTo Include="OfficeIMO.Rtf.Tests" />
@@ -128,6 +128,7 @@
         <InternalsVisibleTo Include="OfficeIMO.Pdf.Word" />
         <InternalsVisibleTo Include="OfficeIMO.Word.Rtf" />
         <InternalsVisibleTo Include="OfficeIMO.Markup.Word" />
+        <InternalsVisibleTo Include="OfficeIMO.Reporting.Word" />
         <InternalsVisibleTo Include="OfficeIMO.LegacyImport.Tests" />
         <InternalsVisibleTo Include="OfficeIMO.Word.IWork" />
         <InternalsVisibleTo Include="OfficeIMO.VerifyTests" />

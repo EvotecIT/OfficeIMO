@@ -23,7 +23,7 @@ public sealed class PstWriterTableTests {
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default,
+            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
                 CancellationToken.None);
             ndb.LoadIndexes();
 
@@ -40,9 +40,10 @@ public sealed class PstWriterTableTests {
 
     [Fact]
     public void Folder_table_row_matrix_uses_the_table_budget_by_default() {
-        var options = new EmailStoreReaderOptions(
-            maxDecodedPropertyBytesPerItem: 128,
-            maxDecodedTableBytes: 4096);
+        var options = new EmailStoreReaderOptions {
+            MaxDecodedPropertyBytesPerItem = 128,
+            MaxDecodedTableBytes = 4096
+        };
 
         Assert.Equal(4096, PstTableContextReader.GetMaximumRowMatrixBytes(options, null));
         Assert.Equal(64, PstTableContextReader.GetMaximumRowMatrixBytes(options, 64));
@@ -196,12 +197,12 @@ public sealed class PstWriterTableTests {
 
             _stream = File.OpenRead(_path);
             PstHeader header = PstHeader.Read(_stream, EmailStoreFormat.Pst);
-            var ndb = new PstNdbReader(_stream, header, EmailStoreReaderOptions.Default, default);
+            var ndb = new PstNdbReader(_stream, header, EmailStoreReaderOptions.Defaults, default);
             ndb.LoadIndexes();
             PstNodeReference node = ndb.Nodes[0x60E];
             HeapData = ndb.ReadDataTree(node.DataBid, 8 * 1024 * 1024, default);
             Subnodes = ndb.ReadSubnodes(node.SubnodeBid, default);
-            Heap = new PstHeap(HeapData, Subnodes, ndb, EmailStoreReaderOptions.Default, default);
+            Heap = new PstHeap(HeapData, Subnodes, ndb, EmailStoreReaderOptions.Defaults, default);
         }
 
         internal PstDataTree HeapData { get; }
@@ -209,7 +210,7 @@ public sealed class PstWriterTableTests {
         internal PstHeap Heap { get; }
 
         internal IReadOnlyList<IReadOnlyList<MapiProperty>> ReadRows() =>
-            new PstTableContextReader(Heap, true, EmailStoreReaderOptions.Default, default).ReadRows();
+            new PstTableContextReader(Heap, true, EmailStoreReaderOptions.Defaults, default).ReadRows();
 
         public void Dispose() {
             _stream.Dispose();

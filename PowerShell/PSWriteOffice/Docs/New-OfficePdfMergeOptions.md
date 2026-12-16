@@ -21,9 +21,19 @@ Creates native PDF annotation-flattening and page-normalization settings.
 
 ### EXAMPLE 1
 ```powershell
-New-OfficePdfMergeOptions -FlattenVisualAnnotations
+$options = New-OfficePdfMergeOptions -PageSize A4
 ```
 
+Creates merge options that resize every page to A4.
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficePdfMergeOptions -PageSize A4 -Orientation Portrait -ResizeMode Fit -FlattenVisualAnnotations
+$parts = '.\BoardPack\Cover.pdf', '.\BoardPack\Finance.pdf', '.\BoardPack\Operations.pdf', '.\BoardPack\Appendix.pdf'
+Merge-OfficeDocument -Path $parts -OutputPath .\BoardPack\Q3-Board-Pack.pdf -Options $options -Show
+```
+
+Merges cover, reports and appendix into one A4 portrait pack with annotations flattened.
 
 ## PARAMETERS
 

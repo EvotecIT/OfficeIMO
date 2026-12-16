@@ -2,7 +2,7 @@
 using System;
 using OfficeIMO.Epub;
 
-EpubPublication publication = EpubPublication.Create("Field guide", "en");
+EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Field guide", Language = "en" });
 publication.Creator = "Operations";
 publication.AddStylesheet("style", "EPUB/style.css",
     "body { font-family: sans-serif; } p { line-height: 1.4; }");

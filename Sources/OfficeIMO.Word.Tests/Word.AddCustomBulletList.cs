@@ -12,10 +12,10 @@ namespace OfficeIMO.Tests {
                 var list = document.AddCustomList();
                 WordListLevel first = list.AddListLevel(1, WordListLevelKind.BulletSquareSymbol, "Courier New", OfficeIMO.OfficeColor.Red, fontSize: global::OfficeIMO.OfficeLength.Points(14));
                 WordListLevel fifth = list.AddListLevel(5, WordListLevelKind.BulletBlackCircle, "Arial", color: OfficeColor.Parse("#00FF00"), fontSize: global::OfficeIMO.OfficeLength.Points(10));
-                first.IndentationLeft = OfficeIMO.OfficeLength.Points(36);
-                Assert.Throws<OverflowException>(() => first.IndentationLeft = OfficeIMO.OfficeLength.Emus(long.MaxValue));
-                Assert.Equal(OfficeIMO.OfficeLength.Points(36), first.IndentationLeft);
-                fifth.IndentationHanging = OfficeIMO.OfficeLength.Points(18);
+                first.LeftIndent = OfficeIMO.OfficeLength.Points(36);
+                Assert.Throws<OverflowException>(() => first.LeftIndent = OfficeIMO.OfficeLength.Emus(long.MaxValue));
+                Assert.Equal(OfficeIMO.OfficeLength.Points(36), first.LeftIndent);
+                fifth.HangingIndent = OfficeIMO.OfficeLength.Points(18);
                 Assert.Equal(first.Node, list.Numbering.Levels[0].Node);
                 Assert.Equal(fifth.Node, list.Numbering.Levels[4].Node);
                 list.AddItem("Level1");
@@ -26,8 +26,8 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 var list = document.Lists[0];
                 Assert.Equal(5, list.Numbering.Levels.Count);
-                Assert.Equal(720, list.Numbering.Levels[0].IndentationLeft.ToTwips());
-                Assert.Equal(360, list.Numbering.Levels[4].IndentationHanging.ToTwips());
+                Assert.Equal(720, list.Numbering.Levels[0].LeftIndent.ToTwips());
+                Assert.Equal(360, list.Numbering.Levels[4].HangingIndent.ToTwips());
                 Assert.Equal("■", list.Numbering.Levels[0].LevelText);
                 Assert.Equal("■", list.Numbering.Levels[3].LevelText);
                 Assert.Equal("●", list.Numbering.Levels[4].LevelText);

@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Markdown {
             // Convert Markdown to Word document with page settings
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions {
                 DefaultOrientation = OfficePageOrientation.Landscape,
-                DefaultPageSize = WordPageSize.A5
+                DefaultPageSize = WordPaperSize.A5
             });
             
             // Save the Word document

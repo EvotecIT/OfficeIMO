@@ -177,7 +177,7 @@ public sealed class WordPdfTableSourceFormattingTests {
         string before = SourceXml(document);
         PdfTableStyle? configuredStyle = configuredHeader ? new PdfTableStyle {
             HeaderFill = OfficeColor.FromRgb(18, 164, 94), HeaderBold = false,
-            FooterFill = null, RowStripeFill = null, BorderColor = null, BorderWidth = OfficeLength.Zero
+            FooterFill = null, BandedRowFill = null, BorderColor = null, BorderWidth = OfficeLength.Zero
         } : null;
 
         using PdfPigDocument pdf = PdfPigDocument.Open(ConvertSourceTable(document, configuredStyle));

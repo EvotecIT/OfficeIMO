@@ -10,10 +10,10 @@ public sealed class PdfParagraphStyle {
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
     private double? _lineHeight;
     private global::OfficeIMO.OfficeLength? _fontSize;
-    private global::OfficeIMO.OfficeLength _leftIndent;
-    private global::OfficeIMO.OfficeLength _rightIndent;
+    private global::OfficeIMO.OfficeLength _indentStart;
+    private global::OfficeIMO.OfficeLength _indentEnd;
     private global::OfficeIMO.OfficeLength _firstLineIndent;
-    private global::OfficeIMO.OfficeLength _spacingBefore;
+    private global::OfficeIMO.OfficeLength? _spacingBefore;
     private global::OfficeIMO.OfficeLength? _spacingAfter;
     private global::OfficeIMO.OfficeLength? _defaultTabStopWidth;
     private int _minimumOrphanLines;
@@ -28,43 +28,43 @@ public sealed class PdfParagraphStyle {
         }
     }
 
-    /// <summary>Explicit line spacing. When set, this overrides <see cref="LineHeight"/>.</summary>
+    /// <summary>Line spacing. When null the writer uses the default line height.</summary>
     public PdfLineSpacing? LineSpacing { get; set; }
 
-    /// <summary>Line advance multiplier relative to the paragraph font size. Used when <see cref="LineSpacing"/> is null. When null the writer uses the default line height.</summary>
-    public double? LineHeight {
+    /// <summary>Imported line advance multiplier relative to the paragraph font size, used when <see cref="LineSpacing"/> is null.</summary>
+    internal double? LineHeight {
         get => _lineHeight;
         set {
             ValidateOptionalPositiveFiniteValue(value, nameof(LineHeight), "Paragraph line height must be a positive finite value.");
             _lineHeight = value;
         }
     }
-    /// <summary>Physical offset from the left edge of the paragraph frame. Negative values extend text into the left margin.</summary>
-    public global::OfficeIMO.OfficeLength LeftIndent {
-        get => _leftIndent;
+    /// <summary>Physical offset from the start edge of the paragraph frame, which is the left edge of the PDF page frame. Negative values extend text into the margin.</summary>
+    public global::OfficeIMO.OfficeLength IndentStart {
+        get => _indentStart;
         set {
-            _leftIndent = value;
+            _indentStart = value;
         }
     }
-    /// <summary>Physical offset from the right edge of the paragraph frame. Negative values extend text into the right margin.</summary>
-    public global::OfficeIMO.OfficeLength RightIndent {
-        get => _rightIndent;
+    /// <summary>Physical offset from the end edge of the paragraph frame, which is the right edge of the PDF page frame. Negative values extend text into the margin.</summary>
+    public global::OfficeIMO.OfficeLength IndentEnd {
+        get => _indentEnd;
         set {
-            _rightIndent = value;
+            _indentEnd = value;
         }
     }
-    /// <summary>Physical additional indent for the first line. Negative values create a hanging indent relative to <see cref="LeftIndent"/>.</summary>
+    /// <summary>Physical additional indent for the first line. Negative values create a hanging indent relative to <see cref="IndentStart"/>.</summary>
     public global::OfficeIMO.OfficeLength FirstLineIndent {
         get => _firstLineIndent;
         set {
             _firstLineIndent = value;
         }
     }
-    /// <summary>Physical space before the paragraph.</summary>
-    public global::OfficeIMO.OfficeLength SpacingBefore {
+    /// <summary>Physical space before the paragraph. When null the writer adds no space before.</summary>
+    public global::OfficeIMO.OfficeLength? SpacingBefore {
         get => _spacingBefore;
         set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(SpacingBefore), "Paragraph spacing before must be a non-negative finite value.");
+            ValidateOptionalNonNegativeFiniteValue(value?.ToPoints(), nameof(SpacingBefore), "Paragraph spacing before must be a non-negative finite value.");
             _spacingBefore = value;
         }
     }
@@ -85,7 +85,7 @@ public sealed class PdfParagraphStyle {
         }
     }
     /// <summary>Explicit physical paragraph tab stops relative to the paragraph text frame.</summary>
-    public System.Collections.Generic.IList<PdfTabStop> TabStops => _tabStops;
+    public System.Collections.Generic.IReadOnlyList<PdfTabStop> TabStops => _tabStops;
 
     /// <summary>Overrides document whitespace handling for this paragraph. Null uses the document setting.</summary>
     public PdfTextWhitespaceMode? TextWhitespaceMode {
@@ -179,8 +179,8 @@ public sealed class PdfParagraphStyle {
             FontSize = FontSize,
             LineSpacing = LineSpacing,
             LineHeight = LineHeight,
-            LeftIndent = LeftIndent,
-            RightIndent = RightIndent,
+            IndentStart = IndentStart,
+            IndentEnd = IndentEnd,
             FirstLineIndent = FirstLineIndent,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
@@ -196,7 +196,7 @@ public sealed class PdfParagraphStyle {
         };
 
         foreach (PdfTabStop tabStop in _tabStops) {
-            clone.TabStops.Add(tabStop.Clone());
+            clone._tabStops.Add(tabStop.Clone());
         }
 
         return clone;
@@ -211,6 +211,17 @@ public sealed class PdfParagraphStyle {
         _tabStops.Add(tabStop);
         return tabStop;
     }
+
+    internal PdfTabStop AddTabStop(PdfTabStop tabStop) {
+        Guard.NotNull(tabStop, nameof(tabStop));
+        _tabStops.Add(tabStop);
+        return tabStop;
+    }
+
+    /// <summary>Removes an explicit paragraph tab stop.</summary>
+    /// <param name="tabStop">Tab stop to remove.</param>
+    /// <returns>True when the tab stop was removed.</returns>
+    public bool RemoveTabStop(PdfTabStop tabStop) => _tabStops.Remove(tabStop);
 
     /// <summary>Removes all explicit paragraph tab stops.</summary>
     public void ClearTabStops() {

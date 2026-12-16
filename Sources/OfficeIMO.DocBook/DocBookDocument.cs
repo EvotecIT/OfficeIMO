@@ -60,12 +60,11 @@ public sealed partial class DocBookDocument {
         }
     }
 
-    /// <summary>Creates an article using the exact selected writer profile.</summary>
-    public static DocBookDocument CreateArticle(DocBookProfile profile = DocBookProfile.DocBook52) => Create(DocBookDocumentKind.Article, profile);
-    /// <summary>Creates a book using the exact selected writer profile.</summary>
-    public static DocBookDocument CreateBook(DocBookProfile profile = DocBookProfile.DocBook52) => Create(DocBookDocumentKind.Book, profile);
-
-    private static DocBookDocument Create(DocBookDocumentKind kind, DocBookProfile profile) {
+    /// <summary>Creates an empty article or book using the exact selected writer profile.</summary>
+    public static DocBookDocument Create(DocBookCreateOptions? options = null) {
+        DocBookDocumentKind kind = options?.Kind ?? DocBookDocumentKind.Article;
+        DocBookProfile profile = options?.Profile ?? DocBookProfile.DocBook52;
+        if (kind != DocBookDocumentKind.Article && kind != DocBookDocumentKind.Book) throw new ArgumentOutOfRangeException(nameof(options), "Unknown DocBook document kind.");
         DocBookSchemaProfile schema = DocBookSchemaProfiles.Get(profile);
         string rootName = kind == DocBookDocumentKind.Article ? "article" : "book";
         XNamespace ns = schema.NamespaceUri;
@@ -80,10 +79,10 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Parses DocBook text using secure, bounded XML settings.</summary>
-    public static DocBookDocument Parse(string text, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DocBookDocument Parse(string text, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("DocBook", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new DocBookLoadOptions(); options.Validate();
-        if (text.Length > options.MaxCharacters) throw new InvalidDataException("DocBook input exceeds MaxCharacters.");
+        if (text.Length > options.MaxXmlCharacters) throw new InvalidDataException("DocBook input exceeds MaxXmlCharacters.");
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new StringReader(text);
         using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
@@ -91,7 +90,7 @@ public sealed partial class DocBookDocument {
         cancellationToken.ThrowIfCancellationRequested();
         DocBookProfile profile = DetectAndValidateShape(xml, options, cancellationToken);
         return new DocBookDocument(xml, profile, null, text);
-    }
+    });
 
     /// <summary>Loads a DocBook file.</summary>
     public static DocBookDocument Load(string path, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -102,13 +101,13 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Loads DocBook from a caller-owned stream while preserving seekable position.</summary>
-    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DocBook, () => {
+    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DocBook, options?.OnReport, () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         return ParseOwnedBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
     });
 
     /// <summary>Loads DocBook asynchronously from a caller-owned stream.</summary>
-    public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.DocBook, async () => {
+    public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.DocBook, options?.OnReport, async () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
@@ -746,7 +745,7 @@ public sealed partial class DocBookDocument {
     private static XmlReaderSettings CreateSettings(DocBookLoadOptions options) => new XmlReaderSettings {
         DtdProcessing = DtdProcessing.Parse,
         XmlResolver = null,
-        MaxCharactersInDocument = options.MaxCharacters,
+        MaxCharactersInDocument = options.MaxXmlCharacters,
         MaxCharactersFromEntities = options.MaxCharactersFromEntities,
         IgnoreComments = false,
         IgnoreProcessingInstructions = false

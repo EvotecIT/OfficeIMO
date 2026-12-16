@@ -9,29 +9,36 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="x">Page X coordinate.</param>
         /// <param name="y">Page Y coordinate.</param>
-        public VisioConnectorWaypoint(double x, double y) {
-            X = x;
-            Y = y;
+        public VisioConnectorWaypoint(OfficeLength x, OfficeLength y) : this(x.ToInches(), y.ToInches()) {
+        }
+
+        internal VisioConnectorWaypoint(double x, double y) {
+            XInches = x;
+            YInches = y;
         }
 
         /// <summary>Page X coordinate.</summary>
-        public double X { get; set; }
+        public OfficeLength X { get => OfficeLength.Inches(XInches); set => XInches = value.ToInches(); }
+
+        internal double XInches { get; set; }
 
         /// <summary>Page Y coordinate.</summary>
-        public double Y { get; set; }
+        public OfficeLength Y { get => OfficeLength.Inches(YInches); set => YInches = value.ToInches(); }
+
+        internal double YInches { get; set; }
 
         /// <summary>
         /// Creates a waypoint at the specified page coordinate.
         /// </summary>
         /// <param name="x">Page X coordinate.</param>
         /// <param name="y">Page Y coordinate.</param>
-        public static VisioConnectorWaypoint At(double x, double y) {
+        public static VisioConnectorWaypoint At(OfficeLength x, OfficeLength y) {
             return new VisioConnectorWaypoint(x, y);
         }
 
         /// <inheritdoc />
         public override string ToString() {
-            return FormattableString.Invariant($"{X},{Y}");
+            return FormattableString.Invariant($"{XInches},{YInches}");
         }
     }
 }

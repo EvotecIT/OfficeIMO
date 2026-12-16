@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 File.WriteAllBytes(path, OfficePngWriter.Encode(new OfficeRasterImage(40, 40)));
                 using WordDocument document = WordDocument.Create();
                 WordHeader header = document.Sections[0].PageSetup.Header;
-                WordWatermark watermark = header.AddWatermark(WordWatermarkStyle.Image, path);
+                WordWatermark watermark = header.AddWatermark(new WordWatermarkOptions { ImagePath = path });
                 Assert.Throws<OperationCanceledException>(() =>
                     watermark.TryGetImageBytes(out _, out _, new CancellationToken(true)));
             } finally {
@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph();
             byte[] bytes = extension ? OfficePngWriter.Encode(new OfficeRasterImage(40, 40, OfficeColor.FromRgb(0, 0, 255))) :
                 Encoding.UTF8.GetBytes(svg!);
-            WordImage image = paragraph.AddImage(new MemoryStream(bytes), extension ? "fallback.png" : "image.svg", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40))!;
+            WordImage image = paragraph.AddImage(new MemoryStream(bytes), OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), new WordImageOptions { FileName = extension ? "fallback.png" : "image.svg" })!;
             if (extension) {
                 WordPartView owner = WordPackageXml.AllParts(document).Single(part => part.RootIfLoaded.Tree == paragraph.ParagraphNode.Tree);
                 string id = "missingSvg";

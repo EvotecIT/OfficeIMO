@@ -26,7 +26,7 @@ public sealed class WordPdfReportedTabTests {
         document.AddParagraph("BODY");
         WordPartXml.EditBody(document, body => body.InsertBefore(CreateImplicitParagraph("BODYTARGET"),
             body.GetFirstChild<W.SectionProperties>()));
-        document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
+        document.AddParagraph("REFERENCE").AddFootnote("FIRSTNOTE");
         WordPartXml.EditFootnotes(document, footnotes => footnotes.Elements<W.Footnote>()
             .Single(note => note.Type == null && note.Id?.Value > 0).Append(CreateImplicitParagraph("NOTETARGET")));
         WordTable table = document.AddTable(1, 1);
@@ -80,7 +80,7 @@ public sealed class WordPdfReportedTabTests {
                 cell.Append(new W.Paragraph(TabRun("CELLORIGIN")), source);
             });
         } else {
-            document.AddParagraph("REFERENCE").AddFootNote("FIRSTNOTE");
+            document.AddParagraph("REFERENCE").AddFootnote("FIRSTNOTE");
             WordPartXml.EditFootnotes(document, footnotes =>
                 footnotes.Elements<W.Footnote>().Single(note => note.Type == null && note.Id?.Value > 0).Append(source));
         }
@@ -186,8 +186,8 @@ public sealed class WordPdfReportedTabTests {
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));

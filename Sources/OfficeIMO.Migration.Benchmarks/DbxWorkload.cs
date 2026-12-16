@@ -33,7 +33,7 @@ internal sealed class DbxWorkload : MigrationWorkload {
         if (operation is not ("LoadInspect" or "ConvertSave" or "SearchContent"))
             throw new ArgumentException("Unknown DBX benchmark operation.", nameof(operation));
         _source = new MemoryStream(Input, writable: false);
-        _session = EmailStoreSession.Open(_source, "Migration.dbx", leaveOpen: false);
+        _session = EmailStoreSession.Open(_source, new EmailStoreReaderOptions { SourceName = "Migration.dbx" });
         if (operation == "SearchContent") {
             _search = _session.SearchContent(new EmailStoreContentQuery(new[] { SearchNeedle },
                 fields: EmailStoreContentSearchFields.TextBody,
@@ -43,10 +43,10 @@ internal sealed class DbxWorkload : MigrationWorkload {
 
         _read = _session.ReadAll();
         if (operation == "ConvertSave") {
-            var writer = new EmailDocumentWriter();
+            var save = new EmailSaveOptions { Format = EmailFileFormat.Eml };
             _messages = new List<byte[]>(Units);
             foreach (EmailStoreItem item in _read.Store.Folders.SelectMany(folder => folder.Items))
-                _messages.Add(writer.ToBytes(item.Document, EmailFileFormat.Eml));
+                _messages.Add(item.Document.ToBytes(save));
         }
     }
 
@@ -94,11 +94,13 @@ internal sealed class DbxWorkload : MigrationWorkload {
         if (_messages != null) {
             if (_messages.Count != Units) throw new InvalidDataException("The DBX conversion omitted messages.");
             for (int index = 0; index < Units; index++) {
-                using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(_messages[index]);
-                if (reopened.Diagnostics.Count != 0)
+                EmailLoadReport? report = null;
+                using EmailDocument reopened = EmailDocument.Load(_messages[index],
+                    new EmailLoadOptions { OnReport = delivered => report = (EmailLoadReport)delivered });
+                if (report!.NativeDiagnostics.Count != 0)
                     throw new InvalidDataException("An exported DBX message reported an unexpected diagnostic: " +
-                        reopened.Diagnostics[0].Code);
-                ValidateDocument(reopened.Document, index);
+                        report.NativeDiagnostics[0].Code);
+                ValidateDocument(reopened, index);
             }
         }
         AddDiagnostics(_session.Diagnostics, diagnostics);

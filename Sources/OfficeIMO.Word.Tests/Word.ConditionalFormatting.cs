@@ -25,17 +25,17 @@ namespace OfficeIMO.Tests {
                     matchFillColor: OfficeColor.Parse("92D050"),
                     noMatchFillColor: OfficeColor.Parse("FF0000"),
                     matchTextFormat: p => p.Bold(),
-                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
+                    noMatchTextFormat: p => p.UnderlineStyle(OfficeTextDecorationStyle.Single));
 
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = document.Tables[0];
-                Assert.Equal(OfficeColor.Parse("92D050"), table.Rows[1].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), table.Rows[2].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("92D050"), table.Rows[1].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), table.Rows[2].Cells[1].FillColor);
                 Assert.True(table.Rows[1].Cells[1].Paragraphs[0].Bold);
-                Assert.Equal(WordUnderlineStyle.Single, table.Rows[2].Cells[1].Paragraphs[0].Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, table.Rows[2].Cells[1].Paragraphs[0].UnderlineStyle);
             }
         }
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                     Color.Black,
                     highlightColumns: new[] { "Name" },
                     matchTextFormat: p => p.Bold(),
-                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
+                    noMatchTextFormat: p => p.UnderlineStyle(OfficeTextDecorationStyle.Single));
 
                 builder.AddRule(
                     "Status",
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                     highlightColumns: new[] { "Name" },
                     matchTextFormat: p => {
                         p.Bold();
-                        p.Underline(WordUnderlineStyle.Single);
+                        p.UnderlineStyle(OfficeTextDecorationStyle.Single);
                     });
 
                 builder.Apply();
@@ -101,22 +101,22 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = document.Tables[0];
-                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[4].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[4].Cells[1].FillColor);
 
-                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("87CEFA"), table.Rows[4].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("87CEFA"), table.Rows[4].Cells[0].FillColor);
 
                 Assert.True(table.Rows[1].Cells[1].Paragraphs[0].Bold);
                 Assert.True(table.Rows[1].Cells[0].Paragraphs[0].Bold);
                 Assert.True(table.Rows[2].Cells[1].Paragraphs[0].Italic);
-                Assert.Equal(WordUnderlineStyle.Single, table.Rows[3].Cells[1].Paragraphs[0].Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, table.Rows[3].Cells[1].Paragraphs[0].UnderlineStyle);
                 Assert.True(table.Rows[4].Cells[0].Paragraphs[0].Bold);
-                Assert.Equal(WordUnderlineStyle.Single, table.Rows[4].Cells[0].Paragraphs[0].Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, table.Rows[4].Cells[0].Paragraphs[0].UnderlineStyle);
             }
         }
     }

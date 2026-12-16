@@ -27,7 +27,7 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.True(capability.SupportsDocumentPath);
         Assert.True(capability.SupportsDocumentStream);
         Assert.True(capability.DeterministicOutput);
-        Assert.Equal(EmailStoreReaderOptions.Default.MaxInputBytes, capability.DefaultMaxInputBytes);
+        Assert.Equal(EmailStoreReaderOptions.Defaults.MaxInputBytes, capability.DefaultMaxInputBytes);
     }
 
     [Theory]
@@ -61,7 +61,7 @@ public sealed class ReaderEmailStoreModularTests {
         OfficeDocumentAsset asset = Assert.Single(result.Assets);
         Assert.Equal("payload.bin", asset.FileName);
         Assert.Equal("application/octet-stream", asset.MediaType);
-        Assert.Equal(4, asset.LengthBytes);
+        Assert.Equal(4, asset.Length);
         if (streamAttachments) Assert.Null(asset.PayloadBytes);
         else Assert.Equal(new byte[] { 1, 2, 3, 4 }, asset.PayloadBytes);
     }
@@ -93,7 +93,7 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.Contains(result.Metadata, item =>
             item.Name == "FolderCount" && item.Value == "3");
         OfficeDocumentAsset asset = Assert.Single(result.Assets);
-        Assert.Equal(3, asset.LengthBytes);
+        Assert.Equal(3, asset.Length);
         if (streamAttachments) Assert.Null(asset.PayloadBytes);
         else Assert.Equal(new byte[] { 9, 8, 7 }, asset.PayloadBytes);
     }
@@ -102,7 +102,7 @@ public sealed class ReaderEmailStoreModularTests {
     public void ReaderLimitNarrowsButCannotWidenRegisteredStoreLimit() {
         byte[] emlx = CreateEmlx(CreateMultipartMessage(), null);
         var adapterOptions = new ReaderEmailStoreOptions {
-            StoreOptions = new EmailStoreReaderOptions(maxInputBytes: emlx.Length - 1L)
+            StoreOptions = new EmailStoreReaderOptions { MaxInputBytes = emlx.Length - 1L }
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddEmailStoreHandler(adapterOptions)
@@ -124,12 +124,12 @@ public sealed class ReaderEmailStoreModularTests {
     public void RegistrationCapturesStoreOptionsDefensively() {
         byte[] emlx = CreateEmlx(CreateMultipartMessage(), null);
         var options = new ReaderEmailStoreOptions {
-            StoreOptions = new EmailStoreReaderOptions(maxInputBytes: emlx.Length + 100L)
+            StoreOptions = new EmailStoreReaderOptions { MaxInputBytes = emlx.Length + 100L }
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddEmailStoreHandler(options)
             .Build();
-        options.StoreOptions = new EmailStoreReaderOptions(maxInputBytes: 1);
+        options.StoreOptions = new EmailStoreReaderOptions { MaxInputBytes = 1 };
 
         OfficeDocumentReadResult result = reader.ReadDocument(emlx, "message.emlx");
 
@@ -141,7 +141,7 @@ public sealed class ReaderEmailStoreModularTests {
     public void RegistrationPreservesDecodedTableBudget() {
         const long maxDecodedTableBytes = 1_024;
         var options = new ReaderEmailStoreOptions {
-            StoreOptions = new EmailStoreReaderOptions(maxDecodedTableBytes: maxDecodedTableBytes)
+            StoreOptions = new EmailStoreReaderOptions { MaxDecodedTableBytes = maxDecodedTableBytes }
         };
 
         ReaderEmailStoreOptions clone = ReaderEmailStoreOptionsCloner.CloneOrDefault(options);
@@ -210,7 +210,7 @@ public sealed class ReaderEmailStoreModularTests {
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "first.eml"), "Subject: First\r\n\r\nBody");
             File.WriteAllText(Path.Combine(root, "second.eml"), "Subject: Second\r\n\r\nBody");
-            var storeOptions = new EmailStoreReaderOptions(maxItemCount: 1);
+            var storeOptions = new EmailStoreReaderOptions { MaxItemCount = 1 };
             var adapterOptions = new ReaderEmailStoreOptions {
                 MaxItems = 10,
                 StoreOptions = storeOptions
@@ -243,7 +243,7 @@ public sealed class ReaderEmailStoreModularTests {
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailStoreHandler().Build();
             var options = new ReaderEmailStoreOptions {
                 MaxItems = 10,
-                StoreOptions = new EmailStoreReaderOptions(maxDirectoryEntryCount: 1)
+                StoreOptions = new EmailStoreReaderOptions { MaxDirectoryEntryCount = 1 }
             };
 
             OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -264,7 +264,7 @@ public sealed class ReaderEmailStoreModularTests {
         byte[] source;
         if (extension == ".emlx") {
             var document = new EmailDocument { Subject = "Streaming attachment" };
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "note.txt", ContentType = "text/plain", Content = payload
             });
             source = CreateEmlx(new EmailDocumentWriter().ToBytes(document), null);
@@ -286,7 +286,7 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.Contains(result.Chunks, chunk => chunk.Location.Path!.EndsWith("!/note.txt", StringComparison.Ordinal) &&
             chunk.Text.Contains(text, StringComparison.Ordinal));
         OfficeDocumentAsset asset = Assert.Single(result.Assets);
-        Assert.Equal(payload.Length, asset.LengthBytes);
+        Assert.Equal(payload.Length, asset.Length);
         Assert.Null(asset.PayloadBytes);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_READER_FAILED");
     }

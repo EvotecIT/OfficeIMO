@@ -26,7 +26,7 @@ Accepts OMML and keeps conversion/parsing outside the cmdlet.
 
 ### EXAMPLE 1
 ```powershell
-PS> $omml = '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>'
+$omml = '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>'
 New-OfficeWord -Path .\Formula.docx {
     Add-OfficeWordParagraph -Text 'The following expression is stored as Office Math.'
     Add-OfficeWordEquation -Omml $omml
@@ -34,6 +34,18 @@ New-OfficeWord -Path .\Formula.docx {
 ```
 
 Inserts prebuilt OMML into the current document; conversion to OMML is intentionally outside the cmdlet.
+
+### EXAMPLE 2
+```powershell
+$omml = '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>C=S×(1+g)^n</m:t></m:r></m:oMath>'
+$doc = Open-OfficeWord -Path .\Reports\Capacity-Plan.docx
+Add-OfficeWordParagraph -Document $doc -Text 'Projected capacity C for current size S, monthly growth g and n months:'
+Add-OfficeWordEquation -Document $doc -Omml $omml
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Explains a storage growth estimate and stores the formula as editable Office Math in a live document.
 
 ## PARAMETERS
 

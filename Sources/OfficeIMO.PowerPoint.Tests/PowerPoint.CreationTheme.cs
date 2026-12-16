@@ -69,12 +69,12 @@ public sealed class PowerPointCreationThemeTests {
         };
 
         using var first = CreatePresentation();
-        string? originalAccent = first.GetThemeColor(PowerPointThemeColor.Accent1);
+        string? originalAccent = first.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex();
         PowerPointSlideMaster firstMaster = Assert.Single(first.SlideMasters);
         byte[] originalMaster = firstMaster.PartRef.Root.OuterXml();
         DateTime oldCreated = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         firstMaster.Name = "First master";
-        first.ThemeColor(PowerPointThemeColor.Accent1, "FF00FF");
+        first.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("FF00FF"));
         first.Properties.Title = "First package";
         first.Properties.Created = oldCreated;
         first.ApplicationProperties.Company = "First company";
@@ -82,7 +82,7 @@ public sealed class PowerPointCreationThemeTests {
 
         using var second = CreatePresentation();
         Assert.Empty(second.Slides);
-        Assert.Equal(originalAccent, second.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal(originalAccent, second.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.Equal(originalMaster, Assert.Single(second.SlideMasters).PartRef.Root.OuterXml());
         Assert.True(string.IsNullOrEmpty(second.Properties.Title));
         Assert.NotEqual(oldCreated, second.Properties.Created);
@@ -97,16 +97,16 @@ public sealed class PowerPointCreationThemeTests {
         using var firstSaved = PowerPointDocument.Load(firstStream);
         using var secondSaved = PowerPointDocument.Load(secondStream);
         Assert.Equal("First slide", Assert.Single(firstSaved.Slides).TextBoxes.First().Text);
-        Assert.Equal("FF00FF", firstSaved.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal("FF00FF", firstSaved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.Equal(oldCreated, firstSaved.Properties.Created?.ToUniversalTime());
         Assert.Equal("Second slide", Assert.Single(secondSaved.Slides).TextBoxes.First().Text);
-        Assert.Equal(originalAccent, secondSaved.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal(originalAccent, secondSaved.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.True(string.IsNullOrEmpty(secondSaved.Properties.Title));
         Assert.Equal(string.Empty, secondSaved.ApplicationProperties.Company);
 
         using var fresh = CreatePresentation();
         Assert.Empty(fresh.Slides);
-        Assert.Equal(originalAccent, fresh.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal(originalAccent, fresh.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         Assert.True(string.IsNullOrEmpty(fresh.Properties.Title));
         Assert.Empty(firstSaved.ValidateWithSchema());
         Assert.Empty(secondSaved.ValidateWithSchema());
@@ -119,7 +119,7 @@ public sealed class PowerPointCreationThemeTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
         try {
             using (var template = PowerPointDocument.CreateForImport()) {
-                template.ThemeColorForAllMasters(PowerPointThemeColor.Accent1, "AB12CD");
+                template.ThemeColorForAllMasters(OfficeColorRole.Accent1, OfficeColor.Parse("AB12CD"));
                 template.Save(path);
             }
             byte[] original = File.ReadAllBytes(path);
@@ -157,10 +157,10 @@ public sealed class PowerPointCreationThemeTests {
 
         fixture.Position = 0;
         using var loaded = PowerPointDocument.Load(fixture);
-        loaded.ThemeColor(PowerPointThemeColor.Accent1, "334455", 0);
+        loaded.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("334455"), 0);
         byte[] saved = loaded.ToBytes();
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
-        Assert.Equal("334455", reopened.GetThemeColor(PowerPointThemeColor.Accent1, 0));
+        Assert.Equal("334455", reopened.GetThemeColor(OfficeColorRole.Accent1, 0)?.ToRgbHex());
     }
 
     [Fact]
@@ -208,8 +208,8 @@ public sealed class PowerPointCreationThemeTests {
         var bounds = new PowerPointChartOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(80),
             Width = OfficeLength.Points(160), Height = OfficeLength.Points(120) };
         document.Slides[0].AddChart(OfficeChartType.ColumnClustered, Data(), bounds);
-        document.ThemeColor(PowerPointThemeColor.Accent1, "FF00FF");
-        document.ThemeColor(PowerPointThemeColor.Light2, "113355");
+        document.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("FF00FF"));
+        document.ThemeColor(OfficeColorRole.Background2, OfficeColor.Parse("113355"));
         document.ThemeLatinFonts("Cambria", "Calibri");
         document.Slides[0].AddChart(OfficeChartType.ColumnClustered, Data(), bounds);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
@@ -234,7 +234,7 @@ public sealed class PowerPointCreationThemeTests {
     [InlineData("series-muted")]
     public void SemanticChartPaintIsResolvedAgainstTheDeckThemeBeforeNativeSerialization(string paint) {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = CustomTheme });
-        if (paint == "series-muted") document.ThemeColor(PowerPointThemeColor.Dark2, "123456");
+        if (paint == "series-muted") document.ThemeColor(OfficeColorRole.TextMuted, OfficeColor.Parse("123456"));
         var series = new OfficeSeries("Revenue", new[] { 12D, 17D }) {
             Color = paint == "series" ? OfficeColor.Accent1 : paint == "series-muted" ? OfficeColor.TextMuted : null,
             PointColors = paint == "point" ? new OfficeColor?[] { OfficeColor.Accent1, null } : null,
@@ -259,11 +259,11 @@ public sealed class PowerPointCreationThemeTests {
         var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
             new OfficeSeries("Revenue", new[] { 12D, 17D }) { Color = OfficeColor.Accent1 } });
         document.ApplyTheme(CustomTheme.WithName("Second master"), 1);
-        document.ThemeColor(PowerPointThemeColor.Accent1, "654321", 1);
+        document.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("654321"), 1);
         var chart = document.AddSlide(masterIndex: 1).AddChart(OfficeChartType.ColumnClustered, data);
         Assert.True(chart.TryGetOfficeSnapshot(out var initial));
         Assert.Equal("654321", initial.Data.Series[0].Color!.Value.ToRgbHex(), ignoreCase: true);
-        document.ThemeColor(PowerPointThemeColor.Accent1, "123456", 1);
+        document.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("123456"), 1);
         chart.UpdateData(data);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.True(saved.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out var updated));

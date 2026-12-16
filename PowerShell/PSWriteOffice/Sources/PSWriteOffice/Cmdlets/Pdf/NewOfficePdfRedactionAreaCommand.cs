@@ -11,6 +11,15 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Creates a redaction area for Remove-OfficePdfContent and Get-OfficePdfRedactionPlan -Area.</summary>
 /// <example><summary>Use the native OfficePdfRedactionArea command.</summary><code>$area = New-OfficePdfRedactionArea -Page 1 -X 2cm -Y 3cm -Width 8cm -Height 2cm -Label 'Signature'
 /// Remove-OfficePdfContent -Path .\Contracts\Signed.pdf -OutputPath .\Contracts\Signed-Redacted.pdf -Area $area</code></example>
+/// <example>
+///   <summary>Review areas from a layout file.</summary>
+///   <code>$areas = Import-Csv -Path .\Redaction\Statement-Areas.csv | ForEach-Object {
+///     New-OfficePdfRedactionArea -Page $_.Page -X $_.X -Y $_.Y -Width $_.Width -Height $_.Height -Label $_.Label
+/// }
+/// Get-OfficePdfRedactionPlan -Path .\Statements\Statement-2026-09.pdf -Area $areas
+/// Remove-OfficePdfContent -Path .\Statements\Statement-2026-09.pdf -OutputPath .\Statements\Statement-2026-09-Redacted.pdf -Area $areas</code>
+///   <para>Build the areas from a CSV of coordinates, review the plan, then apply it.</para>
+/// </example>
 [Cmdlet("New", "OfficePdfRedactionArea", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfRedactionArea))]
 public sealed class NewOfficePdfRedactionAreaCommand : OfficeCmdlet {

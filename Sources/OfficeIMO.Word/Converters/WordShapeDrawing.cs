@@ -298,7 +298,7 @@ internal static class WordShapeDrawing {
         }
         geometry.StrokeColor = string.IsNullOrEmpty(vml.Attribute("strokecolor")) ? OfficeColor.Black
             : shape.StrokeColor == OfficeColor.Transparent ? null : shape.StrokeColor;
-        geometry.StrokeWidth = shape.StrokeWeightPoints is double weight && weight > 0D ? weight : DefaultStrokePoints;
+        geometry.StrokeWidth = shape.StrokeWidthPoints is double weight && weight > 0D ? weight : DefaultStrokePoints;
     }
 
     private static bool IsVisible(OfficeShape geometry) =>

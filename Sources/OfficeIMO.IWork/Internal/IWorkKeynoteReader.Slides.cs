@@ -3,7 +3,7 @@ using OfficeIMO.IWork.Internal;
 namespace OfficeIMO.IWork;
 
 internal static partial class IWorkKeynoteReader {
-    private static IWorkKeynoteSlide? ReadSlide(IWorkSourceDocument source, IWorkObjectIndex index, IWorkArchiveRecord slide,
+    private static IWorkKeynoteSlide? ReadSlide(IWorkDocument source, IWorkObjectIndex index, IWorkArchiveRecord slide,
         int position, bool skipped, IWorkProjectionBudget projectionBudget,
         ref int materializedCellCount,
         List<IWorkDiagnostic> diagnostics,
@@ -238,18 +238,18 @@ internal static partial class IWorkKeynoteReader {
                 bool metadataComplete = true;
                 string? hyperlink = IWorkDrawingReader.ReadOptionalString(drawableMessage, 4,
                     projectionBudget, ref metadataComplete);
-                string? accessibilityDescription = IWorkDrawingReader.ReadOptionalString(drawableMessage, 8,
+                string? altText = IWorkDrawingReader.ReadOptionalString(drawableMessage, 8,
                     projectionBudget, ref metadataComplete);
                 if (!metadataComplete) {
                     MarkTextMetadataIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
                 }
                 if (text.PlainText.Length == 0 && hyperlink == null
-                    && accessibilityDescription == null) continue;
+                    && altText == null) continue;
                 if (!geometryComplete) {
                     MarkDrawableIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
                 }
                 if (text.Paragraphs.Count == 0) projectionBudget.AddTextItem();
-                title = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription, new IWorkObjectIdentity(drawable), layout);
+                title = new IWorkTextBox(text, geometry, hyperlink, altText, new IWorkObjectIdentity(drawable), layout);
                 drawables.Add(new IWorkKeynoteDrawable(title, isTitlePlaceholder: true));
             } else {
                 bool isBodyPlaceholder = !inherited && bodyPlaceholder?.Identifier == drawable.Identifier;
@@ -269,13 +269,13 @@ internal static partial class IWorkKeynoteReader {
                 bool metadataComplete = true;
                 string? hyperlink = IWorkDrawingReader.ReadOptionalString(drawableMessage, 4,
                     projectionBudget, ref metadataComplete);
-                string? accessibilityDescription = IWorkDrawingReader.ReadOptionalString(drawableMessage, 8,
+                string? altText = IWorkDrawingReader.ReadOptionalString(drawableMessage, 8,
                     projectionBudget, ref metadataComplete);
                 if (!metadataComplete) {
                     MarkTextMetadataIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
                 }
                 if (text.PlainText.Length == 0 && hyperlink == null
-                    && accessibilityDescription == null) continue;
+                    && altText == null) continue;
                 IWorkTextBoxAutoHeightAnchor? autoHeightAnchor = null;
                 if (!geometryComplete && !isBodyPlaceholder && drawable.MessageType == TextShapeArchive
                     && drawableComplete && layoutComplete
@@ -288,7 +288,7 @@ internal static partial class IWorkKeynoteReader {
                     MarkDrawableIncomplete(drawable, diagnostics, ref supportsEditableReconstruction);
                 }
                 if (text.Paragraphs.Count == 0) projectionBudget.AddTextItem();
-                var textBox = new IWorkTextBox(text, geometry, hyperlink, accessibilityDescription,
+                var textBox = new IWorkTextBox(text, geometry, hyperlink, altText,
                     new IWorkObjectIdentity(drawable), layout, autoHeightAnchor);
                 textBoxes.Add(textBox);
                 drawables.Add(new IWorkKeynoteDrawable(textBox, isTitlePlaceholder: false));
@@ -378,7 +378,7 @@ internal static partial class IWorkKeynoteReader {
             return null;
         }
         IWorkGeometry? geometry = IWorkDrawingReader.ReadGeometryArchive(native, out bool complete);
-        if (!complete || geometry == null || geometry.HeightPoints != 0 || geometry.RotationDegrees != 0
+        if (!complete || geometry == null || geometry.HeightPoints != 0 || geometry.Rotation != 0
             || geometry.WidthPoints <= layout.LeftInsetPoints.GetValueOrDefault() + layout.RightInsetPoints.GetValueOrDefault()) {
             return null;
         }

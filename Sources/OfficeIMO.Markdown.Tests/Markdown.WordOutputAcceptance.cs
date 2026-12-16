@@ -35,7 +35,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
     [Fact]
     public void OmittedUnsupportedContentIsReported() {
         using var word = WordDocument.Create();
-        word.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+        word.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
         var options = new WordMarkdownExportOptions();
         using var markdown = word.ToMarkdown(options, out var report);
         Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "shape");
@@ -51,7 +51,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
             using var word = WordDocument.Create();
             word.PageSetup.Header.AddParagraph("Omitted running content");
             byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-            using (var source = new MemoryStream(png)) word.AddParagraph().AddImage(source, "embedded.png", width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32));
+            using (var source = new MemoryStream(png)) word.AddParagraph().AddImage(source, width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "embedded.png" });
             string output = Path.Combine(directory, "report.md"), images = Path.Combine(directory, "images");
             File.WriteAllText(output, "original markdown");
             Assert.Throws<OfficeConversionException>(() => word.SaveAsMarkdown(output, new WordMarkdownExportOptions {
@@ -69,9 +69,11 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         Directory.CreateDirectory(directory);
         try {
             using var word = WordDocument.Create();
-            var chart = word.AddEmptyChart("Chart",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new List<string> { "Q1", "Q2" });
-            chart.AddBar("Series", new List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            var chart = word.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new List<string> { "Q1", "Q2" }, new[] {
+                    new OfficeIMO.OfficeSeries("Series", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue }
+                }),
+                new WordChartOptions { Title = "Chart", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
             string output = Path.Combine(directory, "report.md"), assets = Path.Combine(directory, "report.assets");
             Directory.CreateDirectory(assets);
             string sidecar = Path.Combine(assets, "01-chart.svg");

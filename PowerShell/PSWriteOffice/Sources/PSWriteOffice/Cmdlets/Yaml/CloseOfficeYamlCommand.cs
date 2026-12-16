@@ -11,6 +11,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 /// (Get-OfficeYamlNode -Document $document -Select 'image.tag').Value
 /// Close-OfficeYaml -Document $document</code></example>
 [Cmdlet(VerbsCommon.Close, "OfficeYaml", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class CloseOfficeYamlCommand : PSCmdlet {
     /// <summary>YAML document to close.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]

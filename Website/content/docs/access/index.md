@@ -151,7 +151,7 @@ The PowerShell block saves and closes the database when it completes. Use `-Read
 
 ```powershell
 $database = Open-OfficeAccess -Path ./contacts.accdb -ReadOnly
-try { $database | Get-OfficeAccessRow -TableName Contacts | Format-Table }
+try { $database | Get-OfficeAccessRow -Table Contacts | Format-Table }
 finally { $database | Close-OfficeAccess }
 ```
 

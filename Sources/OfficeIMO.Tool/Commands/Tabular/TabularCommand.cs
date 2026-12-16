@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Data.Common;
 using OfficeIMO.Csv;
 using OfficeIMO.Data.Conversions;
@@ -30,9 +31,9 @@ OfficeIMO.Tool - tabular data
 
 Usage:
   officeimo tabular sheets <workbook>
-  officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <number>]
+  officeimo tabular schema <workbook|csv|data> [--sheet <name|number>]
                            [--delimiter <character|\t>] [--no-header]
-  officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <number>]
+  officeimo tabular convert <input> <output> [--sheet <name|number>]
                             [--delimiter <character|\t>] [--output-delimiter <character|\t>]
                             [--no-header] [--force]
 
@@ -219,7 +220,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
                 ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv)
                 : new CsvSaveOptions { Delimiter = ResolveDelimiter(temporaryPath, options.OutputDelimiter) };
             save.IncludeHeader = options.HasHeaderRow;
-            conversion.CsvSave = save;
+            conversion.CsvWriter = save;
         }
 
         foreach (OfficeIMO.Data.OfficeTableFormat provider in Providers.Formats) conversion.Formats.Add(provider);
@@ -264,12 +265,10 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
             return DataConversion.OpenSheet(input, Format(options.InputPath), read, options.HasHeaderRow, cancellationToken);
         }
 
-        return StructuredDataReader.Open(input, Format(options.InputPath) switch {
-            DataFormat.Json or DataFormat.JsonLines => OfficeIMO.OfficeDocumentFormat.Json,
-            DataFormat.Yaml => OfficeIMO.OfficeDocumentFormat.Yaml,
-            DataFormat.Toml => OfficeIMO.OfficeDocumentFormat.Toml,
-            _ => OfficeIMO.OfficeDocumentFormat.Xml
-        }, new DataConversionOptions { InferTypes = true, JsonLines = Format(options.InputPath) == DataFormat.JsonLines });
+        DataFormat format = Format(options.InputPath) is DataFormat.Json or DataFormat.JsonLines or DataFormat.Yaml or DataFormat.Toml
+            ? Format(options.InputPath)
+            : DataFormat.Xml;
+        return StructuredDataReader.Open(input, format, new DataConversionOptions { InferTypes = true }, cancellationToken);
     }
 
     private static CsvLoadOptions CsvLoadOptions(TabularArguments options, bool inferSchema) {
@@ -286,19 +285,16 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
 
     // The conversion selects sheets by name; an index is resolved against the workbook's sheet names.
     private static string? SheetName(TabularArguments options, CancellationToken cancellationToken) {
-        if (options.SheetName is null && !options.SheetIndex.HasValue) return null;
+        if (options.Sheet is not { } sheet) return null;
         IReadOnlyList<string> names = SheetNames(options.InputPath, cancellationToken);
-        EnsureSheetExists(options, names);
-        return options.SheetName ?? names[options.SheetIndex!.Value - 1];
-    }
-
-    // A missing sheet is a usage error that names the sheets, as in officeimo convert.
-    private static void EnsureSheetExists(TabularArguments options, IReadOnlyList<string> names) {
-        string? problem = options.SheetName is { } name
-            ? names.Contains(name, StringComparer.OrdinalIgnoreCase) ? null : "Sheet '" + name + "' was not found."
-            : options.SheetIndex!.Value <= names.Count ? null : "There is no sheet " + options.SheetIndex.Value + ".";
-        if (problem != null)
-            throw new TabularUsageException(problem + " The workbook has: " + string.Join(", ", names.Select(EscapeOutputField)) + ".");
+        // A sheet named like a number wins over the position.
+        string? named = names.FirstOrDefault(name => string.Equals(name, sheet, StringComparison.OrdinalIgnoreCase));
+        if (named != null) return named;
+        bool numbered = int.TryParse(sheet, NumberStyles.None, CultureInfo.InvariantCulture, out int position) && position >= 1;
+        if (numbered && position <= names.Count) return names[position - 1];
+        // A missing sheet is a usage error that names the sheets, as in officeimo convert.
+        throw new TabularUsageException((numbered ? "There is no sheet " + position + "." : "Sheet '" + sheet + "' was not found.")
+            + " The workbook has: " + string.Join(", ", names.Select(EscapeOutputField)) + ".");
     }
 
     private static IReadOnlyList<string> SheetNames(string path, CancellationToken cancellationToken) {
@@ -356,8 +352,8 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         bool inputIsCsv = IsCsvPath(options.InputPath);
         bool inputIsWorkbook = IsWorkbookPath(options.InputPath);
         bool outputIsCsv = options.OutputPath is not null && IsCsvPath(options.OutputPath);
-        if (!inputIsWorkbook && (options.SheetName is not null || options.SheetIndex.HasValue)) {
-            throw new NotSupportedException("--sheet and --sheet-index apply only to workbook input.");
+        if (!inputIsWorkbook && options.Sheet is not null) {
+            throw new NotSupportedException("--sheet applies only to workbook input.");
         }
         if (!inputIsCsv && options.InputDelimiter.HasValue) {
             throw new NotSupportedException("--delimiter applies only to CSV or TSV input.");
@@ -373,7 +369,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         if (options.Command == TabularCommandKind.Convert &&
             inputIsWorkbook &&
             outputIsWorkbook &&
-            (options.SheetName is not null || options.SheetIndex.HasValue)) {
+            options.Sheet is not null) {
             throw new NotSupportedException("Sheet selection is available when converting a workbook to CSV, TSV or data, not workbook-to-workbook conversion.");
         }
         if (!options.HasHeaderRow && !inputIsCsv && !(options.Command == TabularCommandKind.Convert ? outputIsCsv : inputIsWorkbook)) {

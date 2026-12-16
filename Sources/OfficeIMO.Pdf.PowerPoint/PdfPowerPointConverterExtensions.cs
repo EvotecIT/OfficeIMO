@@ -174,8 +174,8 @@ public static partial class PdfPowerPointConverterExtensions {
                     slide.AddTitle(BuildTitle(extraction, segmentIndex, segments.Count));
                 }
 
-                PptCore.PowerPointTable table = slide.AddTable(
-                    tableRowCount,                    segment.ColumnCount,                    ResolveReconstructedTableStyle(options.TableStyle),                    global::OfficeIMO.OfficeLength.Emus(options.TableLeft),                    global::OfficeIMO.OfficeLength.Emus(options.TableTop),                    global::OfficeIMO.OfficeLength.Emus(options.TableWidth),                    global::OfficeIMO.OfficeLength.Emus(options.TableHeight));
+                PptCore.PowerPointTable table = slide.AddTableAt(tableRowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(options.TableLeft), global::OfficeIMO.OfficeLength.Emus(options.TableTop), global::OfficeIMO.OfficeLength.Emus(options.TableWidth), global::OfficeIMO.OfficeLength.Emus(options.TableHeight));
+                table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
                 PopulateTable(table, extraction.Table, data, segment, headerRowIncluded, options, cancellationToken);
 
                 results.Add(new PdfPowerPointTableImportEntry(
@@ -382,8 +382,8 @@ public static partial class PdfPowerPointConverterExtensions {
             headerRowIncluded,
             presentation.SlideSize.Width.ToPoints(),
             presentation.SlideSize.Height.ToPoints());
-        PptCore.PowerPointTable table = slide.AddTable(
-            rowCount,            segment.ColumnCount,            ResolveReconstructedTableStyle(options.TableStyle),            global::OfficeIMO.OfficeLength.Emus(left),            global::OfficeIMO.OfficeLength.Emus(top),            global::OfficeIMO.OfficeLength.Emus(width),            global::OfficeIMO.OfficeLength.Emus(height));
+        PptCore.PowerPointTable table = slide.AddTableAt(rowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(left), global::OfficeIMO.OfficeLength.Emus(top), global::OfficeIMO.OfficeLength.Emus(width), global::OfficeIMO.OfficeLength.Emus(height));
+        table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
         PopulateTable(table, sourceTable, data, segment, headerRowIncluded, options, cancellationToken);
         // The overlay sits on the rendered page: size its text like the source and paint unfilled cells white so
         // the editable text replaces, rather than doubles, the rendered table.
@@ -437,10 +437,10 @@ public static partial class PdfPowerPointConverterExtensions {
                 presentation.SlideSize.Width.ToPoints(),
                 presentation.SlideSize.Height.ToPoints());
             using var image = new MemoryStream(bytes, writable: false);
-            PptCore.PowerPointImage picture = slide.AddImage(image, page.Format == OfficeImageExportFormat.Jpeg ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png,
+            PptCore.PowerPointImage picture = slide.AddImage(image,
                 OfficeLength.Points(placement.Left), OfficeLength.Points(placement.Top),
                 OfficeLength.Points(placement.Width), OfficeLength.Points(placement.Height));
-            picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(placement.Left),
+            picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(placement.Left),
                 OfficeLength.Points(placement.Top), OfficeLength.Points(placement.Width), OfficeLength.Points(placement.Height));
         } else {
             slide.AddTitle("PDF page " + page.PageNumber.ToString(CultureInfo.InvariantCulture));
@@ -809,7 +809,7 @@ public static partial class PdfPowerPointConverterExtensions {
             PptCore.PowerPointTableCell cell = table.GetCell(rowIndex, columnIndex);
             cell.Text = value ?? string.Empty;
             if (alignNumericColumns && data.IsNumericColumn(sourceColumnIndex)) {
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Right;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Right;
             }
         }
     }

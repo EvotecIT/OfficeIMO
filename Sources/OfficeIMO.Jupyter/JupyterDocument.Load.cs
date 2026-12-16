@@ -5,37 +5,37 @@ namespace OfficeIMO.Jupyter;
 public sealed partial class JupyterDocument {
     /// <summary>Loads an nbformat 4 or legacy nbformat 3 notebook from a file.</summary>
     public static JupyterDocument Load(string path, JupyterLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Jupyter, options?.OnReport, () => {
         string sourcePath = GetPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         using FileStream source = File.OpenRead(sourcePath);
         return LoadStream(source, sourcePath, (options ?? new()).Snapshot(), cancellationToken);
-    });
+    }, static document => document.Diagnostics);
 
     /// <summary>Loads a notebook from the current position of a readable stream, leaving it open.</summary>
     public static JupyterDocument Load(Stream stream, JupyterLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => LoadStream(stream, null, (options ?? new()).Snapshot(), cancellationToken));
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Jupyter, options?.OnReport, () => LoadStream(stream, null, (options ?? new()).Snapshot(), cancellationToken), static document => document.Diagnostics);
 
     /// <summary>Loads an independent snapshot of UTF-8 notebook bytes.</summary>
     public static JupyterDocument Load(ReadOnlyMemory<byte> bytes, JupyterLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Jupyter, () => LoadBytes(bytes, (options ?? new()).Snapshot(), takeOwnership: false, cancellationToken));
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Jupyter, options?.OnReport, () => LoadBytes(bytes, (options ?? new()).Snapshot(), takeOwnership: false, cancellationToken), static document => document.Diagnostics);
 
     /// <summary>Loads a notebook asynchronously from a file.</summary>
     public static Task<JupyterDocument> LoadAsync(string path, JupyterLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Jupyter, async () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Jupyter, options?.OnReport, async () => {
         string sourcePath = GetPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
             bufferSize: 4096, useAsync: true);
         return await LoadStreamAsync(source, sourcePath, (options ?? new()).Snapshot(), cancellationToken).ConfigureAwait(false);
-    });
+    }, static document => document.Diagnostics);
 
     /// <summary>Loads a notebook asynchronously from the current stream position, leaving the stream open.</summary>
     public static Task<JupyterDocument> LoadAsync(Stream stream, JupyterLoadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Jupyter, () => LoadStreamAsync(stream, null, (options ?? new()).Snapshot(), cancellationToken));
+        OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Jupyter, options?.OnReport, () => LoadStreamAsync(stream, null, (options ?? new()).Snapshot(), cancellationToken), static document => document.Diagnostics);
 
     // The Reader owns the immutable bytes and projects only the inspected cells and outputs.
     internal static JupyterDocument LoadForReader(byte[] bytes, int maxCells, int maxOutputsPerCell,

@@ -9,7 +9,7 @@ public sealed class PdfWatermarkWorkflowTests {
     [InlineData(true)]
     public void InteractionIdentifiesThePaintedWatermarkWithoutLabelingOrdinaryContent(bool image) {
         var settings = Options(image);
-        byte[] source = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
+        byte[] source = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         var map = PdfPageInteractionMap.Create(source, 2);
         var watermark = map.Regions.Where(region => region.WatermarkId == settings.Id).ToArray();
         Assert.NotEmpty(watermark);
@@ -31,7 +31,7 @@ public sealed class PdfWatermarkWorkflowTests {
             ImageBytes = image ? PdfPngTestImages.CreateRgbPng(240, 20, 20) : null
         };
 
-        byte[] stamped = PdfDocument.Load(narrow).Stamp.Watermark(settings).ToBytes();
+        byte[] stamped = PdfDocument.Load(narrow).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
 
         var regions = PdfPageInteractionMap.Create(stamped, 1).Regions.Where(item => item.WatermarkId == settings.Id).ToArray();
         Assert.NotEmpty(regions);
@@ -60,7 +60,7 @@ public sealed class PdfWatermarkWorkflowTests {
     [Fact]
     public void RevisionRetainsResourcesWhenUnusedFormExceedsUsageAnalysisLimit() {
         var settings = Options(false);
-        byte[] first = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
+        byte[] first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         var (objects, trailer) = PdfSyntax.ParseObjects(first, null);
         var read = PdfReadDocument.Open(first);
         var page = (PdfDictionary)objects[read.Pages[1].ObjectNumber].Value;
@@ -77,9 +77,9 @@ public sealed class PdfWatermarkWorkflowTests {
             catalogState: PdfPageExtractor.ExtractCatalogRewriteState(objects, trailer));
 
         settings.Text = "UPDATED";
-        byte[] revised = PdfDocument.Load(source).Stamp.Watermark(settings, new PdfLoadOptions {
+        byte[] revised = PdfDocument.Load(source, new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxContentOperations = 100 }
-        }).ToBytes();
+        }).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         Assert.Contains("UPDATED", PdfDocument.Load(revised).Read().Text);
         var (outputObjects, _) = PdfSyntax.ParseObjects(revised, null);
         var outputPage = (PdfDictionary)outputObjects[PdfReadDocument.Open(revised).Pages[1].ObjectNumber].Value;
@@ -92,7 +92,7 @@ public sealed class PdfWatermarkWorkflowTests {
     [Fact]
     public void RevisionStopsOptionalResourcePruningAtAggregateDecodeLimit() {
         var settings = Options(false);
-        byte[] first = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
+        byte[] first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         var (objects, trailer) = PdfSyntax.ParseObjects(first, null);
         var read = PdfReadDocument.Open(first);
         int nextNumber = objects.Keys.Max() + 1;
@@ -112,12 +112,12 @@ public sealed class PdfWatermarkWorkflowTests {
             catalogState: PdfPageExtractor.ExtractCatalogRewriteState(objects, trailer));
 
         settings.Text = "UPDATED";
-        byte[] revised = PdfDocument.Load(source).Stamp.Watermark(settings, new PdfLoadOptions {
+        byte[] revised = PdfDocument.Load(source, new PdfLoadOptions {
             Limits = new PdfReadLimits {
                 MaxDecodedStreamBytes = 512,
                 MaxTotalDecodedStreamBytes = 512
             }
-        }).ToBytes();
+        }).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
 
         Assert.Contains("UPDATED", PdfDocument.Load(revised).Read().Text);
         var (revisedObjects, _) = PdfSyntax.ParseObjects(revised, null);
@@ -132,7 +132,7 @@ public sealed class PdfWatermarkWorkflowTests {
     public void RevisionRetainsResourcesUsedByOtherPageContent(string? splitOperator) {
         var settings = Options(false);
         settings.Text = "PRIOR";
-        byte[] first = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
+        byte[] first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         var (objects, trailer) = PdfSyntax.ParseObjects(first, null);
         var read = PdfReadDocument.Open(first);
         var page = (PdfDictionary)objects[read.Pages[1].ObjectNumber].Value;
@@ -145,7 +145,7 @@ public sealed class PdfWatermarkWorkflowTests {
         byte[] shared = PdfPageExtractor.ExtractPages(objects, read.UncheckedMetadata, read.Pages.Select(item => item.ObjectNumber).ToArray(),
             catalogState: PdfPageExtractor.ExtractCatalogRewriteState(objects, trailer));
         settings.Text = "UPDATED";
-        byte[] expected = Render(PdfDocument.Load(shared).Stamp.Watermark(settings).ToBytes(), 2);
+        byte[] expected = Render(PdfDocument.Load(shared).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes(), 2);
         if (splitOperator is not null) {
             string invocation = System.Text.Encoding.ASCII.GetString(watermark.Data);
             int split = invocation.IndexOf(" " + splitOperator, StringComparison.Ordinal) + 1;
@@ -158,7 +158,7 @@ public sealed class PdfWatermarkWorkflowTests {
             shared = PdfPageExtractor.ExtractPages(objects, read.UncheckedMetadata, read.Pages.Select(item => item.ObjectNumber).ToArray(),
                 catalogState: PdfPageExtractor.ExtractCatalogRewriteState(objects, trailer));
         }
-        var revised = PdfDocument.Load(shared).Stamp.Watermark(settings);
+        var revised = PdfDocument.Load(shared).Edited(copy => copy.Stamp.Watermark(settings));
         Assert.Equal(expected, Render(revised.ToBytes(), 2));
         var spans = PdfReadDocument.Open(revised.ToBytes()).Pages[1].GetTextSpans();
         Assert.Single(spans, span => span.Text == "PRIOR");
@@ -174,10 +174,10 @@ public sealed class PdfWatermarkWorkflowTests {
     [InlineData(true)]
     public void RepeatedRevisionDoesNotRetainSupersededWatermarkResources(bool image) {
         var settings = Options(image);
-        var document = PdfDocument.Load(Source()).Stamp.Watermark(settings);
+        var document = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings));
         int initialSize = document.ToBytes().Length;
         byte[] appearance = Render(document.ToBytes(), 2);
-        for (int index = 0; index < 25; index++) document = document.Stamp.Watermark(settings);
+        for (int index = 0; index < 25; index++) document = document.Edited(copy => copy.Stamp.Watermark(settings));
         int revisedSize = document.ToBytes().Length;
         Assert.True(revisedSize < initialSize * 2, $"Repeated revisions grew from {initialSize} to {revisedSize} bytes.");
         Assert.Single(document.Stamp.ReadWatermarks());
@@ -197,7 +197,7 @@ public sealed class PdfWatermarkWorkflowTests {
         original.Height = global::OfficeIMO.OfficeLength.Millimeters(25.4);
         original.FontSize = global::OfficeIMO.OfficeLength.Inches(1D / 3D);
         original.BehindContent = true;
-        var first = PdfDocument.Load(source).Stamp.Watermark(original);
+        var first = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(original));
         var (objects, _) = PdfSyntax.ParseObjects(first.ToBytes(), null);
         var watermarkStream = Assert.Single(objects.Values.Select(item => item.Value).OfType<PdfStream>(),
             stream => stream.Dictionary.Get<PdfStringObj>("OfficeIMOWatermarkId")?.Value == original.Id);
@@ -229,7 +229,7 @@ public sealed class PdfWatermarkWorkflowTests {
         saved.Width = global::OfficeIMO.OfficeLength.Points(100);
         saved.Y = global::OfficeIMO.OfficeLength.Points(145);
         saved.X = global::OfficeIMO.OfficeLength.Millimeters(3.175);
-        var changed = reopened.Stamp.Watermark(saved);
+        var changed = reopened.Edited(copy => copy.Stamp.Watermark(saved));
         Assert.Single(changed.Stamp.ReadWatermarks());
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(100), changed.Stamp.ReadWatermarks()[0].Width);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(145), changed.Stamp.ReadWatermarks()[0].Y);
@@ -247,12 +247,12 @@ public sealed class PdfWatermarkWorkflowTests {
         byte[] source = Source();
         var original = Options(image);
         original.BehindContent = true;
-        byte[] first = PdfDocument.Load(source).Stamp.Watermark(original).ToBytes();
+        byte[] first = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(original)).ToBytes();
         var reopened = PdfDocument.Load(first);
         var saved = Assert.Single(reopened.Stamp.ReadWatermarks());
         saved.Width = global::OfficeIMO.OfficeLength.Points(100);
         saved.Y = global::OfficeIMO.OfficeLength.Points(145);
-        byte[] changed = reopened.Stamp.Watermark(saved).ToBytes();
+        byte[] changed = reopened.Edited(copy => copy.Stamp.Watermark(saved)).ToBytes();
         var revised = Assert.Single(PdfDocument.Load(changed).Stamp.ReadWatermarks());
 
         Assert.Equal(original.Id, revised.Id);
@@ -268,7 +268,7 @@ public sealed class PdfWatermarkWorkflowTests {
         byte[] image = CreateSolidBmp(64, 64);
         var settings = Options(false);
         settings.ImageBytes = image;
-        byte[] watermarked = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
+        byte[] watermarked = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         var optimization = PdfOptimizer.Optimize(watermarked, new PdfOptimizationOptions {
             Profile = PdfOptimizationProfile.Custom,
             MinStreamCompressionBytes = 0,
@@ -287,7 +287,7 @@ public sealed class PdfWatermarkWorkflowTests {
         Assert.Equal(image, saved.ImageBytes);
 
         saved.X = global::OfficeIMO.OfficeLength.Points(135);
-        var revised = PdfDocument.Load(optimization.Bytes).Stamp.Watermark(saved);
+        var revised = PdfDocument.Load(optimization.Bytes).Edited(copy => copy.Stamp.Watermark(saved));
         var revisedSettings = Assert.Single(revised.Stamp.ReadWatermarks());
         Assert.Equal(image, revisedSettings.ImageBytes);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(135), revisedSettings.X);
@@ -300,7 +300,7 @@ public sealed class PdfWatermarkWorkflowTests {
         first.ImageBytes = image;
         var second = Options(false);
         second.ImageBytes = image;
-        byte[] watermarked = PdfDocument.Load(Source()).Stamp.Watermark(first).Stamp.Watermark(second).ToBytes();
+        byte[] watermarked = PdfDocument.Load(Source()).Edited(copy => { copy.Stamp.Watermark(first); copy.Stamp.Watermark(second); }).ToBytes();
 
         var exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(watermarked).Stamp.ReadWatermarks(
             new PdfLoadOptions {
@@ -316,7 +316,7 @@ public sealed class PdfWatermarkWorkflowTests {
     [Fact]
     public void ReadingWatermarksHonorsEncryptedDocumentCopyPermission() {
         var settings = Options(true);
-        byte[] watermarked = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
+        byte[] watermarked = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
         var encryption = new PdfStandardEncryptionOptions("watermark-user") {
             OwnerPassword = "watermark-owner",
             AllowedPermissions = PdfStandardPermissions.None
@@ -382,10 +382,10 @@ public sealed class PdfWatermarkWorkflowTests {
     public void TextWatermarkCanBeRevisedToAnImageAndMovedBehindContent() {
         var settings = Options(false);
         settings.Text = "REPLACE ME";
-        var first = PdfDocument.Load(Source()).Stamp.Watermark(settings);
+        var first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings));
         settings.ImageBytes = PdfPngTestImages.CreateRgbPng(20, 200, 30);
         settings.BehindContent = true;
-        var revised = first.Stamp.Watermark(settings);
+        var revised = first.Edited(copy => copy.Stamp.Watermark(settings));
         Assert.DoesNotContain("REPLACE ME", revised.Read().Text);
         Assert.Contains("Original second page", revised.Read().Text);
         Assert.NotEmpty(revised.Read().Pages[1].Images);
@@ -396,10 +396,10 @@ public sealed class PdfWatermarkWorkflowTests {
     public void SameIdentifierRevisesWatermarkAfterSaveAndReopen() {
         var settings = Options(false);
         settings.Text = "FIRST";
-        var first = PdfDocument.Load(Source()).Stamp.Watermark(settings);
+        var first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings));
         settings.Text = "REVISED";
         settings.Color = global::OfficeIMO.OfficeColor.FromRgb(20, 200, 40);
-        var revised = PdfDocument.Load(first.ToBytes()).Stamp.Watermark(settings);
+        var revised = PdfDocument.Load(first.ToBytes()).Edited(copy => copy.Stamp.Watermark(settings));
         string text = revised.Read().Text;
         Assert.DoesNotContain("FIRST", text);
         Assert.Contains("REVISED", text);
@@ -411,12 +411,12 @@ public sealed class PdfWatermarkWorkflowTests {
     public void RevisingPageSelectionRemovesOldTargetsAndPreservesOtherWatermarks() {
         var settings = Options(false);
         settings.Text = "MOVING";
-        var first = PdfDocument.Load(Source()).Stamp.Watermark(settings);
+        var first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings));
         var other = Options(false);
         other.Text = "RETAINED";
-        first = first.Stamp.Watermark(other);
+        first = first.Edited(copy => copy.Stamp.Watermark(other));
         settings.TargetPages = OfficePageSelector.Parse("1");
-        var revised = first.Stamp.Watermark(settings).Read();
+        var revised = first.Edited(copy => copy.Stamp.Watermark(settings)).Read();
         Assert.Contains("MOVING", Text(revised.Pages[0]));
         Assert.DoesNotContain("MOVING", Text(revised.Pages[1]));
         Assert.Contains("RETAINED", Text(revised.Pages[1]));
@@ -426,13 +426,13 @@ public sealed class PdfWatermarkWorkflowTests {
     public void IdenticalRevisionPreservesAppearanceAndStackingWithLaterContent() {
         var settings = Options(false);
         settings.Text = "LOWER";
-        var first = PdfDocument.Load(Source()).Stamp.Watermark(settings);
+        var first = PdfDocument.Load(Source()).Edited(copy => copy.Stamp.Watermark(settings));
         var upper = Options(false);
         upper.Text = "UPPER";
         upper.Opacity = 1;
         upper.Color = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 200);
-        first = first.Stamp.Watermark(upper);
-        var revised = first.Stamp.Watermark(settings);
+        first = first.Edited(copy => copy.Stamp.Watermark(upper));
+        var revised = first.Edited(copy => copy.Stamp.Watermark(settings));
         Assert.Equal(Render(first.ToBytes(), 2), Render(revised.ToBytes(), 2));
     }
 
@@ -441,7 +441,7 @@ public sealed class PdfWatermarkWorkflowTests {
         var source = PdfDocument.Load(Source());
         var options = Options(false);
         options.RotationDegrees = 35;
-        var output = source.Stamp.Watermark(options);
+        var output = source.Edited(copy => copy.Stamp.Watermark(options));
         Assert.Equal(source.Read().Pages[1].VectorPrimitiveCount, output.Read().Pages[1].VectorPrimitiveCount);
         var text = Assert.Single(PdfReadDocument.Open(output.ToBytes()).Pages[1].GetTextSpans(), span => span.Text == "REVIEW");
         Assert.Equal(-35, text.RotationDegrees, 2);
@@ -453,7 +453,7 @@ public sealed class PdfWatermarkWorkflowTests {
     public void SelectedPageWatermarkPreservesSourceAndChangesOnlyItsTarget(bool image) {
         byte[] source = Source();
         var options = Options(image);
-        byte[] output = PdfDocument.Load(source).Stamp.Watermark(options).ToBytes();
+        byte[] output = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(options)).ToBytes();
         var result = PdfDocument.Load(output).Read();
         Assert.Equal(2, result.Pages.Count);
         Assert.Contains("Original first page", Text(result.Pages[0]));
@@ -471,7 +471,7 @@ public sealed class PdfWatermarkWorkflowTests {
         byte[] source = Source();
         var options = Options(image);
         options.Opacity = 0D;
-        byte[] output = PdfDocument.Load(source).Stamp.Watermark(options).ToBytes();
+        byte[] output = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(options)).ToBytes();
         Assert.Equal(Render(source, 2), Render(output, 2));
     }
 
@@ -480,10 +480,10 @@ public sealed class PdfWatermarkWorkflowTests {
         byte[] source = Source();
         var options = Options(false);
         options.RotationDegrees = 0D;
-        byte[] initial = PdfDocument.Load(source).Stamp.Watermark(options).ToBytes();
+        byte[] initial = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(options)).ToBytes();
         options.RotationDegrees = 70D;
         options.Color = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 240);
-        byte[] changed = PdfDocument.Load(source).Stamp.Watermark(options).ToBytes();
+        byte[] changed = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(options)).ToBytes();
         Assert.False(Render(initial, 2).SequenceEqual(Render(changed, 2)));
     }
 

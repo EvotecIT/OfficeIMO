@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Markdown;
 
 /// <summary>
@@ -62,16 +63,20 @@ public sealed partial class MarkdownNativeDocument {
     /// <summary>
     /// Parses markdown into the typed object model, syntax tree, diagnostics, and native block projection.
     /// </summary>
-    public static MarkdownNativeDocument Parse(string markdown, MarkdownLoadOptions? options = null) {
-        markdown ??= string.Empty;
-        var parseResult = MarkdownReader.ParseWithSyntaxTreeAndDiagnostics(markdown, options);
+    /// <param name="text">The Markdown text.</param>
+    /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Checked before parsing starts.</param>
+    public static MarkdownNativeDocument Parse(string text, MarkdownLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Markdown", options?.OnReport, () => {
+        cancellationToken.ThrowIfCancellationRequested();
+        text ??= string.Empty;
+        var parseResult = MarkdownReader.ParseWithSyntaxTreeAndDiagnostics(text, options);
         return FromParseResult(parseResult, sourceMarkdown: null, MarkdownNativeDocumentSourceKind.ReaderInput);
-    }
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Id, d.Severity, d.Message)));
 
     /// <summary>
     /// Builds a native projection from an existing syntax-backed parse result.
     /// </summary>
-    public static MarkdownNativeDocument FromParseResult(
+    internal static MarkdownNativeDocument FromParseResult(
         MarkdownParseInfo parseResult,
         string? sourceMarkdown = null,
         MarkdownNativeDocumentSourceKind sourceKind = MarkdownNativeDocumentSourceKind.ReaderInput) {
@@ -216,7 +221,7 @@ public sealed partial class MarkdownNativeDocument {
     }
 
     /// <summary>Creates a UI-safe snapshot of this document without parser object references.</summary>
-    public MarkdownNativeDocumentInfo ToSnapshot() => MarkdownNativeSnapshotFactory.FromDocument(this);
+    internal MarkdownNativeDocumentInfo ToSnapshot() => MarkdownNativeSnapshotFactory.FromDocument(this);
 
     /// <summary>
     /// Emits the original markdown when this native document was parsed with trivia preservation and no transforms changed it.

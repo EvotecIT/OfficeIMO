@@ -217,7 +217,7 @@ public sealed class PdfConversionReportTests {
             PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Refresh source proof")),
             report);
 
-        PdfDocumentConversionResult processed = result.WithValue(result.Value.UpdateProperties(title: "Processed refresh source proof"));
+        PdfDocumentConversionResult processed = result.WithValue(result.Value.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Processed refresh source proof" })));
         report.Add(new PdfConversionWarning(
             "OfficeIMO.Tests",
             "SaveTimeWarning",
@@ -291,7 +291,7 @@ public sealed class PdfConversionReportTests {
             PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Conversion proof text")),
             report);
 
-        PdfDocumentConversionResult processed = result.Process(document => document.UpdateProperties(title: "Proof metadata"));
+        PdfDocumentConversionResult processed = result.Process(document => document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Proof metadata" })));
         PdfConversionProofReport proof = processed.AssessProof(new PdfConversionProofOptions()
             .RequireTextMarkers("Conversion proof text")
             .RequireWarningCodes("AcceptedTableSimplification")
@@ -338,7 +338,7 @@ public sealed class PdfConversionReportTests {
 
         PdfConversionProofReport observed = result.AssessProof();
         PdfConversionProofReport required = result.AssessProof(
-            new PdfConversionProofOptions { RequireLosslessConversion = true });
+            new PdfConversionProofOptions { LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.True(observed.IsSatisfied, observed.Summary);
         Assert.True(observed.HasLoss);
@@ -400,7 +400,7 @@ public sealed class PdfConversionReportTests {
         var proofOptions = new PdfConversionProofOptions {
             RequireReadablePdf = false,
             IncludeArtifactHash = false,
-            RequireLosslessConversion = true
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         PdfConversionProofReport proof = result.AssessProof(proofOptions);
@@ -490,7 +490,7 @@ public sealed class PdfConversionReportTests {
     public void PdfDocumentConversionResult_AssessProofCapturesRequiredPageSize() {
         var result = new PdfDocumentConversionResult(
             PdfDocument.Create(new PdfCreateOptions {
-                    PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240)) }
+                    PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240)) }
                 })
                 .Paragraph(paragraph => paragraph.AddText("Page geometry proof")),
             new PdfConversionReport());
@@ -509,7 +509,7 @@ public sealed class PdfConversionReportTests {
     public void PdfDocumentConversionResult_AssessProofCapturesRequiredMetadata() {
         var result = new PdfDocumentConversionResult(
             PdfDocument.Create()
-                .Meta(
+                .WithInfo(
                     title: "Metadata proof title",
                     author: "OfficeIMO",
                     subject: "PDF proof contract",
@@ -554,7 +554,7 @@ public sealed class PdfConversionReportTests {
     public void PdfDocumentConversionResult_AssessProofReportsPageSizeMismatch() {
         var result = new PdfDocumentConversionResult(
             PdfDocument.Create(new PdfCreateOptions {
-                    PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240)) }
+                    PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240)) }
                 })
                 .Paragraph(paragraph => paragraph.AddText("Page size mismatch proof")),
             new PdfConversionReport());
@@ -573,7 +573,7 @@ public sealed class PdfConversionReportTests {
     public void PdfDocumentConversionResult_AssessProofReportsMetadataMismatch() {
         var result = new PdfDocumentConversionResult(
             PdfDocument.Create()
-                .Meta(title: "Actual proof title", author: "OfficeIMO")
+                .WithInfo(title: "Actual proof title", author: "OfficeIMO")
                 .Paragraph(paragraph => paragraph.AddText("Metadata mismatch proof")),
             new PdfConversionReport());
 
@@ -677,7 +677,7 @@ public sealed class PdfConversionReportTests {
         PdfDocument document = PdfDocument.Create(options)
             .PdfAIdentification(3, "B")
             .ConfigurePdfUaGroundwork("en-GB")
-            .Meta(title: "Logical proof metadata", author: "OfficeIMO", subject: "PDF proof contract", keywords: "pdf, metadata, proof")
+            .WithInfo(title: "Logical proof metadata", author: "OfficeIMO", subject: "PDF proof contract", keywords: "pdf, metadata, proof")
             .Language("en-GB")
             .CatalogView(PdfCatalogPageMode.UseOutlines, PdfCatalogPageLayout.SinglePage)
             .OpenAction(1, 640D, PdfOpenActionDestinationMode.FitHorizontal)
@@ -726,7 +726,7 @@ public sealed class PdfConversionReportTests {
 
         Assert.True(proof.IsSatisfied, proof.Summary);
         Assert.NotNull(proof.LogicalDocument);
-        Assert.Contains(proof.DocumentInfo!.Outlines, outline => outline.Title == "Logical proof heading");
+        Assert.Contains(proof.DocumentInfo!.Bookmarks, outline => outline.Title == "Logical proof heading");
         Assert.Contains("https://evotec.xyz/support", proof.DocumentInfo.LinkUris);
         Assert.Contains("Customer.Name", proof.DocumentInfo.FormFieldNames);
         Assert.Contains("LogicalAnchor", proof.DocumentInfo.NamedDestinationNames);
@@ -772,14 +772,14 @@ public sealed class PdfConversionReportTests {
         Assert.Contains("viewer-preferences", proof.LogicalSignals);
         Assert.Contains("xmp", proof.LogicalSignals);
         Assert.Contains("tagged-content", proof.LogicalSignals);
-        Assert.NotEmpty(proof.LogicalDocument!.Outlines);
-        Assert.NotEmpty(proof.LogicalDocument.Links);
-        Assert.NotEmpty(proof.LogicalDocument.FormFields);
+        Assert.NotEmpty(proof.DocumentInfo!.Bookmarks);
+        Assert.NotEmpty(proof.LogicalDocument!.Links);
+        Assert.NotEmpty(proof.DocumentInfo.FormFields);
         Assert.NotEmpty(proof.LogicalDocument.Tables);
-        Assert.NotEmpty(proof.LogicalDocument.NamedDestinations);
-        Assert.NotEmpty(proof.LogicalDocument.PageLabels);
-        Assert.NotEmpty(proof.LogicalDocument.Attachments);
-        Assert.NotEmpty(proof.LogicalDocument.OutputIntents);
+        Assert.NotEmpty(proof.DocumentInfo.NamedDestinations);
+        Assert.NotEmpty(proof.DocumentInfo.PageLabels);
+        Assert.NotEmpty(proof.DocumentInfo.Attachments);
+        Assert.NotEmpty(proof.DocumentInfo.OutputIntents);
     }
 
     [Fact]

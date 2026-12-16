@@ -33,7 +33,7 @@ Describe 'PowerPointDesign workflows' {
                 Add-OfficePowerPointParagraph -Text 'Hello from content blocks'
             }
             $slide.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointSlide'
-            $textBox = Add-OfficePowerPointTextBox -Slide $slide -Text 'Hello from native handles' -X 80 -Y 150 -Width 240 -Height 60 -PassThru
+            $textBox = Add-OfficePowerPointTextBox -Slide $slide -Text 'Hello from native handles' -Left 80 -Top 150 -Width 240 -Height 60 -PassThru
             $textBox.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointTextBox'
             $textBox.Text | Should -Be 'Hello from native handles'
             $layoutPlaceholders = @(Get-OfficePowerPointPlaceholder -FromLayout -Slide $slide)
@@ -49,7 +49,7 @@ Describe 'PowerPointDesign workflows' {
                 Where-Object LayoutIndex -eq $slide.LayoutIndex | Select-Object -First 1
             $layout | Should -Not -BeNullOrEmpty
             Set-OfficePowerPointLayoutPlaceholder -Document $presentation -TemplateLayout $layout -Type Title `
-                -X 60 -Y 40 -Width 600 -Height 120 -CreateIfMissing
+                -Left 60 -Top 40 -Width 600 -Height 120 -CreateIfMissing
             Set-OfficePowerPointLayoutPlaceholder -Document $presentation -TemplateLayout $layout -Type Title `
                 -TextMargin 6,8,6,8 -CreateIfMissing
             Set-OfficePowerPointLayoutPlaceholder -Document $presentation -TemplateLayout $layout -Type Title `
@@ -102,8 +102,8 @@ Describe 'PowerPointDesign workflows' {
 
         $themeAfter = Get-OfficePowerPointTheme -Document $presentation
         $themeAfter.ThemeName | Should -Be 'Contoso Theme'
-        $accent1Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.PowerPoint' -TypeName 'OfficeIMO.PowerPoint.PowerPointThemeColor' -Name 'Accent1' -CommandName 'New-OfficePowerPoint'
-        $accent2Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.PowerPoint' -TypeName 'OfficeIMO.PowerPoint.PowerPointThemeColor' -Name 'Accent2' -CommandName 'New-OfficePowerPoint'
+        $accent1Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.Core' -TypeName 'OfficeIMO.OfficeColorRole' -Name 'Accent1' -CommandName 'New-OfficePowerPoint'
+        $accent2Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.Core' -TypeName 'OfficeIMO.OfficeColorRole' -Name 'Accent2' -CommandName 'New-OfficePowerPoint'
         $themeAfter.Colors[$accent1Color] | Should -Be 'C00000'
         $themeAfter.Colors[$accent2Color] | Should -Be '00B0F0'
         $themeAfter.MajorLatin | Should -Be 'Aptos'
@@ -143,7 +143,7 @@ Describe 'PowerPointDesign workflows' {
 
             $colorSlide = $presentation.AddSlide(0, 1)
             Set-OfficePowerPointSlide -Slide $colorSlide -Title 'Layout Demo' | Out-Null
-            $updatedSlide = Set-OfficePowerPointSlide -Slide $colorSlide -Background '#F4F7FB' -PassThru
+            $updatedSlide = Set-OfficePowerPointSlide -Slide $colorSlide -BackgroundColor '#F4F7FB' -PassThru
             $updatedSlide | Should -Be $colorSlide
             $updatedSlide.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointSlide'
             $colorSlide.BackgroundColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('F4F7FB'))
@@ -164,8 +164,8 @@ Describe 'PowerPointDesign workflows' {
             [math]::Round($rows[0].Height.ToCentimeters(), 2) | Should -Be 8.25
             [math]::Round($rows[1].Top.ToCentimeters(), 2) | Should -Be 10.25
 
-            Add-OfficePowerPointTextBox -Slide $colorSlide -Text 'Left column' -X $columns[0].Left.ToPoints() -Y $columns[0].Top.ToPoints() -Width $columns[0].Width.ToPoints() -Height 40 | Out-Null
-            Add-OfficePowerPointTextBox -Slide $colorSlide -Text 'Right column' -X $columns[1].Left.ToPoints() -Y $columns[1].Top.ToPoints() -Width $columns[1].Width.ToPoints() -Height 40 | Out-Null
+            Add-OfficePowerPointTextBox -Slide $colorSlide -Text 'Left column' -Left $columns[0].Left.ToPoints() -Top $columns[0].Top.ToPoints() -Width $columns[0].Width.ToPoints() -Height 40 | Out-Null
+            Add-OfficePowerPointTextBox -Slide $colorSlide -Text 'Right column' -Left $columns[1].Left.ToPoints() -Top $columns[1].Top.ToPoints() -Width $columns[1].Width.ToPoints() -Height 40 | Out-Null
 
             $imageSlide = $presentation.AddSlide(0, 1)
             Set-OfficePowerPointSlide -Slide $imageSlide -Title 'Image Background' | Out-Null
@@ -262,19 +262,19 @@ Describe 'PowerPointDesign workflows' {
 
             $slide1 = $presentation.AddSlide(0, 1)
             Set-OfficePowerPointSlide -Slide $slide1 -Title 'Column Chart' | Out-Null
-            $columnChart = Add-OfficePowerPointChart -Slide $slide1 -InputObject $rows -Category Month -Value Sales, Profit -Title 'Sales vs Profit' -X 40 -Y 120 -Width 360 -Height 220 -PassThru
+            $columnChart = Add-OfficePowerPointChart -Slide $slide1 -InputObject $rows -Category Month -Value Sales, Profit -Title 'Sales vs Profit' -Left 40 -Top 120 -Width 360 -Height 220 -PassThru
             $columnChart | Should -Not -BeNullOrEmpty
             @($slide1.Charts).Count | Should -Be 1
 
             $slide2 = $presentation.AddSlide(0, 1)
             Set-OfficePowerPointSlide -Slide $slide2 -Title 'Pie Chart' | Out-Null
-            $pieChart = Add-OfficePowerPointChart -Slide $slide2 -Type Pie -InputObject $rows -Category Month -Value Sales -Title 'Sales Mix' -X 40 -Y 120 -Width 320 -Height 220 -PassThru
+            $pieChart = Add-OfficePowerPointChart -Slide $slide2 -Type Pie -InputObject $rows -Category Month -Value Sales -Title 'Sales Mix' -Left 40 -Top 120 -Width 320 -Height 220 -PassThru
             $pieChart | Should -Not -BeNullOrEmpty
             @($slide2.Charts).Count | Should -Be 1
 
             $slide3 = $presentation.AddSlide(0, 1)
             Set-OfficePowerPointSlide -Slide $slide3 -Title 'Scatter Chart' | Out-Null
-            $scatterChart = Add-OfficePowerPointChart -Slide $slide3 -Type Scatter -InputObject $rows -Category MonthNumber -Value Sales, Profit -Title 'Trend Scatter' -X 40 -Y 120 -Width 360 -Height 220 -PassThru
+            $scatterChart = Add-OfficePowerPointChart -Slide $slide3 -Type Scatter -InputObject $rows -Category MonthNumber -Value Sales, Profit -Title 'Trend Scatter' -Left 40 -Top 120 -Width 360 -Height 220 -PassThru
             $scatterChart | Should -Not -BeNullOrEmpty
             @($slide3.Charts).Count | Should -Be 1
 

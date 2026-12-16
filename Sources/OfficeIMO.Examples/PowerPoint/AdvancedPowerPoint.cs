@@ -15,14 +15,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             const double gutterCm = 1.0;
             const double titleHeightCm = 1.4;
             const double bodyGapCm = 0.8;
-            PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-            PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+            OfficeRect titleBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-            PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
-            PowerPointLayoutBox[] columns = bodyBox.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutterCm));
-            PowerPointLayoutBox leftColumn = columns[0];
-            PowerPointLayoutBox rightColumn = columns[1];
+            OfficeRect[] columns = bodyBox.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutterCm));
+            OfficeRect leftColumn = columns[0];
+            OfficeRect rightColumn = columns[1];
 
             List<KpiRow> kpis = new() {
                 new KpiRow { Metric = "Revenue", Current = 2.4, Target = 2.8 },
@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox title = slide1.AddTitle("Advanced PowerPoint Example",titleBox);
             title.FontSize = global::OfficeIMO.OfficeLength.Points(30);
             title.Color = OfficeColor.Parse("1F4E79");
-            PowerPointLayoutBox introBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect introBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(1.1));
             PowerPointTextBox intro = slide1.AddTextBox(
                 "Shows layout, charts, tables, images, notes, and transitions.",                introBox);
@@ -55,14 +55,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             highlights.AddBullet("Tables created from objects");
             highlights.AddBullet("Charts with real data");
             highlights.AddBullet("Notes and transitions");
-            highlights.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            highlights.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             const double captionHeightCm = 1.0;
             const double captionGapCm = 0.4;
             double mediaHeightCm = rightColumn.Height.ToCentimeters() - captionHeightCm - captionGapCm;
-            PowerPointLayoutBox mediaBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect mediaBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(mediaHeightCm));
-            PowerPointLayoutBox captionBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+            OfficeRect captionBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters() + mediaHeightCm + captionGapCm),                OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),                OfficeIMO.OfficeLength.Centimeters(captionHeightCm));
 
             string imagePath = Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg");
@@ -74,7 +74,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             } else {
                 PowerPointTextBox placeholder = slide2.AddTextBox("(image placeholder)",mediaBox);
                 placeholder.FillColor = OfficeColor.Parse("F3F3F3");
-                placeholder.OutlineColor = OfficeColor.Parse("CCCCCC");
+                placeholder.StrokeColor = OfficeColor.Parse("CCCCCC");
                 placeholder.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
                 placeholder.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("777777")));
             }
@@ -83,18 +83,14 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointSlide slide3 = presentation.AddSlide();
             slide3.AddTitle("KPI Table",titleBox);
             slide3.Transition = PowerPointSlideTransition.Wipe;
-            PowerPointTable kpiTable = slide3.AddTable(
-                kpis,                o => {
-                    o.HeaderCase = HeaderCase.Title;
-                    o.PinFirst("Metric");
-                },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()));
+            PowerPointTable kpiTable = slide3.AddTable(kpis, new PowerPointTableOptions { Order = { "Metric" }, Left = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()), Top = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()), Width = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()), Height = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()) });
             kpiTable.ApplyStyle(PowerPointTableStylePreset.Default);
             kpiTable.ColumnWidths(global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
             kpiTable.RowHeight(0,global::OfficeIMO.OfficeLength.Points(28));
             for (int c = 0; c < kpiTable.ColumnCount; c++) {
                 PowerPointTableCell header = kpiTable.GetCell(0, c);
                 header.Bold = true;
-                header.HorizontalAlignment = PowerPointTextAlignment.Center;
+                header.HorizontalAlignment = OfficeAlignment.Center;
                 header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 

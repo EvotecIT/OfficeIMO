@@ -70,7 +70,7 @@ public sealed class PublicApiPersistenceContracts {
         PropertyInfo[] properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
 
         Assert.NotEmpty(properties);
-        Assert.All(properties, property => Assert.Equal(typeof(double), property.PropertyType));
+        Assert.All(properties, property => Assert.Equal(typeof(OfficeLength), property.PropertyType));
     }
 
     private static MethodInfo[] GetDeclaredMethods(Type type, string name) => type

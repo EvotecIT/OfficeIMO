@@ -3531,7 +3531,7 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        drawing.AddImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D);
+        drawing.AddImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D);
     }
 
     // An image projection expresses rotation and flips only. A sheared image matrix is painted as a
@@ -3582,7 +3582,7 @@ public sealed partial class PdfReadPage {
     private static bool TryAddFullMatrixImage(OfficeDrawing drawing, PdfExtractedImage image, byte[] drawingBytes,
         OfficeTransform unitSquare, double opacity, PdfPageClipPath? clipPath) {
         var inner = new OfficeDrawing(image.Width, image.Height);
-        inner.AddImageSharedWithInterpolation(drawingBytes, image.MimeType,
+        inner.AddImageSharedWithInterpolation(drawingBytes, image.ContentType,
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, image.Width, image.Height)), image.Interpolate,
             opacity: opacity);
         OfficeTransform transform = OfficeTransform.Scale(1D / image.Width, 1D / image.Height).Then(unitSquare);
@@ -3636,7 +3636,7 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D);
+        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D);
         return true;
     }
 

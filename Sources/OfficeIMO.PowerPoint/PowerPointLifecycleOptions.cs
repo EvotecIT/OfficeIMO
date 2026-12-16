@@ -28,6 +28,9 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Controls access, persistence, and package behavior when loading a PowerPoint presentation.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLoadOptions : DocumentLoadOptions {
+        /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
+        public PowerPointLoadOptions Clone() => Snapshot();
+
         internal PowerPointLoadOptions Snapshot() {
             var copy = (PowerPointLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();
@@ -40,6 +43,12 @@ namespace OfficeIMO.PowerPoint {
         /// Package resource limits and active-content policy. Null keeps the default package handling.
         /// </summary>
         public OfficePackageSecurityOptions? PackageSecurity { get; set; }
+
+        /// <summary>
+        /// What happens when the editable model cannot carry all of the source. <see cref="OfficeLossPolicy.Report"/>, the
+        /// default, loads the presentation and lists the loss in the load report; <see cref="OfficeLossPolicy.Fail"/> refuses it.
+        /// </summary>
+        public OfficeLossPolicy LossPolicy { get; set; }
 
         /// <summary>Captures same-source structural package observations during the load without executing content.</summary>
         public bool CaptureSourcePackageSecurity { get; set; }

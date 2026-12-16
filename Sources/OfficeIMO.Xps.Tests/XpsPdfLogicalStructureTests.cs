@@ -16,8 +16,8 @@ public sealed class XpsPdfLogicalStructureTests {
         byte[] tagged = doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), plain = doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var read = PdfDocument.Load(new System.IO.MemoryStream(tagged));
         Assert.Equal("BetaAlpha", TreeText(read));
-        Assert.Contains(read.TaggedContent!.StructureElements, e => e.StructureType == "P");
-        Assert.Null(PdfDocument.Load(new System.IO.MemoryStream(plain)).TaggedContent);
+        Assert.Contains(read.Inspect().TaggedContent!.StructureElements, e => e.StructureType == "P");
+        Assert.Null(PdfDocument.Load(new System.IO.MemoryStream(plain)).Inspect().TaggedContent);
         var expected = OfficeDrawingRasterRenderer.Render(PdfDocument.Load(new System.IO.MemoryStream(plain)).Render.Drawing(1));
         var actual = OfficeDrawingRasterRenderer.Render(PdfDocument.Load(new System.IO.MemoryStream(tagged)).Render.Drawing(1));
         Assert.Equal(expected.Width, actual.Width); Assert.Equal(expected.Height, actual.Height);
@@ -33,10 +33,11 @@ public sealed class XpsPdfLogicalStructureTests {
         doc.Documents[0].ReplaceDocumentStructureMarkup(Story(doc, "body", (2, "two"), (1, "one")));
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("BetaAlpha", TreeText(read));
-        var paragraph = Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "P");
+        var readInfo = read.Inspect();
+        var paragraph = Assert.Single(readInfo.TaggedContent!.StructureElements, e => e.StructureType == "P");
         Assert.Null(paragraph.PageObjectNumber);
         Assert.Equal(2, paragraph.ChildElementObjectNumbers.SelectMany(id =>
-            read.TaggedContent.StructureElements.Single(e => e.ObjectNumber == id).MarkedContentReferences).Select(r => r.PageObjectNumber).Distinct().Count());
+            readInfo.TaggedContent.StructureElements.Single(e => e.ObjectNumber == id).MarkedContentReferences).Select(r => r.PageObjectNumber).Distinct().Count());
     }
 
     [Fact]
@@ -58,9 +59,10 @@ public sealed class XpsPdfLogicalStructureTests {
                 new XElement(ns + "TableCellStructure", new XAttribute("RowSpan", "2"), new XAttribute("ColumnSpan", "3"), Paragraph(ns, "Cell")))))));
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("MarkerBodyCell", TreeText(read));
+        var readInfo = read.Inspect();
         foreach (string role in new[] { "L", "LI", "Lbl", "LBody", "Table", "TBody", "TR", "TD" })
-            Assert.Contains(read.TaggedContent!.StructureElements, e => e.StructureType == role);
-        var cell = Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "TD");
+            Assert.Contains(readInfo.TaggedContent!.StructureElements, e => e.StructureType == role);
+        var cell = Assert.Single(readInfo.TaggedContent!.StructureElements, e => e.StructureType == "TD");
         var raw = read.RawStructure().Objects.Single(o => o.ObjectNumber == cell.ObjectNumber).Value;
         Assert.Equal(2D, raw.Entries["A"].Entries["RowSpan"].Number);
         Assert.Equal(3D, raw.Entries["A"].Entries["ColSpan"].Number);
@@ -70,17 +72,18 @@ public sealed class XpsPdfLogicalStructureTests {
     [InlineData(false)]
     [InlineData(true)]
     public void GraphicFiguresOwnTheirActualPaintIncludingEffectGroups(bool effect) {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100); page.AddPath("M10,10H50V40H10Z", "#FF336699");
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); page.AddPath("M10,10H50V40H10Z", OfficeColor.Parse("#336699"));
         var xml = page.GetMarkup(); var path = xml.Elements().Single(); path.SetAttributeValue("Name", "Graphic");
         if (effect) { path.Remove(); xml.Add(new XElement(xml.Name.Namespace + "Canvas", new XAttribute("Opacity", ".5"), new XAttribute("Name", "Group"), path)); }
         page.ReplaceMarkup(xml); var ns = doc.StructureNamespace;
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "FigureStructure",
             new XElement(ns + "NamedElement", new XAttribute("NameReference", effect ? "Group" : "Graphic")))));
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
-        var figure = Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "Figure");
+        var readInfo = read.Inspect();
+        var figure = Assert.Single(readInfo.TaggedContent!.StructureElements, e => e.StructureType == "Figure");
         Assert.Null(figure.AlternateText);
         Assert.NotEmpty(figure.ChildElementObjectNumbers);
-        Assert.True(figure.ChildElementObjectNumbers.Sum(id => read.TaggedContent.StructureElements.Single(e => e.ObjectNumber == id).MarkedContentReferenceCount) > 0);
+        Assert.True(figure.ChildElementObjectNumbers.Sum(id => readInfo.TaggedContent.StructureElements.Single(e => e.ObjectNumber == id).MarkedContentReferenceCount) > 0);
     }
 
     [Fact]
@@ -100,7 +103,7 @@ public sealed class XpsPdfLogicalStructureTests {
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("AlphaExtra", TreeText(read));
         Assert.DoesNotContain("Zero", read.ExtractText());
-        Assert.Contains(read.TaggedContent!.StructureElements, e => e.StructureType == "Div");
+        Assert.Contains(read.Inspect().TaggedContent!.StructureElements, e => e.StructureType == "Div");
     }
 
     [Fact]
@@ -109,7 +112,7 @@ public sealed class XpsPdfLogicalStructureTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "TableStructure",
             new XElement(ns + "TableRowGroupStructure", new XElement(ns + "TableRowStructure",
                 new XElement(ns + "TableCellStructure"), new XElement(ns + "TableCellStructure", Paragraph(ns, "Cell")))))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.TaggedContent!;
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.Inspect().TaggedContent!;
         var row = Assert.Single(tags.StructureElements, e => e.StructureType == "TR");
         Assert.Equal(2, row.ChildElementObjectNumbers.Count);
         var first = tags.StructureElements.Single(e => e.ObjectNumber == row.ChildElementObjectNumbers[0]);
@@ -121,7 +124,7 @@ public sealed class XpsPdfLogicalStructureTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NestedGraphicsCannotHaveConflictingSemanticOwners(bool effect) {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100).AddPath("M10,10H50V40H10Z", "#FF336699").Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M10,10H50V40H10Z", OfficeColor.Parse("#336699")).Page;
         var xml = page.GetMarkup(); var path = xml.Elements().Single(); path.SetAttributeValue("Name", "Child"); path.Remove();
         xml.Add(new XElement(xml.Name.Namespace + "Canvas", new XAttribute("Name", "Parent"), effect ? new XAttribute("Opacity", ".5") : null, path));
         page.ReplaceMarkup(xml); var ns = doc.StructureNamespace;
@@ -153,7 +156,7 @@ public sealed class XpsPdfLogicalStructureTests {
             new XElement(ns + "TableRowGroupStructure", new XElement(ns + "TableRowStructure",
                 new XElement(ns + "TableCellStructure", new XAttribute("ColumnSpan", "2"), Paragraph(ns, "Zero")),
                 new XElement(ns + "TableCellStructure", Paragraph(ns, "Visible")))))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.TaggedContent!;
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.Inspect().TaggedContent!;
         var row = Assert.Single(tags.StructureElements, e => e.StructureType == "TR");
         Assert.Equal(2, row.ChildElementObjectNumbers.Count);
         var first = tags.StructureElements.Single(e => e.ObjectNumber == row.ChildElementObjectNumbers[0]);
@@ -168,7 +171,7 @@ public sealed class XpsPdfLogicalStructureTests {
     [InlineData("Header", "Content")]
     [InlineData("Header", "Footer")]
     public void ArtifactGraphicsParticipateInSemanticOwnershipValidation(string firstKind, string secondKind) {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100).AddPath("M10,10H50V40H10Z", "#FF336699").Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M10,10H50V40H10Z", OfficeColor.Parse("#336699")).Page;
         var xml = page.GetMarkup(); xml.Elements().Single().SetAttributeValue("Name", "Graphic"); page.ReplaceMarkup(xml); var ns = doc.StructureNamespace;
         XElement Fragment(string kind) => new(ns + "StoryFragment", new XAttribute("FragmentType", kind),
             new XElement(ns + "FigureStructure", new XElement(ns + "NamedElement", new XAttribute("NameReference", "Graphic"))));
@@ -180,7 +183,7 @@ public sealed class XpsPdfLogicalStructureTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ArtifactCanvasAndBodyPathCannotOwnOverlappingPaint(bool effect) {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100).AddPath("M10,10H50V40H10Z", "#FF336699").Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M10,10H50V40H10Z", OfficeColor.Parse("#336699")).Page;
         var xml = page.GetMarkup(); var path = xml.Elements().Single(); path.SetAttributeValue("Name", "Child"); path.Remove();
         xml.Add(new XElement(xml.Name.Namespace + "Canvas", new XAttribute("Name", "Parent"), effect ? new XAttribute("Opacity", ".5") : null, path));
         page.ReplaceMarkup(xml); var ns = doc.StructureNamespace;
@@ -201,7 +204,7 @@ public sealed class XpsPdfLogicalStructureTests {
         page.ReplaceMarkup(xml);
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "ListStructure",
             new XElement(ns + "ListItemStructure", new XAttribute("Marker", "Marker"), Paragraph(ns, "Body")))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.TaggedContent!;
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.Inspect().TaggedContent!;
         var item = Assert.Single(tags.StructureElements, e => e.StructureType == "LI");
         Assert.Equal(new[] { "Lbl", "LBody" }, item.ChildElementObjectNumbers.Select(id => tags.StructureElements.Single(e => e.ObjectNumber == id).StructureType));
         var label = Assert.Single(tags.StructureElements, e => e.StructureType == "Lbl");
@@ -210,7 +213,7 @@ public sealed class XpsPdfLogicalStructureTests {
     }
 
     internal static string TreeText(PdfDocument read) {
-        var tagged = read.TaggedContent!; var elements = tagged.StructureElements.ToDictionary(e => e.ObjectNumber);
+        var tagged = read.Inspect().TaggedContent!; var elements = tagged.StructureElements.ToDictionary(e => e.ObjectNumber);
         var spans = read.Pages.ToDictionary(p => p.ObjectNumber, p => p.GetTextSpans());
         var raw = read.RawStructure().Objects.ToDictionary(o => o.ObjectNumber, o => o.Value);
         var pageStreams = read.Pages.ToDictionary(p => p.ObjectNumber, p => raw[p.ObjectNumber].Entries["Contents"].ReferenceObjectNumber);

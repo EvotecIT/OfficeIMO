@@ -30,7 +30,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         var light = Create(ThemeMode.Light);
         var dark = Create(ThemeMode.Dark);
         var expected = new[] { light, dark, light };
-        Assert.False(light.GetPlacementBytes().SequenceEqual(dark.GetPlacementBytes()));
+        Assert.False(light.PlacementBytes.SequenceEqual(dark.PlacementBytes));
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-reuse-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
@@ -43,8 +43,8 @@ public sealed partial class OfficeVisualIntegrationTests {
                 Assert.Equal(expected.Length, document.Images.Count);
                 for (int index = 0; index < expected.Length; index++) {
                     var image = document.Images[index];
-                    Assert.Equal(expected[index].GetPlacementBytes(), image.ToBytes());
-                    Assert.Equal(expected[index].AlternativeText, image.AltText);
+                    Assert.Equal(expected[index].PlacementBytes, image.ToBytes());
+                    Assert.Equal(expected[index].AltText, image.AltText);
                     Assert.Equal(400D, (image.Width?.ToPixels())!.Value, 6);
                     Assert.Equal(240D, (image.Height?.ToPixels())!.Value, 6);
                 }
@@ -60,8 +60,8 @@ public sealed partial class OfficeVisualIntegrationTests {
                 var images = document.Sheets[0].Images.OrderBy(image => image.RowIndex).ToArray();
                 Assert.Equal(expected.Length, images.Length);
                 for (int index = 0; index < expected.Length; index++) {
-                    Assert.Equal(expected[index].GetPlacementBytes(), images[index].ToBytes());
-                    Assert.Equal(expected[index].AlternativeText, images[index].Description);
+                    Assert.Equal(expected[index].PlacementBytes, images[index].ToBytes());
+                    Assert.Equal(expected[index].AltText, images[index].AltText);
                     Assert.Equal(400, images[index].Width.ToPixels());
                     Assert.Equal(240, images[index].Height.ToPixels());
                 }
@@ -76,8 +76,8 @@ public sealed partial class OfficeVisualIntegrationTests {
                 Assert.Equal(expected.Length, presentation.Slides.Count);
                 for (int index = 0; index < expected.Length; index++) {
                     var image = Assert.Single(presentation.Slides[index].Images);
-                    Assert.Equal(expected[index].GetPlacementBytes(), image.GetImageBytes());
-                    Assert.Equal(expected[index].AlternativeText, image.AltText);
+                    Assert.Equal(expected[index].PlacementBytes, image.ToBytes());
+                    Assert.Equal(expected[index].AltText, image.AltText);
                     Assert.Equal(300D, image.Width.ToPoints(), 6);
                     Assert.Equal(180D, image.Height.ToPoints(), 6);
                 }

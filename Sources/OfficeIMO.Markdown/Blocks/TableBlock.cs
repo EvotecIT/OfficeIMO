@@ -19,16 +19,22 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     private int _cachedCellColumnCount = -1;
     private bool _structuredCellsAreOwned;
 
-    /// <summary>Optional header cells.</summary>
-    public IList<string> Headers { get; } = new List<string>();
+    internal List<string> HeaderList { get; } = new List<string>();
+    internal List<IReadOnlyList<string>> RowList { get; } = new List<IReadOnlyList<string>>();
+    internal List<OfficeAlignment?> AlignmentList { get; } = new List<OfficeAlignment?>();
+    internal List<OfficeLength?> ColumnWidthList { get; } = new List<OfficeLength?>();
+    internal List<double> ColumnWidthWeightList { get; } = new List<double>();
+
+    /// <summary>Optional header cells. Use <see cref="AddColumn"/> to add one.</summary>
+    public IReadOnlyList<string> Headers => HeaderList;
     /// <summary>Typed header cell content.</summary>
     public IReadOnlyList<TableCell> HeaderCells => GetOrBuildHeaderCells();
     /// <summary>Typed header row, or <c>null</c> when the table has no header.</summary>
     public TableRow? HeaderRow => GetOrBuildHeaderRow();
     /// <summary>Parsed inline representation of the current header cells.</summary>
     public IReadOnlyList<InlineSequence> HeaderInlines => BuildHeaderInlines();
-    /// <summary>Data rows.</summary>
-    public IList<IReadOnlyList<string>> Rows { get; } = new List<IReadOnlyList<string>>();
+    /// <summary>Data rows. Use <see cref="AddRow(string[])"/> and <see cref="RemoveRow"/> to change them.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Rows => RowList;
     /// <summary>Typed row cell content.</summary>
     public IReadOnlyList<IReadOnlyList<TableCell>> RowCells => GetOrBuildRowCells();
     /// <summary>Typed body rows.</summary>
@@ -91,11 +97,56 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     /// <summary>Parsed inline representation of the current data rows.</summary>
     public IReadOnlyList<IReadOnlyList<InlineSequence>> RowInlines => BuildRowInlines();
     /// <summary>Optional column alignments per column (used when headers are present).</summary>
-    public IList<MarkdownColumnAlignment> Alignments { get; } = new List<MarkdownColumnAlignment>();
+    public IReadOnlyList<OfficeAlignment?> Alignments => AlignmentList;
     /// <summary>Optional fixed physical column widths. Null entries are sized by weights or defaults.</summary>
-    public IList<OfficeLength?> ColumnWidths { get; } = new List<OfficeLength?>();
+    public IReadOnlyList<OfficeLength?> ColumnWidths => ColumnWidthList;
     /// <summary>Optional relative column width weights. Missing columns default to 1.0 in consumers that support widths.</summary>
-    public IList<double> ColumnWidthWeights { get; } = new List<double>();
+    public IReadOnlyList<double> ColumnWidthWeights => ColumnWidthWeightList;
+
+    /// <summary>Adds a header column with an optional alignment and fixed width.</summary>
+    /// <param name="header">The header text.</param>
+    /// <param name="alignment">The column alignment, or <see langword="null"/> for the default.</param>
+    /// <param name="width">A fixed physical width, or <see langword="null"/> to size the column by weights or defaults.</param>
+    /// <returns>This table.</returns>
+    public TableBlock AddColumn(string header, OfficeAlignment? alignment = null, OfficeLength? width = null) {
+        if (header == null) throw new ArgumentNullException(nameof(header));
+        int column = HeaderList.Count;
+        HeaderList.Add(header);
+        if (alignment.HasValue || AlignmentList.Count > column) SetColumnValue(AlignmentList, column, alignment);
+        if (width.HasValue || ColumnWidthList.Count > column) SetColumnValue(ColumnWidthList, column, width);
+        InvalidateRealizedCellCache();
+        return this;
+    }
+
+    /// <summary>Adds a data row. Null cells are written as empty cells.</summary>
+    /// <param name="cells">The cell text, in column order.</param>
+    /// <returns>This table.</returns>
+    public TableBlock AddRow(params string[] cells) => AddRow((IEnumerable<string>)cells);
+
+    /// <summary>Adds a data row. Null cells are written as empty cells.</summary>
+    /// <param name="cells">The cell text, in column order.</param>
+    /// <returns>This table.</returns>
+    public TableBlock AddRow(IEnumerable<string> cells) {
+        if (cells == null) throw new ArgumentNullException(nameof(cells));
+        var row = new List<string>();
+        foreach (string? cell in cells) row.Add(cell ?? string.Empty);
+        RowList.Add(row.ToArray());
+        InvalidateRealizedCellCache();
+        return this;
+    }
+
+    /// <summary>Removes the data row at <paramref name="index"/>.</summary>
+    /// <param name="index">The zero-based row index.</param>
+    public void RemoveRow(int index) {
+        if (index < 0 || index >= RowList.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        RowList.RemoveAt(index);
+        InvalidateRealizedCellCache();
+    }
+
+    private static void SetColumnValue<T>(List<T?> values, int column, T? value) where T : struct {
+        while (values.Count <= column) values.Add(null);
+        values[column] = value;
+    }
     /// <summary>Number of rows skipped due to table limits.</summary>
     public int SkippedRowCount { get; internal set; }
     /// <summary>Number of columns skipped due to table limits.</summary>
@@ -203,7 +254,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var sb = new StringBuilder();
             var escapedHeaders = PrepareEscapedMarkdownRow(
                 useStructuredCells ? StructuredHeaders : null,
-                Headers.AsReadOnlyList(),
+                HeaderList.AsReadOnlyList(),
                 columnCount,
                 preserveMarkdownEscapes);
             AppendTableAttributesToFirstCell(escapedHeaders);
@@ -212,7 +263,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var alignRow = new string[columnCount];
             for (int i = 0; i < columnCount; i++) {
                 var a = GetAlignment(i);
-                alignRow[i] = a switch { MarkdownColumnAlignment.Left => ":---", MarkdownColumnAlignment.Center => ":---:", MarkdownColumnAlignment.Right => "---:", _ => "---" };
+                alignRow[i] = a switch { OfficeAlignment.Left => ":---", OfficeAlignment.Center => ":---:", OfficeAlignment.Right => "---:", _ => "---" };
             }
             AppendRow(sb, alignRow);
 
@@ -288,7 +339,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var currentStructuredHeaders = structuredCellsAreCurrent ? StructuredHeaders : null;
             var htmlHeaders = GetHtmlRowCells(currentStructuredHeaders, columnCount, UseHeaderColumnCountForRendering)
                 ?? GetHtmlRowCells(headerCells, columnCount);
-            int headerRenderCount = Math.Min(GetPreparedCellCount(Headers.AsReadOnlyList(), columnCount), htmlHeaders.Count);
+            int headerRenderCount = Math.Min(GetPreparedCellCount(HeaderList.AsReadOnlyList(), columnCount), htmlHeaders.Count);
             for (int i = 0; i < headerRenderCount; i++) {
                 AppendCellHtml(sb, "th", htmlHeaders[i], GetHtmlAlignment(i, numericColumns));
             }
@@ -328,7 +379,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         sb.Append("</table>");
     }
 
-    private static void AppendCellHtml(StringBuilder sb, string tag, TableCell cell, MarkdownColumnAlignment alignment) {
+    private static void AppendCellHtml(StringBuilder sb, string tag, TableCell cell, OfficeAlignment? alignment) {
         sb.Append('<').Append(tag).Append(RenderCellAttributes(cell, alignment)).Append('>');
         cell.AppendHtml(sb);
         sb.Append("</").Append(tag).Append('>');
@@ -469,10 +520,10 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         return ColumnWidthWeights.Count > 0;
     }
 
-    private MarkdownColumnAlignment GetHtmlAlignment(int index, bool[] numericColumns) {
-        MarkdownColumnAlignment authored = GetAlignment(index);
-        return authored == MarkdownColumnAlignment.None && index < numericColumns.Length && numericColumns[index]
-            ? MarkdownColumnAlignment.Right
+    private OfficeAlignment? GetHtmlAlignment(int index, bool[] numericColumns) {
+        OfficeAlignment? authored = GetAlignment(index);
+        return authored == null && index < numericColumns.Length && numericColumns[index]
+            ? OfficeAlignment.Right
             : authored;
     }
 
@@ -480,7 +531,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     // Plain and GitHub-compatible output keep the source alignment exactly.
     private bool[] ResolveNumericColumns() {
         var options = HtmlRenderContext.Options;
-        if (options == null || HtmlRenderer.GetEffectiveStyle(options) == MarkdownHtmlStyle.Plain || options.GitHubTaskListHtml || Rows.Count == 0) {
+        if (options == null || HtmlRenderer.GetEffectiveStyle(options) == OfficeHtmlStyle.Plain || options.GitHubTaskListHtml || Rows.Count == 0) {
             return Array.Empty<bool>();
         }
 
@@ -504,7 +555,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         return numeric;
     }
 
-    private static string RenderCellAttributes(TableCell? cell, MarkdownColumnAlignment alignment) {
+    private static string RenderCellAttributes(TableCell? cell, OfficeAlignment? alignment) {
         if (cell == null) {
             return RenderStyleAttribute(alignment, null);
         }
@@ -533,14 +584,14 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         return attributes?.ToString() ?? string.Empty;
     }
 
-    private static string RenderStyleAttribute(MarkdownColumnAlignment alignment, TableCell? cell) {
+    private static string RenderStyleAttribute(OfficeAlignment? alignment, TableCell? cell) {
         StringBuilder? style = null;
-        MarkdownColumnAlignment effectiveAlignment = cell != null && cell.Alignment != MarkdownColumnAlignment.None ? cell.Alignment : alignment;
+        OfficeAlignment? effectiveAlignment = cell != null && cell.Alignment != null ? cell.Alignment : alignment;
         string alignAttribute = string.Empty;
-        if (effectiveAlignment != MarkdownColumnAlignment.None) {
+        if (effectiveAlignment != null) {
             string alignmentValue = effectiveAlignment switch {
-                MarkdownColumnAlignment.Center => "center",
-                MarkdownColumnAlignment.Right => "right",
+                OfficeAlignment.Center => "center",
+                OfficeAlignment.Right => "right",
                 _ => "left"
             };
             if (HtmlRenderContext.Options?.GitHubTableAlignmentHtml == true) {
@@ -552,8 +603,8 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             }
         }
 
-        AppendStyleDeclaration(ref style, "background-color", cell?.BackgroundColor);
-        AppendStyleDeclaration(ref style, "color", cell?.TextColor);
+        AppendStyleDeclaration(ref style, "background-color", cell?.FillColor?.ToCssColor());
+        AppendStyleDeclaration(ref style, "color", cell?.TextColor?.ToCssColor());
         if (cell?.Bold == true) {
             AppendStyleDeclaration(ref style, "font-weight", "bold");
         }

@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
@@ -40,6 +41,9 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
     /// <summary>Layout style of the built-in stylesheet; Report is the default.</summary>
     [Parameter]
     public OfficeHtmlStyle Style { get; set; }
+    /// <summary>Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.</summary>
+    [Parameter, OfficeThemeTransformation]
+    public OfficeThemeInput? Theme { get; set; }
     /// <summary>A complete HTML document, the default, or a fragment to place in another page.</summary>
     [Parameter]
     public OfficeHtmlShell Shell { get; set; }
@@ -68,6 +72,7 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
         options.IncludeMetadata = !NoMetadata.IsPresent;
         options.IncludePageContainers = !NoPageContainers.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Style))) options.Style = Style;
+        if (Theme != null) options.Theme = Theme.Resolve(OfficeTheme.FromDocument);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Shell))) options.DocumentOutput.Shell = Shell;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(DefaultStyles))) options.DocumentOutput.DefaultStyles = DefaultStyles;
         if (StylesheetHref != null) options.DocumentOutput.StylesheetHref = StylesheetHref;

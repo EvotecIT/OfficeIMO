@@ -46,13 +46,13 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Replaces only the Open tickets sheet with this morning's export and leaves the other sheets, charts and notes in the workbook untouched.</para>
 /// </example>
 [Cmdlet(VerbsData.Export, "OfficeExcel", SupportsShouldProcess = true, DefaultParameterSetName = "Create")]
+[OutputType(typeof(FileInfo))]
 public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 {
     private readonly List<object?> _input = new();
 
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(Mandatory = true, Position = 0)]
-    [Alias("FilePath")]
     public string Path { get; set; } = null!;
 
     /// <summary>Objects, dictionaries or native tabular data supplied directly or through the pipeline.</summary>
@@ -62,7 +62,6 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector? Sheet { get; set; }
 
     /// <summary>Optional Excel table name.</summary>
@@ -84,7 +83,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
     /// <summary>Built-in Excel table style name.</summary>
     [Parameter()]
-    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
     /// <summary>Writes plain cells without creating a native Excel table.</summary>
     [Parameter()]
@@ -92,7 +91,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
     /// <summary>Creates the table without a named visual style.</summary>
     [Parameter()]
-    public SwitchParameter NoTableStyle { get; set; }
+    public SwitchParameter NoStyle { get; set; }
 
     /// <summary>Writes data without a header row.</summary>
     [Parameter()]
@@ -147,7 +146,11 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
     [Parameter()]
     public SwitchParameter IgnoreMissingColumnFormat { get; set; }
 
-    /// <summary>Exclude specific properties from exported objects.</summary>
+    /// <summary>Properties to export as columns, in this order. Without it every property is exported.</summary>
+    [Parameter()]
+    public string[]? Property { get; set; }
+
+    /// <summary>Properties to leave out of the export.</summary>
     [Parameter()]
     public string[]? ExcludeProperty { get; set; }
 
@@ -156,10 +159,25 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
     [AllowEmptyString]
     public string CollectionSeparator { get; set; } = ", ";
 
-    /// <summary>Nested-value projection policy; accepts a native options object or hashtable.</summary>
+    /// <summary>Text inserted between the entries of a dictionary flattened into one cell.</summary>
     [Parameter()]
-    [OfficeOptionsTransformation(typeof(OfficeObjectFlattenOptions))]
-    public OfficeObjectFlattenOptions? FlattenOptions { get; set; }
+    [AllowEmptyString]
+    public string DictionaryEntrySeparator { get; set; } = "; ";
+
+    /// <summary>Text inserted between a dictionary key and its value in a flattened cell.</summary>
+    [Parameter()]
+    [AllowEmptyString]
+    public string DictionaryKeyValueSeparator { get; set; } = ": ";
+
+    /// <summary>Largest number of collection items written into one cell.</summary>
+    [Parameter()]
+    [ValidateRange(1, int.MaxValue)]
+    public int MaxCollectionItems { get; set; } = PowerShellObjectNormalizerOptions.DefaultMaxCollectionItems;
+
+    /// <summary>Deepest level of nested objects flattened into a cell.</summary>
+    [Parameter()]
+    [ValidateRange(0, int.MaxValue)]
+    public int MaxNestingDepth { get; set; } = PowerShellObjectNormalizerOptions.DefaultMaxNestingDepth;
 
     /// <summary>Workbook metadata keyed by native property name, such as Title, Author or Company.</summary>
     [Parameter()]
@@ -200,20 +218,15 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
     private string? _resolvedSheetName;
     private string WorksheetName => _resolvedSheetName ?? Sheet?.Name ?? (Sheet?.Sheet as ExcelSheet)?.Name ?? "Sheet1";
-    private int StartRow => ExcelHostExtensions.ResolveCellAddress(null, null, Address ?? "A1").Row;
-    private int StartColumn => ExcelHostExtensions.ResolveCellAddress(null, null, Address ?? "A1").Column;
+    private int StartRow => ExcelHostHelpers.ParseCellAddress(Address ?? "A1").Row;
+    private int StartColumn => ExcelHostHelpers.ParseCellAddress(Address ?? "A1").Column;
     private SwitchParameter AutoFit => new SwitchParameter(!NoAutoFit);
     private SwitchParameter FreezeTopRow => new SwitchParameter(!NoFreeze);
     private SwitchParameter BoldTopRow => new SwitchParameter(!NoHeader);
     private bool AppendsToNamedTable => Append && !string.IsNullOrWhiteSpace(TableName);
     private SwitchParameter Open => Show;
     private SwitchParameter AutoFitFormattedColumn => new SwitchParameter(!NoAutoFit);
-    private string DictionaryEntrySeparator => FlattenOptions?.DictionaryEntrySeparator ?? "; ";
-    private string DictionaryKeyValueSeparator => FlattenOptions?.DictionaryKeyValueSeparator ?? ": ";
-    private int MaxCollectionItems => FlattenOptions?.MaxCollectionItems ?? PowerShellObjectNormalizerOptions.DefaultMaxCollectionItems;
-    private int MaxNestingDepth => FlattenOptions?.MaxNestingDepth ?? PowerShellObjectNormalizerOptions.DefaultMaxNestingDepth;
-    private SwitchParameter IncludeUnexportableProperties => new SwitchParameter(FlattenOptions?.IncludeUnreadableProperties ?? false);
-    private ActionPreference PropertyConversionErrorAction => FlattenOptions?.PropertyConversionErrorAction ?? ActionPreference.SilentlyContinue;
+    private bool SelectsColumns => ExcludeProperty is { Length: > 0 } || Property is { Length: > 0 };
 
     /// <inheritdoc />
     protected override void ProcessRecord()
@@ -243,7 +256,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
             throw new PSArgumentException("TableName cannot be combined with NoTable when appending.");
         }
 
-        var style = NoTableStyle ? ExcelTableStyle.None : TableStyle;
+        var style = NoStyle ? ExcelTableStyle.None : TableStyle;
 
         var columnFormatPlan = BuildColumnFormatPlan();
 

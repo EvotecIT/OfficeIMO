@@ -28,7 +28,7 @@ public static partial class WordOdtConverterExtensions {
                 int rowSpan = Math.Min(cell.RowSpan, rows - row.RowIndex);
                 int columnSpan = Math.Min(cell.ColumnSpan, columns - column);
                 if (rowSpan > 1 || columnSpan > 1) {
-                    target.Merge(row.RowIndex, column, rowSpan, columnSpan);
+                    target.MergeCells(row.RowIndex, column, rowSpan, columnSpan);
                     for (int y = 0; y < rowSpan; y++) for (int x = 0; x < columnSpan; x++)
                             if (x != 0 || y != 0) covered[row.RowIndex + y, column + x] = true;
                 }

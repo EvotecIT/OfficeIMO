@@ -15,6 +15,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 /// <example><summary>Remove a sequence item if it is there.</summary>
 /// <code>Remove-OfficeYamlNode -Document $document -Select 'spec.ports[1]' -ErrorAction SilentlyContinue</code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficeYamlNode", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class RemoveOfficeYamlNodeCommand : OfficeDocumentCmdlet<YamlDocument> {
     /// <summary>Paths of the entries or items to remove.</summary>
     [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]

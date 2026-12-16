@@ -294,7 +294,7 @@ public class Markdown_Reader_Abbreviations_Tests {
 
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options).ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -506,7 +506,7 @@ public class Markdown_Reader_Abbreviations_Tests {
     private static MarkdownHtmlExportOptions CreatePlainHtmlOptions() =>
         new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };

@@ -179,7 +179,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void LegacyExcelCommentsRoundTripThroughOdsAnnotations() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.SetComment("C4", "Review  this\tvalue\nbefore release", "Alice");
+        sheet.AddComment("C4", "Review  this\tvalue\nbefore release", "Alice");
 
         OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(toOds.Value.GetSheet("Data")!.Cell(3, 2).Annotations);
@@ -253,7 +253,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void ThreadedRootMergedWithLegacyCommentRetainsItsMetadataTranscript() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.SetComment("A1", "Legacy note", "Legacy Author");
+        sheet.AddComment("A1", "Legacy note", "Legacy Author");
         DateTime timestamp = new DateTime(2026, 8, 9, 9, 15, 0, DateTimeKind.Utc);
         ExcelThreadedCommentResult root = sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
             Address = "A1",

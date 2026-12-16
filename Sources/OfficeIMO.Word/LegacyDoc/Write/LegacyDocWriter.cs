@@ -294,8 +294,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     copy => RemoveGraphics(copy, "/diagram"));
             }
 
+            // A chart's embedded workbook leaves with the chart, so it is not listed as an embedded package of its own.
             if (source.ReachesRelationshipType(type => type == OfficeOpcRelationshipTypes.OleObject
-                    || type == OfficeOpcRelationshipTypes.Package)) {
+                    || type == OfficeOpcRelationshipTypes.Package, skipTargetsOf: type => type == OfficeOpcRelationshipTypes.Chart)) {
                 OmitOrRefuse("Native DOC saving currently supports text only. Embedded objects and packages are not supported yet.",
                     RemoveEmbeddedObjects);
             }

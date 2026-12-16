@@ -9,9 +9,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Executes a simple mail merge against MERGEFIELD values in a Word document.</summary>
 /// <example>
 ///   <summary>Replace merge fields from a hashtable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Invoke-OfficeWordMailMerge -InputObject @{ FirstName = 'John'; OrderId = 12345 }</code>
 ///   <para>Updates MERGEFIELD values in the active Word document.</para>
+/// </example>
+/// <example>
+///   <summary>Write one welcome letter per new starter.</summary>
+///   <code>foreach ($starter in Import-Csv -Path .\Data\New-Starters.csv) {
+///     New-OfficeWord -Path ".\Letters\Welcome-$($starter.EmployeeId).docx" -Template .\Templates\Welcome.docx {
+///         Invoke-OfficeWordMailMerge -InputObject $starter
+///     }
+/// }</code>
+///   <para>Clones the template for each CSV row, fills its merge fields and saves a letter named after the employee ID.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeWordMailMerge", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordDocument))]

@@ -1,10 +1,10 @@
 using OfficeIMO;
 using OfficeIMO.Markdown;
 
-string markdown = MarkdownDocument.Create()
-    .H1("OfficeIMO NativeAOT")
-    .Paragraph("Markdown rendering is executing inside the published native binary.")
-    .ToMarkdown();
+using var introduction = MarkdownDocument.Create();
+introduction.AddHeading("OfficeIMO NativeAOT");
+introduction.AddParagraph("Markdown rendering is executing inside the published native binary.");
+string markdown = introduction.ToMarkdown();
 
 if (!markdown.Contains("# OfficeIMO NativeAOT", StringComparison.Ordinal)) {
     throw new InvalidOperationException("The Markdown renderer lost its heading.");
@@ -38,10 +38,10 @@ if (!rejectedEmptyDictionary) {
 
 Console.WriteLine("PASS | Typed Markdown tables, shared options and generic dictionary rows");
 
-var frontMatterSource = MarkdownDocument.Create()
-    .FrontMatter(new PostHeader { Title = "NativeAOT", Enabled = "yes", Tags = new[] { "aot", "yaml" } })
-    .H1("Post")
-    .ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
+using var post = MarkdownDocument.Create();
+post.FrontMatter(new PostHeader { Title = "NativeAOT", Enabled = "yes", Tags = new[] { "aot", "yaml" } });
+post.AddHeading("Post");
+var frontMatterSource = post.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
 FrontMatterBlock header = MarkdownDocument.Parse(frontMatterSource).DocumentHeader
     ?? throw new InvalidOperationException("The front matter was not read back.");
 if (header.Select("Tags[1]")?.AsString() != "yaml" || header.FindEntry("Enabled")?.Value.AsString() != "yes"

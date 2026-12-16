@@ -22,14 +22,14 @@ internal sealed class VisioConnectorNativeGeometry {
     internal bool FlipX => _flipX;
     internal bool FlipY => _flipY;
 
-    internal void CaptureRoute(VisioConnector connector) => _waypoints = connector.Waypoints.Select(p => (p.X, p.Y)).ToList();
+    internal void CaptureRoute(VisioConnector connector) => _waypoints = connector.Waypoints.Select(p => (p.XInches, p.YInches)).ToList();
     internal VisioConnectorNativeGeometry CopyFor(VisioConnector connector) {
         var copy = new VisioConnectorNativeGeometry(_source, _start, _end, _kind, _flipX, _flipY);
         copy.CaptureRoute(connector);
         return copy;
     }
-    internal bool AppliesTo(VisioConnector connector) => connector.PreservedGeometrySections.Count > 0 && connector.Kind == _kind &&
-        _waypoints.SequenceEqual(connector.Waypoints.Select(p => (p.X, p.Y))) &&
+    internal bool AppliesTo(VisioConnector connector) => connector.PreservedGeometrySections.Count > 0 && connector.RoutingKind == _kind &&
+        _waypoints.SequenceEqual(connector.Waypoints.Select(p => (p.XInches, p.YInches))) &&
         (_waypoints.Count == 0 || (SamePoint(connector.StartPoint, _start) && SamePoint(connector.EndPoint, _end)));
 
     private static bool SamePoint(OfficePoint a, OfficePoint b) => Math.Abs(a.X - b.X) < 1e-9 && Math.Abs(a.Y - b.Y) < 1e-9;
@@ -72,7 +72,7 @@ internal sealed class VisioConnectorNativeGeometry {
     }
 
     internal (double X, double Y) ToPage(VisioShape shape, double x, double y) =>
-        shape.GetAbsolutePoint(_flipX ? shape.WidthInches - x : x, _flipY ? shape.HeightInches - y : y);
+        shape.GetAbsolutePointInches(_flipX ? shape.WidthInches - x : x, _flipY ? shape.HeightInches - y : y);
 
     internal bool TryGetPoints(VisioConnector connector, out List<(double X, double Y)> points) {
         points = new();
@@ -116,7 +116,7 @@ internal static class VisioConnectorGeometry {
         if (connector.NativeGeometry?.TryGetPoints(connector, out var points) == true) return points;
         OfficePoint start = connector.StartPoint, end = connector.EndPoint;
         return OfficeGeometry.BuildConnectorPolyline((start.X, start.Y), (end.X, end.Y),
-            connector.Waypoints.Select(p => (p.X, p.Y)).ToList(), connector.Kind == ConnectorKind.RightAngle);
+            connector.Waypoints.Select(p => (p.XInches, p.YInches)).ToList(), connector.RoutingKind == ConnectorKind.RightAngle);
     }
 
     /// <summary>Resolves outline visibility separately from routes used by labels, routing and inspection.</summary>
@@ -127,10 +127,10 @@ internal static class VisioConnectorGeometry {
     /// <summary>Transforms the authored text box center without moving it when a renderer expands its fitting box.</summary>
     internal static (double X, double Y) GetLabelCenter(VisioConnector connector, double pinX, double pinY, double width, double height) {
         VisioConnectorLabelPlacement? placement = VisioConnectorLabelFrame.ResolvePlacement(connector);
-        double authoredWidth = connector.TextStyle?.TextWidth ?? placement?.Width ?? width;
-        double authoredHeight = connector.TextStyle?.TextHeight ?? placement?.Height ?? height;
-        double dx = authoredWidth / 2 - (placement?.LocPinX ?? connector.TextStyle?.TextLocPinX ?? authoredWidth / 2);
-        double dy = authoredHeight / 2 - (placement?.LocPinY ?? connector.TextStyle?.TextLocPinY ?? authoredHeight / 2);
+        double authoredWidth = connector.TextStyle?.TextWidthInches ?? placement?.WidthInches ?? width;
+        double authoredHeight = connector.TextStyle?.TextHeightInches ?? placement?.HeightInches ?? height;
+        double dx = authoredWidth / 2 - (placement?.LocPinX ?? connector.TextStyle?.TextLocPinXInches ?? authoredWidth / 2);
+        double dy = authoredHeight / 2 - (placement?.LocPinY ?? connector.TextStyle?.TextLocPinYInches ?? authoredHeight / 2);
         double angle = VisioConnectorLabelFrame.ResolveAngle(connector);
         return (pinX + dx * Math.Cos(angle) - dy * Math.Sin(angle), pinY + dx * Math.Sin(angle) + dy * Math.Cos(angle));
     }

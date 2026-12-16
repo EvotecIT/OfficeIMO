@@ -32,9 +32,9 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("report.docx");
 
-document.AddParagraph("Service review").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Service review").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("All services were available during the period.");
-document.AddParagraph("Availability").Style = WordParagraphStyles.Heading2;
+document.AddParagraph("Availability").Style = WordParagraphStyle.Heading2;
 document.AddParagraph("Monthly availability stayed above target.");
 
 document.Save();
@@ -74,11 +74,11 @@ paragraph.AddText("immediately").Italic();
 WordParagraph note = document.AddParagraph("Read this first");
 note.FontFamily = "Arial";
 note.FontSize = OfficeLength.Points(14);
-note.Underline = WordUnderlineStyle.Single;
+note.UnderlineStyle = OfficeTextDecorationStyle.Single;
 note.Highlight = WordHighlightColor.Yellow;
 
 WordParagraph formula = document.AddParagraph("H");
-formula.AddText("2").VerticalTextAlignment = WordVerticalTextPosition.Subscript;
+formula.AddText("2").Baseline = OfficeTextBaseline.Subscript;
 formula.AddText("O");
 
 document.Save();
@@ -102,7 +102,7 @@ New-OfficeWord -Path .\formatting.docx -Theme Modern {
 
 ## Set alignment, spacing, and indentation
 
-Spacing and indentation take an `OfficeLength`, so the unit is explicit. `WordLineSpacing.Multiple(1.5)` sets line spacing relative to the font; `Exact` and `AtLeast` set a fixed height.
+Spacing and indentation take an `OfficeLength`, so the unit is explicit. `OfficeLineSpacing.Multiple(1.5)` sets line spacing relative to the font; `Exact` and `AtLeast` set a fixed height.
 
 ### C#
 
@@ -113,17 +113,17 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("layout.docx");
 
 WordParagraph title = document.AddParagraph("Annual report");
-title.Alignment = WordParagraphAlignment.Center;
-title.LineSpacingAfter = OfficeLength.Points(12);
+title.Alignment = OfficeAlignment.Center;
+title.SpacingAfter = OfficeLength.Points(12);
 
 WordParagraph body = document.AddParagraph("Justified text fills the full line width and wraps evenly.");
-body.Alignment = WordParagraphAlignment.Both;
-body.LineSpacing = WordLineSpacing.Multiple(1.5);
-body.IndentationFirstLine = OfficeLength.Inches(0.5);
+body.Alignment = OfficeAlignment.Justify;
+body.LineSpacing = OfficeLineSpacing.Multiple(1.5);
+body.FirstLineIndent = OfficeLength.Inches(0.5);
 
 WordParagraph quote = document.AddParagraph("Indented quotation.");
-quote.IndentationBefore = OfficeLength.Centimeters(1.5);
-quote.IndentationAfter = OfficeLength.Centimeters(1.5);
+quote.IndentStart = OfficeLength.Centimeters(1.5);
+quote.IndentEnd = OfficeLength.Centimeters(1.5);
 
 document.Save();
 ```
@@ -149,12 +149,12 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("links.docx");
 
 document.AddParagraph("Contents");
-document.AddHyperlink("Jump to the appendix", "Appendix", addStyle: true);
-document.AddHyperlink("Project site", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+document.AddBookmarkLink("Jump to the appendix", "Appendix", new WordHyperlinkOptions { ApplyStyle = true });
+document.AddHyperlink("Project site", new Uri("https://github.com/EvotecIT/OfficeIMO"), new WordHyperlinkOptions { ApplyStyle = true });
 
 document.AddPageBreak();
 WordParagraph appendix = document.AddParagraph("Appendix");
-appendix.Style = WordParagraphStyles.Heading1;
+appendix.Style = WordParagraphStyle.Heading1;
 appendix.AddBookmark("Appendix");
 
 document.Save();
@@ -165,7 +165,7 @@ document.Save();
 ```powershell
 New-OfficeWord -Path .\links.docx {
     Add-OfficeWordParagraph {
-        Add-OfficeWordText 'Jump to the appendix' -Anchor Appendix
+        Add-OfficeWordText 'Jump to the appendix' -LinkBookmark Appendix
     }
     Add-OfficeWordParagraph {
         Add-OfficeWordText 'Project site' -Link 'https://github.com/EvotecIT/OfficeIMO'

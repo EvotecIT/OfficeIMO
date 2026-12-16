@@ -28,15 +28,15 @@ public class OpenDocumentOdgTests {
     [Fact]
     public void EditsDrawingAndConvertsBetweenPackageAndFlatXml() {
         OdgDocument document = OdgDocument.Create();
-        OdgPage page = document.AddPage("Overview", OdfLength.Centimeters(24), OdfLength.Centimeters(16));
-        OdgShape box = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 5, 2), "Process");
+        OdgPage page = document.AddPage("Overview", OfficeLength.Centimeters(24), OfficeLength.Centimeters(16));
+        OdgShape box = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 5, 2), "Process");
         box.Text = "Receive  order\nCheck\tstock";
-        box.FillColor = OdfColor.Parse("D1E9FF"); box.FontSize = OdfLength.Points(14);
+        box.FillColor = OfficeColor.Parse("D1E9FF"); box.FontSize = OfficeLength.Points(14);
         box.XmlId = "process";
-        page.Shapes.AddLine(OdfLength.Centimeters(6), OdfLength.Centimeters(2), OdfLength.Centimeters(9), OdfLength.Centimeters(2));
-        page.Shapes.AddGroup("Group").Children.AddEllipse(OdfRect.FromCentimeters(9, 1, 3, 2)).Text = "Ready";
+        page.Shapes.AddLine(OfficeLength.Centimeters(6), OfficeLength.Centimeters(2), OfficeLength.Centimeters(9), OfficeLength.Centimeters(2));
+        page.Shapes.AddGroup("Group").Children.AddEllipse(OdfTestGeometry.Cm(9, 1, 3, 2)).Text = "Ready";
         byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        page.Shapes.AddImage(image, "pixel.png", OdfRect.FromCentimeters(1, 5, 1, 1));
+        page.Shapes.AddImage(image, OdfTestGeometry.Cm(1, 5, 1, 1), new OdfImageOptions { FileName = "pixel.png" });
         document.AddPage("Second"); document.MovePage(1, 0); document.RemovePage(0);
         Assert.True(document.Validate().IsValid);
         using var package = new MemoryStream(document.ToBytes());
@@ -49,7 +49,7 @@ public class OpenDocumentOdgTests {
         OdgDocument flatDocument = OdgDocument.Load(flat);
         Assert.Equal(image, flatDocument.Pages[0].Shapes[3].GetImageBytes());
         flatDocument.Pages[0].Shapes[0].Text = "Edited";
-        flatDocument.Pages[0].Width = OdfLength.Centimeters(25);
+        flatDocument.Pages[0].Width = OfficeLength.Centimeters(25);
         OdgDocument edited = OdgDocument.Load(new MemoryStream(flatDocument.ToBytes()));
         Assert.Equal("Edited", edited.Pages[0].Shapes[0].Text);
         Assert.Equal(25, edited.Pages[0].Width.ToCentimeters(), 3);
@@ -61,7 +61,7 @@ public class OpenDocumentOdgTests {
     public void PreservesUnsupportedDrawingXmlAndReportsProjectionLoss() {
         OdgDocument document = OdgDocument.Create();
         OdgPage page = document.AddPage();
-        page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2), "Hello drawing");
+        page.Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2), "Hello drawing");
         XElement custom = new XElement(OdfNamespaces.Draw + "custom-shape", new XAttribute(OdfNamespaces.Draw + "name", "Custom"),
             new XElement(OdfNamespaces.Draw + "enhanced-geometry", new XAttribute(OdfNamespaces.Draw + "type", "star5")));
         page.Element.Add(custom);
@@ -81,26 +81,26 @@ public class OpenDocumentOdgTests {
     public void ReadsGraphicFontProperties() {
         OdgDocument document = OdgDocument.Create();
         OdgPage page = document.AddPage();
-        OdgShape shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 2));
-        shape.Text = "Styled"; shape.FontSize = OdfLength.Points(18); shape.FontFamily = "Arial"; shape.TextColor = OdfColor.Parse("#123456");
+        OdgShape shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
+        shape.Text = "Styled"; shape.FontSize = OfficeLength.Points(18); shape.FontFamily = "Arial"; shape.TextColor = OfficeColor.Parse("#123456");
         OdgShape read = OdgDocument.Load(new MemoryStream(document.ToBytes())).Pages[0].Shapes[0];
         Assert.Equal(18D, read.FontSize?.ToPoints());
-        Assert.Equal("Arial", read.FontFamily); Assert.Equal(OdfColor.Parse("#123456"), read.TextColor);
+        Assert.Equal("Arial", read.FontFamily); Assert.Equal(OfficeColor.Parse("#123456"), read.TextColor);
     }
 
     [Fact]
     public void OrdersIndexedDrawingShapesAndKeepsGroupChildrenUnindexed() {
         OdgDocument document = OdgDocument.Create(); OdgPage page = document.AddPage();
-        OdgShape front = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 4, 4), "Front"); front.Text = "Front";
-        OdgShape back = page.Shapes.AddRectangle(OdfRect.FromCentimeters(2, 2, 4, 4), "Back"); back.Text = "Back";
+        OdgShape front = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 4), "Front"); front.Text = "Front";
+        OdgShape back = page.Shapes.AddRectangle(OdfTestGeometry.Cm(2, 2, 4, 4), "Back"); back.Text = "Back";
         front.Element.SetAttributeValue(OdfNamespaces.Draw + "z-index", 5);
         back.Element.SetAttributeValue(OdfNamespaces.Draw + "z-index", 2);
         Assert.Equal(new[] { "Back", "Front" }, page.Shapes.Select(shape => shape.Name));
         Assert.Equal(new[] { "Back", "Front" }, page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
         page.Shapes.Move(0, 1);
-        OdgShape added = page.Shapes.AddEllipse(OdfRect.FromCentimeters(3, 3, 1, 1), "Last");
+        OdgShape added = page.Shapes.AddEllipse(OdfTestGeometry.Cm(3, 3, 1, 1), "Last");
         Assert.Equal(new[] { "Front", "Back", "Last" }, page.Shapes.Select(shape => shape.Name));
-        var group = page.Shapes.AddGroup(); group.Children.AddRectangle(OdfRect.FromCentimeters(1, 1, 1, 1)); group.Children.AddEllipse(OdfRect.FromCentimeters(2, 2, 1, 1)); group.Children.Move(0, 1);
+        var group = page.Shapes.AddGroup(); group.Children.AddRectangle(OdfTestGeometry.Cm(1, 1, 1, 1)); group.Children.AddEllipse(OdfTestGeometry.Cm(2, 2, 1, 1)); group.Children.Move(0, 1);
         Assert.All(group.Children, child => Assert.Null(child.ToXml().Attribute(OdfNamespaces.Draw + "z-index")));
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { "Front", "Back", "Last" }, reopened.Pages[0].Shapes.Take(3).Select(shape => shape.Name));
@@ -114,8 +114,8 @@ public class OpenDocumentOdgTests {
         Assert.ThrowsAny<Exception>(() => OdgDocument.Load(entities));
         OdgDocument drawing = OdgDocument.Create(); drawing.AddPage();
         using var smallLimit = new MemoryStream(drawing.ToBytes());
-        Assert.ThrowsAny<Exception>(() => OdgDocument.Load(smallLimit, new OdfLoadOptions { MaxPackageBytes = 10 }));
-        using var wrongFamily = new MemoryStream(OdpPresentation.Create().ToBytes());
+        Assert.ThrowsAny<Exception>(() => OdgDocument.Load(smallLimit, new OdfLoadOptions { MaxInputBytes = 10 }));
+        using var wrongFamily = new MemoryStream(OdpDocument.Create().ToBytes());
         Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdgDocument.Load(wrongFamily)).Owner);
     }
 }

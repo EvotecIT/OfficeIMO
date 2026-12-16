@@ -6,12 +6,12 @@ namespace OfficeIMO.OpenDocument.Tests;
 public sealed class OpenDocumentOdgTextAreaTests {
     private static OdgDocument Document(string area, bool rectangle) {
         var doc = OdgDocument.Create(); var page = doc.AddPage();
-        var bounds = OdfRect.FromCentimeters(1, 1, 15, 5);
+        var bounds = OdfTestGeometry.Cm(1, 1, 15, 5);
         var shape = rectangle ? page.Shapes.AddRectangle(bounds, "Area") : page.Shapes.AddTextBox(bounds, "", "Area");
         var p = rectangle ? shape.AddParagraph("") : shape.Paragraphs[0];
         p.Text = "Before\nA\t123,45\nAfter"; p.TextAlign = "right";
-        p.FontFamily = "Liberation Sans"; p.FontSize = OdfLength.Points(12);
-        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(220)) });
+        p.FontFamily = "Liberation Sans"; p.FontSize = OfficeLength.Points(12);
+        p.TabStops(new[] { new OdfTabStop(OfficeLength.Points(220)) });
         var style = doc.Styles.Find(OdfStyleFamily.Graphic, (string)shape.Element.Attribute(OdfNamespaces.Draw + "style-name")!)!;
         style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "textarea-horizontal-align", area);
         style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");
@@ -59,7 +59,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         foreach (bool rectangle in new[] { true, false }) {
             var doc = Document("center", rectangle);
             var p = doc.Pages[0].Shapes[0].Paragraphs[0]; p.Text = "A\t123,45";
-            p.EnsureStyle().TextIndent = OdfLength.Points(25);
+            p.EnsureStyle().TextIndent = OfficeLength.Points(25);
             string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-tab-indent", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
             Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ProjectDrawing().RequireSupported());

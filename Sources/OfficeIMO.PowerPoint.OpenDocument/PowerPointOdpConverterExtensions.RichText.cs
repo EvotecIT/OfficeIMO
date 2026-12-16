@@ -71,8 +71,8 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     if (!options.IncludeBasicFormatting && HasBasicFormatting(run)) state.SkippedBasicFormatting++;
                     Uri? hyperlink = run.Hyperlink;
-                    bool clickActionRepresented = string.IsNullOrWhiteSpace(run.ClickAction)
-                        || string.Equals(run.ClickAction, "ppaction://hlinksldjump", StringComparison.OrdinalIgnoreCase);
+                    bool clickActionRepresented = run.ClickAction?.ActionUri is not { Length: > 0 } clickActionUri
+                        || string.Equals(clickActionUri, "ppaction://hlinksldjump", StringComparison.OrdinalIgnoreCase);
                     if (run.HasClickInteraction && (hyperlink == null || !clickActionRepresented
                         || run.ClickSoundName != null || run.ClickStopsSound)) {
                         state.UnsupportedRunInteractions++;
@@ -169,11 +169,11 @@ public static partial class PowerPointOdpConverterExtensions {
 
             void QueueTextCaseRuns(
                 IReadOnlyList<PowerPointTextRun> targetRuns,
-                OdfTextTransform? transform,
+                OfficeTextCase? transform,
                 bool containsLineBreak) {
                 OfficeTextCase? textCase = transform switch {
-                    OdfTextTransform.Capitalize => OfficeTextCase.Capitalize,
-                    OdfTextTransform.Lowercase => OfficeTextCase.Lowercase,
+                    OfficeTextCase.Capitalize => OfficeTextCase.Capitalize,
+                    OfficeTextCase.Lowercase => OfficeTextCase.Lowercase,
                     _ => null
                 };
                 if (!options.IncludeBasicFormatting || !textCase.HasValue) {
@@ -229,13 +229,13 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedMeasurements += ApplyOdpParagraphFormatting(sourceParagraph, run, options,
                         ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
                 }
-                QueueTextCaseRuns(runs, sourceParagraph.TextTransform, containsLineBreak: runs.Count > 1);
+                QueueTextCaseRuns(runs, sourceParagraph.TextCase, containsLineBreak: runs.Count > 1);
             } else {
                 foreach (OdpInlineLeaf leaf in inlineNodes) {
                     OdpInlineNode node = leaf.Node;
                     IReadOnlyList<PowerPointTextRun> targetRuns = AddInlineRuns(node.Text);
-                    OdfTextTransform? effectiveTransform = leaf.Run?.TextTransform
-                        ?? leaf.StyleLink?.TextTransform ?? sourceParagraph.TextTransform;
+                    OfficeTextCase? effectiveTransform = leaf.Run?.TextCase
+                        ?? leaf.StyleLink?.TextCase ?? sourceParagraph.TextCase;
                     if (leaf.Run != null) {
                         foreach (PowerPointTextRun targetRun in targetRuns) {
                             unsupportedMeasurements += ApplyOdpRun(leaf.Run, sourceParagraph, targetRun, options,
@@ -299,25 +299,25 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
         ApplyOdpRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
+            source.Baseline ?? paragraph.Baseline,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdpFontSize(fontSize, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
-        OdfColor? color = source.Color ?? paragraph.Color;
-        if (color.HasValue) target.Color = global::OfficeIMO.OfficeColor.Parse(color.Value.ToString());
-        OdfColor? background = source.HasTextBackgroundOverride
+        OfficeColor? color = source.Color ?? paragraph.Color;
+        if (color.HasValue) target.Color = color.Value;
+        OfficeColor? background = source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.BackgroundColor;
-        if (background.HasValue) target.BackgroundColor = global::OfficeIMO.OfficeColor.Parse(background.Value.ToString());
+        if (background.HasValue) target.BackgroundColor = background.Value;
         return unsupported;
     }
 
@@ -329,25 +329,25 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
         ApplyOdpRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
+            source.Baseline ?? paragraph.Baseline,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdpFontSize(fontSize, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
-        OdfColor? color = source.Color ?? paragraph.Color;
-        if (color.HasValue) target.Color = global::OfficeIMO.OfficeColor.Parse(color.Value.ToString());
-        OdfColor? background = source.HasTextBackgroundOverride
+        OfficeColor? color = source.Color ?? paragraph.Color;
+        if (color.HasValue) target.Color = color.Value;
+        OfficeColor? background = source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.BackgroundColor;
-        if (background.HasValue) target.BackgroundColor = global::OfficeIMO.OfficeColor.Parse(background.Value.ToString());
+        if (background.HasValue) target.BackgroundColor = background.Value;
         return unsupported;
     }
 
@@ -359,21 +359,21 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Italic = source.Italic == true;
         ApplyOdpRunSemantics(
             source.Underline,
-            source.UnderlineStyle,
-            source.UnderlineType,
+            source.NativeUnderlineStyle,
+            source.NativeUnderlineType,
             source.Strikethrough,
-            source.LineThroughStyle,
-            source.LineThroughType,
-            source.TextPosition,
-            source.TextTransform,
+            source.NativeLineThroughStyle,
+            source.NativeLineThroughType,
+            source.Baseline,
+            source.TextCase,
             source.SmallCaps,
             target);
-        int unsupported = ApplyOdpFontSize(source.FontSize, target);
+        int unsupported = ApplyOdpFontSize(source.FontSizeValue, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
         if (source.Color.HasValue) target.Color = global::OfficeIMO.OfficeColor.Parse(source.Color.Value.ToString());
-        if (source.BackgroundColor.HasValue) target.BackgroundColor = global::OfficeIMO.OfficeColor.Parse(source.BackgroundColor.Value.ToString());
+        if (source.BackgroundColor.HasValue) target.BackgroundColor = source.BackgroundColor.Value;
         return unsupported;
     }
 
@@ -384,15 +384,15 @@ public static partial class PowerPointOdpConverterExtensions {
         return 0;
     }
 
-    private static bool HasApproximatedPowerPointUnderline(PowerPointUnderlineStyle? style) => style is
-        PowerPointUnderlineStyle.Words or
-        PowerPointUnderlineStyle.Heavy or
-        PowerPointUnderlineStyle.HeavyDotted or
-        PowerPointUnderlineStyle.DashHeavy or
-        PowerPointUnderlineStyle.DashLongHeavy or
-        PowerPointUnderlineStyle.DotDashHeavy or
-        PowerPointUnderlineStyle.DotDotDashHeavy or
-        PowerPointUnderlineStyle.WavyHeavy;
+    private static bool HasApproximatedPowerPointUnderline(OfficeTextDecorationStyle? style) => style is
+        OfficeTextDecorationStyle.Words or
+        OfficeTextDecorationStyle.Thick or
+        OfficeTextDecorationStyle.DottedHeavy or
+        OfficeTextDecorationStyle.DashedHeavy or
+        OfficeTextDecorationStyle.DashedLongHeavy or
+        OfficeTextDecorationStyle.DotDashHeavy or
+        OfficeTextDecorationStyle.DotDotDashHeavy or
+        OfficeTextDecorationStyle.WavyHeavy;
 
     private static void ApplyOdpRunSemantics(
         bool? underline,
@@ -401,50 +401,50 @@ public static partial class PowerPointOdpConverterExtensions {
         bool? strike,
         OdfTextDecorationStyle? strikeStyle,
         OdfTextDecorationType? strikeType,
-        OdfTextPosition? position,
-        OdfTextTransform? transform,
+        OfficeTextBaseline? position,
+        OfficeTextCase? transform,
         bool? smallCaps,
         PowerPointTextRun target) {
         target.UnderlineStyle = MapOdfUnderline(underline, underlineStyle, underlineType);
         bool hasStrike = strike == true && strikeStyle != OdfTextDecorationStyle.None && strikeType != OdfTextDecorationType.None;
-        target.StrikeStyle = !hasStrike
+        target.StrikethroughStyle = !hasStrike
             ? PowerPointStrikeStyle.None
             : strikeType == OdfTextDecorationType.Double
                 ? PowerPointStrikeStyle.Double
                 : PowerPointStrikeStyle.Single;
         target.BaselinePercent = position switch {
-            OdfTextPosition.Superscript => 30D,
-            OdfTextPosition.Subscript => -25D,
-            OdfTextPosition.Normal => 0D,
+            OfficeTextBaseline.Superscript => 30D,
+            OfficeTextBaseline.Subscript => -25D,
+            OfficeTextBaseline.Normal => 0D,
             _ => null
         };
-        target.Capitalization = transform == OdfTextTransform.Uppercase
+        target.Capitalization = transform == OfficeTextCase.Uppercase
             ? PowerPointCapitalization.AllCaps
             : smallCaps == true
                 ? PowerPointCapitalization.SmallCaps
                 : PowerPointCapitalization.None;
     }
 
-    private static PowerPointUnderlineStyle? MapOdfUnderline(
+    private static OfficeTextDecorationStyle? MapOdfUnderline(
         bool? enabled,
         OdfTextDecorationStyle? style,
         OdfTextDecorationType? type) {
         if (enabled != true || style == OdfTextDecorationStyle.None || type == OdfTextDecorationType.None) {
-            return PowerPointUnderlineStyle.None;
+            return OfficeTextDecorationStyle.None;
         }
         if (type == OdfTextDecorationType.Double) {
             return style == OdfTextDecorationStyle.Wave
-                ? PowerPointUnderlineStyle.WavyDouble
-                : PowerPointUnderlineStyle.Double;
+                ? OfficeTextDecorationStyle.WavyDouble
+                : OfficeTextDecorationStyle.Double;
         }
         return style switch {
-            OdfTextDecorationStyle.Dotted => PowerPointUnderlineStyle.Dotted,
-            OdfTextDecorationStyle.Dash => PowerPointUnderlineStyle.Dash,
-            OdfTextDecorationStyle.LongDash => PowerPointUnderlineStyle.DashLong,
-            OdfTextDecorationStyle.DotDash => PowerPointUnderlineStyle.DotDash,
-            OdfTextDecorationStyle.DotDotDash => PowerPointUnderlineStyle.DotDotDash,
-            OdfTextDecorationStyle.Wave => PowerPointUnderlineStyle.Wavy,
-            _ => PowerPointUnderlineStyle.Single
+            OdfTextDecorationStyle.Dotted => OfficeTextDecorationStyle.Dotted,
+            OdfTextDecorationStyle.Dash => OfficeTextDecorationStyle.Dashed,
+            OdfTextDecorationStyle.LongDash => OfficeTextDecorationStyle.DashedLong,
+            OdfTextDecorationStyle.DotDash => OfficeTextDecorationStyle.DotDash,
+            OdfTextDecorationStyle.DotDotDash => OfficeTextDecorationStyle.DotDotDash,
+            OdfTextDecorationStyle.Wave => OfficeTextDecorationStyle.Wavy,
+            _ => OfficeTextDecorationStyle.Single
         };
     }
 

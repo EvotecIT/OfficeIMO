@@ -32,7 +32,7 @@ using OfficeIMO.Reader.Yaml;
 using OfficeIMO.Yaml;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddYamlHandler(new YamlReadOptions {
+    .AddYamlHandler(new ReaderYamlOptions {
         ChunkRows = 100,
         IncludeMarkdown = true,
         LoadOptions = new YamlLoadOptions {
@@ -76,7 +76,7 @@ var chunks = reader.Enumerate(stream, "values.yaml", new ReaderOptions {
 
 ## Limits
 
-`YamlReadOptions.LoadOptions` takes the engine's `YamlLoadOptions`: `MaxDepth`, `MaxNodes` (per document), `MaxAliasExpansion`, `MaxScalarLength`, `MaxInputBytes`, `Strict`, `DuplicateKeys` and `Schema`. Without it the engine defaults apply; use `YamlLoadOptions.UntrustedDefaults` for files from outside. `ReaderOptions.MaxInputBytes` is applied as well, and the lower value wins.
+`ReaderYamlOptions.LoadOptions` takes the engine's `YamlLoadOptions`: `MaxDepth`, `MaxNodes` (per document), `MaxAliasExpansion`, `MaxScalarLength`, `MaxInputBytes`, `Strict`, `DuplicateKeys` and `Schema`. Without it the engine defaults apply; use `YamlLoadOptions.UntrustedDefaults` for files from outside. `ReaderOptions.MaxInputBytes` is applied as well, and the lower value wins.
 
 ## Boundaries
 

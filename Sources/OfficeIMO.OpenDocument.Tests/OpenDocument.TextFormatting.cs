@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Globalization;
 using System.Xml.Linq;
 using Xunit;
@@ -9,10 +10,8 @@ public class OpenDocumentTextFormattingTests {
     public void DecorationBooleanStateHonorsExplicitNoneLineCounts() {
         OdtDocument document = OdtDocument.Create();
         OdtSpan span = document.AddParagraph().AddRun("Disabled decorations");
-        span.UnderlineStyle = OdfTextDecorationStyle.Solid;
-        span.UnderlineType = OdfTextDecorationType.None;
-        span.LineThroughStyle = OdfTextDecorationStyle.Solid;
-        span.LineThroughType = OdfTextDecorationType.None;
+        span.UnderlineStyle = OfficeTextDecorationStyle.None;
+        span.StrikethroughStyle = OfficeTextDecorationStyle.None;
 
         Assert.False(span.Underline);
         Assert.False(span.Strikethrough);
@@ -21,9 +20,17 @@ public class OpenDocumentTextFormattingTests {
         span.Strikethrough = true;
 
         Assert.True(span.Underline);
-        Assert.Equal(OdfTextDecorationType.Single, span.UnderlineType);
+        Assert.Equal(OfficeTextDecorationStyle.Single, span.UnderlineStyle);
         Assert.True(span.Strikethrough);
-        Assert.Equal(OdfTextDecorationType.Single, span.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.Single, span.StrikethroughStyle);
+    }
+
+    [Fact]
+    public void AccountingDecorationsHaveNoOpenDocumentForm() {
+        OdtSpan span = OdtDocument.Create().AddParagraph().AddRun("Total");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => span.UnderlineStyle = OfficeTextDecorationStyle.DoubleAccounting);
+        Assert.Null(span.UnderlineStyle);
     }
 
     [Fact]
@@ -32,16 +39,14 @@ public class OpenDocumentTextFormattingTests {
         OdtSpan span = document.AddParagraph().AddRun("Styled");
         span.Bold = true;
         span.Italic = true;
-        span.UnderlineStyle = OdfTextDecorationStyle.Wave;
-        span.UnderlineType = OdfTextDecorationType.Double;
-        span.LineThroughStyle = OdfTextDecorationStyle.Dotted;
-        span.LineThroughType = OdfTextDecorationType.Single;
-        span.TextPosition = OdfTextPosition.Superscript;
-        span.TextTransform = OdfTextTransform.Uppercase;
+        span.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+        span.StrikethroughStyle = OfficeTextDecorationStyle.Dotted;
+        span.Baseline = OfficeTextBaseline.Superscript;
+        span.TextCase = OfficeTextCase.Uppercase;
         span.SmallCaps = true;
         span.FontFamily = "Liberation Sans";
-        span.FontSize = OdfLength.Parse("14pt");
-        span.Color = OdfColor.Parse("#336699");
+        span.FontSize = OfficeLength.Parse("14pt");
+        span.Color = OfficeColor.Parse("#336699");
         span.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.ToggleCase);
 
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(document.ToBytes()));
@@ -50,42 +55,36 @@ public class OpenDocumentTextFormattingTests {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.True(actual.Underline);
-        Assert.Equal(OdfTextDecorationStyle.Wave, actual.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, actual.UnderlineType);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
         Assert.True(actual.Strikethrough);
-        Assert.Equal(OdfTextDecorationStyle.Dotted, actual.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Single, actual.LineThroughType);
-        Assert.Equal(OdfTextPosition.Superscript, actual.TextPosition);
-        Assert.Equal(OdfTextTransform.Uppercase, actual.TextTransform);
+        Assert.Equal(OfficeTextDecorationStyle.Dotted, actual.StrikethroughStyle);
+        Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
+        Assert.Equal(OfficeTextCase.Uppercase, actual.TextCase);
         Assert.True(actual.SmallCaps);
         Assert.Equal("Liberation Sans", actual.FontFamily);
-        Assert.Equal(OdfLength.Parse("14pt"), actual.FontSize);
-        Assert.Equal(OdfColor.Parse("#336699"), actual.Color);
+        Assert.Equal(OfficeLength.Parse("14pt"), actual.FontSize);
+        Assert.Equal(OfficeColor.Parse("#336699"), actual.Color);
     }
 
     [Fact]
     public void OdpRunNativeDecorationScriptAndCaseStylesRoundTrip() {
-        OdpPresentation document = OdpPresentation.Create();
+        OdpDocument document = OdpDocument.Create();
         OdpTextBox textBox = document.AddSlide("Text")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3), null, "Text");
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text");
         OdpRun run = textBox.AddParagraph().AddRun("Styled");
-        run.UnderlineStyle = OdfTextDecorationStyle.DotDash;
-        run.UnderlineType = OdfTextDecorationType.Double;
-        run.LineThroughStyle = OdfTextDecorationStyle.Wave;
-        run.LineThroughType = OdfTextDecorationType.Single;
-        run.TextPosition = OdfTextPosition.Subscript;
-        run.TextTransform = OdfTextTransform.Lowercase;
+        run.UnderlineStyle = OfficeTextDecorationStyle.DotDashHeavy;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Wavy;
+        run.Baseline = OfficeTextBaseline.Subscript;
+        run.TextCase = OfficeTextCase.Lowercase;
         run.SmallCaps = true;
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(document.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(document.ToBytes()));
         OdpRun actual = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(reopened.Slides[0].Shapes))
             .Paragraphs.Single().Runs);
-        Assert.Equal(OdfTextDecorationStyle.DotDash, actual.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, actual.UnderlineType);
-        Assert.Equal(OdfTextDecorationStyle.Wave, actual.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Single, actual.LineThroughType);
-        Assert.Equal(OdfTextPosition.Subscript, actual.TextPosition);
-        Assert.Equal(OdfTextTransform.Lowercase, actual.TextTransform);
+        Assert.Equal(OfficeTextDecorationStyle.DotDashHeavy, actual.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.StrikethroughStyle);
+        Assert.Equal(OfficeTextBaseline.Subscript, actual.Baseline);
+        Assert.Equal(OfficeTextCase.Lowercase, actual.TextCase);
         Assert.True(actual.SmallCaps);
     }
 
@@ -94,22 +93,18 @@ public class OpenDocumentTextFormattingTests {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Text").Cell(0, 0);
         cell.Text("Styled");
-        cell.UnderlineStyle = OdfTextDecorationStyle.Dotted;
-        cell.UnderlineType = OdfTextDecorationType.Double;
-        cell.LineThroughStyle = OdfTextDecorationStyle.Dash;
-        cell.LineThroughType = OdfTextDecorationType.Single;
-        cell.TextPosition = OdfTextPosition.Superscript;
-        cell.TextTransform = OdfTextTransform.Capitalize;
+        cell.UnderlineStyle = OfficeTextDecorationStyle.Words;
+        cell.StrikethroughStyle = OfficeTextDecorationStyle.DashedLong;
+        cell.Baseline = OfficeTextBaseline.Superscript;
+        cell.TextCase = OfficeTextCase.Capitalize;
         cell.SmallCaps = true;
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(document.ToBytes()));
         OdsCell actual = reopened.Sheets.Single().Cell(0, 0);
-        Assert.Equal(OdfTextDecorationStyle.Dotted, actual.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, actual.UnderlineType);
-        Assert.Equal(OdfTextDecorationStyle.Dash, actual.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Single, actual.LineThroughType);
-        Assert.Equal(OdfTextPosition.Superscript, actual.TextPosition);
-        Assert.Equal(OdfTextTransform.Capitalize, actual.TextTransform);
+        Assert.Equal(OfficeTextDecorationStyle.Words, actual.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.DashedLong, actual.StrikethroughStyle);
+        Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
+        Assert.Equal(OfficeTextCase.Capitalize, actual.TextCase);
         Assert.True(actual.SmallCaps);
     }
 
@@ -128,16 +123,16 @@ public class OpenDocumentTextFormattingTests {
         Assert.True(Assert.Single(actualOdt.Spans).Bold);
         Assert.Equal("https://example.test/odt", Assert.Single(actualOdt.Hyperlinks).Href);
 
-        OdpPresentation odp = OdpPresentation.Create();
+        OdpDocument odp = OdpDocument.Create();
         OdpParagraph odpParagraph = odp.AddSlide("Case")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3), null, "Case")
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Case")
             .AddParagraph("Plain ");
         OdpRun odpRun = odpParagraph.AddRun("Styled ");
         odpRun.Italic = true;
         odpParagraph.AddHyperlink("Link", "https://example.test/odp");
         odpParagraph.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.Uppercase, CultureInfo.InvariantCulture);
 
-        OdpPresentation reopenedOdp = OdpPresentation.Load(new MemoryStream(odp.ToBytes()));
+        OdpDocument reopenedOdp = OdpDocument.Load(new MemoryStream(odp.ToBytes()));
         OdpParagraph actualOdp = Assert.IsType<OdpTextBox>(Assert.Single(reopenedOdp.Slides[0].Shapes))
             .Paragraphs.Single();
         Assert.Equal("PLAIN STYLED LINK", actualOdp.Text);
@@ -160,9 +155,9 @@ public class OpenDocumentTextFormattingTests {
         Assert.True(Assert.Single(actualOdt.Spans).Bold);
         Assert.Equal("https://example.test/title", Assert.Single(actualOdt.Hyperlinks).Href);
 
-        OdpPresentation odp = OdpPresentation.Create();
+        OdpDocument odp = OdpDocument.Create();
         OdpParagraph odpParagraph = odp.AddSlide("Case")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3), null, "Case")
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Case")
             .AddParagraph("he");
         OdpRun odpRun = odpParagraph.AddRun("LLO. w");
         odpRun.Italic = true;
@@ -170,7 +165,7 @@ public class OpenDocumentTextFormattingTests {
         odpParagraph.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.SentenceCase, CultureInfo.InvariantCulture);
 
         OdpParagraph actualOdp = Assert.IsType<OdpTextBox>(Assert.Single(
-            OdpPresentation.Load(new MemoryStream(odp.ToBytes())).Slides[0].Shapes)).Paragraphs.Single();
+            OdpDocument.Load(new MemoryStream(odp.ToBytes())).Slides[0].Shapes)).Paragraphs.Single();
         Assert.Equal("Hello. World", actualOdp.Text);
         Assert.True(Assert.Single(actualOdp.Runs).Italic);
         Assert.Equal("https://example.test/sentence", Assert.Single(actualOdp.InlineNodes,
@@ -206,9 +201,9 @@ public class OpenDocumentTextFormattingTests {
         OdtSpan raised = paragraph.AddRun("raised");
         OdtSpan lowered = paragraph.AddRun("lowered");
         OdtSpan normal = paragraph.AddRun("normal");
-        raised.TextPosition = OdfTextPosition.Normal;
-        lowered.TextPosition = OdfTextPosition.Normal;
-        normal.TextPosition = OdfTextPosition.Superscript;
+        raised.Baseline = OfficeTextBaseline.Normal;
+        lowered.Baseline = OfficeTextBaseline.Normal;
+        normal.Baseline = OfficeTextBaseline.Superscript;
 
         OdfStyle raisedStyle = document.Styles.FindInPart(OdfStyleFamily.Text, raised.StyleName!, "content.xml")!;
         OdfStyle loweredStyle = document.Styles.FindInPart(OdfStyleFamily.Text, lowered.StyleName!, "content.xml")!;
@@ -218,8 +213,8 @@ public class OpenDocumentTextFormattingTests {
         normalStyle.TextProperties!.SetAttributeValue(OdfNamespaces.Style + "text-position", "0% 100%");
 
         OdtParagraph actual = Assert.Single(OdtDocument.Load(new MemoryStream(document.ToBytes())).Paragraphs);
-        Assert.Equal(OdfTextPosition.Superscript, actual.Spans[0].TextPosition);
-        Assert.Equal(OdfTextPosition.Subscript, actual.Spans[1].TextPosition);
-        Assert.Equal(OdfTextPosition.Normal, actual.Spans[2].TextPosition);
+        Assert.Equal(OfficeTextBaseline.Superscript, actual.Spans[0].Baseline);
+        Assert.Equal(OfficeTextBaseline.Subscript, actual.Spans[1].Baseline);
+        Assert.Equal(OfficeTextBaseline.Normal, actual.Spans[2].Baseline);
     }
 }

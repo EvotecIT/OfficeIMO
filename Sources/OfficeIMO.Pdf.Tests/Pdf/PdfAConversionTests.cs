@@ -63,7 +63,7 @@ public class PdfAConversionTests {
     [InlineData(PdfComplianceProfile.PdfA3U, "3u")]
     public void ConvertToPdfA_EmbedsAnInstalledSubstituteForAStandardFont(PdfComplianceProfile profile, string flavour) {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Quarterly archive", author: "Records team")
+            .WithInfo(title: "Quarterly archive", author: "Records team")
             .H1("Quarterly archive")
             .Paragraph(paragraph => paragraph.AddText("Retained as PDF/A; every glyph keeps its width."))
             .ToBytes();

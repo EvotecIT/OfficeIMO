@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
             get => PowerPointDrawingColor.Read(PropertiesElement.Child(D, "solidFill"));
             set {
                 if (value != null) {
-                    Fill = new PowerPointSolidFill(value.Value);
+                    Fill = OfficeShapeFill.Solid(value.Value);
                     return;
                 }
                 EnsureProperties().RemoveChildren(D, "solidFill");
@@ -22,10 +22,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Gets or sets the cell's local fill: solid, gradient, pattern, picture, no fill, or unsupported for one this model can't describe. Null when the table style
+        /// Gets or sets the cell's local fill: solid, gradient, pattern, picture or no fill. Null when the table style
         /// fills the cell; setting null removes the local fill so the table style applies again.
         /// </summary>
-        public PowerPointFill? Fill {
+        public OfficeShapeFill? Fill {
             get => PowerPointFillXml.Read(PropertiesElement, OwnerPartRef);
             set {
                 if (value == null && PropertiesElement.IsNone) return;
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
             get => !PropertiesElement.Child(D, "noFill").IsNone;
             set {
                 if (value) {
-                    Fill = PowerPointFill.NoFill;
+                    Fill = OfficeShapeFill.None;
                     return;
                 }
                 PropertiesElement.RemoveChildren(D, "noFill");

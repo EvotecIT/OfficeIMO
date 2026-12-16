@@ -24,21 +24,21 @@ public sealed partial class MarkdownTableBuilder {
     public MarkdownTableBuilder Headers(params string[] headers) {
         var hs = headers ?? Array.Empty<string>();
         int skippedColumns = Math.Max(0, hs.Length - MaxColumns);
-        for (int i = 0; i < hs.Length && i < MaxColumns; i++) _table.Headers.Add(hs[i]?.Trim() ?? string.Empty);
+        for (int i = 0; i < hs.Length && i < MaxColumns; i++) _table.HeaderList.Add(hs[i]?.Trim() ?? string.Empty);
         _table.SkippedColumnCount += skippedColumns;
         return this;
     }
     /// <summary>Adds a data row.</summary>
-    public MarkdownTableBuilder Row(params string[] cells) { if (_table.Rows.Count < MaxRows) _table.Rows.Add(NormalizeRow(cells?.ToArray() ?? Array.Empty<string>())); return this; }
+    public MarkdownTableBuilder Row(params string[] cells) { if (_table.Rows.Count < MaxRows) _table.RowList.Add(NormalizeRow(cells?.ToArray() ?? Array.Empty<string>())); return this; }
     /// <summary>Adds multiple rows.</summary>
-    public MarkdownTableBuilder Rows(IEnumerable<IReadOnlyList<string>> rows) { foreach (IReadOnlyList<string> r in rows) { if (_table.Rows.Count >= MaxRows) break; _table.Rows.Add(NormalizeRow(r)); } return this; }
+    public MarkdownTableBuilder Rows(IEnumerable<IReadOnlyList<string>> rows) { foreach (IReadOnlyList<string> r in rows) { if (_table.Rows.Count >= MaxRows) break; _table.RowList.Add(NormalizeRow(r)); } return this; }
     /// <summary>Adds two-column rows from tuples.</summary>
-    public MarkdownTableBuilder Rows(IEnumerable<(string, string)> rows) { foreach ((string a, string b) in rows) { if (_table.Rows.Count >= MaxRows) break; _table.Rows.Add(NormalizeRow(new[] { a, b })); } return this; }
+    public MarkdownTableBuilder Rows(IEnumerable<(string, string)> rows) { foreach ((string a, string b) in rows) { if (_table.Rows.Count >= MaxRows) break; _table.RowList.Add(NormalizeRow(new[] { a, b })); } return this; }
     /// <summary>Adds two-column rows from key/value pairs.</summary>
-    public MarkdownTableBuilder Rows(IEnumerable<KeyValuePair<string, string>> rows) { foreach (KeyValuePair<string, string> kv in rows) { if (_table.Rows.Count >= MaxRows) break; _table.Rows.Add(NormalizeRow(new[] { kv.Key, kv.Value })); } return this; }
+    public MarkdownTableBuilder Rows(IEnumerable<KeyValuePair<string, string>> rows) { foreach (KeyValuePair<string, string> kv in rows) { if (_table.Rows.Count >= MaxRows) break; _table.RowList.Add(NormalizeRow(new[] { kv.Key, kv.Value })); } return this; }
     private bool _includeHeaders = true;
     internal TableBlock Build() {
-        if (!_includeHeaders) _table.Headers.Clear();
+        if (!_includeHeaders) _table.HeaderList.Clear();
         return _table;
     }
 
@@ -62,16 +62,16 @@ public sealed partial class MarkdownTableBuilder {
         _includeHeaders = options?.IncludeHeaders ?? true;
         if (data is null) return this;
         if (data is string || data.GetType().IsPrimitive) {
-            if (_table.Headers.Count == 0) _table.Headers.Add("Value");
-            _table.Rows.Add(new[] { data.ToString() ?? string.Empty });
+            if (_table.Headers.Count == 0) _table.HeaderList.Add("Value");
+            _table.RowList.Add(new[] { data.ToString() ?? string.Empty });
             return this;
         }
 
         if (data is System.Collections.IDictionary dict) {
-            if (_table.Headers.Count == 0) _table.Headers.AddRange(new[] { "Key", "Value" });
+            if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(new[] { "Key", "Value" });
             foreach (var key in dict.Keys) {
                 var val = dict[key];
-                _table.Rows.Add(new[] { key?.ToString() ?? string.Empty, FormatValue(val) });
+                _table.RowList.Add(new[] { key?.ToString() ?? string.Empty, FormatValue(val) });
             }
             return this;
         }
@@ -88,8 +88,8 @@ public sealed partial class MarkdownTableBuilder {
             if (first is null) return this; // empty sequence
 
             if (IsScalar(first)) {
-                if (_table.Headers.Count == 0) _table.Headers.Add("Value");
-                foreach (var item in items) { if (_table.Rows.Count >= MaxRows) break; _table.Rows.Add(new[] { FormatValue(item) }); }
+                if (_table.Headers.Count == 0) _table.HeaderList.Add("Value");
+                foreach (var item in items) { if (_table.Rows.Count >= MaxRows) break; _table.RowList.Add(new[] { FormatValue(item) }); }
                 return this;
             }
 
@@ -97,13 +97,13 @@ public sealed partial class MarkdownTableBuilder {
 
             // Object sequence → headers from public readable properties
             var props = SelectProperties(first.GetType(), options);
-            if (_table.Headers.Count == 0) _table.Headers.AddRange(props.Select(p => Rename(p.Name, options)));
+            if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(props.Select(p => Rename(p.Name, options)));
             foreach (var item in items) {
-                if (item == null) { _table.Rows.Add(props.Select(_ => string.Empty).ToArray()); continue; }
+                if (item == null) { _table.RowList.Add(props.Select(_ => string.Empty).ToArray()); continue; }
                 var row = props.Select(p => FormatValue(p.GetValue(item, null), p.Name, options)).ToArray();
-                if (_table.Rows.Count >= MaxRows) break; _table.Rows.Add(row);
+                if (_table.Rows.Count >= MaxRows) break; _table.RowList.Add(row);
             }
-            if (options?.Alignments != null && options.Alignments.Count > 0) { _table.Alignments.Clear(); _table.Alignments.AddRange(options.Alignments.Select(ToMarkdownAlignment)); }
+            if (options?.Alignments != null && options.Alignments.Count > 0) { _table.AlignmentList.Clear(); _table.AlignmentList.AddRange(options.Alignments.Select(ToMarkdownAlignment)); }
             return this;
         }
 
@@ -117,7 +117,7 @@ public sealed partial class MarkdownTableBuilder {
             (options.Formatters != null && options.Formatters.Count > 0)
         );
         if (wide) {
-            if (_table.Headers.Count == 0) _table.Headers.AddRange(props2.Select(p => Rename(p.Name, options)));
+            if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(props2.Select(p => Rename(p.Name, options)));
             System.Reflection.PropertyInfo[] limitedProps = props2;
             if (props2.Length > MaxColumns) {
                 var tmp = new System.Reflection.PropertyInfo[MaxColumns];
@@ -127,13 +127,13 @@ public sealed partial class MarkdownTableBuilder {
             }
             var row = new List<string>(limitedProps.Length);
             foreach (var p in limitedProps) row.Add(FormatValue(p.GetValue(data, null), p.Name, options));
-            _table.Rows.Add(row);
-            if (options?.Alignments != null && options.Alignments.Count > 0) { _table.Alignments.Clear(); _table.Alignments.AddRange(options.Alignments.Select(ToMarkdownAlignment)); }
+            _table.RowList.Add(row);
+            if (options?.Alignments != null && options.Alignments.Count > 0) { _table.AlignmentList.Clear(); _table.AlignmentList.AddRange(options.Alignments.Select(ToMarkdownAlignment)); }
             return this;
         } else {
-            if (_table.Headers.Count == 0) _table.Headers.AddRange(new[] { "Property", "Value" });
+            if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(new[] { "Property", "Value" });
             foreach (var p in props2) {
-                _table.Rows.Add(new[] { Rename(p.Name, options), FormatValue(p.GetValue(data, null), p.Name, options) });
+                _table.RowList.Add(new[] { Rename(p.Name, options), FormatValue(p.GetValue(data, null), p.Name, options) });
             }
             return this;
         }
@@ -157,21 +157,21 @@ public sealed partial class MarkdownTableBuilder {
         _includeHeaders = options?.IncludeHeaders ?? true;
         if (items == null) return this;
         var props = SelectProperties(typeof(T), options);
-        if (_table.Headers.Count == 0) _table.Headers.AddRange(props.Select(p => Rename(p.Name, options)));
+        if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(props.Select(p => Rename(p.Name, options)));
 
         foreach (var item in items) {
             if (_table.Rows.Count >= MaxRows) break;
             if (item == null) {
-                _table.Rows.Add(props.Select(_ => string.Empty).ToArray());
+                _table.RowList.Add(props.Select(_ => string.Empty).ToArray());
                 continue;
             }
             var row = props.Select(p => FormatValue(p.GetValue(item, null), p.Name, options)).ToArray();
-            _table.Rows.Add(row);
+            _table.RowList.Add(row);
         }
 
         if (options?.Alignments != null && options.Alignments.Count > 0) {
-            _table.Alignments.Clear();
-            _table.Alignments.AddRange(options.Alignments.Select(ToMarkdownAlignment));
+            _table.AlignmentList.Clear();
+            _table.AlignmentList.AddRange(options.Alignments.Select(ToMarkdownAlignment));
         }
         return this;
     }
@@ -190,7 +190,7 @@ public sealed partial class MarkdownTableBuilder {
             (options.Formatters != null && options.Formatters.Count > 0)
         );
         if (wide) {
-            if (_table.Headers.Count == 0) _table.Headers.AddRange(props.Select(p => Rename(p.Name, options)));
+            if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(props.Select(p => Rename(p.Name, options)));
             System.Reflection.PropertyInfo[] limitedProps = props;
             if (props.Length > MaxColumns) {
                 var tmp = new System.Reflection.PropertyInfo[MaxColumns];
@@ -200,16 +200,16 @@ public sealed partial class MarkdownTableBuilder {
             }
             var row = new List<string>(limitedProps.Length);
             foreach (var p in limitedProps) row.Add(FormatValue(p.GetValue(data, null), p.Name, options));
-            _table.Rows.Add(row);
+            _table.RowList.Add(row);
         } else {
-            if (_table.Headers.Count == 0) _table.Headers.AddRange(new[] { "Property", "Value" });
+            if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(new[] { "Property", "Value" });
             foreach (var p in props) {
-                _table.Rows.Add(new[] { Rename(p.Name, options), FormatValue(p.GetValue(data, null), p.Name, options) });
+                _table.RowList.Add(new[] { Rename(p.Name, options), FormatValue(p.GetValue(data, null), p.Name, options) });
             }
         }
         if (options?.Alignments != null && options.Alignments.Count > 0) {
-            _table.Alignments.Clear();
-            _table.Alignments.AddRange(options.Alignments.Select(ToMarkdownAlignment));
+            _table.AlignmentList.Clear();
+            _table.AlignmentList.AddRange(options.Alignments.Select(ToMarkdownAlignment));
         }
         return this;
     }
@@ -224,7 +224,7 @@ public sealed partial class MarkdownTableBuilder {
         if (_table.Headers.Count == 0) {
             for (int i = 0; i < columns.Length; i++) {
                 if (i >= MaxColumns) break;
-                _table.Headers.Add(columns[i].Header ?? string.Empty);
+                _table.HeaderList.Add(columns[i].Header ?? string.Empty);
             }
         }
 
@@ -236,7 +236,7 @@ public sealed partial class MarkdownTableBuilder {
                 var selector = columns[i].Selector ?? (_ => null);
                 row.Add(FormatValue(selector(item)));
             }
-            _table.Rows.Add(row);
+            _table.RowList.Add(row);
         }
 
         if (items is System.Collections.Generic.ICollection<T> collection) {
@@ -309,7 +309,7 @@ public sealed partial class MarkdownTableBuilder {
         if (_table.Headers.Count == 0) {
             foreach (var key in headerKeys) {
                 if (_table.Headers.Count >= MaxColumns) break;
-                _table.Headers.Add(Rename(key, options));
+                _table.HeaderList.Add(Rename(key, options));
             }
         }
 
@@ -326,10 +326,10 @@ public sealed partial class MarkdownTableBuilder {
                 values.TryGetValue(key, out var value);
                 row.Add(FormatValue(value, key, options));
             }
-            _table.Rows.Add(row);
+            _table.RowList.Add(row);
         }
 
-        if (options?.Alignments != null && options.Alignments.Count > 0) { _table.Alignments.Clear(); _table.Alignments.AddRange(options.Alignments.Select(ToMarkdownAlignment)); }
+        if (options?.Alignments != null && options.Alignments.Count > 0) { _table.AlignmentList.Clear(); _table.AlignmentList.AddRange(options.Alignments.Select(ToMarkdownAlignment)); }
         return true;
     }
 
@@ -439,7 +439,7 @@ public sealed partial class MarkdownTableBuilder {
         if (args.Length != 2) return false;
         if (requireStringKey && args[0] != typeof(string)) return false;
 
-        if (_table.Headers.Count == 0) _table.Headers.AddRange(new[] { "Key", "Value" });
+        if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(new[] { "Key", "Value" });
 
         var keyProp = kvpType.GetProperty("Key");
         var valueProp = kvpType.GetProperty("Value");
@@ -453,7 +453,7 @@ public sealed partial class MarkdownTableBuilder {
                 keyValue = keyProp.GetValue(item, null);
                 valueValue = valueProp.GetValue(item, null);
             }
-            _table.Rows.Add(new[] { keyValue?.ToString() ?? string.Empty, FormatValue(valueValue) });
+            _table.RowList.Add(new[] { keyValue?.ToString() ?? string.Empty, FormatValue(valueValue) });
         }
         return true;
     }
@@ -528,26 +528,26 @@ public sealed partial class MarkdownTableBuilder {
     }
 
     /// <summary>Sets column alignments for the table header/columns.</summary>
-    public MarkdownTableBuilder Align(params MarkdownColumnAlignment[] alignments) { _table.Alignments.Clear(); _table.Alignments.AddRange(alignments); return this; }
+    public MarkdownTableBuilder Align(params OfficeAlignment?[] alignments) { _table.AlignmentList.Clear(); _table.AlignmentList.AddRange(alignments); return this; }
     /// <summary>Sets a uniform alignment for all columns (applied to header + cells).</summary>
-    public MarkdownTableBuilder AlignAll(MarkdownColumnAlignment alignment) {
+    public MarkdownTableBuilder AlignAll(OfficeAlignment? alignment) {
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : (_table.Rows.Count > 0 ? _table.Rows[0].Count : 0);
-        _table.Alignments.Clear();
-        for (int i = 0; i < cols; i++) _table.Alignments.Add(alignment);
+        _table.AlignmentList.Clear();
+        for (int i = 0; i < cols; i++) _table.AlignmentList.Add(alignment);
         return this;
     }
 
     /// <summary>Set left alignment on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignLeft(params int[] cols) => AlignPreset(MarkdownColumnAlignment.Left, cols);
+    public MarkdownTableBuilder AlignLeft(params int[] cols) => AlignPreset(OfficeAlignment.Left, cols);
     /// <summary>Set right alignment on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignRight(params int[] cols) => AlignPreset(MarkdownColumnAlignment.Right, cols);
+    public MarkdownTableBuilder AlignRight(params int[] cols) => AlignPreset(OfficeAlignment.Right, cols);
     /// <summary>Set center alignment on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignCenter(params int[] cols) => AlignPreset(MarkdownColumnAlignment.Center, cols);
+    public MarkdownTableBuilder AlignCenter(params int[] cols) => AlignPreset(OfficeAlignment.Center, cols);
     /// <summary>Remove alignment (default) on specified 0-based column indexes. If none provided, all columns.</summary>
-    public MarkdownTableBuilder AlignNone(params int[] cols) => AlignPreset(MarkdownColumnAlignment.None, cols);
+    public MarkdownTableBuilder AlignNone(params int[] cols) => AlignPreset(null, cols);
 
     /// <summary>Align columns by matching header names (case-insensitive).</summary>
-    public MarkdownTableBuilder AlignByHeaders(MarkdownColumnAlignment alignment, params string[] headerNames) {
+    public MarkdownTableBuilder AlignByHeaders(OfficeAlignment? alignment, params string[] headerNames) {
         if (headerNames == null || headerNames.Length == 0) return this;
         if (_table.Headers.Count == 0) return this;
         var set = new HashSet<string>(headerNames.Where(h => !string.IsNullOrWhiteSpace(h)), StringComparer.OrdinalIgnoreCase);
@@ -558,11 +558,11 @@ public sealed partial class MarkdownTableBuilder {
         return AlignPreset(alignment, idxs.ToArray());
     }
 
-    private MarkdownTableBuilder AlignPreset(MarkdownColumnAlignment alignment, params int[] cols) {
+    private MarkdownTableBuilder AlignPreset(OfficeAlignment? alignment, params int[] cols) {
         int count = _table.Headers.Count > 0 ? _table.Headers.Count : (_table.Rows.Count > 0 ? _table.Rows[0].Count : 0);
         if (count <= 0) return this;
-        if (_table.Alignments.Count < count) { for (int i = _table.Alignments.Count; i < count; i++) _table.Alignments.Add(MarkdownColumnAlignment.None); }
-        if (cols == null || cols.Length == 0) { for (int i = 0; i < count; i++) _table.Alignments[i] = alignment; } else { foreach (var c in cols) if (c >= 0 && c < count) _table.Alignments[c] = alignment; }
+        if (_table.Alignments.Count < count) { for (int i = _table.Alignments.Count; i < count; i++) _table.AlignmentList.Add(null); }
+        if (cols == null || cols.Length == 0) { for (int i = 0; i < count; i++) _table.AlignmentList[i] = alignment; } else { foreach (var c in cols) if (c >= 0 && c < count) _table.AlignmentList[c] = alignment; }
         return this;
     }
 
@@ -570,7 +570,7 @@ public sealed partial class MarkdownTableBuilder {
     public MarkdownTableBuilder AlignNumericRight(double threshold = 0.8) {
         if (_table.Rows.Count == 0) return this;
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : _table.Rows[0].Count;
-        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.Alignments.Add(MarkdownColumnAlignment.None); }
+        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.AlignmentList.Add(null); }
         for (int c = 0; c < cols; c++) {
             int total = 0; int numeric = 0;
             foreach (var row in _table.Rows) {
@@ -579,10 +579,10 @@ public sealed partial class MarkdownTableBuilder {
                 total++;
                 if (LooksNumeric(cell)) numeric++;
             }
-            if (total > 0 && (double)numeric / total >= threshold) _table.Alignments[c] = MarkdownColumnAlignment.Right;
+            if (total > 0 && (double)numeric / total >= threshold) _table.AlignmentList[c] = OfficeAlignment.Right;
         }
         // Default unspecified alignments to Left to produce explicit alignment markers (:---) for readability
-        for (int c = 0; c < cols; c++) if (_table.Alignments[c] == MarkdownColumnAlignment.None) _table.Alignments[c] = MarkdownColumnAlignment.Left;
+        for (int c = 0; c < cols; c++) if (_table.AlignmentList[c] == null) _table.AlignmentList[c] = OfficeAlignment.Left;
         return this;
     }
 
@@ -628,7 +628,7 @@ public sealed partial class MarkdownTableBuilder {
     public MarkdownTableBuilder AlignDatesCenter(double threshold = 0.6) {
         if (_table.Rows.Count == 0) return this;
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : _table.Rows[0].Count;
-        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.Alignments.Add(MarkdownColumnAlignment.None); }
+        if (_table.Alignments.Count < cols) { for (int i = _table.Alignments.Count; i < cols; i++) _table.AlignmentList.Add(null); }
         for (int c = 0; c < cols; c++) {
             int total = 0; int dates = 0;
             foreach (var row in _table.Rows) {
@@ -637,7 +637,7 @@ public sealed partial class MarkdownTableBuilder {
                 total++;
                 if (LooksDate(cell)) dates++;
             }
-            if (total > 0 && (double)dates / total >= threshold) _table.Alignments[c] = MarkdownColumnAlignment.Center;
+            if (total > 0 && (double)dates / total >= threshold) _table.AlignmentList[c] = OfficeAlignment.Center;
         }
         return this;
     }

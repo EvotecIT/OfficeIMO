@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
 
         Assert.Contains("After image", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(result.Output.Warnings, warning =>
@@ -35,7 +35,7 @@ public sealed partial class HtmlRenderingTests {
             + "' src='data:image/gif;base64," + data + "' alt=''></p>";
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
 
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5));
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
@@ -58,7 +58,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-        byte[] pdf = result.ToBytes();
+        byte[] pdf = result.Value.ToBytes();
 
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5));
         Assert.Contains("After image", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
@@ -592,7 +592,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(pdfRaster.GetPixel(20, 15).B < 40);
         Assert.True(pdfRaster.GetPixel(60, 15).B > 180);
         Assert.Contains(pdfResult.Report.Warnings, warning => warning.Code == "HtmlPdfDrawingEffectRasterized");
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]
@@ -957,7 +957,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(pngRaster.GetPixel(20, 30).A > 0);
         Assert.Equal(OfficeColor.Transparent, pngRaster.GetPixel(45, 30));
         Assert.Contains("ImagePdf", pdfText, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), extracted => extracted.IsImageFile && extracted.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), extracted => extracted.IsImageFile && extracted.ContentType == "image/png");
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
@@ -1024,7 +1024,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions())).ToBytes();
         IReadOnlyList<PdfCore.PdfExtractedImage> images = PdfCore.PdfImageExtractor.ExtractImages(pdf);
 
-        Assert.Contains(images, image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(images, image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     private static byte[] CreateSinglePixelBmp(byte red, byte green, byte blue) {
@@ -1216,7 +1216,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("Before", pdfText, StringComparison.Ordinal);
         Assert.Contains("After", pdfText, StringComparison.Ordinal);
         Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri("https://example.com/image"));
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), extracted => extracted.IsImageFile && extracted.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), extracted => extracted.IsImageFile && extracted.ContentType == "image/png");
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
@@ -1407,7 +1407,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(raster.GetPixel(15, 10).A > 0);
         Assert.Contains("<clipPath", svg, StringComparison.Ordinal);
         Assert.Contains("<path", svg, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.BorderRadiusValueUnsupported);
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }

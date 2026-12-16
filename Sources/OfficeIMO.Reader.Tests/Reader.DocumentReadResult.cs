@@ -337,9 +337,9 @@ public sealed class ReaderDocumentReadResultTests {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".docx");
         try {
             using (var document = WordDocument.Create(path)) {
-                document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("This is the body.");
-                document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Details").Style = WordParagraphStyle.Heading2;
                 document.AddParagraph("Nested body.");
                 document.Save();
             }
@@ -409,7 +409,7 @@ public sealed class ReaderDocumentReadResultTests {
         byte[] bytes = Encoding.UTF8.GetBytes("# Top\n\nPara 1.\n\n## Child\n\nPara 2.\n");
         using var stream = new MemoryStream(bytes, writable: false);
 
-        string json = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocumentJson(stream, " notes.md ");
+        string json = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(stream, " notes.md ").ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;

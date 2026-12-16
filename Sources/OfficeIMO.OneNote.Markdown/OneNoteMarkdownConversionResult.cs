@@ -183,8 +183,8 @@ internal static class OneNoteMarkdownDiagnosticCollector {
             }
             foreach (OneNoteTextRun run in paragraph.Runs) {
                 OneNoteTextStyle style = run.Style;
-                if (!string.IsNullOrWhiteSpace(style.FontFamily) || style.FontSize.HasValue || style.ColorArgb.HasValue ||
-                    style.HighlightColorArgb.HasValue || style.Underline == true || style.Superscript == true || style.Subscript == true) {
+                if (!string.IsNullOrWhiteSpace(style.FontFamily) || style.FontSize.HasValue || style.Color.HasValue ||
+                    style.HighlightColor.HasValue || style.Underline == true || style.Superscript == true || style.Subscript == true) {
                     state.SimplifiedFormattingCount++;
                 }
                 state.OpaqueItemCount += run.UnknownProperties.Count;
@@ -193,7 +193,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         } else if (element is OneNoteTable table) {
             foreach (OneNoteTableRow row in table.Rows) {
                 foreach (OneNoteTableCell cell in row.Cells) {
-                    if (cell.ShadingColorArgb.HasValue) state.SimplifiedFormattingCount++;
+                    if (cell.ShadingColor.HasValue) state.SimplifiedFormattingCount++;
                     state.OpaqueItemCount += cell.UnknownProperties.Count;
                     foreach (OneNoteElement child in OneNoteInkGroups.Group(cell.Content)) InspectElement(child, options, resolvedAssets, state);
                 }
@@ -209,7 +209,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
     private static bool HasUnrepresentedTags(OneNoteElement element) {
         if (element.Tags.Count == 0) return false;
         if (element is not OneNoteParagraph) return true;
-        return element.Tags.Any(static tag => tag.DueUtc.HasValue || tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue || HasHiddenLabel(tag));
+        return element.Tags.Any(static tag => tag.DueUtc.HasValue || tag.HighlightColor.HasValue || tag.TextColor.HasValue || HasHiddenLabel(tag));
     }
 
     // A custom tag emitted as its icon symbol or task box drops its label. Built-in tags keep their meaning

@@ -60,7 +60,7 @@ internal static partial class NativeAdapters {
                         format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
             case "odp": {
-                var document = OdpPresentation.Load(source);
+                var document = OdpDocument.Load(source);
                 var imageOptions = Images<OdpImageExportOptions>(suite, profile);
                 var pdfOptions = new PowerPointPdfExportOptions().RenderingProfile(profile);
                 OfficeConversionReport report = null!;

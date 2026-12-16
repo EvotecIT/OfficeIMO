@@ -120,45 +120,31 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds a hyperlink pointing to an external URI.
+        /// Adds a hyperlink to an external address in a new paragraph.
         /// </summary>
         /// <param name="text">Display text for the hyperlink.</param>
-        /// <param name="uri">Target URI.</param>
-        /// <param name="addStyle">Whether to apply hyperlink style.</param>
-        /// <param name="tooltip">Tooltip for the hyperlink.</param>
-        /// <param name="history">Whether to track link history.</param>
+        /// <param name="uri">Target address. Use <c>AddBookmarkLink</c> to link to a bookmark in the document.</param>
+        /// <param name="options">Optional style, tooltip and history settings.</param>
         /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public WordHyperlink AddHyperlink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-#pragma warning restore RS0026, RS0027
+        public WordHyperlink AddHyperlink(string text, Uri uri, WordHyperlinkOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
-
-            if (uri == null) {
-                throw new ArgumentException("Uri cannot be null.", nameof(uri));
-            }
-
-            return this.AddParagraph().AddHyperlink(text, uri, addStyle, tooltip, history);
+            ArgumentNullException.ThrowIfNull(uri);
+            return this.AddParagraph().AddHyperlink(text, uri, options);
         }
 
         /// <summary>
-        /// Adds an internal hyperlink pointing to a bookmark.
+        /// Adds a link to a bookmark in the document in a new paragraph.
         /// </summary>
-        /// <param name="text">Display text for the hyperlink.</param>
-        /// <param name="anchor">Bookmark anchor.</param>
-        /// <param name="addStyle">Whether to apply hyperlink style.</param>
-        /// <param name="tooltip">Tooltip for the hyperlink.</param>
-        /// <param name="history">Whether to track link history.</param>
+        /// <param name="text">Display text for the link.</param>
+        /// <param name="bookmarkName">Name of the target bookmark.</param>
+        /// <param name="options">Optional style, tooltip and history settings.</param>
         /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
-        public WordHyperlink AddHyperlink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-#pragma warning restore RS0026, RS0027
+        public WordHyperlink AddBookmarkLink(string text, string bookmarkName, WordHyperlinkOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
-
-            ArgumentException.ThrowIfNullOrWhiteSpace(anchor);
-
-            return this.AddParagraph().AddHyperlink(text, anchor, addStyle, tooltip, history);
+            ArgumentException.ThrowIfNullOrWhiteSpace(bookmarkName);
+            return this.AddParagraph().AddBookmarkLink(text, bookmarkName, options);
         }
 
         /// <summary>Adds a paragraph holding a chart frame without data, which the typed and shared AddChart overloads fill.</summary>
@@ -174,22 +160,6 @@ namespace OfficeIMO.Word {
             WordList wordList = new WordList(this);
             wordList.AddList(style);
             return wordList;
-        }
-
-        /// <summary>
-        /// Adds a bulleted list using the default bulleted style.
-        /// </summary>
-        /// <returns>The created <see cref="WordList"/>.</returns>
-        public WordList AddListBulleted() {
-            return AddList(WordListStyle.Bulleted);
-        }
-
-        /// <summary>
-        /// Adds a numbered list using the default numbering style.
-        /// </summary>
-        /// <returns>The created <see cref="WordList"/>.</returns>
-        public WordList AddListNumbered() {
-            return AddList(WordListStyle.Numbered);
         }
 
         /// <summary>
@@ -251,11 +221,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Creates a bullet list where the bullet symbol is provided as an image.
         /// </summary>
-        /// <param name="imageStream">Stream containing the image data.</param>
-        /// <param name="fileName">File name used to determine the image type.</param>
+        /// <param name="imageStream">Stream containing the image data; the format is read from the content.</param>
         /// <returns>The created <see cref="WordList"/>.</returns>
-        public WordList AddPictureBulletList(Stream imageStream, string fileName) {
-            return WordList.AddPictureBulletList(this, imageStream, fileName);
+        public WordList AddPictureBulletList(Stream imageStream) {
+            ArgumentNullException.ThrowIfNull(imageStream);
+            return WordList.AddPictureBulletList(this, imageStream, WordParagraph.ResolveImageFileName(imageStream, null));
         }
 
         /// <summary>
@@ -404,15 +374,15 @@ namespace OfficeIMO.Word {
         /// <param name="maxLevel">Maximum heading level to include (1..9).</param>
         /// <param name="title">Optional title replacing the template title.</param>
         /// <param name="insertAtTop">Places the table of contents before existing body content.</param>
-        /// <returns>The created <see cref="WordTableOfContent"/> instance.</returns>
+        /// <returns>The created <see cref="WordTableOfContents"/> instance.</returns>
         [PowerForge.Fluent.FluentScope("TableOfContents")]
-        public WordTableOfContent AddTableOfContent(
+        public WordTableOfContents AddTableOfContents(
             WordTableOfContentsStyle tableOfContentStyle = WordTableOfContentsStyle.Template1,
             int minLevel = 1,
             int maxLevel = 3,
             string? title = null,
             bool insertAtTop = false) {
-            WordTableOfContent wordTableContent = new WordTableOfContent(this, tableOfContentStyle, minLevel, maxLevel);
+            WordTableOfContents wordTableContent = new WordTableOfContents(this, tableOfContentStyle, minLevel, maxLevel);
             if (title != null) wordTableContent.Text = title;
             _tableOfContentIndex = wordTableContent.PositionInBody(insertAtTop ? 0 : (int?)null);
             _tableOfContentStyle = tableOfContentStyle;
@@ -422,26 +392,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Removes the current table of contents from the document if one exists.
         /// </summary>
-        public void RemoveTableOfContent() {
-            var toc = TableOfContent;
+        internal void RemoveTableOfContent() {
+            var toc = TableOfContents;
             if (toc is not null) {
                 if (!toc.TryRemoveOwnedTable()) toc.SdtNode.Remove();
                 _tableOfContentIndex = null;
             }
-        }
-
-        /// <summary>
-        /// Removes the existing table of contents and creates a new one at the same location.
-        /// </summary>
-        /// <returns>The newly created <see cref="WordTableOfContent"/>.</returns>
-        public WordTableOfContent RegenerateTableOfContent() {
-            var toc = TableOfContent;
-            var style = _tableOfContentStyle ?? WordTableOfContentsStyle.Template1;
-            int index = _tableOfContentIndex ?? toc?.PositionInBody(null) ?? -1;
-            RemoveTableOfContent();
-            var newToc = new WordTableOfContent(this, style);
-            _tableOfContentIndex = newToc.PositionInBody(index);
-            return newToc;
         }
 
         /// <summary>
@@ -455,74 +411,42 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Inserts a text box into the document.
+        /// Adds a text box in a new paragraph.
         /// </summary>
-        /// <param name="text">Initial text for the text box.</param>
-        /// <param name="wrapTextImage">Text wrapping option.</param>
+        /// <param name="text">Initial text inside the text box.</param>
+        /// <param name="options">Wrapping and VML settings. A DrawingML text box with square wrapping is added by default.</param>
         /// <returns>The created <see cref="WordTextBox"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage = WordImageTextWrapping.Square) {
-            WordTextBox wordTextBox = new WordTextBox(this, text, wrapTextImage);
-            return wordTextBox;
+        public WordTextBox AddTextBox(string text, WordTextBoxOptions? options = null) {
+            return AddParagraph().AddTextBox(text, options);
         }
 
         /// <summary>
-        /// Inserts a VML text box into the document.
+        /// Adds a preset shape in a new paragraph.
         /// </summary>
-        public WordTextBox AddTextBoxVml(string text) {
-            var paragraph = this.AddParagraph();
-            return paragraph.AddTextBoxVml(text);
-        }
-
-        /// <summary>
-        /// Adds a basic shape to the document in a new paragraph.
-        /// </summary>
-        /// <param name="shapeType">Type of shape to create.</param>
-        /// <param name="width">Width or line end X.</param>
-        /// <param name="height">Height or line end Y.</param>
-        /// <param name="fillColor">Fill color; white when omitted.</param>
-        /// <param name="strokeColor">Stroke color; black when omitted.</param>
-        /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
-        /// <param name="arcSize">Corner roundness fraction for rounded rectangles.</param>
+        /// <param name="type">Preset geometry of the shape.</param>
+        /// <param name="width">Shape width.</param>
+        /// <param name="height">Shape height.</param>
+        /// <param name="options">Fill, outline, position and VML settings. DrawingML is written by default.</param>
         /// <returns>The created <see cref="WordShape"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
-            OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
-            var paragraph = AddParagraph();
-            return paragraph.AddShape(shapeType, width, height, fillColor, strokeColor, strokeWeight, arcSize);
+        public WordShape AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options = null) {
+            return AddParagraph().AddShape(type, width, height, options);
         }
 
         /// <summary>
-        /// Adds a DrawingML shape to the document in a new paragraph.
+        /// Inserts a SmartArt diagram in a new paragraph.
         /// </summary>
-        /// <param name="shapeType">Type of shape to create.</param>
-        /// <param name="width">Width.</param>
-        /// <param name="height">Height.</param>
-        public WordShape AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height) {
-            var paragraph = AddParagraph();
-            return paragraph.AddShapeDrawing(shapeType, width, height);
-        }
-
-        /// <summary>
-        /// Adds a DrawingML shape anchored at an absolute position on the page in a new paragraph.
-        /// </summary>
-        public WordShape AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height, OfficeLength left, OfficeLength top) {
-            var paragraph = AddParagraph();
-            return paragraph.AddShapeDrawing(shapeType, width, height, left, top);
-        }
-
-        /// <summary>
-        /// Inserts a SmartArt diagram into the document.
-        /// </summary>
-        /// <param name="type">Layout type of the SmartArt.</param>
-        /// <returns>The created <see cref="WordSmartArt"/> instance.</returns>
+        /// <param name="kind">Diagram layout. Word supports <see cref="OfficeDiagramKind.Process"/>, <see cref="OfficeDiagramKind.Hierarchy"/>,
+        /// <see cref="OfficeDiagramKind.Cycle"/>, <see cref="OfficeDiagramKind.PictureOrgChart"/> and <see cref="OfficeDiagramKind.ContinuousBlockProcess"/>.</param>
+        /// <returns>The created <see cref="WordSmartArt"/>.</returns>
+        /// <exception cref="NotSupportedException">The layout has no Word SmartArt template.</exception>
         [PowerForge.Fluent.FluentScope]
-        public WordSmartArt AddSmartArt(WordSmartArtType type) {
-            var paragraph = AddParagraph();
-            var smartArt = new WordSmartArt(this, paragraph, type);
-            return smartArt;
-        }
+        public WordSmartArt AddSmartArt(OfficeDiagramKind kind) => AddSmartArt(WordSmartArt.LayoutFor(kind));
 
+        internal WordSmartArt AddSmartArt(WordSmartArtType type) {
+            return new WordSmartArt(this, AddParagraph(), type);
+        }
 
         /// <summary>
         /// Inserts a horizontal line into the document.
@@ -562,28 +486,6 @@ namespace OfficeIMO.Word {
             return WordSection.AddOwnedSection(this, Model, breakToken);
         }
 
-        /// <summary>
-        /// Removes the section at the specified index.
-        /// </summary>
-        /// <param name="index">Zero based index of the section to remove.</param>
-        public void RemoveSection(int index) {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, this.Sections.Count);
-
-            this.Sections[index].RemoveSection();
-        }
-
-        /// <summary>
-        /// Clones the section at the specified index and inserts the clone after it.
-        /// </summary>
-        /// <param name="index">Zero based index of the section to clone.</param>
-        /// <returns>The cloned <see cref="WordSection"/>.</returns>
-        public WordSection CloneSection(int index) {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, this.Sections.Count);
-
-            return this.Sections[index].CloneSection();
-        }
 
         /// <summary>
         /// Inserts a bookmark in a new paragraph.
@@ -661,24 +563,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Embeds an object with a preview image.
-        /// </summary>
-        /// <param name="filePath">Path to the object file.</param>
-        /// <param name="imageFilePath">Preview image path.</param>
-        /// <param name="width">Optional physical width; defaults to 64.8 points.</param>
-        /// <param name="height">Optional physical height; defaults to 64.8 points.</param>
-        /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, string imageFilePath, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null) {
-            return this.AddParagraph().AddEmbeddedObject(filePath, imageFilePath, width, height);
-        }
-
-        /// <summary>
         /// Embeds an object with custom options.
         /// </summary>
         /// <param name="filePath">Path to the object file.</param>
         /// <param name="options">Embedding options.</param>
         /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions options) {
+        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions? options = null) {
             return this.AddParagraph().AddEmbeddedObject(filePath, options);
         }
 

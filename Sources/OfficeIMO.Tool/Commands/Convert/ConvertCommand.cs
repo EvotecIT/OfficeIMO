@@ -58,7 +58,7 @@ Apple workflow conversion accepts ZIP files and directory bundles.
 Notebook .md output includes saved images through the shared conversion route. Use --assets or
 the .markdown destination extension to select Reader extraction. Reader also handles other Markdown
 output and JSON output from sources without a data route.
-Use 'officeimo read <input> --format json' for the Reader JSON of a data file.
+Use 'officeimo read <input> --target json' for the Reader JSON of a data file.
 """;
 
     internal static async Task<int> RunAsync(
@@ -254,7 +254,7 @@ internal sealed class ConvertRoute {
         var readerArguments = new List<string> {
             "read",
             inputPath,
-            "--format",
+            "--target",
             format == ConvertOutputFormat.Json ? "json" : "markdown",
             "--output",
             outputPath!

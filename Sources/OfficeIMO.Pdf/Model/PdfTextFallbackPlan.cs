@@ -211,7 +211,7 @@ public sealed class PdfTextFallbackPlan {
             styleTemplate.Underline,
             styleTemplate.Color,
             styleTemplate.Italic,
-            styleTemplate.Strike,
+            styleTemplate.Strikethrough,
             styleTemplate.FontSize,
             font,
             keepLink ? styleTemplate.LinkUri : null,
@@ -220,7 +220,7 @@ public sealed class PdfTextFallbackPlan {
             keepLink ? styleTemplate.LinkDestinationName : null,
             backgroundColor: styleTemplate.BackgroundColor,
             underlineStyle: styleTemplate.UnderlineStyle,
-            strikeStyle: styleTemplate.StrikeStyle,
+            strikethroughStyle: styleTemplate.StrikethroughStyle,
             decorationColor: styleTemplate.DecorationColor)
             .WithSpacingFrom(styleTemplate).WithPlannedFontFallback(null).WithFeatureSettings(styleTemplate.FeatureSettings)
             .WithHorizontalOffset(styleTemplate.HorizontalOffset)
@@ -242,7 +242,7 @@ public sealed class PdfTextFallbackPlan {
             styleTemplate.Underline,
             styleTemplate.Color,
             styleTemplate.Italic,
-            styleTemplate.Strike,
+            styleTemplate.Strikethrough,
             styleTemplate.FontSize,
             styleTemplate.StandardFont,
             keepLink ? styleTemplate.LinkUri : null,
@@ -252,7 +252,7 @@ public sealed class PdfTextFallbackPlan {
             backgroundColor: styleTemplate.BackgroundColor,
             fontFamily: fontFamily,
             underlineStyle: styleTemplate.UnderlineStyle,
-            strikeStyle: styleTemplate.StrikeStyle,
+            strikethroughStyle: styleTemplate.StrikethroughStyle,
             decorationColor: styleTemplate.DecorationColor)
             .WithSpacingFrom(styleTemplate).WithPlannedFontFallback(null).WithFeatureSettings(styleTemplate.FeatureSettings)
             .WithHorizontalOffset(styleTemplate.HorizontalOffset)
@@ -270,13 +270,13 @@ public sealed class PdfTextFallbackPlan {
             styleTemplate.Underline,
             styleTemplate.Color,
             styleTemplate.Italic,
-            styleTemplate.Strike,
+            styleTemplate.Strikethrough,
             styleTemplate.FontSize,
             styleTemplate.StandardFont,
             baseline: styleTemplate.Baseline,
             backgroundColor: styleTemplate.BackgroundColor,
             underlineStyle: styleTemplate.UnderlineStyle,
-            strikeStyle: styleTemplate.StrikeStyle,
+            strikethroughStyle: styleTemplate.StrikethroughStyle,
             decorationColor: styleTemplate.DecorationColor)
             .WithSpacingFrom(styleTemplate).WithPlannedFontFallback(null).WithFeatureSettings(styleTemplate.FeatureSettings)
             .WithHorizontalOffset(styleTemplate.HorizontalOffset)

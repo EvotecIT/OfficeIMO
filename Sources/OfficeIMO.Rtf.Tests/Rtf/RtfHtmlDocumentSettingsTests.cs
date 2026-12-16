@@ -22,7 +22,7 @@ public class RtfHtmlDocumentSettingsTests {
             .RevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
             .DrawingGrid(horizontalSpacing: OfficeLength.Points(6), verticalSpacing: OfficeLength.Points(9), horizontalOrigin: OfficeLength.Points(36), verticalOrigin: OfficeLength.Points(45), horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
         document.Settings.WidowOrphanControl = true;
-        document.Settings.FacingPages = true;
+        document.Settings.DifferentOddAndEvenPages = true;
         document.Settings.MirrorMargins = true;
         document.Settings.Direction = RtfTextDirection.RightToLeft;
         document.AddParagraph("Settings body");
@@ -51,7 +51,7 @@ public class RtfHtmlDocumentSettingsTests {
         Assert.True(roundTrip.Settings.HyphenateCaps);
         Assert.Equal(3, roundTrip.Settings.ConsecutiveHyphenLimit);
         Assert.Equal(360, roundTrip.Settings.HyphenationZoneTwips);
-        Assert.True(roundTrip.Settings.FacingPages);
+        Assert.True(roundTrip.Settings.DifferentOddAndEvenPages);
         Assert.True(roundTrip.Settings.MirrorMargins);
         Assert.True(roundTrip.Settings.FormProtection);
         Assert.False(roundTrip.Settings.RevisionProtection);

@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Comments");
                 sheet.Cell(1, 1).Value("Header");
-                sheet.SetComment(1, 1, "First comment", author: "Tester", initials: "TT");
+                sheet.AddComment(1, 1, "First comment", author: "Tester", initials: "TT");
                 Assert.True(sheet.HasComment(1, 1));
                 document.Save();
             }
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Comments");
                 sheet.Cell(1, 1).Value("Header");
-                sheet.SetComment(1, 1, "Line 1\nLine 2", author: "Tester", initials: "TT");
+                sheet.AddComment(1, 1, "Line 1\nLine 2", author: "Tester", initials: "TT");
                 document.Save();
             }
 
@@ -64,9 +64,9 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Comments");
-                sheet.SetComment("A1", "Review total", author: "Alice", initials: "AA");
-                sheet.SetComment("B2", "Review status", author: "Alice", initials: "AA");
-                sheet.SetComment("C3", "Keep status", author: "Bob", initials: "BB");
+                sheet.AddComment("A1", "Review total", author: "Alice", initials: "AA");
+                sheet.AddComment("B2", "Review status", author: "Alice", initials: "AA");
+                sheet.AddComment("C3", "Keep status", author: "Bob", initials: "BB");
 
                 var aliceComments = sheet.FindComments(new ExcelCommentFilter { Author = "Alice (AA)" });
                 Assert.Equal(2, aliceComments.Count);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Comments");
-                sheet.SetCommentRichText("A1", new[] {
+                sheet.AddComment("A1", new[] {
                     new ExcelRichTextRun("Important ") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("#FF0000") },
                     new ExcelRichTextRun("note") { Italic = true, Underline = true, Strikethrough = true, FontFamily = "Arial", FontSize = global::OfficeIMO.OfficeLength.Points(14D) }
                 }, author: "Alice", initials: "AA");
@@ -245,9 +245,9 @@ namespace OfficeIMO.Tests
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Logo",
-                    Description = "Company logo"
+                    AltText = "Company logo"
                 });
-                image.AltText("Updated company logo", "Logo title")
+                image.AltText("Updated company logo").AltTextTitle("Logo title")
                     .LockAspectRatio(false)
                     .Size(OfficeLength.Pixels(24), OfficeLength.Pixels(18));
 
@@ -574,9 +574,9 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Rows");
                 sheet.Cell(1, 1).Value("Default height");
-                sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)));
+                sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18.5d));
                 sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(12.25d));
-                Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)), sheet.DefaultRowHeight);
+                Assert.Equal(OfficeIMO.OfficeLength.Points(18.5d), sheet.DefaultRowHeight);
                 Assert.False(sheet.DefaultRowsHidden);
                 Assert.Equal(ExcelColumnWidth.Characters(12.25d), sheet.DefaultColumnWidth);
                 document.Save();
@@ -597,11 +597,11 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath)) {
                 var sheet = document.Sheets.First();
-                Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)), sheet.DefaultRowHeight);
+                Assert.Equal(OfficeIMO.OfficeLength.Points(18.5d), sheet.DefaultRowHeight);
                 Assert.Equal(ExcelColumnWidth.Characters(12.25d), sheet.DefaultColumnWidth);
-                sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)),hidden: true);
+                sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(21d),hidden: true);
                 sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(14d));
-                Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)), sheet.DefaultRowHeight);
+                Assert.Equal(OfficeIMO.OfficeLength.Points(21d), sheet.DefaultRowHeight);
                 Assert.True(sheet.DefaultRowsHidden);
                 Assert.Equal(ExcelColumnWidth.Characters(14d), sheet.DefaultColumnWidth);
                 document.Save();
@@ -841,20 +841,20 @@ namespace OfficeIMO.Tests
                 details.Cell(1, 1).Value("Details");
                 var archive = document.AddSheet("Archive");
                 archive.Cell(1, 1).Value("Archive");
-                Assert.Equal(0, document.ActiveWorksheetIndex);
-                Assert.Equal("Summary", document.ActiveWorksheet!.Name);
-                document.ActiveWorksheet(details);
-                Assert.Equal(1, document.ActiveWorksheetIndex);
-                Assert.Equal("Details", document.ActiveWorksheet!.Name);
-                document.ActiveWorksheet(2);
-                Assert.Equal("Archive", document.ActiveWorksheet!.Name);
-                document.ActiveWorksheet("Details");
+                Assert.Equal(0, document.ActiveSheetIndex);
+                Assert.Equal("Summary", document.ActiveSheet!.Name);
+                document.ActiveSheet(details);
+                Assert.Equal(1, document.ActiveSheetIndex);
+                Assert.Equal("Details", document.ActiveSheet!.Name);
+                document.ActiveSheetIndex(2);
+                Assert.Equal("Archive", document.ActiveSheet!.Name);
+                document.ActiveSheet(document.GetSheet("Details"));
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
-                Assert.Equal(1, document.ActiveWorksheetIndex);
-                Assert.Equal("Details", document.ActiveWorksheet!.Name);
+                Assert.Equal(1, document.ActiveSheetIndex);
+                Assert.Equal("Details", document.ActiveSheet!.Name);
             }
 
             using (var spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -906,8 +906,8 @@ namespace OfficeIMO.Tests
 
             stream.Position = 0;
             using (var document = ExcelDocument.Load(stream)) {
-                Assert.Equal(expectedIndex, document.ActiveWorksheetIndex);
-                Assert.Equal(expectedName, document.ActiveWorksheet!.Name);
+                Assert.Equal(expectedIndex, document.ActiveSheetIndex);
+                Assert.Equal(expectedName, document.ActiveSheet!.Name);
             }
         }
 
@@ -915,8 +915,8 @@ namespace OfficeIMO.Tests
         public void Test_WorkbookActiveWorksheetIsAbsentWithoutWorksheets() {
             using var document = ExcelDocument.Create();
 
-            Assert.Equal(-1, document.ActiveWorksheetIndex);
-            Assert.Null(document.ActiveWorksheet);
+            Assert.Equal(-1, document.ActiveSheetIndex);
+            Assert.Null(document.ActiveSheet);
         }
 
         [Theory]
@@ -968,24 +968,24 @@ namespace OfficeIMO.Tests
             loaded.SheetCachingEnabled = cacheSheets;
             Assert.Empty(loaded.ValidateDocument());
             Assert.Equal(new[] { "First", "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
-            Assert.Equal(expectedIndex, loaded.ActiveWorksheetIndex);
-            Assert.Equal(expectedName, loaded.ActiveWorksheet?.Name);
+            Assert.Equal(expectedIndex, loaded.ActiveSheetIndex);
+            Assert.Equal(expectedName, loaded.ActiveSheet?.Name);
             if (expectedName != null) {
-                Assert.Equal(expectedName + " value", loaded.ActiveWorksheet!.Cell(1, 1).GetValue<string>());
+                Assert.Equal(expectedName + " value", loaded.ActiveSheet!.Cell(1, 1).GetValue<string>());
             }
 
-            loaded.ActiveWorksheet("Second");
-            Assert.Equal(1, loaded.ActiveWorksheetIndex);
-            Assert.Equal("Second", loaded.ActiveWorksheet!.Name);
-            Assert.Equal("Second value", loaded.ActiveWorksheet.Cell(1, 1).GetValue<string>());
+            loaded.ActiveSheet(loaded.GetSheet("Second"));
+            Assert.Equal(1, loaded.ActiveSheetIndex);
+            Assert.Equal("Second", loaded.ActiveSheet!.Name);
+            Assert.Equal("Second value", loaded.ActiveSheet.Cell(1, 1).GetValue<string>());
             using var saved = new MemoryStream();
             loaded.Save(saved);
             saved.Position = 0;
             using var reloaded = ExcelDocument.Load(saved);
             Assert.Empty(reloaded.ValidateDocument());
-            Assert.Equal(1, reloaded.ActiveWorksheetIndex);
-            Assert.Equal("Second", reloaded.ActiveWorksheet!.Name);
-            Assert.Equal("Second value", reloaded.ActiveWorksheet.Cell(1, 1).GetValue<string>());
+            Assert.Equal(1, reloaded.ActiveSheetIndex);
+            Assert.Equal("Second", reloaded.ActiveSheet!.Name);
+            Assert.Equal("Second value", reloaded.ActiveSheet.Cell(1, 1).GetValue<string>());
             using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(reloaded);
             Assert.Single(snapshot.WorkbookPart.ChartsheetParts);
             Assert.Equal(2U, snapshot.WorkbookPart.Workbook

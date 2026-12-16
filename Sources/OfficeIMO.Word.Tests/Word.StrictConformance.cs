@@ -93,15 +93,15 @@ namespace OfficeIMO.Tests {
         public void StrictDocument_ReadsStrictValueForms() {
             using WordDocument document = WordDocument.Load(new MemoryStream(CreateHandBuiltStrictDocument()));
 
-            Assert.Equal(WordParagraphAlignment.Left, document.Paragraphs[0].Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, document.Paragraphs[1].Alignment);
+            Assert.Equal(OfficeAlignment.Left, document.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Right, document.Paragraphs[1].Alignment);
 
             WordTable table = Assert.Single(document.Tables);
             Assert.Equal(WordTableAlignment.Right, table.Alignment);
             Assert.Equal(50D, table.Width!.Value.PercentValue!.Value, 6);
 
             WordComment comment = Assert.Single(document.Comments);
-            Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, 500, DateTimeKind.Utc), comment.DateTime!.Value.ToUniversalTime());
+            Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, 500, DateTimeKind.Utc), comment.Created!.Value.ToUniversalTime());
 
             WordRevisionInfo revision = Assert.Single(document.InspectReview().Revisions);
             Assert.Equal(new DateTime(2026, 3, 4, 3, 6, 7, DateTimeKind.Utc), revision.DateTime!.Value.ToUniversalTime());

@@ -14,19 +14,17 @@ public partial class HtmlOfficeAdapters {
     public void PowerPointTableBorderLossesKeepCountsAndFirstSeenOrderPerTable() {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
-        var repeated = slide.AddTable(1, 2, OfficeLength.Points(20), OfficeLength.Points(20),
-            OfficeLength.Points(200), OfficeLength.Points(40));
+        var repeated = slide.AddTable(1, 2, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(200), Height = OfficeLength.Points(40) });
         foreach (var cell in repeated.Rows[0].Cells) {
             cell.Text = "Repeated";
             cell.Borders(PowerPointTableCellBorders.Left | PowerPointTableCellBorders.Top,
-                OfficeColor.Black, OfficeLength.Points(1), PowerPointLineDashStyle.DashDot);
+                OfficeColor.Black, OfficeLength.Points(1), OfficeStrokeDashStyle.DashDot);
             cell.Borders(PowerPointTableCellBorders.DiagonalDown, OfficeColor.Black);
         }
-        var single = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(80),
-            OfficeLength.Points(100), OfficeLength.Points(40));
+        var single = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(80), Width = OfficeLength.Points(100), Height = OfficeLength.Points(40) });
         single.Rows[0].Cells[0].Text = "Single";
         single.Rows[0].Cells[0].Borders(PowerPointTableCellBorders.Bottom,
-            OfficeColor.Black, OfficeLength.Points(1), PowerPointLineDashStyle.DashDot);
+            OfficeColor.Black, OfficeLength.Points(1), OfficeStrokeDashStyle.DashDot);
 
         string html = document.ToHtml(null, out OfficeConversionReport report);
 
@@ -52,8 +50,7 @@ public partial class HtmlOfficeAdapters {
     [Fact]
     public void PowerPointSemanticTableKeepsSourceCellPaintAndGridDimensions() {
         using var document = PowerPointDocument.Create();
-        var table = document.AddSlide().AddTable(1, 2,
-            OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(200), OfficeLength.Points(80));
+        var table = document.AddSlide().AddTable(1, 2, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(40), Width = OfficeLength.Points(200), Height = OfficeLength.Points(80) });
         table.ColumnWidths(OfficeLength.Points(80), OfficeLength.Points(120));
         table.RowHeight(0, OfficeLength.Points(36));
         var cell = table.Rows[0].Cells[0];
@@ -61,7 +58,7 @@ public partial class HtmlOfficeAdapters {
         cell.FillColor = OfficeColor.Parse("#123456");
         cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("#654321"), OfficeLength.Points(2));
         cell.PaddingLeft = OfficeLength.Zero;
-        cell.HorizontalAlignment = PowerPointTextAlignment.Right;
+        cell.HorizontalAlignment = OfficeAlignment.Right;
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         var transparent = table.Rows[0].Cells[1];
         transparent.Text = "Unfilled";
@@ -91,8 +88,7 @@ public partial class HtmlOfficeAdapters {
         document.SlideSize.Size(OfficeLength.Points(180), OfficeLength.Points(100));
         var slide = document.AddSlide();
         slide.BackgroundColor = OfficeColor.Yellow;
-        var table = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(20),
-            OfficeLength.Points(120), OfficeLength.Points(48));
+        var table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(120), Height = OfficeLength.Points(48) });
         table.StyleId = "{3B4B98B0-60AC-42C2-AFA5-B58CD77FA1E5}";
         table.FirstRow = true;
         table.BandedRows = false;
@@ -116,8 +112,7 @@ public partial class HtmlOfficeAdapters {
     public void PowerPointInheritedDoubleBordersKeepTwoStrokesAndTheirOverallWidth() {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
-        var table = slide.AddTable(2, 1, OfficeLength.Points(20), OfficeLength.Points(20),
-            OfficeLength.Points(120), OfficeLength.Points(60));
+        var table = slide.AddTable(2, 1, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(120), Height = OfficeLength.Points(60) });
         table.StyleId = "{B301B821-A1FF-4177-AEE7-76D212191A09}";
         table.FirstRow = false;
         table.LastRow = true;
@@ -143,8 +138,7 @@ public partial class HtmlOfficeAdapters {
         string styled;
         if (powerPoint) {
             using var document = PowerPointDocument.Create();
-            var table = document.AddSlide().AddTable(2, 2,
-                OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(200), OfficeLength.Points(80));
+            var table = document.AddSlide().AddTable(2, 2, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(40), Width = OfficeLength.Points(200), Height = OfficeLength.Points(80) });
             table.Rows[0].Cells[0].Text = "Qty";
             table.Rows[1].Cells[0].Text = "12";
             plain = document.ToHtml(new PowerPointHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });

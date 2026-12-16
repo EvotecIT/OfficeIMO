@@ -40,13 +40,13 @@ public sealed partial class IWorkRuntimeWorkload {
         try {
             switch (operation) {
                 case "CancelDuringLoad":
-                    IWorkSourceDocument.Load(stream, new() { ExpectedKind = _kind }, cancellation.Token);
+                    IWorkDocument.Load(stream, new() { ExpectedKind = _kind }, cancellation.Token);
                     break;
                 case "CancelDuringConvert":
                     using (IDisposable result = _kind switch {
-                        IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Pages }, cancellation.Token).ConvertToWord(cancellationToken: cancellation.Token),
-                        IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Numbers }, cancellation.Token).ConvertToExcel(cancellationToken: cancellation.Token),
-                        IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Keynote }, cancellation.Token).ConvertToPowerPoint(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Pages => IWorkDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Pages }, cancellation.Token).ConvertToWord(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Numbers => IWorkDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Numbers }, cancellation.Token).ConvertToExcel(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Keynote => IWorkDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Keynote }, cancellation.Token).ConvertToPowerPoint(cancellationToken: cancellation.Token),
                         _ => throw new InvalidOperationException()
                     }) { }
                     break;

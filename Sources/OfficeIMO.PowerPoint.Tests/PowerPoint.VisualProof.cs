@@ -46,19 +46,19 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
                     PowerPointTextBox title = slide.AddTextBox("Shared fidelity proof",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(36),global::OfficeIMO.OfficeLength.Points(480),global::OfficeIMO.OfficeLength.Points(46));
-                    title.Title = "Slide title";
+                    title.AltTextTitle = "Slide title";
                     title.Language("en-US");
                     title.Color = OfficeColor.Parse("172033");
                     title.FontSize = global::OfficeIMO.OfficeLength.Points(28);
                     PowerPointTextBox body = slide.AddTextBox(
                         "One OfficeDrawing scene feeds PNG, SVG, positioned HTML, and faithful PDF.",                        global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(560),global::OfficeIMO.OfficeLength.Points(60));
-                    body.Title = "Fidelity statement";
+                    body.AltTextTitle = "Fidelity statement";
                     body.Language("en-US");
                     body.Color = OfficeColor.Parse("30343B");
                     body.FontSize = global::OfficeIMO.OfficeLength.Points(16);
                     PowerPointAutoShape accent = slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(205), OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(18), "Decorative accent");
                     accent.FillColor = OfficeColor.Parse("0098C8");
-                    accent.OutlineColor = OfficeColor.Parse("0098C8");
+                    accent.StrokeColor = OfficeColor.Parse("0098C8");
                     accent.Decorative = true;
                     presentation.Save();
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
         public void VisualReviewSharedSnapshotHonorsTableSuppression() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
-            PowerPointTable table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(45));
+            PowerPointTable table = presentation.AddSlide().AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(180), Height = global::OfficeIMO.OfficeLength.Points(45) });
             table.GetCell(0, 0).Text = "FILTERED REVIEW TABLE";
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {

@@ -143,7 +143,7 @@ public sealed class PdfTableHeaderFragmentTests {
         Action<PdfContentBuilder> content = builder => {
             if (!outerFiller) builder.Paragraph(p => p.AddText("FillerMarker"), style: Line(fillerHeight));
             if (incomingKeep) builder.Paragraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
-            builder.Table(rows, style: style);
+            builder.Table(rows, new PdfTableOptions { Style = style });
         };
         return PdfDocument.Create(document => document.Content(root => {
             if (outerFiller) root.Paragraph(p => p.AddText("FillerMarker"), style: Line(fillerHeight));
@@ -166,7 +166,7 @@ public sealed class PdfTableHeaderFragmentTests {
         Action<PdfContentBuilder> content = builder => {
             builder.Paragraph(p => p.AddText("FillerMarker"), style: Line(incomingKeep ? 50 : 70));
             if (incomingKeep) builder.Paragraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
-            builder.Table(rows, style: style);
+            builder.Table(rows, new PdfTableOptions { Style = style });
         };
         return PdfDocument.Create(document => document.Content(root => {
             if (mode == "row") root.Row(row => row.PercentColumn(100, content));
@@ -176,7 +176,7 @@ public sealed class PdfTableHeaderFragmentTests {
 
     private static PdfTableStyle HeaderStyle() => new() {
         HeaderRowCount = 1, RepeatHeaderRowCount = 1,
-        MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0, CellPaddingX = P(0), CellPaddingY = P(0),
+        MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0, CellPaddingLeft = P(0), CellPaddingRight = P(0), CellPaddingTop = P(0), CellPaddingBottom = P(0),
         FontSize = P(12), LineHeight = 20D / 12D, SpacingBefore = P(0), SpacingAfter = P(0), HeaderBold = false,
         BorderWidth = P(0), RowSeparatorWidth = P(0)
     };
@@ -196,7 +196,7 @@ public sealed class PdfTableHeaderFragmentTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(P(400), P(220)),
+            Size = new OfficePageSize(P(400), P(220)),
             Margins = { Left = P(40), Right = P(40), Top = P(40), Bottom = P(40) }
         },
         DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = P(12), MaxGeneratedPages = 8

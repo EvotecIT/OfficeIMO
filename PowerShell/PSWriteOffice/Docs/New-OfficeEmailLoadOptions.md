@@ -21,10 +21,21 @@ Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell p
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
-Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult
+$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
+Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -ReportVariable report
 ```
 
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50
+Get-ChildItem -Path .\Quarantine -Filter *.eml | ForEach-Object {
+    $message = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -ReportVariable report
+    [pscustomobject]@{ Subject = $message.Subject; Diagnostics = $report.NativeDiagnostics }
+}
+```
+
+Caps message size, attachment size and MIME depth before reading quarantined mail.
 
 ## PARAMETERS
 

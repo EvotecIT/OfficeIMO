@@ -48,10 +48,10 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             Assert.True(result.Document.SourceFormat == WordFileFormat.Doc);
             Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "First Word COM paragraph");
-            Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "Centered Word COM paragraph" && paragraph.Alignment == WordParagraphAlignment.Center);
-            Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "Right Word COM paragraph" && paragraph.Alignment == WordParagraphAlignment.Right);
+            Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "Centered Word COM paragraph" && paragraph.Alignment == OfficeAlignment.Center);
+            Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "Right Word COM paragraph" && paragraph.Alignment == OfficeAlignment.Right);
             Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "bold Word COM paragraph" && paragraph.Bold);
-            Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "underlined red Word COM paragraph" && paragraph.Underline == WordUnderlineStyle.Single);
+            Assert.Contains(result.Document.Paragraphs, paragraph => paragraph.Text == "underlined red Word COM paragraph" && paragraph.UnderlineStyle == OfficeTextDecorationStyle.Single);
 
             result.Document.Save(nativeDocPath);
             AssertDocumentsOpenViaWordComWhenAvailable(new[] { nativeDocPath }, "The OfficeIMO native DOC output did not open through desktop Word.");
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create()) {
                 WordParagraph paragraph = document.AddParagraph("Body with desktop Word footnote");
-                paragraph.AddFootNote("Desktop Word footnote");
+                paragraph.AddFootnote("Desktop Word footnote");
                 document.Save(nativeDocPath);
             }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create()) {
                 WordParagraph paragraph = document.AddParagraph("Body with desktop Word endnote");
-                paragraph.AddEndNote("Desktop Word endnote");
+                paragraph.AddEndnote("Desktop Word endnote");
                 document.Save(nativeDocPath);
             }
 
@@ -152,13 +152,13 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = result.Document.Paragraphs
                 .First(item => item.Text == "Custom style Word COM paragraph");
 
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocOfficeIMOCustomBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             WordParagraph convertedParagraph = converted.Paragraphs
                 .First(item => item.Text == "Custom style Word COM paragraph");
-            Assert.Equal(WordParagraphStyles.Custom, convertedParagraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, convertedParagraph.Style);
             Assert.Equal("LegacyDocOfficeIMOCustomBody", convertedParagraph.StyleId);
             Assert.Contains(
                 WordPartXml.Styles(converted).OfType<Style>(),

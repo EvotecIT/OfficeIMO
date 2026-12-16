@@ -8,8 +8,11 @@ namespace OfficeIMO.PowerPoint {
         private OfficeXmlNode PictureBlipFill => XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill");
         private OfficeXmlNode ImageBlip => PictureBlipFill.Child(OfficeXmlNamespaces.DrawingML, "blip");
 
-        /// <summary>Returns a snapshot of the embedded image bytes for export adapters.</summary>
-        public byte[] GetImageBytes() => GetImageBytes(maximumBytes: null);
+        /// <summary>Returns a copy of the embedded image bytes; for an SVG picture, the SVG source.</summary>
+        public byte[] ToBytes() => GetImageBytes(maximumBytes: null);
+
+        /// <summary>Opens a read-only stream over a copy of the embedded image bytes.</summary>
+        public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
 
         /// <summary>Returns the raster fallback of an SVG picture, for renderers that cannot draw its SVG.</summary>
         internal bool TryGetRasterFallback(int? maximumBytes, out byte[] bytes) {

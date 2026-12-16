@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_RemapAndRemoveLegacyCommentVml() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment(1, 1, "Move me", author: "Tester");
+            sheet.AddComment(1, 1, "Move me", author: "Tester");
             int[] before = SavedCommentVmlAnchor(sheet);
 
             sheet.Range("A1").MoveTo("B1");

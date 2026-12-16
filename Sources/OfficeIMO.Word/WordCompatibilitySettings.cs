@@ -44,7 +44,7 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance of <see cref="WordCompatibilitySettings"/>.
         /// </summary>
         /// <param name="document">Word document associated with the settings.</param>
-        public WordCompatibilitySettings(WordDocument document) {
+        internal WordCompatibilitySettings(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
             _document = document;
             document.CompatibilitySettings = this;

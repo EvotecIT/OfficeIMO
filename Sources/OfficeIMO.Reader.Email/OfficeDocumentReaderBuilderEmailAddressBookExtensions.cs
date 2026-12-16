@@ -16,7 +16,7 @@ public static class OfficeDocumentReaderBuilderEmailAddressBookExtensions {
         ReaderEmailAddressBookOptions registeredOptions =
             ReaderEmailAddressBookOptionsCloner.CloneOrDefault(options);
         OfflineAddressBookReaderOptions addressBookOptions =
-            registeredOptions.AddressBookOptions ?? OfflineAddressBookReaderOptions.Default;
+            registeredOptions.AddressBookOptions ?? OfflineAddressBookReaderOptions.Defaults;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

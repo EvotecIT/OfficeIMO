@@ -11,17 +11,17 @@ Gets editable slides from a live document, or detached slide summaries from file
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficePowerPointSlide [[-Document] <PowerPointDocument>] [-Slide <int[]>] [-Summary] [<CommonParameters>]
+Get-OfficePowerPointSlide [[-Document] <PowerPointDocument>] [-Slide <PowerPointSlideSelector[]>] [-Summary] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficePowerPointSlide [-Path] <string[]> [-Slide <int[]>] [-Summary] [<CommonParameters>]
+Get-OfficePowerPointSlide [-Path] <string[]> [-Slide <PowerPointSlideSelector[]>] [-Summary] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficePowerPointSlide -LiteralPath <string[]> [-Slide <int[]>] [-Summary] [<CommonParameters>]
+Get-OfficePowerPointSlide -LiteralPath <string[]> [-Slide <PowerPointSlideSelector[]>] [-Summary] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -92,10 +92,10 @@ Accept wildcard characters: True
 ```
 
 ### -Slide
-Gets or sets one-based slide positions; omission selects every slide.
+Gets or sets native slides or one-based slide positions; omission selects every slide.
 
 ```yaml
-Type: Int32[]
+Type: PowerPointSlideSelector[]
 Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:

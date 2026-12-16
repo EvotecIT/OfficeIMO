@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
         internal static void Create(string folder) {
             var document = VisioDocument.Create(Path.Combine(folder, "example.vsdx"))
                 .Flowchart("Support triage", flow => flow
-                    .Theme(VisioStyleTheme.Process()).RouteBranches(laneSpacing: 0.6)
+                    .Theme(VisioStyleTheme.Process()).RouteBranches(laneSpacing: OfficeLength.Inches(0.6))
                     .Start("received", "Request received")
                     .Step("classify", "Confirm scope and impact")
                     .Step("investigate", "Assign owner and investigate")
@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     .Decision("resolved", "Outcome accepted?")
                     .End("closed", "Record result and close")
                     .Branch("resolved", "No / investigate further", "investigate"));
-            document.Pages[0].FitToContent(0.7, 0.6);
+            document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.6));
             document.Save();
         }
     }

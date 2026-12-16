@@ -33,11 +33,11 @@ public sealed class MermaidDocumentTests {
         var failed = fences.Single(block => block.Content == "not-a-diagram");
         var diagnostics = new List<MarkupDiagnostic>();
 
-        MermaidMarkdownAdapter.Materialize(document, diagnostics.Add);
+        MermaidMarkdownAdapter.Materialize(document, diagnostic: diagnostics.Add);
 
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
         Assert.Equal("Request approval", image.Caption);
-        Assert.Equal("Approval flow", image.PlainAlt);
+        Assert.Equal("Approval flow", image.PlainAltText);
         Assert.Same(failed, document.DescendantObjectsOfType<CodeBlock>().Single(block => block.Language == "mermaid"));
         Assert.Contains(document.DescendantObjectsOfType<CodeBlock>(), block => block.Language == "csharp");
         var error = Assert.Single(diagnostics, item => item.Severity == VisualDiagnosticSeverity.Error);
@@ -48,7 +48,7 @@ public sealed class MermaidDocumentTests {
     public void WordAndPdfEmbedTheRenderedImageAndPreserveCaption() {
         var document = MarkdownDocument.Parse("# Report\n\n" + Fence);
         document.DescendantObjectsOfType<CodeBlock>().Single().Caption = "Request approval";
-        MermaidMarkdownAdapter.Materialize(document, MermaidMarkdownImageFormat.Png);
+        MermaidMarkdownAdapter.Materialize(document, OfficeImageExportFormat.Png);
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
         var png = Convert.FromBase64String(image.Path.Substring(image.Path.IndexOf(',') + 1));
 
@@ -66,7 +66,7 @@ public sealed class MermaidDocumentTests {
         using var xmlReader = new StreamReader(package.GetEntry("word/document.xml")!.Open());
         var xml = XDocument.Parse(xmlReader.ReadToEnd());
         Assert.Contains("Request approval", xml.Root!.Value);
-        Assert.Contains(xml.Descendants().Attributes("descr"), value => value.Value == image.PlainAlt);
+        Assert.Contains(xml.Descendants().Attributes("descr"), value => value.Value == image.PlainAltText);
 
         using var convertedPdf = document.ToPdf();
         byte[] pdf = convertedPdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -83,7 +83,7 @@ public sealed class MermaidDocumentTests {
             "```mermaid\nsequenceDiagram\nAlice->>Bob: Request\nloop Retry\nBob-->>Alice: Response\n```";
         var diagnostics = new List<MarkupDiagnostic>();
         var document = MarkdownDocument.Parse(source);
-        MermaidMarkdownAdapter.Materialize(document, MermaidMarkdownImageFormat.Png, diagnostics.Add);
+        MermaidMarkdownAdapter.Materialize(document, OfficeImageExportFormat.Png, diagnostics.Add);
 
         var error = Assert.Single(diagnostics, item => item.Severity == VisualDiagnosticSeverity.Error);
         Assert.Equal(16, error.Line);
@@ -205,7 +205,7 @@ public sealed class MermaidDocumentTests {
         Assert.Equal(image.Alt, picture.AltText);
         Assert.Equal("Approval flow", picture.AltText);
         var png = Convert.FromBase64String(image.Source.Substring(image.Source.IndexOf(',') + 1));
-        Assert.Equal(png, picture.GetImageBytes());
+        Assert.Equal(png, picture.ToBytes());
         Assert.True(OfficeImageReader.TryValidateContent(png, null, out var info));
         Assert.Equal(info.Width / (double)info.Height, picture.Width.ToInches() / picture.Height.ToInches(), precision: 4);
         var caption = Assert.Single(presentation.Slides.SelectMany(slide => slide.TextBoxes), text => text.Text == "Request approval");
@@ -230,7 +230,7 @@ public sealed class MermaidDocumentTests {
         var rendered = MermaidMarkdownAdapter.Materialize(MarkdownDocument.Parse(Fence))
             .DescendantObjectsOfType<ImageBlock>().Single();
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        markup.Blocks.Add(new OfficeMarkupImageBlock(rendered.Path, rendered.PlainAlt) {
+        markup.Blocks.Add(new OfficeMarkupImageBlock(rendered.Path, rendered.PlainAltText) {
             Caption = "Request approval",
             Placement = new OfficeMarkupPlacement { X = "3", Y = "2", Width = "4", Height = "1" }
         });
@@ -282,7 +282,7 @@ public sealed class MermaidDocumentTests {
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         markup.Blocks.Add(new OfficeMarkupImageBlock(uri, "Embedded image"));
         using var presentation = markup.ToPowerPoint();
-        Assert.Equal(bytes, Assert.Single(presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>()).GetImageBytes());
+        Assert.Equal(bytes, Assert.Single(presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>()).ToBytes());
         markup.Profile = OfficeMarkupProfile.Document;
         using var word = markup.ToWord();
         AssertWordImageFitsContent(word);

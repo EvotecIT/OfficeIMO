@@ -46,16 +46,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Writes imported rows and then fixes up their status inside the same block, without a -Document variable.</para>
 /// </example>
 [Cmdlet(VerbsData.Edit, "OfficeExcelRow", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
+[OutputType(typeof(ExcelPowerShellRowEdit))]
 public sealed class EditOfficeExcelRowCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector? Sheet { get; set; }
 
     /// <summary>A1 cell range on the selected worksheet.</summary>

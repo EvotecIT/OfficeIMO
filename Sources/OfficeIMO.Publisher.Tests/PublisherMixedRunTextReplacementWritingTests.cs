@@ -53,7 +53,7 @@ public sealed class PublisherMixedRunTextReplacementWritingTests {
             saved.TextStories.Where(s => s.Id != story.Id).Select(s => (s.Id, s.Text)));
         if (cells) {
             var actual = saved.Pages[page].Tables.Single();
-            Assert.Equal(table!.ColumnWidths, actual.ColumnWidths); Assert.Equal(table.RowHeights, actual.RowHeights);
+            Assert.Equal(table!.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(table.RowHeightPoints, actual.RowHeightPoints);
             Assert.Equal(table.Cells[1].Text, actual.Cells[1].Text); Assert.Equal(table.Cells[2].Text, actual.Cells[2].Text);
             foreach (int index in new[] { 0, 3 }) Check(Select(table.Cells[index].Paragraphs), actual.Cells[index].Paragraphs,
                 index == 0 ? 0 : original.Count + 2, index == 0 ? 0 : requested.Length + 2);

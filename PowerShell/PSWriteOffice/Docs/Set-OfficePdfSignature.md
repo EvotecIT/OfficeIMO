@@ -36,21 +36,19 @@ Confirmation precedes loading, native mutation and output creation. This command
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficePdfSignature -Path @('C:\Path') -OutputPath 'C:\Path' -SignaturePath 'C:\Path'
+Set-OfficePdfSignature -Path .\Contracts\MSA-Contoso-Prepared.pdf -SignaturePath .\Contracts\MSA-Contoso.p7s -OutputPath .\Contracts\MSA-Contoso-Signed.pdf
 ```
 
+Writes the CMS signature returned by the signer into the prepared placeholder.
 
 ### EXAMPLE 2
 ```powershell
-Set-OfficePdfSignature -OutputPath 'C:\Path' -SignaturePath 'C:\Path' -LiteralPath @('C:\Path')
+$report = Set-OfficePdfSignature -Path .\Contracts\MSA-Contoso-Prepared.pdf -SignaturePath .\Contracts\MSA-Contoso.p7s -OutputPath .\Contracts\MSA-Contoso-Signed.pdf -PassThru
+$report.Signatures
+$report.Findings
 ```
 
-
-### EXAMPLE 3
-```powershell
-Set-OfficePdfSignature -SignaturePath 'C:\Path' -OutputDirectory 'Value' -LiteralPath @('C:\Path')
-```
-
+Injects the signature and checks the returned validation report before the contract is sent.
 
 ## PARAMETERS
 

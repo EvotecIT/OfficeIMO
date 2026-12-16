@@ -21,7 +21,7 @@ public sealed class ExtractionFixtureTests {
     public async Task WordDocumentKeepsHeadingsListsTablesAndImages() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Applies to all staff.");
             WordList list = document.AddList(WordListStyle.Bulleted);
             list.AddItem("First rule");
@@ -98,7 +98,7 @@ public sealed class ExtractionFixtureTests {
     public async Task PdfHeadingsOpenSectionsOnSizedPages() {
         PdfDocument pdf = PdfDocument.Create(
             builder => builder.Content(content => content.H1("PDF Title").Paragraph("This is a PDF body.")),
-            new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(420), OfficeLength.Points(360)) } });
+            new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeLength.Points(420), OfficeLength.Points(360)) } });
 
         ExtractionDocument extracted = await ExtractAsync(pdf.ToBytes(), "report.pdf");
 
@@ -122,7 +122,7 @@ public sealed class ExtractionFixtureTests {
             void AddMember(string name, string text, int width) {
                 PdfDocument pdf = PdfDocument.Create(
                     builder => builder.Content(content => content.Paragraph(text)),
-                    new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(width), OfficeLength.Points(360)) } });
+                    new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(360)) } });
                 using Stream destination = archive.CreateEntry(name).Open();
                 byte[] bytes = pdf.ToBytes();
                 destination.Write(bytes, 0, bytes.Length);

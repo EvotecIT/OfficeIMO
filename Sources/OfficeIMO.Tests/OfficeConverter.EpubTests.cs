@@ -13,7 +13,7 @@ public sealed class OfficeConverterEpubTests {
     public async Task EpubPdfCompressionUsesTheSelectedRoutePassword(OfficeConversionProfile profile) {
         const string htmlPassword = "styled-epub-password";
         const string readerPassword = "reader-epub-password";
-        var book = EpubPublication.Create("Protected publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-compression-security" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Protected publication", Language = "en", Identifier = "urn:officeimo:epub-compression-security" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<p>Protected EPUB content</p>");
 
         using var input = new MemoryStream(book.ToBytes());
@@ -21,7 +21,7 @@ public sealed class OfficeConverterEpubTests {
         var options = new OfficeConversionOptions {
             OutputProfile = profile,
             CompressPdfOutput = true,
-            Html = new HtmlPdfExportOptions {
+            HtmlPdf = new HtmlPdfExportOptions {
                 PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(htmlPassword))
             },
             ReaderPdf = new() {
@@ -44,7 +44,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubConversionUsesSpineOrderLinkedStylesImagesAndNavigation() {
-        var book = EpubPublication.Create("A publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:styled-epub-pdf-test" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A publication", Language = "en", Identifier = "urn:officeimo:styled-epub-pdf-test" });
         book.AddResource("figure", "EPUB/art/dot.png", "image/png",
             OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.FromRgb(38, 95, 112)), OfficeImageExportFormat.Png));
         book.AddStylesheet("print", "EPUB/styles/book.css", "h1 { font-size: 22pt } img { width: 24px; height: 24px } "
@@ -69,7 +69,7 @@ public sealed class OfficeConverterEpubTests {
         using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf,
-            new OfficeConversionOptions { Html = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } });
+            new OfficeConversionOptions { HtmlPdf = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } });
         using var pdf = PdfDocument.Load(output.ToArray(), new PdfLoadOptions { IncludeArtifactText = true });
 
         Assert.Equal(2, report.ItemsWritten);
@@ -78,9 +78,10 @@ public sealed class OfficeConverterEpubTests {
         Assert.Contains("Closing text", text, StringComparison.Ordinal);
         Assert.Contains("Book page 1", text, StringComparison.Ordinal);
         Assert.Contains("Book page 2", text, StringComparison.Ordinal);
-        PdfLinkAnnotation link = Assert.Single(pdf.Inspect().LinkAnnotations, item => item.Contents == "Continue reading");
+        var pdfInfo = pdf.Inspect();
+        PdfLinkAnnotation link = Assert.Single(pdfInfo.LinkAnnotations, item => item.Contents == "Continue reading");
         Assert.Equal(1, link.PageNumber);
-        PdfNamedDestination closing = Assert.Single(pdf.NamedDestinations, target => target.Name == link.DestinationName);
+        PdfNamedDestination closing = Assert.Single(pdfInfo.NamedDestinations, target => target.Name == link.DestinationName);
         Assert.Equal(2, closing.PageNumber);
         PdfNamedDestination start = FindTarget("Start of closing chapter");
         PdfNamedDestination authored = FindTarget("Authored top anchor");
@@ -89,16 +90,16 @@ public sealed class OfficeConverterEpubTests {
         Assert.True(start.DestinationTop > authored.DestinationTop);
         Assert.True(text.IndexOf("Opening text", StringComparison.Ordinal) < text.IndexOf("Closing text", StringComparison.Ordinal));
         Assert.Equal(22D, Assert.Single(pdf.Read().TextBlocks, block => block.Text == "Opening text").FontSize, precision: 2);
-        Assert.Equal(new[] { 1, 2 }, pdf.Images.Placements().Select(placement => placement.PageNumber));
-        PdfOutlineItem root = Assert.Single(pdf.Outlines);
+        Assert.Equal(new[] { 1, 2 }, pdf.Images.GetPlacements().Select(placement => placement.PageNumber));
+        PdfBookmarkItem root = Assert.Single(pdfInfo.Bookmarks);
         Assert.Equal("Beginning", root.Title);
         Assert.Equal(2, root.PageNumber);
-        PdfOutlineItem child = Assert.Single(root.Children);
+        PdfBookmarkItem child = Assert.Single(root.Children);
         Assert.Equal("End of the story", child.Title);
         Assert.Equal(2, child.PageNumber);
         Assert.Equal(closing.DestinationTop!.Value, child.DestinationTop!.Value, precision: 4);
 
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdf.TaggedContent);
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdfInfo.TaggedContent);
         var structures = tagged.StructureElements.ToDictionary(element => element.ObjectNumber);
         PdfStructureElementInfo document = Assert.Single(tagged.StructureElements, element => element.StructureType == "Document");
         PdfStructureElementInfo[] sections = document.ChildElementObjectNumbers.Select(id => structures[id]).ToArray();
@@ -108,14 +109,14 @@ public sealed class OfficeConverterEpubTests {
         Assert.Equal(sections.Select(section => (int?)section.ObjectNumber), headings.Select(heading => heading.ParentObjectNumber));
 
         PdfNamedDestination FindTarget(string label) {
-            PdfLinkAnnotation annotation = Assert.Single(pdf.Inspect().LinkAnnotations, item => item.Contents == label);
-            return Assert.Single(pdf.NamedDestinations, target => target.Name == annotation.DestinationName);
+            PdfLinkAnnotation annotation = Assert.Single(pdfInfo.LinkAnnotations, item => item.Contents == label);
+            return Assert.Single(pdfInfo.NamedDestinations, target => target.Name == annotation.DestinationName);
         }
     }
 
     [Fact]
     public void StyledEpubKeepsAuthoredFragmentsAndGeneratedFootnoteLinksDistinct() {
-        var book = EpubPublication.Create("Notes", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-footnote-destinations" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Notes", Language = "en", Identifier = "urn:officeimo:epub-pdf-footnote-destinations" });
         book.AddChapter("notes", "EPUB/text/notes.xhtml", "Notes",
             "<h1 id='officeimo-footnote-call-1'>Notes</h1>"
             + "<p>Body <span style='float:footnote'>Footnote text.</span> after the call.</p>"
@@ -126,11 +127,12 @@ public sealed class OfficeConverterEpubTests {
         using var pdf = PdfDocument.Load(output.ToArray());
 
         Assert.Contains("Footnote text.", pdf.ExtractText(), StringComparison.Ordinal);
-        PdfLinkAnnotation[] links = pdf.Inspect().LinkAnnotations.Where(link => link.DestinationName != null).ToArray();
+        var pdfInfo = pdf.Inspect();
+        PdfLinkAnnotation[] links = pdfInfo.LinkAnnotations.Where(link => link.DestinationName != null).ToArray();
         PdfLinkAnnotation headingLink = Assert.Single(links, link => link.Contents == "Go to heading");
         var distinctTargets = links.Select(link => link.DestinationName).Distinct().ToArray();
         Assert.Equal(3, distinctTargets.Length);
-        var destinations = pdf.NamedDestinations.ToDictionary(destination => destination.Name);
+        var destinations = pdfInfo.NamedDestinations.ToDictionary(destination => destination.Name);
         PdfNamedDestination heading = destinations[headingLink.DestinationName!];
         Assert.All(distinctTargets.Where(name => name != headingLink.DestinationName), name =>
             Assert.True(heading.DestinationTop > destinations[name!].DestinationTop));
@@ -138,7 +140,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubConversionKeepsMixedFixedAndReflowableSpinePageSizes() {
-        var book = EpubPublication.Create("Mixed layout", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-fixed-layout" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Mixed layout", Language = "en", Identifier = "urn:officeimo:epub-pdf-fixed-layout" });
         book.AddChapter("reflow", "EPUB/text/reflow.xhtml", "Reflow", "<h1>Reflowable chapter</h1>");
         book.AddChapter("fixed", "EPUB/text/fixed.xhtml", "Fixed", "<h1>Fixed-layout chapter</h1>");
         book.SetFixedLayoutPage("fixed", new EpubFixedLayoutPage(400, 240));
@@ -157,7 +159,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubOutlineTargetsTaggedContentForPdfUa2() {
-        var book = EpubPublication.Create("Tagged publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdfua-outline" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Tagged publication", Language = "en", Identifier = "urn:officeimo:epub-pdfua-outline" });
         book.AddChapter("one", "EPUB/text/one.xhtml", "Opening", "<h1>First heading</h1><p>First chapter.</p>");
         book.AddChapter("two", "EPUB/text/two.xhtml", "Closing", "<h1 id='closing'>Second heading</h1><p>Second chapter.</p>");
         book.Navigation([new EpubNavigationEntry("Opening", "EPUB/text/one.xhtml"),
@@ -167,9 +169,10 @@ public sealed class OfficeConverterEpubTests {
             .FontFamily("OfficeIMO Baseline Sans", font).PdfUa(PdfComplianceProfile.PdfUa2, "en") };
         using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
-        OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { Html = html });
+        OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { HtmlPdf = html });
         using var pdf = PdfDocument.Load(output.ToArray());
-        Assert.Equal(new int?[] { 1, 2 }, pdf.Outlines.Select(outline => outline.PageNumber));
-        Assert.True(pdf.HasTaggedContent);
+        var pdfInfo = pdf.Inspect();
+        Assert.Equal(new int?[] { 1, 2 }, pdfInfo.Bookmarks.Select(outline => outline.PageNumber));
+        Assert.True(pdfInfo.HasTaggedContent);
     }
 }

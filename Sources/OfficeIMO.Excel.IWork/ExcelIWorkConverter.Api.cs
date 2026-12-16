@@ -9,7 +9,7 @@ public static partial class ExcelIWorkConverter {
     /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="IWorkConversionReport.RequireCompleteEditableReconstruction"/>
     /// on the report to reject visual fallbacks and incomplete reconstruction. The typed source projection comes from the source document. Numbers worksheet names and their source sheets are listed in <see cref="IWorkConversionReport.WorksheetMappings"/>.
     /// A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
-    public static ExcelDocument ToExcel(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static ExcelDocument ToExcel(this IWorkDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -22,7 +22,7 @@ public static partial class ExcelIWorkConverter {
 
     /// <summary>Converts a Numbers spreadsheet on the thread pool and returns the Excel workbook with its <see cref="IWorkConversionReport"/>.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this IWorkDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -32,13 +32,13 @@ public static partial class ExcelIWorkConverter {
         }, cancellationToken);
     }
 
-    private static NumbersExcelConversion Convert(IWorkSourceDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
+    private static NumbersExcelConversion Convert(IWorkDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
         NumbersExcelConversion converted = ProjectNumbers(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
         return effective.ApplyLossPolicy(converted, converted.Report);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsExcel(this IWorkSourceDocument package, string path, IWorkConversionOptions? options = null,
+    public static OfficeConversionReport SaveAsExcel(this IWorkDocument package, string path, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -50,7 +50,7 @@ public static partial class ExcelIWorkConverter {
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsExcel(this IWorkSourceDocument package, Stream stream, IWorkConversionOptions? options = null,
+    public static OfficeConversionReport SaveAsExcel(this IWorkDocument package, Stream stream, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -61,7 +61,7 @@ public static partial class ExcelIWorkConverter {
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsExcelAsync(this IWorkSourceDocument package, string path, IWorkConversionOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsExcelAsync(this IWorkDocument package, string path, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -74,7 +74,7 @@ public static partial class ExcelIWorkConverter {
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsExcelAsync(this IWorkSourceDocument package, Stream stream, IWorkConversionOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsExcelAsync(this IWorkDocument package, Stream stream, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
@@ -83,7 +83,7 @@ public static partial class ExcelIWorkConverter {
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, IWorkConversionOptions effective,
+    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkDocument package, string? path, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
         using NumbersExcelConversion result = Convert(package, effective, cancellationToken);
         OfficeConversionReport report = result.Report;

@@ -36,7 +36,7 @@ public sealed class PdfEpubWorkflowTests {
     [Fact]
     public async Task FixedLayoutPreservesSelectedPageOccurrencesAndRotation() {
         using PdfDocument source = PdfDocument.Load(CreateTextPdf());
-        using PdfDocument rotated = source.Pages.Rotate(90, 2);
+        using PdfDocument rotated = source.Edited(copy => copy.Pages.Rotate(90, OfficePageSelector.From(2)));
         using var files = new ConversionFiles(rotated.ToBytes());
         OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
             Layout = PdfEpubLayout.FixedLayout, RenderDpi = 72
@@ -157,7 +157,7 @@ public sealed class PdfEpubWorkflowTests {
                     OfficeColor.FromRgb((byte)(index % 256), (byte)(index / 256), 128)));
                 canvas.Image(png, OfficeLength.Points(8 + (index % 20) * 10),
                     OfficeLength.Points(44 + (index / 20) * 9), OfficeLength.Points(8),
-                    OfficeLength.Points(8), alternativeText: "Color swatch " + index);
+                    OfficeLength.Points(8), altText: "Color swatch " + index);
             }
         });
         using var files = new ConversionFiles(source.ToBytes());
@@ -282,11 +282,15 @@ public sealed class PdfEpubWorkflowTests {
     private static byte[] ReadScan(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "PdfEpub", name));
 
-    private static PdfDocument NewPdf() => PdfDocument.Create(new PdfCreateOptions {
-        PageSetup = { Size = new PdfPageSize(OfficeLength.Points(240), OfficeLength.Points(180)) },
-        CreateOutlineFromHeadings = true,
-        DefaultFont = PdfStandardFont.Helvetica
-    }).Meta(title: "Field guide");
+    private static PdfDocument NewPdf() {
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = { Size = new OfficePageSize(OfficeLength.Points(240), OfficeLength.Points(180)) },
+            CreateOutlineFromHeadings = true,
+            DefaultFont = PdfStandardFont.Helvetica
+        });
+        document.UpdateProperties(new PdfDocumentProperties { Title = "Field guide" });
+        return document;
+    }
 
     private static void AssertFixedPage(EpubDocument book, EpubChapter chapter, int width, int height) {
         Assert.True(chapter.IsFixedLayout);

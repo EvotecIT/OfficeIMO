@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.DifferentFirstPage = true;
                 document.Sections[0].PageSetup.FirstPageHeader.AddParagraph("First header");
 
-                WordSection clone = document.Sections[0].CloneSection();
+                WordSection clone = document.Sections[0].Duplicate();
 
                 Assert.True(clone.PageSetup.DifferentFirstPage);
                 Assert.True(document.Sections[0].PageSetup.DifferentFirstPage);
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             OfficeXmlNode body = WordPackageXml.Main(document).Root.WChild("body");
             OfficeXmlNode extension = body.Append(body.CreateElement(W, "extLst"));
 
-            document.Sections[0].CloneSection();
+            document.Sections[0].Duplicate();
 
             var children = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode child in body.Children()) children.Add(child);

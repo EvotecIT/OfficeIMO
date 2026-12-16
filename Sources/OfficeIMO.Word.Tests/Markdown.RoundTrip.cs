@@ -129,13 +129,13 @@ namespace OfficeIMO.Tests
         {
             using var doc = WordDocument.Create();
             {
-                doc.AddParagraph("Title").Style(WordParagraphStyles.Heading1);
+                doc.AddParagraph("Title").Style(WordParagraphStyle.Heading1);
                 doc.AddParagraph("Hello world");
                 var list1 = doc.AddList(WordListStyle.Bulleted);
                 int level2 = 0;
                 list1.AddItem("One", level2);
                 list1.AddTaskItem("Done", true, level2);
-                list1.AddLinkItem("Docs", new Uri("https://example.com"), false, level2);
+                list1.AddLinkItem("Docs", new Uri("https://example.com"), level2);
                 level2++;
                 list1.AddItem("SubOne", level2);
                 level2++;
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests
                 paragraph5 = paragraph5.AddText(" ");
                 paragraph5.AddFormattedText("I", italic: true);
                 paragraph5 = paragraph5.AddText(" ");
-                paragraph5.AddFormattedText("U", underline: WordUnderlineStyle.Single);
+                paragraph5.AddFormattedText("U", underline: OfficeTextDecorationStyle.Single);
                 paragraph5 = paragraph5.AddText(" ");
                 paragraph5.AddText("S").Strikethrough();
                 paragraph5 = paragraph5.AddText(" ");
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests
                 var row7 = table6.Rows[0];
                 row7.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Name") ?? string.Empty;
                 row7.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Score") ?? string.Empty;
-                row7.RepeatHeaderRowAtTheTopOfEachPage = true;
+                row7.RepeatHeaderRow = true;
                 table6.ConditionalFormattingFirstRow = true;
                 var row8 = table6.AddRow();
                 row8.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Alice") ?? string.Empty;
@@ -196,7 +196,7 @@ namespace OfficeIMO.Tests
             Assert.NotNull(checkboxParagraph);
             Assert.True(checkboxParagraph!.CheckBox!.IsChecked);
             // Verify heading style exists in the collection
-            Assert.Contains(doc2.Paragraphs, p => p.Style == WordParagraphStyles.Heading1);
+            Assert.Contains(doc2.Paragraphs, p => p.Style == WordParagraphStyle.Heading1);
         }
     }
 }

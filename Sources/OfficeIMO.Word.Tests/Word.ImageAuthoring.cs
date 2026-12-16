@@ -13,10 +13,10 @@ public sealed class WordImageAuthoringTests {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Before");
         using var source = new MemoryStream(Gif);
-        var image = paragraph.AddImage(source, "sample.gif", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "sample.gif" });
         paragraph.AddText("After");
         image.Hyperlink = new Uri("https://example.com/image");
-        image.MaximumWidth(OfficeLength.Pixels(16));
+        image.MaxWidth(OfficeLength.Pixels(16));
 
         using var stream = new MemoryStream(document.ToBytes());
         using var package = WordprocessingDocument.Open(stream, false);
@@ -36,17 +36,15 @@ public sealed class WordImageAuthoringTests {
         using var document = WordDocument.Create();
         using var source = new MemoryStream(Gif);
         var image = document.AddImage(source, OfficeLength.Pixels(32), OfficeLength.Pixels(16), new WordImageOptions {
-            FileName = "sample.gif", Title = "Sample", AltText = "An embedded sample",
-            MaximumWidth = OfficeLength.Pixels(24), Alignment = WordParagraphAlignment.Center
+            FileName = "sample.gif", AltTextTitle = "Sample", AltText = "An embedded sample",
+            MaxWidth = OfficeLength.Pixels(24), Alignment = OfficeAlignment.Center
         });
-        Assert.Equal("Sample", image.Title);
+        Assert.Equal("Sample", image.AltTextTitle);
         Assert.Equal("An embedded sample", image.AltText);
-        Assert.Equal(WordParagraphAlignment.Center, image.Paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Center, image.Paragraph.Alignment);
         Assert.Equal(24d, (image.Width?.ToPixels()));
-        Assert.Equal(Gif, Assert.Single(document.GetImageBytes()));
-        foreach (var embedded in document.OpenImageStreams()) {
-            using (embedded) Assert.Equal(Gif.Length, embedded.Length);
-        }
+        Assert.Equal(Gif, image.ToBytes());
+        using (Stream embedded = image.OpenRead()) Assert.Equal(Gif.Length, embedded.Length);
         Assert.True(source.CanRead);
     }
 
@@ -54,8 +52,7 @@ public sealed class WordImageAuthoringTests {
     public void ImageHyperlinkScreenTipRoundTripsWithTheLink() {
         using var document = WordDocument.Create();
         using var source = new MemoryStream(Gif);
-        var image = document.AddParagraph().AddImage(source, "sample.gif", OfficeLength.Pixels(32), OfficeLength.Pixels(32),
-            new WordImageOptions { Hyperlink = new Uri("https://example.com/map") });
+        var image = document.AddParagraph().AddImage(source, OfficeLength.Pixels(32), OfficeLength.Pixels(32), new WordImageOptions { FileName = "sample.gif", Hyperlink = new Uri("https://example.com/map") });
         Assert.Null(image.HyperlinkTooltip);
         image.HyperlinkTooltip = "Open the map";
 
@@ -70,7 +67,7 @@ public sealed class WordImageAuthoringTests {
         Assert.Null(link.Tooltip);
 
         using var plainSource = new MemoryStream(Gif);
-        var plain = reloaded.AddParagraph().AddImage(plainSource, "plain.gif", OfficeLength.Pixels(8), OfficeLength.Pixels(8));
+        var plain = reloaded.AddParagraph().AddImage(plainSource, OfficeLength.Pixels(8), OfficeLength.Pixels(8), new OfficeIMO.Word.WordImageOptions { FileName = "plain.gif" });
         Assert.Throws<InvalidOperationException>(() => plain.HyperlinkTooltip = "No link");
     }
 }

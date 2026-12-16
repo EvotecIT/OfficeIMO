@@ -20,7 +20,7 @@ namespace OfficeIMO.Word.Pdf {
             bool[] explicitCellWidthColumns = new bool[columnCount];
             var spanningWidths = new List<(int Column, int Span, float Width)>();
 
-            var gridColumnWidths = table.GridColumnWidth;
+            var gridColumnWidths = table.GridColumnWidths;
             if (gridColumnWidths.Count > 0) {
                 for (int i = 0; i < gridWidths.Length && i < gridColumnWidths.Count; i++) {
                     gridWidths[i] = (float)gridColumnWidths[i].ToPoints();
@@ -130,7 +130,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static int ResolveColumnCount(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, int[] rowTrailingColumns) {
-            var gridColumnWidths = table.GridColumnWidth;
+            var gridColumnWidths = table.GridColumnWidths;
             if (gridColumnWidths.Count > 0) {
                 EnsureSupportedColumnCount(gridColumnWidths.Count);
                 return gridColumnWidths.Count;

@@ -59,7 +59,7 @@ public sealed class PdfSourcePassthroughCancellationTests {
     private static byte[] CreateSource(int attachmentBytes) {
         var payload = new byte[attachmentBytes];
         new Random(71283).NextBytes(payload);
-        var options = new PdfCreateOptions().AddEmbeddedFile("payload.bin", payload, "application/octet-stream");
+        var options = new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("payload.bin", payload, "application/octet-stream"));
         return PdfDocument.Create(pdf => pdf.Content(content => content
             .Paragraph(paragraph => paragraph.AddText("Opened PDF passthrough cancellation."))), options).ToBytes();
     }

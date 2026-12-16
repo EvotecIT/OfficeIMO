@@ -90,7 +90,7 @@ public static partial class PowerPointPdfConverterExtensions {
         PowerPointPdfExportOptions options,
         int slideNumber,
         byte[] imageBytes,
-        PptCore.PowerPointImageCrop crop,
+        OfficeImageSourceCrop crop,
         OfficeImageFit fit,
         double x,
         double y,

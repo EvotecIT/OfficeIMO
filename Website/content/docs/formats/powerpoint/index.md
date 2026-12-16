@@ -99,14 +99,14 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 | Edit and organize | [`Set-OfficePowerPointShapeText`](/api/powershell/set-officepowerpointshapetext/) | Sets text on an existing PowerPoint text box or slide placeholder. |
 | Edit and organize | [`Set-OfficePowerPointSlide`](/api/powershell/set-officepowerpointslide/) | Changes a selected slide's title, template layout, background or transition. |
 | Edit and organize | [`Set-OfficePowerPointSlideSize`](/api/powershell/set-officepowerpointslidesize/) | Sets a presentation's slide size using a preset or physical lengths. |
-| Edit and organize | [`Set-OfficePowerPointTableCell`](/api/powershell/set-officepowerpointtablecell/) | Sets text in an existing PowerPoint table cell. |
+| Edit and organize | [`Set-OfficePowerPointTableCell`](/api/powershell/set-officepowerpointtablecell/) | Sets the text, content or spans of a cell in an existing PowerPoint table. |
 | Edit and organize | [`Set-OfficePowerPointTheme`](/api/powershell/set-officepowerpointtheme/) | Restyles a deck or changes the selected masters' colors, fonts and theme name. |
 | Edit and organize | [`Update-OfficePowerPointText`](/api/powershell/update-officepowerpointtext/) | Replaces text in the selected slide or document, including tables by default. |
 | Convert, export and publish | [`Export-OfficePowerPoint`](/api/powershell/export-officepowerpoint/) | Exports objects as a designed presentation with editable tables and optional charts. |
 | Settings for other commands | [`New-OfficePowerPointHtmlOptions`](/api/powershell/new-officepowerpointhtmloptions/) | Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument. |
-| Settings for other commands | [`New-OfficePowerPointImageOptions`](/api/powershell/new-officepowerpointimageoptions/) | Creates discoverable slide rendering settings for Export-OfficeDocumentImage. |
+| Settings for other commands | [`New-OfficePowerPointImageExportOptions`](/api/powershell/new-officepowerpointimageexportoptions/) | Creates discoverable slide rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePowerPointInspectionOptions`](/api/powershell/new-officepowerpointinspectionoptions/) | Chooses native presentation inspection reports without changing a document. |
-| Settings for other commands | [`New-OfficePowerPointOpenDocumentOptions`](/api/powershell/new-officepowerpointopendocumentoptions/) | Creates PowerPoint/OpenDocument conversion settings. |
+| Settings for other commands | [`New-OfficePowerPointOdpOptions`](/api/powershell/new-officepowerpointodpoptions/) | Creates PowerPoint to ODP conversion settings. |
 | Settings for other commands | [`New-OfficePowerPointPdfOptions`](/api/powershell/new-officepowerpointpdfoptions/) | Creates native PowerPoint-to-PDF options for Convert-OfficeDocument. |
 
 ## Related

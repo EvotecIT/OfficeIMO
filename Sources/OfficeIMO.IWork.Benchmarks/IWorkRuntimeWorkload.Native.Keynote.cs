@@ -24,15 +24,15 @@ public sealed partial class IWorkRuntimeWorkload {
                 .Select(drawable => drawable.TextBox!.Content.PlainText).ToArray();
             if (slide.Index != i + 1 || slide.IsSkipped || slide.Images.Count != 0 || slide.Tables.Count != 0
                 || slide.Drawables.Count != texts.Length || slide.PresenterNotes != NativeKeynoteNotes(profile)
-                || slide.BackgroundColor?.RgbHex != NativeKeynoteColors[profile]
+                || slide.BackgroundColor?.ToRgbHex() != NativeKeynoteColors[profile]
                 || !texts.SequenceEqual(NativeKeynoteText[profile]))
-                throw new InvalidDataException($"Native Keynote slide {i + 1} differs: background {slide.BackgroundColor?.RgbHex}, text "
+                throw new InvalidDataException($"Native Keynote slide {i + 1} differs: background {slide.BackgroundColor?.ToRgbHex()}, text "
                     + System.Text.Json.JsonSerializer.Serialize(texts));
             for (int box = 0; box < slide.Drawables.Count; box++) {
                 IWorkGeometry geometry = slide.Drawables[box].TextBox!.Geometry
                     ?? throw new InvalidDataException("Native Keynote frame is missing.");
                 ValidateNativeKeynoteGeometry(box, geometry.Left.ToPoints(), geometry.Top.ToPoints(), geometry.Width.ToPoints(), geometry.Height.ToPoints());
-                if (geometry.RotationDegrees != 0) throw new InvalidDataException("Native Keynote frame rotation differs.");
+                if (geometry.Rotation != 0) throw new InvalidDataException("Native Keynote frame rotation differs.");
             }
             VerifiedUnits++;
         }
@@ -57,7 +57,7 @@ public sealed partial class IWorkRuntimeWorkload {
             int profile = i % 2;
             PowerPointTextBox[] boxes = slide.TextBoxes.ToArray();
             if (slide.Hidden || slide.Shapes.Count != boxes.Length || slide.BackgroundColor != OfficeColor.Parse(NativeKeynoteColors[profile])
-                || slide.GetSpeakerNotesText() != NativeKeynoteNotes(profile)
+                || slide.Notes.Text != NativeKeynoteNotes(profile)
                 || !boxes.Select(box => box.Text.TrimEnd('\n')).SequenceEqual(NativeKeynoteText[profile]))
                 throw new InvalidDataException("Native PPTX text, notes, order or background differs.");
             for (int box = 0; box < boxes.Length; box++) {

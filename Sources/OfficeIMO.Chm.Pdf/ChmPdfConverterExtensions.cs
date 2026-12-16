@@ -27,7 +27,7 @@ public static partial class ChmPdfConverterExtensions {
         // One topic is encrypted by its own conversion. Several topics are merged first, so the merged document is
         // encrypted once with the same settings.
         PdfStandardEncryptionOptions? mergedEncryption = topics.Count > 1 ? template.PdfOptions.Encryption : null;
-        if (mergedEncryption != null) template.PdfOptions.ClearEncryption();
+        if (mergedEncryption != null) template.PdfOptions.Encryption = null;
         var pdfs = new List<PdfDocument>();
         long characters = 0, retainedBytes = 0;
         int nodes = 0;
@@ -61,7 +61,7 @@ public static partial class ChmPdfConverterExtensions {
             PdfSecurityMutationResult encrypted = PdfSecurityEditor.Encrypt(new PdfDocumentConversionResult(value, new PdfConversionReport()).ToBytes(cancellationToken),
                 mergedEncryption, maximumOutputBytes: effective.MaxOutputBytes, cancellationToken: cancellationToken);
             if (!encrypted.PreservationReport.IsPreserved) throw new InvalidOperationException("CHM PDF encryption did not preserve the merged document.");
-            value = encrypted.ToDocument();
+            value = PdfDocument.LoadSnapshot(encrypted.PdfBytes, encrypted.EditReadOptions);
         }
         if (topics.Count > 1) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_PDF_TOPIC_LINKS", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Links between separate help topics are not rebuilt as PDF destinations.", null, "OfficeIMO.Chm.Pdf", OfficeConversionLossKind.Omission));
         if (document.Index.Count != 0) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_PDF_INDEX", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "The compiled help keyword index is not recreated in PDF.", null, "OfficeIMO.Chm.Pdf", OfficeConversionLossKind.Omission));

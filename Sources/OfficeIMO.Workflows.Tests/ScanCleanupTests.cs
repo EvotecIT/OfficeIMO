@@ -69,7 +69,7 @@ public sealed class ScanCleanupTests {
             Assert.Equal(OfficeWorkflowStatus.Completed, result.Status);
             var cleaned = PdfDocument.Load(await File.ReadAllBytesAsync(output));
             Assert.Equal(1, cleaned.Inspect().PageCount); Assert.Equal(300, cleaned.Render.Drawing(1).Width);
-            Assert.True(string.IsNullOrWhiteSpace(cleaned.Reader.Text())); Assert.Single(cleaned.Images.Placements());
+            Assert.True(string.IsNullOrWhiteSpace(cleaned.Reader.Text())); Assert.Single(cleaned.Images.GetPlacements());
             Assert.Equal(source, await File.ReadAllBytesAsync(input));
             File.Delete(output);
             var overwrite = new OfficeWorkflowRequest {

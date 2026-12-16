@@ -20,7 +20,7 @@ public static class ThunderbirdSummaryReader {
     public static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        ThunderbirdSummaryReaderOptions effective = options ?? ThunderbirdSummaryReaderOptions.Default;
+        ThunderbirdSummaryReaderOptions effective = (options ?? ThunderbirdSummaryReaderOptions.Defaults).Validated();
         byte[] data = ReadBounded(stream, effective.MaxInputBytes, cancellationToken);
         var diagnostics = new List<EmailStoreDiagnostic>();
         var parser = new MorkParser(data, effective, diagnostics);

@@ -114,17 +114,17 @@ namespace OfficeIMO.Word.Html {
                 currentParagraph.AddText(string.Empty);
             }
 
-            var created = currentParagraph.AddComment(comment.Author, comment.Initials, comment.Text);
+            var created = currentParagraph.AddComment(comment.Text, comment.Author, comment.Initials);
             ApplyCommentRangeStart(exportedId, currentParagraph, created);
             if (created != null) {
                 if (comment.Date.HasValue) {
-                    created.DateTime = comment.Date.Value;
+                    created.Created = comment.Date.Value;
                 }
 
                 foreach (var reply in comment.Replies) {
-                    var createdReply = created.AddReply(reply.Author, reply.Initials, reply.Text);
+                    var createdReply = created.AddReply(reply.Text, reply.Author, reply.Initials);
                     if (reply.Date.HasValue) {
-                        createdReply.DateTime = reply.Date.Value;
+                        createdReply.Created = reply.Date.Value;
                     }
                 }
             }
@@ -155,7 +155,7 @@ namespace OfficeIMO.Word.Html {
                 currentParagraph.AddText(string.Empty);
             }
 
-            currentParagraph.AddComment(options.HtmlCommentAuthor, options.HtmlCommentInitials, text!);
+            currentParagraph.AddComment(text!, options.HtmlCommentAuthor, options.HtmlCommentInitials);
             HideLastCommentReference(currentParagraph);
         }
 

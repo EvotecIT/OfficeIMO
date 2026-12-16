@@ -12,16 +12,40 @@ public static partial class InvoiceParser {
     private static readonly XNamespace Cbc = InvoiceXml.Cbc;
     private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
 
-    /// <summary>Reads an editable model and reports every unmapped element or attribute. Parsing alone does not establish compliance.</summary>
-    /// <remarks>UBL document notes use the EN 16931 syntax binding: a leading #CODE# identifies BT-21 and the remaining text is BT-22.</remarks>
-    public static InvoiceReadResult Read(byte[] xml) {
-        ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes) throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
-        byte[] snapshot = (byte[])xml.Clone();
+    /// <summary>Reads CII, UBL or FA(3) XML into an editable model and reports every unmapped element or attribute. Parsing alone does not establish compliance.</summary>
+    /// <param name="bytes">Invoice XML; a byte array converts implicitly. The bytes are copied.</param>
+    /// <param name="options">Input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <remarks>
+    /// The syntax is detected from the root element. UBL document notes use the EN 16931 syntax binding: a leading #CODE# identifies
+    /// BT-21 and the remaining text is BT-22. FA(3) national VAT buckets and P_15 are kept verbatim in <see cref="InvoiceReadResult.Fa3"/>;
+    /// no rounding, exchange rate or advance settlement is invented.
+    /// </remarks>
+    public static InvoiceReadResult Read(ReadOnlyMemory<byte> bytes, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        ReadOwned(InvoiceLoadOptions.Snapshot(options).Capture(bytes), cancellationToken);
+
+    /// <summary>Reads invoice XML from the stream's current position to its end. Consumes at most the input limit plus one byte and leaves the stream open.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public static InvoiceReadResult Read(Stream stream, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        ReadOwned(InvoiceLoadOptions.Snapshot(options).Capture(stream, cancellationToken), cancellationToken);
+
+    /// <summary>Reads invoice XML from a file under the same limits.</summary>
+    /// <param name="path">Source file path.</param>
+    /// <param name="options">Input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public static InvoiceReadResult Read(string path, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        ReadOwned(InvoiceLoadOptions.Snapshot(options).Capture(path, cancellationToken), cancellationToken);
+
+    private static InvoiceReadResult ReadOwned(byte[] snapshot, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         XDocument document = InvoiceXml.Parse(snapshot);
+        cancellationToken.ThrowIfCancellationRequested();
+        XElement root = document.Root ?? throw new InvalidDataException("Invoice XML has no document element.");
+        if (root.Name.Namespace == Fa3InvoiceReader.Ns) return Fa3InvoiceReader.Read(root, snapshot);
         InvoiceProfileDeclaration declaration = InvoiceProfileDeclaration.Read(document);
         var context = new InvoiceXmlReadContext();
-        XElement root = document.Root!;
         context.Consume(root);
         Invoice invoice = declaration.Syntax == InvoiceSyntax.Cii ? ReadCii(root, context, declaration.Profile) : ReadUbl(root, context);
         new InvoiceModelLimits().Check(invoice);

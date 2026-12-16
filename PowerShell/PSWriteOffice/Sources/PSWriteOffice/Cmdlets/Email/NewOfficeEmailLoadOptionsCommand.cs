@@ -6,9 +6,17 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.</summary>
 /// <example>
 ///   <summary>Read message diagnostics without retaining attachment payloads.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
-/// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult</code>
+/// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -ReportVariable report</code>
+/// </example>
+/// <example>
+///   <summary>Read untrusted messages with limits.</summary>
+///   <code>$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50
+/// Get-ChildItem -Path .\Quarantine -Filter *.eml | ForEach-Object {
+///     $message = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -ReportVariable report
+///     [pscustomobject]@{ Subject = $message.Subject; Diagnostics = $report.NativeDiagnostics }
+/// }</code>
+///   <para>Caps message size, attachment size and MIME depth before reading quarantined mail.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailLoadOptions))]
@@ -45,20 +53,21 @@ public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {
     [Parameter] [ValidateRange(1, int.MaxValue)] public int MaxAttachmentCount { get; set; } = 10000;
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new EmailLoadOptions(
-        MaxInputBytes,
-        MaxHeaderBytes,
-        MaxHeaderCount,
-        MaxPartCount,
-        MaxMimeDepth,
-        MaxAttachmentBytes,
-        MaxTotalAttachmentBytes,
-        MaxNestedMessageDepth,
-        !NoAttachmentContent.IsPresent,
-        PreserveRawSource.IsPresent,
-        MaxCompoundDirectoryEntries,
-        MaxMapiPropertyCount,
-        MaxDecodedPropertyBytes,
-        MaxTnefAttributeCount,
-        MaxAttachmentCount));
+    protected override void ProcessRecord() => WriteObject(new EmailLoadOptions {
+        MaxInputBytes = MaxInputBytes,
+        MaxHeaderBytes = MaxHeaderBytes,
+        MaxHeaderCount = MaxHeaderCount,
+        MaxPartCount = MaxPartCount,
+        MaxMimeDepth = MaxMimeDepth,
+        MaxAttachmentBytes = MaxAttachmentBytes,
+        MaxTotalAttachmentBytes = MaxTotalAttachmentBytes,
+        MaxNestedMessageDepth = MaxNestedMessageDepth,
+        IncludeAttachmentContent = !NoAttachmentContent.IsPresent,
+        PreserveRawSource = PreserveRawSource.IsPresent,
+        MaxCompoundDirectoryEntries = MaxCompoundDirectoryEntries,
+        MaxMapiPropertyCount = MaxMapiPropertyCount,
+        MaxDecodedPropertyBytes = MaxDecodedPropertyBytes,
+        MaxTnefAttributeCount = MaxTnefAttributeCount,
+        MaxAttachmentCount = MaxAttachmentCount
+    });
 }

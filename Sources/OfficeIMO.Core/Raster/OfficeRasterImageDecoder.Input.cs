@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterImageDecoder {
+internal static partial class OfficeRasterImageDecoder {
     /// <summary>Reads owned encoded bytes within the shared raster size and working-memory limits.</summary>
     /// <remarks>
     /// Reads from the current position, leaves the stream open, and restores a seekable stream's
@@ -27,7 +27,7 @@ public static partial class OfficeRasterImageDecoder {
             }
             if (stream is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> buffer) &&
                 ReferenceEquals(buffer.Array, bytes)) {
-                if (!OfficeBoundedStreamReader.IsFinalCopyWithinLimit(bytes.LongLength, bytes.LongLength)) {
+                if (!OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(bytes.LongLength, bytes.LongLength)) {
                     throw new InvalidDataException("Encoded image copy exceeds the managed working-memory limit.");
                 }
                 additionallyRetainedBytes = bytes.LongLength;

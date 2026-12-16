@@ -155,8 +155,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void OdpTableTemplateAppearanceIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XElement table = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         table.SetAttributeValue(OdfNamespaces.Table + "template-name", "BrandedTable");
@@ -171,11 +171,11 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void UnfilledOdpLineDoesNotReportShapeAppearanceLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpLine line = source.AddSlide().AddLine(OdfLength.Centimeters(1), OdfLength.Centimeters(1),
-            OdfLength.Centimeters(6), OdfLength.Centimeters(2));
+        OdpDocument source = OdpDocument.Create();
+        OdpLine line = source.AddSlide().AddLine(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1),
+            OfficeLength.Centimeters(6), OfficeLength.Centimeters(2));
         line.FillColor = null;
-        line.StrokeColor = OdfColor.Parse("#336699");
+        line.StrokeColor = OfficeColor.Parse("#336699");
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
@@ -185,8 +185,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void RepeatedOdpTableRowsAndCellsConvertAtLogicalPositions() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpTable table = source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        OdpTable table = source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         table.Cell(0, 0).Text = "Repeated";
         XElement tableXml = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
@@ -205,8 +205,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void RepeatedOdpTableRowsRespectLimitBeforeExpansion() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XElement row = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-row").Single();
         row.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1_000);
@@ -291,8 +291,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void OdpTextBoxSizingConstraintsAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2));
         XElement textBox = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "text-box").Single();
         textBox.SetAttributeValue(OdfNamespaces.Fo + "min-height", "3cm");
@@ -305,8 +305,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [InlineData("rel-width", "50%")]
     [InlineData("rel-height", "75%")]
     public void RelativeOdpTextBoxFrameSizingIsExplicitLoss(string attributeName, string value) {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2));
         XElement frame = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "frame").Single();
         frame.SetAttributeValue(OdfNamespaces.Style + attributeName, value);
@@ -317,7 +317,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void OdpSlideFooterDeclarationIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
         XElement page = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "page").Single();
@@ -337,7 +337,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         PowerPointTextBox box = source.Slides[0].AddTextBox("Open agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         box.Paragraphs[0].Runs[0].Hyperlink(destination);
 
-        OdpPresentation target = source.ConvertToOdpWithEvidence().Value;
+        OdpDocument target = source.ConvertToOdpWithEvidence().Value;
         XElement link = target.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "a").Single();
         Assert.Equal("#Agenda", (string?)link.Attribute(OdfNamespaces.XLink + "href"));
@@ -355,7 +355,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         source.Slides[0].AddTextBox("Open second agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink(destination);
 
-        OdpPresentation target = source.ConvertToOdpWithEvidence().Value;
+        OdpDocument target = source.ConvertToOdpWithEvidence().Value;
         XElement link = target.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "a").Single();
         Assert.Equal("#Agenda_2", (string?)link.Attribute(OdfNamespaces.XLink + "href"));
@@ -370,7 +370,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         source.Slides[0].AddTextBox("Open slide",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink(destination);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Equal("Slide2", conversion.Value.Slides[1].Name);
         XElement link = conversion.Value.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "a").Single();
@@ -381,13 +381,13 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void ReusedParagraphStyleStillReportsEachUnmappedLayout() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("Tabbed", OdfStyleFamily.Paragraph);
         style.Element.Add(new XElement(OdfNamespaces.Style + "paragraph-properties",
             new XElement(OdfNamespaces.Style + "tab-stops",
                 new XElement(OdfNamespaces.Style + "tab-stop"))));
         source.Package.MarkXmlDirty("styles.xml");
-        OdpTextBox box = source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpTextBox box = source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2));
         box.AddParagraph("One").StyleName = style.Name;
         box.AddParagraph("Two").StyleName = style.Name;
 
@@ -399,8 +399,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void GroupedOdpTableRowsAreReportedBeforeFlattening() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1).Cell(0, 0).Text = "Grouped";
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1).Cell(0, 0).Text = "Grouped";
         XElement row = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-row").Single();
         row.ReplaceWith(new XElement(OdfNamespaces.Table + "table-row-group", row));
@@ -424,8 +424,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void LinkedOdpTextBoxesAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2)).AddParagraph("Flowing text");
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2)).AddParagraph("Flowing text");
         XElement textBox = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "text-box").Single();
         textBox.SetAttributeValue(OdfNamespaces.Draw + "chain-next-name", "NextFrame");
@@ -436,8 +436,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void OdpHeadingOutlineLevelIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2)).AddParagraph("Heading");
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2)).AddParagraph("Heading");
         XElement paragraph = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "p").Single();
         paragraph.ReplaceWith(new XElement(OdfNamespaces.Text + "h",
@@ -452,8 +452,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [InlineData("text-transform", "capitalize")]
     [InlineData("text-position", "super 40%")]
     public void OdpProjectedTextEffectsAreExplicitLoss(string property, string value) {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpTextBox box = source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2));
+        OdpDocument source = OdpDocument.Create();
+        OdpTextBox box = source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2));
         OdfStyle style = source.Styles.CreateNamed("ProjectedText", OdfStyleFamily.Paragraph);
         style.Element.Add(new XElement(OdfNamespaces.Style + "text-properties",
             new XAttribute((property == "text-transform" ? OdfNamespaces.Fo : OdfNamespaces.Style) + property, value)));
@@ -468,7 +468,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void CustomOdpGeneratorIsMetadataLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
         source.Properties.Generator = "External editor";
 
@@ -529,7 +529,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [Fact]
     public void StockPowerPointRootAndApplicationMetadataAreNotLoss() {
         using PowerPointDocument source = CreatePowerPoint();
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             (mapping.Feature == "presentation-settings" || mapping.Feature == "document-metadata") &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -545,7 +545,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         root.ShowSpecialPlaceholderOnTitleSlide = true;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "presentation-settings" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -560,7 +560,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.NotNull(properties.GetFirstChild<A.NoFill>());
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -596,8 +596,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void NestedOdpTableListRemainsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XElement cell = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.Add(new XElement(OdfNamespaces.Text + "list",
@@ -650,7 +650,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void AuthoredOdpHandoutMasterIsExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide();
         XDocument styles = source.Package.GetXml("styles.xml");
         XElement masterStyles = styles.Root!.Element(OdfNamespaces.Office + "master-styles")!;
@@ -679,8 +679,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [InlineData(3)]
     [InlineData(256)]
     public void DeclaredOdpTableColumnsSurviveSparseRows(int columns) {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-column").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", columns);
         source.Package.MarkXmlDirty("content.xml");
@@ -692,8 +692,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void DeclaredOdpTableColumnLimitIsEnforced() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 8, 3), 1, 1);
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-column").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", "257");
         source.Package.MarkXmlDirty("content.xml");
@@ -702,8 +702,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void LegacyOdpAnimationsAreInspectedAndReported() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Animated");
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Animated");
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Draw + "page").Single()
             .Add(new XElement(OdfNamespaces.Presentation + "animations",
                 new XElement(OdfNamespaces.Presentation + "show-shape",
@@ -715,8 +715,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
 
     [Fact]
     public void OdpCustomGluePointsAreExplicitLoss() {
-        OdpPresentation source = OdpPresentation.Create();
-        source.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Connection");
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Connection");
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Draw + "frame").Single()
             .Add(new XElement(OdfNamespaces.Draw + "glue-point", new XAttribute(OdfNamespaces.Draw + "id", "4"),
                 new XAttribute(OdfNamespaces.Svg + "x", "1cm"), new XAttribute(OdfNamespaces.Svg + "y", "1cm")));
@@ -733,8 +733,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
             new Background(new BackgroundProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
         slide.Slide!.CommonSlideData!.Background = new Background(new BackgroundProperties(new A.GradientFill()));
         using PowerPointDocument loaded = fixture.Load();
-        OdpPresentation converted = loaded.ConvertToOdpWithEvidence().Value;
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(converted.ToBytes()));
+        OdpDocument converted = loaded.ConvertToOdpWithEvidence().Value;
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(converted.ToBytes()));
         XElement page = reopened.Package.GetXml("content.xml").Descendants(OdfNamespaces.Draw + "page").Single();
         Assert.Equal("#336699", reopened.MasterPages[0].BackgroundColor?.ToString());
         string? pageStyle = (string?)page.Attribute(OdfNamespaces.Draw + "style-name");
@@ -752,7 +752,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         return source;
     }
 
-    private static void AssertOdpLoss(OdpPresentation source, string feature) {
+    private static void AssertOdpLoss(OdpDocument source, string feature) {
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
@@ -762,7 +762,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     }
 
     private static void AssertPowerPointLoss(PowerPointDocument source, string feature) {
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(

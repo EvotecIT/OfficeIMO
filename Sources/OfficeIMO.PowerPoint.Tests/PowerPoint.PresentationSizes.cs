@@ -64,9 +64,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(1.0));
-                PowerPointLayoutBox[] columns = presentation.SlideSize.GetColumns(2,margin: OfficeIMO.OfficeLength.Centimeters(1.0),gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
-                PowerPointLayoutBox[] rows = presentation.SlideSize.GetRows(2,margin: OfficeIMO.OfficeLength.Centimeters(1.0),gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(1.0));
+                OfficeRect[] columns = presentation.SlideSize.GetColumns(2,margin: OfficeIMO.OfficeLength.Centimeters(1.0),gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
+                OfficeRect[] rows = presentation.SlideSize.GetRows(2,margin: OfficeIMO.OfficeLength.Centimeters(1.0),gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
 
                 Assert.Equal(content.Left.ToEmus(), columns[0].Left.ToEmus());
                 Assert.Equal(content.Right.ToEmus(), columns[1].Right.ToEmus());
@@ -79,9 +79,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LayoutBoxCanSplitRowsAndColumns() {
-            PowerPointLayoutBox box = new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(1.0),OfficeIMO.OfficeLength.Centimeters(2.0),OfficeIMO.OfficeLength.Centimeters(20.0),OfficeIMO.OfficeLength.Centimeters(10.0));
-            PowerPointLayoutBox[] columns = box.SplitColumns(2,gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
-            PowerPointLayoutBox[] rows = box.SplitRows(2,gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
+            OfficeRect box = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1.0),OfficeIMO.OfficeLength.Centimeters(2.0),OfficeIMO.OfficeLength.Centimeters(20.0),OfficeIMO.OfficeLength.Centimeters(10.0));
+            OfficeRect[] columns = box.SplitColumns(2,gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
+            OfficeRect[] rows = box.SplitRows(2,gutter: OfficeIMO.OfficeLength.Centimeters(1.0));
 
             Assert.Equal(box.Left.ToEmus(), columns[0].Left.ToEmus());
             Assert.Equal(box.Right.ToEmus(), columns[1].Right.ToEmus());
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
                     slide1.Notes.Text = "Notes";
 
                     presentation.AddSlide();
-                    presentation.AddSlide().Hide();
+                    presentation.AddSlide().Hidden = true;
 
                     presentation.Save();
                 }

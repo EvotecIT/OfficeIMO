@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
         public void HtmlToWord_AppendedUnorderedList_DoesNotReuseExistingOrderedNumbering() {
             const string html = "<p>Values:</p><ul style=\"list-style-type:disc\"><li value=\"1\">TODAY: Today</li><li value=\"2\">YESTERDAY: Yesterday</li></ul>";
             using var doc = WordDocument.Create();
-            WordList existing = doc.AddListNumbered();
+            WordList existing = doc.AddList(WordListStyle.Numbered);
             for (int index = 1; index <= 10; index++) {
                 existing.AddItem("Existing " + index);
             }
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
 
             var listItems = doc.Paragraphs.Where(p => p.IsListItem).ToList();   
             Assert.NotEmpty(listItems);
-            Assert.All(listItems, p => Assert.True(p.BiDi));
+            Assert.All(listItems, p => Assert.True(p.RightToLeft));
         }
 
         [Fact]

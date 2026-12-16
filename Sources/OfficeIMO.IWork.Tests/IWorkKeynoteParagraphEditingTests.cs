@@ -8,13 +8,13 @@ public sealed class IWorkKeynoteParagraphEditingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Apple_qualified_paragraphs_and_native_resave_keep_images_and_allow_another_edit(bool nativeResave) {
-        var original = IWorkSourceDocument.Load(Fixture("keynote-created-images-edited-v15.4.key"));
+        var original = IWorkDocument.Load(Fixture("keynote-created-images-edited-v15.4.key"));
         var deck = original.ReadKeynote(); var edit = original.BeginEdit();
         string[] replacements = ["Edited PNG — image behind text", "Edited alpha PNG", "Edited JPEG"];
         for (int index = 0; index < 3; index++)
             edit.SetKeynoteTextBoxParagraphText(deck.Slides[index].TextBoxes[0].SourceIdentity!, 1, replacements[index]);
         Assert.Equal(File.ReadAllBytes(Fixture("keynote-preserved-paragraphs-v15.4.key")), edit.ToBytes(AcceptCaches()));
-        var source = IWorkSourceDocument.Load(Fixture("keynote-preserved-paragraphs" + (nativeResave ? "-edited" : "") + "-v15.4.key"));
+        var source = IWorkDocument.Load(Fixture("keynote-preserved-paragraphs" + (nativeResave ? "-edited" : "") + "-v15.4.key"));
         var output = source.ReadKeynote(); Assert.True(output.HasEditableContent); Assert.Empty(output.Diagnostics);
         if (nativeResave) replacements[2] = "Native checked JPEG";
         for (int index = 0; index < 3; index++) {
@@ -22,10 +22,10 @@ public sealed class IWorkKeynoteParagraphEditingTests {
             var image = Assert.Single(output.Slides[index].Images); var before = Assert.Single(deck.Slides[index].Images);
             Assert.Equal(before.Geometry!.WidthPoints, image.Geometry!.WidthPoints);
             Assert.Equal(before.Geometry.HeightPoints, image.Geometry.HeightPoints);
-            Assert.Equal(before.GetBytes(), image.GetBytes());
+            Assert.Equal(before.ToBytes(), image.ToBytes());
         }
         Assert.Equal(2, output.Slides[1].TextBoxes[1].Content.Paragraphs[0].Runs.Count);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes);
         using var xml = PresentationDocument.Open(new MemoryStream(bytes.ToArray()), false);
@@ -34,7 +34,7 @@ public sealed class IWorkKeynoteParagraphEditingTests {
         foreach (string expected in replacements) Assert.Contains(expected, texts);
         var next = source.BeginEdit(); var first = output.Slides[0].TextBoxes[0];
         next.SetKeynoteTextBoxParagraphText(first.SourceIdentity!, 1, "Native PNG — image behind text");
-        Assert.Equal("Native PNG — image behind text", IWorkSourceDocument.Load(next.ToBytes(AcceptCaches())).ReadKeynote().Slides[0].TextBoxes[0].Content.Paragraphs[0].Text);
+        Assert.Equal("Native PNG — image behind text", IWorkDocument.Load(next.ToBytes(AcceptCaches())).ReadKeynote().Slides[0].TextBoxes[0].Content.Paragraphs[0].Text);
         next.SetKeynoteTextBoxParagraphText(first.SourceIdentity!, 1, first.Content.Paragraphs[0].Text);
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: next.ToBytes(out var nativeReport1), Report: nativeReport1).Report.OutputPackageContentHash);
     }
@@ -46,7 +46,7 @@ public sealed class IWorkKeynoteParagraphEditingTests {
         edit.SetKeynoteTextBoxParagraphText(first.SourceIdentity!, 1, "Bravo café 😃");
         edit.SetKeynoteTextBoxParagraphText(first.SourceIdentity!, 2, "Edited body");
         edit.SetKeynoteTextBoxParagraphText(other.SourceIdentity!, 1, "Other slide");
-        var result = (Bytes: edit.ToBytes(out var nativeReport2, AcceptCaches()), Report: nativeReport2); var saved = IWorkSourceDocument.Load(result.Bytes);
+        var result = (Bytes: edit.ToBytes(out var nativeReport2, AcceptCaches()), Report: nativeReport2); var saved = IWorkDocument.Load(result.Bytes);
         var output = saved.ReadKeynote(); Assert.True(output.HasEditableContent); Assert.Empty(output.Diagnostics);
         Assert.Equal("Bravo café 😃\nEdited body\n", output.Slides[0].TextBoxes[0].Content.PlainText);
         Assert.Equal("Other slide\n", output.Slides[1].TextBoxes[0].Content.PlainText);
@@ -56,15 +56,15 @@ public sealed class IWorkKeynoteParagraphEditingTests {
             output.Slides[0].Drawables.Select(item => item.TextBox!.SourceIdentity!.RecordIdentifier));
         foreach (var record in source.Records) {
             var after = saved.Records.Single(item => item.Identifier == record.Identifier && item.PayloadIndex == record.PayloadIndex);
-            Assert.Equal(record.PayloadLength, after.PayloadLength); Assert.Equal(record.ObjectReferences, after.ObjectReferences);
+            Assert.Equal(record.Length, after.Length); Assert.Equal(record.ObjectReferences, after.ObjectReferences);
             Assert.Equal(record.Versions, after.Versions); Assert.Equal(record.DataReferences, after.DataReferences);
-            if (!result.Report.UpdatedRecords.Any(item => item.RecordIdentifier == record.Identifier)) Assert.Equal(record.GetPayload(), after.GetPayload());
+            if (!result.Report.UpdatedRecords.Any(item => item.RecordIdentifier == record.Identifier)) Assert.Equal(record.ToBytes(), after.ToBytes());
         }
         foreach (var entry in source.Entries.Where(item => !result.Report.UpdatedEntryPaths.Contains(item.Path)))
-            Assert.Equal(entry.GetBytes(), saved.Entries.Single(item => item.Path == entry.Path).GetBytes());
+            Assert.Equal(entry.ToBytes(), saved.Entries.Single(item => item.Path == entry.Path).ToBytes());
         Assert.Equal(first.Geometry!.LeftPoints, output.Slides[0].TextBoxes[0].Geometry!.LeftPoints);
         Assert.Equal(first.Geometry.WidthPoints, output.Slides[0].TextBoxes[0].Geometry!.WidthPoints);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes);
         using var xml = PresentationDocument.Open(new MemoryStream(bytes.ToArray()), false);
@@ -103,11 +103,11 @@ public sealed class IWorkKeynoteParagraphEditingTests {
         Assert.Throws<NotSupportedException>(() => edit.SetKeynoteTextBoxParagraphText(boxes[1].SourceIdentity!, 1, "Other end"));
         Assert.Equal(original.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport6), Report: nativeReport6).Report.OutputPackageContentHash);
         var shape = original.Records.Single(item => item.Identifier == boxes[1].SourceIdentity!.RecordIdentifier && item.PayloadIndex == 0);
-        byte[] payload = shape.GetPayload();
+        byte[] payload = shape.ToBytes();
         byte[] reference = new IWorkProtoWriter(32, default).UInt(1, boxes[0].Content.SourceIdentity!.RecordIdentifier).ToArray();
         foreach (int field in new[] { 2, 4 }) IWorkPreservingWireEdit.ReplaceBytesRange(payload, new[] { (field, -1) }, 0, reference, new(), default);
         var package = IWorkPreservationPackageWriter.Write(original, new Dictionary<IWorkArchiveRecord, byte[]> { [shape] = payload }, AcceptCaches(), default);
-        var shared = IWorkSourceDocument.Load(package.Bytes); Assert.True(shared.ReadKeynote().HasEditableContent);
+        var shared = IWorkDocument.Load(package.Bytes); Assert.True(shared.ReadKeynote().HasEditableContent);
         edit = shared.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetKeynoteTextBoxParagraphText(boxes[0].SourceIdentity!, 1, "Bravo café 😃"));
         Assert.Equal(shared.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport7), Report: nativeReport7).Report.OutputPackageContentHash);
@@ -115,10 +115,10 @@ public sealed class IWorkKeynoteParagraphEditingTests {
 
     [Fact]
     public void Locked_shape_is_rejected_without_mutating_its_native_text() {
-        var original = IWorkSourceDocument.Load(Fixture("keynote-created-images-edited-v15.4.key"));
+        var original = IWorkDocument.Load(Fixture("keynote-created-images-edited-v15.4.key"));
         var box = original.ReadKeynote().Slides[0].TextBoxes[0];
         var record = original.Records.Single(item => item.Identifier == box.SourceIdentity!.RecordIdentifier && item.PayloadIndex == 0);
-        var root = IWorkProtobuf.Parse(record.GetPayload(), new());
+        var root = IWorkProtobuf.Parse(record.ToBytes(), new());
         var shape = IWorkProtobuf.Parse(root.GetBytes(1)!, new());
         byte[] drawable = shape.GetBytes(1)!; bool found = false;
         // Flip the Apple fixture's existing false lock without changing lengths
@@ -134,10 +134,10 @@ public sealed class IWorkKeynoteParagraphEditingTests {
                 default: throw new InvalidDataException("Unexpected fixture wire kind.");
             }
         }
-        Assert.True(found); byte[] payload = record.GetPayload();
+        Assert.True(found); byte[] payload = record.ToBytes();
         IWorkPreservingWireEdit.ReplaceBytesRange(payload, new[] { (1, -1), (1, -1) }, 0, drawable, new(), default);
         var package = IWorkPreservationPackageWriter.Write(original, new Dictionary<IWorkArchiveRecord, byte[]> { [record] = payload }, AcceptCaches(), default);
-        var locked = IWorkSourceDocument.Load(package.Bytes); Assert.True(locked.ReadKeynote().HasEditableContent);
+        var locked = IWorkDocument.Load(package.Bytes); Assert.True(locked.ReadKeynote().HasEditableContent);
         var edit = locked.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetKeynoteTextBoxParagraphText(box.SourceIdentity!, 1, "Edited PNG — image behind text"));
         Assert.Equal(locked.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport8), Report: nativeReport8).Report.OutputPackageContentHash);
@@ -148,24 +148,24 @@ public sealed class IWorkKeynoteParagraphEditingTests {
         var original = Source(); using var inner = new MemoryStream();
         using (var index = new ZipArchive(inner, ZipArchiveMode.Create, true))
             foreach (var entry in original.Entries.Where(item => item.Path.StartsWith("Index/", StringComparison.Ordinal)))
-                using (var stream = index.CreateEntry(entry.Path).Open()) { stream.Write(entry.GetBytes()); }
+                using (var stream = index.CreateEntry(entry.Path).Open()) { stream.Write(entry.ToBytes()); }
         using var outer = new MemoryStream();
         using (var package = new ZipArchive(outer, ZipArchiveMode.Create, true)) {
             using (var stream = package.CreateEntry("Index.zip").Open()) { stream.Write(inner.ToArray()); }
             foreach (var entry in original.Entries.Where(item => !item.Path.StartsWith("Index/", StringComparison.Ordinal)))
-                using (var stream = package.CreateEntry(entry.Path).Open()) { stream.Write(entry.GetBytes()); }
+                using (var stream = package.CreateEntry(entry.Path).Open()) { stream.Write(entry.ToBytes()); }
         }
-        var nested = IWorkSourceDocument.Load(outer.ToArray(), IWorkDocumentKind.Keynote); var edit = nested.BeginEdit();
+        var nested = IWorkDocument.Load(outer.ToArray(), IWorkDocumentKind.Keynote); var edit = nested.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetKeynoteTextBoxParagraphText(nested.ReadKeynote().Slides[0].TextBoxes[0].SourceIdentity!, 1, "Bravo café 😃"));
         Assert.Equal(nested.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport9), Report: nativeReport9).Report.OutputPackageContentHash);
     }
 
-    private static IWorkSourceDocument Source() {
+    private static IWorkDocument Source() {
         var model = IWorkKeynoteDocument.Create(); var slide = model.AddSlide();
         slide.AddText("Alpha café 😀\nSecond body", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(150));
         slide.AddRichText(new[] { new IWorkTextRunData("Rich", bold: true), new IWorkTextRunData(" tail") }, OfficeLength.Points(40), OfficeLength.Points(240), OfficeLength.Points(600), OfficeLength.Points(100));
         model.AddSlide().AddText("Final slide", OfficeLength.Points(60), OfficeLength.Points(60), OfficeLength.Points(600), OfficeLength.Points(120));
-        return IWorkSourceDocument.Load(model.ToBytes());
+        return IWorkDocument.Load(model.ToBytes());
     }
     private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports", name);

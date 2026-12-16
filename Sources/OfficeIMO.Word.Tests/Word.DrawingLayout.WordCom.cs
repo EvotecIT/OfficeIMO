@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 #endif
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -24,9 +25,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(path)) {
                 WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(72), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(144), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40))
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(72), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(144), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(40))
                 }, OfficeLength.Points(24), OfficeLength.Points(48));
                 Assert.True(group.TryGetLayoutSnapshot(out WordDrawingLayoutInfo? packageLayout));
                 Assert.NotNull(packageLayout);

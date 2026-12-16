@@ -57,7 +57,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
 
 ```powershell
 Convert-OfficeDocument -Path .\contract.docx -OutputPath .\contract.pdf
-Get-ChildItem .\contracts -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory .\pdf -SummaryVariable summary
+Get-ChildItem .\contracts -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory .\pdf -ReportVariable summary
 $summary
 ```
 
@@ -151,7 +151,7 @@ HtmlConversionDocument html = HtmlConversionDocument.Parse(
 html.SaveAsWord("release-notes.docx");
 
 using WordDocument document = WordDocument.Create("mixed.docx");
-document.AddParagraph("Generated summary").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Generated summary").Style = WordParagraphStyle.Heading1;
 document.AddHtml("<p>Imported <em>HTML</em> content.</p>");
 document.Save();
 ```

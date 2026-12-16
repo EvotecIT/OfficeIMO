@@ -14,9 +14,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("Category");
         sheet.Cell(0, 1).Number(1);
-        sheet.AddChart(OdsChartType.Column, "Data.$A$1",
+        sheet.AddChart(OfficeChartType.ColumnClustered, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1") }, 1, 0,
-            OdfRect.FromCentimeters(1, 1, 8, 5));
+            OdfTestGeometry.Cm(1, 1, 8, 5));
         XElement frame = Assert.Single(document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "frame"));
         for (int index = 0; index < OdsSheet.DefaultMaxChartFrames; index++)
@@ -84,9 +84,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         byte[] vendorStyles = Encoding.UTF8.GetBytes("<vendor-styles/>");
         document.Package.AddOrReplaceEntry("Object 1/styles.xml", vendorStyles, "text/xml");
 
-        sheet.AddChart(OdsChartType.Column, "Data.$A$1",
+        sheet.AddChart(OfficeChartType.ColumnClustered, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1") }, 2, 2,
-            OdfRect.FromCentimeters(1, 1, 8, 5));
+            OdfTestGeometry.Cm(1, 1, 8, 5));
 
         Assert.Equal(vendorStyles, document.GetPackageEntryBytes("Object 1/styles.xml"));
         Assert.NotEmpty(document.GetPackageEntryBytes("Object 2/content.xml"));
@@ -102,9 +102,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("A");
         sheet.Cell(0, 1).Number(1);
-        sheet.AddChart(OdsChartType.Column, "Data.$A$1",
+        sheet.AddChart(OfficeChartType.ColumnClustered, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1") }, 2, 2,
-            OdfRect.FromCentimeters(1, 1, 8, 5));
+            OdfTestGeometry.Cm(1, 1, 8, 5));
         XDocument content = XDocument.Parse(Encoding.UTF8.GetString(document.GetPackageEntryBytes("Object 1/content.xml")));
         content.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.AddFirst(
             new XElement(OdfNamespaces.Style + "default-style",
@@ -119,9 +119,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     }
 
     [Theory]
-    [InlineData(OdsChartType.Pie)]
-    [InlineData(OdsChartType.Doughnut)]
-    public void RadialPointStylesSurviveNativePackageReopen(OdsChartType type) {
+    [InlineData(OfficeChartType.Pie)]
+    [InlineData(OfficeChartType.Doughnut)]
+    public void RadialPointStylesSurviveNativePackageReopen(OfficeChartType type) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
@@ -137,7 +137,7 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         };
         sheet.AddChart(type, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3").WithPointStyles(styles) },
-            4, 2, OdfRect.FromCentimeters(1, 1, 10, 6), "Status");
+            4, 2, OdfTestGeometry.Cm(1, 1, 10, 6), "Status");
 
         XDocument chartPart = XDocument.Parse(Encoding.UTF8.GetString(
             document.GetPackageEntryBytes("Object 1/content.xml")));
@@ -150,7 +150,7 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(document.ToBytes()));
         OdsChart chart = Assert.Single(reopened.GetSheet("Data")!.Charts);
-        Assert.Equal(type == OdsChartType.Pie ? "chart:circle" : "chart:ring", chart.ChartClass);
+        Assert.Equal(type == OfficeChartType.Pie ? "chart:circle" : "chart:ring", chart.ChartClass);
         OfficeChartPointStyle?[] actual = Assert.Single(chart.Series).PointStyles!.ToArray();
         Assert.Equal(styles.Select(style => style!.FillColor), actual.Select(style => style!.FillColor));
         Assert.Equal(OfficeChartHatchPattern.WideForwardDiagonal, actual[1]!.Hatch);
@@ -171,9 +171,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
             sheet.Cell(index, 0).Text("Category " + index);
             sheet.Cell(index, 1).Number(index + 1);
         }
-        sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$3",
+        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
-            4, 2, OdfRect.FromCentimeters(1, 1, 10, 6));
+            4, 2, OdfTestGeometry.Cm(1, 1, 10, 6));
         using (var stream = File.OpenRead(fixture))
         using (var package = new ZipArchive(stream, ZipArchiveMode.Read)) {
             foreach (string file in new[] { "content.xml", "styles.xml" }) {
@@ -240,10 +240,10 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("A");
         sheet.Cell(0, 1).Number(1);
-        sheet.AddChart(OdsChartType.Pie, "Data.$A$1",
+        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Parse("#228844")) }) },
-            4, 2, OdfRect.FromCentimeters(1, 1, 10, 6));
+            4, 2, OdfTestGeometry.Cm(1, 1, 10, 6));
         Assert.Single(sheet.Charts);
         const string partPath = "Object 1/content.xml";
         XDocument xml = document.Package.GetXml(partPath);
@@ -442,12 +442,12 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("A");
         sheet.Cell(0, 1).Number(1);
-        Assert.Throws<NotSupportedException>(() => sheet.AddChart(OdsChartType.Pie, "Data.$A$1",
+        Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Pie, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] {
                     new(outlineColor: OfficeColor.Parse("#445566"), outlineWidth: global::OfficeIMO.OfficeLength.Points(0.0004),
                         showOutline: true)
-                }) }, 0, 2, OdfRect.FromCentimeters(0, 0, 10, 6)));
+                }) }, 0, 2, OdfTestGeometry.Cm(0, 0, 10, 6)));
         Assert.Empty(sheet.Charts);
     }
 
@@ -457,10 +457,10 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("A");
         sheet.Cell(0, 1).Number(1);
-        Assert.Throws<NotSupportedException>(() => sheet.AddChart(OdsChartType.Line, "Data.$A$1",
+        Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Line, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Parse("#228844")) }) },
-            0, 2, OdfRect.FromCentimeters(0, 0, 10, 6)));
+            0, 2, OdfTestGeometry.Cm(0, 0, 10, 6)));
         Assert.Empty(sheet.Charts);
     }
 
@@ -470,10 +470,10 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("A");
         sheet.Cell(0, 1).Number(1);
-        sheet.AddChart(OdsChartType.Line, "Data.$A$1",
+        sheet.AddChart(OfficeChartType.Line, "Data.$A$1",
             new[] { new OdsChartSeries("Data.$B$1").WithPointStyles(
                 new OfficeChartPointStyle?[] { new() }) },
-            0, 2, OdfRect.FromCentimeters(0, 0, 10, 6));
+            0, 2, OdfTestGeometry.Cm(0, 0, 10, 6));
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Null(Assert.Single(Assert.Single(reopened.GetSheet("Data")!.Charts).Series).PointStyles);
@@ -488,11 +488,11 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
             sheet.Cell(index, 0).Text("Category " + index);
             sheet.Cell(index, 1).Number(index + 1);
         }
-        sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$2",
+        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$2").WithPointStyles(
                 new OfficeChartPointStyle?[] {
                     new(outlineColor: OfficeColor.Parse("#445566"), showOutline: true), null
-                }) }, 0, 2, OdfRect.FromCentimeters(0, 0, 10, 6));
+                }) }, 0, 2, OdfTestGeometry.Cm(0, 0, 10, 6));
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(document.ToBytes()));
         OfficeChartPointStyle?[] points = Assert.Single(
@@ -513,9 +513,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
             sheet.Cell(index, 0).Text("Category " + index);
             sheet.Cell(index, 1).Number(index + 1);
         }
-        sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$3",
+        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
-            4, 2, OdfRect.FromCentimeters(1, 1, 10, 6));
+            4, 2, OdfTestGeometry.Cm(1, 1, 10, 6));
         using (var stream = File.OpenRead(fixture))
         using (var package = new ZipArchive(stream, ZipArchiveMode.Read)) {
             foreach (string file in new[] { "content.xml", "styles.xml" }) {
@@ -530,12 +530,12 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     }
 
     [Theory]
-    [InlineData(OdsChartType.Column, "chart:bar", false)]
-    [InlineData(OdsChartType.Bar, "chart:bar", true)]
-    [InlineData(OdsChartType.Line, "chart:line", null)]
-    [InlineData(OdsChartType.Pie, "chart:circle", null)]
-    [InlineData(OdsChartType.Doughnut, "chart:ring", null)]
-    public void AuthoredChartReopensWithSourceRanges(OdsChartType type, string chartClass, bool? vertical) {
+    [InlineData(OfficeChartType.ColumnClustered, "chart:bar", false)]
+    [InlineData(OfficeChartType.BarClustered, "chart:bar", true)]
+    [InlineData(OfficeChartType.Line, "chart:line", null)]
+    [InlineData(OfficeChartType.Pie, "chart:circle", null)]
+    [InlineData(OfficeChartType.Doughnut, "chart:ring", null)]
+    public void AuthoredChartReopensWithSourceRanges(OfficeChartType type, string chartClass, bool? vertical) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("Month");
@@ -546,7 +546,7 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         sheet.Cell(2, 1).Number(20);
         OdsChart chart = sheet.AddChart(type, "Data.$A$2:.$A$3",
             new[] { new OdsChartSeries("Data.$B$2:.$B$3", "Data.$B$1") },
-            4, 2, OdfRect.FromCentimeters(1, 1, 10, 6), "Sales");
+            4, 2, OdfTestGeometry.Cm(1, 1, 10, 6), "Sales");
 
         XDocument chartPart = XDocument.Parse(Encoding.UTF8.GetString(
             document.GetPackageEntryBytes("Object 1/content.xml")));
@@ -573,12 +573,12 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     public void ChartAuthoringRejectsNonlocalAndMismatchedRangesBeforeWriting() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        Assert.Throws<ArgumentException>(() => sheet.AddChart(OdsChartType.Line, "Missing.$A$1:.$A$2",
+        Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Line, "Missing.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$2") }, 0, 0,
-            OdfRect.FromCentimeters(1, 1, 10, 6)));
-        Assert.Throws<ArgumentException>(() => sheet.AddChart(OdsChartType.Line, "Data.$A$1:.$A$2",
+            OdfTestGeometry.Cm(1, 1, 10, 6)));
+        Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Line, "Data.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") }, 0, 0,
-            OdfRect.FromCentimeters(1, 1, 10, 6)));
+            OdfTestGeometry.Cm(1, 1, 10, 6)));
         Assert.Empty(sheet.Charts);
     }
 
@@ -587,9 +587,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet chartSheet = document.AddSheet("Summary");
         document.AddSheet("Data");
-        Assert.Throws<ArgumentException>(() => chartSheet.AddChart(OdsChartType.Line,
+        Assert.Throws<ArgumentException>(() => chartSheet.AddChart(OfficeChartType.Line,
             "Data.$A$1:.$A$2", new[] { new OdsChartSeries("Data.$B$1:Data.$B$2") },
-            0, 0, OdfRect.FromCentimeters(1, 1, 10, 6)));
+            0, 0, OdfTestGeometry.Cm(1, 1, 10, 6)));
         Assert.Empty(chartSheet.Charts);
     }
 
@@ -598,9 +598,9 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         string title = " Net  Sales\tQ1\nWest";
-        sheet.AddChart(OdsChartType.Column, "Data.$A$1:.$A$2",
+        sheet.AddChart(OfficeChartType.ColumnClustered, "Data.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$2") }, 0, 0,
-            OdfRect.FromCentimeters(1, 1, 10, 6), title);
+            OdfTestGeometry.Cm(1, 1, 10, 6), title);
         XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(
             document.GetPackageEntryBytes("Object 1/content.xml")));
         Assert.NotEmpty(xml.Descendants(OdfNamespaces.Text + "s"));

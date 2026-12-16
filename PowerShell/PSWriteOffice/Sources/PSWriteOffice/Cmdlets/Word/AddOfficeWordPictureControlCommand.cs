@@ -9,9 +9,22 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a picture content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a picture control.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordPictureControl -Path .\logo.png -Width 96px -Height 32px }</code>
 ///   <para>Embeds an image inside a picture content control.</para>
+/// </example>
+/// <example>
+///   <summary>Prepare a badge request with a photo slot.</summary>
+///   <code>New-OfficeWord -Path .\Forms\Badge-Request.docx {
+///     WordHeading 'Building badge request'
+///     WordParagraph {
+///         WordPictureControl -Path .\Assets\Photo-Placeholder.png -Width 3cm -Height 4cm -Alias 'Badge photo' -Tag BadgePhoto
+///     }
+///     WordParagraph {
+///         WordText 'Name: '
+///         WordContentControl -Text 'Full name' -Tag EmployeeName
+///     }
+/// }</code>
+///   <para>Adds a sized, tagged photo control next to the employee details.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordPictureControl", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordPictureControl))]

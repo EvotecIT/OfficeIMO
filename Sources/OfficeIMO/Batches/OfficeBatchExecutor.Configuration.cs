@@ -39,12 +39,12 @@ internal static partial class OfficeBatchExecutor {
         OfficeConversionOptions options = settings.ConversionOptions.ForRoute(routeId);
         if (options.Theme != null)
             throw new NotSupportedException("A common Theme is execution-only and requires an ordinary batch without checkpoints.");
-        if (options.Html?.ResourceResolver != null || options.Html?.TextShapingProvider != null || options.Markdown?.RemoteImageResolver != null ||
+        if (options.HtmlPdf?.ResourceResolver != null || options.HtmlPdf?.TextShapingProvider != null || options.MarkdownPdf?.RemoteImageResolver != null ||
             options.MarkdownWord?.ImageSources.Resolver != null || options.HtmlWord?.StyleMissingHandler != null ||
-            options.Markdown?.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution == true ||
-            options.Html?.ResourcePolicy.AllowRemoteResourceResolution == true)
+            options.MarkdownPdf?.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution == true ||
+            options.HtmlPdf?.ResourcePolicy.AllowRemoteResourceResolution == true)
             throw new NotSupportedException("Runtime resource callbacks and remote resources require an ordinary batch without checkpoints.");
-        if (options.Markdown?.PdfOptions.ResourcePolicy.AllowLocalFileAccess == true && !options.Markdown.RestrictLocalImagesToBaseDirectory)
+        if (options.MarkdownPdf?.PdfOptions.ResourcePolicy.AllowLocalFileAccess == true && !options.MarkdownPdf.RestrictLocalImagesToBaseDirectory)
             throw new NotSupportedException("Checkpointed Markdown resources must remain inside BaseDirectory. Unrestricted local resources require an ordinary batch without checkpoints.");
         if (options.HtmlLoad != null || options.ExcelLoad?.Progress != null || options.PdfLoad?.Pipeline != null || options.PdfLoad?.AesCryptographyProvider != null)
             throw new NotSupportedException("Custom source parsers, semantic stages and runtime providers require an ordinary batch without checkpoints.");

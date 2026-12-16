@@ -42,11 +42,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Test Section");
 
-                document.Paragraphs[0].AddComment("Przemysław", "PK", "This is my comment");
+                document.Paragraphs[0].AddComment("This is my comment", "Przemysław", "PK");
 
                 document.AddParagraph("Test Section - another line");
 
-                document.Paragraphs[1].AddComment("Przemysław", "PK", "More comments");
+                document.Paragraphs[1].AddComment("More comments", "Przemysław", "PK");
 
                 document.AddParagraph("This is a text ").AddText("more text").AddText(" even longer text").AddText(" and Even longer right?");
 
@@ -201,9 +201,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DocumentSearchAndReplace_VisitsOrdinaryNotesAsSeparateStories() {
             using var source = WordDocument.Create();
-            source.AddParagraph("First reference").AddFootNote("TOKEN alpha");
-            source.AddParagraph("Second reference").AddFootNote("beta TOKEN");
-            source.AddParagraph("Endnote reference").AddEndNote("TOKEN endnote");
+            source.AddParagraph("First reference").AddFootnote("TOKEN alpha");
+            source.AddParagraph("Second reference").AddFootnote("beta TOKEN");
+            source.AddParagraph("Endnote reference").AddEndnote("TOKEN endnote");
             WordPartXml.EditFootnotes(source, footnotes => {
                 var separator = footnotes.Elements<Footnote>().First(note => note.Type?.Value == FootnoteEndnoteValues.Separator);
                 separator.Elements<Paragraph>().Single().Append(new Run(new Text("TOKEN separator")));
@@ -345,10 +345,10 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void ReplaceAll_ReplacesSelectedHyperlinkPropertiesOnce(bool withHeader) {
             using WordDocument document = WordDocument.Create();
-            if (withHeader) document.PageSetup.Header.AddHyperlink("Header jump", "Old-target", tooltip: "Old header tip");
+            if (withHeader) document.PageSetup.Header.AddBookmarkLink("Header jump", "Old-target", new WordHyperlinkOptions { Tooltip = "Old header tip" });
             document.AddBookmark("Old-target");
-            document.AddHyperlink("Old site", new Uri("https://old.example.com/page"), tooltip: "Old tip");
-            document.AddHyperlink("Old jump", "Old-target", tooltip: "Old anchor tip");
+            document.AddHyperlink("Old site", new Uri("https://old.example.com/page"), new WordHyperlinkOptions { Tooltip = "Old tip" });
+            document.AddBookmarkLink("Old jump", "Old-target", new WordHyperlinkOptions { Tooltip = "Old anchor tip" });
 
             Assert.Equal(2, document.ReplaceAll("Old", "Older Old"));
             Assert.Equal("https://old.example.com/page", document.Hyperlinks[0].Uri!.OriginalString);

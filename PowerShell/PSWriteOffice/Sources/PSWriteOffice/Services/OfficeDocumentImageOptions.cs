@@ -35,7 +35,7 @@ internal sealed class OfficeDocumentImageOptions {
             if (value is IDictionary dictionary && dictionary.Count > 0 && dictionary.Keys.Cast<object>()
                 .All(key => key is string text && OfficeFormatSelection.TryParse(text, out _))) {
                 foreach (DictionaryEntry entry in dictionary) {
-                    OfficeDocumentFormat format = (OfficeFormatSelection.Parse((string)entry.Key)!.Family ?? OfficeConverter.FormatForExtension(OfficeFormatSelection.Parse((string)entry.Key)!.Extension));
+                    OfficeDocumentFormat format = (OfficeFormatSelection.Parse((string)entry.Key)!.Family ?? OfficeConverter.GetFormat(OfficeFormatSelection.Parse((string)entry.Key)!.Extension));
                     if (!formats.Contains(format)) throw new PSArgumentException("No selected image source uses format '" + entry.Key + "'.");
                     Apply(engine, result, OfficeArgumentValue.Unwrap(entry.Value), new[] { format });
                 }
@@ -65,15 +65,16 @@ internal sealed class OfficeDocumentImageOptions {
 
     internal OfficeDocumentImageOptions Clone() => new() {
         Word = Word.Clone(), Excel = Excel.Clone(), PowerPoint = PowerPoint.Clone(), Pdf = Pdf.Clone(),
-        Visio = Visio.Clone(), Html = Html.Clone(), WordLoad = WordLoad.Snapshot(), ExcelLoad = ExcelLoad.Snapshot(),
-        PowerPointLoad = PowerPointLoad.Snapshot(), PdfLoad = PdfLoad.Clone(), HtmlLoad = HtmlLoad.Clone(),
+        Visio = Visio.Clone(), Html = Html.Clone(), WordLoad = WordLoad.Clone(), ExcelLoad = ExcelLoad.Clone(),
+        PowerPointLoad = PowerPointLoad.Clone(), PdfLoad = PdfLoad.Clone(), HtmlLoad = HtmlLoad.Clone(),
         VisioLoad = new VisioLoadOptions {
+            MaxInputBytes = VisioLoad.MaxInputBytes,
             Limits = {
-                MaxInputBytes = VisioLoad.Limits.MaxInputBytes, MaxLegacyXmlCharacters = VisioLoad.Limits.MaxLegacyXmlCharacters,
+                MaxLegacyXmlCharacters = VisioLoad.Limits.MaxLegacyXmlCharacters,
                 MaxPackageXmlCharacters = VisioLoad.Limits.MaxPackageXmlCharacters, MaxLegacyXmlDepth = VisioLoad.Limits.MaxLegacyXmlDepth,
                 MaxLegacyXmlElements = VisioLoad.Limits.MaxLegacyXmlElements
             },
-            PackageSecurity = VisioLoad.PackageSecurity?.Snapshot()
+            PackageSecurity = VisioLoad.PackageSecurity?.Clone()
         }
     };
 }

@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             WordSmartArt diagram = document.AddSmartArt(WordSmartArtType.BasicProcess);
             diagram.SetNodeText(0, "Original");
 
-            if (formatted) diagram.ReplaceTexts(Texts(), bold: true, italic: false, underline: false);
+            if (formatted) diagram.ReplaceTexts(Texts(), new WordSmartArtTextOptions { Bold = true });
             else diagram.ReplaceTexts(Texts());
 
             Assert.Equal("Replacement", diagram.GetNodeText(0));
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Replacement", Assert.Single(reopened.SmartArts).GetNodeText(0));
 
             IEnumerable<string> Texts() {
-                Assert.False(document.HasMacros);
+                Assert.False(document.HasVbaProject);
                 yield return "Replacement";
             }
         }
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph held = Assert.Single(document.Paragraphs.Single(p => p.ParagraphNode == paragraph).GetRuns());
             Assert.True(held.IsSmartArt);
-            Assert.False(document.HasMacros);
+            Assert.False(document.HasVbaProject);
             Assert.True(held.IsSmartArt);
             Assert.Equal("Field result", held.SmartArt!.GetNodeText(0));
 

@@ -20,9 +20,9 @@ namespace OfficeIMO.Examples.Word {
             // Add an image with a fixed position to paragraph. First we add the image, then we will
             // edit the position properties.
             //
-            // Note: The image MUST be constructed with a WordImageTextWrapping property that is NOT inline. Assigning
-            // the WordImageTextWrapping property later was not available at the time of making this example.
-            paragraph1.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+            // Note: The image MUST be constructed with a WordTextWrapping property that is NOT inline. Assigning
+            // the WordTextWrapping property later was not available at the time of making this example.
+            paragraph1.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Square });
             var image = Guard.NotNull(paragraph1.Image, "The first paragraph should contain the inserted image.");
 
             Console.WriteLine("PRE position edit.");

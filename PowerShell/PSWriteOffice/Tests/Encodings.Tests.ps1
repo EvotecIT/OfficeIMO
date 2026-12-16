@@ -28,7 +28,6 @@ Describe 'Text encoding parameters' {
         @{ Command = 'Get-OfficeArchiveEntryContent'; Parameter = 'Encoding' }
         @{ Command = 'Import-OfficeCsv'; Parameter = 'Encoding' }
         @{ Command = 'New-OfficeDocumentReaderOptions'; Parameter = 'Encoding' }
-        @{ Command = 'New-OfficeEmailStoreReaderOptions'; Parameter = 'PasswordEncoding' }
         @{ Command = 'New-OfficeTextPdfOptions'; Parameter = 'Encoding' }
         @{ Command = 'Set-OfficeArchiveEntry'; Parameter = 'Encoding' }
     ) {

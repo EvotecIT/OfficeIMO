@@ -97,7 +97,7 @@ public sealed class JupyterPdfExportTests {
         using var destination = new MemoryStream();
         var options = new JupyterPdfExportOptions {
             MarkdownOptions = new MarkdownPdfExportOptions {
-                PdfOptions = new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(280)) }, TextFallbacks = PdfTextFallbackFeatures.None }
+                PdfOptions = new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(280)) }, TextFallbacks = PdfTextFallbackFeatures.None }
             }
         };
 

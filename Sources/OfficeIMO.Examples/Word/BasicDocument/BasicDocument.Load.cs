@@ -13,12 +13,12 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine($"Footnotes start: {document.FootnoteSettings.StartNumber}");
                 Console.WriteLine($"Endnotes restart: {document.EndnoteSettings.NumberingRestart}");
 
-                document.AddFootnoteProperties(position: WordFootnotePosition.PageBottom,
-                                            restartNumbering: WordNoteNumberRestart.EachSection,
-                                            startNumber: 1);
-                document.AddEndnoteProperties(position: WordEndnotePosition.SectionEnd,
-                                            restartNumbering: WordNoteNumberRestart.EachSection,
-                                            startNumber: 1);
+                document.FootnoteSettings.Position = WordFootnotePosition.PageBottom;
+                document.FootnoteSettings.NumberingRestart = WordNoteNumberRestart.EachSection;
+                document.FootnoteSettings.StartNumber = 1;
+                document.EndnoteSettings.Position = WordEndnotePosition.SectionEnd;
+                document.EndnoteSettings.NumberingRestart = WordNoteNumberRestart.EachSection;
+                document.EndnoteSettings.StartNumber = 1;
 
                 Console.WriteLine("----");
                 Console.WriteLine(document.Sections.Count);

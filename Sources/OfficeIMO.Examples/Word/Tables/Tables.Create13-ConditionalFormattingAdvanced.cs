@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Word {
                     Color.Black,
                     highlightColumns: new[] { "Name" },
                     matchTextFormat: p => p.Bold(),
-                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
+                    noMatchTextFormat: p => p.UnderlineStyle(OfficeTextDecorationStyle.Single));
 
                 // rule 2: highlight pending tasks using a color object
                 builder.AddRule(
@@ -59,7 +59,7 @@ namespace OfficeIMO.Examples.Word {
                     highlightColumns: new[] { "Name" },
                     matchTextFormat: p => {
                         p.Bold();
-                        p.Underline(WordUnderlineStyle.Single);
+                        p.UnderlineStyle(OfficeTextDecorationStyle.Single);
                     });
 
                 builder.Apply();

@@ -3,7 +3,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Reads pixel dimensions from common encoded image formats without decoding pixels.
 /// </summary>
-public static class OfficeDocumentImageDimensions {
+internal static class OfficeDocumentImageDimensions {
     /// <summary>
     /// Attempts to read encoded image dimensions from PNG, JPEG, GIF, or BMP bytes.
     /// </summary>

@@ -46,9 +46,9 @@ namespace OfficeIMO.Tests {
         public void ProtectionKeepsItsTypeWhenThePasswordChangesAndStoresSha512Hash() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Protected");
-            document.Settings.ProtectionPassword = "Test123";
-            document.Settings.ProtectionType = WordDocumentProtectionType.Comments;
-            document.Settings.ProtectionPassword = "UpdatedProtection";
+            document.Settings.Protect(new WordProtectionOptions { Password = "Test123" });
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.Comments });
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.Comments, Password = "UpdatedProtection" });
             byte[] bytes = document.ToBytes();
 
             DocumentProtection protection = Assert.IsType<DocumentProtection>(ReadSavedProtection(bytes));
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.ValidateDocument());
 
                 // Clearing the password keeps the restriction.
-                reloaded.Settings.ProtectionPassword = string.Empty;
+                reloaded.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.Comments, Password = string.Empty });
                 bytes = reloaded.ToBytes();
             }
             protection = Assert.IsType<DocumentProtection>(ReadSavedProtection(bytes));
@@ -79,13 +79,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument reloaded = WordDocument.Load(new MemoryStream(bytes))) {
                 Assert.Equal(WordDocumentProtectionType.Comments, reloaded.Settings.ProtectionType);
                 Assert.False(reloaded.Settings.HasProtectionPassword);
-                reloaded.Settings.ProtectionType = null;
+                reloaded.Settings.Unprotect();
                 bytes = reloaded.ToBytes();
             }
             Assert.Null(ReadSavedProtection(bytes));
 
             using WordDocument readOnly = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            Assert.Throws<IOException>(() => readOnly.Settings.ProtectionPassword = "ReadOnlyProtection");
+            Assert.Throws<IOException>(() => readOnly.Settings.Protect(new WordProtectionOptions { Password = "ReadOnlyProtection" }));
         }
 
         [Fact]
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.Settings.VerifyProtectionPassword("Test123"));
             Assert.False(document.Settings.VerifyProtectionPassword("test123"));
 
-            document.Settings.ProtectionPassword = "Replaced";
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.Forms, Password = "Replaced" });
             DocumentProtection protection = Assert.IsType<DocumentProtection>(ReadSavedProtection(document.ToBytes()));
             Assert.Equal(DocumentProtectionValues.Forms, protection.Edit!.Value);
             Assert.Equal(14, protection.CryptographicAlgorithmSid!.Value);
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             WordParagraph open = document.AddParagraph("Open to everyone");
             WordParagraph first = document.AddParagraph("Alice writes this");
             WordParagraph second = document.AddParagraph("and this");
-            document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly });
             open.GetRange().AddEditableRegion();
             first.GetRange().ExtendTo(second.GetRange()).AddEditableRegion(@"CONTOSO\alice");
             byte[] bytes = document.ToBytes();

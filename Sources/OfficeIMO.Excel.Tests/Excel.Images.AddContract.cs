@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests;
 
 public partial class Excel {
     [Theory]
-    [InlineData(ExcelImagePlacement.MoveAndSize, "twoCell")]
-    [InlineData(ExcelImagePlacement.MoveOnly, "oneCell")]
-    [InlineData(ExcelImagePlacement.FreeFloating, "absolute")]
-    public void AddImageContract_SavesDistinctNativeAnchorsAndExactMetadata(ExcelImagePlacement placement, string editAs) {
+    [InlineData(ExcelDrawingPlacement.MoveAndSize, "twoCell")]
+    [InlineData(ExcelDrawingPlacement.MoveOnly, "oneCell")]
+    [InlineData(ExcelDrawingPlacement.FreeFloating, "absolute")]
+    public void AddImageContract_SavesDistinctNativeAnchorsAndExactMetadata(ExcelDrawingPlacement placement, string editAs) {
         byte[] bytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
@@ -21,11 +21,11 @@ public partial class Excel {
             var cell = sheet.AddImage("C2", bytes, new ExcelImageOptions {
                 Width = OfficeLength.Emus(9526), Height = OfficeLength.Emus(19051),
                 OffsetX = OfficeLength.Emus(-1), OffsetY = OfficeLength.Emus(7),
-                Name = "Cell", Description = "Native bytes", Title = "Cell title",
-                RotationDegrees = 12.5, LockAspectRatio = false
+                Name = "Cell", AltText = "Native bytes", AltTextTitle = "Cell title",
+                Rotation = 12.5, LockAspectRatio = false
             });
             Assert.Equal(bytes, cell.ToBytes());
-            cell.Title = "Attached title";
+            cell.AltTextTitle = "Attached title";
             sheet.AddImage("A1:B3", bytes, new ExcelImageOptions {
                 OffsetX = OfficeLength.Emus(11), OffsetY = OfficeLength.Emus(-13),
                 EndOffsetX = OfficeLength.Emus(-17), EndOffsetY = OfficeLength.Emus(19),
@@ -73,7 +73,7 @@ public partial class Excel {
     }
 
     [Fact]
-    public async Task AddImageContract_PreservesByteDefaultsAndLoadedSourceSizing() {
+    public async Task AddImageContract_SizesBytesAndLoadedSourcesFromThePicture() {
         string path = Path.Combine(_directoryWithImages, "EvotecLogo.png");
         byte[] bytes = File.ReadAllBytes(path);
         OfficeImageInfo info = OfficeImageReader.Identify(bytes);
@@ -85,49 +85,47 @@ public partial class Excel {
             await sheet.AddImageAsync(3, 1, path, new ExcelImageOptions { ScalePercent = 20, Name = "Scaled" });
             var report = sheet.Report().AddImage(4, 1, bytes,
                 new ExcelImageOptions { Width = OfficeLength.Emus(43), Height = OfficeLength.Emus(47), Name = "Report" });
-            report.Title = "Attached report handle";
+            report.AltTextTitle = "Attached report handle";
             document.Save(output);
         }
         output.Position = 0;
         using var reopened = ExcelDocument.Load(output);
         var images = reopened.Sheets.Single().Images.ToDictionary(image => image.Name);
-        Assert.Equal(OfficeLength.Pixels(96), images["Bytes"].Width);
-        Assert.Equal(OfficeLength.Pixels(32), images["Bytes"].Height);
+        Assert.Equal(OfficeLength.Pixels(info.Width), images["Bytes"].Width);
+        Assert.Equal(OfficeLength.Pixels(info.Height), images["Bytes"].Height);
         Assert.Equal(OfficeLength.Pixels(info.Width), images["File"].Width);
         Assert.Equal(OfficeLength.Pixels(info.Height), images["File"].Height);
         Assert.Equal(OfficeLength.Emus(Math.Max(1L, (OfficeLength.Pixels(info.Width) * .2).ToEmus())), images["Scaled"].Width);
         Assert.Equal(OfficeLength.Emus(Math.Max(1L, (OfficeLength.Pixels(info.Height) * .2).ToEmus())), images["Scaled"].Height);
         Assert.Equal(OfficeLength.Emus(43), images["Report"].Width);
-        Assert.Equal("Attached report handle", images["Report"].Title);
+        Assert.Equal("Attached report handle", images["Report"].AltTextTitle);
         foreach (ExcelImage image in images.Values) Assert.Equal(bytes, image.ToBytes());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AddImageContract_StreamUsesAsyncReadsAndHonorsOwnershipOnSuccessAndCancellation(bool leaveOpen) {
+    [Fact]
+    public async Task AddImageContract_StreamUsesAsyncReadsAndStaysOpenOnSuccessAndCancellation() {
         byte[] bytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Streams");
         using var stream = new AsyncImageContractStream(bytes) { Position = 5 };
-        var image = await sheet.AddImageAsync(1, 1, stream, new ExcelImageOptions { LeaveOpen = leaveOpen });
+        var image = await sheet.AddImageAsync(1, 1, stream, new ExcelImageOptions());
         Assert.True(stream.AsyncReads > 0);
-        Assert.Equal(leaveOpen, !stream.Disposed);
+        Assert.True(!stream.Disposed);
         Assert.Equal(5L, stream.PositionAtDispose ?? stream.Position);
         Assert.Equal(bytes, image.ToBytes());
         using var cancelled = new AsyncImageContractStream(bytes) { Position = 3 };
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sheet.AddImageAsync(2, 1, cancelled,
-            new ExcelImageOptions { LeaveOpen = leaveOpen }, cancellation.Token));
+            new ExcelImageOptions(), cancellation.Token));
         Assert.Equal(0, cancelled.AsyncReads);
-        Assert.Equal(leaveOpen, !cancelled.Disposed);
+        Assert.True(!cancelled.Disposed);
         Assert.Equal(3L, cancelled.PositionAtDispose ?? cancelled.Position);
         Assert.Single(sheet.Images);
         using var invalid = new AsyncImageContractStream(new byte[] { 1, 2, 3 });
         await Assert.ThrowsAsync<ArgumentException>(() => sheet.AddImageAsync(2, 1, invalid,
-            new ExcelImageOptions { LeaveOpen = leaveOpen }));
-        Assert.Equal(leaveOpen, !invalid.Disposed);
+            new ExcelImageOptions()));
+        Assert.True(!invalid.Disposed);
         Assert.Single(sheet.Images);
     }
 
@@ -137,8 +135,8 @@ public partial class Excel {
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
             var sheet = document.AddSheet("Dedup");
-            sheet.AddImage(1, 1, bytes, new ExcelImageOptions { Deduplicate = true, Name = "First", Title = "First title" });
-            sheet.AddImage(3, 1, bytes, new ExcelImageOptions { Deduplicate = true, Name = "Second", Title = "Second title" });
+            sheet.AddImage(1, 1, bytes, new ExcelImageOptions { Deduplicate = true, Name = "First", AltTextTitle = "First title" });
+            sheet.AddImage(3, 1, bytes, new ExcelImageOptions { Deduplicate = true, Name = "Second", AltTextTitle = "Second title" });
             document.Save(output);
         }
         output.Position = 0;
@@ -191,7 +189,7 @@ public partial class Excel {
         try {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Remote");
-            var options = new ExcelImageOptions { Name = "Remote", Title = "Remote title",
+            var options = new ExcelImageOptions { Name = "Remote", AltTextTitle = "Remote title",
                 RemoteImageOptions = new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true } };
             ExcelImage image = anchorKind == 0 ? await sheet.AddImageAsync(2, 3, uri, options, timeout.Token)
                 : anchorKind == 1 ? await sheet.AddImageAsync("A1:B3", uri, options, timeout.Token)
@@ -210,21 +208,19 @@ public partial class Excel {
         }
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void AddImageContract_SynchronousStreamsKeepPositionAndHonorOwnership(bool leaveOpen) {
+    [Fact]
+    public void AddImageContract_SynchronousStreamsKeepPositionAndStayOpen() {
         byte[] bytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Sync stream");
         using var stream = new MemoryStream(bytes, writable: false) { Position = 5 };
-        var image = sheet.AddImage(1, 1, stream, new ExcelImageOptions { LeaveOpen = leaveOpen });
-        Assert.Equal(leaveOpen, stream.CanRead);
-        if (leaveOpen) Assert.Equal(5L, stream.Position);
+        var image = sheet.AddImage(1, 1, stream, new ExcelImageOptions());
+        Assert.True(stream.CanRead);
+        Assert.Equal(5L, stream.Position);
         Assert.Equal(bytes, image.ToBytes());
         using var invalid = new MemoryStream(new byte[] { 1, 2, 3 }, writable: false);
-        Assert.Throws<ArgumentException>(() => sheet.AddImage(2, 1, invalid, new ExcelImageOptions { LeaveOpen = leaveOpen }));
-        Assert.Equal(leaveOpen, invalid.CanRead);
+        Assert.Throws<ArgumentException>(() => sheet.AddImage(2, 1, invalid, new ExcelImageOptions()));
+        Assert.True(invalid.CanRead);
         Assert.Single(sheet.Images);
     }
 

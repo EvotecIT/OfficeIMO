@@ -141,7 +141,7 @@ public sealed class EpubMergeSelectorContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Selector reconciliation", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Selector reconciliation", Language = "en" });
         foreach (string id in new[] { "one", "two", "three" }) book.AddChapter(id, "EPUB/" + id + ".xhtml", id, "<h1 id='heading' class='lead'>" + id + "</h1>");
         return book;
     }

@@ -92,7 +92,7 @@ public sealed class WordLogicalTableMutationTests {
     public void InsertingARowContinuesAVerticalMergeAfterOmittedLeadingColumns() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateTable(document, 2, 3);
-        table.FirstRow.Cells[2].VerticalMerge = WordCellMerge.Restart;
+        table.Rows[0].Cells[2].VerticalMerge = WordCellMerge.Restart;
         WordTableRow next = table.Rows[1];
         next.Cells[0].CellNode.Remove();
         next.AddTableRowProperties().GetOrPrependChild(WordXml.W, "gridBefore").SetAttribute(WordXml.W, "val", "1");
@@ -109,7 +109,7 @@ public sealed class WordLogicalTableMutationTests {
     public void RemovingARowKeepsAVerticalMergeAfterAnOmittedLeadingColumn() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateTable(document, 2, 3);
-        WordTableRow first = table.FirstRow;
+        WordTableRow first = table.Rows[0];
         WordTableRow second = table.Rows[1];
         first.Cells[0].VerticalMerge = WordCellMerge.Restart;
         second.Cells[0].CellNode.Remove();
@@ -165,7 +165,7 @@ public sealed class WordLogicalTableMutationTests {
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordTable actual = Assert.Single(reopened.Tables);
         WordTableRow row = Assert.Single(actual.Rows);
-        Assert.Equal(2, row.CellsCount);
+        Assert.Equal(2, row.CellCount);
         Assert.Equal(2, row.Cells[0].ColumnSpan);
         Assert.Equal("R0C2", CellText(row.Cells[1]));
         Assert.Equal("retained-cell", ContainerTag(row.Cells[1].CellNode.Parent));
@@ -186,7 +186,7 @@ public sealed class WordLogicalTableMutationTests {
         if (allRowsWrapped) WrapRow(table.Rows[0].RowNode, "customXml", "first-row");
         WrapRow(table.Rows[1].RowNode, "sdt", "last-row");
 
-        WordTableRow copy = table.CopyRow(table.Rows[0]);
+        WordTableRow copy = table.AddRowFromTemplate(table.Rows[0]);
 
         Assert.Equal(new[] { "R0C0", "R1C0", "R0C0" }, table.Rows.Select(row => CellText(row.Cells[0])));
         Assert.Same(copy, table.Rows[2]);
@@ -254,7 +254,7 @@ public sealed class WordLogicalTableMutationTests {
         WrapCell(table.Rows[0].Cells[2].CellNode, "customXml", "last-cell");
         if (wrappedRow) WrapRow(table.Rows[0].RowNode, "sdt", "only-row");
 
-        table.AddComment("Synthetic reviewer", "SR", "Whole logical table");
+        table.AddComment("Whole logical table", "Synthetic reviewer", "SR");
 
         W.TableCell first = table.Rows[0].Cells[0].Xml();
         W.TableCell last = table.Rows[0].Cells[2].Xml();

@@ -13,7 +13,7 @@ Describe 'QR codes and barcodes' {
         New-OfficeWord -Path $path {
             WordParagraph 'Scan for the agenda:'
             WordBarcode 'https://evotec.xyz/events'
-            WordParagraph { WordBarcode 'ORD-2026-0042' -Type Code128 -Width 6cm -AlternativeText 'Order number' }
+            WordParagraph { WordBarcode 'ORD-2026-0042' -Type Code128 -Width 6cm -AltText 'Order number' }
         } | Out-Null
 
         $document = [OfficeIMO.Word.WordDocument]::Load($path)
@@ -40,7 +40,7 @@ Describe 'QR codes and barcodes' {
             $image.Count | Should -Be 1
             $image[0].RowIndex | Should -Be 4
             $image[0].ColumnIndex | Should -Be 3
-            $image[0].Description | Should -Be 'EAN: 590123412345'
+            $image[0].AltText | Should -Be 'EAN: 590123412345'
         } finally {
             $workbook.Dispose()
         }
@@ -50,7 +50,7 @@ Describe 'QR codes and barcodes' {
         $path = Join-Path $TestDrive 'codes.pptx'
         New-OfficePowerPoint -Path $path {
             PowerPointSlide -Title 'Slides' { PowerPointBarcode 'https://evotec.xyz/talks' }
-            PowerPointSlide -Title 'Contact' { PowerPointBarcode 'https://evotec.xyz' -X 20cm -Y 12cm -Width 3cm }
+            PowerPointSlide -Title 'Contact' { PowerPointBarcode 'https://evotec.xyz' -Left 20cm -Top 12cm -Width 3cm }
         } | Out-Null
 
         $presentation = [OfficeIMO.PowerPoint.PowerPointDocument]::Load($path)

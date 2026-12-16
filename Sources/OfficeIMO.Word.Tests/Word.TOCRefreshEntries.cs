@@ -11,15 +11,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntries.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
                 toc.Text = "Contents";
 
-                document.AddParagraph("Overview").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Overview").Style(WordParagraphStyle.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("Details").Style(WordParagraphStyles.Heading2);
-                document.AddParagraph("Appendix").Style(WordParagraphStyles.Heading3);
+                document.AddParagraph("Details").Style(WordParagraphStyle.Heading2);
+                document.AddParagraph("Appendix").Style(WordParagraphStyle.Heading3);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal("Contents", toc.Text);
                 AssertGeneratedEntries(toc, "Overview", "Details");
@@ -54,14 +54,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesMultipleBreaks.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-                document.AddParagraph("First").Style(WordParagraphStyles.Heading1);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
+                document.AddParagraph("First").Style(WordParagraphStyle.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
                     new Run(new Break { Type = BreakValues.Page }),
                     new Run(new Break { Type = BreakValues.Page })));
-                document.AddParagraph("Second").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Second").Style(WordParagraphStyle.Heading1);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(new[] { "First", "Second" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 3 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -73,12 +73,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesDisabledPageBreak.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-                document.AddParagraph("First").Style(WordParagraphStyles.Heading1);
-                WordParagraph second = document.AddParagraph("Second").Style(WordParagraphStyles.Heading1);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
+                document.AddParagraph("First").Style(WordParagraphStyle.Heading1);
+                WordParagraph second = document.AddParagraph("Second").Style(WordParagraphStyle.Heading1);
                 second.Edit(paragraph => (paragraph.ParagraphProperties ??= new ParagraphProperties()).PageBreakBefore = new PageBreakBefore { Val = false });
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(new[] { "First", "Second" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 1 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -90,19 +90,19 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesReplace.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
 
-                document.AddParagraph("Initial").Style(WordParagraphStyles.Heading1);
-                Assert.Equal(1, toc.RefreshEntries().EntryCount);
+                document.AddParagraph("Initial").Style(WordParagraphStyle.Heading1);
+                Assert.Equal(1, toc.Refresh().EntryCount);
 
-                document.AddParagraph("Second").Style(WordParagraphStyles.Heading2);
-                WordTableOfContentRefreshReport expanded = toc.RefreshEntries();
+                document.AddParagraph("Second").Style(WordParagraphStyle.Heading2);
+                WordTableOfContentsRefreshReport expanded = toc.Refresh();
 
                 Assert.Equal(2, expanded.EntryCount);
                 Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
 
                 toc.Levels(2, 2);
-                WordTableOfContentRefreshReport filtered = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport filtered = toc.Refresh();
 
                 Assert.Single(filtered.Entries);
                 Assert.Equal("Second", filtered.Entries[0].Text);
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.DoesNotContain("Initial", TocText(toc));
                 Assert.Contains("Second", TocText(toc));
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesOutlineLevels.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
 
                 AddOutlineLevelParagraph(document, "Outline root", 0);
                 document.AddPageBreak();
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
                 AddOutlineLevelParagraph(document, "Outline appendix", 3);
                 document.AddParagraph("Plain body text");
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Outline root", "Outline child");
                 Assert.DoesNotContain("Outline appendix", TocText(toc));
@@ -163,17 +163,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesSectionBreaks.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
 
-                document.AddParagraph("First Section").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("First Section").Style(WordParagraphStyle.Heading1);
                 AddSectionBreakParagraph(document, SectionMarkValues.NextPage);
-                document.AddParagraph("Second Section").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Second Section").Style(WordParagraphStyle.Heading1);
                 AddSectionBreakParagraph(document, SectionMarkValues.OddPage);
-                document.AddParagraph("Third Section").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Third Section").Style(WordParagraphStyle.Heading1);
                 AddSectionBreakParagraph(document, SectionMarkValues.Continuous);
-                document.AddParagraph("Continuous Section").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Continuous Section").Style(WordParagraphStyle.Heading1);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(new[] { "First Section", "Second Section", "Third Section", "Continuous Section" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2, 3, 3 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "First Section", "Second Section", "Third Section", "Continuous Section");
                 Assert.Equal(4, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated TOC Detail", TocText(toc));
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
@@ -249,13 +249,13 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("No table of contents entries found.") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
-                document.AddParagraph("Split Instruction Heading").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Split Instruction Heading").Style(WordParagraphStyle.Heading1);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(1, report.EntryCount);
                 Assert.Contains("Split Instruction Heading", TocText(toc));
@@ -275,13 +275,13 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("No table of contents entries found.") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
-                document.AddParagraph("Same Run Prefix Heading").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Same Run Prefix Heading").Style(WordParagraphStyle.Heading1);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(1, report.EntryCount);
                 Assert.Contains("Same Run Prefix Heading", TocText(toc));
@@ -302,7 +302,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
@@ -313,13 +313,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated TOC Detail", TocText(toc));
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
                 Assert.Equal(new[] { "Word-generated TOC Overview", "Word-generated TOC Detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated TOC Detail");
+                WordTableOfContentsEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated TOC Detail");
                 Assert.StartsWith("_OfficeIMO_Toc_", detailEntry.BookmarkName);
                 Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
@@ -354,7 +354,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
@@ -366,13 +366,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated TOC Detail", TocText(toc));
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
                 Assert.Equal(new[] { "Word-generated TOC Overview", "Word-generated TOC Detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated TOC Detail");
+                WordTableOfContentsEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated TOC Detail");
                 Assert.StartsWith("_OfficeIMO_Toc_", detailEntry.BookmarkName);
                 Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
@@ -387,7 +387,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
@@ -400,20 +400,20 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesTextBoxHeadings.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
 
-                document.AddParagraph("Text-box TOC overview").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Text-box TOC overview").Style(WordParagraphStyle.Heading1);
                 document.AddPageBreak();
                 AppendBodyParagraph(document, CreateTextBoxHeadingParagraph("Text-box TOC detail", "Heading2"));
-                document.AddParagraph("Text-box TOC appendix").Style(WordParagraphStyles.Heading3);
+                document.AddParagraph("Text-box TOC appendix").Style(WordParagraphStyle.Heading3);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
                 Assert.Equal(new[] { "Text-box TOC overview", "Text-box TOC detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Text-box TOC detail");
+                WordTableOfContentsEntry detailEntry = report.Entries.Single(entry => entry.Text == "Text-box TOC detail");
                 Assert.StartsWith("_OfficeIMO_Toc_", detailEntry.BookmarkName);
                 Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
@@ -426,7 +426,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Text-box TOC overview", "Text-box TOC detail");
                 Assert.DoesNotContain("Text-box TOC appendix", TocText(toc));
@@ -439,16 +439,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesTextBoxHeadingAnchorBreak.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
                 document.AddParagraph("Intro text");
                 Paragraph hostParagraph = CreateTextBoxHeadingParagraph("Anchored text-box heading", "Heading1");
                 hostParagraph.ParagraphProperties ??= new ParagraphProperties();
                 hostParagraph.ParagraphProperties.PageBreakBefore = new PageBreakBefore();
                 AppendBodyParagraph(document, hostParagraph);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
-                WordTableOfContentEntry entry = Assert.Single(report.Entries);
+                WordTableOfContentsEntry entry = Assert.Single(report.Entries);
                 Assert.Equal("Anchored text-box heading", entry.Text);
                 Assert.Equal(2, entry.PageNumber);
                 Assert.Contains("Anchored text-box heading", TocText(toc));
@@ -461,17 +461,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesParentAndTextBoxHeadings.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
                 AppendBodyParagraph(document, CreateParentAndTextBoxHeadingParagraph("Parent TOC heading", "Anchored child heading"));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(new[] { "Anchored child heading", "Parent TOC heading" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.DoesNotContain(report.Entries, entry => entry.Text.Contains("Parent TOC headingAnchored child heading", StringComparison.Ordinal));
                 Assert.Contains("Parent TOC heading", TocText(toc));
                 Assert.Contains("Anchored child heading", TocText(toc));
                 Assert.DoesNotContain("Parent TOC headingAnchored child heading", TocText(toc));
-                WordTableOfContentEntry parentEntry = report.Entries.Single(entry => entry.Text == "Parent TOC heading");
+                WordTableOfContentsEntry parentEntry = report.Entries.Single(entry => entry.Text == "Parent TOC heading");
                 BookmarkStart parentBookmark = Assert.Single(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == parentEntry.BookmarkName);
                 Assert.False(parentBookmark.Ancestors<TextBoxContent>().Any());
                 Assert.Equal(2, report.Entries.Select(entry => entry.BookmarkName).Distinct(StringComparer.Ordinal).Count());
@@ -491,7 +491,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
@@ -503,13 +503,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated text-box TOC detail", TocText(toc));
                 Assert.DoesNotContain("Word-generated text-box TOC appendix", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
                 Assert.Equal(new[] { "Word-generated text-box TOC overview", "Word-generated text-box TOC detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated text-box TOC detail");
+                WordTableOfContentsEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated text-box TOC detail");
                 Assert.StartsWith("_Toc", detailEntry.BookmarkName);
                 Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
@@ -524,7 +524,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated text-box TOC overview", "Word-generated text-box TOC detail");
                 Assert.DoesNotContain("Word-generated text-box TOC appendix", TocText(toc));
@@ -544,7 +544,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
@@ -557,13 +557,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated table text-box TOC detail", TocText(toc));
                 Assert.DoesNotContain("Word-generated table text-box TOC appendix", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
                 Assert.Equal(new[] { "Word-generated table text-box TOC overview", "Word-generated table text-box TOC detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated table text-box TOC detail");
+                WordTableOfContentsEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated table text-box TOC detail");
                 Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName)));
@@ -578,7 +578,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated table text-box TOC overview", "Word-generated table text-box TOC detail");
                 Assert.DoesNotContain("Word-generated table text-box TOC appendix", TocText(toc));
@@ -598,7 +598,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
@@ -608,7 +608,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated outline child", TocText(toc));
                 Assert.DoesNotContain("Word-generated outline appendix", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
@@ -625,7 +625,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated outline root", "Word-generated outline child");
                 Assert.DoesNotContain("Word-generated outline appendix", TocText(toc));
@@ -645,7 +645,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
@@ -655,7 +655,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated TC child", TocText(toc));
                 Assert.DoesNotContain("Word-generated TC other type", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedHeadingCount);
@@ -675,7 +675,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TC root", "Word-generated TC child", "Word-generated TC appendix");
                 Assert.DoesNotContain("Word-generated TC other type", TocText(toc));
@@ -688,14 +688,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesTcOnlySources.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
                 SetTocInstruction(toc, " TOC \\f \"A\" \\h \\z ");
 
-                document.AddParagraph("Heading should stay out").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Heading should stay out").Style(WordParagraphStyle.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
                     new SimpleField { Instruction = " TC \"TC only entry\" \\f \"A\" \\l \"4\" " }));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Single(report.Entries);
                 Assert.Equal("TC only entry", report.Entries[0].Text);
@@ -712,7 +712,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesCustomStyleOnlySources.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
                 SetTocInstruction(toc, " TOC \\t \"included,1,CustomOnly,4\" \\h \\z ");
 
                 WordPartXml.EditStyles(document, styles => styles.Append(
@@ -725,14 +725,14 @@ namespace OfficeIMO.Tests {
                         StyleId = "caseTopic"
                     }));
 
-                document.AddParagraph("Heading should stay out").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Heading should stay out").Style(WordParagraphStyle.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
                     new ParagraphProperties(new ParagraphStyleId { Val = "CustomOnly" }),
                     new Run(new Text("Custom style entry") { Space = SpaceProcessingModeValues.Preserve })));
                 document.AddParagraph("Included style entry").StyleId("CaseTopic");
                 document.AddParagraph("Excluded case-distinct body").StyleId("caseTopic");
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(new[] { "Custom style entry", "Included style entry" }, report.Entries.Select(entry => entry.Text));
                 Assert.Equal(new[] { 4, 1 }, report.Entries.Select(entry => entry.Level));
@@ -748,7 +748,7 @@ namespace OfficeIMO.Tests {
             using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
                 AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
             });
-            WordTableOfContent savedToc = Assert.IsType<WordTableOfContent>(loaded.TableOfContent);
+            WordTableOfContents savedToc = Assert.IsType<WordTableOfContents>(loaded.TableOfContents);
             AssertGeneratedEntries(savedToc, "Custom style entry", "Included style entry");
             Assert.DoesNotContain("Excluded case-distinct body", TocText(savedToc));
         }
@@ -758,7 +758,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesIgnorePageRefSimpleFields.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
                 toc.Edit(sdt => {
                     SdtContentBlock content = sdt.SdtContentBlock!;
                     content.RemoveAllChildren();
@@ -768,9 +768,9 @@ namespace OfficeIMO.Tests {
                         }));
                     content.Append(CreateComplexFieldParagraph(" TOC \\o \"1-1\" \\h \\z ", "No table of contents entries found."));
                 });
-                document.AddParagraph("Real TOC Heading").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Real TOC Heading").Style(WordParagraphStyle.Heading1);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Single(report.Entries);
                 Assert.Equal("Real TOC Heading", report.Entries[0].Text);
@@ -794,7 +794,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
@@ -802,7 +802,7 @@ namespace OfficeIMO.Tests {
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("No table of contents entries found.", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedHeadingCount);
@@ -821,7 +821,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated custom style root", "Word-generated custom style child", "Word-generated custom style appendix");
                 Assert.DoesNotContain("Word-generated custom style excluded body", TocText(toc));
@@ -834,10 +834,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesBookmarkScope.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
                 SetTocInstruction(toc, " TOC \\o \"1-3\" \\h \\z \\b \"ScopedToc\" ");
 
-                document.AddParagraph("Outside before scope").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Outside before scope").Style(WordParagraphStyle.Heading1);
 
                 string bookmarkId = document.BookmarkId.ToString();
                 AppendBodyParagraph(document, new Paragraph(
@@ -850,10 +850,10 @@ namespace OfficeIMO.Tests {
                     new Run(new Text("Scoped child") { Space = SpaceProcessingModeValues.Preserve }),
                     new BookmarkEnd { Id = bookmarkId }));
 
-                document.AddParagraph("Outside after scope").Style(WordParagraphStyles.Heading1);
-                document.AddParagraph("Scoped appendix outside range").Style(WordParagraphStyles.Heading3);
+                document.AddParagraph("Outside after scope").Style(WordParagraphStyle.Heading1);
+                document.AddParagraph("Scoped appendix outside range").Style(WordParagraphStyle.Heading3);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedHeadingCount);
@@ -874,7 +874,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string tocText = TocText(toc);
 
                 Assert.Contains("Scoped root", tocText);
@@ -898,7 +898,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
@@ -909,7 +909,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Word-generated scoped TOC outside before", TocText(toc));
                 Assert.DoesNotContain("Word-generated scoped TOC outside after", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedHeadingCount);
@@ -929,7 +929,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated scoped TOC root", "Word-generated scoped TOC child");
                 Assert.DoesNotContain("Word-generated scoped TOC outside before", TocText(toc));
@@ -944,15 +944,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesPageNumberSuppression.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
                 SetTocInstruction(toc, " TOC \\o \"1-3\" \\h \\z \\n \"2-3\" ");
 
-                document.AddParagraph("Visible page root").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Visible page root").Style(WordParagraphStyle.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("Suppressed page child").Style(WordParagraphStyles.Heading2);
-                document.AddParagraph("Suppressed page detail").Style(WordParagraphStyles.Heading3);
+                document.AddParagraph("Suppressed page child").Style(WordParagraphStyle.Heading2);
+                document.AddParagraph("Suppressed page detail").Style(WordParagraphStyle.Heading3);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(new[] { 1, 2, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -967,7 +967,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(toc, "Visible page root", expectedStyleId: "TOC1", shouldContainPageNumber: true);
                 AssertTocEntryPageNumberState(toc, "Suppressed page child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
@@ -980,14 +980,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesAllPageNumbersSuppressed.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
                 SetTocInstruction(toc, " TOC \\o \"1-2\" \\h \\z \\n ");
 
-                document.AddParagraph("All suppressed root").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("All suppressed root").Style(WordParagraphStyle.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("All suppressed child").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("All suppressed child").Style(WordParagraphStyle.Heading2);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -1001,7 +1001,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(toc, "All suppressed root", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(toc, "All suppressed child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
@@ -1020,7 +1020,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
@@ -1030,7 +1030,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated no-page child", TocText(toc));
                 Assert.Contains("Word-generated no-page detail", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(new[] { "Word-generated no-page root", "Word-generated no-page child", "Word-generated no-page detail" }, report.Entries.Select(entry => entry.Text).ToArray());
@@ -1047,7 +1047,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(toc, "Word-generated no-page root", expectedStyleId: "TOC1", shouldContainPageNumber: true);
                 AssertTocEntryPageNumberState(toc, "Word-generated no-page child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
@@ -1067,7 +1067,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
@@ -1077,7 +1077,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Word-generated no-page child", TocText(toc));
                 Assert.Contains("Word-generated no-page detail", TocText(toc));
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(new[] { "Word-generated no-page root", "Word-generated no-page child", "Word-generated no-page detail" }, report.Entries.Select(entry => entry.Text).ToArray());
@@ -1094,7 +1094,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(toc, "Word-generated no-page root", expectedStyleId: "TOC1", expectedSeparator: " -> ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(toc, "Word-generated no-page child", expectedStyleId: "TOC2", expectedSeparator: " -> ", expectedPageNumber: "2");
@@ -1107,14 +1107,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesPageNumberSeparator.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
                 SetTocInstruction(toc, " TOC \\o \"1-2\" \\h \\z \\p \" -> \" ");
 
-                document.AddParagraph("Separator root").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Separator root").Style(WordParagraphStyle.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("Separator child").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Separator child").Style(WordParagraphStyle.Heading2);
 
-                WordTableOfContentRefreshReport report = toc.RefreshEntries();
+                WordTableOfContentsRefreshReport report = toc.Refresh();
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -1128,7 +1128,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(toc, "Separator root", expectedStyleId: "TOC1", expectedSeparator: " -> ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(toc, "Separator child", expectedStyleId: "TOC2", expectedSeparator: " -> ", expectedPageNumber: "2");
@@ -1140,7 +1140,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFigures.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
 
                 AddGeneratedCaptionParagraph(document, "FigureNetwork", "Figure", "Network diagram");
                 document.AddPageBreak();
@@ -1148,7 +1148,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableSignals", "Table", "Signal summary");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1165,7 +1165,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Network diagram", TocText(list));
@@ -1180,7 +1180,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresMultipleBreaks.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 AddGeneratedCaptionParagraph(document, "FigureOne", "Figure", "First diagram");
                 AppendBodyParagraph(document, new Paragraph(
                     new Run(new Break { Type = BreakValues.Page }),
@@ -1188,7 +1188,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "FigureTwo", "Figure", "Second diagram");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(new[] { "Figure 1 First diagram", "Figure 2 Second diagram" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 3 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
@@ -1200,7 +1200,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresSplitComplexSeq.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 AppendBodyParagraph(document, new Paragraph(
                     new ParagraphProperties(new ParagraphStyleId { Val = "Caption" }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
@@ -1217,7 +1217,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
                     new Run(new Text(" split network map") { Space = SpaceProcessingModeValues.Preserve })));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(1, report.EntryCount);
                 Assert.Equal("Architecture Figure 1 split network map", report.Entries[0].Text);
@@ -1230,7 +1230,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresPageNumberSeparator.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 SetTocInstruction(list, " TOC \\h \\z \\c \"Figure\" \\p \" :: \" ");
 
                 AddGeneratedCaptionParagraph(document, "FigureSeparatorNetwork", "Figure", "Separator network diagram");
@@ -1239,7 +1239,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableSeparatorExcluded", "Table", "Separator excluded table");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1255,7 +1255,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Separator network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(list, "Figure 2 Separator latency chart", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "2");
@@ -1268,7 +1268,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresPageNumbersSuppressed.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 SetTocInstruction(list, " TOC \\h \\z \\c \"Figure\" \\n ");
 
                 AddGeneratedCaptionParagraph(document, "FigureNoPageNetwork", "Figure", "No-page network diagram");
@@ -1277,7 +1277,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableStillExcluded", "Table", "Still excluded");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1293,7 +1293,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(list, "Figure 1 No-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 No-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
@@ -1314,14 +1314,14 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored network diagram", TocText(list));
                 Assert.Contains("Word-authored latency chart", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1341,7 +1341,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
@@ -1356,7 +1356,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresHeaderFooter.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 AddGeneratedCaptionParagraph(document, "_BodyCaption", "Figure", "1", "Body deployment view");
                 AppendBodyParagraph(document, new Paragraph(
                     new Run(new Break { Type = BreakValues.Page }),
@@ -1368,7 +1368,7 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.Header.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
                 document.PageSetup.Footer.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(3, report.EntryCount);
@@ -1395,7 +1395,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
@@ -1410,15 +1410,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresFootnoteEndnote.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 AddGeneratedCaptionParagraph(document, "_BodyCaption", "Figure", "1", "Body deployment view");
-                document.AddParagraph("Footnote caption anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote caption anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote caption anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote caption anchor").AddEndnote("Endnote body");
 
                 WordPartXml.EditFootnotes(document, footnotes => AppendCaptionParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Figure", "2", "Footnote architecture map"));
                 WordPartXml.EditEndnotes(document, endnotes => AppendCaptionParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Figure", "3", "Endnote recovery map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(3, report.EntryCount);
@@ -1447,7 +1447,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
@@ -1469,9 +1469,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<Text>().Any(text => text.Text.Contains("Word-authored latency chart", StringComparison.Ordinal)));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1493,7 +1493,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
@@ -1515,9 +1515,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<Text>().Any(text => text.Text.Contains("Word-authored latency chart", StringComparison.Ordinal)));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1539,7 +1539,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
@@ -1561,9 +1561,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<Text>().Any(text => text.Text.Contains("Word-authored text-box diagram", StringComparison.Ordinal)));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1585,7 +1585,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored body diagram", TocText(list));
@@ -1608,9 +1608,9 @@ namespace OfficeIMO.Tests {
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<Text>().Any(text => text.Text.Contains("Word-authored table text-box diagram", StringComparison.Ordinal))));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1632,7 +1632,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored body diagram", TocText(list));
@@ -1646,7 +1646,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresTextBox.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
 
                 AddGeneratedCaptionParagraph(document, "FigureBodyTopology", "Figure", "Body topology map");
                 document.AddPageBreak();
@@ -1654,7 +1654,7 @@ namespace OfficeIMO.Tests {
                 AddGeneratedCaptionParagraph(document, "TableTextBoxExcluded", "Table", "Excluded table");
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1675,7 +1675,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Body topology map", TocText(list));
@@ -1697,14 +1697,14 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored network diagram", TocText(list));
                 Assert.Contains("Word-authored latency chart", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1725,7 +1725,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Word-authored network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(list, "Figure 2 Word-authored latency chart", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "2");
@@ -1746,14 +1746,14 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored no-page network diagram", TocText(list));
                 Assert.Contains("Word-authored no-page latency chart", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1774,7 +1774,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(list, "Figure 1 Word-authored no-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 Word-authored no-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
@@ -1788,16 +1788,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListTables.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
 
                 AddGeneratedCaptionParagraph(document, "FigureNetwork", "Figure", "Network diagram");
                 AddGeneratedCaptionParagraph(document, "TableSignals", "Table", "Signal summary");
                 AddGeneratedCaptionParagraph(document, "TableAudit", "Table", "Audit detail");
 
                 document.UpdateFields();
-                Assert.Equal(1, list.RefreshListOfFigures().EntryCount);
+                Assert.Equal(1, list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" }).EntryCount);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfTables();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Table" });
 
                 Assert.Equal("Table", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1811,7 +1811,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Tables", TocText(list));
                 Assert.Contains("Table 1 Signal summary", TocText(list));
@@ -1832,14 +1832,14 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored signal table", TocText(list));
                 Assert.Contains("Word-authored audit table", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfTables();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Table" });
 
                 Assert.Equal("Table", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1859,7 +1859,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Tables", TocText(list));
                 Assert.Contains("Table 1 Word-authored signal table", TocText(list));
@@ -1881,14 +1881,14 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored quadratic identity", TocText(list));
                 Assert.Contains("Word-authored integration identity", TocText(list));
 
-                WordCaptionListRefreshReport report = list.RefreshCaptionList("Equation", "List of Equations");
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Equation", Title = "List of Equations" });
 
                 Assert.Equal("Equation", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -1908,7 +1908,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Equations", TocText(list));
                 Assert.Contains("Equation 1 Word-authored quadratic identity", TocText(list));
@@ -1923,9 +1923,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListInvalidSequence.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
 
-                ArgumentException exception = Assert.Throws<ArgumentException>(() => list.RefreshCaptionList("Figure \\n"));
+                ArgumentException exception = Assert.Throws<ArgumentException>(() => list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure \\n" }));
 
                 Assert.Contains("Caption sequence identifier", exception.Message, StringComparison.Ordinal);
             }
@@ -1936,7 +1936,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntries.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" ");
                 document.AddPageBreak();
@@ -1984,7 +1984,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Index", indexText);
@@ -2004,16 +2004,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresNoteAnchorPages.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 AddGeneratedCaptionParagraph(document, "_BodyCaption", "Figure", "1", "Body deployment view");
                 document.AddPageBreak();
-                document.AddParagraph("Footnote caption anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote caption anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote caption anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote caption anchor").AddEndnote("Endnote body");
 
                 WordPartXml.EditFootnotes(document, footnotes => AppendCaptionParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Figure", "2", "Footnote architecture map"));
                 WordPartXml.EditEndnotes(document, endnotes => AppendCaptionParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Figure", "3", "Endnote recovery map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(
                     new[] {
@@ -2031,10 +2031,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresParentAndTextBox.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 AppendBodyParagraph(document, CreateParentAndTextBoxCaptionParagraph("Figure", "Parent deployment map", "Text-box fallback map"));
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
@@ -2053,14 +2053,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionListFiguresParentTextBoxBookmark.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent list = document.AddTableOfContent();
+                WordTableOfContents list = document.AddTableOfContents();
                 Paragraph host = CreateParentAndTextBoxCaptionParagraph("Figure", "Parent deployment map", "Text-box fallback map");
                 Paragraph textBoxCaption = host.Descendants<TextBoxContent>().Single().Descendants<Paragraph>().Single();
                 textBoxCaption.PrependChild(new BookmarkStart { Name = "_NestedTextBoxCaption", Id = "77" });
                 textBoxCaption.Append(new BookmarkEnd { Id = "77" });
                 AppendBodyParagraph(document, host);
 
-                WordCaptionListRefreshReport report = list.RefreshListOfFigures();
+                WordCaptionListRefreshReport report = list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal("Figure 1 Parent deployment map", report.Entries[0].Text);
@@ -2077,14 +2077,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntriesMultipleBreaks.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" ");
                 AppendBodyParagraph(document, new Paragraph(
                     new Run(new Break { Type = BreakValues.Page }),
                     new Run(new Break { Type = BreakValues.Page })));
                 AddIndexEntryParagraph(document, "Beta topic", " XE \"Beta\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Generated Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Generated Index" });
 
                 Assert.Equal(new[] { "Alpha", "Beta" }, report.Entries.Select(entry => entry.Term).ToArray());
                 Assert.Equal(new[] { 1 }, report.Entries[0].PageNumbers);
@@ -2097,13 +2097,13 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntriesIgnoresExistingBlock.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 index.Edit(sdt => sdt.SdtContentBlock!.Append(
                     new Paragraph(new Run(new Break { Type = BreakValues.Page })),
                     new Paragraph(new Run(new Break { Type = BreakValues.Page }))));
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Generated Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Generated Index" });
 
                 WordIndexEntry entry = Assert.Single(report.Entries);
                 Assert.Equal("BodyTopic", entry.Term);
@@ -2116,7 +2116,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntriesTablesContentControls.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
                 document.AddPageBreak();
@@ -2141,7 +2141,7 @@ namespace OfficeIMO.Tests {
                             new Run(new Text("Content control topic") { Space = SpaceProcessingModeValues.Preserve }),
                             CreateIndexEntryField(" XE \"ControlTopic\" ")))));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Container Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Container Index" });
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2162,7 +2162,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Container Index", indexText);
@@ -2177,7 +2177,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntriesHeaderFooterNotes.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
                 _ = document.PageSetup.Header;
@@ -2186,12 +2186,12 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.Header.Edit(document, header => AppendIndexEntryParagraph(header, "Header topic", " XE \"HeaderTopic\" "));
                 document.PageSetup.Footer.Edit(document, footer => AppendIndexEntryParagraph(footer, "Footer topic", " XE \"FooterTopic\" "));
 
-                document.AddParagraph("Footnote index anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote index anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote index anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote index anchor").AddEndnote("Endnote body");
                 WordPartXml.EditFootnotes(document, footnotes => AppendIndexEntryParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Footnote topic", " XE \"FootnoteTopic\" "));
                 WordPartXml.EditEndnotes(document, endnotes => AppendIndexEntryParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Endnote topic", " XE \"EndnoteTopic\" "));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Related-Part Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Related-Part Index" });
 
                 Assert.Equal(5, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2212,7 +2212,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Related-Part Index", indexText);
@@ -2235,7 +2235,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
@@ -2243,7 +2243,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordBeta", TocText(index));
                 Assert.Contains("WordGamma", TocText(index));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Index" });
 
                 Assert.Equal(4, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2270,7 +2270,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Imported Index", indexText);
@@ -2294,7 +2294,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
@@ -2306,7 +2306,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordTable", TocText(index));
                 Assert.Contains("WordControl", TocText(index));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Container Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Container Index" });
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2327,7 +2327,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Imported Container Index", indexText);
@@ -2351,14 +2351,14 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<FieldCode>().Any(code => (code.Text ?? string.Empty).Contains("WordTextBox", StringComparison.Ordinal)));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordBody", TocText(index));
                 Assert.Contains("WordTextBox", TocText(index));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Text Box Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Text Box Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2378,7 +2378,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Imported Text Box Index", indexText);
@@ -2403,14 +2403,14 @@ namespace OfficeIMO.Tests {
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<FieldCode>().Any(code => (code.Text ?? string.Empty).Contains("WordTableTextBox", StringComparison.Ordinal))));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordBody", TocText(index));
                 Assert.Contains("WordTableTextBox", TocText(index));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Table Text Box Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Table Text Box Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2429,7 +2429,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Imported Table Text Box Index", indexText);
@@ -2450,13 +2450,13 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordRange", TocText(index));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Range Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Range Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2479,7 +2479,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Imported Range Index", indexText);
@@ -2501,14 +2501,14 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordLoose", TocText(index));
                 Assert.Contains("WordRange", TocText(index));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Separator Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Separator Index" });
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2536,7 +2536,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("WordLoose => 2 | 3", indexText);
@@ -2557,7 +2557,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntryTypeFilter.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\f \"A\" ");
 
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" \\f \"A\" ");
@@ -2566,7 +2566,7 @@ namespace OfficeIMO.Tests {
                 AddIndexEntryParagraph(document, "Loose topic", " XE \"Loose\" ");
                 AddIndexEntryParagraph(document, "Gamma cross-reference", " XE \"Gamma\" \\f \"A\" \\t \"See Alpha\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Typed Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Typed Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2591,7 +2591,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Typed Index", indexText);
@@ -2609,7 +2609,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshBookmarkScope.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\b \"ScopedIndex\" ");
 
                 AddIndexEntryParagraph(document, "Outside before scope", " XE \"OutsideBefore\" ");
@@ -2627,7 +2627,7 @@ namespace OfficeIMO.Tests {
 
                 AddIndexEntryParagraph(document, "Outside after scope", " XE \"OutsideAfter\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Scoped Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Scoped Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2649,7 +2649,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Scoped Index", indexText);
@@ -2667,7 +2667,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshBookmarkPageRange.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 string bookmarkId = document.BookmarkId.ToString();
                 AppendBodyParagraph(document, new Paragraph(
@@ -2680,7 +2680,7 @@ namespace OfficeIMO.Tests {
                 AddIndexEntryParagraph(document, "Range topic index entry", " XE \"Range Topic\" \\r \"RangeTopicBookmark\" ");
                 AddIndexEntryParagraph(document, "Missing range topic", " XE \"Missing Range\" \\r \"MissingBookmark\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Range Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Range Index" });
 
                 Assert.Equal(1, report.EntryCount);
                 Assert.Equal(1, report.SkippedEntryCount);
@@ -2700,7 +2700,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Range Index", indexText);
@@ -2715,7 +2715,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshBookmarkTablePageRange.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 string bookmarkId = document.BookmarkId.ToString();
                 Table table = new Table(
@@ -2730,7 +2730,7 @@ namespace OfficeIMO.Tests {
                     new BookmarkEnd { Id = bookmarkId });
                 WordPartXml.EditBody(document, body => body.InsertBefore(table, body.Elements<SectionProperties>().FirstOrDefault()));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Table Range Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Table Range Index" });
 
                 WordIndexEntry entry = Assert.Single(report.Entries);
                 Assert.Equal("Table Range", entry.Term);
@@ -2743,7 +2743,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 WordIndexRefreshReport report = index.RefreshIndex();
 
                 WordIndexEntry entry = Assert.Single(report.Entries);
@@ -2756,7 +2756,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshCustomSeparators.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\e \" => \" \\l \" | \" \\g \" to \" \\k \" -> \" ");
 
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" ");
@@ -2774,7 +2774,7 @@ namespace OfficeIMO.Tests {
                 AddIndexEntryParagraph(document, "Range topic index entry", " XE \"Range Topic\" \\r \"RangeTopicBookmark\" ");
                 AddIndexEntryParagraph(document, "Gamma cross-reference", " XE \"Gamma\" \\t \"See Alpha\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Separator Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Separator Index" });
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2800,7 +2800,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Alpha => 1 | 2", indexText);
@@ -2822,7 +2822,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\h \"--A--\" ");
 
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" ");
@@ -2831,7 +2831,7 @@ namespace OfficeIMO.Tests {
                 AddIndexEntryParagraph(document, "Mango topic", " XE \"Mango\" ");
                 AddIndexEntryParagraph(document, "Numeric topic", " XE \"1Number\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Heading Separator Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Heading Separator Index" });
 
                 Assert.Equal(5, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2852,7 +2852,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(new[] { "--A--", "--B--", "--M--" }, GetIndexHeadingTexts(index));
                 Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
@@ -2866,13 +2866,13 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\c \"2\" ");
 
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" ");
                 AddIndexEntryParagraph(document, "Beta topic", " XE \"Beta\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Two Column Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Two Column Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -2891,7 +2891,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\c \"2\"", StringComparison.Ordinal));
@@ -2920,7 +2920,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 document.AddParagraph("Alpha policy uses beta evidence.");
                 document.AddParagraph("alphabet soup should not match a partial concordance entry.");
@@ -2958,7 +2958,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(xeInstructions, instruction => instruction.Contains("TextBoxes:Epsilon", StringComparison.Ordinal));
                 Assert.DoesNotContain(xeInstructions, instruction => instruction.Contains("Unsafe", StringComparison.Ordinal));
 
-                WordIndexRefreshReport indexReport = index.RefreshIndex("Concordance Index");
+                WordIndexRefreshReport indexReport = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Concordance Index" });
 
                 Assert.Equal(5, indexReport.EntryCount);
                 Assert.Equal(new[] { "Controls", "Controls", "Evidence", "Policy", "TextBoxes" }, indexReport.Entries.Select(entry => entry.Term).ToArray());
@@ -2985,7 +2985,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("Concordance Index", TocText(index));
                 Assert.Equal(5, document.InspectFields().Count(field => field.FieldType == WordFieldType.XE));
@@ -2998,7 +2998,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\p \"A-M\" ");
 
                 AddIndexEntryParagraph(document, "Alpha topic", " XE \"Alpha\" ");
@@ -3008,7 +3008,7 @@ namespace OfficeIMO.Tests {
                 AddIndexEntryParagraph(document, "Zulu topic", " XE \"Zulu\" ");
                 AddIndexEntryParagraph(document, "Numeric topic", " XE \"1Number\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Letter Range Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Letter Range Index" });
 
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -3028,7 +3028,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Alpha", indexText);
@@ -3046,7 +3046,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 SetIndexInstruction(index, " INDEX \\p \"!--B\" ");
 
                 AddIndexEntryParagraph(document, "Symbol topic", " XE \"#Hash\" ");
@@ -3054,7 +3054,7 @@ namespace OfficeIMO.Tests {
                 AddIndexEntryParagraph(document, "Beta topic", " XE \"Beta\" ");
                 AddIndexEntryParagraph(document, "Cobalt topic", " XE \"Cobalt\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Symbol Range Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Symbol Range Index" });
 
                 Assert.Equal(3, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -3079,11 +3079,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEmpty.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 AddIndexEntryParagraph(document, "Malformed index entry", " XE \"Alpha::Gamma\" ");
 
-                WordIndexRefreshReport report = index.RefreshIndex("Generated Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Generated Index" });
 
                 Assert.Equal(0, report.EntryCount);
                 Assert.Equal(1, report.SkippedEntryCount);
@@ -3098,16 +3098,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshEntriesNoteAnchorPages.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
 
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
                 document.AddPageBreak();
-                document.AddParagraph("Footnote index anchor").AddFootNote("Footnote body");
-                document.AddParagraph("Endnote index anchor").AddEndNote("Endnote body");
+                document.AddParagraph("Footnote index anchor").AddFootnote("Footnote body");
+                document.AddParagraph("Endnote index anchor").AddEndnote("Endnote body");
                 WordPartXml.EditFootnotes(document, footnotes => AppendIndexEntryParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Footnote topic", " XE \"FootnoteTopic\" "));
                 WordPartXml.EditEndnotes(document, endnotes => AppendIndexEntryParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Endnote topic", " XE \"EndnoteTopic\" "));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Related-Part Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Related-Part Index" });
 
                 Assert.Equal(new[] { "BodyTopic", "EndnoteTopic", "FootnoteTopic" }, report.Entries.Select(entry => entry.Term).ToArray());
                 Assert.Equal(new[] { 1 }, report.Entries.Single(entry => entry.Term == "BodyTopic").PageNumbers);
@@ -3121,7 +3121,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "IndexRefreshSplitXe.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent index = document.AddTableOfContent();
+                WordTableOfContents index = document.AddTableOfContents();
                 document.AddParagraph("Split topic").Edit(paragraph => paragraph.Append(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" XE \"Split") { Space = SpaceProcessingModeValues.Preserve }),
@@ -3130,7 +3130,7 @@ namespace OfficeIMO.Tests {
                     new Run(new Text(string.Empty)),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
-                WordIndexRefreshReport report = index.RefreshIndex("Split Index");
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Split Index" });
 
                 WordIndexEntry entry = Assert.Single(report.Entries);
                 Assert.Equal("Split Topic", entry.Term);
@@ -3138,25 +3138,25 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static void AssertGeneratedEntries(WordTableOfContent toc, params string[] expectedEntries) {
+        private static void AssertGeneratedEntries(WordTableOfContents toc, params string[] expectedEntries) {
             string text = TocText(toc);
             foreach (string expectedEntry in expectedEntries) {
                 Assert.Contains(expectedEntry, text);
             }
         }
 
-        private static string TocText(WordTableOfContent toc) {
+        private static string TocText(WordTableOfContents toc) {
             return string.Concat(toc.Xml().Descendants<Text>().Select(text => text.Text));
         }
 
-        private static string[] GetIndexHeadingTexts(WordTableOfContent toc) {
+        private static string[] GetIndexHeadingTexts(WordTableOfContents toc) {
             return toc.Xml().Descendants<Paragraph>()
                 .Where(paragraph => paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value == "IndexHeading")
                 .Select(paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)))
                 .ToArray();
         }
 
-        private static void AssertTocEntryPageNumberState(WordTableOfContent toc, string entryText, string expectedStyleId, bool shouldContainPageNumber) {
+        private static void AssertTocEntryPageNumberState(WordTableOfContents toc, string entryText, string expectedStyleId, bool shouldContainPageNumber) {
             Paragraph paragraph = Assert.Single(toc.Xml().Descendants<Paragraph>(), item =>
                 item.ParagraphProperties?.ParagraphStyleId?.Val == expectedStyleId &&
                 string.Concat(item.Descendants<Text>().Select(text => text.Text)).Contains(entryText, StringComparison.Ordinal));
@@ -3165,7 +3165,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(shouldContainPageNumber, paragraph.Descendants<Text>().Any(text => text.Text == "1" || text.Text == "2"));
         }
 
-        private static void AssertTocEntryPageNumberSeparator(WordTableOfContent toc, string entryText, string expectedStyleId, string expectedSeparator, string expectedPageNumber) {
+        private static void AssertTocEntryPageNumberSeparator(WordTableOfContents toc, string entryText, string expectedStyleId, string expectedSeparator, string expectedPageNumber) {
             Paragraph paragraph = Assert.Single(toc.Xml().Descendants<Paragraph>(), item =>
                 item.ParagraphProperties?.ParagraphStyleId?.Val == expectedStyleId &&
                 string.Concat(item.Descendants<Text>().Select(text => text.Text)).Contains(entryText, StringComparison.Ordinal));
@@ -3376,11 +3376,11 @@ namespace OfficeIMO.Tests {
                         })));
         }
 
-        private static void SetIndexInstruction(WordTableOfContent index, string instruction) {
+        private static void SetIndexInstruction(WordTableOfContents index, string instruction) {
             index.Edit(sdt => sdt.Descendants<SimpleField>().First().Instruction = instruction);
         }
 
-        private static void SetTocInstruction(WordTableOfContent toc, string instruction) {
+        private static void SetTocInstruction(WordTableOfContents toc, string instruction) {
             toc.Edit(sdt => sdt.Descendants<SimpleField>().First().Instruction = instruction);
         }
 

@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel.Pdf {
                             foreach (WorksheetImageExportData image in plan.Images) {
                                 cancellationToken.ThrowIfCancellationRequested();
                                 if (!imagesByCellReference.ContainsKey(NormalizeCellReference(image.CellReference))) {
-                                    item.Image(image.Bytes, global::OfficeIMO.OfficeLength.Points(image.WidthPoints), global::OfficeIMO.OfficeLength.Points(image.HeightPoints), global::OfficeIMO.OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(4), spacingAfter: global::OfficeIMO.OfficeLength.Points(6), style: CreateConverterImageStyle(image), linkUri: image.LinkUri, linkContents: image.LinkUri != null ? image.AlternativeText : null);
+                                    item.Image(image.Bytes, global::OfficeIMO.OfficeLength.Points(image.WidthPoints), global::OfficeIMO.OfficeLength.Points(image.HeightPoints), CreateWorksheetFlowImageStyle(image), linkUri: image.LinkUri, linkContents: image.LinkUri != null ? image.AlternativeText : null);
                                 }
                             }
 
@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel.Pdf {
 
                                     item.Table(
                                         CreatePdfRows(data.Values, data.Styles, data.Hyperlinks, data.CellReferences, data.StructuredTables, data.MergedCells, imagesByCellReference, pageRows, 0, chunk.ColumnIndexes.Count, options.EmptyCellText, sheetDestinations, cellDestinations, plan.SheetName, defaultFontFamily, fontScale: cellFontScale, dateSystem: document.DateSystem),
-                                        style: tableStyle);
+                                        new PdfCore.PdfTableOptions { Style = tableStyle });
                                 }
                             }
                         }
@@ -159,11 +159,19 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static PdfCore.PdfImageStyle CreateConverterImageStyle(WorksheetImageExportData image) {
             PdfCore.PdfImageStyle style = CreateConverterImageStyle();
-            style.RotationAngle = -image.RotationDegrees;
+            style.Rotation = -image.RotationDegrees;
             style.HorizontalFlip = image.HorizontalFlip;
             style.VerticalFlip = image.VerticalFlip;
-            style.SourceCrop = image.SourceCrop;
+            style.Crop = image.SourceCrop ?? global::OfficeIMO.OfficeImageSourceCrop.None;
             style.AltText = image.AlternativeText;
+            return style;
+        }
+
+        private static PdfCore.PdfImageStyle CreateWorksheetFlowImageStyle(WorksheetImageExportData image) {
+            PdfCore.PdfImageStyle style = CreateConverterImageStyle(image);
+            style.Alignment = global::OfficeIMO.OfficeAlignment.Left;
+            style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(4);
+            style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6);
             return style;
         }
 

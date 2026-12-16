@@ -16,6 +16,17 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///     }
 ///     PdfParagraph 'Body text.'
 /// }</code></example>
+/// <example>
+///   <summary>Style the number in a branded footer.</summary>
+///   <code>New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
+///     Set-OfficePdfFooter -Alignment Right {
+///         PdfText 'Confidential - Northwind Traders - ' -Color TextMuted
+///         PdfPageNumber -IncludeTotal -Separator ' / ' -Bold
+///     }
+///     PdfHeading 'Pricing 2027'
+/// }</code>
+///   <para>Combines a confidentiality label with a bold page number and a slash separator, aligned right.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfPageNumber", DefaultParameterSetName = "Context")]
 [OutputType(typeof(void))]
 [Alias("PdfPageNumber") ]
@@ -57,7 +68,7 @@ public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
     public OfficeLength? Size { get; set; }
     /// <summary>Baseline for this operation.</summary>
     [Parameter(ParameterSetName = "Context")]
-    public PdfTextBaseline? Baseline { get; set; }
+    public OfficeTextBaseline? Baseline { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -65,9 +76,9 @@ public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
         PdfStandardFont? standard = null;
         string? family = Font;
         if (Font != null && Enum.TryParse(Font, true, out PdfStandardFont parsed)) { standard = parsed; family = null; }
-        var style = new PdfTextRun(string.Empty, bold: Bold, italic: Italic, strike: Strikethrough,
+        var style = new PdfTextRun(string.Empty, bold: Bold, italic: Italic, strikethrough: Strikethrough,
             color: Color, backgroundColor: BackgroundColor, fontSize: Size, fontFamily: family, standardFont: standard,
-            baseline: Baseline ?? PdfTextBaseline.Normal, underlineStyle: Underline ?? OfficeTextDecorationStyle.None);
+            baseline: Baseline ?? OfficeTextBaseline.Normal, underlineStyle: Underline ?? OfficeTextDecorationStyle.None);
         running.CurrentPage(style);
         if (IncludeTotal) { running.Run(new PdfTextRun(Separator ?? "/")); running.TotalPages(style); }
     }

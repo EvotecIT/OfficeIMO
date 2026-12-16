@@ -12,11 +12,11 @@ public class PdfImportedColumnPreferenceTests {
             .ToArray();
         var style = new PdfTableStyle {
             HeaderRowCount = 0, AutoFitColumns = true, AutoFitWidthUsesContentMinimum = true,
-            PreserveWidth = true, PreferredWidth = OfficeLength.Points(160D), CellPaddingX = OfficeLength.Points(2D), CellPaddingY = OfficeLength.Points(2D)
+            PreserveWidth = true, PreferredWidth = OfficeLength.Points(160D), CellPaddingLeft = OfficeLength.Points(2D), CellPaddingRight = OfficeLength.Points(2D), CellPaddingTop = OfficeLength.Points(2D), CellPaddingBottom = OfficeLength.Points(2D)
         };
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(220D), OfficeLength.Points(400D)),
+                Size = new OfficePageSize(OfficeLength.Points(220D), OfficeLength.Points(400D)),
                 Margins = { Left = OfficeLength.Points(20D), Right = OfficeLength.Points(20D), Top = OfficeLength.Points(20D), Bottom = OfficeLength.Points(20D) }
             }
         };
@@ -37,7 +37,7 @@ public class PdfImportedColumnPreferenceTests {
         const string rightText = "ABCDEFGHIJKLM";
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(explicitMaximum ? 240D : 119D), global::OfficeIMO.OfficeLength.Points(300D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(explicitMaximum ? 240D : 119D), global::OfficeIMO.OfficeLength.Points(300D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             },
             DefaultFont = PdfStandardFont.Courier
@@ -49,7 +49,7 @@ public class PdfImportedColumnPreferenceTests {
             MaxWidth = explicitMaximum ? global::OfficeIMO.OfficeLength.Points(79D) : null,
             AutoFitColumnPreferredWidthPoints = new List<double?> {
                 automaticColumn == 1 ? null : firstPreference, automaticColumn == 2 ? null : 140D },
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
         };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
             .Table(new[] { new[] { leftText, rightText } }, style: style).ToBytes());
@@ -66,7 +66,7 @@ public class PdfImportedColumnPreferenceTests {
     public void ImportedPreferredFrameRetainsAnExplicitMaximumBeyondTheTextFrame(double maximum, double expectedFirstWidth) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(200D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(200D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };
@@ -75,7 +75,7 @@ public class PdfImportedColumnPreferenceTests {
             AllowWidthBeyondFrame = true, PreferredWidth = global::OfficeIMO.OfficeLength.Points(300D), MaxWidth = global::OfficeIMO.OfficeLength.Points(maximum), PreserveWidth = true,
             AutoFitColumnPreferredWidthPoints = new List<double?> { 60D, 140D },
             ColumnMinWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(40D) },
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
         };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
             .Table(new[] { new[] { "A", "B" } }, style: style).ToBytes());
@@ -99,7 +99,7 @@ public class PdfImportedColumnPreferenceTests {
         double preferredWidth, double frameWidth, double firstMaximum, int automaticColumn, double expectedFirstWidth) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(frameWidth + 40D), global::OfficeIMO.OfficeLength.Points(200D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(frameWidth + 40D), global::OfficeIMO.OfficeLength.Points(200D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };
@@ -110,7 +110,7 @@ public class PdfImportedColumnPreferenceTests {
                 automaticColumn == 1 ? null : 60D, automaticColumn == 2 ? null : 140D },
             ColumnMinWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(40D) },
             ColumnMaxWidths = (firstMaximum > 0D ? new List<double?> { firstMaximum, null } : null) is { } lengths5269 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths5269, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
         };
         byte[] bytes = PdfDocument.Create(options).Table(new[] { new[] { "A", "B" } }, style: style).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
@@ -142,11 +142,11 @@ public class PdfImportedColumnPreferenceTests {
         nested.Style.AutoFitCellPreferredWidthPoints![(0, 0)] = 105D;
         var outer = new PdfTableStyle {
             HeaderRowCount = 0, MaxWidth = global::OfficeIMO.OfficeLength.Points(216D), PreserveWidth = true,
-            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(216D) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(9D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(216D) }, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(9D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(9D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
             BorderColor = null, FontSize = global::OfficeIMO.OfficeLength.Points(10D)
         };
         var document = PdfDocument.Create(ConstrainedImportedPreferenceOptions());
-        document.Content.Table(new[] { new[] { captured } }, style: outer);
+        document.Content.Table(new[] { new[] { captured } }, new PdfTableOptions { Style = outer });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal(leftText + rightText, string.Concat(page.Letters.Select(letter => letter.Value)));
@@ -195,7 +195,7 @@ public class PdfImportedColumnPreferenceTests {
         }
         var style = ConstrainedImportedPreferenceStyle();
         var document = PdfDocument.Create(ConstrainedImportedPreferenceOptions());
-        document.Content.Table(new[] { new[] { leftCell, new PdfTableCell(rightText) } }, style: style);
+        document.Content.Table(new[] { new[] { leftCell, new PdfTableCell(rightText) } }, new PdfTableOptions { Style = style });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal(leftText + rightText, string.Concat(page.Letters.Select(letter => letter.Value)));
@@ -227,7 +227,7 @@ public class PdfImportedColumnPreferenceTests {
         document.Content.Table(new[] {
             new[] { new PdfTableCell("R"), new PdfTableCell("S") },
             new[] { new PdfTableCell("ABCDEFGHIJ"), new PdfTableCell("B") }
-        }, style: style);
+        }, new PdfTableOptions { Style = style });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal("RSABCDEFGHIJB", string.Concat(page.Letters.Select(letter => letter.Value)));
@@ -244,12 +244,12 @@ public class PdfImportedColumnPreferenceTests {
         AutoFitColumnPreferredWidthPoints = new List<double?> { 45D, 105D },
         AutoFitCellPreferredWidthPoints = new Dictionary<(int Row, int Column), double> { [(0, 0)] = 45D, [(0, 1)] = 105D },
         ColumnMinWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(5D), global::OfficeIMO.OfficeLength.Points(5D) },
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = global::OfficeIMO.OfficeColor.Black, BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D)
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = global::OfficeIMO.OfficeColor.Black, BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D)
     };
 
     private static PdfCreateOptions ConstrainedImportedPreferenceOptions() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(340D), global::OfficeIMO.OfficeLength.Points(300D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(340D), global::OfficeIMO.OfficeLength.Points(300D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
         },
         DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D)

@@ -23,7 +23,7 @@ public sealed class IWorkPagesDecimalMarkerWritingTests {
             Assert.Equal(bytes, document.ToBytes());
             string label = style == IWorkDecimalListMarkerStyle.Period ? "1."
                 : style == IWorkDecimalListMarkerStyle.Parentheses ? "(1)" : "1)";
-            Assert.Equal(label, IWorkSourceDocument.Load(bytes).ReadPages().Body.Paragraphs[0].ListLabel);
+            Assert.Equal(label, IWorkDocument.Load(bytes).ReadPages().Body.Paragraphs[0].ListLabel);
         }
         Assert.Equal(3, identifiers.Distinct(StringComparer.Ordinal).Count());
 
@@ -48,19 +48,19 @@ public sealed class IWorkPagesDecimalMarkerWritingTests {
         Assert.Equal(style, model.NumberedLists[0].MarkerStyle);
         Assert.Equal(IWorkDecimalListMarkerStyle.Period, model.NumberedLists[1].MarkerStyle);
         byte[] bytes = model.ToBytes(); Assert.Equal(bytes, model.ToBytes());
-        var source = IWorkSourceDocument.Load(bytes);
+        var source = IWorkDocument.Load(bytes);
         Check(source, bytes);
         var body = source.ReadPages().Body;
         var edit = source.BeginEdit();
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "ROOT SEVEN");
         byte[] changed = edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report });
-        Check(IWorkSourceDocument.Load(changed), changed);
+        Check(IWorkDocument.Load(changed), changed);
         Assert.Equal("Root seven", body.Paragraphs[1].Text);
-        Assert.Equal("ROOT SEVEN", IWorkSourceDocument.Load(changed).ReadPages().Body.Paragraphs[1].Text);
+        Assert.Equal("ROOT SEVEN", IWorkDocument.Load(changed).ReadPages().Body.Paragraphs[1].Text);
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Root seven");
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport1), Report: nativeReport1).Report.OutputPackageContentHash);
 
-        void Check(IWorkSourceDocument input, byte[] packageBytes) {
+        void Check(IWorkDocument input, byte[] packageBytes) {
             var projection = input.ReadPages();
             Assert.True(projection.Body.IsFormattingComplete); Assert.Empty(projection.Diagnostics);
             var items = projection.Body.Paragraphs.Where(p => p.ListNumber.HasValue).ToArray();
@@ -103,7 +103,7 @@ public sealed class IWorkPagesDecimalMarkerWritingTests {
         string name, string sample, bool parentheses) {
         foreach (bool edited in new[] { false, true }) {
             string suffix = edited ? "edited" : "saved";
-            var source = IWorkSourceDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",
+            var source = IWorkDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",
                 "native-exports", "pages-decimal-" + name + "-" + suffix + "-v15.4.pages"));
             var projection = source.ReadPages(); var items = projection.Body.Paragraphs.Where(p => p.ListNumber.HasValue).ToArray();
             Assert.True(projection.Body.IsFormattingComplete); Assert.Empty(projection.Diagnostics);

@@ -49,8 +49,8 @@ public sealed class PublisherTableEditingTests {
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document, pdfOptions);
         PdfReadPage pdfPage = pdf.Pages[document.Pages.ToList().FindIndex(page => page.Id == current.PageId)];
         PublisherTableCell editedCell = current.Cells[0];
-        double left = current.X + editedCell.X, right = left + editedCell.Width;
-        double top = pdfPage.GetPageSize().Height - current.Y - editedCell.Y, bottom = top - editedCell.Height;
+        double left = current.XPoints + editedCell.XPoints, right = left + editedCell.WidthPoints;
+        double top = pdfPage.GetPageSize().Height - current.YPoints - editedCell.YPoints, bottom = top - editedCell.HeightPoints;
         // Whole-page reading order interleaves neighboring cells with wrapped
         // lines. Verify the complete visible phrase inside its actual cell.
         string cellPdfText = NormalizeWhitespace(string.Join(" ", pdfPage.GetTextSpans()
@@ -91,7 +91,7 @@ public sealed class PublisherTableEditingTests {
         PublisherTable original = Table(document, 299);
         document.ReplaceTableCellParagraphs(299, 0, 0, Paragraphs("One merged owner", "Second paragraph"));
         PublisherTable edited = Table(document, 299);
-        Assert.Equal(2, edited.Cells[0].ColumnSpan); Assert.Equal(original.Cells[0].Width, edited.Cells[0].Width);
+        Assert.Equal(2, edited.Cells[0].ColumnSpan); Assert.Equal(original.Cells[0].WidthPoints, edited.Cells[0].WidthPoints);
         Assert.Equal("One merged owner\nSecond paragraph", edited.Cells[0].Text);
         Assert.Equal(original.Cells.Skip(1).Select(cell => cell.Text), edited.Cells.Skip(1).Select(cell => cell.Text));
         var pages = document.Pages;
@@ -150,7 +150,7 @@ public sealed class PublisherTableEditingTests {
 
         PublisherShape added = document.AddShape(table.PageId, OfficeShape.Rectangle(10, 10), OfficeLength.Points(0), OfficeLength.Points(0));
         document.SetShapePaint(added.Id, OfficeColor.Black, null);
-        document.SetTableBounds(table.Id, OfficeLength.Points(table.X + 1), OfficeLength.Points(table.Y), OfficeLength.Points(table.Width), OfficeLength.Points(table.Height));
+        document.SetTableBounds(table.Id, OfficeLength.Points(table.XPoints + 1), OfficeLength.Points(table.YPoints), OfficeLength.Points(table.WidthPoints), OfficeLength.Points(table.HeightPoints));
         Assert.False(Table(document, table.Id).CanEditCellText);
         PublisherTable authored = document.AddTable(table.PageId, OfficeLength.Points(0), OfficeLength.Points(0), new OfficeLength[] { OfficeLength.Points(40D) }, new OfficeLength[] { OfficeLength.Points(30D) });
         Assert.True(authored.CanEditCellText, authored.CellTextEditLimitation);
@@ -169,18 +169,18 @@ public sealed class PublisherTableEditingTests {
         PublisherDocument document = PublisherTableEditingFixture.Load(withWrap: true);
         PublisherTable original = Table(document, 299);
         Assert.True(original.CanEditBounds, original.BoundsEditLimitation);
-        document.SetTableBounds(299, OfficeLength.Points(60), OfficeLength.Points(60), OfficeLength.Points(original.Width), OfficeLength.Points(original.Height));
+        document.SetTableBounds(299, OfficeLength.Points(60), OfficeLength.Points(60), OfficeLength.Points(original.WidthPoints), OfficeLength.Points(original.HeightPoints));
         OfficeDrawingRichText[] before = WrappedRegions(document);
-        document.SetTableBounds(299, OfficeLength.Points(500), OfficeLength.Points(500), OfficeLength.Points(original.Width * 1.5), OfficeLength.Points(original.Height * 2));
+        document.SetTableBounds(299, OfficeLength.Points(500), OfficeLength.Points(500), OfficeLength.Points(original.WidthPoints * 1.5), OfficeLength.Points(original.HeightPoints * 2));
         OfficeDrawingRichText[] after = WrappedRegions(document);
         Assert.NotEmpty(before); Assert.NotEmpty(after);
         Assert.NotEqual(string.Join(";", before.Select(region => $"{region.X},{region.Y},{region.Width},{region.Height}")),
             string.Join(";", after.Select(region => $"{region.X},{region.Y},{region.Width},{region.Height}")));
         PublisherTable current = Table(document, 299);
-        Assert.Equal((500D, 500D, original.Width * 1.5, original.Height * 2), (current.X, current.Y, current.Width, current.Height));
+        Assert.Equal((500D, 500D, original.WidthPoints * 1.5, original.HeightPoints * 2), (current.XPoints, current.YPoints, current.WidthPoints, current.HeightPoints));
         Assert.Equal(new OfficePoint(500, 500), current.PageTransform.TransformPoint(new OfficePoint(0, 0)));
-        for (int i = 0; i < current.ColumnCount; i++) Assert.Equal(original.ColumnWidths[i] * 1.5, current.ColumnWidths[i], 6);
-        for (int i = 0; i < current.RowCount; i++) Assert.Equal(original.RowHeights[i] * 2, current.RowHeights[i], 6);
+        for (int i = 0; i < current.ColumnCount; i++) Assert.Equal(original.ColumnWidthPoints[i] * 1.5, current.ColumnWidthPoints[i], 6);
+        for (int i = 0; i < current.RowCount; i++) Assert.Equal(original.RowHeightPoints[i] * 2, current.RowHeightPoints[i], 6);
         Assert.Equal(original.Cells.Select(cell => cell.Text), current.Cells.Select(cell => cell.Text));
         Assert.DoesNotContain(document.Pages.SelectMany(page => page.Shapes), shape => shape.Id == 299);
         Assert.Throws<ArgumentOutOfRangeException>(() => document.SetShapeBounds(299, OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(40)));
@@ -225,7 +225,7 @@ public sealed class PublisherTableEditingTests {
         var rows = new List<OfficeLength> { OfficeLength.Points(24), OfficeLength.Points(36) };
         PublisherTable first = document.AddTable(10, OfficeLength.Points(20), OfficeLength.Points(120), columns, rows);
         columns[0] = OfficeLength.Points(1); rows.Clear();
-        Assert.Equal(new[] { 40D, 60D }, first.ColumnWidths); Assert.Equal(new[] { 24D, 36D }, first.RowHeights);
+        Assert.Equal(new[] { 40D, 60D }, first.ColumnWidthPoints); Assert.Equal(new[] { 24D, 36D }, first.RowHeightPoints);
         Assert.Equal(4, first.Cells.Count); Assert.All(first.Cells, cell => Assert.Empty(cell.Text));
         Assert.True(first.CanEditBounds); Assert.True(first.CanEditCellText);
         PublisherShape shape = document.AddShape(10, OfficeShape.Ellipse(20, 20), OfficeLength.Points(240), OfficeLength.Points(240));

@@ -12,15 +12,11 @@ public sealed partial class PdfInvoiceDocument {
                             _layout.LogoBytesSnapshot,
                             global::OfficeIMO.OfficeLength.Points(_layout.LogoWidth),
                             global::OfficeIMO.OfficeLength.Points(_layout.LogoHeight),
-                            alignment: OfficeAlignment.Left,
-                            clipPath: null,
-                            fit: _layout.LogoFit,
-                            spacingBefore: null,
-                            spacingAfter: null,
-                            style: null,
-                            linkUri: null,
-                            linkContents: null,
-                            altText: _layout.LogoAlternativeText);
+                            new PdfImageStyle {
+                                Alignment = OfficeAlignment.Left,
+                                Fit = _layout.LogoFit,
+                                AltText = string.IsNullOrWhiteSpace(_layout.LogoAltText) ? null : _layout.LogoAltText
+                            });
                     } else {
                         column.H2(_invoice.Seller.Name, OfficeAlignment.Left, theme.Text, style: SectionHeadingStyle());
                     }
@@ -48,19 +44,21 @@ public sealed partial class PdfInvoiceDocument {
         var identity = new List<string[]> {
             new[] { Label(InvoicePdfText.Currency), _invoice.Currency, Label(InvoicePdfText.BuyerReference), _invoice.BuyerReference ?? "-" }
         };
-        content.Table(identity, style: new PdfTableStyle {
+        content.Table(identity, new PdfTableOptions { Style = new PdfTableStyle {
             HeaderRowCount = 0,
-            RowStripeFill = null,
+            BandedRowFill = null,
             BorderColor = theme.Border,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7D),
             CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(10D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(7D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(10D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(10D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7D),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(7D),
             FontSize = global::OfficeIMO.OfficeLength.Points(9D),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D),
             BodyColumnFills = new List<global::OfficeIMO.OfficeColor?> { theme.Surface, null, theme.Surface, null },
             ColumnWidthWeights = new List<double> { 1.1D, 1.4D, 1.4D, 2.1D }
-        });
+        } });
 
         ComposeModernLines(content, theme);
         ComposeModernFinancialDetails(content, theme);
@@ -84,7 +82,7 @@ public sealed partial class PdfInvoiceDocument {
 
     private void ComposeModernLines(PdfContentBuilder content, InvoicePdfTheme theme) {
         if (_invoice.Lines.Count == 0) return;
-        content.Table(LineRows(), style: new PdfTableStyle {
+        content.Table(LineRows(), new PdfTableOptions { Style = new PdfTableStyle {
             HeaderRowCount = 1,
             HeaderFill = theme.Text,
             HeaderTextColor = global::OfficeIMO.OfficeColor.White,
@@ -93,13 +91,15 @@ public sealed partial class PdfInvoiceDocument {
             BorderColor = theme.Border,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D),
             CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
-            RowStripeFill = theme.Surface,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(7D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(7D),
+            BandedRowFill = theme.Surface,
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7D),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(7D),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D),
             ColumnWidthWeights = LineColumnWeights(),
             Alignments = LineColumnAlignments()
-        });
+        } });
     }
 
     private void ComposeModernTotals(PdfContentBuilder content, InvoicePdfTheme theme) {
@@ -147,7 +147,7 @@ public sealed partial class PdfInvoiceDocument {
                     CardStyle(theme));
             })
             .PercentColumn(45D, column => {
-                column.Table(summary, style: new PdfTableStyle {
+                column.Table(summary, new PdfTableOptions { Style = new PdfTableStyle {
                     HeaderRowCount = 0,
                     FontSize = global::OfficeIMO.OfficeLength.Points(10D),
                     BorderColor = theme.Border,
@@ -156,15 +156,17 @@ public sealed partial class PdfInvoiceDocument {
                     FooterRowCount = 1,
                     FooterFill = theme.Accent,
                     FooterTextColor = global::OfficeIMO.OfficeColor.White,
-                    RowStripeFill = theme.Surface,
-                    CellPaddingX = OfficeLength.Points(9D),
-                    CellPaddingY = OfficeLength.Points(5D),
+                    BandedRowFill = theme.Surface,
+                    CellPaddingLeft = OfficeLength.Points(9D),
+                    CellPaddingRight = OfficeLength.Points(9D),
+                    CellPaddingTop = OfficeLength.Points(5D),
+                    CellPaddingBottom = OfficeLength.Points(5D),
                     CellAlignments = new Dictionary<(int Row, int Column), OfficeAlignment> {
                         [(summary.Count - 1, 1)] = OfficeAlignment.Right
                     },
                     AutoFitColumns = true,
                     Alignments = new List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Right }
-                });
+                } });
             }));
     }
 
@@ -180,8 +182,8 @@ public sealed partial class PdfInvoiceDocument {
                 Money(item.Amount)
             });
             content.H2(Label(InvoicePdfText.DocumentAdjustments), OfficeAlignment.Left, theme.Text, style: SectionHeadingStyle());
-            content.Table(adjustments, style: ModernFinancialTableStyle(theme, false,
-                OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Right));
+            content.Table(adjustments, new PdfTableOptions { Style = ModernFinancialTableStyle(theme, false,
+                OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Right) });
         }
 
         if (_amounts.Taxes.Count != 0) {
@@ -194,8 +196,8 @@ public sealed partial class PdfInvoiceDocument {
                 Money(tax.TaxAmount),
                 Join(tax.ExemptionReasonCode, tax.ExemptionReason)
             }));
-            content.Table(taxes, style: ModernFinancialTableStyle(theme, true,
-                OfficeAlignment.Left, OfficeAlignment.Right, OfficeAlignment.Right, OfficeAlignment.Left));
+            content.Table(taxes, new PdfTableOptions { Style = ModernFinancialTableStyle(theme, true,
+                OfficeAlignment.Left, OfficeAlignment.Right, OfficeAlignment.Right, OfficeAlignment.Left) });
         }
     }
 
@@ -208,9 +210,11 @@ public sealed partial class PdfInvoiceDocument {
         BorderColor = theme.Border,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D),
         CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
-        RowStripeFill = theme.Surface,
-        CellPaddingX = OfficeLength.Points(7D),
-        CellPaddingY = OfficeLength.Points(6D),
+        BandedRowFill = theme.Surface,
+        CellPaddingLeft = OfficeLength.Points(7D),
+        CellPaddingRight = OfficeLength.Points(7D),
+        CellPaddingTop = OfficeLength.Points(6D),
+        CellPaddingBottom = OfficeLength.Points(6D),
         SpacingAfter = OfficeLength.Points(12D),
         ColumnWidthWeights = new List<double> { 1.6D, 1.4D, 1.4D, 1.6D },
         AutoFitColumns = true,
@@ -242,8 +246,7 @@ public sealed partial class PdfInvoiceDocument {
         BorderColor = theme.Border,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D),
         CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(10D),
-        PaddingY = global::OfficeIMO.OfficeLength.Points(9D),
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D)),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };
 }

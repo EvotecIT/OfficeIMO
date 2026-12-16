@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_HiddenBookmarkTargetedByLink_KeepsItsId() {
             using var document = WordDocument.Create();
             WordBookmark.AddBookmark(document.AddParagraph("Target"), "_Ref100");
-            document.AddHyperlink("See target", "_Ref100");
+            document.AddBookmarkLink("See target", "_Ref100");
 
             IDocument page = ParseExport(document);
 
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_RelativeLinkToRenamedBookmark_FollowsTheRename() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
             document.AddHyperlink("Relative link", new Uri("#fn1", UriKind.Relative));
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_PercentEncodedLinkToRenamedBookmark_FollowsTheRename() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
             document.AddHyperlink("Encoded link", new Uri("#%66n1", UriKind.Relative));
 
@@ -119,11 +119,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TableOfContentsLinkToRenamedHeadingBookmark_FollowsTheRename() {
             using var document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             WordParagraph heading = document.AddParagraph("Introduction");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             WordBookmark.AddBookmark(heading, "fn1");
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
 
             IDocument page = ParseExport(document, new WordHtmlExportOptions { IncludeFootnotes = true });
 
@@ -136,9 +136,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_BookmarkNamedLikeAConverterId_IsRenamedWithItsLinks() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
-            document.AddHyperlink("Go to bookmark", "fn1");
+            document.AddBookmarkLink("Go to bookmark", "fn1");
 
             IDocument page = ParseExport(document, new WordHtmlExportOptions { IncludeFootnotes = true });
 
@@ -173,9 +173,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_RenamedBookmark_RoundTripsUnderItsWordName() {
             using var document = WordDocument.Create();
-            document.AddParagraph("Noted").AddFootNote("Footnote text");
+            document.AddParagraph("Noted").AddFootnote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
-            document.AddHyperlink("Go to bookmark", "fn1");
+            document.AddBookmarkLink("Go to bookmark", "fn1");
 
             string html = document.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
             using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ToWord();
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(roundTrip.Bookmarks, _ => _.Name == "fn1");
             Assert.DoesNotContain(roundTrip.Bookmarks, _ => _.Name == "fn1-bookmark");
             Assert.Contains(roundTrip.Hyperlinks, _ => _.Anchor == "fn1");
-            Assert.Equal("Footnote text", Assert.Single(roundTrip.FootNotes!).Paragraphs![1].Text);
+            Assert.Equal("Footnote text", Assert.Single(roundTrip.Footnotes!).Paragraphs![1].Text);
         }
     }
 }

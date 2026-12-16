@@ -31,7 +31,7 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
     }
 
     private static void Verify(byte[] bytes, string lastText) {
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Require(projection.Diagnostics.Count == 0 && projection.SourceDeclarationIssues.Count == 0
             && projection.SourceReferenceIssues.Count == 0 && projection.Body.IsFormattingComplete,
             "Rich Pages source has unqualified declarations.");
@@ -41,9 +41,9 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
             "Rich Pages counters or native edit changed.");
         Require(items.All(item => item.Style.TextStyle.Bold == false && item.Style.TextStyle.Italic == false
             && item.Style.TextStyle.Underline == false && item.Style.TextStyle.Strikethrough == false
-            && item.Style.TextStyle.Color?.RgbHex == "000000"), "First-run emphasis leaked into list markers.");
-        Require(items[0].Runs[0].Style.Bold == true && items[0].Runs[0].Style.Color?.RgbHex == "003366"
-            && items[0].Runs[1].Style.Bold == false && items[0].Runs[1].Style.Color?.RgbHex == "000000"
+            && item.Style.TextStyle.Color?.ToRgbHex() == "000000"), "First-run emphasis leaked into list markers.");
+        Require(items[0].Runs[0].Style.Bold == true && items[0].Runs[0].Style.Color?.ToRgbHex() == "003366"
+            && items[0].Runs[1].Style.Bold == false && items[0].Runs[1].Style.Color?.ToRgbHex() == "000000"
             && items[1].Runs[0].Style.Italic == true && items[1].Runs[1].Style.Underline == true
             && items[1].Runs[2].Style.Strikethrough == true
             && items[2].Runs[0].Style.Bold == true && items[2].Runs[0].Style.Italic == true
@@ -63,15 +63,15 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
     private static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Rich numbered items 😀");
         var list = document.CreateNumberedList();
-        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", OfficeLength.Points(12), "003366", bold: true),
+        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"), bold: true),
             new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)) }, restartAt: 7);
-        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", OfficeLength.Points(12), "008000", italic: true),
-            new IWorkTextRunData(", underline", "Arial", OfficeLength.Points(12), "003366", underline: true),
+        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", OfficeLength.Points(12), OfficeColor.Parse("008000"), italic: true),
+            new IWorkTextRunData(", underline", "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"), underline: true),
             new IWorkTextRunData(", strike", "Arial", OfficeLength.Points(12), strikethrough: true) }, level: 1);
-        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", OfficeLength.Points(12), "660066", bold: true,
+        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", OfficeLength.Points(12), OfficeColor.Parse("660066"), bold: true,
             italic: true, underline: true, strikethrough: true), new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1, restartAt: 5);
         document.AddParagraph("Plain gap");
-        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", OfficeLength.Points(12), "CC0000"),
+        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", OfficeLength.Points(12), OfficeColor.Parse("CC0000")),
             new IWorkTextRunData(" parent eight", "Arial", OfficeLength.Points(12)) });
         list.AddRichItem(new[] { new IWorkTextRunData("Underlined child", "Arial", OfficeLength.Points(12), underline: true),
             new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1);

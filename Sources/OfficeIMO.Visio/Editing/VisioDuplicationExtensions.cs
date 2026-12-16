@@ -6,19 +6,6 @@ namespace OfficeIMO.Visio {
     /// Editing helpers for duplicating Visio content while keeping copied shapes independent.
     /// </summary>
     public static partial class VisioDuplicationExtensions {
-        private const double DefaultDuplicateOffsetX = 0.35D;
-        private const double DefaultDuplicateOffsetY = -0.35D;
-
-        /// <summary>
-        /// Duplicates a page in the same document, preserving page settings, layers, shapes, and internal connectors.
-        /// </summary>
-        /// <param name="document">Document that owns the source page and receives the duplicate.</param>
-        /// <param name="sourcePage">Page to duplicate.</param>
-        /// <param name="name">Optional name for the duplicate. When omitted, a unique copy name is generated.</param>
-        /// <returns>The duplicated page.</returns>
-        public static VisioPage DuplicatePage(this VisioDocument document, VisioPage sourcePage, string? name = null) {
-            return DuplicatePage(document, sourcePage, new VisioPageDuplicationOptions { Name = name });
-        }
 
         /// <summary>
         /// Duplicates a page in the same document, preserving page settings, layers, shapes, and internal connectors.
@@ -27,7 +14,7 @@ namespace OfficeIMO.Visio {
         /// <param name="sourcePage">Page to duplicate.</param>
         /// <param name="options">Optional duplication settings.</param>
         /// <returns>The duplicated page.</returns>
-        public static VisioPage DuplicatePage(this VisioDocument document, VisioPage sourcePage, VisioPageDuplicationOptions? options) {
+        public static VisioPage DuplicatePage(this VisioDocument document, VisioPage sourcePage, VisioPageDuplicationOptions? options = null) {
             ArgumentNullException.ThrowIfNull(document);
 
             ArgumentNullException.ThrowIfNull(sourcePage);
@@ -67,7 +54,7 @@ namespace OfficeIMO.Visio {
 
             foreach (VisioShape shape in sourcePage.Shapes) {
                 VisioShape shapeClone = CloneShape(shape, ids, 0D, 0D, applyOffset: false, shapeMap, connectionPointMap, sourceDocument: document);
-                clone.Shapes.Add(shapeClone);
+                clone.ShapeList.Add(shapeClone);
             }
 
             RemapContainerMembership(shapeMap);
@@ -80,7 +67,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 VisioConnector connectorClone = CloneConnector(connector, ids, clonedFrom, clonedTo, 0D, 0D, connectionPointMap, sourceDocument: document);
-                clone.Connectors.Add(connectorClone);
+                clone.ConnectorList.Add(connectorClone);
                 connectorMap[connector] = connectorClone;
             }
 
@@ -124,7 +111,7 @@ namespace OfficeIMO.Visio {
                     copy.ShapeId = clonedTargetId;
                 }
 
-                clone.Comments.Add(copy);
+                clone.CommentList.Add(copy);
             }
         }
 
@@ -169,7 +156,7 @@ namespace OfficeIMO.Visio {
                 VisioComment copy = CloneComment(comment);
                 copy.Id = AllocateNextCommentId(usedCommentIds);
                 copy.ShapeId = clonedTargetId;
-                page.Comments.Add(copy);
+                page.CommentList.Add(copy);
             }
         }
 
@@ -183,48 +170,8 @@ namespace OfficeIMO.Visio {
             return nextId;
         }
 
-        /// <summary>
-        /// Duplicates this page in its owner document.
-        /// </summary>
-        /// <param name="page">Page to duplicate.</param>
-        /// <param name="name">Optional name for the duplicate. When omitted, a unique copy name is generated.</param>
-        /// <returns>The duplicated page.</returns>
-        public static VisioPage Duplicate(this VisioPage page, string? name = null) {
-            return Duplicate(page, new VisioPageDuplicationOptions { Name = name });
-        }
 
-        /// <summary>
-        /// Duplicates this page in its owner document.
-        /// </summary>
-        /// <param name="page">Page to duplicate.</param>
-        /// <param name="options">Optional duplication settings.</param>
-        /// <returns>The duplicated page.</returns>
-        public static VisioPage Duplicate(this VisioPage page, VisioPageDuplicationOptions? options) {
-            ArgumentNullException.ThrowIfNull(page);
 
-            if (page.OwnerDocument == null) {
-                throw new InvalidOperationException("The page is not associated with a document.");
-            }
-
-            return page.OwnerDocument.DuplicatePage(page, options);
-        }
-
-        /// <summary>
-        /// Duplicates shapes on the same page and optionally copies connectors whose attached shapes are all duplicated; fully free connectors are excluded.
-        /// </summary>
-        /// <param name="page">Page that owns the shapes.</param>
-        /// <param name="shapes">Shapes to duplicate. Nested children are copied with their selected ancestor.</param>
-        /// <param name="offsetX">Horizontal offset for duplicated top-level shapes and page-coordinate routing points.</param>
-        /// <param name="offsetY">Vertical offset for duplicated top-level shapes and page-coordinate routing points.</param>
-        /// <param name="includeInternalConnectors">Whether connectors whose attached shapes are all duplicated should also be copied, including partial connectors.</param>
-        /// <returns>A selection containing the duplicated root shapes.</returns>
-        public static VisioShapeSelection DuplicateShapes(this VisioPage page, IEnumerable<VisioShape> shapes, double offsetX = DefaultDuplicateOffsetX, double offsetY = DefaultDuplicateOffsetY, bool includeInternalConnectors = true) {
-            return DuplicateShapes(page, shapes, new VisioShapeDuplicationOptions {
-                OffsetX = offsetX,
-                OffsetY = offsetY,
-                IncludeInternalConnectors = includeInternalConnectors
-            });
-        }
 
         /// <summary>
         /// Duplicates shapes on the same page and optionally copies connectors whose attached shapes are all duplicated; fully free connectors are excluded.
@@ -233,14 +180,14 @@ namespace OfficeIMO.Visio {
         /// <param name="shapes">Shapes to duplicate. Nested children are copied with their selected ancestor.</param>
         /// <param name="options">Optional duplication settings.</param>
         /// <returns>A selection containing the duplicated root shapes.</returns>
-        public static VisioShapeSelection DuplicateShapes(this VisioPage page, IEnumerable<VisioShape> shapes, VisioShapeDuplicationOptions? options) {
+        public static VisioShapeSelection DuplicateShapes(this VisioPage page, IEnumerable<VisioShape> shapes, VisioShapeDuplicationOptions? options = null) {
             ArgumentNullException.ThrowIfNull(page);
 
             ArgumentNullException.ThrowIfNull(shapes);
 
             VisioShapeDuplicationOptions effectiveOptions = options ?? new VisioShapeDuplicationOptions();
-            EnsureFiniteOffset(effectiveOptions.OffsetX, nameof(effectiveOptions.OffsetX));
-            EnsureFiniteOffset(effectiveOptions.OffsetY, nameof(effectiveOptions.OffsetY));
+            EnsureFiniteOffset(effectiveOptions.OffsetXInches, nameof(VisioShapeDuplicationOptions.OffsetX));
+            EnsureFiniteOffset(effectiveOptions.OffsetYInches, nameof(VisioShapeDuplicationOptions.OffsetY));
 
             List<VisioShape> selectedShapes = shapes.Distinct().ToList();
             if (selectedShapes.Count == 0) {
@@ -267,8 +214,8 @@ namespace OfficeIMO.Visio {
             List<VisioShape> duplicatedRoots = new();
 
             foreach (VisioShape root in rootShapes) {
-                VisioShape clone = CloneShape(root, ids, effectiveOptions.OffsetX, effectiveOptions.OffsetY, applyOffset: true, shapeMap, connectionPointMap, effectiveOptions, page.OwnerDocument);
-                page.Shapes.Add(clone);
+                VisioShape clone = CloneShape(root, ids, effectiveOptions.OffsetXInches, effectiveOptions.OffsetYInches, applyOffset: true, shapeMap, connectionPointMap, effectiveOptions, page.OwnerDocument);
+                page.ShapeList.Add(clone);
                 duplicatedRoots.Add(clone);
             }
 
@@ -283,8 +230,8 @@ namespace OfficeIMO.Visio {
                         continue;
                     }
 
-                    VisioConnector clonedConnector = CloneConnector(connector, ids, clonedFrom, clonedTo, effectiveOptions.OffsetX, effectiveOptions.OffsetY, connectionPointMap, effectiveOptions, page.OwnerDocument);
-                    page.Connectors.Add(clonedConnector);
+                    VisioConnector clonedConnector = CloneConnector(connector, ids, clonedFrom, clonedTo, effectiveOptions.OffsetXInches, effectiveOptions.OffsetYInches, connectionPointMap, effectiveOptions, page.OwnerDocument);
+                    page.ConnectorList.Add(clonedConnector);
                     connectorMap[connector] = clonedConnector;
                 }
             }
@@ -295,21 +242,6 @@ namespace OfficeIMO.Visio {
             return new VisioShapeSelection(duplicatedRoots, page);
         }
 
-        /// <summary>
-        /// Duplicates a page-backed selection on the same page.
-        /// </summary>
-        /// <param name="selection">Selection to duplicate.</param>
-        /// <param name="offsetX">Horizontal offset for duplicated top-level shapes and page-coordinate routing points.</param>
-        /// <param name="offsetY">Vertical offset for duplicated top-level shapes and page-coordinate routing points.</param>
-        /// <param name="includeInternalConnectors">Whether connectors whose attached shapes are all duplicated should also be copied, including partial connectors.</param>
-        /// <returns>A selection containing the duplicated root shapes.</returns>
-        public static VisioShapeSelection Duplicate(this VisioShapeSelection selection, double offsetX = DefaultDuplicateOffsetX, double offsetY = DefaultDuplicateOffsetY, bool includeInternalConnectors = true) {
-            return Duplicate(selection, new VisioShapeDuplicationOptions {
-                OffsetX = offsetX,
-                OffsetY = offsetY,
-                IncludeInternalConnectors = includeInternalConnectors
-            });
-        }
 
         /// <summary>
         /// Duplicates a page-backed selection on the same page.
@@ -317,7 +249,7 @@ namespace OfficeIMO.Visio {
         /// <param name="selection">Selection to duplicate.</param>
         /// <param name="options">Optional duplication settings.</param>
         /// <returns>A selection containing the duplicated root shapes.</returns>
-        public static VisioShapeSelection Duplicate(this VisioShapeSelection selection, VisioShapeDuplicationOptions? options) {
+        public static VisioShapeSelection Duplicate(this VisioShapeSelection selection, VisioShapeDuplicationOptions? options = null) {
             ArgumentNullException.ThrowIfNull(selection);
 
             if (selection.OwnerPage == null) {
@@ -355,9 +287,9 @@ namespace OfficeIMO.Visio {
                 new OfficeIMO.Drawing.OfficePoint(source.EndPoint.X + offsetX, source.EndPoint.Y + offsetY)) {
                 From = clonedFrom, To = clonedTo,
                 StartAttachment = source.StartAttachment, EndAttachment = source.EndAttachment,
-                Kind = source.Kind,
-                BeginArrow = source.BeginArrow,
-                EndArrow = source.EndArrow,
+                RoutingKind = source.RoutingKind,
+                BeginArrowCode = source.BeginArrowCode,
+                EndArrowCode = source.EndArrowCode,
                 Label = source.Label,
                 LabelPlacement = CloneLabelPlacement(source.LabelPlacement, offsetX, offsetY),
                 TextStyle = source.TextStyle?.Clone(),
@@ -396,12 +328,12 @@ namespace OfficeIMO.Visio {
             }
 
             foreach (VisioConnectorWaypoint waypoint in source.Waypoints) {
-                clone.Waypoints.Add(new VisioConnectorWaypoint(waypoint.X + offsetX, waypoint.Y + offsetY));
+                clone.Waypoints.Add(new VisioConnectorWaypoint(waypoint.XInches + offsetX, waypoint.YInches + offsetY));
             }
 
             CopyLayerNames(source.LayerNames, clone.LayerNames);
             clone.NativeLayerMembership = source.NativeLayerMembership?.Clone();
-            CopyHyperlinks(source.Hyperlinks, clone.Hyperlinks, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
+            CopyHyperlinks(source.HyperlinkList, clone.HyperlinkList, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
             CopyDictionary(source.Data, clone.Data);
             CopyShapeData(source.ShapeData, clone.ShapeData, clone.Data);
             CopyProtection(source.Protection, clone.Protection);
@@ -486,7 +418,7 @@ namespace OfficeIMO.Visio {
 
         private static void CopyConnectionPoints(VisioShape source, VisioShape clone, Dictionary<VisioConnectionPoint, VisioConnectionPoint> connectionPointMap) {
             foreach (VisioConnectionPoint point in source.ConnectionPoints) {
-                VisioConnectionPoint clonedPoint = new(point.X, point.Y, point.DirX, point.DirY) {
+                VisioConnectionPoint clonedPoint = new(point.XInches, point.YInches, point.DirX, point.DirY) {
                     SectionIndex = point.SectionIndex
                 };
                 clone.ConnectionPoints.Add(clonedPoint);
@@ -614,8 +546,8 @@ namespace OfficeIMO.Visio {
             target.ApplyLoadedPageScale(source.GetEffectivePageScale());
             target.ApplyLoadedDrawingScale(source.GetEffectiveDrawingScale());
             target.ViewScale = source.ViewScale;
-            target.ViewCenterX = source.ViewCenterX;
-            target.ViewCenterY = source.ViewCenterY;
+            target.ViewCenterXInches = source.ViewCenterXInches;
+            target.ViewCenterYInches = source.ViewCenterYInches;
             target.GridVisible = source.GridVisible;
             target.Snap = source.Snap;
             target.PageLockReplace = source.PageLockReplace;
@@ -649,19 +581,19 @@ namespace OfficeIMO.Visio {
 
             if (source.HasConnectorSpacing) {
                 target.SetLoadedConnectorSpacingInches(
-                    source.LineToLineX,
-                    source.LineToLineY,
-                    source.LineToNodeX,
-                    source.LineToNodeY,
+                    source.LineToLineXInches,
+                    source.LineToLineYInches,
+                    source.LineToNodeXInches,
+                    source.LineToNodeYInches,
                     source.ConnectorSpacingUnit);
             }
 
             if (source.HasLayoutGridSizing) {
                 target.SetLoadedLayoutGridSizingInches(
-                    source.LayoutBlockSizeX,
-                    source.LayoutBlockSizeY,
-                    source.LayoutAvenueSizeX,
-                    source.LayoutAvenueSizeY,
+                    source.LayoutBlockSizeXInches,
+                    source.LayoutBlockSizeYInches,
+                    source.LayoutAvenueSizeXInches,
+                    source.LayoutAvenueSizeYInches,
                     source.LayoutGridUnit);
             }
         }
@@ -686,7 +618,7 @@ namespace OfficeIMO.Visio {
                 }
                 CopyElements(layer.PreservedCells, clone.PreservedCells);
                 clone.CopyValueAssignmentsFrom(layer);
-                target.Layers.Add(clone);
+                target.LayerList.Add(clone);
             }
         }
 

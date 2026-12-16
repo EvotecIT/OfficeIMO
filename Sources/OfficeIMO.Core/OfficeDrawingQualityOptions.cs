@@ -4,29 +4,23 @@ namespace OfficeIMO.Drawing;
 /// Options for shared drawing quality checks.
 /// </summary>
 public sealed class OfficeDrawingQualityOptions {
-    /// <summary>Default drawing quality options.</summary>
-    public static OfficeDrawingQualityOptions Default { get; } = new OfficeDrawingQualityOptions();
-
-    /// <summary>
-    /// Creates drawing quality options.
-    /// </summary>
-    /// <param name="boundsTolerance">Allowed canvas-bound overflow in drawing units.</param>
-    /// <param name="overlapTolerance">Allowed text-box overlap in drawing units.</param>
-    /// <param name="detectTextOverlap">Whether text-box overlap diagnostics are emitted.</param>
-    public OfficeDrawingQualityOptions(double boundsTolerance = 0.01D, double overlapTolerance = 0.01D, bool detectTextOverlap = true) {
-        BoundsTolerance = ValidateFiniteNonNegative(boundsTolerance, nameof(boundsTolerance));
-        OverlapTolerance = ValidateFiniteNonNegative(overlapTolerance, nameof(overlapTolerance));
-        DetectTextOverlap = detectTextOverlap;
-    }
+    private double _boundsTolerance = 0.01D;
+    private double _overlapTolerance = 0.01D;
 
     /// <summary>Allowed canvas-bound overflow in drawing units.</summary>
-    public double BoundsTolerance { get; }
+    public double BoundsTolerance {
+        get => _boundsTolerance;
+        set => _boundsTolerance = ValidateFiniteNonNegative(value, nameof(value));
+    }
 
     /// <summary>Allowed text-box overlap in drawing units.</summary>
-    public double OverlapTolerance { get; }
+    public double OverlapTolerance {
+        get => _overlapTolerance;
+        set => _overlapTolerance = ValidateFiniteNonNegative(value, nameof(value));
+    }
 
     /// <summary>Whether text-box overlap diagnostics are emitted.</summary>
-    public bool DetectTextOverlap { get; }
+    public bool DetectTextOverlap { get; set; } = true;
 
     private static double ValidateFiniteNonNegative(double value, string paramName) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value < 0D) {

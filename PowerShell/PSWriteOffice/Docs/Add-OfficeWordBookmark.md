@@ -21,10 +21,35 @@ Adds a bookmark to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }
+Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }
 ```
 
 Creates a bookmark named Intro on the paragraph.
+
+### EXAMPLE 2
+```powershell
+$services = 'Email', 'VPN', 'File shares'
+
+New-OfficeWord -Path .\Reports\Service-Review.docx {
+    WordHeading 'Service review'
+    WordList {
+        foreach ($service in $services) {
+            WordListItem {
+                WordText $service -LinkBookmark ($service -replace '\s', '')
+            }
+        }
+    }
+    foreach ($service in $services) {
+        WordHeading -Level 2 {
+            WordText $service
+            WordBookmark ($service -replace '\s', '')
+        }
+        WordParagraph "Availability and incidents for $service."
+    }
+}
+```
+
+Bookmarks each service heading and links to it from the summary list.
 
 ## PARAMETERS
 
@@ -61,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the paragraph after adding the bookmark.
+Emit the created bookmark.
 
 ```yaml
 Type: SwitchParameter
@@ -85,7 +110,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordBookmark`
 
 ## RELATED LINKS
 

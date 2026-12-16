@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
                 .SequenceDiagram("Checkout Sequence", sequence => sequence
                     .Title()
                     .Theme(VisioStyleTheme.Fluent())
-                    .PageSize(6, 4)
+                    .PageSize(OfficeLength.Inches(6), OfficeLength.Inches(4))
                     .Actor("customer", "Customer")
                     .Participant("web", "Web App")
                     .Control("api", "Orders API")
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 .ToArray();
             Assert.Equal(5, messageConnectors.Length);
             Assert.Contains(messageConnectors, connector => connector.Id == "created" && connector.LinePattern == 2);
-            Assert.Contains(messageConnectors, connector => connector.Id == "persist" && connector.EndArrow == EndArrow.Arrow);
+            Assert.Contains(messageConnectors, connector => connector.Id == "persist" && connector.EndArrow == OfficeLineMarkerKind.Arrow);
             VisioConnector selfMessage = Assert.Single(messageConnectors, connector => connector.Id == "render");
             Assert.Equal(2, selfMessage.Waypoints.Count);
             Assert.NotNull(selfMessage.LabelPlacement);
@@ -122,10 +122,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Self Message Placement", sequence => sequence
-                    .PageSize(5, 4)
-                    .Margins(0.65, 0.65, 0.65, 0.65)
-                    .ParticipantSize(1, 0.5)
-                    .Spacing(0.8, 0.62, 0.5)
+                    .PageSize(OfficeLength.Inches(5), OfficeLength.Inches(4))
+                    .Margins(OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65))
+                    .ParticipantSize(OfficeLength.Inches(1), OfficeLength.Inches(0.5))
+                    .Spacing(OfficeLength.Inches(0.8), OfficeLength.Inches(0.62), OfficeLength.Inches(0.5))
                     .Participant("left", "Left")
                     .Participant("right", "Right")
                     .SelfMessage("left", "Short", id: "left-loop")
@@ -139,9 +139,9 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(rightLoop.LabelPlacement);
             Assert.True(leftLoop.LabelPlacement.PinX > leftLoop.Waypoints.Max(waypoint => waypoint.X));
             Assert.True(rightLoop.LabelPlacement.PinX < rightLoop.Waypoints.Min(waypoint => waypoint.X));
-            Assert.InRange(rightLoop.LabelPlacement.Width, 0.2D, 2.4D);
+            Assert.InRange(rightLoop.LabelPlacement.Width.ToInches(), 0.2D, 2.4D);
             VisioShape rightParticipant = Assert.Single(page.Shapes, shape => shape.Id == "right");
-            double leftLabelRight = leftLoop.LabelPlacement.PinX!.Value + (leftLoop.LabelPlacement.Width / 2D);
+            double leftLabelRight = leftLoop.LabelPlacement.PinX!.Value.ToInches() + (leftLoop.LabelPlacement.Width.ToInches() / 2D);
             Assert.True(leftLabelRight < Left(rightParticipant));
 
             document.Save();
@@ -154,10 +154,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Lifeline Label Placement", sequence => sequence
-                    .PageSize(8, 4.8)
-                    .Margins(0.65, 0.65, 0.65, 0.65)
-                    .ParticipantSize(1.0, 0.5)
-                    .Spacing(1.5, 0.72, 0.5)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(4.8))
+                    .Margins(OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65))
+                    .ParticipantSize(OfficeLength.Inches(1.0), OfficeLength.Inches(0.5))
+                    .Spacing(OfficeLength.Inches(1.5), OfficeLength.Inches(0.72), OfficeLength.Inches(0.5))
                     .Participant("client", "Client")
                     .Participant("api", "API")
                     .Participant("queue", "Queue")
@@ -170,9 +170,9 @@ namespace OfficeIMO.Tests {
             VisioConnector submit = Assert.Single(page.Connectors, connector => connector.Id == "submit");
 
             Assert.NotNull(submit.LabelPlacement);
-            double labelLeft = submit.LabelPlacement!.PinX!.Value - (submit.LabelPlacement.Width / 2D);
-            double labelRight = submit.LabelPlacement.PinX.Value + (submit.LabelPlacement.Width / 2D);
-            Assert.NotInRange(submit.LabelPlacement.PinX.Value, api.PinX.ToInches() - 0.08D, api.PinX.ToInches() + 0.08D);
+            double labelLeft = submit.LabelPlacement!.PinX!.Value.ToInches() - (submit.LabelPlacement.Width.ToInches() / 2D);
+            double labelRight = submit.LabelPlacement.PinX.Value.ToInches() + (submit.LabelPlacement.Width.ToInches() / 2D);
+            Assert.NotInRange(submit.LabelPlacement.PinX.Value.ToInches(), api.PinX.ToInches() - 0.08D, api.PinX.ToInches() + 0.08D);
             Assert.True(labelRight < api.PinX.ToInches() - 0.08D || labelLeft > api.PinX.ToInches() + 0.08D);
             Assert.True(labelRight < queue.PinX.ToInches() - 0.08D);
 
@@ -186,10 +186,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Fragment Label Placement", sequence => sequence
-                    .PageSize(8, 4.8)
-                    .Margins(0.65, 0.65, 0.65, 0.65)
-                    .ParticipantSize(1.0, 0.5)
-                    .Spacing(1.5, 0.72, 0.5)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(4.8))
+                    .Margins(OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65))
+                    .ParticipantSize(OfficeLength.Inches(1.0), OfficeLength.Inches(0.5))
+                    .Spacing(OfficeLength.Inches(1.5), OfficeLength.Inches(0.72), OfficeLength.Inches(0.5))
                     .Actor("support", "Support")
                     .Participant("monitor", "Monitor")
                     .Control("api", "API")
@@ -214,10 +214,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Crowded Notes", sequence => sequence
-                    .PageSize(9, 5)
-                    .Margins(0.65, 0.65, 0.65, 0.65)
-                    .ParticipantSize(1, 0.5)
-                    .Spacing(2.0, 0.82, 0.5)
+                    .PageSize(OfficeLength.Inches(9), OfficeLength.Inches(5))
+                    .Margins(OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65))
+                    .ParticipantSize(OfficeLength.Inches(1), OfficeLength.Inches(0.5))
+                    .Spacing(OfficeLength.Inches(2.0), OfficeLength.Inches(0.82), OfficeLength.Inches(0.5))
                     .Participant("web", "Web")
                     .Participant("api", "API")
                     .Participant("db", "DB")
@@ -250,10 +250,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Partitioned Fragment", sequence => sequence
-                    .PageSize(8, 5)
-                    .Margins(0.65, 0.65, 0.65, 0.65)
-                    .ParticipantSize(1, 0.5)
-                    .Spacing(1.4, 0.72, 0.5)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(5))
+                    .Margins(OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65), OfficeLength.Inches(0.65))
+                    .ParticipantSize(OfficeLength.Inches(1), OfficeLength.Inches(0.5))
+                    .Spacing(OfficeLength.Inches(1.4), OfficeLength.Inches(0.72), OfficeLength.Inches(0.5))
                     .Actor("support", "Support")
                     .Control("api", "API")
                     .Database("ledger", "Ledger")
@@ -282,7 +282,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("3", partitionLabel.GetUserCellValue("OfficeIMO.SequenceFragmentOperandRowIndex"));
             Assert.Equal("true", partitionLabel.GetUserCellValue("OfficeIMO.SequenceFragmentOperandDivider"));
             Assert.Equal(2, partitionDivider.LinePattern);
-            Assert.Equal(EndArrow.None, partitionDivider.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, partitionDivider.EndArrow);
             Assert.NotNull(partitionDivider.From);
             Assert.True(partitionDivider.From.PinY.ToInches() > partitionLabel.PinY.ToInches());
             Assert.Contains("Sequence Fragments", guardLabel.LayerNames);
@@ -304,10 +304,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Nested Fragments", sequence => sequence
-                    .PageSize(9.5, 6)
-                    .Margins(0.75, 0.65, 0.75, 0.65)
-                    .ParticipantSize(1, 0.5)
-                    .Spacing(1.35, 0.7, 0.5)
+                    .PageSize(OfficeLength.Inches(9.5), OfficeLength.Inches(6))
+                    .Margins(OfficeLength.Inches(0.75), OfficeLength.Inches(0.65), OfficeLength.Inches(0.75), OfficeLength.Inches(0.65))
+                    .ParticipantSize(OfficeLength.Inches(1), OfficeLength.Inches(0.5))
+                    .Spacing(OfficeLength.Inches(1.35), OfficeLength.Inches(0.7), OfficeLength.Inches(0.5))
                     .Actor("support", "Support")
                     .Control("api", "API")
                     .Database("ledger", "Ledger")
@@ -383,7 +383,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Imported Incident", sequence => sequence
-                    .PageSize(7, 4.8)
+                    .PageSize(OfficeLength.Inches(7), OfficeLength.Inches(4.8))
                     .Import(participants, messages, activations, fragments, operands, notes));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -397,31 +397,6 @@ namespace OfficeIMO.Tests {
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void SequenceDiagramBuilderKeepsGeneratedAnchorsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .SequenceDiagram("Metric Sequence", sequence => sequence
-                    .PageSize(16, 10, VisioMeasurementUnit.Centimeters)
-                    .Margins(1, 1, 1, 1)
-                    .ParticipantSize(2, 1)
-                    .Spacing(3, 1.2, 1)
-                    .Participant("client", "Client")
-                    .Participant("api", "API")
-                    .Call("client", "api", "Request", "request"));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape client = Assert.Single(page.Shapes, shape => shape.Id == "client");
-            VisioShape requestFrom = Assert.Single(page.Shapes, shape => shape.Id == "request-from");
-            VisioShape requestTo = Assert.Single(page.Shapes, shape => shape.Id == "request-to");
-            VisioConnector request = Assert.Single(page.Connectors, connector => connector.Id == "request");
-
-            Assert.Equal(client.PinX.ToInches(), requestFrom.PinX.ToInches(), 6);
-            Assert.Equal(0.04D.ToInches(VisioMeasurementUnit.Centimeters), requestFrom.Width.ToInches(), 6);
-            Assert.InRange(requestTo.PinX.ToInches(), 0D, page.Width.ToInches());
-            Assert.Same(requestFrom, request.From);
-            Assert.Same(requestTo, request.To);
         }
 
         [Fact]
@@ -646,7 +621,7 @@ namespace OfficeIMO.Tests {
         public void SequenceRowZeroFragmentsStayBelowParticipantHeaders() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .SequenceDiagram("Header Clearance", sequence => sequence
-                    .PageSize(7, 4.5)
+                    .PageSize(OfficeLength.Inches(7), OfficeLength.Inches(4.5))
                     .Participant("web", "Web")
                     .Participant("api", "API")
                     .Call("web", "api", "Request", "request")
@@ -663,8 +638,8 @@ namespace OfficeIMO.Tests {
         public void SequenceSideNotesAreIncludedInPageFit() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .SequenceDiagram("Note Fit", sequence => sequence
-                    .PageSize(4, 3)
-                    .Margins(0.35, 0.35, 0.35, 0.35)
+                    .PageSize(OfficeLength.Inches(4), OfficeLength.Inches(3))
+                    .Margins(OfficeLength.Inches(0.35), OfficeLength.Inches(0.35), OfficeLength.Inches(0.35), OfficeLength.Inches(0.35))
                     .Participant("web", "Web")
                     .Participant("api", "API")
                     .Call("web", "api", "Request", "request")
@@ -714,10 +689,10 @@ namespace OfficeIMO.Tests {
             Assert.True(connector.LabelPlacement!.PinX.HasValue);
             Assert.True(connector.LabelPlacement.PinY.HasValue);
 
-            double left = Math.Max(connector.LabelPlacement.PinX.Value - (connector.LabelPlacement.Width / 2D), shape.PinX.ToInches() - (shape.Width.ToInches() / 2D) - padding);
-            double right = Math.Min(connector.LabelPlacement.PinX.Value + (connector.LabelPlacement.Width / 2D), shape.PinX.ToInches() + (shape.Width.ToInches() / 2D) + padding);
-            double bottom = Math.Max(connector.LabelPlacement.PinY.Value - (connector.LabelPlacement.Height / 2D), shape.PinY.ToInches() - (shape.Height.ToInches() / 2D) - padding);
-            double top = Math.Min(connector.LabelPlacement.PinY.Value + (connector.LabelPlacement.Height / 2D), shape.PinY.ToInches() + (shape.Height.ToInches() / 2D) + padding);
+            double left = Math.Max(connector.LabelPlacement.PinX.Value.ToInches() - (connector.LabelPlacement.Width.ToInches() / 2D), shape.PinX.ToInches() - (shape.Width.ToInches() / 2D) - padding);
+            double right = Math.Min(connector.LabelPlacement.PinX.Value.ToInches() + (connector.LabelPlacement.Width.ToInches() / 2D), shape.PinX.ToInches() + (shape.Width.ToInches() / 2D) + padding);
+            double bottom = Math.Max(connector.LabelPlacement.PinY.Value.ToInches() - (connector.LabelPlacement.Height.ToInches() / 2D), shape.PinY.ToInches() - (shape.Height.ToInches() / 2D) - padding);
+            double top = Math.Min(connector.LabelPlacement.PinY.Value.ToInches() + (connector.LabelPlacement.Height.ToInches() / 2D), shape.PinY.ToInches() + (shape.Height.ToInches() / 2D) + padding);
             return right > left && top > bottom;
         }
     }

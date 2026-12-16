@@ -105,10 +105,15 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
         if (OutputPath != null && _inputs.Count != 1) throw new PSArgumentException("OutputPath names one file. Use OutputDirectory for several reports.");
         var options = new OfficeReportExportOptions {
             Data = Data == null ? null : ReadDatasets(Data), Parameters = ReadParameters(), Crystal = { UseSavedData = UseSavedData, FormatKey = FormatKey },
-            DatasetName = DatasetName, ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout,
-            LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            DatasetName = DatasetName, ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout
+        };
+        var conversion = new OfficeConversionOptions {
+            RouteOptions = options, LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
             FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace
         };
+        string[] formats = OfficeConversionCapabilityCatalog.FindBySourceExtension(".rdl")
+            .Where(route => route.Id.StartsWith("report-", StringComparison.Ordinal))
+            .Select(route => route.TargetExtension.TrimStart('.')).ToArray();
         if (DataPath != null) {
             var file = OfficePath.ResolveInputs(this, new[] { DataPath }, literal: true);
             if (file.Count != 1) return;
@@ -121,15 +126,16 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
             string output = OutputPath != null ? OfficePath.ResolveOutput(SessionState, OutputPath, directory: false)
                 : System.IO.Path.Combine(OfficePath.ResolveOutput(SessionState, OutputDirectory!, directory: true),
                     System.IO.Path.GetFileNameWithoutExtension(input) + "." + Format);
-            if (!OfficeReportExport.SupportsOutput(output))
-                throw new PSArgumentException("Choose a destination ending in ." + string.Join(", .", OfficeReportExport.OutputFormats) + ".");
+            if (!formats.Contains(System.IO.Path.GetExtension(output).TrimStart('.').ToLowerInvariant(), StringComparer.Ordinal))
+                throw new PSArgumentException("Choose a destination ending in ." + string.Join(", .", formats) + ".");
             if (!destinations.Add(output)) throw new PSArgumentException("Two reports have the same destination: " + output);
             OfficePath.ValidateDestination(output, NoClobber);
             if (ShouldProcess(output, "Export report")) work.Add((input, output));
         }
+        OfficeWorkflow.RegisterConversions();
         await RunBatchAsync(work, async (item, token) => {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(item.Output)!);
-            var report = await OfficeReportExport.ExportAsync(item.Input, item.Output, options, token).ConfigureAwait(false);
+            var report = await OfficeConverter.ConvertAsync(item.Input, item.Output, conversion, token).ConfigureAwait(false);
             if (Show) FileOpenService.Open(report.OutputPath!);
             return report;
         }, "Exporting reports").ConfigureAwait(false);

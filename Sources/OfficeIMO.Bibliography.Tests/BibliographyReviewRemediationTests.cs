@@ -54,7 +54,7 @@ public sealed class BibliographyReviewRemediationTests {
 
     [Fact]
     public void Bib_writer_omits_unsafe_and_typed_field_identifier_schemes() {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Safe output" };
         item.Identifiers.Add(new BibliographyIdentifier("custom id", "unsafe"));
         item.Identifiers.Add(new BibliographyIdentifier("title", "collision"));
@@ -139,7 +139,7 @@ public sealed class BibliographyReviewRemediationTests {
 
     [Fact]
     public void Bib_literal_contributor_with_and_reopens_as_one_name() {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Corporate author" };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Research and Development Team" }));
         document.Items.Add(item);

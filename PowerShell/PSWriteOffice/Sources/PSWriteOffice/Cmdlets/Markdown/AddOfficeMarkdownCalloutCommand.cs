@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown callout block.</summary>
 /// <example>
 ///   <summary>Add release callouts to a Markdown report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ReleaseNotes.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release notes'
 ///     Add-OfficeMarkdownCallout -Kind 'note' -Title 'Validation' -Text 'Artifacts were generated from deterministic example data.'
@@ -15,8 +14,22 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends callout blocks while composing a Markdown report.</para>
 /// </example>
+/// <example>
+///   <summary>Warn about expiring certificates.</summary>
+///   <code>$expiring = Get-ChildItem -Path Cert:\LocalMachine\My | Where-Object NotAfter -lt (Get-Date).AddDays(30)
+/// New-OfficeMarkdown -Path .\Reports\Certificates.md -Force {
+///     MarkdownHeading 'Certificate review'
+///     if ($expiring) {
+///         MarkdownCallout -Kind WARNING -Title 'Renew soon' -Text "$(@($expiring).Count) certificates expire within 30 days."
+///         MarkdownTable -InputObject ($expiring | Select-Object Subject, NotAfter, Thumbprint)
+///     } else {
+///         MarkdownCallout -Kind TIP -Title 'All clear' -Text 'No certificate expires in the next 30 days.'
+///     }
+/// }</code>
+///   <para>Adds a warning and a table when certificates expire within 30 days, otherwise a tip.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownCallout", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownCallout") ]
 public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
 {
@@ -40,7 +53,7 @@ public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 2)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the callout.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -48,11 +61,12 @@ public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.Callout(Kind, Title, Text);
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        doc.AddCallout(Kind, Title, Text);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

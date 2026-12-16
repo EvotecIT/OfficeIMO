@@ -18,6 +18,22 @@ using PSWriteOffice.Services.Comparison;
 namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Compares native document content or rendered pages and optionally publishes a review artifact.</summary>
+/// <example>
+///   <summary>Compare two versions</summary>
+///   <code>Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx</code>
+///   <para>Reports the content differences between two versions of a contract.</para>
+/// </example>
+/// <example>
+///   <summary>Produce a Word redline</summary>
+///   <code>$comparison = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoVolatileMetadata
+/// Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx -Options $comparison -OutputPath .\Contracts\MSA-v3-to-v4-Redline.docx</code>
+///   <para>Writes a redline document for legal review, ignoring whitespace changes and volatile metadata.</para>
+/// </example>
+/// <example>
+///   <summary>Compare print proofs visually</summary>
+///   <code>Compare-OfficeDocument -ReferencePath .\Print\Catalog-Proof.pdf -DifferencePath .\Print\Catalog-Final.pdf -Visual -Page '1-12' -MaxDifferences 50</code>
+///   <para>Compares the rendered pages of a catalog proof and the final print file, stopping after 50 differences.</para>
+/// </example>
 [Cmdlet(VerbsData.Compare, "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(OfficeComparisonReport))]
 public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
@@ -164,7 +180,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
         _cancel.Token.ThrowIfCancellationRequested();
         return ShouldProcess(output, action);
     }
-    private void WriteArtifact(string output, Action<string> write) => OfficeFileOutput.Write(output, overwrite: true, temporary => {
+    private void WriteArtifact(string output, Action<string> write) => OfficeFile.Save(output, temporary => {
         _cancel.Token.ThrowIfCancellationRequested();
         write(temporary);
         _cancel.Token.ThrowIfCancellationRequested();

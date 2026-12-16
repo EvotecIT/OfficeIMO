@@ -9,9 +9,8 @@ internal static class ServiceCatalog {
         OfficeColor muted = palette.TextMuted;
         PdfPanelStyle Note(OfficeColor accent) => new PdfPanelStyle {
             Background = palette.Background, BorderColor = accent,
-            BorderWidth = OfficeLength.Points(0.75), PaddingX = OfficeLength.Points(10), PaddingY = OfficeLength.Points(8)
-        };
-        PdfDocument.Create(pdf => pdf.Content(content => {
+            BorderWidth = OfficeLength.Points(0.75), Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(8), OfficeLength.Points(10), OfficeLength.Points(8))};
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => {
             content.Title("Choose the support you need");
             content.Paragraph(p => p.AddText("Northwind \u00B7 Service catalog").FontSize(OfficeLength.Points(9)), color: muted);
             content.Subtitle("Three support packages, each with its scope and handover agreed before work starts.");
@@ -43,8 +42,8 @@ internal static class ServiceCatalog {
             });
             content.H2("Before choosing");
             content.Paragraph(p => p.AddText("Confirm the service owner, support hours, and expected response process. Your account lead prepares a written offer from these choices."));
-        }), new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(10), PageSetup = { Footer = { Show = true } } })
-            .Meta(title: "Northwind service catalog", author: "OfficeIMO")
-            .Save(Path.Combine(folder, "example.pdf"));
+        }), new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(10), PageSetup = { Footer = { Show = true } } });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Northwind service catalog", Author = "OfficeIMO" });
+        pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
     }
 }

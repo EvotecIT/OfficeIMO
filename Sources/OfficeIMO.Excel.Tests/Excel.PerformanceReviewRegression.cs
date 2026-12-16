@@ -1271,7 +1271,7 @@ namespace OfficeIMO.Tests
 
             memory.Position = 0;
             using (var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
-                document.CopyWorksheet("Source", "Copy");
+                document.DuplicateSheet(document.GetSheet("Source"), "Copy");
             }
 
             memory.Position = 0;
@@ -1354,7 +1354,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Comments");
             sheet.Cell(1, 1).Value("Project");
-            sheet.SetComment(1, 1, "Fallback coverage", "OfficeIMO");
+            sheet.AddComment(1, 1, "Fallback coverage", "OfficeIMO");
 
             document.Save(memory);
 
@@ -1403,7 +1403,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Links");
-            sheet.SetHyperlink(1, 1, "https://github.com/EvotecIT/OfficeIMO", "OfficeIMO");
+            sheet.SetHyperlink(1, 1, new Uri("https://github.com/EvotecIT/OfficeIMO"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO" });
             sheet.SetInternalLink(2, 1, "'Links'!A1", "Back");
 
             document.Save(memory);

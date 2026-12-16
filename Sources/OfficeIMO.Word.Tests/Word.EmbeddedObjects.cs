@@ -15,7 +15,7 @@ public partial class Word {
 
         using (var document = WordDocument.Create(filePath)) {
             document.AddParagraph("Add excel object");
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
 
             Assert.Single(document.EmbeddedObjects);
             Assert.Single(document.Sections[0].EmbeddedObjects);
@@ -65,8 +65,7 @@ public partial class Word {
                 var options = WordEmbeddedObjectOptions.Icon(iconPath,
                     width: global::OfficeIMO.OfficeLength.Centimeters(2.54), height: global::OfficeIMO.OfficeLength.Pixels(48));
                 document.AddEmbeddedObject(excelFilePath, options);
-                document.AddParagraph().AddEmbeddedObject(excelFilePath, iconPath,
-                    width: global::OfficeIMO.OfficeLength.Millimeters(12.7));
+                document.AddParagraph().AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = iconPath, Width = global::OfficeIMO.OfficeLength.Millimeters(12.7) });
                 document.Save();
             }
 
@@ -99,7 +98,7 @@ public partial class Word {
 
         using (var document = WordDocument.Create(filePath)) {
             document.AddParagraph("Add excel object");
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
             document.Save();
         }
 
@@ -124,7 +123,7 @@ public partial class Word {
         byte[] original = File.ReadAllBytes(excelFilePath);
         File.Delete(filePath);
         using (WordDocument document = WordDocument.Create(filePath)) {
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
             document.Save();
         }
 
@@ -176,20 +175,19 @@ public partial class Word {
 
         string payloadId;
         using (WordDocument document = WordDocument.Create(filePath)) {
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
-            OfficeEmbeddedPayloadInfo info = Assert.Single(document.GetEmbeddedPayloads(includeSha256: true));
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
+            OfficeEmbeddedPayloadInfo info = Assert.Single(document.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
             payloadId = info.Id;
             Assert.Equal(OfficeEmbeddedPayloadKind.EmbeddedPackage, info.Kind);
             Assert.Equal(original.Length, info.Length);
             Assert.Equal(64, info.Sha256!.Length);
-            Assert.Equal(original, document.ExtractEmbeddedPayload(info.Id));
-            Assert.Throws<InvalidDataException>(() => document.ExtractEmbeddedPayload(info.Id, original.Length - 1));
+            using (Stream payload = document.OpenEmbeddedPayload(info.Id, original.Length)) Assert.Equal(original, ReadAllBytes(payload));
             document.ReplaceEmbeddedPayload(info.Id, replacement);
             document.Save();
         }
 
         using (WordDocument document = WordDocument.Load(filePath)) {
-            Assert.Equal(replacement, document.ExtractEmbeddedPayload(payloadId));
+            using (Stream payload = document.OpenEmbeddedPayload(payloadId, replacement.Length)) Assert.Equal(replacement, ReadAllBytes(payload));
             Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, Assert.Single(document.InspectFeatures().FindFeatures("Embedded packages")).SupportLevel);
             Assert.True(document.RemoveEmbeddedPayload(payloadId));
             Assert.False(document.RemoveEmbeddedPayload(payloadId));
@@ -201,5 +199,11 @@ public partial class Word {
         using WordprocessingDocument saved = WordprocessingDocument.Open(filePath, false);
         Assert.Empty(saved.MainDocumentPart!.EmbeddedPackageParts);
         File.Delete(filePath);
+    }
+
+    private static byte[] ReadAllBytes(Stream stream) {
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
     }
 }

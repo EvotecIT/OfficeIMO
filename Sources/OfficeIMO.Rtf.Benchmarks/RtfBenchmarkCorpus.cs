@@ -41,18 +41,18 @@ internal static class RtfBenchmarkCorpus {
         int paragraphCount = string.Equals(scale, "Small", StringComparison.OrdinalIgnoreCase) ? 12 :
             string.Equals(scale, "Medium", StringComparison.OrdinalIgnoreCase) ? 250 : 2_000;
         RtfDocument document = RtfDocument.Create();
-        int navy = document.AddColor(31, 78, 121);
-        int gray = document.AddColor(89, 89, 89);
+        OfficeColor navy = OfficeColor.FromRgb(31, 78, 121);
+        OfficeColor gray = OfficeColor.FromRgb(89, 89, 89);
         document.AddHeader().AddParagraph("OfficeIMO RTF benchmark corpus");
         document.AddFooter().AddParagraph($"Scale: {scale}");
 
         for (int index = 0; index < paragraphCount; index++) {
             RtfParagraph paragraph = document.AddParagraph();
-            paragraph.AddText($"Record {index + 1}: ").Bold().ForegroundColorIndex = navy;
+            paragraph.AddText($"Record {index + 1}: ").Bold().ForegroundColor = navy;
             paragraph.AddText("A representative clinical and business paragraph with Unicode ");
             paragraph.AddText(index % 2 == 0 ? "zażółć gęślą jaźń" : "Καλημέρα Привет").Italic();
             paragraph.AddText(" and deterministic fields for parsing, conversion, and extraction.")
-                .ForegroundColorIndex = gray;
+                .ForegroundColor = gray;
 
             if (index % 10 == 0) paragraph.List(1, index % 3, RtfListKind.Decimal);
             if (index > 0 && index % 50 == 0) paragraph.AddFootnote("1", $"Benchmark note for record {index + 1}.");
@@ -75,7 +75,7 @@ internal static class RtfBenchmarkCorpus {
     private static void AddImage(RtfDocument document) {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        RtfImage image = document.AddImage(RtfImageFormat.Png, png);
+        RtfImage image = document.AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         image.SourceWidth = 1;
         image.SourceHeight = 1;
         image.DesiredWidth = OfficeLength.Points(12);

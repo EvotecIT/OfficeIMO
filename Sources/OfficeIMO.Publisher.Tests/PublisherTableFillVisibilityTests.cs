@@ -34,8 +34,8 @@ public sealed class PublisherTableFillVisibilityTests {
         Assert.Equal(control.Cells.Select(cell => cell.FillColor), reopened.Cells.Select(cell => cell.FillColor));
         Assert.Equal(control.Cells.Select(cell => cell.Text), reopened.Cells.Select(cell => cell.Text));
         Assert.Equal(control.BorderSegments, reopened.BorderSegments);
-        Assert.Equal(original.ColumnWidths, reopened.ColumnWidths);
-        Assert.Equal(original.RowHeights, reopened.RowHeights);
+        Assert.Equal(original.ColumnWidthPoints, reopened.ColumnWidthPoints);
+        Assert.Equal(original.RowHeightPoints, reopened.RowHeightPoints);
         Assert.Contains(saveReport.Diagnostics, item => item.Code == "PUB_NATIVE_TABLE_FILL_UNQUALIFIED" && item.LossKind == OfficeConversionLossKind.Unassessed);
         document.SetTableCellFillColor(original.Id, 0, 0, original.Cells[0].FillColor);
         document.SetTableCellFillColor(original.Id, 1, 0, original.Cells[2].FillColor);

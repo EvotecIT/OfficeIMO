@@ -15,7 +15,7 @@ public sealed class PublisherPictureWorkTests {
             [0x4104] = 1, [0x013F] = 0x00040004
         }, 1, objectId: 367);
         var exception = PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(input,
-            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = input.Length } }));
+            new PublisherLoadOptions { MaxInputBytes = input.Length }));
         Assert.Contains("image processing byte limit", exception.Message);
     }
 

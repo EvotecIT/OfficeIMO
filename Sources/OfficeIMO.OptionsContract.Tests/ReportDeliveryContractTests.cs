@@ -14,10 +14,22 @@ public sealed class ReportDeliveryContractTests {
 
     // Methods that convert, load or write in one call. Writers, readers and checks such as CreateWriter or Inspect are not
     // conversions, and a print request gives its report when the job is prepared.
-    private static readonly Regex ConversionName = new("^(To(?!PrintRequest$)[A-Z]|Load|Export|Write$|Serialize$|Add(Html|Markdown|VisualArtifact)$)", RegexOptions.CultureInvariant);
+    private static readonly Regex ConversionName = new("^(To(?!PrintRequest$)[A-Z]|Load|Parse$|Export|Write$|Serialize$|Add(Html|Markdown|VisualArtifact)$)", RegexOptions.CultureInvariant);
 
     private static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(field => (OpCode)field.GetValue(null)!).ToDictionary(code => code.Value);
+
+    [Fact]
+    public void DocumentLoadOptionsAcceptReportCallbacks() {
+        var loadOptions = OptionsContractTests.PublicMethods()
+            .Where(method => method.Name is "Load" or "LoadAsync" or "Parse")
+            .SelectMany(method => method.GetParameters())
+            .Select(parameter => parameter.ParameterType)
+            .Where(type => type.Name.EndsWith("LoadOptions", StringComparison.Ordinal))
+            .Distinct().ToArray();
+        Assert.NotEmpty(loadOptions);
+        Assert.All(loadOptions, type => Assert.True(TakesOutput(type), type.FullName));
+    }
 
     [Fact]
     public void CallsWithoutAReportInTheirResultDeliverIt() {
@@ -32,14 +44,15 @@ public sealed class ReportDeliveryContractTests {
     private static bool ReturnsAPlainValue(MethodInfo method) {
         Type result = method.ReturnType;
         if (result.IsGenericType && result.GetGenericTypeDefinition() == typeof(Task<>)) result = result.GetGenericArguments()[0];
-        // The report export options of that Load apply to the exports made from the report it returns.
-        return method.DeclaringType!.Name != "OfficeReportExport" && ConversionName.IsMatch(method.Name) && !typeof(Delegate).IsAssignableFrom(method.DeclaringType) && !method.IsAbstract
+        return ConversionName.IsMatch(method.Name) && !typeof(Delegate).IsAssignableFrom(method.DeclaringType) && !method.IsAbstract
             && !method.IsSpecialName && !CarriesAReport(result) && !TakesOutput(result)
             && (method.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)) || ConfiguredByConstructor(method));
     }
 
-    // A writer that receives its options through the constructor delivers from its instance calls.
+    // A writer that receives its options through the constructor delivers from its instance calls. A request only carries
+    // the options to the run that uses them, so returning its captured input is not a conversion.
     private static bool ConfiguredByConstructor(MethodInfo method) => !method.IsStatic
+        && !method.DeclaringType!.Name.EndsWith("Request", StringComparison.Ordinal)
         && method.DeclaringType!.GetConstructors().Any(constructor => constructor.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)));
 
     private static bool CarriesAReport(Type type) => typeof(OfficeConversionReport).IsAssignableFrom(type)

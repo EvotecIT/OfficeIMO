@@ -266,7 +266,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a reusable data label template to a series by index.
         /// </summary>
-        public PowerPointChart SetSeriesDataLabelTemplate(int seriesIndex, PowerPointChartDataLabelTemplate template) {
+        public PowerPointChart SetSeriesDataLabelTemplate(int seriesIndex, OfficeChartDataLabelTemplate template) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentNullException.ThrowIfNull(template);
 
@@ -285,7 +285,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a reusable data label template to a series by name.
         /// </summary>
-        public PowerPointChart SetSeriesDataLabelTemplate(string seriesName, PowerPointChartDataLabelTemplate template,
+        public PowerPointChart SetSeriesDataLabelTemplate(string seriesName, OfficeChartDataLabelTemplate template,
             bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
             ArgumentNullException.ThrowIfNull(template);

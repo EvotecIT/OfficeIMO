@@ -90,9 +90,10 @@ public sealed class EmailStreamingSafetyTests {
             "--officeimo\r\nContent-Type: application/octet-stream; name=large.bin\r\n" +
             "Content-Disposition: attachment; filename=large.bin\r\n\r\n0123456789ABCDEF\r\n" +
             "--officeimo--\r\n");
-        var reader = new EmailDocumentReader(new EmailLoadOptions(
-            maxAttachmentBytes: 8,
-            maxAttachmentCount: 1));
+        var reader = new EmailDocumentReader(new EmailLoadOptions {
+            MaxAttachmentBytes = 8,
+            MaxAttachmentCount = 1
+        });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(new MemoryStream(artifact, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "semantic.eml"));
@@ -112,9 +113,10 @@ public sealed class EmailStreamingSafetyTests {
             "--outer\r\nContent-Type: application/octet-stream; name=large.bin\r\n" +
             "Content-Disposition: attachment; filename=large.bin\r\n\r\n0123456789ABCDEF\r\n" +
             "--outer--\r\n");
-        var reader = new EmailDocumentReader(new EmailLoadOptions(
-            maxAttachmentBytes: 8,
-            maxAttachmentCount: 1));
+        var reader = new EmailDocumentReader(new EmailLoadOptions {
+            MaxAttachmentBytes = 8,
+            MaxAttachmentCount = 1
+        });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(new MemoryStream(artifact, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "nested.eml"));
@@ -125,7 +127,7 @@ public sealed class EmailStreamingSafetyTests {
     [Fact]
     public void TruncatedTnefReturnsDiagnosticsWithoutRetainingTemporaryContent() {
         var document = new EmailDocument { Subject = "truncated" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             ContentType = "application/octet-stream",
             Content = Enumerable.Range(0, 1024).Select(index => unchecked((byte)index)).ToArray()
@@ -149,9 +151,10 @@ public sealed class EmailStreamingSafetyTests {
         byte[] malformed = new byte[512];
         new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }.CopyTo(malformed, 0);
 
-        using EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
-            maxInputBytes: 1024,
-            maxCompoundDirectoryEntries: 16)).ReadDocument(
+        using EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions {
+            MaxInputBytes = 1024,
+            MaxCompoundDirectoryEntries = 16
+        }).ReadDocument(
                 new MemoryStream(malformed, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "malformed.msg");
 
         Assert.True(result.HasErrors);
@@ -190,9 +193,9 @@ public sealed class EmailStreamingSafetyTests {
             From = new EmailAddress("sender@example.test", "Sender")
         };
         document.Body.Text = "deterministic body";
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "synthetic.bin",
             ContentType = "application/octet-stream",
             Content = Enumerable.Range(0, 4096).Select(index => unchecked((byte)index)).ToArray(),

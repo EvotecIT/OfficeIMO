@@ -16,13 +16,13 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 document.AddParagraph("Section 0");
-                document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Confidential");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Confidential" });
 
                 document.AddPageBreak();
                 document.AddPageBreak();
 
                 var section = document.AddSection();
-                section.AddWatermark(WordWatermarkStyle.Text, "Second Mark");
+                section.AddWatermark(new WordWatermarkOptions { Text = "Second Mark" });
 
                 document.AddParagraph("Section 1");
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddParagraph("Section 2");
 
-                document.Sections[2].AddWatermark(WordWatermarkStyle.Text, "New");
+                document.Sections[2].AddWatermark(new WordWatermarkOptions { Text = "New" });
 
                 document.AddPageBreak();
                 document.AddPageBreak();

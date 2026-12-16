@@ -119,7 +119,11 @@ public sealed class OpenDocumentShapeTextFrameTests {
         var document = OdgDocument.Create(); var shape = AddTextBox(document.AddPage(), "Pixels");
         SetGraphic(GraphicStyle(shape), OdfNamespaces.Fo + "padding", "2pt");
         var padding = Insets(".5px", "1.25pc", "2.50mm", "0in");
-        shape.TextPadding = padding; shape.TextAreaAlignment = OfficeTextAreaAlignment.FullWidth;
+        OdfStyle style = GraphicStyle(shape);
+        SetGraphic(style, OdfNamespaces.Fo + "padding", null);
+        SetGraphic(style, OdfNamespaces.Fo + "padding-top", ".5px"); SetGraphic(style, OdfNamespaces.Fo + "padding-right", "1.25pc");
+        SetGraphic(style, OdfNamespaces.Fo + "padding-bottom", "2.50mm"); SetGraphic(style, OdfNamespaces.Fo + "padding-left", "0in");
+        shape.TextAreaAlignment = OfficeTextAreaAlignment.FullWidth;
         shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top; shape.WrapText = true;
         var reopened = Reopen(document, flat); var actual = reopened.Pages[0].Shapes[0];
         Assert.Equal(padding, actual.TextPadding);
@@ -146,7 +150,7 @@ public sealed class OpenDocumentShapeTextFrameTests {
         GraphicStyle(local).Element.SetAttributeValue(OdfNamespaces.Style + "name", "SameName");
         local.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", "SameName");
         source.MarkPartDirty("content.xml"); source.MarkPartDirty("styles.xml");
-        var clone = source.ClonePage(0, "Copy"); clone.MasterPageName = source.CloneMasterPage(page.MasterPageName, "Independent");
+        var clone = source.DuplicatePage(0, "Copy"); clone.MasterPageName = source.DuplicateMasterPage(page.MasterPageName, "Independent");
         source = Reopen(source, flat);
         byte[] contentBefore = source.GetPackageEntryBytes("content.xml");
         source.Pages[0].MasterShapes[0].TextAreaAlignment = OfficeTextAreaAlignment.Right;
@@ -231,7 +235,7 @@ public sealed class OpenDocumentShapeTextFrameTests {
             var paragraph = shape.Paragraphs[0];
             var style = named ? source.Styles.CreateNamed(shape.Name + "Paragraph", OdfStyleFamily.Paragraph) : paragraph.EnsureStyle();
             if (named) {
-                style.FontFamily = "Liberation Sans"; style.FontSize = OdfLength.Points(12); paragraph.StyleName = style.Name;
+                style.FontFamily = "Liberation Sans"; style.FontSize = OfficeLength.Points(12); paragraph.StyleName = style.Name;
             }
             style.SetProperty(OdfNamespaces.Style + "paragraph-properties",
                 OdfNamespaces.Fo + (shape == shorthand ? "margin" : "margin-right"), "3pt");
@@ -310,13 +314,13 @@ public sealed class OpenDocumentShapeTextFrameTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PresentationTextBoxUsesTheSameNativeTextFrameProperties(bool flat) {
-        var presentation = OdpPresentation.Create(); var shape = presentation.AddSlide("Text").AddTextBox(Bounds(), "Presentation text");
+        var presentation = OdpDocument.Create(); var shape = presentation.AddSlide("Text").AddTextBox(Bounds(), "Presentation text");
         Configure(shape, OfficeTextAreaAlignment.Right); shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Justify;
-        OdpPresentation reopened;
+        OdpDocument reopened;
         if (flat) {
             using var stream = new MemoryStream(); presentation.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0;
-            reopened = OdpPresentation.Load(stream);
-        } else reopened = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+            reopened = OdpDocument.Load(stream);
+        } else reopened = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
         var actual = Assert.IsType<OdpTextBox>(Assert.Single(reopened.Slides[0].Shapes)); string[] before = XmlState(reopened);
         Assert.Equal(OfficeTextAreaAlignment.Right, actual.TextAreaAlignment);
         Assert.Equal(OdfTextAreaVerticalAlignment.Justify, actual.TextVerticalAlignment); Assert.True(actual.WrapText);
@@ -353,13 +357,12 @@ public sealed class OpenDocumentShapeTextFrameTests {
         document.MarkPartDirty("content.xml"); string[] before = XmlState(document);
         Assert.Throws<ArgumentOutOfRangeException>(() => shape.TextAreaAlignment = (OfficeTextAreaAlignment)99);
         Assert.Throws<ArgumentOutOfRangeException>(() => shape.TextVerticalAlignment = (OdfTextAreaVerticalAlignment)99);
-        foreach (string invalid in new[] { "-1pt", "+1pt", "1e2pt", "1PT", "1%", "1em", "NaNpt", "Infinitypt", "1pt extra",
-            new string('9', 400) + "px", new string('9', 308) + "in" }) {
+        foreach (OfficeLength invalid in new[] { OfficeLength.Points(-1), OfficeLength.Millimeters(-0.5) }) {
             // Exercise each setter edge; a late invalid edge must not commit earlier valid edges.
             for (int side = 0; side < 4; side++) {
-                var lengths = new[] { OdfLength.Points(1), OdfLength.Points(2), OdfLength.Points(3), OdfLength.Points(4) };
-                lengths[side] = OdfLength.Parse(invalid);
-                Assert.Throws<ArgumentException>(() => shape.TextPadding = new OdfInsets(lengths[0], lengths[1], lengths[2], lengths[3]));
+                var lengths = new[] { OfficeLength.Points(1), OfficeLength.Points(2), OfficeLength.Points(3), OfficeLength.Points(4) };
+                lengths[side] = invalid;
+                Assert.Throws<ArgumentException>(() => shape.TextPadding = new OfficeInsets(lengths[3], lengths[0], lengths[1], lengths[2]));
                 Assert.Equal(before, XmlState(document));
             }
         }
@@ -386,19 +389,19 @@ public sealed class OpenDocumentShapeTextFrameTests {
 
     private static OdgShape AddTextBox(OdgPage page, string name) {
         var shape = page.Shapes.AddTextBox(Bounds(), "", name); var paragraph = shape.Paragraphs[0];
-        paragraph.Text = "Native\nframe"; paragraph.FontFamily = "Liberation Sans"; paragraph.FontSize = OdfLength.Points(12);
+        paragraph.Text = "Native\nframe"; paragraph.FontFamily = "Liberation Sans"; paragraph.FontSize = OfficeLength.Points(12);
         return shape;
     }
     private static void Configure(OdfShape shape, OfficeTextAreaAlignment area) {
         shape.TextAreaAlignment = area; shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Middle;
         shape.WrapText = true; shape.TextPadding = Insets("1pt", "2pt", "3pt", "4pt");
     }
-    private static OdfRect Bounds() => new OdfRect(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(240), OdfLength.Points(100));
-    private static OdfInsets Insets(string top, string right, string bottom, string left) =>
-        new OdfInsets(OdfLength.Parse(top), OdfLength.Parse(right), OdfLength.Parse(bottom), OdfLength.Parse(left));
+    private static OfficeRect Bounds() => new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(100));
+    private static OfficeInsets Insets(string top, string right, string bottom, string left) =>
+        new OfficeInsets(OdfLength.Parse(left).ToOfficeLength(), OdfLength.Parse(top).ToOfficeLength(), OdfLength.Parse(right).ToOfficeLength(), OdfLength.Parse(bottom).ToOfficeLength());
     private static OdfStyle GraphicStyle(OdfShape shape) => shape.Document.Styles.FindInPart(OdfStyleFamily.Graphic,
         (string)shape.Element.Attribute(OdfNamespaces.Draw + "style-name")!, shape.PartPath)!;
-    private static void SetGraphic(OdfStyle style, XName name, string value) => style.SetProperty(OdfNamespaces.Style + "graphic-properties", name, value);
+    private static void SetGraphic(OdfStyle style, XName name, string? value) => style.SetProperty(OdfNamespaces.Style + "graphic-properties", name, value);
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdgDocument Reopen(OdgDocument document, bool flat) {
         if (!flat) return OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource })));

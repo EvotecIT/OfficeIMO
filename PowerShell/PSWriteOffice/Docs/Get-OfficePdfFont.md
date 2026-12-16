@@ -31,21 +31,21 @@ Lists fonts with embedding and ToUnicode diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfFont -Path @('C:\Path')
+Get-OfficePdfFont -Path .\Report.pdf
 ```
 
+Shows each font with its embedding and ToUnicode status.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficePdfFont -Document 'Value'
+Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
+                $file = $_
+                Get-OfficePdfFont -LiteralPath $file.FullName -NeedsReview |
+                    Select-Object @{ Name = 'File'; Expression = { $file.Name } }, BaseFont, HasToUnicodeMap, HasEmbeddedFontFile
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficePdfFont -LiteralPath @('C:\Path')
-```
-
+Checks a folder for fonts that need review, such as missing ToUnicode maps, before indexing the files for search.
 
 ## PARAMETERS
 

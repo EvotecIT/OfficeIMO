@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
                     PowerPointSmartArt smartArt = slide.AddSmartArt();
 
                     Assert.Equal(PowerPointShapeContentType.SmartArt, smartArt.ShapeContentType);
-                    Assert.Equal(1, smartArt.NodeCount);
-                    smartArt.SetNodeText(0, "OfficeIMO-native process");
-                    Assert.Equal("OfficeIMO-native process", smartArt.GetNodeText(0));
+                    Assert.Single(smartArt.NodeTexts);
+                    smartArt.NodeTexts[0] = "OfficeIMO-native process";
+                    Assert.Equal("OfficeIMO-native process", smartArt.NodeTexts[0]);
                     presentation.Save();
                 }
 
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
                 using (PowerPointDocument reloaded = PowerPointDocument.Load(filePath)) {
                     PowerPointSmartArt smartArt = Assert.IsType<PowerPointSmartArt>(reloaded.Slides[0].Shapes.Single());
-                    Assert.Equal("OfficeIMO-native process", smartArt.GetNodeText(0));
+                    Assert.Equal("OfficeIMO-native process", smartArt.NodeTexts[0]);
                     Assert.Single(reloaded.Slides[0].SmartArts);
                 }
             } finally {
@@ -73,9 +73,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
 
                     Assert.Throws<ArgumentOutOfRangeException>(() =>
-                        slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
-                            new[] { "Plan", "Build" }, OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top),
-                            OfficeIMO.OfficeLength.Emus(5486400L), OfficeIMO.OfficeLength.Emus(3200400L)));
+                        slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build" }, new OfficeRect(OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top), OfficeIMO.OfficeLength.Emus(5486400L), OfficeIMO.OfficeLength.Emus(3200400L))));
 
                     Assert.Empty(slide.Shapes);
                     presentation.Save();
@@ -105,7 +103,7 @@ namespace OfficeIMO.Tests {
                        PowerPointDocument.Create(filePath)) {
                     PowerPointSmartArt authored = presentation.AddSlide()
                         .AddSmartArt();
-                    authored.SetNodeText(0, "First paragraph");
+                    authored.NodeTexts[0] = "First paragraph";
                     presentation.Save();
                 }
 
@@ -148,11 +146,11 @@ namespace OfficeIMO.Tests {
                     PowerPointDocument.Load(filePath);
                 PowerPointSmartArt smartArt = Assert.Single(
                     imported.Slides[0].SmartArts);
-                Assert.Equal(1, smartArt.NodeCount);
+                Assert.Single(smartArt.NodeTexts);
                 Assert.Equal("First paragraph\nAfter break\nSecond paragraph",
-                    smartArt.GetNodeText(0));
+                    smartArt.NodeTexts[0]);
                 Assert.Equal("First paragraph\nAfter break\nSecond paragraph",
-                    Assert.Single(smartArt.GetNodeTexts()));
+                    Assert.Single(smartArt.NodeTexts));
                 Assert.True(smartArt.TryGetOfficeDiagramSnapshot(
                     out OfficeDiagramSnapshot snapshot));
                 Assert.Equal("First paragraph\nAfter break\nSecond paragraph",
@@ -167,8 +165,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Second paragraph", svgText,
                     StringComparison.Ordinal);
 
-                smartArt.SetNodeText(0, "Replacement");
-                Assert.Equal("Replacement", smartArt.GetNodeText(0));
+                smartArt.NodeTexts[0] = "Replacement";
+                Assert.Equal("Replacement", smartArt.NodeTexts[0]);
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
             }
@@ -181,9 +179,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation =
                        PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().AddSmartArt(
-                        PowerPointSmartArtType.BasicProcess,
-                        new[] { "First", "Second", "Third" });
+                    presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "First", "Second", "Third" });
                     presentation.Save();
                 }
 
@@ -218,10 +214,10 @@ namespace OfficeIMO.Tests {
                 PowerPointSmartArt smartArt = Assert.Single(
                     imported.Slides[0].SmartArts);
                 Assert.Equal(new[] { "First", "Second", "Third" },
-                    smartArt.GetNodeTexts());
-                Assert.Equal("First", smartArt.GetNodeText(0));
-                smartArt.SetNodeText(0, "Updated first");
-                Assert.Equal("Updated first", smartArt.GetNodeText(0));
+                    smartArt.NodeTexts);
+                Assert.Equal("First", smartArt.NodeTexts[0]);
+                smartArt.NodeTexts[0] = "Updated first";
+                Assert.Equal("Updated first", smartArt.NodeTexts[0]);
                 Assert.True(smartArt.TryGetOfficeDiagramSnapshot(
                     out OfficeDiagramSnapshot snapshot));
                 Assert.Equal(new[] { "Updated first", "Second", "Third" },
@@ -239,9 +235,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation =
                        PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().AddSmartArt(
-                        PowerPointSmartArtType.BasicHierarchy,
-                        new[] { "Root", "Child", "Grandchild" });
+                    presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Hierarchy, new[] { "Root", "Child", "Grandchild" });
                     presentation.Save();
                 }
 
@@ -303,9 +297,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation =
                        PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().AddSmartArt(
-                        PowerPointSmartArtType.BasicProcess,
-                        new[] { "Original" });
+                    presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Original" });
                     presentation.Save();
                 }
 
@@ -364,9 +356,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation =
                        PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().AddSmartArt(
-                        PowerPointSmartArtType.BasicProcess,
-                        new[] { "Original" });
+                    presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Original" });
                     presentation.Save();
                 }
 
@@ -420,7 +410,7 @@ namespace OfficeIMO.Tests {
 #if POWERPOINT_PERFORMANCE_EVIDENCE
                 Stopwatch stopwatch = Stopwatch.StartNew();
 #endif
-                Assert.Equal("Node 19999", smartArt.GetNodeText(extraNodeCount));
+                Assert.Equal("Node 19999", smartArt.NodeTexts[extraNodeCount]);
 #if POWERPOINT_PERFORMANCE_EVIDENCE
                 stopwatch.Stop();
                 Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10),

@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>A two-cell anchor over absolute worksheet bounds in EMUs.</summary>
         private static DrawingAnchorSpec AnchorOverBounds(ExcelWorksheetGeometryIndex geometry, long x, long y, long width, long height,
-            ExcelImagePlacement placement) {
+            ExcelDrawingPlacement placement) {
             (int fromColumn, long fromColumnOffset) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, x, horizontal: true);
             (int fromRow, long fromRowOffset) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, y, horizontal: false);
             (int toColumn, long toColumnOffset) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, x + width, horizontal: true);

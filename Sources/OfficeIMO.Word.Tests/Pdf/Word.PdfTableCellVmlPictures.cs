@@ -18,7 +18,7 @@ public sealed class PdfTableCellVmlPictureTests {
         var conversion = vml.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
         byte[] bytes = conversion.ToBytes();
-        var image = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.Placements());
+        var image = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.GetPlacements());
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var page = pdf.GetPage(1);
         var left = Assert.Single(page.GetWords(), word => word.Text == "LEFT").BoundingBox;
@@ -34,7 +34,7 @@ public sealed class PdfTableCellVmlPictureTests {
     [Fact]
     public void VmlPictureInsideATextBoxInACellIsStillDrawn() {
         using WordDocument vml = LoadNestedTableWithVmlPicture(inTextBox: true);
-        Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(vml.ToPdf().ToBytes()).Images.Placements());
+        Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(vml.ToPdf().ToBytes()).Images.GetPlacements());
     }
 
     private static WordDocument LoadNestedTableWithVmlPicture(bool inTextBox) {
@@ -46,7 +46,7 @@ public sealed class PdfTableCellVmlPictureTests {
             paragraph.AddText("LEFT");
             using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(
                 new OfficeRasterImage(4, 4, OfficeIMO.OfficeColor.Red), OfficeImageExportFormat.Png));
-            paragraph.AddImage(picture, "bar.png", OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(10));
+            paragraph.AddImage(picture, OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(10), new OfficeIMO.Word.WordImageOptions { FileName = "bar.png" });
             inner.Rows[0].Cells[1].Paragraphs[0].AddText("RIGHT");
             using var saved = new MemoryStream();
             document.Save(saved);

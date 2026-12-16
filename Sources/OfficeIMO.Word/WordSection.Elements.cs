@@ -110,7 +110,7 @@ public partial class WordSection {
         _ownedSectionNode = section;
         _margins = new WordMargins(document, this);
         Borders = new WordBorders(this);
-        _pageSizes = new WordPageSizes(document, this);
+        _pageSizes = new WordPageSize(document, this);
     }
 
     internal static List<WordSection> LoadOwnedSections(WordDocument document, WordPackageModel model) {

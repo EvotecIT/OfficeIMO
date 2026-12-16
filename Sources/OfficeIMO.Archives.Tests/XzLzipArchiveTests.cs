@@ -96,6 +96,7 @@ public sealed class XzLzipArchiveTests {
             OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
                 Decompress(fixture, null, new MemoryStream(source, 0, length, writable: false)));
             Assert.InRange(error.Offset ?? -1, 0, length);
+            Assert.Contains(format, error.Message, StringComparison.OrdinalIgnoreCase);
         }
     }
 

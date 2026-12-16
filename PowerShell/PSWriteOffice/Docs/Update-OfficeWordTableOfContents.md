@@ -16,7 +16,7 @@ Update-OfficeWordTableOfContents [-Document <WordDocument>] [-Regenerate] [-Pass
 
 ### TableOfContents
 ```powershell
-Update-OfficeWordTableOfContents -TableOfContents <WordTableOfContent> [-Regenerate] [-PassThru] [<CommonParameters>]
+Update-OfficeWordTableOfContents -TableOfContents <WordTableOfContents> [-Regenerate] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,7 +26,7 @@ Updates the table of contents in a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\ExecutiveReport.docx {
+New-OfficeWord -Path .\ExecutiveReport.docx {
     Add-OfficeWordTableOfContents
     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
     Add-OfficeWordParagraph -Text 'Summary text'
@@ -38,7 +38,7 @@ Marks TOC fields as dirty and updates the document settings so Word refreshes th
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc | Update-OfficeWordTableOfContents -Regenerate
 $doc | Save-OfficeWord -Path .\Report-RegeneratedToc.docx
 ```
@@ -80,7 +80,7 @@ Accept wildcard characters: False
 ```
 
 ### -Regenerate
-Rebuild the table of contents before updating.
+Rebuild the table of contents entries. Entries are always rebuilt; the switch is kept for existing scripts.
 
 ```yaml
 Type: SwitchParameter
@@ -99,7 +99,7 @@ Accept wildcard characters: False
 Table of contents to update.
 
 ```yaml
-Type: WordTableOfContent
+Type: WordTableOfContents
 Parameter Sets: TableOfContents
 Aliases: None
 Possible values:
@@ -121,7 +121,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.WordTableOfContent`
+- `OfficeIMO.Word.WordTableOfContents`
 
 ## RELATED LINKS
 

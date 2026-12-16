@@ -20,6 +20,41 @@
 }
 
 Describe 'Save-Office commands' {
+    It 'honors an explicit save policy without changing the caller options' {
+        $path = Join-Path $TestDrive 'policy.ipynb'
+        Set-Content -LiteralPath $path -Value 'keep' -NoNewline
+        $notebook = New-OfficeJupyter
+        try {
+            $type = (Get-Command Save-OfficeJupyter).Parameters['SaveOptions'].ParameterType
+            $options = [Activator]::CreateInstance($type)
+            $options.FileConflict = 'Fail'
+            { $notebook | Save-OfficeJupyter -Path $path -SaveOptions $options -ErrorAction Stop } | Should -Throw
+            Get-Content -LiteralPath $path -Raw | Should -Be 'keep'
+            $notebook | Save-OfficeJupyter -Path $path -SaveOptions $options -NoClobber:$false -ErrorAction Stop
+            (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json).nbformat | Should -Be 4
+            $options.FileConflict.ToString() | Should -Be 'Fail'
+        } finally {
+            $notebook.Dispose()
+        }
+    }
+
+    It 'saves a live <Format> document to its associated file' -ForEach @(
+        @{ Format = 'AsciiDoc'; Name = 'live.adoc' }
+        @{ Format = 'Email'; Name = 'live.eml' }
+        @{ Format = 'EmailMailbox'; Name = 'live.mbox' }
+    ) {
+        $path = Join-Path $TestDrive $Name
+        $document = & "New-Office$Format" -Path $path
+        try {
+            Test-Path -LiteralPath $path | Should -BeFalse
+            $saved = $document | & "Save-Office$Format" -PassThru -ErrorAction Stop
+            $saved.FullName | Should -Be $path
+            $saved.Exists | Should -BeTrue
+        } finally {
+            $document.Dispose()
+        }
+    }
+
     It 'share one set of output parameters' {
         $commands = @(Get-Command -Module PSWriteOffice -Name 'Save-Office*' -CommandType Cmdlet)
         $commands.Count | Should -BeGreaterThan 15
@@ -90,16 +125,20 @@ Describe 'Save-Office commands' {
     It 'clear the variable when a save fails without a report' {
         New-OfficeMarkdown | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'ok.md') -ReportVariable report
         $report | Should -Not -BeNullOrEmpty
-        $large = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'More than one byte' -PassThru
+        $large = New-OfficeMarkdown
+        $large | Add-OfficeMarkdownParagraph 'More than one byte'
         $large | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'large.md') -SaveOptions @{ MaxOutputBytes = 1 } -ReportVariable report -ErrorAction SilentlyContinue -ErrorVariable failed
         $failed | Should -Not -BeNullOrEmpty
         $report | Should -BeNullOrEmpty
     }
 
     It 'keep the pipeline position of a save that fails without a report' {
-        $first = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'One' -PassThru
-        $large = New-OfficeMarkdown | Add-OfficeMarkdownParagraph ('Far more than the limit allows. ' * 10) -PassThru
-        $third = New-OfficeMarkdown | Add-OfficeMarkdownParagraph 'Three' -PassThru
+        $first = New-OfficeMarkdown
+        $first | Add-OfficeMarkdownParagraph 'One'
+        $large = New-OfficeMarkdown
+        $large | Add-OfficeMarkdownParagraph ('Far more than the limit allows. ' * 10)
+        $third = New-OfficeMarkdown
+        $third | Add-OfficeMarkdownParagraph 'Three'
         $first, $large, $third | Save-OfficeMarkdown -Path (Join-Path $TestDrive 'mixed.md') -SaveOptions @{ MaxOutputBytes = 100 } -ReportVariable reports -ErrorAction SilentlyContinue -ErrorVariable failed
         $failed | Should -HaveCount 1
         $reports | Should -HaveCount 3

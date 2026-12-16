@@ -220,8 +220,8 @@ namespace OfficeIMO.Word.Pdf {
                     PdfCore.PdfCellPadding? padding = null;
                     style.CellPaddings?.TryGetValue((rowIndex, column), out padding);
                     double margin = top
-                        ? padding?.Top?.ToPoints() ?? style.CellPaddingTop?.ToPoints() ?? style.CellPaddingY.ToPoints()
-                        : padding?.Bottom?.ToPoints() ?? style.CellPaddingBottom?.ToPoints() ?? style.CellPaddingY.ToPoints();
+                        ? padding?.Top?.ToPoints() ?? style.EffectiveCellPaddingTop
+                        : padding?.Bottom?.ToPoints() ?? style.EffectiveCellPaddingBottom;
                     maximum = Math.Max(maximum, margin);
                 }
                 column += span;

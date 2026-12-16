@@ -64,7 +64,7 @@ public sealed partial class HtmlRenderPage {
             content.Select((visual, index) => visual.Translate(-left, -top, index)), fonts: _fonts);
         OfficeDrawing drawing = expanded.CreateDrawing(cancellationToken);
         return OfficeDrawingQualityAnalyzer.AnalyzeAtOffset(drawing, targetLeft - left, targetTop - top, width, height,
-            new OfficeDrawingQualityOptions(detectTextOverlap: false), cancellationToken);
+            new OfficeDrawingQualityOptions { DetectTextOverlap = false }, cancellationToken);
     }
 
     private static HtmlRenderVisual ProjectInspectionBounds(HtmlRenderVisual visual) {

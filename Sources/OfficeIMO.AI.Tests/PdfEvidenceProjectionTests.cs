@@ -17,7 +17,7 @@ public sealed class PdfEvidenceProjectionTests {
         byte[] source = TablePdf();
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new() { ChunkByPage = perPage }).Build();
         var result = reader.ReadDocument(source, "table.pdf", new() { MaxChars = chunkSize });
-        if (roundTrip) result = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result))!;
+        if (roundTrip) result = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result))!;
         Assert.NotEmpty(result.Chunks);
         Assert.NotEmpty(result.Tables);
         Assert.All(result.EnumerateBlocks(), block => Assert.True(string.IsNullOrWhiteSpace(block.Text)));
@@ -58,7 +58,7 @@ public sealed class PdfEvidenceProjectionTests {
             Chunks = [new() { Kind = ReaderInputKind.Pdf, Text = "Independent narrative source.",
                 Location = new() { Page = page, SourceBlockKind = sourceKind } }]
         };
-        if (roundTrip) result = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result))!;
+        if (roundTrip) result = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result))!;
         var document = OfficeAiDocument.FromReadResult([1], result);
         Assert.Contains(document.Evidence, item => item.Text == "Independent narrative source.");
         Assert.Contains(document.Evidence, item => item.Kind == "table-row" && item.Text.Contains("A-100"));
@@ -98,7 +98,7 @@ public sealed class PdfEvidenceProjectionTests {
         byte[] source = PdfDocument.Create(builder => builder.Content(content => {
             content.Paragraph("Inventory introduction.");
             content.Table(new[] { new[] { "Code", "Count" }, new[] { "A-100", "42" }, new[] { "B-200", "7" } },
-                style: new PdfTableStyle { HeaderRowCount = 1 });
+                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } });
             content.Paragraph("Inventory conclusion.");
         })).ToBytes();
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new() { ChunkByPage = perPage }).Build();
@@ -111,5 +111,5 @@ public sealed class PdfEvidenceProjectionTests {
 
     private static byte[] TablePdf() => PdfDocument.Create(builder => builder.Content(content => content.Table(new[] {
         new[] { "Code", "Name", "Qty" }, new[] { "A-100", "Alpha", "2" }, new[] { "B-200", "Beta", "14" }
-    }, style: new PdfTableStyle { HeaderRowCount = 1 }))).ToBytes();
+    }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } }))).ToBytes();
 }

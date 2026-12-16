@@ -83,10 +83,9 @@ exportedRows.Columns.Add("Enabled", typeof(bool));
 exportedRows.Rows.Add("Alice", 42.5m, new DateTime(2026, 8, 6, 14, 35, 12, DateTimeKind.Utc), true);
 using (var exportedReader = exportedRows.CreateDataReader())
 using (var exportedText = new StringWriter(CultureInfo.InvariantCulture)) {
-    CsvDocument.WriteDataReader(
-        exportedText,
-        exportedReader,
-        new CsvSaveOptions { NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss" });
+    using (var rowWriter = new CsvRowWriter(exportedText, new CsvSaveOptions { NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss" }, leaveOpen: true)) {
+        rowWriter.WriteDataReader(exportedReader);
+    }
     if (exportedText.ToString() != "Name,Score,Created,Enabled\nAlice,42.5,2026-08-06 14:35:12,True\n") {
         throw new InvalidOperationException("The AOT-safe typed DataReader writer lost a value.");
     }
@@ -94,11 +93,11 @@ using (var exportedText = new StringWriter(CultureInfo.InvariantCulture)) {
 
 using (var parallelExportedReader = exportedRows.CreateDataReader())
 using (var parallelExportedText = new StringWriter(CultureInfo.InvariantCulture)) {
-    CsvDocument.WriteDataReaderParallel(
-        parallelExportedText,
-        parallelExportedReader,
-        new CsvSaveOptions { NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss" },
-        new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 });
+    using (var rowWriter = new CsvRowWriter(parallelExportedText, new CsvSaveOptions {
+        NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss",
+        ParallelProcessing = new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 } }, leaveOpen: true)) {
+        rowWriter.WriteDataReader(parallelExportedReader);
+    }
     if (parallelExportedText.ToString() != "Name,Score,Created,Enabled\nAlice,42.5,2026-08-06 14:35:12,True\n") {
         throw new InvalidOperationException("The AOT-safe parallel DataReader writer lost a value.");
     }

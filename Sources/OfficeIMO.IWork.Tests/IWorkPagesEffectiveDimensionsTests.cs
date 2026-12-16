@@ -9,7 +9,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(true)]
     public void Pages_fully_overridden_fractional_table_defaults_do_not_require_partial_DOCX(bool allowPartial) {
         using var package = EffectivePagesDimensions();
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions {
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = allowPartial
             });
 
@@ -32,7 +32,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(false)]
     public void Pages_active_fractional_table_default_still_requires_partial_DOCX(bool missingRow) {
         using var package = EffectivePagesDimensions(missingRow, missingColumn: !missingRow);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         Assert.Contains("sizing", Assert.Throws<InvalidDataException>(() => source.ConvertToWord(
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly })).Message);
 

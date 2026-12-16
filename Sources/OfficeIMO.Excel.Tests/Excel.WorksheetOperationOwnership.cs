@@ -38,8 +38,8 @@ namespace OfficeIMO.Tests {
 
             void Apply(ExcelSheet sheet) {
                 switch (operation) {
-                    case "reorder": document.ReorderWorksheet(sheet, destination); break;
-                    case "merge-source": document.MergeWorksheets(other, sheet); break;
+                    case "reorder": document.MoveSheet(sheet, destination); break;
+                    case "merge-source": document.MergeSheets(other, sheet); break;
                     default: throw new InvalidOperationException("Unknown worksheet operation fixture.");
                 }
             }

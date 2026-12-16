@@ -5,17 +5,25 @@ namespace OfficeIMO.Visio.Diagrams {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioBlockDiagramLayoutOptions {
-        /// <summary>Default block width in page units.</summary>
-        public double BlockWidth { get; set; } = 2.35;
+        /// <summary>Default block width.</summary>
+        public OfficeLength BlockWidth { get => OfficeLength.Inches(BlockWidthInches); set => BlockWidthInches = value.ToInches(); }
 
-        /// <summary>Default block height in page units.</summary>
-        public double BlockHeight { get; set; } = 1.0;
+        internal double BlockWidthInches { get; set; } = 2.35;
 
-        /// <summary>Default column gap in page units.</summary>
-        public double ColumnGap { get; set; } = 1.1;
+        /// <summary>Default block height.</summary>
+        public OfficeLength BlockHeight { get => OfficeLength.Inches(BlockHeightInches); set => BlockHeightInches = value.ToInches(); }
 
-        /// <summary>Default row gap in page units.</summary>
-        public double RowGap { get; set; } = 0.8;
+        internal double BlockHeightInches { get; set; } = 1.0;
+
+        /// <summary>Default column gap.</summary>
+        public OfficeLength ColumnGap { get => OfficeLength.Inches(ColumnGapInches); set => ColumnGapInches = value.ToInches(); }
+
+        internal double ColumnGapInches { get; set; } = 1.1;
+
+        /// <summary>Default row gap.</summary>
+        public OfficeLength RowGap { get => OfficeLength.Inches(RowGapInches); set => RowGapInches = value.ToInches(); }
+
+        internal double RowGapInches { get; set; } = 0.8;
 
         /// <summary>Creates a detached copy of these options.</summary>
         public VisioBlockDiagramLayoutOptions Clone() => new VisioBlockDiagramLayoutOptions {

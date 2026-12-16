@@ -147,7 +147,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates deterministic deck design alternatives from this recipe.
         /// </summary>
-        public IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(string accentColor, string seed,
+        public IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(OfficeColor accentColor, string seed,
             int count = 0, string? name = null, string? eyebrow = null, string? footerLeft = null,
             string? footerRight = null, string? headingFontFamily = null, string? bodyFontFamily = null) {
             return PowerPointDeckDesign.CreateAlternativesFromBrand(accentColor, seed, this, count, name, eyebrow,

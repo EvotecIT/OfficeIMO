@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Pdf {
                 CreateOutlineFromHeadings = true
             };
 
-            PdfDocument.Create(document => {
+            PdfDocument pdfWithInfo = PdfDocument.Create(document => {
                     document.Page(page => {
                         page.Margin(global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(58));
                         page.Content(content => {
@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Pdf {
                             });
 
                             content.Spacer(OfficeLength.Points(24));
-                            content.Table(CreateLineItemRows(), style: LineItemStyle());
+                            content.Table(CreateLineItemRows(), new PdfTableOptions { Style = LineItemStyle() });
                             content.Row(row => {
                                 row.Style(new PdfRowStyle { KeepTogether = true, SpacingBefore = OfficeLength.Points(10) })
                                     .Gap(OfficeLength.Points(22))
@@ -47,24 +47,18 @@ namespace OfficeIMO.Examples.Pdf {
                                                 Background = global::OfficeIMO.OfficeColor.FromRgb(247, 250, 252),
                                                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(211, 219, 229),
                                                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6),
-                                                PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                                                PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-                                            },
+                                                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(8))},
                                             color: global::OfficeIMO.OfficeColor.FromRgb(51, 65, 85));
                                     })
                                     .PercentColumn(42, column => {
-                                        column.Table(CreateTotalsRows(), style: TotalsStyle());
+                                        column.Table(CreateTotalsRows(), new PdfTableOptions { Style = TotalsStyle() });
                                     });
                             });
                         });
                     });
-                }, options)
-                .Meta(
-                    title: "OfficeIMO.Pdf Showcase Statement",
-                    author: "OfficeIMO",
-                    subject: "Generic business document built from primitive PDF blocks",
-                    keywords: "OfficeIMO,Pdf,statement,tables,rows")
-                .Save(path);
+                }, options);
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Showcase Statement", Author = "OfficeIMO", Subject = "Generic business document built from primitive PDF blocks", Keywords = "OfficeIMO,Pdf,statement,tables,rows" });
+            pdfWithInfo.Save(path);
 
             if (open) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
@@ -143,9 +137,11 @@ namespace OfficeIMO.Examples.Pdf {
             style.HeaderFill = null;
             style.HeaderSeparatorColor = OfficeColor.FromRgb(15, 23, 42);
             style.HeaderSeparatorWidth = OfficeLength.Points(1.2);
-            style.RowStripeFill = null;
-            style.CellPaddingX = OfficeLength.Points(6);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.BandedRowFill = null;
+            style.CellPaddingLeft = OfficeLength.Points(6);
+            style.CellPaddingRight = OfficeLength.Points(6);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.FontSize = OfficeLength.Points(10);
@@ -173,8 +169,10 @@ namespace OfficeIMO.Examples.Pdf {
             style.FooterFill = null;
             style.FooterSeparatorColor = OfficeColor.FromRgb(15, 23, 42);
             style.FooterSeparatorWidth = OfficeLength.Points(1);
-            style.CellPaddingX = OfficeLength.Points(8);
-            style.CellPaddingY = OfficeLength.Points(6);
+            style.CellPaddingLeft = OfficeLength.Points(8);
+            style.CellPaddingRight = OfficeLength.Points(8);
+            style.CellPaddingTop = OfficeLength.Points(6);
+            style.CellPaddingBottom = OfficeLength.Points(6);
             style.CellPaddingTop = OfficeLength.Points(6);
             style.CellPaddingBottom = OfficeLength.Points(6);
             style.FontSize = OfficeLength.Points(10);
@@ -185,15 +183,15 @@ namespace OfficeIMO.Examples.Pdf {
         }
 
         private static PdfParagraphStyle TightParagraph() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2), LineHeight = 1.15 };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2), LineSpacing = PdfLineSpacing.Multiple(1.15) };
         }
 
         private static PdfParagraphStyle LabelParagraph() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineHeight = 1.1 };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = PdfLineSpacing.Multiple(1.1) };
         }
 
         private static PdfParagraphStyle AddressParagraph() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineHeight = 1.35 };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = PdfLineSpacing.Multiple(1.35) };
         }
     }
 }

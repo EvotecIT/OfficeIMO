@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(90) });
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.Text = "Cell spaced first";
             cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(90) });
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.Text = "Cell line spacing";
             cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
             cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
             PowerPointParagraph first = cell.Paragraphs.Single();
-            first.LineSpacing(global::OfficeIMO.OfficeLength.Points(22));
+            first.LineSpacing(OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(22)));
             cell.AddParagraph("Cell next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(90) });
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D);
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(30));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(30) });
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.Text = "Grouped";
             cell.FontSize = global::OfficeIMO.OfficeLength.Points(10);
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(180));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(120));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(120) });
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D);
@@ -175,8 +175,8 @@ namespace OfficeIMO.Tests {
             cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
             cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
             cell.SetBullets(new[] { "Cell bullet", "Cell second" });
-            cell.AddNumberedList(new[] { "Cell number", "Cell next" }, startAt: 5);
-            cell.AddBullets(new[] { "Cell nested" }, level: 1);
+            cell.AddNumberedList(new[] { "Cell number", "Cell next" }, start: 5);
+            cell.AddList(new[] { "Cell nested" }, level: 1);
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage();
@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
 
-            PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(70));
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(70) });
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D);

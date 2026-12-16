@@ -16,7 +16,7 @@ public sealed class ReaderPublisherReviewTests {
     public void NativeStoryParagraphOrderSurvivesTransportAndPdfProjection(string fixture) {
         byte[] bytes = Fixture(fixture);
         OfficeDocumentReadResult source = new OfficeDocumentReaderBuilder().AddPublisherHandler().Build().ReadDocument(bytes, fixture);
-        source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         string text = Normalize(PdfReadDocument.Open(source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false
         }).ToBytes()).ExtractText());
@@ -70,7 +70,7 @@ public sealed class ReaderPublisherReviewTests {
                 new OfficeDocumentPage { Number = 1, Name = "PhysicalFirst", Blocks = new[] { last } },
                 new OfficeDocumentPage { Number = 2, Name = "PhysicalSecond", Blocks = new[] { second, first }, Tables = new[] { table } }
             } };
-        if (transport) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false
         });
@@ -96,7 +96,7 @@ public sealed class ReaderPublisherReviewTests {
             Location = new() { Page = 1, LogicalOrder = 5 } };
         var source = new OfficeDocumentReadResult { Tables = Enumerable.Repeat(table, aggregateCount).ToArray(),
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = Enumerable.Repeat(table, pageCount).ToArray() } } };
-        if (transport) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         string text = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false
         }).ToBytes())).ExtractText();
@@ -110,7 +110,7 @@ public sealed class ReaderPublisherReviewTests {
         var table = new ReaderTable { Columns = new[] { "UniquePageTable" }, Rows = new[] { new[] { "cell" } } };
         var source = new OfficeDocumentReadResult { Tables = new[] { table },
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { table } } } };
-        if (transport) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         string text = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdfDocumentResult(new ReaderPdfExportOptions { IncludeMetadata = false }).ToBytes())).ExtractText();
         Assert.Single(Regex.Matches(text, "UniquePageTable"));
         Assert.Null(table.Location);
@@ -125,7 +125,7 @@ public sealed class ReaderPublisherReviewTests {
             new OfficeDocumentPage { Number = 1, Tables = new[] { Table() } },
             new OfficeDocumentPage { Number = 2, Tables = new[] { Table() } }
         } };
-        if (transport) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(new ReaderPdfExportOptions { IncludeMetadata = false });
         Assert.Equal(3, Regex.Matches(PdfReadDocument.Open(conversion.ToBytes()).ExtractText(), "AmbiguousTable").Count);
         Assert.Contains(conversion.Warnings, warning => warning.Code == "model-table-correlation-unassessed"
@@ -141,7 +141,7 @@ public sealed class ReaderPublisherReviewTests {
             Location = new() { Page = page, LogicalOrder = page } };
         var source = new OfficeDocumentReadResult { Tables = new[] { Table(2) },
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { Table(1) } } } };
-        if (transport) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(new ReaderPdfExportOptions { IncludeMetadata = false });
         Assert.Equal(2, Regex.Matches(PdfReadDocument.Open(conversion.ToBytes()).ExtractText(), "DistinctTable").Count);
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "model-table-correlation-unassessed");
@@ -169,7 +169,7 @@ public sealed class ReaderPublisherReviewTests {
         bool equalSpan = coordinate == 3;
         var source = new OfficeDocumentReadResult { Tables = new[] { Table(equalSpan ? 10 : 20) },
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { Table(10) } } } };
-        if (transport) source = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(source));
+        if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
         PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(new ReaderPdfExportOptions { IncludeMetadata = false });
         string text = PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes())).ExtractText();
         Assert.Equal(equalSpan ? 1 : 2, Regex.Matches(text, "SpanTable").Count);

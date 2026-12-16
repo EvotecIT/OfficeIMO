@@ -12,8 +12,8 @@ public class HtmlWordToHtmlNoteMarks {
     [Fact]
     public void EndnotesUseWordsLowerRomanDefault() {
         using var document = WordDocument.Create();
-        document.AddParagraph("One").AddEndNote("First");
-        document.AddParagraph("Two").AddEndNote("Second");
+        document.AddParagraph("One").AddEndnote("First");
+        document.AddParagraph("Two").AddEndnote("Second");
 
         IDocument html = Parse(document);
 
@@ -26,8 +26,8 @@ public class HtmlWordToHtmlNoteMarks {
     public void NestedEndnoteUsesTheSectionOfTheParentReference() {
         using var document = WordDocument.Create();
         document.Sections[0].AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
-        var parent = document.AddParagraph("Anchor").AddFootNote("Outer");
-        parent.Paragraphs![1].AddEndNote("Nested");
+        var parent = document.AddParagraph("Anchor").AddFootnote("Outer");
+        parent.Paragraphs![1].AddEndnote("Nested");
         var second = document.AddSection();
         second.AddEndnoteProperties(WordNumberFormat.LowerRoman, restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 7);
         document.AddParagraph("Later");
@@ -41,8 +41,8 @@ public class HtmlWordToHtmlNoteMarks {
     public void FootnotesFollowTheSectionFormatAndStart() {
         using var document = WordDocument.Create();
         document.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
-        document.AddParagraph("One").AddFootNote("First");
-        document.AddParagraph("Two").AddFootNote("Second");
+        document.AddParagraph("One").AddFootnote("First");
+        document.AddParagraph("Two").AddFootnote("Second");
 
         IDocument html = Parse(document);
 
@@ -55,7 +55,7 @@ public class HtmlWordToHtmlNoteMarks {
     public void ChicagoFootnotesUseWordsSymbols() {
         using var document = WordDocument.Create();
         document.Sections[0].AddFootnoteProperties(WordNumberFormat.Chicago);
-        for (int i = 0; i < 6; i++) document.AddParagraph("Note " + i).AddFootNote("Text " + i);
+        for (int i = 0; i < 6; i++) document.AddParagraph("Note " + i).AddFootnote("Text " + i);
 
         IDocument html = Parse(document);
 
@@ -67,7 +67,7 @@ public class HtmlWordToHtmlNoteMarks {
     public void LargeChicagoMarksKeepTheNoteWithADecimalLabel() {
         using var document = WordDocument.Create();
         document.Sections[0].AddFootnoteProperties(WordNumberFormat.Chicago, startNumber: 4097);
-        document.AddParagraph("Main").AddFootNote("Text");
+        document.AddParagraph("Main").AddFootnote("Text");
 
         var html = Parse(document);
         Assert.Equal("4097", Assert.Single(html.QuerySelectorAll("sup > a")).TextContent);
@@ -78,7 +78,7 @@ public class HtmlWordToHtmlNoteMarks {
     public void ACustomMarkUsesOnlyTheVisibleFieldResult() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Body");
-        paragraph.AddFootNote("Note");
+        paragraph.AddFootnote("Note");
         var reference = paragraph.Node().ModelDescendants("footnoteReference").First();
         reference.SetAttribute(WordXml.W, "customMarkFollows", "1");
         var run = reference.Parent;
@@ -103,10 +103,10 @@ public class HtmlWordToHtmlNoteMarks {
     public void FootnotesRestartInEachSectionThatAsks() {
         using var document = WordDocument.Create();
         document.Sections[0].AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);
-        document.AddParagraph("One").AddFootNote("First");
+        document.AddParagraph("One").AddFootnote("First");
         WordSection second = document.AddSection();
         second.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);
-        second.AddParagraph("Two").AddFootNote("Second");
+        second.AddParagraph("Two").AddFootnote("Second");
 
         IDocument html = Parse(document);
 
@@ -116,14 +116,14 @@ public class HtmlWordToHtmlNoteMarks {
     [Fact]
     public void CustomMarkReplacesTheNumberAndTakesNone() {
         using var document = WordDocument.Create();
-        document.AddParagraph("First").AddFootNote("one");
+        document.AddParagraph("First").AddFootnote("one");
         WordParagraph custom = document.AddParagraph("Custom");
-        custom.AddFootNote("starred");
+        custom.AddFootnote("starred");
         var reference = custom.Node().ModelDescendants("footnoteReference").First();
         reference.SetAttribute(WordXml.W, "customMarkFollows", "1");
         var run = reference.Parent;
         run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("*");
-        document.AddParagraph("Second").AddFootNote("two");
+        document.AddParagraph("Second").AddFootnote("two");
 
         IDocument html = Parse(document);
 
@@ -137,8 +137,8 @@ public class HtmlWordToHtmlNoteMarks {
     public void EachCustomMarkEndsAtTheNextReferenceInItsRun() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Marks");
-        paragraph.AddFootNote("starred");
-        paragraph.AddFootNote("daggered");
+        paragraph.AddFootnote("starred");
+        paragraph.AddFootnote("daggered");
         var references = paragraph.Node().ModelDescendants("footnoteReference").ToList();
         var run = references[0].Parent;
         references[0].SetAttribute(WordXml.W, "customMarkFollows", "1");
@@ -157,7 +157,7 @@ public class HtmlWordToHtmlNoteMarks {
     public void CustomMarkLineBreaksStayInsideTheListMarker() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Custom");
-        paragraph.AddFootNote("note");
+        paragraph.AddFootnote("note");
         var reference = paragraph.Node().ModelDescendants("footnoteReference").First();
         reference.SetAttribute(WordXml.W, "customMarkFollows", "1");
         var run = reference.Parent;
@@ -176,11 +176,11 @@ public class HtmlWordToHtmlNoteMarks {
         WordSection first = document.Sections[0];
         first.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
         first.AddParagraph("First");
-        first.PageSetup.Footer.AddParagraph("Footer").AddEndNote("Footer note");
+        first.PageSetup.Footer.AddParagraph("Footer").AddEndnote("Footer note");
         WordSection second = document.AddSection(sectionBreak);
         second.AddEndnoteProperties(WordNumberFormat.LowerRoman, restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 7);
         second.PageSetup.Footer.AddParagraph("Other footer");
-        second.AddParagraph("Second").AddEndNote("Body note");
+        second.AddParagraph("Second").AddEndnote("Body note");
 
         var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions {
             IncludeSectionMetadata = true, IncludeHeadersAndFooters = true
@@ -195,14 +195,14 @@ public class HtmlWordToHtmlNoteMarks {
         WordSection first = document.Sections[0];
         first.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
         first.AddParagraph("First");
-        first.PageSetup.Footer.AddParagraph("Footer").AddEndNote("Footer note");
+        first.PageSetup.Footer.AddParagraph("Footer").AddEndnote("Footer note");
         WordSection second = document.AddSection(WordSectionBreakType.Continuous);
         second.AddEndnoteProperties(WordNumberFormat.LowerRoman, startNumber: 7);
         second.AddParagraph("Second");
         WordSection third = document.AddSection();
         third.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
         third.PageSetup.Footer.AddParagraph("Other footer");
-        third.AddParagraph("Third").AddEndNote("Body note");
+        third.AddParagraph("Third").AddEndnote("Body note");
 
         var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions {
             IncludeSectionMetadata = true, IncludeHeadersAndFooters = true

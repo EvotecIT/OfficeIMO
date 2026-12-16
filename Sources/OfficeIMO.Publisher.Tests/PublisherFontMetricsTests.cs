@@ -15,7 +15,8 @@ public sealed class PublisherFontMetricsTests {
         var createOptions = new PublisherCreateOptions { Fonts = fonts };
         byte[]? source = imported ? File.ReadAllBytes(PublisherNativeTests.Fixture(
             "NativeComparison/TextVerticalPlacement/native-textverticalplacement.pub")) : null;
-        PublisherDocument document = imported ? PublisherDocument.Load(source!, options) : PublisherDocument.Create(OfficeLength.Points(200), OfficeLength.Points(100), createOptions);
+        createOptions.Width = OfficeLength.Points(200); createOptions.Height = OfficeLength.Points(100);
+        PublisherDocument document = imported ? PublisherDocument.Load(source!, options) : PublisherDocument.Create(createOptions);
         // Caller changes must not alter this publication or its future projections.
         fonts.AddAlias("Later alias", "Arial");
         options.Fonts = null;

@@ -12,6 +12,14 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>$impact = $project | Test-OfficeProjectScenario { param($plan) $plan.Dependencies[0].Lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays(2) }
 /// $impact.Changes | Format-Table TaskUid, FinishChange, CostChange</code>
 /// </example>
+/// <example>
+///   <summary>Compare several delays.</summary>
+///   <code>foreach ($days in 1, 3, 5) {
+///     $impact = Test-OfficeProjectScenario -Document $project -DatesOnly { param($copy) $copy.Dependencies[0].Lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays($days) }
+///     [pscustomobject]@{ LagDays = $days; Finish = ($impact.After.Tasks | Measure-Object Finish -Maximum).Maximum }
+/// }</code>
+///   <para>Reports the project finish for a lag of one, three and five days.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeProjectScenario", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectScenarioResult))]
 public sealed class TestOfficeProjectScenarioCommand : PSCmdlet {

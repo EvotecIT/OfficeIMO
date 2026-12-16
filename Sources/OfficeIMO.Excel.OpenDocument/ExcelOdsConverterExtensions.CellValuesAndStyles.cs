@@ -68,36 +68,36 @@ public static partial class ExcelOdsConverterExtensions {
         OdfStyle targetStyle = target.EnsureStyle();
         targetStyle.Bold = style.Bold;
         targetStyle.Italic = style.Italic;
-        ExcelUnderlineStyle? underlineStyle = style.UnderlineStyle;
+        OfficeTextDecorationStyle? underlineStyle = style.UnderlineStyle;
         bool underlined = underlineStyle.HasValue
-            ? underlineStyle.Value != ExcelUnderlineStyle.None
+            ? underlineStyle.Value != OfficeTextDecorationStyle.None
             : style.Underline;
         if (underlined) {
             targetStyle.Underline = true;
-            targetStyle.UnderlineStyle = OdfTextDecorationStyle.Solid;
-            targetStyle.UnderlineType = underlineStyle is ExcelUnderlineStyle.Double or ExcelUnderlineStyle.DoubleAccounting
+            targetStyle.NativeUnderlineStyle = OdfTextDecorationStyle.Solid;
+            targetStyle.NativeUnderlineType = underlineStyle is OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting
                 ? OdfTextDecorationType.Double
                 : OdfTextDecorationType.Single;
-            if (underlineStyle is ExcelUnderlineStyle.SingleAccounting or ExcelUnderlineStyle.DoubleAccounting) unsupported++;
+            if (underlineStyle is OfficeTextDecorationStyle.SingleAccounting or OfficeTextDecorationStyle.DoubleAccounting) unsupported++;
         }
         if (style.Strikethrough) {
             targetStyle.Strikethrough = true;
-            targetStyle.LineThroughStyle = OdfTextDecorationStyle.Solid;
-            targetStyle.LineThroughType = OdfTextDecorationType.Single;
+            targetStyle.NativeLineThroughStyle = OdfTextDecorationStyle.Solid;
+            targetStyle.NativeLineThroughType = OdfTextDecorationType.Single;
         }
-        targetStyle.TextPosition = style.VerticalTextAlignment switch {
-            ExcelVerticalTextAlignment.Superscript => OdfTextPosition.Superscript,
-            ExcelVerticalTextAlignment.Subscript => OdfTextPosition.Subscript,
-            ExcelVerticalTextAlignment.Baseline => OdfTextPosition.Normal,
+        targetStyle.Baseline = style.Baseline switch {
+            OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+            OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
+            OfficeTextBaseline.Normal => OfficeTextBaseline.Normal,
             _ => null
         };
-        if (style.FontSize.HasValue) targetStyle.FontSize = OdfLength.Points(style.FontSize.Value.ToPoints());
-        if (!string.IsNullOrWhiteSpace(style.FontName)) targetStyle.FontFamily = style.FontName;
-        if (!string.IsNullOrWhiteSpace(style.FontColorHex)) targetStyle.Color = OdfColor.Parse(style.FontColorHex!);
-        if (!string.IsNullOrWhiteSpace(style.FillColorHex)) targetStyle.BackgroundColor = OdfColor.Parse(style.FillColorHex!);
-        string? horizontal = ToOdfHorizontalAlignment(style.HorizontalAlignment);
+        if (style.FontSize.HasValue) targetStyle.FontSize = style.FontSize.Value;
+        if (!string.IsNullOrWhiteSpace(style.FontFamily)) targetStyle.FontFamily = style.FontFamily;
+        if (!string.IsNullOrWhiteSpace(style.FontColorHex)) targetStyle.Color = OfficeColor.Parse(style.FontColorHex!);
+        if (!string.IsNullOrWhiteSpace(style.FillColorHex)) targetStyle.BackgroundColor = OfficeColor.Parse(style.FillColorHex!);
+        string? horizontal = ToOdfHorizontalAlignment(style.HorizontalAlignmentToken);
         if (horizontal != null) targetStyle.TextAlign = horizontal;
-        string? vertical = ToOdfVerticalAlignment(style.VerticalAlignment);
+        string? vertical = ToOdfVerticalAlignment(style.VerticalAlignmentToken);
         if (vertical != null) targetStyle.CellVerticalAlign = vertical;
         if (style.WrapText) targetStyle.CellWrapOption = "wrap";
         if (!string.IsNullOrWhiteSpace(style.NumberFormatCode) && style.NumberFormatCode != "General") {
@@ -169,15 +169,15 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static bool HasUnsupportedExcelStyle(ExcelCellStyleInfo style) {
-        bool nonSolidPattern = !string.IsNullOrWhiteSpace(style.FillPatternType) &&
-            !string.Equals(style.FillPatternType, "none", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(style.FillPatternType, "solid", StringComparison.OrdinalIgnoreCase);
+        bool nonSolidPattern = !string.IsNullOrWhiteSpace(style.FillPatternToken) &&
+            !string.Equals(style.FillPatternToken, "none", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(style.FillPatternToken, "solid", StringComparison.OrdinalIgnoreCase);
         return style.Border != null ||
             nonSolidPattern || style.FillGradientUnsupported || style.FillGradientStops.Count > 0 ||
             style.TextRotation.HasValue ||
-            (style.HorizontalAlignment != null && ToOdfHorizontalAlignment(style.HorizontalAlignment) == null) ||
-            (style.VerticalAlignment != null && ToOdfVerticalAlignment(style.VerticalAlignment) == null) ||
-            (style.TextIndent.HasValue && style.TextIndent.Value > 0U) || style.ShrinkToFit;
+            (style.HorizontalAlignment != null && ToOdfHorizontalAlignment(style.HorizontalAlignmentToken) == null) ||
+            (style.VerticalAlignment != null && ToOdfVerticalAlignment(style.VerticalAlignmentToken) == null) ||
+            (style.Indent.HasValue && style.Indent.Value > 0U) || style.ShrinkToFit;
     }
 
     private static string? ToOdfHorizontalAlignment(string? value) => value switch {
@@ -212,47 +212,47 @@ public static partial class ExcelOdsConverterExtensions {
         unsupportedDataStyleFormat = false;
         if (style.Bold.HasValue) target.Bold(style.Bold.Value);
         if (style.Italic.HasValue) target.Italic(style.Italic.Value);
-        ExcelUnderlineStyle? underline = MapOdfUnderline(
+        OfficeTextDecorationStyle? underline = MapOdfUnderline(
             style.Underline,
-            style.UnderlineStyle,
-            style.UnderlineType,
+            style.NativeUnderlineStyle,
+            style.NativeUnderlineType,
             out bool approximatedUnderline);
-        if (underline.HasValue) target.Underline(underline.Value);
+        if (underline.HasValue) target.UnderlineStyle(underline.Value);
         if (approximatedUnderline) approximatedTextDecorations++;
         bool hasStrike = style.Strikethrough == true &&
-            style.LineThroughStyle != OdfTextDecorationStyle.None &&
-            style.LineThroughType != OdfTextDecorationType.None;
+            style.NativeLineThroughStyle != OdfTextDecorationStyle.None &&
+            style.NativeLineThroughType != OdfTextDecorationType.None;
         if (hasStrike) target.Strikethrough();
-        if (hasStrike && (style.LineThroughStyle is not null and not OdfTextDecorationStyle.Solid ||
-                          style.LineThroughType == OdfTextDecorationType.Double)) approximatedTextDecorations++;
-        if (style.TextPosition.HasValue) {
-            target.VerticalTextAlignment(style.TextPosition.Value switch {
-                OdfTextPosition.Superscript => ExcelVerticalTextAlignment.Superscript,
-                OdfTextPosition.Subscript => ExcelVerticalTextAlignment.Subscript,
-                _ => ExcelVerticalTextAlignment.Baseline
+        if (hasStrike && (style.NativeLineThroughStyle is not null and not OdfTextDecorationStyle.Solid ||
+                          style.NativeLineThroughType == OdfTextDecorationType.Double)) approximatedTextDecorations++;
+        if (style.Baseline.HasValue) {
+            target.Baseline(style.Baseline.Value switch {
+                OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+                OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
+                _ => OfficeTextBaseline.Normal
             });
         }
-        bool hasTextTransform = style.TextTransform is OdfTextTransform.Uppercase
-            or OdfTextTransform.Lowercase
-            or OdfTextTransform.Capitalize;
+        bool hasTextTransform = style.TextCase is OfficeTextCase.Uppercase
+            or OfficeTextCase.Lowercase
+            or OfficeTextCase.Capitalize;
         if (hasTextTransform && target.GetValue().HasFormula) {
             unsupportedCapitalization++;
-        } else if (style.TextTransform == OdfTextTransform.Uppercase) {
+        } else if (style.TextCase == OfficeTextCase.Uppercase) {
             target.TransformTextCase(OfficeTextCase.Uppercase, textCaseCulture);
-        } else if (style.TextTransform == OdfTextTransform.Lowercase) {
+        } else if (style.TextCase == OfficeTextCase.Lowercase) {
             target.TransformTextCase(OfficeTextCase.Lowercase, textCaseCulture);
-        } else if (style.TextTransform == OdfTextTransform.Capitalize) {
+        } else if (style.TextCase == OfficeTextCase.Capitalize) {
             target.TransformTextCase(OfficeTextCase.Capitalize, textCaseCulture);
         }
         if (style.SmallCaps == true) unsupportedCapitalization++;
-        if (style.FontSize.HasValue) {
-            if (style.FontSize.Value.TryToPoints(out double points)) target.FontSize(global::OfficeIMO.OfficeLength.Points(points));
+        if (style.FontSizeValue.HasValue) {
+            if (style.FontSizeValue.Value.TryToPoints(out double points)) target.FontSize(global::OfficeIMO.OfficeLength.Points(points));
             else unsupported++;
         }
         string? fontFamily = SelectOdfFontFamily(style.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily(fontFamily);
-        if (style.Color.HasValue) target.Color(OfficeColor.Parse(style.Color.Value.ToString()));
+        if (style.Color.HasValue) target.FontColor(OfficeColor.Parse(style.Color.Value.ToString()));
         if (style.BackgroundColor.HasValue) target.FillColor(OfficeColor.Parse(style.BackgroundColor.Value.ToString()));
         string? textAlign = style.TextAlign;
         string? textAlignSource = style.TextAlignSource;
@@ -291,7 +291,7 @@ public static partial class ExcelOdsConverterExtensions {
         return unsupported;
     }
 
-    private static ExcelUnderlineStyle? MapOdfUnderline(
+    private static OfficeTextDecorationStyle? MapOdfUnderline(
         bool? enabled,
         OdfTextDecorationStyle? style,
         OdfTextDecorationType? type,
@@ -299,7 +299,7 @@ public static partial class ExcelOdsConverterExtensions {
         approximated = false;
         if (enabled != true || style == OdfTextDecorationStyle.None || type == OdfTextDecorationType.None) return null;
         if (style is not null and not OdfTextDecorationStyle.Solid) approximated = true;
-        return type == OdfTextDecorationType.Double ? ExcelUnderlineStyle.Double : ExcelUnderlineStyle.Single;
+        return type == OdfTextDecorationType.Double ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.Single;
     }
 
     private static string? SelectOdfFontFamily(string? value,
@@ -320,7 +320,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static bool HasRichTextFormatting(ExcelRichTextRun run) =>
         run.Bold || run.Italic || run.Underline || run.Strikethrough ||
-        (run.UnderlineStyle.HasValue && run.UnderlineStyle.Value != ExcelUnderlineStyle.None) ||
+        (run.UnderlineStyle.HasValue && run.UnderlineStyle.Value != OfficeTextDecorationStyle.None) ||
         run.Color.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) ||
         run.FontSize.HasValue || run.VerticalTextAlignment.HasValue || run.Outline || run.Shadow ||
         run.Condense || run.Extend || run.FontFamilyClassification.HasValue || run.FontCharacterSet.HasValue;

@@ -1803,7 +1803,7 @@ jobs:
           test "$(artifacts/tool-install/officeimo --version)" = "OfficeIMO.Tool 0.0.0-local"
           artifacts/tool-install/officeimo help
           artifacts/tool-install/officeimo reader capabilities
-          artifacts/tool-install/officeimo read README.md --format markdown --output artifacts/readme.md
+          artifacts/tool-install/officeimo read README.md --target markdown --output artifacts/readme.md
           artifacts/tool-install/officeimo inspect README.md
           test -s artifacts/readme.md
 

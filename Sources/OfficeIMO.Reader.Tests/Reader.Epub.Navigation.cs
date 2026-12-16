@@ -54,7 +54,7 @@ public sealed partial class ReaderEpubModularTests {
                 result.Assets,
                 item => item.SourceObjectId == "remote-cover");
             Assert.Null(remoteAsset.PayloadBytes);
-            Assert.Equal(0, remoteAsset.LengthBytes);
+            Assert.Equal(0, remoteAsset.Length);
             Assert.Equal("https://cdn.example/remote.png", remoteAsset.Location.Path);
             Assert.Contains(result.Pages[1].Assets, item => ReferenceEquals(item, remoteAsset));
             Assert.Contains(result.Diagnostics, item =>
@@ -64,8 +64,8 @@ public sealed partial class ReaderEpubModularTests {
                 item.Code == "epub.navigation.remote-target" &&
                 item.Location?.Path == "https://publisher.example/book");
 
-            OfficeDocumentReadResult roundTrip = OfficeDocumentReadResultJson.Deserialize(
-                OfficeDocumentReadResultJson.Serialize(result, indented: false));
+            OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(
+                OfficeDocumentReadResultJson.ToJson(result, indented: false));
             OfficeDocumentMetadataEntry roundTripChild = Assert.Single(
                 roundTrip.Metadata,
                 item => item.Category == "epub.navigation.toc" && item.Attributes["depth"] == "2");
@@ -83,11 +83,11 @@ public sealed partial class ReaderEpubModularTests {
         try {
             BuildEpubWithNavigationMetadata(epubPath);
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .AddEpubHandler(new EpubLoadOptions {
+                .AddEpubHandler(new ReaderEpubOptions { LoadOptions = new EpubLoadOptions {
                     MaxMetadataItems = 2,
                     MaxNavigationItems = 2,
                     MaxNavigationDepth = 1
-                })
+                } })
                 .Build();
 
             OfficeDocumentReadResult result = reader.ReadDocument(epubPath);

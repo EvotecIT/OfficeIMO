@@ -1,4 +1,3 @@
-using OfficeIMO.Core.Internal;
 using System.Management.Automation;
 using OfficeIMO.Epub;
 using PSWriteOffice.Services;
@@ -10,6 +9,15 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// <example>
 ///   <summary>Adds an image, font, stylesheet or media payload without executing it.</summary>
 ///   <code>$book | Add-OfficeEpubResource -Path ./cover.png -Id cover -MediaType image/png</code>
+/// </example>
+/// <example>
+///   <summary>Ship a stylesheet and a font.</summary>
+///   <code>New-OfficeEpub -Path .\Out\Brand-Guide.epub -Title 'Brand guide' {
+///     EpubResource -Path .\Book\styles\book.css -Id css -MediaType text/css -ContainerPath 'Styles/book.css'
+///     EpubResource -Path .\Book\fonts\Inter.woff2 -Id inter -MediaType font/woff2 -ContainerPath 'Fonts/Inter.woff2'
+///     EpubChapter 'Typography' -Markdown (Get-Content -Path .\Book\typography.md -Raw)
+/// }</code>
+///   <para>Adds the house stylesheet and font so chapters can reference them.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeEpubResource", DefaultParameterSetName = "Default")]
 [OutputType(typeof(EpubManifestItem))]
@@ -44,9 +52,8 @@ public sealed class AddOfficeEpubResourceCommand : OfficeDocumentCmdlet<EpubPubl
     protected override void ProcessRecord() {
         EpubPublication publication = GetDocument();
         var path = OfficeFileCommandUtilities.ResolvePath(this, Path);
-        using var source = File.OpenRead(path);
-        if (source.Length > MaxInputBytes) throw new InvalidDataException("The resource exceeds MaxInputBytes.");
-        byte[] payload = OfficeStreamReader.ReadAllBytes(source, MaxInputBytes);
+        if (new FileInfo(path).Length > MaxInputBytes) throw new InvalidDataException("The resource exceeds MaxInputBytes.");
+        byte[] payload = File.ReadAllBytes(path);
         var resource = publication.AddResource(Id, ContainerPath ?? "EPUB/assets/" + System.IO.Path.GetFileName(path), MediaType, payload);
         if (PassThru.IsPresent) WriteObject(resource);
     }

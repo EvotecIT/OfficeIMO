@@ -10,18 +10,20 @@ namespace OfficeIMO.Security.Tests {
             project.AddModule("Helpers", "'standard source\r\n");
             using WordDocument document = WordDocument.Create();
             document.VbaProject(project);
-            Assert.Equal(new[] { "Helpers", "ThisDocument" }, document.Macros.Select(module => module.Name));
-            byte[] original = document.ExtractMacros();
-            WordMacro host = document.Macros.Single(module => module.Name == "ThisDocument");
-            Assert.Throws<NotSupportedException>(() => host.Remove());
-            Assert.Equal(original, document.ExtractMacros());
-            document.Macros.Single(module => module.Name == "Helpers").Remove();
-            Assert.Equal("ThisDocument", Assert.Single(document.Macros).Name);
-            Assert.True(document.HasMacros);
-            document.RemoveMacros();
-            Assert.False(document.HasMacros);
-            Assert.Empty(document.Macros);
-            Assert.Empty(document.ExtractMacros());
+            WordVbaProject attached = document.GetVbaProject()!;
+            Assert.Equal(new[] { "Helpers", "ThisDocument" }, attached.Modules);
+            byte[] original = document.GetVbaProjectBytes()!;
+            Assert.Throws<NotSupportedException>(() => attached.RemoveModule("ThisDocument"));
+            Assert.Equal(original, document.GetVbaProjectBytes()!);
+            Assert.False(attached.RemoveModule("Missing"));
+            Assert.True(attached.RemoveModule("Helpers"));
+            Assert.Equal("ThisDocument", Assert.Single(attached.Modules));
+            Assert.True(document.HasVbaProject);
+            Assert.True(document.RemoveVbaProject());
+            Assert.False(document.HasVbaProject);
+            Assert.Null(document.GetVbaProject());
+            Assert.Null(document.GetVbaProjectBytes());
+            Assert.False(document.RemoveVbaProject());
         }
 
         [Theory]
@@ -40,10 +42,10 @@ namespace OfficeIMO.Security.Tests {
             foreach (bool existing in new[] { false, true }) {
                 using WordDocument document = WordDocument.Create();
                 if (existing) document.VbaProject(valid);
-                byte[] before = document.ExtractMacros();
+                byte[] before = document.GetVbaProjectBytes()!;
                 Assert.Throws<ArgumentException>(() => document.VbaProject(invalid));
-                Assert.Equal(before, document.ExtractMacros());
-                Assert.Equal(existing, document.HasMacros);
+                Assert.Equal(before, document.GetVbaProjectBytes()!);
+                Assert.Equal(existing, document.HasVbaProject);
             }
         }
 
@@ -55,24 +57,24 @@ namespace OfficeIMO.Security.Tests {
             byte[] directory = records ? OfficeVbaCompression.Compress(new byte[] { 0xff }) : new byte[] { 2 };
             bytes = ChangeStreams(bytes, new Dictionary<string, byte[]> { ["VBA/dir"] = directory });
             using WordDocument document = WordDocument.Create();
-            document.AddMacro(bytes);
-            Assert.Equal(new[] { "Helpers", "Other" }, document.Macros.Select(module => module.Name));
-            document.RemoveMacro("hElPeRs");
-            Assert.Equal("Other", Assert.Single(document.Macros).Name);
-            Assert.True(OfficeCompoundFileReader.TryRead(document.ExtractMacros(), out OfficeCompoundFile? compound, out _));
+            WordVbaProject attached = document.AddVbaProject(bytes);
+            Assert.Equal(new[] { "Helpers", "Other" }, attached.Modules);
+            Assert.True(attached.RemoveModule("hElPeRs"));
+            Assert.Equal("Other", Assert.Single(attached.Modules));
+            Assert.True(OfficeCompoundFileReader.TryRead(document.GetVbaProjectBytes()!, out OfficeCompoundFile? compound, out _));
             Assert.Equal(directory, compound!.Streams["VBA/dir"]);
             Assert.False(compound.Streams.ContainsKey("VBA/Helpers"));
-            document.RemoveMacro("Other");
-            Assert.False(document.HasMacros);
+            Assert.True(attached.RemoveModule("Other"));
+            Assert.False(document.HasVbaProject);
         }
 
         [Fact]
         public void WordDoesNotUseOpaqueRemovalForUnreadableSourceWithValidDirectory() {
             byte[] bytes = ChangeStreams(CreateModules(), new Dictionary<string, byte[]> { ["VBA/Helpers"] = new byte[] { 2 } });
             using WordDocument document = WordDocument.Create();
-            document.AddMacro(bytes);
-            Assert.Throws<InvalidDataException>(() => document.RemoveMacro("Helpers"));
-            Assert.Equal(bytes, document.ExtractMacros());
+            WordVbaProject attached = document.AddVbaProject(bytes);
+            Assert.Throws<InvalidDataException>(() => attached.RemoveModule("Helpers"));
+            Assert.Equal(bytes, document.GetVbaProjectBytes()!);
         }
 
         [Fact]
@@ -80,7 +82,7 @@ namespace OfficeIMO.Security.Tests {
             string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-word-opaque-" + Guid.NewGuid().ToString("N") + ".docm");
             byte[] bytes = ChangeStreams(CreateModules(), new Dictionary<string, byte[]> { ["VBA/dir"] = new byte[] { 2 } });
             try {
-                using (WordDocument document = WordDocument.Create(path)) { document.AddMacro(bytes); document.Save(); }
+                using (WordDocument document = WordDocument.Create(path)) { document.AddVbaProject(bytes); document.Save(); }
                 using (WordprocessingDocument package = WordprocessingDocument.Open(path, true)) {
                     ExtendedPart signature = package.MainDocumentPart!.VbaProjectPart!.AddExtendedPart(
                         "http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature",
@@ -89,8 +91,8 @@ namespace OfficeIMO.Security.Tests {
                     signature.FeedData(input);
                 }
                 using WordDocument loaded = WordDocument.Load(path);
-                Assert.Throws<InvalidOperationException>(() => loaded.RemoveMacro("Helpers"));
-                Assert.Equal(bytes, loaded.ExtractMacros());
+                Assert.Throws<InvalidOperationException>(() => loaded.GetVbaProject()!.RemoveModule("Helpers"));
+                Assert.Equal(bytes, loaded.GetVbaProjectBytes()!);
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
 

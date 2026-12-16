@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableReader {
     /// <summary>Checks the selected tile envelope before parsing row payloads; ordinary malformed bytes remain recoverable.</summary>
-    private static IWorkWireMessage? ReadTileMessage(IWorkSourceDocument source, IWorkArchiveRecord tile,
+    private static IWorkWireMessage? ReadTileMessage(IWorkDocument source, IWorkArchiveRecord tile,
         int maximumRows, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         int declaredRows;
@@ -55,7 +55,7 @@ internal static partial class IWorkTableReader {
 
     /// <summary>Recovers readable row messages while retaining one-based physical positions across unreadable siblings.</summary>
     private static IReadOnlyList<(IWorkWireMessage Message, int Position)> ReadTileRows(
-        IWorkSourceDocument source, IWorkArchiveRecord tile, IWorkWireMessage message,
+        IWorkDocument source, IWorkArchiveRecord tile, IWorkWireMessage message,
         IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
         ref bool supportsEditableReconstruction) {
         var rows = new List<(IWorkWireMessage, int)>();

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void ResetCropKeepsMarkupBeforeTheSourceRectangle() {
             const string part = "ppt/slides/slide1.xml";
             using var deck = PowerPointDocument.Create();
-            deck.AddSlide().AddImage(Path.Combine(AppContext.BaseDirectory, "Images", "BackgroundImage.png")).Crop(10, 0, 0, 0);
+            deck.AddSlide().AddImage(Path.Combine(AppContext.BaseDirectory, "Images", "BackgroundImage.png")).CropPercent(10, 0, 0, 0);
             byte[] input = PackageEntries.Rewrite(deck.ToBytes(), part, xml =>
                 xml.Replace("<a:srcRect", "<!-- crop note --><?producer keep?><a:srcRect"));
 
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointImage picture = slide.AddImage(imagePath,global::OfficeIMO.OfficeLength.Emus(0),global::OfficeIMO.OfficeLength.Emus(0),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(1000000));
-                picture.Crop(10, 5, 10, 0);
+                picture.CropPercent(10, 5, 10, 0);
                 presentation.Save();
             }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointImage picture = slide.AddImage(imagePath,global::OfficeIMO.OfficeLength.Emus(0),global::OfficeIMO.OfficeLength.Emus(0),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(2000000));
-                picture.Bounds = new PowerPointLayoutBox(OfficeLength.Emus(0), OfficeLength.Emus(0), OfficeLength.Emus(2000000), OfficeLength.Emus(2000000));
+                picture.Bounds = new OfficeRect(OfficeLength.Emus(0), OfficeLength.Emus(0), OfficeLength.Emus(2000000), OfficeLength.Emus(2000000));
                 picture.FitToBox(400, 200, crop: false);
                 presentation.Save();
             }

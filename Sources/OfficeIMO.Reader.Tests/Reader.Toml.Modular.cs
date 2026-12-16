@@ -12,7 +12,7 @@ public sealed class ReaderTomlModularTests {
     [Fact]
     public void FormatByteCeilingAppliesBeforeReadingTheWholeSource() {
         var reader = new OfficeDocumentReaderBuilder()
-            .AddTomlHandler(new TomlReadOptions { LoadOptions = new OfficeIMO.Toml.TomlLoadOptions { MaxInputBytes = 8 } })
+            .AddTomlHandler(new ReaderTomlOptions { LoadOptions = new OfficeIMO.Toml.TomlLoadOptions { MaxInputBytes = 8 } })
             .Build();
         using var stream = new MemoryStream(new byte[4096], writable: false);
         Assert.ThrowsAny<IOException>(() => reader.Enumerate(stream, "large.toml", new ReaderOptions { MaxInputBytes = 8192 }).ToList());
@@ -36,7 +36,7 @@ public sealed class ReaderTomlModularTests {
     [Fact]
     public void TomlFilesBecomePathTypeValueRowsWhosePathsSelectTheSameValues() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Pyproject), writable: false);
-        var chunks = TomlReaderAdapter.Read(stream, sourceName: "pyproject.toml", tomlOptions: new TomlReadOptions { ChunkRows = 4 }).ToList();
+        var chunks = TomlReaderAdapter.Read(stream, sourceName: "pyproject.toml", tomlOptions: new ReaderTomlOptions { ChunkRows = 4 }).ToList();
 
         Assert.Equal(new[] { "toml-0000", "toml-0001" }, chunks.Select(chunk => chunk.Id));
         Assert.All(chunks, chunk => Assert.Equal(ReaderInputKind.Toml, chunk.Kind));
@@ -83,7 +83,7 @@ public sealed class ReaderTomlModularTests {
     [InlineData("MaxNodes", "a = 1\nb = 2\nc = 3\n")]
     [InlineData("MaxScalarLength", "a = \"0123456789\"\n")]
     public void TomlLimitsThrowTheNamedReaderLimit(string limit, string toml) {
-        var options = new TomlReadOptions {
+        var options = new ReaderTomlOptions {
             MaxDepth = limit == "MaxDepth" ? 2 : null,
             MaxNodes = limit == "MaxNodes" ? 2 : null,
             MaxScalarLength = limit == "MaxScalarLength" ? 8 : null
@@ -100,7 +100,7 @@ public sealed class ReaderTomlModularTests {
     [InlineData(null, true)]
     [InlineData(100, false)]
     public void ReaderLimitsOverrideTheNestedLoadOptions(int? maxNodes, bool exceeds) {
-        var options = new TomlReadOptions { LoadOptions = new TomlLoadOptions { MaxNodes = 2 }, MaxNodes = maxNodes };
+        var options = new ReaderTomlOptions { LoadOptions = new TomlLoadOptions { MaxNodes = 2 }, MaxNodes = maxNodes };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddTomlHandler(options).Build();
         Func<OfficeDocumentReadResult> read = () => reader.ReadDocument(Encoding.UTF8.GetBytes("a = 1\nb = 2\nc = 3\n"), "nested.toml");
 

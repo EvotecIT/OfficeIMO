@@ -24,9 +24,9 @@ public partial class Word {
         } else paragraph = storyKind == "footer" ? document.PageSetup.Footer.AddParagraph() : document.AddParagraph();
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(20D);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(20D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.EditRun(run => run.Append(new W.Text("Footer Left"), CreateNativeInputPositionalTab("center", false)));
         if (splitFormatting) {
             W.RunProperties runProperties = paragraph.RunXml()!.RunProperties!;
@@ -78,8 +78,8 @@ public partial class Word {
         }
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(20D);
-        paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(rightIndent);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(20D);
+        paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(rightIndent);
         if (rightIndent > 0) {
             WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
                 new W.StyleName { Val = "Positional inherited indent" },
@@ -91,8 +91,8 @@ public partial class Word {
                 p.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "PositionalInheritedIndent" };
             });
         }
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.EditRun(run => run.Append(new W.Text("LEFT"),
             CreateNativeInputPositionalTab("center", relativeToIndent), new W.Text("CENTER"),
             CreateNativeInputPositionalTab("right", relativeToIndent), new W.Text("RIGHT")));

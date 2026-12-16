@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
         string path = CorpusFixture("native-exports/keynote-table-borders-v15.4.key");
         Assert.Equal("2032CE6CDEE7F75DA8DE21D502B47D4E5C7F4EB4D152786A84DD81FEDA176D45",
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
         Assert.False(result.IsVisualFallback);
         var table = Assert.Single(result.Projection.Slides[0].Tables);
         Assert.True(table.HasBorderDeclarations);
@@ -58,7 +58,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Native_border_layer_and_run_budget_is_source_wide_and_rejects_before_conversion() {
         string path = CorpusFixture("native-exports/keynote-table-borders-v15.4.key");
-        var source = IWorkSourceDocument.Load(path, new IWorkLoadOptions { MaxTableBorderEntries = 3 });
+        var source = IWorkDocument.Load(path, new IWorkLoadOptions { MaxTableBorderEntries = 3 });
         var error = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableBorderEntries), () => source.ReadKeynote());
         Assert.Contains("stroke declarations", error.Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkLoadOptions { MaxTableBorderEntries = 0 }.Snapshot());
@@ -68,7 +68,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Owned_native_table_borders_do_not_materialize_empty_source_cells() {
         var document = IWorkKeynoteDocument.Create();
         document.AddSlide().AddTable(IWorkTableData.Create(3, 3), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(300), OfficeLength.Points(150));
-        var table = Assert.Single(Assert.Single(IWorkSourceDocument.Load(document.ToBytes()).ReadKeynote().Slides).Tables);
+        var table = Assert.Single(Assert.Single(IWorkDocument.Load(document.ToBytes()).ReadKeynote().Slides).Tables);
         Assert.Empty(table.Cells);
         AssertBorder(table.GetBorders(2, 2).Bottom, "000000", 1);
         AssertBorder(table.GetBorders(3, 3).Right, "000000", 1);

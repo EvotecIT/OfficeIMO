@@ -9,7 +9,7 @@ public sealed partial class PublisherDocument : IDisposable {
     internal PublisherDocument(IReadOnlyList<PublisherPage> pages, IReadOnlyList<PublisherPage> masters,
         IReadOnlyList<PublisherTextStory> stories, IReadOnlyList<PublisherImage> images, PublisherReadReport report, bool hasNativeSource = false) {
         Pages = Array.AsReadOnly(pages.ToArray()); MasterPages = Array.AsReadOnly(masters.ToArray());
-        TextStories = Array.AsReadOnly(stories.ToArray()); Images = Array.AsReadOnly(images.ToArray()); ReadReport = report; SourceReadReport = report;
+        TextStories = Array.AsReadOnly(stories.ToArray()); ImageAssets = Array.AsReadOnly(images.ToArray()); ReadReport = report; SourceReadReport = report;
         HasNativeSource = hasNativeSource;
     }
     /// <summary>Whether this document was loaded from native publication bytes. In-memory edits and added pages do not change this provenance.</summary>
@@ -23,7 +23,7 @@ public sealed partial class PublisherDocument : IDisposable {
     /// <summary>Complete current text stories, including authored stories and content whose placement could not be reconstructed.</summary>
     public IReadOnlyList<PublisherTextStory> TextStories { get; private set; }
     /// <summary>Recovered embedded image payloads.</summary>
-    public IReadOnlyList<PublisherImage> Images { get; private set; }
+    public IReadOnlyList<PublisherImage> ImageAssets { get; private set; }
     /// <summary>Source decoding and current page reconstruction report. Successful edits replace this snapshot with fresh projection evidence.</summary>
     public PublisherReadReport ReadReport { get; private set; }
     /// <summary>Immutable native decoding evidence captured before the initial page projection, or zero source evidence for source-free creation. Edits do not replace this snapshot.</summary>
@@ -39,12 +39,13 @@ public sealed partial class PublisherDocument : IDisposable {
         return document;
     }
     /// <summary>Loads bounded native publication bytes. Unsupported generations and malformed records are rejected.</summary>
-    public static PublisherDocument Load(byte[] bytes, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Publisher, () => {
-        ArgumentNullException.ThrowIfNull(bytes);
+    public static PublisherDocument Load(ReadOnlyMemory<byte> source, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Publisher, options?.OnReport, () => {
+        byte[] bytes = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(source, out ArraySegment<byte> segment)
+            && segment.Offset == 0 && segment.Count == segment.Array!.Length ? segment.Array : source.ToArray();
         PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.Length > operation.Limits.MaxInputBytes)
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes), operation.Limits.MaxInputBytes, bytes.Length, "Publisher input byte limit exceeded.");
+        if (bytes.Length > operation.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxInputBytes), operation.MaxInputBytes, bytes.Length, "Publisher input byte limit exceeded.");
         var compoundOptions = new OfficeCompoundReadOptions(maxDirectoryEntries: operation.Limits.MaxRecords,
             maxStreamCount: operation.Limits.MaxCompoundStreams, maxStreamBytes: operation.Limits.MaxInputBytes,
             maxTotalStreamBytes: operation.Limits.MaxInputBytes);

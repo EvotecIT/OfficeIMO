@@ -1,9 +1,6 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocumentPages {
-    /// <summary>Applies ordered page-attribute edits atomically through one output revision or rewrite.</summary>
-    public PdfDocument ApplyAttributes(params PdfPageAttributeEdit[] edits) =>
-        _document.ApplyMutation(input => PdfPageEditor.EditPageAttributes(input, edits, _document.ReadOptions));
 
     /// <summary>Applies an atomic page-attribute batch and reports the route, reasons and blockers.</summary>
     /// <exception cref="OperationCanceledException">The requested cancellation interrupts planning, editing or output adoption.</exception>
@@ -17,15 +14,6 @@ public sealed partial class PdfDocumentPages {
                 operationName: nameof(ApplyAttributes), cancellationToken: cancellationToken), effective,
             cancellationToken: cancellationToken);
     }
-
-    /// <summary>
-    /// Turns selected pages by a multiple of 90 degrees relative to each page's effective rotation.
-    /// Positive values turn clockwise. If no page numbers are supplied, all pages are turned.
-    /// Mixed inherited rotations are resolved independently in one mutation.
-    /// </summary>
-    public PdfDocument RotateBy(int rotationDegrees, params int[] pageNumbers) =>
-        _document.ApplyMutation(input => PdfPageEditor.RotatePagesByWithReadOptions(
-            input, rotationDegrees, _document.ReadOptions, pageNumbers));
 
     /// <summary>Turns selected pages and reports the mutation route and preservation restrictions.</summary>
     internal PdfOperationResult<PdfDocument> RotateByResult(int rotationDegrees, PdfPageSelection selection, PdfLoadOptions? options = null) =>

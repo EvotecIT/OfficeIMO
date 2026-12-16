@@ -9,8 +9,8 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         ThrowIfDisposed();
-        EmailStorePstCompactionOptions effective = options ??
-            new EmailStorePstCompactionOptions();
+        EmailStorePstCompactionOptions effective = (options ??
+            new EmailStorePstCompactionOptions()).Validated();
         string destination = Path.GetFullPath(destinationPath);
         var diagnostics = new List<EmailStoreDiagnostic>();
         if (Format != EmailStoreFormat.Pst) {
@@ -45,10 +45,11 @@ public sealed partial class EmailStoreSession {
         }
 
         int probeLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            includeAssociatedItems: effective.IncludeAssociatedItems,
-            includeOrphanedItems: effective.IncludeOrphanedItems,
-            maxItems: probeLimit);
+        var enumeration = new EmailStoreEnumerationOptions {
+            IncludeAssociatedItems = effective.IncludeAssociatedItems,
+            IncludeOrphanedItems = effective.IncludeOrphanedItems,
+            MaxItems = probeLimit
+        };
         int scanned = 0;
         int selected = 0;
         int associated = 0;

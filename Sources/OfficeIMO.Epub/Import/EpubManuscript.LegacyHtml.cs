@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Epub;
 
-public static partial class EpubManuscript {
+internal static partial class EpubManuscript {
     private static void NormalizeLegacyHtml(XElement element, List<OfficeDiagnostic> diagnostics) {
         string name = element.Name.LocalName;
         bool xhtml = element.Name.Namespace == Xhtml;

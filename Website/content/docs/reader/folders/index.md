@@ -32,7 +32,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddWordHandler()
     .AddPdfHandler()
     .AddMarkdownHandler()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 ReaderIngestResult result = reader.ReadFolderDetailed(
@@ -65,6 +65,6 @@ $result = Read-OfficeDocument -As Ingest -Path .\Knowledge -Recurse `
 Write one Markdown or JSON file per input document:
 
 ```sh
-officeimo reader folder ./Knowledge --output-directory ./knowledge-md --format markdown --concurrency 4 --max-files 1000
-officeimo reader folder ./Knowledge --output-directory ./knowledge-json --format json --no-recursive
+officeimo reader folder ./Knowledge --output-directory ./knowledge-md --target markdown --concurrency 4 --max-files 1000
+officeimo reader folder ./Knowledge --output-directory ./knowledge-json --target json --no-recursive
 ```

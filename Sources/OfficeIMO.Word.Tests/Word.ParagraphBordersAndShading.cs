@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
         public void ParagraphBordersAddedAfterShadingAndSpacingRemainSchemaValid(bool usePreset) {
             using var document = WordDocument.Create();
             var paragraph = document.AddParagraph("Border after existing paragraph formatting");
-            paragraph.ShadingFillColor = Color.LightGray;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.ParagraphFillColor = Color.LightGray;
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
             if (usePreset) {
                 paragraph.Borders.Type = WordBorder.Box;
                 paragraph.Borders.Type = WordBorder.Shadow;
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 paragraph.Borders.LeftStyle = WordBorderStyle.Thick;
                 paragraph.Borders.LeftColor = Color.Red;
                 paragraph.Borders.LeftSize = OfficeLength.Points(3);
-                paragraph.ShadingFillColor = Color.LightGray;
+                paragraph.ParagraphFillColor = Color.LightGray;
                 document.Save();
             }
 
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordBorderStyle.Thick, paragraph.Borders.LeftStyle);
                 Assert.Equal(Color.Red.ToRgbHex(), paragraph.Borders.LeftColor!.Value.ToRgbHex());
                 Assert.Equal(OfficeLength.Points(3), paragraph.Borders.LeftSize);
-                Assert.Equal(Color.LightGray, paragraph.ShadingFillColor);
+                Assert.Equal(Color.LightGray, paragraph.ParagraphFillColor);
             }
         }
     }

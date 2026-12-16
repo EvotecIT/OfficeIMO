@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             PowerPointImage picture = Assert.Single(slide.Images);
             Assert.Equal("image/png", picture.ContentType);
-            Assert.Equal(expected, picture.GetImageBytes());
+            Assert.Equal(expected, picture.ToBytes());
             LegacyPptShape sourcePicture = Assert.Single(legacy.Slides[0].Shapes,
                 shape => shape.Kind == LegacyPptShapeKind.Picture);
             AssertLegacyPictureBounds(sourcePicture, picture);
@@ -356,7 +356,7 @@ namespace OfficeIMO.Tests {
 
             using MemoryStream pptx = new System.IO.MemoryStream(presentation.ToBytes());
             using PowerPointDocument reopened = PowerPointDocument.Load(pptx);
-            Assert.Equal(expected, Assert.Single(reopened.Slides[0].Images).GetImageBytes());
+            Assert.Equal(expected, Assert.Single(reopened.Slides[0].Images).ToBytes());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -471,10 +471,10 @@ namespace OfficeIMO.Tests {
                 .OrderBy(shape => shape.Bounds.Left).ToArray();
             for (int index = 0; index < pictures.Length; index++)
                 AssertLegacyPictureBounds(sourcePictures[index], pictures[index]);
-            Assert.Equal(0.125D, pictures[0].CropLeftRatio, 5);
-            Assert.Equal(0.24992D, pictures[0].CropTopRatio, 5);
-            Assert.Equal(0.06245D, pictures[0].CropRightRatio, 5);
-            Assert.Equal(0.12495D, pictures[0].CropBottomRatio, 5);
+            Assert.Equal(0.125D, pictures[0].Crop.Left, 5);
+            Assert.Equal(0.24992D, pictures[0].Crop.Top, 5);
+            Assert.Equal(0.06245D, pictures[0].Crop.Right, 5);
+            Assert.Equal(0.12495D, pictures[0].Crop.Bottom, 5);
             P.Picture negative = new P.Picture(Encoding.UTF8.GetString(pictures[1].XmlElement.OuterXml()));
             Assert.Equal(-12500, negative.BlipFill!.SourceRectangle!.Left!.Value);
             Assert.Equal(-6247, negative.BlipFill.SourceRectangle.Top!.Value);
@@ -501,7 +501,7 @@ namespace OfficeIMO.Tests {
                 CroppedPictureFixturePath);
             PowerPointImage picture = presentation.Slides[0].Images.OrderBy(item => item.Left.ToEmus()).First();
 
-            picture.Crop(10D, 20D, 5D, 10D);
+            picture.CropPercent(10D, 20D, 5D, 10D);
 
             PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
@@ -582,9 +582,9 @@ namespace OfficeIMO.Tests {
         public void ImportedPictureImageReplacement_RemainsLossBlocked() {
             using PowerPointDocument presentation = PowerPointDocument.Load(PictureFixturePath);
             PowerPointImage picture = Assert.Single(presentation.Slides[0].Images);
-            using var replacement = new MemoryStream(picture.GetImageBytes(), writable: false);
+            using var replacement = new MemoryStream(picture.ToBytes(), writable: false);
 
-            picture.UpdateImage(replacement, OfficeIMO.OfficeImageFormat.Png);
+            picture.ReplaceImage(replacement);
 
             PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
@@ -734,9 +734,9 @@ namespace OfficeIMO.Tests {
                 package.PresentationPart!.SlideMasterParts.Count());
             Assert.Empty(presentation.ValidateWithSchema());
             PowerPointSlide slide = Assert.Single(presentation.Slides);
-            Assert.Equal("FFFFFF", presentation.GetThemeColor(PowerPointThemeColor.Light1));
-            Assert.Equal("000000", presentation.GetThemeColor(PowerPointThemeColor.Dark1));
-            Assert.Equal("3333CC", presentation.GetThemeColor(PowerPointThemeColor.Accent1));
+            Assert.Equal("FFFFFF", presentation.GetThemeColor(OfficeColorRole.Background)?.ToRgbHex());
+            Assert.Equal("000000", presentation.GetThemeColor(OfficeColorRole.Text)?.ToRgbHex());
+            Assert.Equal("3333CC", presentation.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Null(savedPart.ThemeOverridePart));
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
@@ -752,7 +752,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, layoutPlaceholders[1].PlaceholderIndex);
             PowerPointSlideBackground background = slide.GetBackground();
             Assert.Equal(PowerPointSlideBackgroundKind.SolidColor, background.Kind);
-            Assert.Equal("FFFFFF", background.Color);
+            Assert.Equal("FFFFFF", background.Color?.ToRgbHex());
             var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
             var masterShapes = new P.SlideMaster(Encoding.UTF8.GetString(master.Root.OuterXml()))
                 .CommonSlideData!.ShapeTree!.Elements<P.Shape>().ToArray();

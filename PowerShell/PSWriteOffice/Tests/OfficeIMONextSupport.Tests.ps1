@@ -35,6 +35,22 @@ Describe 'Expanded OfficeIMO support' {
         $reader.GetType().FullName | Should -Be 'OfficeIMO.Reader.OfficeDocumentReader'
     }
 
+    It 'builds an AsciiDoc file in a content block and edits it in another' {
+        $path = Join-Path $TestDrive 'notes.adoc'
+        New-OfficeAsciiDoc -Path $path {
+            AsciiDocHeading 'Release notes'
+            AsciiDocParagraph '= not a title'
+        } | Out-Null
+        Open-OfficeAsciiDoc -Path $path { AsciiDocParagraph 'Reviewed.' } | Out-Null
+
+        $document = Open-OfficeAsciiDoc -Path $path
+        try {
+            @($document.Blocks | Where-Object { $_.GetType().Name -eq 'AsciiDocParagraph' }).Count | Should -Be 2
+            $document.ToAsciiDoc() | Should -Match '(?m)^== Release notes'
+            $document.ToAsciiDoc() | Should -Not -Match '(?m)^= not a title'
+        } finally { $document | Close-OfficeAsciiDoc }
+    }
+
     It 'round-trips AsciiDoc and LaTeX through loss-aware Markdown results' {
         $markdown = Open-OfficeMarkdown -Text "# Portable report`n`nA compact conversion contract."
         $asciiDocPath = Join-Path $TestDrive 'portable.adoc'
@@ -99,7 +115,7 @@ Describe 'Expanded OfficeIMO support' {
         $cases = @(
             @{ Kind = 'Text'; Extension = 'odt'; Type = 'OfficeIMO.OpenDocument.OdtDocument' },
             @{ Kind = 'Spreadsheet'; Extension = 'ods'; Type = 'OfficeIMO.OpenDocument.OdsDocument' },
-            @{ Kind = 'Presentation'; Extension = 'odp'; Type = 'OfficeIMO.OpenDocument.OdpPresentation' },
+            @{ Kind = 'Presentation'; Extension = 'odp'; Type = 'OfficeIMO.OpenDocument.OdpDocument' },
             @{ Kind = 'Graphics'; Extension = 'odg'; Type = 'OfficeIMO.OpenDocument.OdgDocument' }
         )
 
@@ -115,8 +131,8 @@ Describe 'Expanded OfficeIMO support' {
             (Open-OfficeOpenDocument -Path $path).GetType().FullName | Should -Be $case.Type
         }
 
-        { Open-OfficeOpenDocument -Path $path -MaxPackageBytes 1 -ErrorAction Stop } |
-            Should -Throw '*package*'
+        { Open-OfficeOpenDocument -Path $path -LoadOptions @{ MaxInputBytes = 1 } -ErrorAction Stop } |
+            Should -Throw '*MaxInputBytes*'
     }
 
     It 'saves native drawings directly and rejects mismatched drawing extensions before output' {
@@ -163,7 +179,7 @@ Describe 'Expanded OfficeIMO support' {
         $presentationPath = Join-Path $TestDrive 'authored.odp'
         New-OfficeOpenDocument -Kind Presentation -Path $presentationPath -Content {
             Add-OfficeOpenDocumentSlide -Name 'Overview' -Content {
-                Add-OfficeOpenDocumentTextBox -Text 'Quarterly review' -X 1cm -Y 1cm -Width 20cm -Height 3cm
+                Add-OfficeOpenDocumentTextBox -Text 'Quarterly review' -Left 1cm -Top 1cm -Width 20cm -Height 3cm
             }
         }
         $presentation = Open-OfficeOpenDocument -Path $presentationPath
@@ -268,9 +284,6 @@ Describe 'Expanded OfficeIMO support' {
         $mailboxReaderOptions.MaxMessageCount | Should -Be 250
         $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxSaveOptions
         [object]::ReferenceEquals($mailboxWriterOptions.MessageOptions, $writerOptions) | Should -BeTrue
-        $storeOptions = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxItemCount 250
-        $storeOptions.RetainAttachmentContent | Should -BeFalse
-        $storeOptions.MaxItemCount | Should -Be 250
         { New-OfficeEmailSaveOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'
 
         $emailDocumentType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailDocument' -CommandName 'Save-OfficeEmail'
@@ -302,9 +315,9 @@ Describe 'Expanded OfficeIMO support' {
             if ($extension -eq 'emlx') {
                 $reopened.Body.Text | Should -Be 'OfficeIMO email body'
                 $reopened.Properties['Emlx:Flag:Flagged'] | Should -BeTrue
-                $emlxResult = Open-OfficeEmail -Path $path -AsResult
-                $emlxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreReadResult'
-                $emlxResult.Store.ItemCount | Should -Be 1
+                $null = Open-OfficeEmail -Path $path -ReportVariable emlxResult
+                $emlxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailLoadReport'
+                $emlxResult.Format.ToString() | Should -Be 'Emlx'
             }
         }
 
@@ -400,10 +413,14 @@ Describe 'Expanded OfficeIMO support' {
             }
         }
 
-        $batchOptions = New-OfficeWordImageOptions
+        $batchOptions = New-OfficeWordImageExportOptions -AllowLoss
         $batchFolder = Join-Path $TestDrive 'word-pages'
         $batch = @(Export-OfficeDocumentImage -Path $wordPath -Page '1-2' -OutputDirectory $batchFolder -Format Svg -Options $batchOptions)
         $batch | Should -HaveCount 2
+        # The default document font varies across runners.
+        @($batch | ForEach-Object { $_.Diagnostics } | Where-Object {
+            $_.LossKind -ne 'None' -and ($_.LossKind -ne 'Approximation' -or $_.Code -ne [OfficeIMO.OfficeDiagnosticCodes]::FontFamilySubstitution)
+        }) | Should -HaveCount 0
         $batch[0].SequenceIndex | Should -Be 0
         $batch[1].SequenceIndex | Should -Be 1
         $batch[0].SequenceCount | Should -Be 2
@@ -508,7 +525,7 @@ Describe 'Expanded OfficeIMO support' {
 
         $pdfReadOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Pdf' -TypeName 'OfficeIMO.Pdf.PdfLoadOptions' -CommandName 'New-OfficePdfVisualComparisonOptions'
         $differenceReadOptions = [Activator]::CreateInstance($pdfReadOptionsType)
-        $differenceReadOptions.Limits.MaxInputBytes = 1
+        $differenceReadOptions.MaxInputBytes = 1
         { Compare-OfficeDocument -Visual -ReferencePath $pdfPath -DifferencePath $pdfPath -Options (New-OfficePdfVisualComparisonOptions -DifferenceLoadOptions $differenceReadOptions) -ErrorAction Stop } |
             Should -Throw
 

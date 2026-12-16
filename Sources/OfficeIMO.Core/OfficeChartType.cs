@@ -112,16 +112,16 @@ public enum OfficeChartType {
     /// <summary>Waterfall chart. Excel writes it as an editable classic chart.</summary>
     Waterfall,
 
-    /// <summary>Box-and-whisker chart in the Office 2016 chart format. In Excel, use ExcelModernChartType.</summary>
+    /// <summary>Box-and-whisker chart in the Office 2016 chart format..</summary>
     BoxWhisker,
 
-    /// <summary>Treemap chart in the Office 2016 chart format. In Excel, use ExcelModernChartType.</summary>
+    /// <summary>Treemap chart in the Office 2016 chart format..</summary>
     Treemap,
 
     /// <summary>Wireframe contour surface chart.</summary>
     SurfaceContourWireframe,
 
-    /// <summary>Sunburst chart in the Office 2016 chart format. In Excel, use ExcelModernChartType.</summary>
+    /// <summary>Sunburst chart in the Office 2016 chart format..</summary>
     Sunburst,
 
     /// <summary>Histogram chart that bins the series values. Excel writes it as an editable classic chart.</summary>

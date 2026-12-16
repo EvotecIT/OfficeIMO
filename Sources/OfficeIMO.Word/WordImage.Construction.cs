@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Initializes a new image from a file path.
         /// </summary>
-        internal WordImage(WordDocument document, WordParagraph paragraph, string filePath, double? width, double? height, WordImageTextWrapping wrapImage = WordImageTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null) {
+        internal WordImage(WordDocument document, WordParagraph paragraph, string filePath, double? width, double? height, WordTextWrapping wrapImage = WordTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null) {
             FilePath = filePath;
             var fileName = System.IO.Path.GetFileName(filePath);
             using var imageStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Initializes a new image from a stream.
         /// </summary>
-        internal WordImage(WordDocument document, WordParagraph paragraph, Stream imageStream, string fileName, double? width, double? height, WordImageTextWrapping wrapImage = WordImageTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null) {
+        internal WordImage(WordDocument document, WordParagraph paragraph, Stream imageStream, string fileName, double? width, double? height, WordTextWrapping wrapImage = WordTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null) {
             FilePath = fileName;
             shape ??= OfficePresetShapeType.Rectangle;
             compressionQuality ??= WordImageCompressionQuality.Print;
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Initializes a new image from a base64 string.
         /// </summary>
-        internal WordImage(WordDocument document, WordParagraph paragraph, string base64String, string fileName, double? width, double? height, WordImageTextWrapping wrapImage = WordImageTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null) {
+        internal WordImage(WordDocument document, WordParagraph paragraph, string base64String, string fileName, double? width, double? height, WordTextWrapping wrapImage = WordTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null) {
             FilePath = fileName;
             shape ??= OfficePresetShapeType.Rectangle;
             compressionQuality ??= WordImageCompressionQuality.Print;
@@ -46,11 +46,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Initializes an image linked to an external URI.
         /// </summary>
-        internal WordImage(WordDocument document, WordParagraph paragraph, Uri externalUri, double width, double height, WordImageTextWrapping wrapImage = WordImageTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null)
+        internal WordImage(WordDocument document, WordParagraph paragraph, Uri externalUri, double width, double height, WordTextWrapping wrapImage = WordTextWrapping.InLineWithText, string description = "", OfficePresetShapeType? shape = null, WordImageCompressionQuality? compressionQuality = null)
             : this(document, paragraph, externalUri, width, height, wrapImage, description, shape, compressionQuality, allowFileUri: false) {
         }
 
-        internal WordImage(WordDocument document, WordParagraph paragraph, Uri externalUri, double width, double height, WordImageTextWrapping wrapImage, string description, OfficePresetShapeType? shape, WordImageCompressionQuality? compressionQuality, bool allowFileUri) {
+        internal WordImage(WordDocument document, WordParagraph paragraph, Uri externalUri, double width, double height, WordTextWrapping wrapImage, string description, OfficePresetShapeType? shape, WordImageCompressionQuality? compressionQuality, bool allowFileUri) {
             ArgumentNullException.ThrowIfNull(externalUri);
             FilePath = externalUri.ToString();
             shape ??= OfficePresetShapeType.Rectangle;
@@ -71,9 +71,9 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode CreateDrawing(WordParagraph paragraph, uint firstId, long width, long height, string imageName,
             string fileName, string relation, OfficePresetShapeType shape, WordImageCompressionQuality compression,
-            string description, WordImageTextWrapping wrapping, bool external, string? svgRelationship) {
+            string description, WordTextWrapping wrapping, bool external, string? svgRelationship) {
             OfficeXmlNode drawing = paragraph.ParagraphNode.CreateElement(WordXml.W, "drawing");
-            bool inline = wrapping == WordImageTextWrapping.InLineWithText;
+            bool inline = wrapping == WordTextWrapping.InLineWithText;
             OfficeXmlNode frame = Add(drawing, WordXml.Wp, inline ? "inline" : "anchor");
             frame.SetAttribute("distT", "0");
             frame.SetAttribute("distB", "0");
@@ -84,7 +84,7 @@ namespace OfficeIMO.Word {
             } else {
                 frame.SetAttribute("simplePos", "0");
                 frame.SetAttribute("relativeHeight", "251658240");
-                frame.SetAttribute("behindDoc", wrapping == WordImageTextWrapping.BehindText ? "1" : "0");
+                frame.SetAttribute("behindDoc", wrapping == WordTextWrapping.BehindText ? "1" : "0");
                 frame.SetAttribute("locked", "0");
                 frame.SetAttribute("layoutInCell", "1");
                 frame.SetAttribute("allowOverlap", "1");

@@ -62,14 +62,14 @@ For an offline Outlook PST, plan the migration to Thunderbird Local Folders, pub
 bundle, and reopen it to check folder, message, and attachment evidence.
 
 ```powershell
-Get-OfficeEmailMigrationPlan -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Report
-Convert-OfficeEmailStore -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Report
+Get-OfficeEmailMigrationPlan -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -AllowLoss
+Convert-OfficeEmailStore -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -AllowLoss
 Test-OfficeEmailMigration -LiteralPath ./ImportedMail
 ```
 
-The default loss policy blocks publication when conversion would lose information. Choose
-`-LossPolicy Report` to accept the reported losses. To continue from a checkpoint, repeat
-`Convert-OfficeEmailStore` with the same source, destination, loss policy and `-MaxItems` value,
+By default, publication stops when conversion would lose information. Add `-AllowLoss` to
+accept the reported losses. To continue from a checkpoint, repeat
+`Convert-OfficeEmailStore` with the same source, destination, `-AllowLoss` choice and `-MaxItems` value,
 and add `-Resume`.
 
 [Mailozaurr](https://github.com/EvotecIT/Mailozaurr) handles transport, authentication, connected
@@ -78,7 +78,7 @@ mailbox operations, and delivery. The
 shows the handoff. PSWriteOffice creates the attachment and Mailozaurr saves a local EML review
 package. Delivery requires `-Send` and SMTP settings.
 
-Advanced safety and fidelity controls are also PowerShell-native. Use `New-OfficeEmailLoadOptions`, `New-OfficeEmailSaveOptions`, `New-OfficeEmailStoreReaderOptions`, `New-OfficeEmailMailboxLoadOptions`, and `New-OfficeEmailMailboxSaveOptions`; their output binds directly to the matching `-Options` or `-StoreOptions` parameter. You do not need a hashtable, `New-Object`, or an OfficeIMO constructor.
+Advanced safety and fidelity controls are also PowerShell-native. Use `New-OfficeEmailLoadOptions`, `New-OfficeEmailSaveOptions`, `New-OfficeEmailMailboxLoadOptions`, and `New-OfficeEmailMailboxSaveOptions`; their output binds directly to the matching `-LoadOptions` or `-SaveOptions` parameter. You do not need a hashtable, `New-Object`, or an OfficeIMO constructor.
 
 ## AsciiDoc and LaTeX
 

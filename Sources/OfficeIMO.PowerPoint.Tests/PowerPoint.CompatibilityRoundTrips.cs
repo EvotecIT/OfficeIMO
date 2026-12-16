@@ -20,7 +20,7 @@ public sealed class PowerPointCompatibilityRoundTripTests {
         using var authored = PowerPointDocument.Create();
         PowerPointSlide slide = authored.AddSlide();
         using var image = File.OpenRead(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "EvotecLogo.png"));
-        slide.AddImage(image, OfficeImageFormat.Png);
+        slide.AddImage(image);
         byte[] fixture = PackageEntries.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
             XElement root = XElement.Parse(xml);
             XElement picture = root.Descendants(p + "pic").Single();

@@ -35,8 +35,7 @@ public partial class ExcelDocument {
     }
 }
 
-// Hand-written keywords next to the ones generated from [FluentScope]: a cell written in one call, and the typed table
-// keyword, which has to repeat the trimming annotation of the method it calls.
+// Table keywords preserve the model's trimming annotation or keep the cancellation token after the callback.
 public sealed partial class ExcelSheetScope {
     /// <summary>Keeps the top rows, and optionally the left columns, visible while the sheet scrolls.</summary>
     /// <param name="rows">Number of rows at the top to freeze.</param>
@@ -76,7 +75,21 @@ public sealed partial class ExcelSheetScope {
     /// <returns>The same scope.</returns>
     public ExcelSheetScope Table<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(
         IEnumerable<T> rows, OfficeTableOptions? options = null, int row = 1, int column = 1, Action<ExcelTableScope>? configure = null) {
-        ExcelTable table = Model.AddTable(rows, options, row, column);
+        return ConfigureTable(Model.AddTable(rows, options, row, column), configure);
+    }
+
+    /// <summary>Writes a data table and optionally configures the resulting worksheet table.</summary>
+    public ExcelSheetScope Table(System.Data.DataTable data, OfficeTableOptions? options = null, int row = 1, int column = 1,
+        Action<ExcelTableScope>? configure = null, CancellationToken cancellationToken = default) =>
+        ConfigureTable(Model.AddTable(data, options, row, column, cancellationToken), configure);
+
+    /// <summary>Writes selected columns and optionally configures the resulting worksheet table.</summary>
+    public ExcelSheetScope Table<T>(IEnumerable<T> rows, (string Header, Func<T, object?> Selector)[] columns,
+        OfficeTableOptions? options = null, int row = 1, int column = 1, Action<ExcelTableScope>? configure = null,
+        CancellationToken cancellationToken = default) =>
+        ConfigureTable(Model.AddTable(rows, columns, options, row, column, cancellationToken), configure);
+
+    private ExcelSheetScope ConfigureTable(ExcelTable table, Action<ExcelTableScope>? configure) {
         configure?.Invoke(new ExcelTableScope(table));
         return this;
     }

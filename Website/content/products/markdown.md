@@ -40,22 +40,22 @@ OfficeIMO.Markdown is a purpose-built Markdown engine for .NET. It gives you a s
 ```csharp
 using OfficeIMO.Markdown;
 
-var doc = MarkdownDocument.Create()
-    .FrontMatter(new { title = "Release Notes", tags = new[] { "docs", "release" } })
-    .H1("Release Notes")
-    .Paragraph("Version 3.0 introduces several improvements.")
-    .H2("New Features")
-    .BulletList(ul => ul
-        .Item("Fluent document builder")
-        .Item("Typed AST and traversal helpers")
-        .Item("HTML fragment and full-page rendering"))
-    .H2("Performance")
-    .Table(t => t
-        .Headers("Package", "Change", "Owner")
-        .Row("OfficeIMO.Markdown", "Typed AST traversal", "Documentation")
-        .Row("OfficeIMO.Word.Markdown", "Word conversion", "Automation")
-        .Row("OfficeIMO.Markdown.Html", "HTML conversion", "Web"))
-    .Code("powershell", "dotnet add package OfficeIMO.Markdown");
+var doc = MarkdownDocument.Create();
+doc.FrontMatter(new { title = "Release Notes", tags = new[] { "docs", "release" } });
+doc.AddHeading("Release Notes", 1);
+doc.AddParagraph("Version 3.0 introduces several improvements.");
+doc.AddHeading("New Features", 2);
+doc.AddList(ul => ul
+    .Item("Fluent document builder")
+    .Item("Typed AST and traversal helpers")
+    .Item("HTML fragment and full-page rendering"));
+doc.AddHeading("Performance", 2);
+doc.AddTable(t => t
+    .Headers("Package", "Change", "Owner")
+    .Row("OfficeIMO.Markdown", "Typed AST traversal", "Documentation")
+    .Row("OfficeIMO.Word.Markdown", "Word conversion", "Automation")
+    .Row("OfficeIMO.Markdown.Html", "HTML conversion", "Web"));
+doc.AddCode("powershell", "dotnet add package OfficeIMO.Markdown");
 
 string markdown = doc.ToMarkdown();
 string html = doc.ToHtml(new MarkdownHtmlExportOptions());

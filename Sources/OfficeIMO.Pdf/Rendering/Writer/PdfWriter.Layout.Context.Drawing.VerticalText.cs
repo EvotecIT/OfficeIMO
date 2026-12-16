@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
             var run = new PdfTextRun(text.Text, text.Font.IsBold, text.Font.IsUnderline,
                     ToPdfColor(text.Color ?? OfficeColor.Black), text.Font.IsItalic, text.Font.IsStrikethrough,
                     global::OfficeIMO.OfficeLength.Points(size), ResolveDrawingTextFont(text.Font.FamilyName), fontFamily: text.Font.FamilyName,
-                    underlineStyle: text.UnderlineStyle, strikeStyle: text.StrikethroughStyle,
+                    underlineStyle: text.UnderlineStyle, strikethroughStyle: text.StrikethroughStyle,
                     decorationColor: ToPdfColor(text.DecorationColor))
                 .WithFeatureSettings(text.FeatureSettings)
                 .WithTextDirection(OfficeTextDirection.TopToBottom);

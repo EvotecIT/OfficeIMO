@@ -8,6 +8,15 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Creates PDF encryption settings; Protect-OfficeDocument supplies the actual passwords.</summary>
 /// <example><summary>Select AES-256 while leaving metadata readable.</summary><code>$options = New-OfficePdfEncryptionOptions -Algorithm Aes256 -NoMetadataEncryption
 /// Protect-OfficeDocument -Path ./Report.pdf -Encrypt -Password $password -Options $options</code></example>
+/// <example>
+///   <summary>Protect board packs and keep them indexable.</summary>
+///   <code>$openPassword = Read-Host -Prompt 'Open password' -AsSecureString
+/// $ownerPassword = Read-Host -Prompt 'Permissions password' -AsSecureString
+/// $pdf = New-OfficePdfEncryptionOptions -NoMetadataEncryption
+/// Get-ChildItem -Path .\Board -Filter *.pdf |
+///     Protect-OfficeDocument -Encrypt -Password $openPassword -Restriction Copy, Modify -RestrictionPassword $ownerPassword -Options $pdf</code>
+///   <para>Encrypts every board pack, withholds copying and editing, and leaves the metadata readable so the document index still shows titles and authors.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfEncryptionOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(Hashtable))]
 public sealed class NewOfficePdfEncryptionOptionsCommand : OfficeCmdlet {

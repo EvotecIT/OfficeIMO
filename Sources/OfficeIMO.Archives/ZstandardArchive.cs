@@ -45,20 +45,35 @@ public sealed class ZstandardDictionary {
     /// <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/> of <paramref name="options"/> before it is copied.</summary>
     /// <exception cref="OfficeInvalidFileException">The dictionary header or tables are malformed.</exception>
     /// <exception cref="OfficeLimitExceededException">The content is larger than the window limit.</exception>
-    public static ZstandardDictionary Load(byte[] dictionary, ArchiveDecompressionOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(dictionary);
-        return new ZstandardDictionary(ZstandardDictionaryData.Parse(dictionary, MaxContent(options)), (byte[])dictionary.Clone());
+    /// <param name="bytes">The dictionary. A byte array converts implicitly.</param>
+    /// <param name="options">Holds <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>, or null for the default.</param>
+    /// <param name="cancellationToken">Cancels before the dictionary is parsed.</param>
+    public static ZstandardDictionary Load(ReadOnlyMemory<byte> bytes, ArchiveDecompressionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] source = WholeArray(bytes);
+        return new ZstandardDictionary(ZstandardDictionaryData.Parse(source, MaxContent(options)), bytes.ToArray());
     }
 
-    /// <summary>Uses <paramref name="content"/> as a raw-content dictionary, even when it starts with the dictionary magic
+    /// <summary>Uses <paramref name="bytes"/> as a raw-content dictionary, even when it starts with the dictionary magic
     /// number, as <c>zstd</c>'s raw dictionary mode does. Raw content must be at least 8 bytes and has dictionary ID zero.
     /// It is held to <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/> of <paramref name="options"/> before it is copied.</summary>
-    /// <exception cref="OfficeInvalidFileException"><paramref name="content"/> is shorter than 8 bytes.</exception>
+    /// <exception cref="OfficeInvalidFileException"><paramref name="bytes"/> is shorter than 8 bytes.</exception>
     /// <exception cref="OfficeLimitExceededException">The content is larger than the window limit.</exception>
-    public static ZstandardDictionary LoadRaw(byte[] content, ArchiveDecompressionOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(content);
-        return new ZstandardDictionary(ZstandardDictionaryData.Raw(content, MaxContent(options)), (byte[])content.Clone());
+    /// <param name="bytes">The raw content. A byte array converts implicitly.</param>
+    /// <param name="options">Holds <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>, or null for the default.</param>
+    /// <param name="cancellationToken">Cancels before the content is copied.</param>
+    public static ZstandardDictionary LoadRaw(ReadOnlyMemory<byte> bytes, ArchiveDecompressionOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] source = WholeArray(bytes);
+        return new ZstandardDictionary(ZstandardDictionaryData.Raw(source, MaxContent(options)), bytes.ToArray());
     }
+
+    // Parsing checks the content against the window limit before copying it, so an array the caller passed is read in place.
+    private static byte[] WholeArray(ReadOnlyMemory<byte> bytes) =>
+        System.Runtime.InteropServices.MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment)
+            && segment.Offset == 0 && segment.Count == segment.Array!.Length ? segment.Array : bytes.ToArray();
 
     /// <summary>Trains a dictionary from samples of the data it will compress, such as individual records, messages or
     /// small files, for <see cref="ArchiveCompressionOptions.ZstandardDictionary"/>. The result has entropy tables and an ID,

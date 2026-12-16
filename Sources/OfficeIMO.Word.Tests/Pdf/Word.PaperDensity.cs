@@ -19,8 +19,8 @@ public sealed class WordPaperDensityTests {
         Assert.Equal(global::OfficeIMO.OfficeLength.Points((vertical) / 20D), table.StyleDetails.MarginDefaultBottom);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points((horizontal) / 20D), table.StyleDetails.MarginDefaultLeft);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points((horizontal) / 20D), table.StyleDetails.MarginDefaultRight);
-        Assert.Equal(spacing, table.Rows[1].Cells[1].Paragraphs[0].LineSpacingAfter?.ToPoints());
-        Assert.Equal(spacing, table.Rows[1].Cells[1].Paragraphs[0].LineSpacingBefore?.ToPoints());
+        Assert.Equal(spacing, table.Rows[1].Cells[1].Paragraphs[0].SpacingAfter?.ToPoints());
+        Assert.Equal(spacing, table.Rows[1].Cells[1].Paragraphs[0].SpacingBefore?.ToPoints());
         if (compact) {
             Assert.Equal(11, table.Rows[1].Cells[1].Paragraphs[0].LineSpacing?.Height?.ToPoints());
             Assert.Equal(WordLineSpacingRule.Exact, table.Rows[1].Cells[1].Paragraphs[0].NativeLineSpacingRule);

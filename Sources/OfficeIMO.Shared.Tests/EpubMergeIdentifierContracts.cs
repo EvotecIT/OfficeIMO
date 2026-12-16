@@ -9,7 +9,7 @@ public sealed class EpubMergeIdentifierContracts {
 
     [Fact]
     public void IdentifierReferenceExpansionStopsAtChapterEntryLimitBeforeCommit() {
-        var book = EpubPublication.Create("Bounded references", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded references", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<p>First</p>");
         string references = string.Join(" ", Enumerable.Repeat("x", 40));
         book.AddChapter("two", "EPUB/two.xhtml", "Second",
@@ -80,7 +80,7 @@ public sealed class EpubMergeIdentifierContracts {
 
     [Fact]
     public void MatchingMapNamesAndUsemapReferencesFollowRenamedIdentifiers() {
-        var book = EpubPublication.Create("Maps", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Maps", Language = "en" });
         string image = "<img alt='Map' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=' usemap='#map'/><map id='map' name='map'><area alt='Target' href='#target'/></map><p id='target'>Target</p>";
         book.AddChapter("one", "EPUB/one.xhtml", "One", image);
         book.AddChapter("two", "EPUB/two.xhtml", "Two", image);
@@ -113,7 +113,7 @@ public sealed class EpubMergeIdentifierContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Merge identifiers", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Merge identifiers", Language = "en" });
         foreach (string id in new[] { "one", "two" }) {
             book.AddChapter(id, "EPUB/" + id + ".xhtml", id, "<h1 id='heading' xml:id='heading'>" + (id == "one" ? "First" : "Second") + "</h1><p id='description'>Description</p>" +
                 "<section aria-labelledby='heading  description'><table><tr><th id='cell'>Header</th></tr><tr><td headers='cell'>Value</td></tr></table><a href='#heading'>Heading</a></section>" +

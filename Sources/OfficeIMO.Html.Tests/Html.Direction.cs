@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var paragraph = doc.Paragraphs.First(p => p.Text.Contains("Alpha"));
-            Assert.True(paragraph.BiDi);
+            Assert.True(paragraph.RightToLeft);
         }
 
         [Fact]
@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests {
             var rtlParagraph = doc.Paragraphs.First(p => p.Text.Contains("Bravo"));
             var ltrParagraph = doc.Paragraphs.First(p => p.Text.Contains("Charlie"));
 
-            Assert.True(rtlParagraph.BiDi);
-            Assert.False(ltrParagraph.BiDi);
+            Assert.True(rtlParagraph.RightToLeft);
+            Assert.False(ltrParagraph.RightToLeft);
         }
 
         [Fact]
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var paragraph = doc.Paragraphs.First(p => p.Text.Contains("Delta"));
-            Assert.True(paragraph.BiDi);
+            Assert.True(paragraph.RightToLeft);
         }
 
         [Fact]
@@ -44,9 +44,9 @@ namespace OfficeIMO.Tests {
 
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            Assert.Equal(WordParagraphAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("Left")).Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, doc.Paragraphs.First(p => p.Text.Contains("Right")).Alignment);
-            Assert.Equal(WordParagraphAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("LeftAgain")).Alignment);
+            Assert.Equal(OfficeAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("Left")).Alignment);
+            Assert.Equal(OfficeAlignment.Right, doc.Paragraphs.First(p => p.Text.Contains("Right")).Alignment);
+            Assert.Equal(OfficeAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("LeftAgain")).Alignment);
         }
 
         [Fact]
@@ -56,8 +56,8 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var row = doc.Tables[0].Rows[0];
 
-            Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[0].Alignment);
-            Assert.Equal(WordParagraphAlignment.Left, row.Cells[1].Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Right, row.Cells[0].Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Left, row.Cells[1].Paragraphs[0].Alignment);
         }
     }
 }

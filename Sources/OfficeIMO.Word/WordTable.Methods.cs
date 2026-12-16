@@ -11,10 +11,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Add comment to a Table
         /// </summary>
-        /// <param name="author">Provide an author of the comment</param>
-        /// <param name="initials">Provide initials of an author</param>
-        /// <param name="comment">Provide comment to insert</param>
-        public WordComment AddComment(string author, string initials, string comment) {
+        /// <param name="text">Comment text</param>
+        /// <param name="author">Author of the comment</param>
+        /// <param name="initials">Initials of the author</param>
+        public WordComment AddComment(string text, string author, string initials) {
             OfficeXmlNode[] cells = WordTableXml.Rows(TableNode).SelectMany(WordTableXml.Cells).ToArray();
             if (cells.Length == 0) throw new InvalidOperationException("A table comment requires at least one cell.");
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
             if (firstParagraph.IsNone) firstParagraph = WordTableXml.AppendContent(cells[0], "p");
             OfficeXmlNode lastParagraph = cells[cells.Length - 1].LastChild(W, "p");
             if (lastParagraph.IsNone) lastParagraph = WordTableXml.AppendContent(cells[cells.Length - 1], "p");
-            WordComment wordComment = WordComment.Create(_document, author, initials, comment);
+            WordComment wordComment = WordComment.Create(_document, author, initials, text);
             InsertComment(wordComment, firstParagraph, lastParagraph, lastParagraph);
             return wordComment;
         }
@@ -276,11 +276,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Copy existing WordTableRow and inserts it as a last row in a Table
+        /// Copies a row, with its formatting and content, and appends the copy as the last row of the table.
         /// </summary>
-        /// <param name="row"></param>
-        /// <returns></returns>
-        public WordTableRow CopyRow(WordTableRow row) {
+        /// <param name="row">The row to copy.</param>
+        /// <returns>The appended row.</returns>
+        public WordTableRow AddRowFromTemplate(WordTableRow row) {
             if (row == null) throw new InvalidOperationException("The table doesn't exists or rows doesn't exists");
             OfficeXmlNode last = WordTableXml.Rows(TableNode).LastOrDefault();
             if (last.IsNone) throw new InvalidOperationException("The table does not contain any rows.");
@@ -289,36 +289,38 @@ namespace OfficeIMO.Word {
             PrepareCopy(row.RowNode, copy);
             OfficeXmlNode inserted = WordTableXml.InsertionAnchor(TableNode, last, before: false).InsertAfterSelf(copy);
             if (inserted != copy) WordTable.CopyGridNormalizationState(copy, inserted);
-            return LastRow;
+            return Rows[Rows.Count - 1];
         }
 
         /// <summary>
-        /// Merges a rectangular range of cells.
+        /// Merges a rectangular range of cells and returns the cell that holds the merged region.
         /// </summary>
-        /// <param name="rowIndex">Zero-based starting row index.</param>
-        /// <param name="columnIndex">Zero-based starting column index.</param>
+        /// <param name="row">Zero-based starting row index.</param>
+        /// <param name="column">Zero-based starting column index.</param>
         /// <param name="rowSpan">Number of rows spanned by the merged region.</param>
-        /// <param name="colSpan">Number of columns spanned by the merged region.</param>
-        /// <param name="copyParagraphs">
-        /// If set to <c>true</c>, paragraphs from merged cells are copied into the first cell.
+        /// <param name="columnSpan">Number of columns spanned by the merged region.</param>
+        /// <param name="keepContent">
+        /// When <c>true</c>, paragraphs of the merged cells move into the anchor cell; otherwise they are discarded.
         /// </param>
-        public void MergeCells(int rowIndex, int columnIndex, int rowSpan, int colSpan, bool copyParagraphs = false) {
-            if (rowSpan < 1 || colSpan < 1) {
-                return;
+        /// <returns>The anchor (top-left) cell of the merged region. A span below one leaves the table unchanged.</returns>
+        public WordTableCell MergeCells(int row, int column, int rowSpan, int columnSpan, bool keepContent = false) {
+            if (rowSpan < 1 || columnSpan < 1) {
+                return Rows[row].Cells[column];
             }
 
             // Validate every selected row's logical containers before the first
             // horizontal merge changes the rectangle's content or declarations.
-            foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode).Skip(rowIndex).Take(rowSpan))
-                _ = WordTableXml.Cells(row).ToArray();
+            foreach (OfficeXmlNode rowNode in WordTableXml.Rows(TableNode).Skip(row).Take(rowSpan))
+                _ = WordTableXml.Cells(rowNode).ToArray();
 
-            for (int r = rowIndex; r < rowIndex + rowSpan; r++) {
-                Rows[r].Cells[columnIndex].MergeHorizontally(colSpan - 1, copyParagraphs);
+            for (int r = row; r < row + rowSpan; r++) {
+                Rows[r].Cells[column].MergeHorizontally(columnSpan - 1, keepContent);
             }
 
-            for (int c = columnIndex; c < columnIndex + colSpan; c++) {
-                Rows[rowIndex].MergeVertically(c, rowSpan - 1, copyParagraphs);
+            for (int c = column; c < column + columnSpan; c++) {
+                Rows[row].MergeVertically(c, rowSpan - 1, keepContent);
             }
+            return Rows[row].Cells[column];
         }
 
         /// <summary>
@@ -361,7 +363,7 @@ namespace OfficeIMO.Word {
             WordXmlEdits.RemoveChild(this.PropertiesNode(), "tblInd");
 
             IReadOnlyList<WordTableRow> rows = Rows;
-            int columns = rows.FirstOrDefault()?.CellsCount ?? 0;
+            int columns = rows.FirstOrDefault()?.CellCount ?? 0;
             if (columns > 0) {
                 int baseWidth = 5000 / columns;
                 int remainder = 5000 % columns;

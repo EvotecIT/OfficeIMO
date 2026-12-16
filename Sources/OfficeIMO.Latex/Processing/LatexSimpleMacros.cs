@@ -65,33 +65,14 @@ public sealed class LatexMacroExpansionResult {
 public static class LatexSimpleMacroExpander {
     private const int DefaultMaximumTokenCount = 2_000_000;
 
-    /// <summary>Expands safe definitions in an explicit input string.</summary>
-    public static LatexMacroExpansionResult Expand(
-        string value,
-        IReadOnlyList<LatexMacroDefinition> definitions,
-        int maxDepth = 16,
-        int maxOutputLength = 16 * 1024 * 1024) =>
-        Expand(value, definitions, maxDepth, maxOutputLength, 64 * 1024 * 1024);
-
-    /// <summary>Expands safe definitions with independent recursion, output, and input limits.</summary>
-    public static LatexMacroExpansionResult Expand(
-        string value,
-        IReadOnlyList<LatexMacroDefinition> definitions,
-        int maxDepth,
-        int maxOutputLength,
-        int maxInputLength = 64 * 1024 * 1024) {
-        return Expand(value, definitions, maxDepth, maxOutputLength, maxInputLength,
-            DefaultMaximumTokenCount);
-    }
-
     /// <summary>Expands safe definitions with independent recursion, output, input, and aggregate token limits.</summary>
     public static LatexMacroExpansionResult Expand(
         string value,
         IReadOnlyList<LatexMacroDefinition> definitions,
-        int maxDepth,
-        int maxOutputLength,
-        int maxInputLength,
-        int maxTokenCount) {
+        int maxDepth = 16,
+        int maxOutputLength = 16 * 1024 * 1024,
+        int maxInputLength = 64 * 1024 * 1024,
+        int maxTokenCount = DefaultMaximumTokenCount) {
         return Expand(value, definitions, maxDepth, maxOutputLength, maxInputLength,
             maxTokenCount, verbatimEnvironmentNames: null);
     }
@@ -239,7 +220,7 @@ public static class LatexSimpleMacroExpander {
         int maximumTokenCount,
         IEnumerable<string> verbatimEnvironmentNames) {
         var options = new LatexLoadOptions {
-            MaxInputLength = maximumInputLength,
+            MaxInputCharacters = maximumInputLength,
             MaxTokenCount = maximumTokenCount
         };
         foreach (string environmentName in verbatimEnvironmentNames) {

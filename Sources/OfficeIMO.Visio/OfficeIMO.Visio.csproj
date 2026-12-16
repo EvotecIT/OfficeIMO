@@ -59,12 +59,12 @@
         <Using Include="System.Text" />
         <Using Include="System.Collections" />
         <Using Include="OfficeIMO.Core.Internal.OpenXml" />
+        <Using Include="OfficeIMO.Drawing" />
     </ItemGroup>
 
     <ItemGroup>
         <InternalsVisibleTo Include="OfficeIMO.Visio.Tests" />
         <InternalsVisibleTo Include="OfficeIMO.Visio.ChartForgeX" />
-        <InternalsVisibleTo Include="PSWriteOffice" />
         <InternalsVisibleTo Include="OfficeIMO.Visio.Pdf" />
     </ItemGroup>
 

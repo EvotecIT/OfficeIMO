@@ -1,11 +1,15 @@
 using CodeGlyphX;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.CodeGlyphX;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.CodeGlyphX;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.CodeGlyphX;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 
@@ -71,7 +75,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
 
         using ExcelDocument reopened = ExcelDocument.Load(path);
         ExcelImage image = Assert.Single(reopened.Sheets[0].Images);
-        Assert.Equal("Code 128: " + payload, image.Description);
+        Assert.Equal("Code 128: " + payload, image.AltText);
         Assert.Equal(2, image.RowIndex);
         Assert.Equal(2, image.ColumnIndex);
         AssertLength(OfficeLength.Millimeters(60), image.Width);
@@ -87,10 +91,10 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
     public void PowerPointQrCodeFillsLayoutBoxCenteredAndConvertsToScannablePdf() {
         const string payload = "WIFI:T:WPA;S:Guest;P:welcome-2026;;";
         string path = Path.Combine(_directory, "qr.pptx");
-        var box = new PowerPointLayoutBox(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(2));
+        var box = new OfficeRect(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(2));
         using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddQrCode(payload, box, options => options.AlternativeText = "Guest Wi-Fi");
+            slide.AddQrCode(payload, box, options => options.AltText = "Guest Wi-Fi");
             presentation.Save();
         }
 
@@ -101,7 +105,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
         AssertLength(OfficeLength.Inches(2), picture.Width);
         AssertLength(OfficeLength.Inches(2), picture.Left);
         AssertLength(OfficeLength.Inches(1), picture.Top);
-        Assert.Equal(payload, ScanSingle(RasterizeSvg(picture.GetImageBytes()), SymbolFormat.QrCode));
+        Assert.Equal(payload, ScanSingle(RasterizeSvg(picture.ToBytes()), SymbolFormat.QrCode));
 
         using var pdf = new MemoryStream();
         reopened.SaveAsPdf(pdf);
@@ -123,7 +127,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
             .Margin(OfficeLength.Inches(0.25))
             .Content(content => content
                 .Paragraph("Label")
-                .AddBarcode(format, payload))));
+                .Barcode(format, payload))));
 
         using PdfDocument pdf = PdfDocument.Load(new MemoryStream(bytes));
         Assert.Empty(pdf.Images.Extract());

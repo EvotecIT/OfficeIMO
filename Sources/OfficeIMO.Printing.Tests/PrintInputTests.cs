@@ -89,14 +89,14 @@ public sealed class PrintInputTests {
     [Fact]
     public async Task AFilePrintsOnTheDefaultPrinterAndItsPaperUnderItsOwnName() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-" + Guid.NewGuid().ToString("N") + ".pdf");
-        PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))).Save(path);
+        PdfDocument.Create(d => d.Page(page => page.Size(OfficePageSizes.A4))).Save(path);
         try {
             var service = new QueueService();
             PrinterException none = await Assert.ThrowsAsync<PrinterException>(() => service.PrintAsync(PrintRequest.FromFile(path)));
             Assert.Equal(PrinterFailureReason.PrinterNotFound, none.Reason);
 
             service.Default = true;
-            service.Paper = PdfPageSizes.Letter;
+            service.Paper = OfficePageSizes.Letter;
             PrintResult result = await service.PrintAsync(PrintRequest.FromFile(path));
 
             Assert.Equal("other", result.Submission.PrinterName);
@@ -111,8 +111,8 @@ public sealed class PrintInputTests {
     public async Task AnXpsDocumentPrintsItsPages() {
         using var xps = new MemoryStream();
         var document = Xps.XpsDocument.Create();
-        document.AddPage(480, 960).AddPath("M 0,0 L 480,0 480,960 0,960 Z", "#FFFF0000");
-        document.AddPage(960, 480).AddPath("M 0,0 L 960,0 960,480 0,480 Z", "#FF0000FF");
+        document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(480), global::OfficeIMO.OfficeLength.Pixels(960))).AddPath("M 0,0 L 480,0 480,960 0,960 Z", OfficeColor.Red);
+        document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(960), global::OfficeIMO.OfficeLength.Pixels(480))).AddPath("M 0,0 L 960,0 960,480 0,480 Z", OfficeColor.Blue);
         document.Save(xps);
         xps.Position = 0;
         PreparedPrint prepared = await new QueueService().PrepareAsync(PrintRequest.FromStream(xps, "queue"));
@@ -147,7 +147,7 @@ public sealed class PrintInputTests {
 
     private sealed class QueueService : IPrintService {
         public bool Default { get; set; }
-        public PdfPageSize? Paper { get; set; }
+        public OfficePageSize? Paper { get; set; }
         public PrintJob? Job { get; private set; }
         public PrintDeliveryOptions? Submitted { get; private set; }
         public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>

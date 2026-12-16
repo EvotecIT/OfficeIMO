@@ -7,7 +7,7 @@ internal static partial class IWorkLegacyXmlReader {
     private const int LegacyCompactColumnStride = 256;
     private static readonly XNamespace Numbers = IWorkLegacyXmlSource.Numbers;
 
-    internal static IWorkNumbersProjection ReadNumbers(IWorkSourceDocument source, IWorkLegacyXmlSource legacy) {
+    internal static IWorkNumbersProjection ReadNumbers(IWorkDocument source, IWorkLegacyXmlSource legacy) {
         var sheets = new List<IWorkNumbersSheet>();
         var budget = new IWorkProjectionBudget(source.Options);
         var catalog = new IWorkLegacyXmlCatalog(source, legacy, budget);
@@ -49,7 +49,7 @@ internal static partial class IWorkLegacyXmlReader {
         return new IWorkNumbersProjection(source, sheets, catalog.Diagnostics, supportsEditableReconstruction: false);
     }
 
-    internal static IWorkTable? ReadLegacyTable(XElement? tableInfo, IWorkSourceDocument source,
+    internal static IWorkTable? ReadLegacyTable(XElement? tableInfo, IWorkDocument source,
         IWorkProjectionBudget budget, IWorkLegacyXmlCatalog catalog, ref int materializedCells) {
         XElement? model = catalog.Resolve(tableInfo?.Element(Sf + "tabular-model")
             ?? tableInfo?.Element(Sf + "tabular-model-ref"), "tabular-model");

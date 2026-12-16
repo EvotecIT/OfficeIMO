@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Formula duration", 1, 1, 3600d, hasFormula: true, duration: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(
             new() { KeepPartialEditableContent = true });
         IWorkTableCell cell = Assert.Single(Assert.Single(Assert.Single(result.Projection.Sheets).Tables).Cells);
 
@@ -27,7 +27,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Decimal128", 1, 1, 0d, decimal128HighBit: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
 
         Assert.False(result.IsVisualFallback);
         IWorkTableCell cell = Assert.Single(Assert.Single(Assert.Single(result.Projection.Sheets).Tables).Cells);
@@ -46,7 +46,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(Array.Empty<TableSpec>(),
             sheetReferenceCount: 2);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+            IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProjectedSheets = 1 }));
         Assert.Equal("MaxProjectedSheets", exception.LimitName);
 
@@ -59,7 +59,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("First", 1, 1, 1d),
             new TableSpec("Second", 1, 1, 2d)
         });
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTables = 1 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
@@ -72,7 +72,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Enforces_the_projected_text_item_budget_before_owner_materialization() {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null, includePreview: false,
             bodyText: "First\nSecond");
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 1 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
@@ -86,7 +86,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(Array.Empty<TableSpec>(), includePreview: true,
             sheetReferenceCount: 2);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -99,7 +99,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Table", 1, 1, 1d)
         }, includePreview: true, duplicateFirstDrawable: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -109,7 +109,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Enforces_the_projected_slide_budget_before_owner_materialization() {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(2);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProjectedSlides = 1 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
@@ -122,7 +122,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Duplicate_keynote_slide_references_disable_editable_reconstruction() {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(2);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -133,7 +133,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Malformed_declared_pages_section_tables_disable_editable_reconstruction() {
         using MemoryStream package = CreatePagesPackageWithMalformedSectionTable();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -145,7 +145,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null, includePreview: true,
             bodyBytes: new byte[] { 0xc3, 0x28 });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -157,7 +157,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(Array.Empty<TableSpec>(), includePreview: true,
             textBoxBytes: new byte[] { 0xc3, 0x28 });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -168,7 +168,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Invalid_keynote_text_runs_disable_editable_reconstruction() {
         using MemoryStream package = CreateKeynotePackageWithInvalidText();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -179,7 +179,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Wrong_pages_header_storage_types_disable_editable_reconstruction() {
         using MemoryStream package = CreatePagesPackageWithWrongHeaderStorage();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -193,9 +193,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null, includePreview: true,
             pdfPreviewBytes: malformed);
 
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages);
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages);
 
-        Assert.DoesNotContain(source.Previews, preview => preview.MediaType == "application/pdf");
+        Assert.DoesNotContain(source.Previews, preview => preview.ContentType == "application/pdf");
         Assert.Equal("preview.png", source.PreferredRasterPreview!.Path);
     }
 
@@ -206,21 +206,21 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null, includePreview: true,
             pdfPreviewBytes: System.Text.Encoding.ASCII.GetBytes(malformed));
 
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages);
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages);
 
-        Assert.DoesNotContain(source.Previews, preview => preview.MediaType == "application/pdf");
+        Assert.DoesNotContain(source.Previews, preview => preview.ContentType == "application/pdf");
         Assert.Equal("preview.png", source.PreferredRasterPreview!.Path);
     }
 
     [Fact]
     public void Pages_visual_fallback_fits_inside_the_word_section_content_area() {
         using MemoryStream package = CreatePagesPackage(includeBody: false, textBox: null, includePreview: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         WordSection section = result.Value.Sections[0];
-        double contentWidth = ((long)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSizes.Letter.Width.ToTwips())))
+        double contentWidth = ((long)(checked((uint?)(section.PageSetup.Size.Width?.ToTwips())) ?? checked((uint)(WordPageSize.Letter.Width.ToTwips())))
             - checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()))) / 20d;
-        double contentHeight = ((long)(checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) ?? checked((uint)(WordPageSizes.Letter.Height.ToTwips())))
+        double contentHeight = ((long)(checked((uint?)(section.PageSetup.Size.Height?.ToTwips())) ?? checked((uint)(WordPageSize.Letter.Height.ToTwips())))
             - checked((int?)(section.PageSetup.Margins.Top?.ToTwips())).GetValueOrDefault() - checked((int?)(section.PageSetup.Margins.Bottom?.ToTwips())).GetValueOrDefault()) / 20d;
         WordImage image = Assert.Single(result.Value.Images);
 
@@ -232,7 +232,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_rotation_outside_the_pptx_range_uses_visual_fallback() {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1, rotation: float.MaxValue);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);
@@ -242,7 +242,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_font_size_outside_the_pptx_range_uses_visual_fallback() {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1, fontSize: 5000f);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);
@@ -252,7 +252,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Wrong_wire_keynote_slide_size_disables_editable_reconstruction() {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1, wrongWireSlideSize: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>
@@ -267,7 +267,7 @@ public sealed partial class IWorkBoundaryTests {
                      CreateKeynotePackageWithRepeatedSlides(1, slideType: 9999)
                  }) {
             using (package)
-            using (var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false })) {
+            using (var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false })) {
                 Assert.True(result.IsVisualFallback);
                 Assert.False(result.Projection.HasEditableContent);
             }
@@ -282,9 +282,9 @@ public sealed partial class IWorkBoundaryTests {
             includePreview: true, textBoxBytes: new byte[] { 0x01 });
         using MemoryStream keynotePackage = CreateKeynotePackageWithInvalidText(new byte[] { 0x01 });
 
-        using var pages = IWorkSourceDocument.Load(pagesPackage, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
-        using var numbers = IWorkSourceDocument.Load(numbersPackage, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
-        using var keynote = IWorkSourceDocument.Load(keynotePackage, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var pages = IWorkDocument.Load(pagesPackage, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var numbers = IWorkDocument.Load(numbersPackage, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var keynote = IWorkDocument.Load(keynotePackage, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(pages.IsVisualFallback);
         Assert.True(numbers.IsVisualFallback);
@@ -296,7 +296,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1, rotation: 0f,
             omitPositiveSize: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics, diagnostic =>

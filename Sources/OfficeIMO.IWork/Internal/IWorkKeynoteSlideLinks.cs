@@ -25,7 +25,7 @@ internal sealed class IWorkKeynoteSlideLinks {
         return target;
     }
 
-    internal static IWorkKeynoteSlideLinks Create(IWorkSourceDocument source,
+    internal static IWorkKeynoteSlideLinks Create(IWorkDocument source,
         IReadOnlyList<IWorkArchiveRecord> nodes, IReadOnlyList<int> nodePositions,
         IReadOnlyList<IWorkKeynoteSlide> slides, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references) {

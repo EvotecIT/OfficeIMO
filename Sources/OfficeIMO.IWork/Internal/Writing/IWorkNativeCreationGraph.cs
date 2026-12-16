@@ -37,8 +37,8 @@ internal abstract partial class IWorkNativeCreationGraph {
 
     protected IWorkProtoWriter Size(double width, double height) => P().Float(1, (float)width).Float(2, (float)height);
     protected IWorkProtoWriter Point(double x, double y) => P().Float(1, (float)x).Float(2, (float)y);
-    protected IWorkProtoWriter Color(IWorkColor color) => P().UInt(1, 1).Float(3, color.Red / 255f)
-        .Float(4, color.Green / 255f).Float(5, color.Blue / 255f).Float(6, 1).UInt(12, 1);
+    protected IWorkProtoWriter Color(OfficeColor color) => P().UInt(1, 1).Float(3, color.R / 255f)
+        .Float(4, color.G / 255f).Float(5, color.B / 255f).Float(6, 1).UInt(12, 1);
 
     protected virtual IWorkProtoWriter Style(ulong id, string name) {
         string identifier = "officeimo-style-" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -47,7 +47,7 @@ internal abstract partial class IWorkNativeCreationGraph {
     }
 
     protected void AddTextStyles(ulong characterId, ulong paragraphId, ulong frameId, string fontName,
-        float fontSize, IWorkColor color, IWorkTextRunData? firstRun = null) {
+        float fontSize, OfficeColor color, IWorkTextRunData? firstRun = null) {
         // Modern Keynote renders tsd_fill; font_color remains its legacy color mirror.
         var character = P().Float(3, fontSize).String(5, fontName).Message(7, Color(color))
             .Message(46, P().Message(1, Color(color)));

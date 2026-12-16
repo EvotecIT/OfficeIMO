@@ -353,7 +353,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 UrlPolicy = options.UrlPolicy ?? HtmlUrlPolicy.CreateHyperlinkProfile(),
                 ResourceUrlPolicy = options.ResourceUrlPolicy ?? options.UrlPolicy,
                 Limits = new HtmlConversionLimits(),
-                UseBodyContentsOnly = false,
+                BodyContentsOnly = false,
                 PreserveComments = true,
                 PreserveSkippedElementMarkers = true,
                 PreserveStyleElements = true,

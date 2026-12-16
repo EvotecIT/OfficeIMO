@@ -41,7 +41,7 @@ document.Save();
 ```powershell
 New-OfficeWord -Path .\images.docx {
     Add-OfficeWordParagraph {
-        Add-OfficeWordImage -Path .\photo.jpg -Width 8cm -Description 'Team photo at the 2026 kickoff'
+        Add-OfficeWordImage -Path .\photo.jpg -Width 8cm -AltText 'Team photo at the 2026 kickoff'
     }
 }
 ```
@@ -60,7 +60,7 @@ byte[] logoBytes = File.ReadAllBytes("logo.png");
 
 using WordDocument document = WordDocument.Create("logo.docx");
 using var stream = new MemoryStream(logoBytes);
-document.AddParagraph().AddImage(stream, "logo.png", OfficeLength.Pixels(150), OfficeLength.Pixels(50));
+document.AddParagraph().AddImage(stream, OfficeLength.Pixels(150), OfficeLength.Pixels(50), new WordImageOptions { FileName = "logo.png" });
 document.Save();
 ```
 
@@ -79,10 +79,10 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("wrapped.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
 
-document.AddParagraph("Revenue by quarter").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Revenue by quarter").Style = WordParagraphStyle.Heading1;
 WordParagraph paragraph = document.AddParagraph();
 WordImage chart = paragraph.AddImage("chart.png", OfficeLength.Centimeters(8), OfficeLength.Centimeters(6),
-    new WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = "Revenue by quarter" });
+    new WordImageOptions { Wrapping = WordTextWrapping.Square, AltText = "Revenue by quarter" });
 paragraph.AddText("Revenue grew in every quarter of 2026. The fourth quarter closed at 152,000 EUR, " +
     "a quarter above the first. New service contracts in Hamburg and Warsaw account for most of the growth, " +
     "while renewals in Copenhagen held steady. The table on the next page lists the figures by region, " +
@@ -96,7 +96,7 @@ document.Save();
 ```powershell
 New-OfficeWord -Path .\wrapped.docx {
     Add-OfficeWordParagraph {
-        Add-OfficeWordImage -Path .\chart.png -Width 8cm -Height 6cm -Wrap Square -Description 'Revenue by quarter'
+        Add-OfficeWordImage -Path .\chart.png -Width 8cm -Height 6cm -Wrap Square -AltText 'Revenue by quarter'
         Add-OfficeWordText 'Revenue grew in every quarter.'
     }
 }
@@ -104,7 +104,7 @@ New-OfficeWord -Path .\wrapped.docx {
 
 ## Center an image and limit its width
 
-`MaximumWidth` caps the displayed width when the source image is wider than the page area you have, which helps when the source size is unknown.
+`MaxWidth` caps the displayed width when the source image is wider than the page area you have, which helps when the source size is unknown.
 
 ### C#
 
@@ -114,8 +114,8 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("banner.docx");
 document.AddParagraph().AddImage("banner.png", options: new WordImageOptions {
-    Alignment = WordParagraphAlignment.Center,
-    MaximumWidth = OfficeLength.Centimeters(16),
+    Alignment = OfficeAlignment.Center,
+    MaxWidth = OfficeLength.Centimeters(16),
     AltText = "Product banner"
 });
 document.Save();
@@ -128,6 +128,7 @@ document.Save();
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("images.docx");
@@ -137,8 +138,7 @@ foreach (WordImage image in document.Images) {
 }
 
 WordImage first = document.Images[0];
-first.CropTopRatio = 0.1;
-first.CropBottomRatio = 0.05;
+first.Crop = new OfficeImageSourceCrop(0, 0.1, 0, 0.05);
 first.GrayScale = true;
 
 document.Save();

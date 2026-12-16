@@ -138,10 +138,10 @@ public sealed class ConversionPairRoutesTests {
             string source;
             if (package) {
                 source = Path.Combine(directory, "notebook.onepkg");
-                OneNotePackageWriter.Write(notebook, source);
+                notebook.Save(source);
             } else {
                 string folder = Path.Combine(directory, "Notebook");
-                OneNoteNotebookWriter.Write(notebook, folder);
+                notebook.SaveToDirectory(folder);
                 source = Path.Combine(folder, "Open Notebook.onetoc2");
             }
             string output = Path.Combine(directory, "target.md");
@@ -159,7 +159,7 @@ public sealed class ConversionPairRoutesTests {
         string directory = Directory.CreateTempSubdirectory("officeimo-notebook-change-").FullName;
         try {
             string folder = Path.Combine(directory, "Notebook");
-            OneNoteNotebookWriter.Write(CreateNotebook(), folder);
+            CreateNotebook().SaveToDirectory(folder);
             string source = Path.Combine(folder, "Open Notebook.onetoc2");
             string section = Directory.EnumerateFiles(folder, "*.one").Single();
             string output = Path.Combine(directory, "target.md");
@@ -244,7 +244,7 @@ public sealed class ConversionPairRoutesTests {
                 settings.RtfHtml = new RtfHtmlExportOptions();
                 settings.RtfHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
             } else if (extension == ".one") {
-                using (var section = OneNoteSection.Create()) { section.Pages.Add(new OneNotePage { Title = "Styled" }); section.Save(input); }
+                using (var section = OneNoteSection.Create()) { section.AddPage(new OneNotePage { Title = "Styled" }); section.Save(input); }
                 settings.OneNoteHtml = new OneNoteHtmlExportOptions();
                 settings.OneNoteHtml.HtmlOptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
             } else {
@@ -291,17 +291,18 @@ public sealed class ConversionPairRoutesTests {
     }
 
     private static OneNoteNotebook CreateNotebook() {
-        var notebook = new OneNoteNotebook { Name = "Notebook" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Notebook";
         var section = OneNoteSection.Create();
         section.Name = "Root";
-        section.Pages.Add(new OneNotePage { Title = "Root marker" });
-        notebook.Sections.Add(section);
+        section.AddPage(new OneNotePage { Title = "Root marker" });
+        notebook.AddSection(section);
         var group = new OneNoteSectionGroup { Name = "Group" };
         var nested = OneNoteSection.Create();
         nested.Name = "Nested";
-        nested.Pages.Add(new OneNotePage { Title = "Nested marker" });
-        group.Sections.Add(nested);
-        notebook.SectionGroups.Add(group);
+        nested.AddPage(new OneNotePage { Title = "Nested marker" });
+        group.AddSection(nested);
+        notebook.AddSectionGroup(group);
         return notebook;
     }
 

@@ -13,16 +13,16 @@ public sealed class OfficeBatchRendererSettingsTests {
             string input = Path.Combine(root, "source.docx"), output = Path.Combine(root, "pdf"), path = Path.Combine(root, "job.json");
             using (var document = WordDocument.Create()) { document.AddParagraph("Saved renderer settings"); document.Save(input); }
             var renderer = new WordPdfExportOptions {
-                PageSize = new PdfPageSize(OfficeLength.Points(500), OfficeLength.Points(700)),
-                Margins = new PdfPageMargins(OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(50), OfficeLength.Points(60)),
+                PageSize = new OfficePageSize(OfficeLength.Points(500), OfficeLength.Points(700)),
+                Margins = new OfficeInsets(OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(50), OfficeLength.Points(60)),
                 IncludePageNumbers = true, PageNumberFormat = "Page {PAGE}",
                 PdfOptions = new PdfCreateOptions {
                     Metadata = new PdfDocumentMetadata { Title = "Saved renderer" }, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
                 }
             };
-            new OfficeBatchOptions { InputPaths = [input], OutputDirectory = output, ConversionOptions = new() { Word = renderer } }.Save(path);
+            new OfficeBatchOptions { InputPaths = [input], OutputDirectory = output, ConversionOptions = new() { WordPdf = renderer } }.Save(path);
             var restored = OfficeBatchOptions.Load(path);
-            var actual = Assert.IsType<WordPdfExportOptions>(restored.ConversionOptions.Word);
+            var actual = Assert.IsType<WordPdfExportOptions>(restored.ConversionOptions.WordPdf);
             Assert.Equal(500, actual.PageSize!.Value.Width.ToPoints());
             Assert.Equal(700, actual.PageSize.Value.Height.ToPoints());
             Assert.Equal(50, actual.Margins!.Value.Right.ToPoints());

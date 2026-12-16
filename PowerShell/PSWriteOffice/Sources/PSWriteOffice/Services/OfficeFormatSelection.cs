@@ -11,9 +11,17 @@ internal sealed class OfficeFormatSelection {
     private OfficeFormatSelection(OfficeDocumentFormat? family, string? extension) { _family = family; _extension = extension; }
 
     /// <summary>Uses the converter's native default only when the caller selected a format family.</summary>
-    internal string Extension => _extension ?? OfficeConverter.DefaultExtension(_family!.Value);
+    internal string Extension => _extension ?? OfficeConverter.GetExtension(_family!.Value);
     internal OfficeDocumentFormat? Family => _family;
     internal string? PhysicalExtension => _extension;
+
+    /// <summary>The family of an Open XML package extension, such as Word for .docm or Excel for .xltx; null for other encodings.</summary>
+    internal static OfficeDocumentFormat? OpenXmlFamily(string extension) => extension.ToLowerInvariant() switch {
+        ".docx" or ".docm" or ".dotx" or ".dotm" => OfficeDocumentFormat.Word,
+        ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xlam" => OfficeDocumentFormat.Excel,
+        ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" or ".ppam" => OfficeDocumentFormat.PowerPoint,
+        _ => null
+    };
 
     internal static OfficeFormatSelection? Parse(string? value) {
         if (value == null) return null;
@@ -39,7 +47,7 @@ internal sealed class OfficeFormatSelection {
 
     internal bool Matches(string extension) {
         if (_extension != null) return string.Equals(extension, _extension, StringComparison.OrdinalIgnoreCase);
-        OfficeDocumentFormat converterFamily = OfficeConverter.FormatForExtension(extension);
+        OfficeDocumentFormat converterFamily = OfficeConverter.GetFormat(extension);
         if (converterFamily == OfficeDocumentFormat.Notebook || _family == OfficeDocumentFormat.Notebook)
             return converterFamily == _family;
         string kind = ReaderCommandUtilities.Reader.DetectKind("document" + extension).ToString();

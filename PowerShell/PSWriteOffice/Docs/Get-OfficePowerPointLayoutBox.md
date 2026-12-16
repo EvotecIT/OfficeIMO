@@ -39,7 +39,7 @@ $box = Get-OfficePowerPointLayoutBox -Document $deck -Margin 1.5cm
 ```powershell
 $columns = Get-OfficePowerPointLayoutBox -Document $deck -Columns 2 -Margin 1.5cm -Gutter 1cm
 PowerPointSlide -Document $deck -Title 'Status' {
-    PowerPointTextBox 'Healthy' -X $columns[0].Left -Y $columns[0].Top -Width $columns[0].Width -Height 40
+    PowerPointTextBox 'Healthy' -Left $columns[0].Left -Top $columns[0].Top -Width $columns[0].Width -Height 40
 }
 ```
 
@@ -135,7 +135,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.PowerPoint.PowerPointLayoutBox`
+- `OfficeIMO.OfficeRect`
 
 ## RELATED LINKS
 

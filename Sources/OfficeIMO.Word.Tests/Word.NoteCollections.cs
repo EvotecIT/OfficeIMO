@@ -37,9 +37,9 @@ public sealed class WordNoteCollectionTests {
         AddNotePair(document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0], "table");
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes()));
 
-        WordFootNote footnote = Assert.Single(restored.FootNotes, note =>
+        WordFootnote footnote = Assert.Single(restored.Footnotes, note =>
             NoteText(note.Paragraphs) == "table footnote");
-        WordEndNote endnote = Assert.Single(restored.EndNotes, note =>
+        WordEndnote endnote = Assert.Single(restored.Endnotes, note =>
             NoteText(note.Paragraphs) == "table endnote");
         WordParagraph footnoteOwner = Assert.IsType<WordParagraph>(footnote.ParentParagraph);
         WordParagraph endnoteOwner = Assert.IsType<WordParagraph>(endnote.ParentParagraph);
@@ -54,16 +54,16 @@ public sealed class WordNoteCollectionTests {
 
         using WordDocument edited = WordDocument.Load(new MemoryStream(restored.ToBytes()));
         Assert.Equal(new[] { "body footnote", "edited footnote" },
-            edited.FootNotes.Select(note => NoteText(note.Paragraphs)));
+            edited.Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(new[] { "body endnote", "edited endnote" },
-            edited.EndNotes.Select(note => NoteText(note.Paragraphs)));
-        Assert.Equal("edited footnote owner", edited.FootNotes[1].ParentParagraph!.Text);
-        Assert.Equal("edited endnote owner", edited.EndNotes[1].ParentParagraph!.Text);
+            edited.Endnotes.Select(note => NoteText(note.Paragraphs)));
+        Assert.Equal("edited footnote owner", edited.Footnotes[1].ParentParagraph!.Text);
+        Assert.Equal("edited endnote owner", edited.Endnotes[1].ParentParagraph!.Text);
 
-        edited.FootNotes[1].Remove();
-        edited.EndNotes[1].Remove();
-        Assert.Equal("body footnote", NoteText(Assert.Single(edited.FootNotes).Paragraphs));
-        Assert.Equal("body endnote", NoteText(Assert.Single(edited.EndNotes).Paragraphs));
+        edited.Footnotes[1].Remove();
+        edited.Endnotes[1].Remove();
+        Assert.Equal("body footnote", NoteText(Assert.Single(edited.Footnotes).Paragraphs));
+        Assert.Equal("body endnote", NoteText(Assert.Single(edited.Endnotes).Paragraphs));
         Assert.Contains(edited.Tables[0].Rows[0].Cells[0].Paragraphs,
             paragraph => paragraph.Text == "edited footnote owner");
         Assert.Contains(edited.Tables[0].Rows[0].Cells[0].Paragraphs,
@@ -71,32 +71,32 @@ public sealed class WordNoteCollectionTests {
         Assert.Empty(edited.ValidateDocument());
 
         using WordDocument removed = WordDocument.Load(new MemoryStream(edited.ToBytes()));
-        Assert.Equal("body footnote", NoteText(Assert.Single(removed.FootNotes).Paragraphs));
-        Assert.Equal("body endnote", NoteText(Assert.Single(removed.EndNotes).Paragraphs));
+        Assert.Equal("body footnote", NoteText(Assert.Single(removed.Footnotes).Paragraphs));
+        Assert.Equal("body endnote", NoteText(Assert.Single(removed.Endnotes).Paragraphs));
         Assert.DoesNotContain(removed.Tables[0].Rows[0].Cells[0].Paragraphs,
-            paragraph => paragraph.IsFootNote || paragraph.IsEndNote);
+            paragraph => paragraph.IsFootnote || paragraph.IsEndnote);
         Assert.Empty(removed.ValidateDocument());
     }
 
     [Fact]
     public void FootnoteDefinitionsRemainAvailableOnlyWhenNoBodyReferenceExists() {
         using WordDocument document = WordDocument.Create();
-        WordParagraph removedReference = document.AddParagraph("orphan owner").AddFootNote("orphan definition").Paragraph;
+        WordParagraph removedReference = document.AddParagraph("orphan owner").AddFootnote("orphan definition").Paragraph;
         removedReference.Remove();
-        Assert.Empty(document.Sections[0].FootNotes);
-        Assert.Equal("orphan definition", NoteText(Assert.Single(document.FootNotes).Paragraphs));
+        Assert.Empty(document.Sections[0].Footnotes);
+        Assert.Equal("orphan definition", NoteText(Assert.Single(document.Footnotes).Paragraphs));
 
         WordParagraph liveReference = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]
-            .AddText("live owner").AddFootNote("live definition").Paragraph;
-        Assert.Equal("live definition", NoteText(Assert.Single(document.FootNotes).Paragraphs));
-        Assert.Single(document.Sections[0].FootNotes);
+            .AddText("live owner").AddFootnote("live definition").Paragraph;
+        Assert.Equal("live definition", NoteText(Assert.Single(document.Footnotes).Paragraphs));
+        Assert.Single(document.Sections[0].Footnotes);
         liveReference.Remove();
 
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Empty(restored.Sections[0].FootNotes);
+        Assert.Empty(restored.Sections[0].Footnotes);
         Assert.Equal(new[] { "orphan definition", "live definition" },
-            restored.FootNotes.Select(note => NoteText(note.Paragraphs)));
-        Assert.Empty(restored.EndNotes);
+            restored.Footnotes.Select(note => NoteText(note.Paragraphs)));
+        Assert.Empty(restored.Endnotes);
         Assert.Empty(restored.ValidateDocument());
     }
 
@@ -112,8 +112,8 @@ public sealed class WordNoteCollectionTests {
         Assert.Equal(orphanDefinition ? 2 : 1, expected.Definitions.Length);
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
-        Assert.Empty(document.Sections[0].FootNotes);
-        Assert.Empty(document.FootNotes);
+        Assert.Empty(document.Sections[0].Footnotes);
+        Assert.Empty(document.Footnotes);
         Assert.Empty(document.ValidateDocument());
         byte[] saved = document.ToBytes();
         var actual = ReadRevisionFootnoteSource(saved);
@@ -122,8 +122,8 @@ public sealed class WordNoteCollectionTests {
         Assert.Equal(expected.Revisions, actual.Revisions);
 
         using WordDocument restored = WordDocument.Load(new MemoryStream(saved));
-        Assert.Empty(restored.Sections[0].FootNotes);
-        Assert.Empty(restored.FootNotes);
+        Assert.Empty(restored.Sections[0].Footnotes);
+        Assert.Empty(restored.Footnotes);
         Assert.Empty(restored.ValidateDocument());
         var rewritten = ReadRevisionFootnoteSource(restored.ToBytes());
         Assert.Equal(expected.References, rewritten.References);
@@ -134,9 +134,9 @@ public sealed class WordNoteCollectionTests {
     private static byte[] CreateRevisionOnlyFootnote(bool movedFrom, bool orphanDefinition) {
         using WordDocument document = WordDocument.Create();
         document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]
-            .AddText("revision owner").AddFootNote("revision definition");
+            .AddText("revision owner").AddFootnote("revision definition");
         if (orphanDefinition) {
-            document.AddParagraph("orphan owner").AddFootNote("orphan definition").Paragraph.Remove();
+            document.AddParagraph("orphan owner").AddFootnote("orphan definition").Paragraph.Remove();
         }
 
         using var imported = new MemoryStream();
@@ -176,54 +176,54 @@ public sealed class WordNoteCollectionTests {
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
         Assert.Empty(document.ValidateDocument());
         long?[] originalIds = endnotes
-            ? document.EndNotes.Select(note => note.ReferenceId).ToArray()
-            : document.FootNotes.Select(note => note.ReferenceId).ToArray();
+            ? document.Endnotes.Select(note => note.ReferenceId).ToArray()
+            : document.Footnotes.Select(note => note.ReferenceId).ToArray();
         long? companionId = endnotes
-            ? Assert.Single(document.FootNotes).ReferenceId
-            : Assert.Single(document.EndNotes).ReferenceId;
+            ? Assert.Single(document.Footnotes).ReferenceId
+            : Assert.Single(document.Endnotes).ReferenceId;
         Assert.Equal(3, originalIds.Length);
         Assert.Equal(3, originalIds.Distinct().Count());
         Assert.Equal(new[] { "first note", "second note", "third note" }, endnotes
-            ? document.EndNotes.Select(note => NoteText(note.Paragraphs))
-            : document.FootNotes.Select(note => NoteText(note.Paragraphs)));
+            ? document.Endnotes.Select(note => NoteText(note.Paragraphs))
+            : document.Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(originalIds, endnotes
-            ? document.Sections[0].EndNotes.Select(note => note.ReferenceId)
-            : document.Sections[0].FootNotes.Select(note => note.ReferenceId));
+            ? document.Sections[0].Endnotes.Select(note => note.ReferenceId)
+            : document.Sections[0].Footnotes.Select(note => note.ReferenceId));
         AssertSharedNoteSource(source, endnotes, originalIds, companionId);
 
         if (endnotes) {
-            document.EndNotes[1].Paragraphs!.Last().Text = "edited second note";
+            document.Endnotes[1].Paragraphs!.Last().Text = "edited second note";
         } else {
-            document.FootNotes[1].Paragraphs!.Last().Text = "edited second note";
+            document.Footnotes[1].Paragraphs!.Last().Text = "edited second note";
         }
 
         using WordDocument edited = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { "first note", "edited second note", "third note" }, endnotes
-            ? edited.EndNotes.Select(note => NoteText(note.Paragraphs))
-            : edited.FootNotes.Select(note => NoteText(note.Paragraphs)));
+            ? edited.Endnotes.Select(note => NoteText(note.Paragraphs))
+            : edited.Footnotes.Select(note => NoteText(note.Paragraphs)));
         AssertSharedNoteSource(edited.ToBytes(), endnotes, originalIds, companionId);
         if (endnotes) {
-            edited.EndNotes[1].Remove();
+            edited.Endnotes[1].Remove();
         } else {
-            edited.FootNotes[1].Remove();
+            edited.Footnotes[1].Remove();
         }
         Assert.Equal(new[] { "first note", "third note" }, endnotes
-            ? edited.EndNotes.Select(note => NoteText(note.Paragraphs))
-            : edited.FootNotes.Select(note => NoteText(note.Paragraphs)));
+            ? edited.Endnotes.Select(note => NoteText(note.Paragraphs))
+            : edited.Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal("companion note", endnotes
-            ? NoteText(Assert.Single(edited.FootNotes).Paragraphs)
-            : NoteText(Assert.Single(edited.EndNotes).Paragraphs));
+            ? NoteText(Assert.Single(edited.Footnotes).Paragraphs)
+            : NoteText(Assert.Single(edited.Endnotes).Paragraphs));
         Assert.Empty(edited.ValidateDocument());
 
         byte[] removedBytes = edited.ToBytes();
         AssertSharedNoteSource(removedBytes, endnotes, new[] { originalIds[0], originalIds[2] }, companionId);
         using WordDocument removed = WordDocument.Load(new MemoryStream(removedBytes));
         Assert.Equal(new[] { originalIds[0], originalIds[2] }, endnotes
-            ? removed.EndNotes.Select(note => note.ReferenceId)
-            : removed.FootNotes.Select(note => note.ReferenceId));
+            ? removed.Endnotes.Select(note => note.ReferenceId)
+            : removed.Footnotes.Select(note => note.ReferenceId));
         Assert.Equal(new[] { "first note", "third note" }, endnotes
-            ? removed.EndNotes.Select(note => NoteText(note.Paragraphs))
-            : removed.FootNotes.Select(note => NoteText(note.Paragraphs)));
+            ? removed.Endnotes.Select(note => NoteText(note.Paragraphs))
+            : removed.Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Empty(removed.ValidateDocument());
     }
 
@@ -232,18 +232,18 @@ public sealed class WordNoteCollectionTests {
         WordParagraph owner = document.AddParagraph("owner");
         foreach (string text in new[] { "first note", "second note", "third note" }) {
             if (endnotes) {
-                owner.AddEndNote(text);
+                owner.AddEndnote(text);
             } else {
-                owner.AddFootNote(text);
+                owner.AddFootnote(text);
             }
             if (text == "first note") {
                 owner.AddText(" shared text ");
             }
         }
         if (endnotes) {
-            owner.AddFootNote("companion note");
+            owner.AddFootnote("companion note");
         } else {
-            owner.AddEndNote("companion note");
+            owner.AddEndnote("companion note");
         }
 
         using var imported = new MemoryStream();
@@ -290,8 +290,8 @@ public sealed class WordNoteCollectionTests {
 
     private static void AddNotePair(WordParagraph paragraph, string name) {
         paragraph.Text = name;
-        paragraph.AddFootNote(name + " footnote").Paragraph
-            .AddText(name + " endnote owner").AddEndNote(name + " endnote");
+        paragraph.AddFootnote(name + " footnote").Paragraph
+            .AddText(name + " endnote owner").AddEndnote(name + " endnote");
     }
 
     private static void AssertMixedNoteOrder(WordDocument document) {
@@ -299,21 +299,21 @@ public sealed class WordNoteCollectionTests {
         string[] secondSection = { "second section cell", "second section body" };
         Assert.Equal(2, document.Sections.Count);
         Assert.Equal(firstSection.Select(name => name + " footnote"),
-            document.Sections[0].FootNotes.Select(note => NoteText(note.Paragraphs)));
+            document.Sections[0].Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(firstSection.Select(name => name + " endnote"),
-            document.Sections[0].EndNotes.Select(note => NoteText(note.Paragraphs)));
+            document.Sections[0].Endnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(secondSection.Select(name => name + " footnote"),
-            document.Sections[1].FootNotes.Select(note => NoteText(note.Paragraphs)));
+            document.Sections[1].Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(secondSection.Select(name => name + " endnote"),
-            document.Sections[1].EndNotes.Select(note => NoteText(note.Paragraphs)));
+            document.Sections[1].Endnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(firstSection.Concat(secondSection).Select(name => name + " footnote"),
-            document.FootNotes.Select(note => NoteText(note.Paragraphs)));
+            document.Footnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(firstSection.Concat(secondSection).Select(name => name + " endnote"),
-            document.EndNotes.Select(note => NoteText(note.Paragraphs)));
+            document.Endnotes.Select(note => NoteText(note.Paragraphs)));
         Assert.Equal(firstSection.Concat(secondSection),
-            document.FootNotes.Select(note => note.ParentParagraph!.Text));
+            document.Footnotes.Select(note => note.ParentParagraph!.Text));
         Assert.Equal(firstSection.Concat(secondSection).Select(name => name + " endnote owner"),
-            document.EndNotes.Select(note => note.ParentParagraph!.Text));
+            document.Endnotes.Select(note => note.ParentParagraph!.Text));
     }
 
     private static string NoteText(IReadOnlyList<WordParagraph>? paragraphs) {

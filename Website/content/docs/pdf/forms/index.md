@@ -48,10 +48,13 @@ var values = new Dictionary<string, string> {
 };
 
 // Fill and keep the fields editable
-PdfDocument.Load("Application.pdf").Forms.Fill(values).Save("Application-filled.pdf");
+using var application = PdfDocument.Load("Application.pdf");
+application.Forms.Fill(values);
+application.Save("Application-filled.pdf");
 
-// Fill and flatten in one step
-PdfDocument.Load("Application.pdf").Forms.FillAndFlatten(values).Save("Application-final.pdf");
+// Save another copy with the values fixed on the page
+application.Forms.Flatten();
+application.Save("Application-final.pdf");
 ```
 
 ### PowerShell
@@ -71,7 +74,9 @@ Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Acce
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("Application-filled.pdf").Forms.Flatten().Save("Application-flat.pdf");
+using var application = PdfDocument.Load("Application-filled.pdf");
+application.Forms.Flatten();
+application.Save("Application-flat.pdf");
 ```
 
 ## Exchange form data as XFDF
@@ -86,9 +91,9 @@ using OfficeIMO.Pdf;
 string xfdf = PdfDocument.Load("Application-filled.pdf").Forms.ExportXfdf();
 File.WriteAllText("Application.xfdf", xfdf);
 
-PdfDocument.Load("Application.pdf")
-    .Forms.ImportXfdf(File.ReadAllText("Application.xfdf"))
-    .Save("Application-restored.pdf");
+using var application = PdfDocument.Load("Application.pdf");
+application.Forms.ImportXfdf(File.ReadAllText("Application.xfdf"));
+application.Save("Application-restored.pdf");
 ```
 
 ### PowerShell

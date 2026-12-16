@@ -46,8 +46,8 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         return PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(220)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(40))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(220)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(40))
         }).ToBytes());
     }
 
@@ -57,9 +57,9 @@ public partial class Word {
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Nil, OfficeLength.Zero, OfficeColor.Black);
         for (int index = 0; index < rows; index++) {
             WordTableRow row = table.Rows[index];
-            row.RepeatHeaderRowAtTheTopOfEachPage = index == 0;
+            row.RepeatHeaderRow = index == 0;
             WordTableCell cell = row.Cells[0];
-            cell.MarginTop = cell.MarginBottom = cell.MarginLeft = cell.MarginRight = OfficeLength.Zero;
+            cell.PaddingTop = cell.PaddingBottom = cell.PaddingLeft = cell.PaddingRight = OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = index == 0 ? "Header0Marker" : $"Body{index}Marker";
             SetHeaderFlowParagraph(paragraph, 20);
@@ -69,8 +69,8 @@ public partial class Word {
 
     private static void SetHeaderFlowParagraph(WordParagraph paragraph, int lineHeight) {
         paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(12);
-        paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(lineHeight));
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = OfficeLength.Zero;
+        paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphanOverride = false;
         paragraph.KeepWithNextOverride = false; paragraph.KeepLinesTogetherOverride = false;
     }

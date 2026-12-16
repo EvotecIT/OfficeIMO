@@ -25,11 +25,11 @@ Use `OfficeIMO.Pdf` when a workflow must own the PDF rather than hand it to a de
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+using var document = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Quarterly report")
-        .Paragraph(paragraph => paragraph.AddText("Generated without Office or a browser runtime."))))
-    .Meta(title: "Quarterly report", author: "OfficeIMO")
-    .Save("report.pdf");
+        .Paragraph(paragraph => paragraph.AddText("Generated without Office or a browser runtime."))));
+document.UpdateProperties(new PdfDocumentProperties { Title = "Quarterly report", Author = "OfficeIMO" });
+document.Save("report.pdf");
 ```
 
 ## Choose the workflow you need
@@ -68,6 +68,7 @@ The workspace also exposes [PDF to DOCX](/convert/pdf-to-word/), [detected PDF t
 For application code, use the focused adapter that owns the target:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Word;
 

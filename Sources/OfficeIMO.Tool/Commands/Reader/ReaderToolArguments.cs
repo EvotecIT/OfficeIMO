@@ -36,6 +36,7 @@ internal sealed class ReaderToolArguments {
     private bool FolderLimitSpecified { get; set; }
     private bool InputLimitSpecified { get; set; }
     private bool RecursionSpecified { get; set; }
+    private string? FormatOption { get; set; }
 
     internal static ReaderToolArguments Parse(string[] args) {
         ArgumentNullException.ThrowIfNull(args);
@@ -59,7 +60,9 @@ internal sealed class ReaderToolArguments {
 
             switch (token) {
                 case "--format":
+                case "--target":
                     parsed.Format = ParseFormat(NextValue(args, ref index, token));
+                    parsed.FormatOption = token;
                     break;
                 case "--output":
                 case "-o":
@@ -127,6 +130,9 @@ internal sealed class ReaderToolArguments {
                 ConcurrencySpecified || FolderLimitSpecified || InputLimitSpecified || RecursionSpecified || ContinueOnError) {
                 throw new ReaderToolUsageException("The capabilities command does not accept input or output paths.");
             }
+            if (FormatOption == "--target") {
+                throw new ReaderToolUsageException("The capabilities command takes --format text|json.");
+            }
             if (Format == ReaderToolOutputFormat.Markdown) {
                 throw new ReaderToolUsageException("Capabilities format must be 'text' or 'json'.");
             }
@@ -135,6 +141,9 @@ internal sealed class ReaderToolArguments {
 
         if (string.IsNullOrWhiteSpace(InputPath)) {
             throw new ReaderToolUsageException("The " + Command.ToString().ToLowerInvariant() + " command requires an input path.");
+        }
+        if (FormatOption == "--format") {
+            throw new ReaderToolUsageException("Choose the document format with --target markdown|json.");
         }
         if (Format == ReaderToolOutputFormat.Text) {
             throw new ReaderToolUsageException("Document format must be 'markdown' or 'json'.");

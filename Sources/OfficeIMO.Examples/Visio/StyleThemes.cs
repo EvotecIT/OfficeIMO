@@ -22,8 +22,8 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioPage flowPage = flowchart.Pages[0];
             flowPage.SelectByMaster("Decision").Style(process.Decision);
-            flowPage.SelectConnectedConnectors(flowPage.FindShapeById("approved")!).Style(process.ControlConnector);
-            flowPage.FitToContent(0.6, 0.45);
+            flowPage.SelectConnectedConnectors(flowPage.GetShape("approved")!).Style(process.ControlConnector);
+            flowPage.FitToContent(OfficeLength.Inches(0.6), OfficeLength.Inches(0.45));
             flowchart.Save();
 
             VisioStyleTheme enterprise = VisioStyleTheme.Enterprise();

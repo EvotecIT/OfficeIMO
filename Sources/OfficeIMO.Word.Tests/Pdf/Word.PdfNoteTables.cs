@@ -45,7 +45,7 @@ public partial class Word {
         RichNoteParagraph(source, endnote, note, paragraphs[3], paragraphs[3].Elements<W.Run>().First()).AddBookmark("NoteTableAnchor");
         WordParagraph imageParagraph = RichNoteParagraph(source, endnote, note, cellImageParagraph);
         using (var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80)))
-            imageParagraph.AddText(string.Empty).AddImage(pixels, "note-table.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+            imageParagraph.AddText(string.Empty).AddImage(pixels, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "note-table.png" });
         RichNoteParagraph(source, endnote, note, linkParagraph).AddHyperlink("CELLLINK", new Uri("https://example.test/note-table"));
         WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(
             new W.StyleName { Val = "Note cell typography" },
@@ -171,8 +171,8 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string original = WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)?.OuterXml + WordPartXml.Endnotes(document)?.OuterXml;
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
-        options.PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(360D),OfficeIMO.OfficeLength.Points(260D));
-        options.Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D));
+        options.PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(360D),OfficeIMO.OfficeLength.Points(260D));
+        options.Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D));
         options.PdfOptions = (new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }).KeepingResourcesOf(options.PdfOptions);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
         for (int serialization = 0; serialization < 2; serialization++) {

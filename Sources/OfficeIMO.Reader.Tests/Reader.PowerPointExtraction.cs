@@ -154,13 +154,13 @@ public sealed class ReaderPowerPointExtractionTests {
         PowerPointTextBox innerFrame = slide.AddTextBox("Inner frame",
             OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(30));
         PowerPointGroupShape inner = slide.GroupShapes(new PowerPointShape[] { target, innerFrame });
-        inner.Bounds = new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(50),
+        inner.Bounds = new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(50),
             OfficeLength.Points(100), OfficeLength.Points(60));
 
         PowerPointTextBox outerFrame = slide.AddTextBox("Outer frame",
             OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(80));
         PowerPointGroupShape outer = slide.GroupShapes(new PowerPointShape[] { inner, outerFrame });
-        outer.Bounds = new PowerPointLayoutBox(OfficeLength.Points(200), OfficeLength.Points(100),
+        outer.Bounds = new OfficeRect(OfficeLength.Points(200), OfficeLength.Points(100),
             OfficeLength.Points(240), OfficeLength.Points(240));
         outer.HorizontalFlip = true;
         outer.Rotation = 90D;
@@ -197,7 +197,7 @@ public sealed class ReaderPowerPointExtractionTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
         using var imageStream = new MemoryStream(png, writable: false);
-        hidden.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png);
+        hidden.AddImage(imageStream);
         PowerPointSlide last = presentation.AddSlide();
         last.AddTextBox("Last public slide");
         var formatOptions = new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeNotes = false, IncludeHiddenShapes = false };
@@ -409,11 +409,11 @@ public sealed class ReaderPowerPointExtractionTests {
             height: global::OfficeIMO.OfficeLength.Emus(700000));
         PowerPointTextBox list = slide.AddTextBox(string.Empty);
         list.SetBullets(new[] { "Parent bullet" });
-        list.AddBullets(new[] { "Nested bullet" }, level: 1);
+        list.AddList(new[] { "Nested bullet" }, level: 1);
         PowerPointTextBox numbered = slide.AddTextBox(string.Empty);
         numbered.SetNumberedList(new[] { "Third item", "Fourth item" },
             PowerPointNumberingScheme.AlphaLowerCharacterParenR,
-            startAt: 3);
+            start: 3);
         PowerPointTextBox link = slide.AddTextBox("Read ");
         link.Paragraphs[0].AddText("the guide")
             .Hyperlink("https://example.test/guide");

@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 GoogleDriveMimeTypes.MicrosoftExcel,
                 options.Progress,
                 report,
-                options.MaxResponseBytes,
+                options.MaxInputBytes,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
             var stream = new MemoryStream(xlsx, writable: true);
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     "Google Sheets API",
                     report,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsNativeSpreadsheet,
-                    options.MaxResponseBytes,
+                    options.MaxInputBytes,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
@@ -203,7 +203,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (rowIndex > 1048576) break;
                 GoogleSheetsNativeDimensionProperties metadata = block.RowMetadata[offset];
                 if (metadata.PixelSize is int pixels && pixels > 0) {
-                    sheet.RowHeight(rowIndex, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(pixels * 72d / 96d)));
+                    sheet.RowHeight(rowIndex, OfficeIMO.OfficeLength.Points(pixels * 72d / 96d));
                 }
                 if (metadata.HiddenByUser == true) {
                     sheet.RowHidden(rowIndex, true);
@@ -321,7 +321,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ApplyCellFormat(sheet, row, column, cell.UserEnteredFormat);
             ApplyRichText(sheet, row, column, cell, report);
             if (!string.IsNullOrWhiteSpace(cell.Note)) {
-                sheet.SetComment(row, column, cell.Note!, "Google Sheets");
+                sheet.AddComment(row, column, cell.Note!, "Google Sheets");
             }
 
             if (cell.DataValidation != null) {
@@ -360,7 +360,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (text.Strikethrough == true) sheet.Cell(row, column).Strikethrough();
                 if (!string.IsNullOrWhiteSpace(text.FontFamily)) sheet.Cell(row, column).FontFamily(text.FontFamily!);
                 if (text.FontSize is int fontSize && fontSize > 0) sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-                if (text.ForegroundColor != null) sheet.Cell(row, column).Color(OfficeColor.Parse(ToHex(text.ForegroundColor), OfficeColorSyntax.Hex));
+                if (text.ForegroundColor != null) sheet.Cell(row, column).FontColor(OfficeColor.Parse(ToHex(text.ForegroundColor), OfficeColorSyntax.Hex));
             }
 
             switch (format.HorizontalAlignment) {
@@ -484,7 +484,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static void ValidateOptions(GoogleSheetsImportOptions options) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxResponseBytes, nameof(options.MaxResponseBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options.MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxSheets, nameof(options.MaxSheets));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxCells, nameof(options.MaxCells));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDimensionGroupMembers, nameof(options.MaxDimensionGroupMembers));

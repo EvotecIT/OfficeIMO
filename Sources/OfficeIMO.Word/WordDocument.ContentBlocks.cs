@@ -15,10 +15,10 @@ public partial class WordDocument {
         };
         color = color.Resolve(theme ?? OfficeTheme.Default);
         var heading = AddParagraph();
-        heading.ShadingFillColor = color;
+        heading.ParagraphFillColor = color;
         heading.AddFormattedText(title, bold: true);
         var paragraph = AddParagraph(body);
-        paragraph.ShadingFillColor = color;
+        paragraph.ParagraphFillColor = color;
         return heading;
     }
 

@@ -411,13 +411,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 }
 
                 if (legacySheet.DefaultRowHeight.HasValue) {
-                    currentSheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeLength.Points(legacySheet.DefaultRowHeight.Value)), legacySheet.DefaultRowsHidden, save: false);
+                    currentSheet.SetDefaultRowHeight(OfficeLength.Points(legacySheet.DefaultRowHeight.Value), legacySheet.DefaultRowsHidden, save: false);
                 }
 
                 foreach (LegacyXlsRowLayout row in legacySheet.Rows) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (row.CustomHeight && row.Height > 0) {
-                        currentSheet.SetRowHeight(row.Row, ExcelColumnWidth.Length(OfficeLength.Points(row.Height)));
+                        currentSheet.SetRowHeight(row.Row, OfficeLength.Points(row.Height));
                     }
 
                     if (row.Hidden) {

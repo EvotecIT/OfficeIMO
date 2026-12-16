@@ -15,7 +15,7 @@ public sealed class PdfDecimalRichFieldTests {
         style.AddTabStop(global::OfficeIMO.OfficeLength.Points(200D), PdfTabAlignment.DecimalSeparator).DecimalSeparator = separator;
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(180D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(180D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
         };
@@ -48,7 +48,7 @@ public sealed class PdfDecimalRichFieldTests {
         style.AddTabStop(global::OfficeIMO.OfficeLength.Points(170D), PdfTabAlignment.Left);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(180D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(180D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }, DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D)
         }).Paragraph(paragraph => paragraph.AddText("PREFIXPREFIXPREFIX\tUSD 12.50 net"), style: style).ToBytes();

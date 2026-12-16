@@ -23,7 +23,7 @@ internal static class PublisherNativeCreationProjection {
                 stories.Add(frame.StoryId, story);
             }
             objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.TextBox,
-                new PublisherNativeCreationPlacement(frame.X, frame.Y, frame.Width, frame.Height), story,
+                new PublisherNativeCreationPlacement(frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints), story,
                 PageIndex: slot.PageIndex, ColumnSpacing: frame.ColumnSpacing, FrameOrder: frame.Order));
         }
         return SingleMasterSpecification(document, master, objects);
@@ -40,7 +40,7 @@ internal static class PublisherNativeCreationProjection {
                 PublisherTextFrame frame = frames[id];
                 UnlinkedFrameLayout(frame);
                 objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.TextBox,
-                    new PublisherNativeCreationPlacement(frame.X, frame.Y, frame.Width, frame.Height),
+                    new PublisherNativeCreationPlacement(frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints),
                     PublisherNativeCreationStory.Styled(document.TextStories.Single(story => story.Id == frame.StoryId)),
                     PageIndex: index, FrameLayout: frame));
             }
@@ -62,11 +62,11 @@ internal static class PublisherNativeCreationProjection {
         foreach (uint id in page.ObjectIds) {
             if (id == table.Id) {
                 objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.Table,
-                    new PublisherNativeCreationPlacement(table.X, table.Y, table.Width, table.Height),
+                    new PublisherNativeCreationPlacement(table.XPoints, table.YPoints, table.WidthPoints, table.HeightPoints),
                     PublisherNativeCreationStory.Table(table, document.TextStories.Single(story => story.Id == table.StoryId)), Table: table));
             } else if (frames.TryGetValue(id, out PublisherTextFrame? frame)) {
                 objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.TextBox,
-                    new PublisherNativeCreationPlacement(frame.X, frame.Y, frame.Width, frame.Height),
+                    new PublisherNativeCreationPlacement(frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints),
                     OrdinaryStory(document, frame), ColumnSpacing: frame.ColumnSpacing));
             } else throw new NotSupportedException("An owned table-page object has no qualified projection.");
         }
@@ -89,7 +89,7 @@ internal static class PublisherNativeCreationProjection {
                 if (!frames.TryGetValue(id, out PublisherTextFrame? frame) || frame.ColumnSpacing != 0)
                     throw new NotSupportedException("The multiple-master text specimen requires ordinary frames with the default column gap.");
                 objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.TextBox,
-                    new PublisherNativeCreationPlacement(frame.X, frame.Y, frame.Width, frame.Height),
+                    new PublisherNativeCreationPlacement(frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints),
                     OrdinaryStory(document, frame), PageIndex: index, OnMaster: onMaster));
             }
         }
@@ -134,16 +134,16 @@ internal static class PublisherNativeCreationProjection {
                         }
                     }
                     objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.TextBox,
-                        new PublisherNativeCreationPlacement(frame.X, frame.Y, frame.Width, frame.Height),
+                        new PublisherNativeCreationPlacement(frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints),
                         story, PageIndex: index, ColumnSpacing: frame.ColumnSpacing, OnMaster: onMaster,
                         FrameOrder: frame.Order, FrameLayout: hasLayout ? frame : null));
                 } else if (pictures.TryGetValue(id, out PublisherPicture? picture)) {
                     if (!picture.CanEdit || !picture.ImageId.HasValue)
                         throw new NotSupportedException("The picture has no qualified image and placement model.");
-                    PublisherImage image = document.Images.Single(asset => asset.Id == picture.ImageId);
+                    PublisherImage image = document.ImageAssets.Single(asset => asset.Id == picture.ImageId);
                     objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.Picture,
-                        new PublisherNativeCreationPlacement(picture.X, picture.Y, picture.Width, picture.Height),
-                        Image: image.GetBytes(), PageIndex: index, Paint: picture.CreatePaint(),
+                        new PublisherNativeCreationPlacement(picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints),
+                        Image: image.ToBytes(), PageIndex: index, Paint: picture.CreatePaint(),
                         ImageName: includePictureNames ? "Image" + image.Id + (image.ContentType == "image/png" ? ".png" : ".jpg") : null,
                         Crop: picture.Crop, ImageId: image.Id, OnMaster: onMaster));
                 } else if (shapes.TryGetValue(id, out PublisherShape? shape)) {
@@ -151,12 +151,12 @@ internal static class PublisherNativeCreationProjection {
                     if (paint.Kind != OfficeShapeKind.Rectangle)
                         throw new NotSupportedException("The master artwork specimen requires rectangles.");
                     objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.Rectangle,
-                        new PublisherNativeCreationPlacement(shape.X, shape.Y, shape.Width, shape.Height),
+                        new PublisherNativeCreationPlacement(shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints),
                         PageIndex: index, Paint: paint, OnMaster: onMaster));
                 } else if (tables.TryGetValue(id, out PublisherTable? table)) {
                     CompleteTable(table);
                     objects.Add(new PublisherNativeCreationObject(PublisherNativeCreationObjectKind.Table,
-                        new PublisherNativeCreationPlacement(table.X, table.Y, table.Width, table.Height),
+                        new PublisherNativeCreationPlacement(table.XPoints, table.YPoints, table.WidthPoints, table.HeightPoints),
                         PublisherNativeCreationStory.Table(table, document.TextStories.Single(story => story.Id == table.StoryId)),
                         PageIndex: index, Table: table));
                 } else throw new NotSupportedException("An owned object has no supported model projection.");
@@ -209,7 +209,7 @@ internal static class PublisherNativeCreationProjection {
             || document.Pages.Count is < 1 or > 16)
             throw new NotSupportedException("The model projection requires source-free pages and one centered master.");
         PublisherPage master = document.MasterPages[0];
-        if (document.Pages.Any(page => page.Width != master.Width || page.Height != master.Height))
+        if (document.Pages.Any(page => page.WidthPoints != master.WidthPoints || page.HeightPoints != master.HeightPoints))
             throw new NotSupportedException("The single-master specimen requires common page dimensions.");
         if (document.Pages.Any(page => page.MasterPageId.HasValue && page.MasterPageId != master.Id))
             throw new NotSupportedException("The single-master specimen requires that definition or no applied master on each physical page.");
@@ -224,7 +224,7 @@ internal static class PublisherNativeCreationProjection {
             && masters[1].Name == masters[2].Name;
         bool centered = masters.Length == 2 && masters.All(master => master.MasterSide == PublisherMasterPageSide.Single);
         if (document.HasNativeSource || !paired && !centered || document.Pages.Count is < 1 or > 16
-            || document.Pages.Concat(masters).Any(page => page.Width != 612 || page.Height != 792))
+            || document.Pages.Concat(masters).Any(page => page.WidthPoints != 612 || page.HeightPoints != 792))
             throw new NotSupportedException("The master projection requires source-free Letter pages and the qualified master topology.");
         return masters;
     }
@@ -242,8 +242,8 @@ internal static class PublisherNativeCreationProjection {
 
     private static PublisherNativeCreationPlan SingleMasterSpecification(PublisherDocument document, PublisherPage master,
         IReadOnlyList<PublisherNativeCreationObject> objects) {
-        if (!PublisherNativeGeometry.Emu(master.Width, 0, out int width) || width <= 0
-            || !PublisherNativeGeometry.Emu(master.Height, 0, out int height) || height <= 0)
+        if (!PublisherNativeGeometry.Emu(master.WidthPoints, 0, out int width) || width <= 0
+            || !PublisherNativeGeometry.Emu(master.HeightPoints, 0, out int height) || height <= 0)
             throw new NotSupportedException("Native page dimensions require exact positive signed-EMU values.");
         return new PublisherNativeCreationPlan((uint)width, (uint)height, objects, document.Pages.Count,
             new[] { new PublisherNativeCreationMaster("A", master.Name, PublisherMasterPageSide.Single) },

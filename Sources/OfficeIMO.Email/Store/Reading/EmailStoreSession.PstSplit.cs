@@ -12,7 +12,7 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputBasePath);
         ThrowIfDisposed();
-        EmailStorePstSplitOptions effective = options ?? new EmailStorePstSplitOptions();
+        EmailStorePstSplitOptions effective = (options ?? new EmailStorePstSplitOptions()).Validated();
         string outputBase = Path.GetFullPath(outputBasePath);
         EmailStoreTableQuery sourceQuery = effective.Query ?? new EmailStoreTableQuery(
             includeAssociatedItems: true,
@@ -190,9 +190,10 @@ public sealed partial class EmailStoreSession {
             using (var mappings = new PstConversionMappingJournal(stagingPath)) {
                 Dictionary<string, string> folderMap = CreatePstFolderMap(
                     writer, conversionOptions, diagnostics);
-                var readOptions = new EmailStoreItemReadOptions(
-                    EmailStoreItemReadParts.All,
-                    preferStreamingAttachmentContent: true);
+                var readOptions = new EmailStoreItemReadOptions {
+                    Parts = EmailStoreItemReadParts.All,
+                    PreferStreamingAttachmentContent = true
+                };
                 int written = 0;
                 foreach (EmailStoreItemReference reference in part.Items) {
                     cancellationToken.ThrowIfCancellationRequested();

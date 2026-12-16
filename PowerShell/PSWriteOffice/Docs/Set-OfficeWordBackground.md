@@ -26,7 +26,7 @@ Sets the background for a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\BrandedReport.docx {
+New-OfficeWord -Path .\BrandedReport.docx {
     Set-OfficeWordBackground -Color '#f4f7fb'
     Add-OfficeWordParagraph -Text 'Executive summary'
 }
@@ -36,7 +36,7 @@ Sets the document background to the provided hex color and continues normal docu
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Draft.docx
+$doc = Open-OfficeWord -Path .\Draft.docx
 $doc | Set-OfficeWordBackground -ImagePath .\Assets\Background.png -Width 600px -Height 800px -PassThru |
     Save-OfficeWord -Path .\Draft-Branded.docx
 ```

@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             };
 
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Term: Definition {#def .wide}", options);
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
             Assert.Contains("<dd><p id=\"def\" class=\"wide\">Definition </p></dd>", html, StringComparison.Ordinal);
             Assert.DoesNotContain("{#def .wide}", html, StringComparison.Ordinal);

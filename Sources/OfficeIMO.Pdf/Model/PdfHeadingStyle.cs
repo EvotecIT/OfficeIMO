@@ -7,12 +7,12 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfHeadingStyle {
     private global::OfficeIMO.OfficeLength? _fontSize;
     private double? _lineHeight;
-    private global::OfficeIMO.OfficeLength _spacingBefore;
+    private global::OfficeIMO.OfficeLength? _spacingBefore;
     private global::OfficeIMO.OfficeLength? _spacingAfter;
     private string? _fontFamily;
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
 
-    /// <summary>Explicit line spacing. When set, this overrides <see cref="LineHeight"/>.</summary>
+    /// <summary>Line spacing. When null the writer uses the built-in heading line height.</summary>
     public PdfLineSpacing? LineSpacing { get; set; }
 
     /// <summary>Heading font size in points. When null the writer uses the built-in size for the heading level.</summary>
@@ -24,8 +24,8 @@ public sealed class PdfHeadingStyle {
         }
     }
 
-    /// <summary>Line advance multiplier relative to the heading font size. When null the writer uses the built-in heading line height.</summary>
-    public double? LineHeight {
+    /// <summary>Imported line advance multiplier relative to the heading font size, used when <see cref="LineSpacing"/> is null.</summary>
+    internal double? LineHeight {
         get => _lineHeight;
         set {
             ValidateOptionalPositiveFiniteValue(value, nameof(LineHeight), "Heading line height must be a positive finite value.");
@@ -33,11 +33,11 @@ public sealed class PdfHeadingStyle {
         }
     }
 
-    /// <summary>Vertical space before the heading, in points.</summary>
-    public global::OfficeIMO.OfficeLength SpacingBefore {
+    /// <summary>Vertical space before the heading. When null the writer adds no space before.</summary>
+    public global::OfficeIMO.OfficeLength? SpacingBefore {
         get => _spacingBefore;
         set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(SpacingBefore), "Heading spacing before must be a non-negative finite value.");
+            ValidateOptionalNonNegativeFiniteValue(value?.ToPoints(), nameof(SpacingBefore), "Heading spacing before must be a non-negative finite value.");
             _spacingBefore = value;
         }
     }
@@ -70,13 +70,24 @@ public sealed class PdfHeadingStyle {
     }
 
     /// <summary>Explicit text stops and bar rules relative to the heading text frame.</summary>
-    public System.Collections.Generic.IList<PdfTabStop> TabStops => _tabStops;
+    public System.Collections.Generic.IReadOnlyList<PdfTabStop> TabStops => _tabStops;
 
     /// <summary>Adds a text stop or stationary bar rule at the specified finite position.</summary>
     public PdfTabStop AddTabStop(global::OfficeIMO.OfficeLength position, PdfTabAlignment alignment = PdfTabAlignment.Left, PdfTabLeaderStyle leader = PdfTabLeaderStyle.None) {
         var stop = new PdfTabStop(position, alignment, leader);
         _tabStops.Add(stop);
         return stop;
+    }
+
+    /// <summary>Removes an explicit heading text stop or bar rule.</summary>
+    /// <param name="tabStop">Tab stop to remove.</param>
+    /// <returns>True when the tab stop was removed.</returns>
+    public bool RemoveTabStop(PdfTabStop tabStop) => _tabStops.Remove(tabStop);
+
+    internal PdfTabStop AddTabStop(PdfTabStop tabStop) {
+        Guard.NotNull(tabStop, nameof(tabStop));
+        _tabStops.Add(tabStop);
+        return tabStop;
     }
 
     /// <summary>Removes all explicit heading text stops and bar rules.</summary>
@@ -133,7 +144,7 @@ public sealed class PdfHeadingStyle {
             ApplySpacingBeforeAtTop = ApplySpacingBeforeAtTop,
             KeepWithNext = KeepWithNext
         };
-        foreach (PdfTabStop stop in _tabStops) clone.TabStops.Add(stop.Clone());
+        foreach (PdfTabStop stop in _tabStops) clone._tabStops.Add(stop.Clone());
         return clone;
     }
 

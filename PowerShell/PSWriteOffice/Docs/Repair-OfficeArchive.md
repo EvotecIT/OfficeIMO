@@ -11,7 +11,7 @@ Recovers the members of a damaged archive that pass their format's checks into a
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Repair-OfficeArchive [-LiteralPath] <string> [-OutputPath] <string> [-Format <ArchiveFormat>] [-Force] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OfficeArchive [-LiteralPath] <string> [-OutputPath] <string> [-Format <ArchiveFormat>] [-NoClobber] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -58,22 +58,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Force
-Replaces an existing destination file.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Format
 The damaged archive's format, when its start is too damaged to detect, for example Zip or TarGZip.
 
@@ -106,6 +90,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Fails instead of replacing an existing output file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Options
 Finite input, entry and expansion limits, the ZIP legacy code page and an optional password.
 
@@ -123,8 +123,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
--Force is given.
+The recovered archive to create, in the format the report's OutputFormat names. An existing file is replaced unless -NoClobber is given.
 
 ```yaml
 Type: String
@@ -148,7 +147,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Archives.ArchiveRecoveryReport`
+- `OfficeIMO.Archives.ArchiveRecoveryResult`
 
 ## RELATED LINKS
 

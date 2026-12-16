@@ -161,7 +161,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
                 DifferentialFontBold = true, DifferentialFontItalic = true, DifferentialFontUnderline = true, DifferentialFontStrike = true,
                 DifferentialFontColorArgb = "FF9C0006", DifferentialFontName = "Arial", DifferentialFontSize = OfficeLength.Points(14),
                 DifferentialFillColorArgb = "FFFFEB9C",
-                DifferentialBorder = new ExcelCellBorderInfo(left: new ExcelBorderSideInfo("thin", "FF0000FF"), top: new ExcelBorderSideInfo("double", "FF00B050"))
+                DifferentialBorder = new ExcelCellBorderInfo(left: ExcelBorderSideInfo.FromArgb("thin", "FF0000FF"), top: ExcelBorderSideInfo.FromArgb("double", "FF00B050"))
             });
         });
         // Number format, alignment and protection have no rule-model setters; attach them to a second rule's dxf.

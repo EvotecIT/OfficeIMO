@@ -24,12 +24,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>Hides the slide in slide show mode.</summary>
-        public void Hide() => Hidden = true;
-
-        /// <summary>Shows the slide in slide show mode.</summary>
-        public void Show() => Hidden = false;
-
         private OfficeXmlNode GetSlideId() {
             const int presentationNamespace = OfficeXmlNamespaces.PresentationML;
             PowerPointPartRef slide = PartRef;

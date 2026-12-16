@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Spill");
 
             sheet.Cell(1, 1).Value("Excel Text Spill");
-            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(2, 1).Value("Plain text spills through blanks");
             sheet.Cell(2, 4).Value("Stop");
             sheet.Cell(2, 5).Value("occupied cell blocks");
@@ -87,16 +87,16 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
             sheet.ColumnWidth(4, ExcelColumnWidth.Characters(10));
             sheet.ColumnWidth(5, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(28));
+            sheet.RowHeight(3, OfficeIMO.OfficeLength.Points(28));
+            sheet.RowHeight(4, OfficeIMO.OfficeLength.Points(42));
+            sheet.RowHeight(5, OfficeIMO.OfficeLength.Points(28));
 
             for (int row = 2; row <= 5; row++) {
                 sheet.Cell(row, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
                 sheet.Cell(row, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Bold();
-                sheet.Cell(row, 5).Color(global::OfficeIMO.OfficeColor.Parse("475569"));
+                sheet.Cell(row, 5).FontColor(global::OfficeIMO.OfficeColor.Parse("475569"));
             }
 
             for (int row = 1; row <= 5; row++) {

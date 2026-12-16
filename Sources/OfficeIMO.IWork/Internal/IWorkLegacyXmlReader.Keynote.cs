@@ -8,7 +8,7 @@ internal static partial class IWorkLegacyXmlReader {
     private static readonly string[] LegacyUnsupportedTransforms =
         { "shearXAngle", "shearYAngle", "horizontalFlip", "verticalFlip" };
 
-    internal static IWorkKeynoteProjection ReadKeynote(IWorkSourceDocument source, IWorkLegacyXmlSource legacy) {
+    internal static IWorkKeynoteProjection ReadKeynote(IWorkDocument source, IWorkLegacyXmlSource legacy) {
         XElement? slideList = legacy.Root.Element(Key + "slide-list");
         var budget = new IWorkProjectionBudget(source.Options);
         var catalog = new IWorkLegacyXmlCatalog(source, legacy, budget);
@@ -37,7 +37,7 @@ internal static partial class IWorkLegacyXmlReader {
             supportsEditableReconstruction: false);
     }
 
-    private static IWorkKeynoteSlide ReadKeynoteSlide(IWorkSourceDocument source, XElement slide,
+    private static IWorkKeynoteSlide ReadKeynoteSlide(IWorkDocument source, XElement slide,
         int index, IWorkProjectionBudget budget, IWorkLegacyXmlCatalog catalog, ref int materializedCells) {
         string name = (string?)slide.Attribute(Key + "name") ?? string.Empty;
         budget.AddTextCharacters(name.Length);

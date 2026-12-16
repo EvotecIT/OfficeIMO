@@ -7,10 +7,15 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Searches OfficeIMO Visio stencil catalogs.</summary>
 /// <example>
 ///   <summary>Search the built-in flowchart catalog.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$flow = Import-OfficeVisioStencilCatalog -BuiltIn Flowchart
 /// Find-OfficeVisioStencil -Catalog $flow -Query process -First 5</code>
 ///   <para>Returns matching stencil definitions that can be used by VisioStencil.</para>
+/// </example>
+/// <example>
+///   <summary>Pick shapes for an architecture diagram.</summary>
+///   <code>$all = Import-OfficeVisioStencilCatalog -BuiltIn All
+/// Find-OfficeVisioStencil -Catalog $all -Query database -First 5</code>
+///   <para>Searches all built-in catalogs for database shapes and shows the best five matches.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Find, "OfficeVisioStencil", DefaultParameterSetName = "Catalog")]
 [OutputType(typeof(VisioStencilShape))]

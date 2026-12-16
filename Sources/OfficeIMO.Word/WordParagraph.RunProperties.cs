@@ -22,9 +22,24 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the underline style for the run.
+        /// Gets or sets a value indicating whether the run is underlined. Setting <see langword="true"/> keeps an existing
+        /// underline style or writes a single underline; setting <see langword="false"/> removes the direct underline.
         /// </summary>
-        public WordUnderlineStyle? Underline {
+        public bool Underline {
+            get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
+            set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+        }
+
+        /// <summary>
+        /// Gets or sets the underline style for the run. <see cref="OfficeTextDecorationStyle.None"/> writes an explicit
+        /// no-underline value; <see langword="null"/> removes the direct value.
+        /// </summary>
+        public OfficeTextDecorationStyle? UnderlineStyle {
+            get => UnderlineToken is { } style ? WordTextFormattingMaps.ToOffice(style) : null;
+            set => UnderlineToken = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+        }
+
+        internal WordUnderlineStyle? UnderlineToken {
             get {
                 string? token = ChildValue(RunPropertiesNode, "u");
                 return token == null ? null : Token(WordUnderlineStyleTokens.TryParse(token, out WordUnderlineStyle style), style, token);
@@ -51,7 +66,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the signed physical character spacing. Null removes the local value.
         /// </summary>
-        public OfficeLength? Spacing {
+        public OfficeLength? CharacterSpacing {
             get => int.TryParse(ChildValue(RunPropertiesNode, "spacing"), System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int twips) ? OfficeLength.Emus((long)twips * 635) : null;
             set {
@@ -176,9 +191,14 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the theme color applied to the run.
+        /// Gets or sets the theme colour role applied to the run, so the text follows changes to the document theme.
         /// </summary>
-        public WordThemeColor? ThemeColor {
+        public OfficeColorRole? ThemeColor {
+            get => ThemeColorToken is { } color ? WordTextFormattingMaps.ToOffice(color) : null;
+            set => ThemeColorToken = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+        }
+
+        internal WordThemeColor? ThemeColorToken {
             get {
                 OfficeXmlNode color = RunPropertiesNode.Child(W, "color");
                 string? token = color.IsNone ? null : color.Attribute(W, "themeColor");
@@ -220,7 +240,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the capitalization style for the run.
         /// </summary>
-        public WordCapsStyle CapsStyle {
+        public OfficeCapitalization Capitalization {
+            get => WordTextFormattingMaps.ToOffice(CapsStyle);
+            set => CapsStyle = WordTextFormattingMaps.ToWord(value);
+        }
+
+        internal WordCapsStyle CapsStyle {
             get {
                 OfficeXmlNode properties = RunPropertiesNode;
                 return ReadOnOff(properties.Child(W, "caps")) ? WordCapsStyle.Caps
@@ -308,12 +333,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the character style applied to the run.
         /// </summary>
-        public WordCharacterStyles? CharacterStyle {
+        public WordCharacterStyle? CharacterStyle {
             get {
                 string? styleId = ChildValue(RunPropertiesNode, "rStyle");
-                return string.IsNullOrEmpty(styleId) ? null : WordCharacterStyle.GetStyle(styleId!);
+                return string.IsNullOrEmpty(styleId) ? null : WordCharacterStyleIds.GetStyle(styleId!);
             }
-            set => ApplyCharacterStyleId(value == null ? null : WordCharacterStyle.ToStringStyle(value.Value));
+            set => ApplyCharacterStyleId(value == null ? null : WordCharacterStyleIds.ToStringStyle(value.Value));
         }
 
         /// <summary>

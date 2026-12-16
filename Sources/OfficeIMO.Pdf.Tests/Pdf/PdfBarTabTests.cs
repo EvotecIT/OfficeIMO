@@ -15,7 +15,7 @@ public sealed class PdfBarTabTests {
     public void BarRulesKeepTextStopsAndGlyphFlowIndependentOfParagraphAlignment(OfficeAlignment align) {
         byte[] Render(bool bar) {
             PdfParagraphStyle style = ParagraphStyle();
-            style.LeftIndent = global::OfficeIMO.OfficeLength.Points(36);
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(36);
             style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-18);
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6);
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8);
@@ -87,13 +87,13 @@ public sealed class PdfBarTabTests {
             };
             var cell = new PdfTableCell(runs.Concat(next), paragraphs, linkUri: "https://example.com/cell");
             var table = new PdfTableStyle {
-                HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
+                HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             };
             PdfTableCell[][] rows = { new[] { cell } };
             return PdfDocument.Create(builder => builder.Content(content => {
-                if (route == "flow") content.Table(rows, style: table);
-                else if (route == "column") content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: table)));
+                if (route == "flow") content.Table(rows, new PdfTableOptions { Style = table });
+                else if (route == "column") content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = table })));
                 else content.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120), table));
             }), Options()).ToBytes();
         }
@@ -120,12 +120,12 @@ public sealed class PdfBarTabTests {
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)), tabStops: new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar) });
         PdfTableCell[][] rows = { new[] { new PdfTableCell(runs, new[] { paragraph }) }, new[] { new PdfTableCell("B") } };
         var table = new PdfTableStyle {
-            HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
+            HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
             FontSize = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             FixedRowHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(16) }
         };
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => {
-            if (route == "flow") content.Table(rows, style: table);
+            if (route == "flow") content.Table(rows, new PdfTableOptions { Style = table });
             else content.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(32), table));
         }), Options()).ToBytes();
         using var actual = PdfPigDocument.Open(bytes);
@@ -140,7 +140,7 @@ public sealed class PdfBarTabTests {
     [Fact]
     public void PageFragmentsPaintOnlyTheirOwnedLinesAndTerminalAfterSpacing() {
         PdfCreateOptions options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(120));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(120));
         options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(20);
         byte[] Render(bool bar) {
             PdfParagraphStyle style = ParagraphStyle();
@@ -194,7 +194,7 @@ public sealed class PdfBarTabTests {
     public void WidowCarriedFloatSideRulesReturnToTheDestinationParagraphAnchor() {
         byte[] Render(bool bar) {
             PdfCreateOptions options = Options();
-            options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(240));
+            options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(240));
             options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(40);
             PdfParagraphStyle style = ParagraphStyle();
             style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D));
@@ -202,11 +202,11 @@ public sealed class PdfBarTabTests {
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8);
             if (bar) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(72), PdfTabAlignment.Bar);
             return PdfDocument.Create(builder => builder.Content(content => content
-                .Table(new[] { new[] { "T" } }, style: new PdfTableStyle {
-                    HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(2), CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+                .Table(new[] { new[] { "T" } }, new PdfTableOptions { Style = new PdfTableStyle {
+                    HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(2), CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                     ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) },
                     MinRowHeight = global::OfficeIMO.OfficeLength.Points(145), BorderColor = null, Position = new PdfTablePosition()
-                })
+                } })
                 .Paragraph(paragraph => paragraph.AddText(string.Join("\n", Enumerable.Range(0, 12)
                     .Select(index => "Line" + index.ToString("D2")))), style: style)), options).ToBytes();
         }
@@ -255,12 +255,12 @@ public sealed class PdfBarTabTests {
     [Fact]
     public void NoteContinuationRetainsBarAnchorsAndOnlyTheLastAfterExtent() {
         PdfCreateOptions options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(160));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(160));
         options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(20);
         byte[] Render(bool bar) {
             PdfParagraphStyle style = ParagraphStyle();
             style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14));
-            style.LeftIndent = global::OfficeIMO.OfficeLength.Points(12);
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(12);
             style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-6);
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6);
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(5);
@@ -320,7 +320,7 @@ public sealed class PdfBarTabTests {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => {
             PdfTableCell[][] rows = { new[] { cell } };
             if (route == "canvas-viewport") content.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(36), table));
-            else content.Table(rows, style: table);
+            else content.Table(rows, new PdfTableOptions { Style = table });
         }), Options()).ToBytes();
 
         using var actual = PdfPigDocument.Open(bytes);
@@ -345,7 +345,7 @@ public sealed class PdfBarTabTests {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => {
             PdfTableCell[][] rows = { new[] { cell } };
             if (route == "canvas") content.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(36), table));
-            else content.Table(rows, style: table);
+            else content.Table(rows, new PdfTableOptions { Style = table });
         }), Options()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var actual = PdfPigDocument.Open(bytes);
@@ -368,7 +368,7 @@ public sealed class PdfBarTabTests {
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), tabStops: new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar) });
         var cell = new PdfTableCell(new[] { mark }, new[] { paragraph }, textRotation: rotation);
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => content.Table(
-            new[] { new[] { cell } }, style: BarOnlyCellStyle(36, 100))), Options()).ToBytes();
+            new[] { new[] { cell } }, new PdfTableOptions { Style = BarOnlyCellStyle(36, 100) })), Options()).ToBytes();
 
         using var actual = PdfPigDocument.Open(bytes);
         PdfPigPage page = Assert.Single(actual.GetPages());
@@ -381,7 +381,7 @@ public sealed class PdfBarTabTests {
     }
 
     private static PdfTableStyle BarOnlyCellStyle(double width, double height) => new() {
-        HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(12), CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+        HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(12), CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), MaxWidth = global::OfficeIMO.OfficeLength.Points(width), PreserveWidth = true,
         ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(width) },
         FixedRowHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(height) }
@@ -389,7 +389,7 @@ public sealed class PdfBarTabTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
         }, DefaultFont = PdfStandardFont.Helvetica,
         DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false

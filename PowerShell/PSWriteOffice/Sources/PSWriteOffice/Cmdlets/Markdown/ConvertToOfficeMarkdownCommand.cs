@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO.Markdown;
 using PSWriteOffice.Services;
+using PSWriteOffice.Services.Word;
 
 namespace PSWriteOffice.Cmdlets.Markdown;
 
@@ -8,21 +9,18 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <para>Returns Markdown text by default; use <c>-AsDocument</c> to emit a <see cref="MarkdownDocument"/>.</para>
 /// <example>
 ///   <summary>Convert objects to Markdown table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$markdown = $data | ConvertTo-OfficeMarkdown</code>
 ///   <para>Generates Markdown table text from the input objects.</para>
 /// </example>
 /// <example>
 ///   <summary>Emit a Markdown document for further editing.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = $data | ConvertTo-OfficeMarkdown -AsDocument
 ///   $doc.Paragraph('Totals above'); $doc.ToMarkdown()</code>
 ///   <para>Builds a table and appends more content using the MarkdownDocument API.</para>
 /// </example>
 /// <example>
 ///   <summary>Disable auto alignment.</summary>
-///   <prefix>PS&gt; </prefix>
-///   <code>$markdown = $data | ConvertTo-OfficeMarkdown -NoAutoAlign</code>
+///   <code>$markdown = $data | ConvertTo-OfficeMarkdown -NoAutoAlign -Property Name, Status</code>
 ///   <para>Forces left-aligned columns instead of auto-aligned output.</para>
 /// </example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeMarkdown", DefaultParameterSetName = "Default")]
@@ -64,6 +62,10 @@ public sealed class ConvertToOfficeMarkdownCommand : PSCmdlet
     [Parameter]
     public SwitchParameter NoAutoAlign { get; set; }
 
+    /// <summary>Properties to include as columns, in this order. Defaults to every property of the first row.</summary>
+    [Parameter, ValidateNotNullOrEmpty]
+    public string[]? Property { get; set; }
+
     /// <summary>Emit a Markdown document object instead of text.</summary>
     [Parameter]
     public SwitchParameter AsDocument { get; set; }
@@ -88,7 +90,8 @@ public sealed class ConvertToOfficeMarkdownCommand : PSCmdlet
             DictionaryKeyValueSeparator,
             MaxCollectionItems,
             MaxNestingDepth);
-        var normalizedItems = PowerShellObjectNormalizer.NormalizeItems(_items, options);
+        IEnumerable<object?> items = Property == null ? _items : WordObjectExport.ProjectRows(_items, Property, null);
+        var normalizedItems = PowerShellObjectNormalizer.NormalizeItems(items, options);
         var doc = MarkdownDocument.Create();
         if (NoAutoAlign.IsPresent)
         {

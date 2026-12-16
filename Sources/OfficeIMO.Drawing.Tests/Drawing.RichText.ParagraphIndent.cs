@@ -5,12 +5,15 @@ namespace OfficeIMO.Tests;
 
 public class DrawingRichTextParagraphIndentTests {
     [Fact]
-    public void OriginalPublicConstructorRemainsAvailableToCompiledConsumers() {
-        Assert.NotNull(typeof(OfficeRichTextRun).GetConstructor(new[] {
-            typeof(string), typeof(OfficeLength), typeof(OfficeColor), typeof(bool), typeof(bool), typeof(bool),
-            typeof(string), typeof(bool), typeof(OfficeColor?), typeof(OfficeTextDecorationStyle),
-            typeof(OfficeTextDecorationStyle), typeof(OfficeTextBaseline)
-        }));
+    public void NamedIndentAndKerningLeaveTheSourceRunUnchanged() {
+        var indent = OfficeTextParagraphIndent.FirstLine(12);
+        var original = new OfficeRichTextRun("First", OfficeLength.Points(11), OfficeColor.Black, paragraphIndent: indent);
+        var kerned = original.WithAutomaticPairKerningThreshold(threshold: 9.5);
+
+        Assert.Null(original.AutomaticPairKerningThreshold);
+        Assert.Equal(9.5, kerned.AutomaticPairKerningThreshold);
+        Assert.Equal(indent, kerned.ParagraphIndent);
+        Assert.Equal(OfficeTextBaseline.Normal, kerned.Baseline);
     }
 
     [Fact]

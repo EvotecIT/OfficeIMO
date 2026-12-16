@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Output and proof produced by an existing-document encryption mutation.</summary>
-public sealed class PdfSecurityMutationResult {
+public sealed class PdfSecurityMutationResult : IPdfEditOutput {
     private readonly byte[] _pdf;
 
     internal PdfSecurityMutationResult(
@@ -44,6 +44,8 @@ public sealed class PdfSecurityMutationResult {
 
     internal PdfLoadOptions? OutputReadOptions { get; }
 
-    /// <summary>Opens the rewritten bytes through the normal fluent document API.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadSnapshot(_pdf, OutputReadOptions);
+    byte[] IPdfEditOutput.PdfBytes => PdfBytes;
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
+    internal byte[] PdfBytes => _pdf;
+    internal PdfLoadOptions? EditReadOptions => OutputReadOptions;
 }

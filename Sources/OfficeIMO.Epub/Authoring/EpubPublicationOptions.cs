@@ -8,10 +8,16 @@ public enum EpubVersion {
     Epub3
 }
 
-/// <summary>Identity, package generation and retention limits for <see cref="EpubPublication.Create(string, string, EpubPublicationCreateOptions?)"/>.</summary>
+/// <summary>Title, language, identity, package generation and retention limits for <see cref="EpubPublication.Create(EpubPublicationCreateOptions?)"/>.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EpubPublicationCreateOptions {
     private EpubPublicationLoadOptions _limits = new EpubPublicationLoadOptions();
+
+    /// <summary>The publication title written to <c>dc:title</c>. Defaults to <c>Untitled</c>.</summary>
+    public string Title { get; set; } = "Untitled";
+
+    /// <summary>The BCP 47 language tag written to <c>dc:language</c> and <c>xml:lang</c>. Defaults to <c>en</c>.</summary>
+    public string Language { get; set; } = "en";
 
     /// <summary>The unique identifier written to <c>dc:identifier</c>, or null to generate a <c>urn:uuid:</c> value.</summary>
     public string? Identifier { get; set; }
@@ -29,6 +35,9 @@ public sealed class EpubPublicationCreateOptions {
 /// <summary>Bounds the complete package retained for editing, independently of chapter extraction.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EpubPublicationLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum compressed input bytes.</summary>
     public long MaxInputBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Maximum total expanded bytes retained, including unknown entries and current selected package XML.</summary>

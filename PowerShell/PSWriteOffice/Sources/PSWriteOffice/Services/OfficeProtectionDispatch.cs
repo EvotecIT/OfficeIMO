@@ -14,12 +14,11 @@ internal enum OfficeProtectionFamily { Word, Excel, PowerPoint, Pdf }
 internal static class OfficeProtectionDispatch {
     internal static OfficeProtectionFamily Family(string extension) {
         if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)) return OfficeProtectionFamily.Pdf;
-        if (WordFormatCatalog.TryGetByExtension(extension, out var word) && word!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeProtectionFamily.Word;
-        if (ExcelFormatCatalog.TryGetByExtension(extension, out var excel) && excel!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeProtectionFamily.Excel;
-        if (PowerPointFormatCatalog.TryGetByExtension(extension, out var presentation) && presentation!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeProtectionFamily.PowerPoint;
+        switch (OfficeFormatSelection.OpenXmlFamily(extension)) {
+            case OfficeDocumentFormat.Word: return OfficeProtectionFamily.Word;
+            case OfficeDocumentFormat.Excel: return OfficeProtectionFamily.Excel;
+            case OfficeDocumentFormat.PowerPoint: return OfficeProtectionFamily.PowerPoint;
+        }
         throw new NotSupportedException("Protection supports PDF and native Open XML Word, Excel and PowerPoint packages. Unsupported format: " + extension);
     }
 
@@ -90,7 +89,7 @@ internal static class OfficeProtectionDispatch {
             case PdfDocument pdf:
                 if (!changes) break;
                 PdfDocumentSecurityInfo security;
-                try { security = pdf.InspectGeometryForViewing().Security; }
+                try { security = pdf.InspectForViewing().Security; }
                 catch (OfficePasswordException error) {
                     throw new PSArgumentException("Encrypted PDF input requires an input-password path unavailable on Protect-OfficeDocument.", error);
                 }
@@ -116,8 +115,10 @@ internal static class OfficeProtectionDispatch {
         switch (document) {
             case WordDocument word:
                 if (restrictions.Length > 0) {
-                    word.Settings.ProtectionType((WordDocumentProtectionType)Enum.Parse(typeof(WordDocumentProtectionType), restrictions[0].ToString()));
-                    word.Settings.ProtectionPassword = restrictionPassword ?? string.Empty;
+                    word.Settings.Protect(new WordProtectionOptions {
+                        Type = (WordDocumentProtectionType)Enum.Parse(typeof(WordDocumentProtectionType), restrictions[0].ToString()),
+                        Password = restrictionPassword ?? string.Empty
+                    });
                 }
                 if (output != null) {
                     var save = new WordSaveOptions();
@@ -142,16 +143,22 @@ internal static class OfficeProtectionDispatch {
             case PdfDocument pdf:
                 var encryption = options.Pdf!;
                 foreach (var restriction in restrictions) encryption.AllowedPermissions &= ~Permission(restriction);
-                // The native owner requires a full rewrite and proves non-security structure preservation.
-                var result = pdf.Security.Encrypt(encryption);
-                result.PreservationReport.ThrowIfFailed();
-                verbose(result.PreservationReport.Summary);
-                if (output != null) {
-                    byte[] bytes = result.Pdf;
-                    OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                // Encryption edits a copy, so the live document stays usable and the caller owns the protected replacement.
+                PdfDocument protectedPdf = PdfDocument.Load(pdf.ToBytes());
+                try {
+                    // The native owner requires a full rewrite and proves non-security structure preservation.
+                    var result = protectedPdf.Security.Encrypt(encryption);
+                    result.PreservationReport.ThrowIfFailed();
+                    verbose(result.PreservationReport.Summary);
+                    if (output != null) {
+                        byte[] bytes = result.Pdf;
+                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                    }
+                    return protectedPdf;
+                } catch {
+                    protectedPdf.Dispose();
+                    throw;
                 }
-                // Allocate only after successful publication; the command owns this replacement until PassThru succeeds.
-                return result.ToDocument();
             default:
                 throw new PSArgumentException("Unsupported native Document.");
         }

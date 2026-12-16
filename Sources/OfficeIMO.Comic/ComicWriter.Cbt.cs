@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Comic;
 
-public static partial class ComicWriter {
+internal static partial class ComicWriter {
     private const long StandardComicExpandedBytes = ComicReader.StandardComicExpandedBytes;
     private const int ComicEntryCount = ComicReader.ComicEntryCount;
     private const int ComicPathDepth = ComicReader.ComicPathDepth;

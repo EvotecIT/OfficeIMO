@@ -230,13 +230,13 @@ public partial class PdfOutputIntentRenderingTests {
             profileBytes,
             "0.2 0.4 0.8 rg BT /F1 12 Tf 10 40 Td (managed) Tj ET",
             resources);
-        PdfTextMatch match = Assert.Single(PdfDocument.Load(pdf).Text.Find(
+        PdfTextMatch match = Assert.Single(PdfDocument.Load(pdf).TextEditor.Find(
             "managed",
             new PdfTextSearchOptions { MatchCase = true }));
         var region = new PdfPageRegion(1, match.X, match.Y, match.Width, match.Height);
 
         Assert.Throws<NotSupportedException>(() =>
-            PdfDocument.Load(pdf).Text.Move(region, 5D, 0D));
+            PdfDocument.Load(pdf).TextEditor.Move(region, 5D, 0D));
     }
 
     [Fact]
@@ -411,11 +411,9 @@ public partial class PdfOutputIntentRenderingTests {
     public void OutputIntentMetadataRemainsReadableAfterReleasingBorrowedInput(bool useStream) {
         byte[] profileBytes = PdfIccProfiles.SrgbIec6196621;
         byte[] pdf = BuildPdfWithTwoOutputProfiles(profileBytes, indirectProfileParameters: true);
-        PdfOutputIntentInfo fromDocument;
         PdfOutputIntentInfo fromInspection;
         using var input = new MemoryStream(pdf, writable: false);
         using (PdfDocument document = useStream ? PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable }) : PdfDocument.Load((ReadOnlyMemory<byte>)pdf)) {
-            fromDocument = document.OutputIntents[1];
             fromInspection = document.Inspect().OutputIntents[1];
             Assert.True(fromInspection.HasDestinationOutputProfile);
         }
@@ -423,7 +421,7 @@ public partial class PdfOutputIntentRenderingTests {
         input.Dispose();
         Array.Clear(pdf, 0, pdf.Length);
 
-        Assert.Equal(profileBytes.Length, fromDocument.DestinationOutputProfileSizeBytes);
+        Assert.Equal(profileBytes.Length, fromInspection.DestinationOutputProfileSizeBytes);
         Assert.Equal(profileBytes.Length, fromInspection.DestinationOutputProfileDeclaredSizeBytes);
         Assert.True(fromInspection.DestinationOutputProfileHasIccSignature);
     }

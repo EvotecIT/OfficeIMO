@@ -16,6 +16,7 @@
     <None Include="../OfficeIMO.Examples/Converters/Html/Content/Reports/accessibility-review.html" Link="Reports/accessibility-review.html" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf;../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Bold.ttf;../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/OFL-Carlito.txt" Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\OfficeIMO.TestAssets\SvgPaintedText.cs" Link="Shared\SvgPaintedText.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\PdfEditTestExtensions.cs" Link="Shared\PdfEditTestExtensions.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\RepositoryTestPaths.cs" Link="Shared\RepositoryTestPaths.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\ImageOptionsTestExtensions.cs" Link="Shared\ImageOptionsTestExtensions.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
@@ -34,7 +35,7 @@
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Email\OfficeIMO.Email.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Email.Image\OfficeIMO.Email.Image.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Email.Pdf\OfficeIMO.Email.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Epub.Image\OfficeIMO.Epub.Image.csproj" />
     <ProjectReference Include="..\OfficeIMO.Excel\OfficeIMO.Excel.csproj" />
     <ProjectReference Include="..\OfficeIMO.Excel.Html\OfficeIMO.Excel.Html.csproj" />

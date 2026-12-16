@@ -29,7 +29,7 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
     [InlineData("table")]
     [InlineData("inline")]
     public void AuthoredMasterShapeTextEditsPersistInStylesPart(string route) {
-        OdpPresentation created = OdpPresentation.Create(); created.AddSlide("Unchanged slide");
+        OdpDocument created = OdpDocument.Create(); created.AddSlide("Unchanged slide");
         byte[] source = RewriteStyles(created.ToBytes(), xml => {
             XElement master = xml.Descendants(OdfNamespaces.Style + "master-page").First();
             master.Add(new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Draw + "name", "MasterText"),
@@ -37,12 +37,12 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
                     new XElement(OdfNamespaces.Text + "span", "Old inline")))));
             master.Add(new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Draw + "name", "MasterTable"), Table()));
         });
-        using var input = new MemoryStream(source); OdpPresentation document = OdpPresentation.Load(input);
+        using var input = new MemoryStream(source); OdpDocument document = OdpDocument.Load(input);
         OdpMasterPage master = document.MasterPages.First();
         if (route == "paragraph") master.Shapes.Single(shape => shape.Name == "MasterText").TextParagraphs[0].Text = "Edited master";
         else if (route == "table") master.Shapes.OfType<OdpTable>().Single().Cell(1, 1).Text = "Edited table";
         else master.Shapes.Single(shape => shape.Name == "MasterText").TextParagraphs[0].Runs[0].Text = "Edited inline";
-        using var saved = new MemoryStream(document.ToBytes()); OdpPresentation restored = OdpPresentation.Load(saved);
+        using var saved = new MemoryStream(document.ToBytes()); OdpDocument restored = OdpDocument.Load(saved);
         OdpMasterPage restoredMaster = restored.MasterPages.First();
         if (route == "paragraph") Assert.Equal("Edited master", restoredMaster.Shapes.Single(shape => shape.Name == "MasterText").TextParagraphs[0].Text);
         else if (route == "table") Assert.Equal("Edited table", restoredMaster.Shapes.OfType<OdpTable>().Single().Cell(1, 1).Text);
@@ -52,11 +52,11 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
 
     [Fact]
     public void MasterParagraphRunLinkAndListStylesStayInTheirOwningPart() {
-        OdpPresentation created = OdpPresentation.Create(); created.AddSlide("Unchanged slide");
+        OdpDocument created = OdpDocument.Create(); created.AddSlide("Unchanged slide");
         byte[] source = RewriteStyles(created.ToBytes(), xml => xml.Descendants(OdfNamespaces.Style + "master-page").First().Add(
             new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Draw + "name", "MasterText"),
                 new XElement(OdfNamespaces.Draw + "text-box", new XElement(OdfNamespaces.Text + "p", "Source")))));
-        using var input = new MemoryStream(source); OdpPresentation document = OdpPresentation.Load(input);
+        using var input = new MemoryStream(source); OdpDocument document = OdpDocument.Load(input);
         byte[] unchangedContent = document.GetPackageEntryBytes("content.xml");
         OdpTextBox text = document.MasterPages.First().Shapes.OfType<OdpTextBox>().Single();
         OdpParagraph paragraph = text.TextParagraphs[0]; paragraph.Bold = true;
@@ -64,7 +64,7 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
         OdpHyperlink link = paragraph.AddHyperlink("Target", "https://example.invalid/old"); link.Bold = true;
         link.Href = "https://example.invalid/edited";
         text.AddList(ordered: true).AddItem("Master item").Bold = true;
-        using var saved = new MemoryStream(document.ToBytes()); OdpPresentation restored = OdpPresentation.Load(saved);
+        using var saved = new MemoryStream(document.ToBytes()); OdpDocument restored = OdpDocument.Load(saved);
         OdpTextBox restoredText = restored.MasterPages.First().Shapes.OfType<OdpTextBox>().Single();
         Assert.True(restoredText.TextParagraphs[0].Bold);
         Assert.True(restoredText.TextParagraphs[0].Runs[0].Italic);
@@ -76,7 +76,7 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
 
     [Fact]
     public void DuplicateAutomaticStyleNamesResolveWithinEachTextPartsOwnership() {
-        OdpPresentation created = OdpPresentation.Create(); created.AddSlide("Source slide");
+        OdpDocument created = OdpDocument.Create(); created.AddSlide("Source slide");
         byte[] source = OdfTestPackageRewriter.Rewrite(created.ToBytes(), (name, bytes) => {
             if (name != "styles.xml" && name != "content.xml") return bytes;
             using var input = new MemoryStream(bytes); XDocument xml = XDocument.Load(input);
@@ -96,14 +96,14 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
                     new XElement(OdfNamespaces.Table + "table-cell", StyledParagraph())))));
             using var output = new MemoryStream(); xml.Save(output); return output.ToArray();
         });
-        using var input = new MemoryStream(source); OdpPresentation document = OdpPresentation.Load(input);
+        using var input = new MemoryStream(source); OdpDocument document = OdpDocument.Load(input);
         AssertBackgrounds(document.MasterPages.First().Shapes, "#224466", "#446688");
         AssertBackgrounds(document.Slides[0].Shapes, "#AABBCC", "#CCBBAA");
         byte[] unchangedContent = document.GetPackageEntryBytes("content.xml");
         OdpParagraph masterParagraph = document.MasterPages.First().Shapes.OfType<OdpTextBox>().Single().TextParagraphs[0];
-        masterParagraph.BackgroundColor = OdfColor.Parse("#6688AA");
-        using var saved = new MemoryStream(document.ToBytes()); OdpPresentation restored = OdpPresentation.Load(saved);
-        Assert.Equal(OdfColor.Parse("#6688AA"), restored.MasterPages.First().Shapes.OfType<OdpTextBox>().Single().TextParagraphs[0].BackgroundColor);
+        masterParagraph.BackgroundColor = OfficeColor.Parse("#6688AA");
+        using var saved = new MemoryStream(document.ToBytes()); OdpDocument restored = OdpDocument.Load(saved);
+        Assert.Equal(OfficeColor.Parse("#6688AA"), restored.MasterPages.First().Shapes.OfType<OdpTextBox>().Single().TextParagraphs[0].BackgroundColor);
         AssertBackgrounds(restored.Slides[0].Shapes, "#AABBCC", "#CCBBAA");
         Assert.Equal(unchangedContent, restored.GetPackageEntryBytes("content.xml"));
     }
@@ -121,9 +121,9 @@ public sealed class OpenDocumentInspectionPartOwnershipTests {
         OdpTextBox text = shapes.OfType<OdpTextBox>().Single();
         OdpParagraph[] paragraphs = { text.TextParagraphs[0], text.Lists[0].Items[0], shapes.OfType<OdpTable>().Single().Cell(0, 0).Paragraphs[0] };
         foreach (OdpParagraph paragraph in paragraphs) {
-            Assert.Equal(OdfColor.Parse(paragraphColor), paragraph.BackgroundColor);
-            Assert.Equal(OdfColor.Parse(inlineColor), Assert.Single(paragraph.Runs).BackgroundColor);
-            Assert.Equal(OdfColor.Parse(inlineColor), paragraph.InlineNodes.Single(node => node.Hyperlink != null).Hyperlink!.BackgroundColor);
+            Assert.Equal(OfficeColor.Parse(paragraphColor), paragraph.BackgroundColor);
+            Assert.Equal(OfficeColor.Parse(inlineColor), Assert.Single(paragraph.Runs).BackgroundColor);
+            Assert.Equal(OfficeColor.Parse(inlineColor), paragraph.InlineNodes.Single(node => node.Hyperlink != null).Hyperlink!.BackgroundColor);
         }
     }
 

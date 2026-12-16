@@ -37,7 +37,7 @@ public class PdfKeepChainWrapperTests {
         Assert.DoesNotContain("HeadingMarker", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.Contains("HeadingMarker", pdf.GetPage(2).Text, StringComparison.Ordinal);
         Assert.Contains("FollowingMarker", pdf.GetPage(2).Text, StringComparison.Ordinal);
-        Assert.Equal(2, Assert.Single(PdfInspector.Inspect(bytes).Outlines).PageNumber);
+        Assert.Equal(2, Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).PageNumber);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public class PdfKeepChainWrapperTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(P(400), P(180)),
+            Size = new OfficePageSize(P(400), P(180)),
             Margins = { Left = P(25), Right = P(25), Top = P(25), Bottom = P(25) }
         },
         DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = P(12), CreateOutlineFromHeadings = true

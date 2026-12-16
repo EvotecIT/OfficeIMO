@@ -8,7 +8,7 @@ namespace OfficeIMO.Shared.Tests;
 public sealed class EpubPublishingPreflightContracts {
     [Fact]
     public void PreflightReportsNativeFailuresAndNeverClaimsExternalQualification() {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Chapter", "<h1 id='x'>First</h1><p id='x'>Duplicate</p>");
         var invalid = book.Preflight();
         Assert.True(invalid.HasErrors);
@@ -42,7 +42,7 @@ public sealed class EpubPublishingPreflightContracts {
     [InlineData("en-US", "en-us", null)]
     [InlineData("x-house", "x-house", null)]
     public void PreflightChecksRetainedDocumentLanguageWithoutChangingBytes(string? language, string? xmlLanguage, string? error) {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Chapter", "<h1>Chapter</h1>");
         XDocument content = book.GetContentXml("c");
         content.Root!.SetAttributeValue("lang", language);
@@ -58,7 +58,7 @@ public sealed class EpubPublishingPreflightContracts {
 
     [Fact]
     public void LanguageCheckInspectsSvgAndReportsUnreadableContentWithoutHidingOtherDocuments() {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Chapter", "<h1>Chapter</h1>");
         book.AddResource("svg", "EPUB/page.svg", "image/svg+xml",
             System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg'><text>Words</text></svg>"));
@@ -82,7 +82,7 @@ public sealed class EpubPublishingPreflightContracts {
     public void SplitKeepsDocumentLocalRelationshipsTogether(string attribute) {
         var html = HtmlConversionDocument.Parse("<title>Book</title><h1>First</h1><p id='description'>Description</p>" +
             "<h1>Second</h1><section " + attribute + "='description'><p>Content</p></section><h1>Independent</h1><p>Last</p>");
-        var split = EpubManuscript.ImportHtml(html);
+        var split = html.ToEpubResult();
         split.ThrowIfLoss();
         byte[] bytes = split.Value.Write().Bytes;
         Assert.Contains(split.Report.Diagnostics, item => item.Code == "EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED" && item.LossKind == OfficeConversionLossKind.None);
@@ -94,7 +94,7 @@ public sealed class EpubPublishingPreflightContracts {
         Assert.Equal(new[] { "First", "Second" }, content.Descendants().Where(e => e.Name.LocalName == "h1").Select(e => e.Value));
         Assert.Equal("Second", Assert.Single(reopened.Read().TableOfContents[0].Children).Label);
 
-        var whole = EpubManuscript.ImportHtml(html, new EpubManuscriptOptions { ChapterHeadingLevel = 0 });
+        var whole = html.ToEpubResult(new EpubManuscriptOptions { ChapterHeadingLevel = 0 });
         whole.ThrowIfLoss();
         Assert.Single(whole.Value.Spine);
         Assert.DoesNotContain(whole.Report.Diagnostics, item => item.Code == "EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED");
@@ -102,7 +102,7 @@ public sealed class EpubPublishingPreflightContracts {
 
     [Fact]
     public void DuplicateIdsAreRejectedWithinADocumentButAllowedAcrossChapters() {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddChapter("first", "EPUB/first.xhtml", "First", "<h1 id='same'>First</h1><p id='same'>Duplicate</p>");
         Assert.Throws<InvalidDataException>(() => book.Write());
         XDocument content = book.GetContentXml("first");
@@ -127,7 +127,7 @@ public sealed class EpubPublishingPreflightContracts {
 
     [Fact]
     public void PreflightChecksImageAlternativesEvenForUneditedImports() {
-        var book = EpubPublication.Create("Images", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Images", Language = "en" });
         book.AddResource("image", "EPUB/image.png", "image/png", Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="));
         book.AddChapter("c", "EPUB/c.xhtml", "Image", "<h1>Image</h1><img src='image.png'/>");
         var imported = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
@@ -141,7 +141,7 @@ public sealed class EpubPublishingPreflightContracts {
 
     [Fact]
     public void TableHeaderIdListsMustResolveWithinTheDocument() {
-        var book = EpubPublication.Create("Table", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Table", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Table", "<table><tr><th id='a'>A</th><th id='b'>B</th></tr><tr><td headers='a b'>Both</td></tr></table>");
         Assert.NotEmpty(book.Write().Bytes);
         XDocument content = book.GetContentXml("c");
@@ -152,7 +152,7 @@ public sealed class EpubPublishingPreflightContracts {
 
     [Fact]
     public void InvalidDublinCoreNameIsRejectedWithoutMutatingMetadata() {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Chapter", "<h1>Chapter</h1>");
         byte[] before = book.Write().Bytes;
         Assert.Throws<ArgumentException>(() => book.AddDublinCoreMetadata("publsiher", "Wrong"));

@@ -14,7 +14,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     public void QuadrantsAlternateTangentsFromTheCurrentPoint(string data, bool horizontal) {
         var document = OdgDocument.Create();
         var shape = Custom(document.AddPage(), data, new OdfViewBox(0, 0, 100, 100));
-        shape.Bounds = new OdfRect(P(0), P(0), P(100), P(100));
+        shape.Bounds = new OfficeRect(P(0), P(0), P(100), P(100));
         foreach (var read in RoundTrips(document)) {
             var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
@@ -38,7 +38,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Create();
         var page = document.AddPage();
         var shape = Custom(page, path, new OdfViewBox(0, 0, 100, 50));
-        shape.Bounds = new OdfRect(P(10), P(20), P(100), P(50));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(100), P(50));
         var drawing = page.ProjectDrawing().RequireSupported().Value;
         var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
         Assert.Equal(new OfficePoint(x, y), commands[path[0] == 'M' ? 1 : 0].Point);
@@ -51,7 +51,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         var document = OdgDocument.Create();
         var page = document.AddPage();
         var shape = Custom(page, "M0 50 T100 50 100 50 0 0.00000001 N", new OdfViewBox(0, 0, 200, 100));
-        shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(200), P(100));
         var drawing = page.ProjectDrawing().RequireSupported().Value;
         var endpoint = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands.Last().Point;
         Assert.Equal(200, endpoint.X, 8);
@@ -64,7 +64,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     public void PartialEllipseCrossesZeroClockwiseAndPreservesTheStartCommand(string path, double x, double y) {
         var document = OdgDocument.Create();
         var shape = Custom(document.AddPage(), path, new OdfViewBox(0, 0, 200, 100));
-        shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(200), P(100));
         foreach (var read in RoundTrips(document)) {
             var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
             var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
@@ -87,7 +87,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         foreach (bool mirrorX in new[] { false, true }) foreach (bool mirrorY in new[] { false, true }) {
             var document = OdgDocument.Create(); var page = document.AddPage();
             var shape = Custom(page, $"M0 0L{canvas} 0 {canvas} {canvas} 0 {canvas}Z N", new OdfViewBox(0, 0, canvas, canvas));
-            shape.Bounds = new OdfRect(P(10), P(20), P(size), P(size));
+            shape.Bounds = new OfficeRect(P(10), P(20), P(size), P(size));
             var native = shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!;
             native.SetAttributeValue(OdfNamespaces.Draw + "mirror-horizontal", mirrorX);
             native.SetAttributeValue(OdfNamespaces.Draw + "mirror-vertical", mirrorY); document.MarkPartDirty("content.xml");
@@ -127,7 +127,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     public void ImportedLiteralGeometryScalesAndMirrorsWithoutReplacingItsNativePath(bool mirrorX, bool mirrorY) {
         var document = OdgDocument.Create(); var page = document.AddPage("Enhanced", P(240), P(180));
         var shape = Custom(page, "M-100 50L300 50 300 250Z N", new OdfViewBox(-100, 50, 400, 200));
-        shape.Bounds = new OdfRect(P(10), P(20), P(160), P(40));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(160), P(40));
         var native = shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!;
         native.SetAttributeValue(OdfNamespaces.Draw + "mirror-horizontal", mirrorX ? "1" : "false");
         native.SetAttributeValue(OdfNamespaces.Draw + "mirror-vertical", mirrorY ? "true" : "0");
@@ -148,8 +148,8 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     public void OneEnhancedPaintSetUsesEvenOddFillForAllItsSubpaths() {
         var document = OdgDocument.Create(); var page = document.AddPage("Hole", P(240), P(180));
         var shape = Custom(page, "M0 0L100 0 100 100 0 100Z M25 25L75 25 75 75 25 75Z N", new OdfViewBox(0, 0, 100, 100));
-        shape.Bounds = new OdfRect(P(10), P(10), P(100), P(100)); shape.FillRule = OfficeFillRule.NonZero;
-        shape.FillColor = OdfColor.Parse("00ff00"); shape.StrokeColor = null;
+        shape.Bounds = new OfficeRect(P(10), P(10), P(100), P(100)); shape.FillRule = OfficeFillRule.NonZero;
+        shape.FillColor = OfficeColor.Parse("00ff00"); shape.StrokeColor = null;
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var geometry = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
@@ -164,7 +164,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     public void EnhancedLiteralCurvesUseTheSharedPathGrammarAndDeclaredCanvas() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, "M0,0 Q25 50 50 0 C50 -1e1 75 -10 100 0 N", new OdfViewBox(0, -10, 100, 60));
-        shape.Bounds = new OdfRect(P(10), P(20), P(100), P(60));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(100), P(60));
         var path = Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
         Assert.Equal(OfficePathCommandKind.QuadraticBezierTo, path[1].Kind);
         Assert.Equal(new OfficePoint(25, 60), path[1].ControlPoint1);
@@ -179,7 +179,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     public void FullEnhancedEllipsesReuseSharedArcGeometry(double start, double end) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, FormattableString.Invariant($"U100 50 100 50 {start} {end} Z N"), new OdfViewBox(0, 0, 200, 100));
-        shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(200), P(100));
         foreach (var read in RoundTrips(document)) {
             var geometry = Assert.Single(read.Pages[0].ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
             Assert.Contains(geometry.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
@@ -308,9 +308,9 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
         Assert.Equal(before, shape.ToXml().ToString());
     }
 
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
     private static OdgShape Custom(OdgPage page, string path, OdfViewBox box) {
-        var shape = page.Shapes.AddRectangle(new OdfRect(P(10), P(20), P(80), P(40)), "Enhanced");
+        var shape = page.Shapes.AddRectangle(new OfficeRect(P(10), P(20), P(80), P(40)), "Enhanced");
         shape.Element.Name = OdfNamespaces.Draw + "custom-shape";
         shape.Element.Add(new XElement(OdfNamespaces.Draw + "enhanced-geometry", new XAttribute(OdfNamespaces.Svg + "viewBox", box),
             new XAttribute(OdfNamespaces.Draw + "enhanced-path", path)));

@@ -30,7 +30,7 @@ public sealed class EmailMimeRelatedContractTests {
         document.Body.HtmlContentId = "root";
         document.Body.HtmlContentLocation = "https://example.test/page.html";
         byte[] css = Encoding.UTF8.GetBytes("body { color: black; }");
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             ContentType = "text/css",
             ContentLocation = "styles/site.css",
             IsInline = true,

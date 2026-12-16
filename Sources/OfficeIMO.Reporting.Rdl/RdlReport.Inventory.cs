@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Rdl;
@@ -13,14 +14,18 @@ public static partial class RdlReport {
     public static ReportFormat CreateFormat(RdlReportLoadOptions options) {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
-        int maxCharacters = options.MaxInputCharacters;
-        return new ReportFormat("RDL", [".rdl", ".rdlc"], (source, token) => InspectDefinition(source, maxCharacters, token));
+        long maxCharacters = options.MaxXmlCharacters, maxBytes = options.ReadLimit;
+        return new ReportFormat("RDL", [".rdl", ".rdlc"], (source, token) => {
+            byte[] bytes = OfficeStreamReader.ReadRemainingBytes(source, token, maxBytes);
+            using var buffer = new MemoryStream(bytes, writable: false);
+            return InspectDefinition(buffer, maxCharacters, token);
+        });
     }
 
     /// <summary>The inventory format for RDL definitions stored in the internal exchange format.</summary>
     internal static ReportFormat ExchangeFormat { get; } = new("RDL exchange", [".report.json"], InspectExchange);
 
-    private static ReportInventoryInspection InspectDefinition(Stream source, int maxCharacters, CancellationToken token) {
+    private static ReportInventoryInspection InspectDefinition(Stream source, long maxCharacters, CancellationToken token) {
         var document = ReadDocument(source, token, maxCharacters);
         var reader = new RdlReader(document, token);
         var root = document.Root!;

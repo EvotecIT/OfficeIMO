@@ -8,8 +8,7 @@ namespace OfficeIMO.PowerPoint {
         private const string DecorativeNamespace = "http://schemas.microsoft.com/office/drawing/2017/decorative";
 
         /// <summary>Gets or sets the concise accessibility title stored in the shape's non-visual properties.</summary>
-        [PowerForge.Fluent.Fluent("AccessibilityTitle")]
-        public string? Title {
+        public string? AltTextTitle {
             get => NonVisualDrawingElement(create: false).Attribute("title");
             set {
                 RequireNonVisualDrawing().SetAttribute("title", string.IsNullOrWhiteSpace(value) ? null : value!.Trim());

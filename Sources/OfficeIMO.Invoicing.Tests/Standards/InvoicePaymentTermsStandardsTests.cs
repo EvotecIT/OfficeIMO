@@ -19,7 +19,7 @@ public partial class InvoiceStandardsTests {
             invoice.Buyer.ElectronicAddress = new InvoiceIdentifier("1234567890135", "0088");
         }
         InvoiceXmlOptions options = InvoiceTestContracts.For(syntax, profile);
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, options.Release);
         Assert.True(report.IsValid, Report(report));
         Assert.True(InvoiceParser.Read(xml).HasCompleteMapping);
@@ -35,7 +35,7 @@ public partial class InvoiceStandardsTests {
         if (field == "creditor") invoice.CreditorIdentifier = "standalone-creditor";
         if (field == "mandate") invoice.DirectDebitMandateReference = "standalone-mandate";
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(InvoiceProfile.En16931);
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         var validator = new InvoiceValidator(Bundle(), Runner());
         InvoiceValidationReport report = await validator.ValidateAsync(xml, options.Release);
         Assert.True(report.IsValid, Report(report));
@@ -43,7 +43,7 @@ public partial class InvoiceStandardsTests {
         Assert.Empty(read.Invoice.Payments);
         Assert.True(read.HasCompleteMapping);
         Assert.True(InvoiceConverter.Convert(xml, options).Succeeded);
-        InvoiceValidationReport rewrite = await validator.ValidateAsync(read.Write(options), options.Release);
+        InvoiceValidationReport rewrite = await validator.ValidateAsync(OfficeIMO.Invoicing.Tests.InvoiceTestContracts.Rewrite(read, options), options.Release);
         Assert.True(rewrite.IsValid, Report(rewrite));
     }
 
@@ -54,12 +54,12 @@ public partial class InvoiceStandardsTests {
         invoice.Payments.Clear();
         invoice.CreditorIdentifier = "standalone-creditor";
         InvoiceXmlOptions options = InvoiceTestContracts.En16931(syntax);
-        byte[] xml = InvoiceSerializer.Write(invoice, options);
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, options.Release);
         Assert.True(report.IsValid, Report(report));
         InvoiceReadResult read = InvoiceParser.Read(xml);
         Assert.Empty(read.Invoice.Payments);
-        Assert.Equal(xml, read.Write(options));
+        Assert.Equal(xml, OfficeIMO.Invoicing.Tests.InvoiceTestContracts.Rewrite(read, options));
     }
     [InvoiceStandardsTheory]
     [InlineData(InvoiceSyntax.Cii, InvoiceProfile.En16931, InvoiceSpecificationRelease.En16931_1_3_16)]
@@ -76,7 +76,7 @@ public partial class InvoiceStandardsTests {
             invoice.Buyer.ElectronicAddress = new InvoiceIdentifier("1234567890135", "0088");
         }
         Assert.True(InvoiceModelValidator.Validate(invoice).Calculation!.PayableAmount > 0m);
-        byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.For(syntax, profile));
+        byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.For(syntax, profile));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, release);
         Assert.True(report.IsValid, Report(report));
         InvoiceReadResult read = InvoiceParser.Read(xml);

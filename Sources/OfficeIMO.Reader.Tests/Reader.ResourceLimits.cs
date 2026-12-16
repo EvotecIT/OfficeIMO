@@ -31,7 +31,7 @@ public sealed class ReaderResourceLimitTests {
         var reader = new OfficeDocumentReaderBuilder().AddHandler(new ReaderHandlerRegistration {
             Id = "asset", Extensions = new[] { ".asset" },
             ReadDocumentStream = (_, _, _, _) => new OfficeDocumentReadResult {
-                Assets = new[] { new OfficeDocumentAsset { Id = "payload", LengthBytes = 3 } }
+                Assets = new[] { new OfficeDocumentAsset { Id = "payload", Length = 3 } }
             }
         }).AddProcessor(new DelegateOfficeDocumentProcessor("materialize", (document, _) => {
             document.Assets[0].PayloadBytes = new byte[bytes];
@@ -57,7 +57,7 @@ public sealed class ReaderResourceLimitTests {
             await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
                 if (route == "ordered") await reader.ReadDocumentsAsync(paths, options);
-                else if (route == "detailed") await reader.ReadDocumentsDetailedAsync(paths, options);
+                else if (route == "detailed") await reader.ReadOutcomesAsync(paths, options);
                 else await reader.ReadDocumentsAsCompletedAsync(paths, _ => { }, options);
             });
         } finally { Directory.Delete(folder, true); }
@@ -157,10 +157,10 @@ public sealed class ReaderResourceLimitTests {
         Assert.Single(nested.Document.Blocks);
         Assert.Equal("child.rich", nested.Document.Source.Path);
         Assert.Equal(nested.Document.Source.SourceId, nested.Document.Chunks[0].SourceId);
-        var restored = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        var restored = OfficeDocumentReadResult.Parse(result.ToJson());
         var child = Assert.Single(restored.NestedDocuments).Document;
         Assert.Equal("https://example.test", Assert.Single(child.Links).Uri);
-        Assert.Equal(3, Assert.Single(child.Assets).LengthBytes);
+        Assert.Equal(3, Assert.Single(child.Assets).Length);
         Assert.Null(Assert.Single(child.Assets).PayloadBytes);
     }
 
@@ -184,13 +184,13 @@ public sealed class ReaderResourceLimitTests {
         result.NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "child.rich", Document = RichResult("child.rich") } };
         var node = JsonNode.Parse(result.ToJson())!.AsObject();
         node["nestedDocuments"]![0]!["document"]!["schemaVersion"] = 999;
-        Assert.Throws<OfficeDocumentReadResultSchemaException>(() => OfficeDocumentReadResultJson.Deserialize(node.ToJsonString()));
+        Assert.Throws<OfficeDocumentReadResultSchemaException>(() => OfficeDocumentReadResult.Parse(node.ToJsonString()));
         result.SchemaVersion = 8;
         Assert.Throws<JsonException>(() => result.ToJson());
         result.NestedDocuments = Array.Empty<OfficeDocumentNestedResult>();
         using var old = JsonDocument.Parse(result.ToJson());
         Assert.False(old.RootElement.TryGetProperty("nestedDocuments", out _));
-        Assert.Empty(OfficeDocumentReadResultJson.Deserialize(old.RootElement.GetRawText()).NestedDocuments);
+        Assert.Empty(OfficeDocumentReadResult.Parse(old.RootElement.GetRawText()).NestedDocuments);
         result.SchemaVersion = 9;
         result.NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "cycle", Document = result } };
         Assert.Throws<JsonException>(() => result.ToJson());
@@ -207,7 +207,7 @@ public sealed class ReaderResourceLimitTests {
         Kind = ReaderInputKind.Pdf, Source = new OfficeDocumentSource { Path = name },
         Chunks = new[] { new ReaderChunk { Id = "child", Kind = ReaderInputKind.Pdf, Text = "hello", Location = new ReaderLocation { Path = name } } },
         Blocks = new[] { new OfficeDocumentBlock { Id = "block", Text = "hello" } },
-        Assets = new[] { new OfficeDocumentAsset { Id = "asset", LengthBytes = 3, PayloadBytes = new byte[] { 1, 2, 3 } } },
+        Assets = new[] { new OfficeDocumentAsset { Id = "asset", Length = 3, PayloadBytes = new byte[] { 1, 2, 3 } } },
         Links = new[] { new OfficeDocumentLink { Id = "link", Uri = "https://example.test" } },
         Forms = new[] { new OfficeDocumentFormField { Id = "form", Name = "answer", Value = "yes" } },
         Metadata = new[] { new OfficeDocumentMetadataEntry { Name = "author", Value = "writer" } }

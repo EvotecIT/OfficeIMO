@@ -9,6 +9,21 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf.</summary>
 /// <example><summary>Add a styled running Footer.</summary>
 /// <code>New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
+/// <example>
+///   <summary>Mirror footers for double-sided printing.</summary>
+///   <code>New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
+///     Set-OfficePdfFooter -Alignment Right {
+///         PdfText 'Employee handbook - '
+///         PdfPageNumber
+///     }
+///     Set-OfficePdfFooter -Alignment Left -Type Even {
+///         PdfPageNumber
+///         PdfText ' - Employee handbook'
+///     }
+///     PdfHeading 'Welcome'
+/// }</code>
+///   <para>Puts the page number on the outside edge: right on odd pages, left on even pages.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfFooter", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 public sealed class SetOfficePdfFooterCommand : PSCmdlet {
@@ -27,12 +42,9 @@ public sealed class SetOfficePdfFooterCommand : PSCmdlet {
     /// <summary>Text size; bare numbers mean points.</summary>
     [Parameter(ParameterSetName = "Text"), Parameter(ParameterSetName = "Content"), OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Configure the first page variant.</summary>
+    /// <summary>Pages the footer appears on: Default (every page without its own variant), First or Even.</summary>
     [Parameter(ParameterSetName = "Text"), Parameter(ParameterSetName = "Content")]
-    public SwitchParameter FirstPage { get; set; }
-    /// <summary>Configure the even page variant.</summary>
-    [Parameter(ParameterSetName = "Text"), Parameter(ParameterSetName = "Content")]
-    public SwitchParameter EvenPage { get; set; }
+    public OfficeHeaderFooterKind Type { get; set; } = OfficeHeaderFooterKind.Default;
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var runs = new PdfRunningTextContent();
@@ -41,19 +53,20 @@ public sealed class SetOfficePdfFooterCommand : PSCmdlet {
         }
         var compose = Compose?.GetNewClosure();
         string text = Text;
+        OfficeHeaderFooterKind kind = Type;
         PdfDslContext.Require(this).ConfigurePage(page => page.Footer(builder => {
             if (compose != null) { compose.Invoke(builder); return; }
             builder.Alignment(Alignment);
             if (Size.HasValue) builder.FontSize(Size.Value);
             if (Content == null) {
-                if (FirstPage) builder.FirstPageText(text);
-                if (EvenPage) builder.EvenPagesText(text);
-                if (!FirstPage && !EvenPage) builder.Text(text);
+                if (kind == OfficeHeaderFooterKind.First) builder.FirstPageText(text);
+                else if (kind == OfficeHeaderFooterKind.Even) builder.EvenPagesText(text);
+                else builder.Text(text);
             } else {
                 System.Action<PdfFooterTextBuilder> add = runs.Apply;
-                if (FirstPage) builder.FirstPageText(add);
-                if (EvenPage) builder.EvenPagesText(add);
-                if (!FirstPage && !EvenPage) builder.Text(add);
+                if (kind == OfficeHeaderFooterKind.First) builder.FirstPageText(add);
+                else if (kind == OfficeHeaderFooterKind.Even) builder.EvenPagesText(add);
+                else builder.Text(add);
             }
         }));
     }

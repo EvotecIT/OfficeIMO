@@ -35,13 +35,15 @@ namespace OfficeIMO.Visio {
         public bool RequireConnectorLabels { get; set; }
 
         /// <summary>Allowed distance beyond the page edge before a shape or label is reported.</summary>
-        public double PageBoundsTolerance { get; set; } = 0.01D;
+        public OfficeLength PageBoundsTolerance { get => OfficeLength.Inches(PageBoundsToleranceInches); set => PageBoundsToleranceInches = value.ToInches(); }
+
+        internal double PageBoundsToleranceInches { get; set; } = 0.01D;
 
         /// <summary>Minimum overlap ratio before overlapping shapes are reported.</summary>
-        public double MinimumShapeOverlapRatio { get; set; } = 0.05D;
+        public double MinShapeOverlapRatio { get; set; } = 0.05D;
 
         /// <summary>Minimum overlap ratio before connector label overlaps are reported.</summary>
-        public double MinimumConnectorLabelOverlapRatio { get; set; } = 0.05D;
+        public double MinConnectorLabelOverlapRatio { get; set; } = 0.05D;
 
         /// <summary>Creates a detached copy of these options.</summary>
         public VisioDiagramQualityOptions Clone() {
@@ -56,9 +58,9 @@ namespace OfficeIMO.Visio {
                 CheckConnectorLabelOverlaps = CheckConnectorLabelOverlaps,
                 CheckConnectorLabelPathOverlaps = CheckConnectorLabelPathOverlaps,
                 RequireConnectorLabels = RequireConnectorLabels,
-                PageBoundsTolerance = PageBoundsTolerance,
-                MinimumShapeOverlapRatio = MinimumShapeOverlapRatio,
-                MinimumConnectorLabelOverlapRatio = MinimumConnectorLabelOverlapRatio
+                PageBoundsToleranceInches = PageBoundsToleranceInches,
+                MinShapeOverlapRatio = MinShapeOverlapRatio,
+                MinConnectorLabelOverlapRatio = MinConnectorLabelOverlapRatio
             };
         }
     }

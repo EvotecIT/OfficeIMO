@@ -11,12 +11,12 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentTerms: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentTerms: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingPaymentTermsMarkerOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentTermsDescription: false, includePaymentTermsDueDate: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentTermsDescription: false, includePaymentTermsDueDate: false), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement missingPaymentTerms = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, missingPaymentTermsOptions),
@@ -37,22 +37,22 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(lineTotalAmount: "99.00"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(lineTotalAmount: "99.00"), "application/xml", PdfAssociatedFileRelationship.Data));
         var mismatchedGrandOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(grandTotalAmount: "124.00"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(grandTotalAmount: "124.00"), "application/xml", PdfAssociatedFileRelationship.Data));
         var unparseableOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(taxTotalAmount: "not-a-number"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(taxTotalAmount: "not-a-number"), "application/xml", PdfAssociatedFileRelationship.Data));
         var allowanceAdjustedOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile(
+            .AddEmbeddedFile(new PdfEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
                     CreateCiiXml(
@@ -69,12 +69,12 @@ public partial class PdfComplianceAnalyzerTests {
                     true,
                     "23"),
                 "application/xml",
-                PdfAssociatedFileRelationship.Data);
+                PdfAssociatedFileRelationship.Data));
         var mismatchedAllowanceTotalOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile(
+            .AddEmbeddedFile(new PdfEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
                     CreateCiiXml(
@@ -91,12 +91,12 @@ public partial class PdfComplianceAnalyzerTests {
                     true,
                     "23"),
                 "application/xml",
-                PdfAssociatedFileRelationship.Data);
+                PdfAssociatedFileRelationship.Data));
         var mismatchedChargeTotalOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile(
+            .AddEmbeddedFile(new PdfEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
                     CreateCiiXml(
@@ -113,37 +113,37 @@ public partial class PdfComplianceAnalyzerTests {
                     true,
                     "23"),
                 "application/xml",
-                PdfAssociatedFileRelationship.Data);
+                PdfAssociatedFileRelationship.Data));
         var paidAdjustedOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(
                 includeDuePayableAmount: true,
                 includePaidAmount: true,
                 includeRoundingAmount: true,
                 paidAmount: "23.00",
                 roundingAmount: "0.05",
-                duePayableAmount: "100.05"), "application/xml", PdfAssociatedFileRelationship.Data);
+                duePayableAmount: "100.05"), "application/xml", PdfAssociatedFileRelationship.Data));
         var mismatchedDueOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(
                 includeDuePayableAmount: true,
                 includePaidAmount: true,
                 paidAmount: "23.00",
-                duePayableAmount: "99.00"), "application/xml", PdfAssociatedFileRelationship.Data);
+                duePayableAmount: "99.00"), "application/xml", PdfAssociatedFileRelationship.Data));
         var zeroAllowanceWithoutComponentsOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeAllowanceTotalAmount: true, allowanceTotalAmount: "0.00"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeAllowanceTotalAmount: true, allowanceTotalAmount: "0.00"), "application/xml", PdfAssociatedFileRelationship.Data));
         var zeroChargeWithoutComponentsOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeChargeTotalAmount: true, chargeTotalAmount: "0.00"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeChargeTotalAmount: true, chargeTotalAmount: "0.00"), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement mismatchedLine = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, mismatchedLineOptions),
@@ -208,7 +208,7 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", AddHeaderLineTotalAmount(CreateCiiXml()), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", AddHeaderLineTotalAmount(CreateCiiXml()), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement headerLineTotal = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, headerLineTotalOptions),
@@ -224,7 +224,7 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile(
+            .AddEmbeddedFile(new PdfEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
                     CreateCiiXml(
@@ -242,12 +242,12 @@ public partial class PdfComplianceAnalyzerTests {
                     "23",
                     false),
                 "application/xml",
-                PdfAssociatedFileRelationship.Data);
+                PdfAssociatedFileRelationship.Data));
         var missingChargeReasonOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile(
+            .AddEmbeddedFile(new PdfEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
                     CreateCiiXml(
@@ -265,12 +265,12 @@ public partial class PdfComplianceAnalyzerTests {
                     "23",
                     false),
                 "application/xml",
-                PdfAssociatedFileRelationship.Data);
+                PdfAssociatedFileRelationship.Data));
         var reasonedAllowanceChargeOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile(
+            .AddEmbeddedFile(new PdfEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
                     CreateCiiXml(
@@ -287,7 +287,7 @@ public partial class PdfComplianceAnalyzerTests {
                     true,
                     "23"),
                 "application/xml",
-                PdfAssociatedFileRelationship.Data);
+                PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement missingAllowanceReason = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, missingAllowanceReasonOptions),

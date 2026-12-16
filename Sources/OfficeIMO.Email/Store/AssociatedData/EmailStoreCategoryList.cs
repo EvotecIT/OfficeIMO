@@ -208,7 +208,7 @@ public sealed class EmailStoreCategoryList {
             Subject = _sourceSubject,
             OutlookCodePage = _sourceCodePage
         };
-        foreach (MapiProperty property in _sourceProperties) document.MapiProperties.Add(MapiPropertySnapshot.Clone(property));
+        foreach (MapiProperty property in _sourceProperties) document.MapiPropertyList.Add(MapiPropertySnapshot.Clone(property));
         document.Mapi.Set(MapiKnownProperties.PidTag.MessageClass, MessageClass);
         int flags = document.Mapi.GetNullableValue(MapiKnownProperties.PidTag.RoamingDatatypes) ?? 0;
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingDatatypes, flags | 0x00000002);

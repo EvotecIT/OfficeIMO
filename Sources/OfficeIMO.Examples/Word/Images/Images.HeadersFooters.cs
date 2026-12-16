@@ -44,7 +44,7 @@ namespace OfficeIMO.Examples.Word
                 var paragraph2Image = paragraph2.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(500), OfficeIMO.OfficeLength.Pixels(500));
                 //paragraph2Image.BlackWhiteMode = WordImageBlackWhiteMode.GrayWhite;
                 paragraph2Image.Rotation = 180;
-                paragraph2Image.Shape = OfficePresetShapeType.ActionButtonMovie;
+                paragraph2Image.ShapeType = OfficePresetShapeType.ActionButtonMovie;
                 document.AddParagraph("This adds another picture with 100x100");
                 WordParagraph paragraph3 = document.AddParagraph();
                 paragraph3.AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
@@ -63,13 +63,13 @@ namespace OfficeIMO.Examples.Word
                 firstImage.Height = OfficeIMO.OfficeLength.Pixels(200);
                 firstImage.Width = OfficeIMO.OfficeLength.Pixels(200);
                 string fileToSave = System.IO.Path.Combine(imagePaths, "OutputPrzemyslawKlysAndKulkozaurr.jpg");
-                firstImage.Save(fileToSave);
+                System.IO.File.WriteAllBytes(fileToSave, firstImage.ToBytes());
                 var paragraphHeaderEven = document.PageSetup.EvenPageHeader.AddParagraph("This adds another picture via Stream with 100x100 to Header Even");
                 const string fileNameImageEvotec = "EvotecLogo.png";
                 var filePathImageEvotec = System.IO.Path.Combine(imagePaths, fileNameImageEvotec);
                 using (var imageStream = System.IO.File.OpenRead(filePathImageEvotec))
                 {
-                    paragraphHeaderEven.AddImage(imageStream, fileNameImageEvotec, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
+                    paragraphHeaderEven.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), new OfficeIMO.Word.WordImageOptions { FileName = fileNameImageEvotec });
                 }
 
                 //var filePathImageEvotecSave = System.IO.Path.Combine(imagePaths, "savedFile.png");

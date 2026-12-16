@@ -11,7 +11,16 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>$project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
 /// $project | Set-OfficeProjectBaseline</code>
 /// </example>
-[Cmdlet(VerbsCommon.Set, "OfficeProjectBaseline", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
+/// <example>
+///   <summary>Store a second baseline after a replan.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp
+/// Invoke-OfficeProjectSchedule -Document $project -CalculateAssignments -Apply | Out-Null
+/// Set-OfficeProjectBaseline -Document $project -Number 1 -Force
+/// Save-OfficeProject -Document $project
+/// Close-OfficeProject -Document $project</code>
+///   <para>Recalculates the plan, stores baseline 1 and saves the file.</para>
+/// </example>
+[Cmdlet(VerbsCommon.Set, "OfficeProjectBaseline", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectDocument))]
 public sealed class SetOfficeProjectBaselineCommand : PSCmdlet {
     /// <summary>Project to change.</summary>
@@ -38,7 +47,6 @@ public sealed class SetOfficeProjectBaselineCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         Document ??= OfficeDocumentContext.Find<ProjectDocument>() ?? throw new PSInvalidOperationException("Provide -Document or use a Project content block.");
-        if (!ShouldProcess(Document.Name ?? "Project", "Store baseline " + Number)) return;
         var schedule = Schedule ?? Document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Document.CaptureBaseline(schedule, Number, Force.IsPresent);
         if (PassThru.IsPresent) WriteObject(Document);

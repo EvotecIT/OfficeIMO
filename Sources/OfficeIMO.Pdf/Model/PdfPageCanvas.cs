@@ -30,19 +30,12 @@ public sealed partial class PdfPageCanvas {
         }
     }
 
-    /// <summary>Adds a document outline entry targeting an absolute top-left page coordinate.</summary>
-    /// <param name="title">Visible outline title.</param>
-    /// <param name="level">One-based outline hierarchy level.</param>
-    /// <param name="y">Top coordinate in page points.</param>
-    public PdfPageCanvas Outline(string title, int level, global::OfficeIMO.OfficeLength y) =>
-        Outline(title, level, y, PdfOutlineState.Default);
-
     /// <summary>Adds a PDF outline entry anchored to this page with an explicit expansion preference.</summary>
     /// <param name="title">Visible outline title.</param>
     /// <param name="level">One-based outline hierarchy level.</param>
     /// <param name="y">Top coordinate in page points.</param>
     /// <param name="state">Optional per-entry expansion preference.</param>
-    public PdfPageCanvas Outline(string title, int level, global::OfficeIMO.OfficeLength y, PdfOutlineState state) =>
+    public PdfPageCanvas Outline(string title, int level, global::OfficeIMO.OfficeLength y, PdfOutlineState state = PdfOutlineState.Default) =>
         AddOutline(title, level, y.ToPoints(), state, documentOrder: null);
 
     /// <summary>Adds an adapter-owned outline entry whose logical order may differ from its destination-page order.</summary>
@@ -103,17 +96,17 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Groups absolute canvas content as one tagged figure with alternative text.</summary>
-    public PdfPageCanvas Figure(string alternativeText, Action<PdfPageCanvas> build) => Figure(alternativeText, build, logicalOrder: null);
+    public PdfPageCanvas Figure(string altText, Action<PdfPageCanvas> build) => Figure(altText, build, logicalOrder: null);
 
-    internal PdfPageCanvas Figure(string alternativeText, Action<PdfPageCanvas> build, long? logicalOrder) {
-        Guard.NotNullOrWhiteSpace(alternativeText, nameof(alternativeText));
+    internal PdfPageCanvas Figure(string altText, Action<PdfPageCanvas> build, long? logicalOrder) {
+        Guard.NotNullOrWhiteSpace(altText, nameof(altText));
         Guard.NotNull(build, nameof(build));
         var nestedCanvas = new PdfPageCanvas(allowOutOfPageCoordinates: true);
         build(nestedCanvas);
         if (nestedCanvas.Items.Count == 0) {
             throw new ArgumentException("Canvas figures require at least one content item.", nameof(build));
         }
-        _items.Add(new PdfCanvasFigureItem(alternativeText.Trim(), nestedCanvas.Items, logicalOrder));
+        _items.Add(new PdfCanvasFigureItem(altText.Trim(), nestedCanvas.Items, logicalOrder));
         return this;
     }
 
@@ -198,29 +191,19 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds a styled fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas TextBox(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return TextBox(text, x, y, width, height, style, 0D, diagnosticHandler);
-    }
-
-    /// <summary>Adds a styled fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas TextBox(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style = null, double rotationAngle = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
+    public PdfPageCanvas TextBox(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style = null, double rotation = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
         Guard.NotNull(text, nameof(text));
-        return TextBox(new[] { PdfTextRun.Create(text) }, x, y, width, height, style, rotationAngle, diagnosticHandler);
+        return TextBox(new[] { PdfTextRun.Create(text) }, x, y, width, height, style, rotation, diagnosticHandler);
     }
 
     /// <summary>Adds styled rich text inside a fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas TextBox(IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return TextBox(runs, x, y, width, height, style, 0D, diagnosticHandler);
-    }
-
-    /// <summary>Adds styled rich text inside a fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas TextBox(IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style = null, double rotationAngle = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
+    public PdfPageCanvas TextBox(IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style = null, double rotation = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
         Guard.NotNull(runs, nameof(runs));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
         ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
         Guard.Positive(width.ToPoints(), nameof(width));
         Guard.Positive(height.ToPoints(), nameof(height));
-        ValidateFiniteRotation(rotationAngle, nameof(rotationAngle), "Canvas text box rotation angle must be finite.");
+        ValidateFiniteRotation(rotation, nameof(rotation), "Canvas text box rotation angle must be finite.");
 
         PdfCanvasTextBoxStyle textBoxStyle = style?.Clone() ?? new PdfCanvasTextBoxStyle();
         ValidateTextBoxInnerArea(width.ToPoints(), height.ToPoints(), textBoxStyle, nameof(style));
@@ -230,40 +213,40 @@ public sealed partial class PdfPageCanvas {
             throw new ArgumentException("Canvas text box requires at least one text run.", nameof(runs));
         }
 
-        _items.Add(new PdfCanvasTextBoxItem(ApplyTextBoxDefaults(snapshot, textBoxStyle), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), textBoxStyle, rotationAngle, diagnosticHandler));
+        _items.Add(new PdfCanvasTextBoxItem(ApplyTextBoxDefaults(snapshot, textBoxStyle), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), textBoxStyle, rotation, diagnosticHandler));
         return this;
     }
 
     /// <summary>Adds a shared drawing shape at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas Shape(OfficeShape shape, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null, double rotationAngle = 0D) {
+    public PdfPageCanvas Shape(OfficeShape shape, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null, double rotation = 0D) {
         Guard.NotNull(shape, nameof(shape));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
         ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
-        ValidateFiniteRotation(rotationAngle, nameof(rotationAngle), "Canvas shape rotation angle must be finite.");
-        ShapeBlock block = PdfDocument.CreateShapeBlock(CreateRotatedShape(shape, rotationAngle), OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, style, linkUri, linkContents);
-        _items.Add(new PdfCanvasShapeItem(block, x.ToPoints(), y.ToPoints(), rotationAngle));
+        ValidateFiniteRotation(rotation, nameof(rotation), "Canvas shape rotation angle must be finite.");
+        ShapeBlock block = PdfDocument.CreateShapeBlock(CreateRotatedShape(shape, rotation), OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, style, linkUri, linkContents);
+        _items.Add(new PdfCanvasShapeItem(block, x.ToPoints(), y.ToPoints(), rotation));
         return this;
     }
 
     /// <summary>Adds a shared vector drawing inside a fixed page rectangle using top-left page coordinates.</summary>
-    public PdfPageCanvas Drawing(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null, double rotationAngle = 0D) {
-        return AddDrawing(drawing, x, y, width, height, style, linkUri, linkContents, rotationAngle, useDrawingSnapshot: false);
+    public PdfPageCanvas Drawing(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null, double rotation = 0D) {
+        return AddDrawing(drawing, x, y, width, height, style, linkUri, linkContents, rotation, useDrawingSnapshot: false);
     }
 
     /// <summary>Retains an adapter's private scene and shared immutable shape snapshots; the adapter must never expose or mutate either after this call.</summary>
     internal PdfPageCanvas DrawingSnapshot(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style, string? linkUri, string? linkContents) =>
-        AddDrawing(drawing, x, y, width, height, style, linkUri, linkContents, rotationAngle: 0D, useDrawingSnapshot: true);
+        AddDrawing(drawing, x, y, width, height, style, linkUri, linkContents, rotation: 0D, useDrawingSnapshot: true);
 
-    private PdfPageCanvas AddDrawing(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style, string? linkUri, string? linkContents, double rotationAngle, bool useDrawingSnapshot) {
+    private PdfPageCanvas AddDrawing(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style, string? linkUri, string? linkContents, double rotation, bool useDrawingSnapshot) {
         Guard.NotNull(drawing, nameof(drawing));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
         ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
         Guard.Positive(width.ToPoints(), nameof(width));
         Guard.Positive(height.ToPoints(), nameof(height));
-        ValidateFiniteRotation(rotationAngle, nameof(rotationAngle), "Canvas drawing rotation angle must be finite.");
+        ValidateFiniteRotation(rotation, nameof(rotation), "Canvas drawing rotation angle must be finite.");
 
         DrawingBlock block = PdfDocument.CreateDrawingBlock(drawing, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, style, linkUri, linkContents, allowClippedOverflow: false, useDrawingSnapshot: useDrawingSnapshot);
-        _items.Add(new PdfCanvasDrawingItem(block, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotationAngle));
+        _items.Add(new PdfCanvasDrawingItem(block, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotation));
         return this;
     }
 
@@ -290,16 +273,12 @@ public sealed partial class PdfPageCanvas {
             linkUri,
             linkContents,
             allowClippedOverflow: true);
-        _items.Add(new PdfCanvasDrawingItem(block, x, y, width, height, rotationAngle: 0D));
+        _items.Add(new PdfCanvasDrawingItem(block, x, y, width, height, rotation: 0D));
         return this;
     }
 
     /// <summary>Adds a supported image at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style, string? linkUri, string? linkContents, string? alternativeText, double rotationAngle) =>
-        Image(imageBytes, x, y, width, height, style, linkUri, linkContents, alternativeText, rotationAngle, horizontalFlip: false, verticalFlip: false);
-
-    /// <summary>Adds a supported image at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? alternativeText = null, double rotationAngle = 0D, bool horizontalFlip = false, bool verticalFlip = false) {
+    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false) {
         Guard.NotNullOrEmpty(imageBytes, nameof(imageBytes));
         return ImageShared(
             PdfCanvasImageResource.Create(imageBytes),
@@ -310,8 +289,8 @@ public sealed partial class PdfPageCanvas {
             style,
             linkUri,
             linkContents,
-            alternativeText,
-            rotationAngle,
+            altText,
+            rotation,
             horizontalFlip,
             verticalFlip);
     }
@@ -323,16 +302,16 @@ public sealed partial class PdfPageCanvas {
             x, y, width, height, style: style, linkUri: linkUri, linkContents: linkContents, horizontalFlip: horizontalFlip,
             verticalFlip: verticalFlip, foreground: true, foregroundZOrder: zOrder);
 
-    internal PdfPageCanvas ImageShared(PdfCanvasImageResource imageResource, double x, double y, double width, double height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? alternativeText = null, double rotationAngle = 0D, bool horizontalFlip = false, bool verticalFlip = false, bool foreground = false, uint foregroundZOrder = 0, long? logicalOrder = null) {
+    internal PdfPageCanvas ImageShared(PdfCanvasImageResource imageResource, double x, double y, double width, double height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false, bool foreground = false, uint foregroundZOrder = 0, long? logicalOrder = null) {
         Guard.NotNull(imageResource, nameof(imageResource));
         ValidateCanvasCoordinate(x, nameof(x));
         ValidateCanvasCoordinate(y, nameof(y));
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.OptionalUriAction(linkUri, nameof(linkUri));
-        ValidateFiniteRotation(rotationAngle, nameof(rotationAngle), "Canvas image rotation angle must be finite.");
+        ValidateFiniteRotation(rotation, nameof(rotation), "Canvas image rotation angle must be finite.");
 
-        PdfImageStyle? imageStyle = PdfDocument.CreateImageStyle(OfficeAlignment.Left, style?.ClipPath, style?.Fit, spacingBefore: 0D, spacingAfter: 0D, style, alternativeText);
+        PdfImageStyle? imageStyle = PdfDocument.CreateImageStyle(OfficeAlignment.Left, style?.ClipPath, style?.Fit, spacingBefore: 0D, spacingAfter: 0D, style, altText);
         if (imageStyle != null) {
             PdfDocument.ValidateImageStyleForBox(imageStyle, width, height, nameof(style));
         }
@@ -352,7 +331,7 @@ public sealed partial class PdfPageCanvas {
             linkContents,
             useDataSnapshot: true,
             preparedStream: imageResource.PreparedStream,
-            svgDrawing: imageResource.SvgDrawing), x, y, rotationAngle, horizontalFlip, verticalFlip, foreground, foregroundZOrder, logicalOrder));
+            svgDrawing: imageResource.SvgDrawing), x, y, rotation, horizontalFlip, verticalFlip, foreground, foregroundZOrder, logicalOrder));
         return this;
     }
 
@@ -399,36 +378,26 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds a fixed-position table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas Table(IEnumerable<string[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return Table(rows, x, y, width, height, style, 0D, diagnosticHandler);
-    }
-
-    /// <summary>Adds a fixed-position table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas Table(IEnumerable<string[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style = null, double rotationAngle = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
+    public PdfPageCanvas Table(IEnumerable<string[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style = null, double rotation = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
         Guard.NotNull(rows, nameof(rows));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
         ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
         Guard.Positive(width.ToPoints(), nameof(width));
         Guard.Positive(height.ToPoints(), nameof(height));
-        ValidateFiniteRotation(rotationAngle, nameof(rotationAngle), "Canvas table rotation angle must be finite.");
-        _items.Add(new PdfCanvasTableItem(new TableBlock(rows, OfficeAlignment.Left, style), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotationAngle, diagnosticHandler));
+        ValidateFiniteRotation(rotation, nameof(rotation), "Canvas table rotation angle must be finite.");
+        _items.Add(new PdfCanvasTableItem(new TableBlock(rows, OfficeAlignment.Left, style), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotation, diagnosticHandler));
         return this;
     }
 
     /// <summary>Adds a fixed-position rich table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas Table(IEnumerable<PdfTableCell[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return Table(rows, x, y, width, height, style, 0D, diagnosticHandler);
-    }
-
-    /// <summary>Adds a fixed-position rich table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas Table(IEnumerable<PdfTableCell[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style = null, double rotationAngle = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
+    public PdfPageCanvas Table(IEnumerable<PdfTableCell[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style = null, double rotation = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
         Guard.NotNull(rows, nameof(rows));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
         ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
         Guard.Positive(width.ToPoints(), nameof(width));
         Guard.Positive(height.ToPoints(), nameof(height));
-        ValidateFiniteRotation(rotationAngle, nameof(rotationAngle), "Canvas table rotation angle must be finite.");
-        _items.Add(new PdfCanvasTableItem(new TableBlock(rows, OfficeAlignment.Left, style), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotationAngle, diagnosticHandler));
+        ValidateFiniteRotation(rotation, nameof(rotation), "Canvas table rotation angle must be finite.");
+        _items.Add(new PdfCanvasTableItem(new TableBlock(rows, OfficeAlignment.Left, style), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotation, diagnosticHandler));
         return this;
     }
 
@@ -483,7 +452,7 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds nested canvas content composited with the requested blend mode.</summary>
-    public PdfPageCanvas WithBlendMode(OfficeBlendMode blendMode, Action<PdfPageCanvas> build) =>
+    public PdfPageCanvas BlendMode(OfficeBlendMode blendMode, Action<PdfPageCanvas> build) =>
         Effect(OfficeTransform.Identity, 1D, blendMode, build);
 
     /// <summary>
@@ -553,7 +522,7 @@ public sealed partial class PdfPageCanvas {
                 run.Underline,
                 applyTextColor ? style.TextColor : run.Color,
                 run.Italic,
-                run.Strike,
+                run.Strikethrough,
                 (applyFontSize ? style.FontSize!.Value : run.FontSize),
                 applyFont ? style.Font : run.StandardFont,
                 run.LinkUri,
@@ -565,7 +534,7 @@ public sealed partial class PdfPageCanvas {
                 run.BackgroundColor,
                 run.FontFamily,
                 run.UnderlineStyle,
-                run.StrikeStyle,
+                run.StrikethroughStyle,
                 run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection));
@@ -695,14 +664,14 @@ internal sealed class PdfCanvasArtifactItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasFigureItem : PdfCanvasItem {
-    public PdfCanvasFigureItem(string alternativeText, IReadOnlyList<PdfCanvasItem> items, long? logicalOrder = null)
+    public PdfCanvasFigureItem(string altText, IReadOnlyList<PdfCanvasItem> items, long? logicalOrder = null)
         : base(0D, 0D) {
-        AlternativeText = alternativeText;
+        AltText = altText;
         Items = items;
         LogicalOrder = logicalOrder;
     }
 
-    public string AlternativeText { get; }
+    public string AltText { get; }
     internal long? LogicalOrder { get; }
     public IReadOnlyList<PdfCanvasItem> Items { get; }
 }
@@ -749,13 +718,13 @@ internal sealed class PdfCanvasTextItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasTextBoxItem : PdfCanvasItem {
-    public PdfCanvasTextBoxItem(IReadOnlyList<PdfTextRun> runs, double x, double y, double width, double height, PdfCanvasTextBoxStyle style, double rotationAngle, Action<PdfLayoutDiagnostic>? diagnosticHandler)
+    public PdfCanvasTextBoxItem(IReadOnlyList<PdfTextRun> runs, double x, double y, double width, double height, PdfCanvasTextBoxStyle style, double rotation, Action<PdfLayoutDiagnostic>? diagnosticHandler)
         : base(x, y) {
         Runs = runs;
         Width = width;
         Height = height;
         Style = style.Clone();
-        RotationAngle = rotationAngle;
+        RotationAngle = rotation;
         DiagnosticHandler = diagnosticHandler;
     }
 
@@ -777,10 +746,10 @@ internal sealed class PdfCanvasTextBoxItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasShapeItem : PdfCanvasItem {
-    public PdfCanvasShapeItem(ShapeBlock block, double x, double y, double rotationAngle)
+    public PdfCanvasShapeItem(ShapeBlock block, double x, double y, double rotation)
         : base(x, y) {
         Block = block;
-        RotationAngle = rotationAngle;
+        RotationAngle = rotation;
     }
 
     public ShapeBlock Block { get; }
@@ -789,12 +758,12 @@ internal sealed class PdfCanvasShapeItem : PdfCanvasItem {
 
 internal sealed class PdfCanvasDrawingItem : PdfCanvasItem {
     internal IReadOnlyDictionary<string, PdfCanvasSourceContent>? SourceStructure { get; set; }
-    public PdfCanvasDrawingItem(DrawingBlock block, double x, double y, double width, double height, double rotationAngle)
+    public PdfCanvasDrawingItem(DrawingBlock block, double x, double y, double width, double height, double rotation)
         : base(x, y) {
         Block = block;
         Width = width;
         Height = height;
-        RotationAngle = rotationAngle;
+        RotationAngle = rotation;
     }
 
     public DrawingBlock Block { get; }
@@ -804,10 +773,10 @@ internal sealed class PdfCanvasDrawingItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasImageItem : PdfCanvasItem {
-    public PdfCanvasImageItem(ImageBlock block, double x, double y, double rotationAngle, bool horizontalFlip, bool verticalFlip, bool foreground = false, uint foregroundZOrder = 0, long? logicalOrder = null)
+    public PdfCanvasImageItem(ImageBlock block, double x, double y, double rotation, bool horizontalFlip, bool verticalFlip, bool foreground = false, uint foregroundZOrder = 0, long? logicalOrder = null)
         : base(x, y) {
         Block = block;
-        RotationAngle = rotationAngle;
+        RotationAngle = rotation;
         HorizontalFlip = horizontalFlip;
         VerticalFlip = verticalFlip;
         Foreground = foreground;
@@ -888,12 +857,12 @@ internal sealed class PdfCanvasHighlightAnnotationItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasTableItem : PdfCanvasItem {
-    public PdfCanvasTableItem(TableBlock block, double x, double y, double width, double height, double rotationAngle, Action<PdfLayoutDiagnostic>? diagnosticHandler)
+    public PdfCanvasTableItem(TableBlock block, double x, double y, double width, double height, double rotation, Action<PdfLayoutDiagnostic>? diagnosticHandler)
         : base(x, y) {
         Block = block;
         Width = width;
         Height = height;
-        RotationAngle = rotationAngle;
+        RotationAngle = rotation;
         DiagnosticHandler = diagnosticHandler;
     }
 

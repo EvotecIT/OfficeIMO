@@ -49,8 +49,8 @@ public sealed class ReaderHtmlModularTests {
         Assert.Equal("image", visual.Kind);
         Assert.Equal(image.PayloadHash, visual.PayloadHash);
         stream.Position = 0;
-        OfficeDocumentReadResult jsonResult = OfficeDocumentReadResultJson.Deserialize(
-            HtmlReaderAdapter.ReadDocumentJson(stream, "rich.html"));
+        OfficeDocumentReadResult jsonResult = OfficeDocumentReadResult.Parse(
+            HtmlReaderAdapter.ReadDocument(stream, "rich.html").ToJson());
         Assert.Equal(ReaderInputKind.Html, jsonResult.Kind);
         Assert.Contains("officeimo.reader.html.rich-v5", result.CapabilitiesUsed);
     }
@@ -318,7 +318,7 @@ public sealed class ReaderHtmlModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(Encoding.UTF8.GetByteCount(html), c.SourceLengthBytes);
+            Assert.Equal(Encoding.UTF8.GetByteCount(html), c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
         });
     }
@@ -478,7 +478,7 @@ public sealed class ReaderHtmlModularTests {
         Assert.False(string.IsNullOrWhiteSpace(warning.SourceHash));
         Assert.False(string.IsNullOrWhiteSpace(warning.ChunkHash));
         Assert.True(warning.TokenEstimate.HasValue && warning.TokenEstimate.Value >= 1);
-        Assert.Equal(Encoding.UTF8.GetByteCount("<html><body></body></html>"), warning.SourceLengthBytes);
+        Assert.Equal(Encoding.UTF8.GetByteCount("<html><body></body></html>"), warning.SourceLength);
         Assert.Null(warning.SourceLastWriteUtc);
     }
 
@@ -597,7 +597,7 @@ public sealed class ReaderHtmlModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(stream.Length, c.SourceLengthBytes);
+            Assert.Equal(stream.Length, c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
         });
     }
@@ -618,7 +618,7 @@ public sealed class ReaderHtmlModularTests {
                 Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
                 Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
                 Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-                Assert.True(c.SourceLengthBytes.HasValue && c.SourceLengthBytes.Value > 0);
+                Assert.True(c.SourceLength.HasValue && c.SourceLength.Value > 0);
                 Assert.True(c.SourceLastWriteUtc.HasValue);
             });
         } finally {
@@ -782,7 +782,7 @@ public sealed class ReaderHtmlModularTests {
         Assert.Contains("officeimo.html.quotes", result.CapabilitiesUsed);
         Assert.Contains("officeimo.html.code", result.CapabilitiesUsed);
 
-        OfficeDocumentReadResult roundTrip = OfficeDocumentReadResultJson.Deserialize(
+        OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(
             HtmlReaderAdapter.ReadContentDocumentJson(html, "chapter.xhtml"));
         Assert.Equal("Cover chart", Assert.Single(roundTrip.Assets).AltText);
         Assert.Contains("officeimo.html.accessibility", roundTrip.CapabilitiesUsed);

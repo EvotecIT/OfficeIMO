@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using System.Security;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
@@ -8,6 +7,21 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Reports signature fields, byte ranges, DocMDP, DSS/LTV evidence and preservation markers.</summary>
+/// <example>
+///   <summary>Inspect signatures</summary>
+///   <code>Get-OfficePdfSignature -Path .\Contracts\MSA-Contoso-Signed.pdf</code>
+///   <para>Reports the signature fields, byte ranges and validation findings of a signed PDF.</para>
+/// </example>
+/// <example>
+///   <summary>Audit signed contracts</summary>
+///   <code>Get-ChildItem -Path .\Contracts -Filter '*-Signed.pdf' | ForEach-Object {
+///     $report = Get-OfficePdfSignature -LiteralPath $_.FullName
+///     if ($report.Findings) {
+///         [pscustomobject]@{ File = $_.Name; Findings = $report.Findings.Count }
+///     }
+/// }</code>
+///   <para>Checks every signed contract in a folder and lists the files that have findings to follow up.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfSignature", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfSignatureValidationReport))]
 public sealed class GetOfficePdfSignatureCommand : PSCmdlet {

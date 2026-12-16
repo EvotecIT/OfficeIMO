@@ -18,9 +18,14 @@ public partial class MarkdownDocument : IDisposable {
     }
 
     /// <summary>Parses Markdown text into the document model.</summary>
-    public static MarkdownDocument Parse(string markdown, MarkdownLoadOptions? options = null) =>
-        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(markdown, options),
+    /// <param name="text">The Markdown text.</param>
+    /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Checked before parsing starts.</param>
+    public static MarkdownDocument Parse(string text, MarkdownLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(text, options),
             (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
+    }
 
     private static OfficeConversionReport CreateLoadReport(MarkdownDocument document, string source, TimeSpan elapsed) =>
         new OfficeConversionReport(source, "Markdown", itemsWritten: document.Blocks.Count, elapsed: elapsed);
@@ -57,7 +62,7 @@ public partial class MarkdownDocument : IDisposable {
             (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
 
     private static MarkdownDocument LoadCore(Stream stream, MarkdownLoadOptions? options, CancellationToken cancellationToken) {
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options?.MaxInputBytes);
+        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options?.MaxInputBytes ?? MarkdownLoadOptions.DefaultMaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseCore(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
     }
@@ -81,7 +86,7 @@ public partial class MarkdownDocument : IDisposable {
 
     private static async Task<MarkdownDocument> LoadCoreAsync(Stream stream, MarkdownLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new MarkdownLoadOptions()).Clone();
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options?.MaxInputBytes).ConfigureAwait(false);
+        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options?.MaxInputBytes ?? MarkdownLoadOptions.DefaultMaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseCore(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
     }

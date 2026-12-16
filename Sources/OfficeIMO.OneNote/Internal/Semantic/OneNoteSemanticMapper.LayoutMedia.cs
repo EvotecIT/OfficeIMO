@@ -31,9 +31,9 @@ internal static partial class OneNoteSemanticMapper {
             ? null
             : space.GetObject(image.WebPictureContainerObjectId);
         PopulateBinaryPayload(image, picture, materializer);
-        if (image.Payload == null && webPicture != null) {
+        if (image.Bytes == null && webPicture != null) {
             PopulateBinaryPayload(image, webPicture, materializer);
-            image.PayloadUsesWebPictureContainer = image.Payload != null;
+            image.PayloadUsesWebPictureContainer = image.Bytes != null;
         }
         ApplyTags(image, item, space);
         return image;

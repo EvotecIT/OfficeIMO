@@ -80,7 +80,7 @@ public sealed class EpubMergePartialSelectorContracts {
     }
 
     private static EpubPublication Book(string content) {
-        var book = EpubPublication.Create("Partial selector repair", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Partial selector repair", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1>First</h1>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1 id='heading'>Second</h1>" + content);
         return book;

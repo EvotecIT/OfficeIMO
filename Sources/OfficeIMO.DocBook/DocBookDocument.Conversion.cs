@@ -635,7 +635,7 @@ public sealed partial class DocBookDocument {
         XNamespace targetDocBookNamespace = selectedProfile == DocBookProfile.DocBook52
             ? DocBookSchemaProfiles.DocBook52.NamespaceUri : XNamespace.None;
         bool requalifySourceVocabulary = sourceProfile != null && sourceProfileIsSupported && selectedProfile != inferredProfile;
-        DocBookDocument document = selectedKind == DocBookDocumentKind.Article ? CreateArticle(selectedProfile) : CreateBook(selectedProfile);
+        DocBookDocument document = Create(new DocBookCreateOptions { Kind = selectedKind, Profile = selectedProfile });
         if (!sourceKindIsSupported) {
             diagnostics.Add(new DocBookDiagnostic("DB114", OfficeDiagnosticSeverity.Warning,
                 $"The unsupported source DocBook kind '{sourceKind}' was normalized to '{selectedKind.ToString().ToLowerInvariant()}'."));

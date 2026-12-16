@@ -100,7 +100,7 @@ public sealed class EpubMergeMatterContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Matter merge", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Matter merge", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1 id='first'>First</h1><p>Introduction.</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1 id='second'>Second</h1><p>Main text.</p><a href='#second'>Back</a>");
         return book;

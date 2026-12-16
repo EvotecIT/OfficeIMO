@@ -69,7 +69,7 @@ public sealed class WordXmlInterchangeTests {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
         using WordDocument document = WordDocument.Load(input, null, out OfficeConversionReport report);
         Assert.True(document.SourceFormatDescriptor.IsMacroEnabled);
-        Assert.False(document.HasMacros);
+        Assert.False(document.HasVbaProject);
         Assert.Contains(report.Diagnostics, finding => finding.LossKind == OfficeConversionLossKind.Omission &&
             finding.Location?.EndsWith("}docSuppData", StringComparison.Ordinal) == true);
         Assert.Equal("Inert migration source", document.Paragraphs.Single().Text);

@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
         foreach (JsonElement expectedSource in manifest.RootElement.GetProperty("sources").EnumerateArray()) {
             string path = CorpusFixture(expectedSource.GetProperty("path").GetString()!);
             Assert.Equal(expectedSource.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-            var source = IWorkSourceDocument.Load(path);
+            var source = IWorkDocument.Load(path);
             IEnumerable<IWorkTable> tables = source.Kind switch {
                 IWorkDocumentKind.Pages => source.ReadPages().Tables,
                 IWorkDocumentKind.Numbers => source.ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables),
@@ -42,7 +42,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Native_Keynote_table_fonts_alignment_and_pagination_loss_survive_saved_PPTX() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
@@ -51,7 +51,7 @@ public sealed partial class IWorkBoundaryTests {
         var table = Assert.Single(reopened.Slides.SelectMany(slide => slide.Tables));
         for (int row = 0; row < 3; row++) for (int column = 0; column < 3; column++) {
             var paragraph = Assert.Single(table.GetCell(row, column).Paragraphs);
-            Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextAlignment.Center, paragraph.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Center, paragraph.Alignment);
             Assert.All(paragraph.Runs, run => {
                 Assert.Equal(OfficeLength.Points(32), run.FontSize);
                 Assert.Equal("HelveticaNeue", run.FontFamily);
@@ -60,13 +60,13 @@ public sealed partial class IWorkBoundaryTests {
         }
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED"
             && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
-        using var strict = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var strict = IWorkDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(strict.IsVisualFallback);
     }
 
     [Fact]
     public void Native_Pages_selected_table_fonts_survive_saved_DOCX_including_empty_rich_paragraphs() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
         for (int index = 0; index < result.Projection.Tables.Count; index++) {
@@ -86,7 +86,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Table_role_precedence_selected_override_and_unstored_empty_cells_survive_saved_destinations(IWorkDocumentKind kind) {
         using var package = TableTextStylePackage(kind);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         IWorkTable table = kind switch {
             IWorkDocumentKind.Pages => source.ReadPages().Tables[0],
             IWorkDocumentKind.Numbers => source.ReadNumbers().Sheets[0].Tables[0],
@@ -97,7 +97,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(42d, table.GetCell(1, 1)!.Value);
         Assert.Equal(18, table.GetParagraphStyle(1, 1)!.TextStyle.FontSizePoints);
         Assert.False(table.GetParagraphStyle(1, 1)!.TextStyle.Bold);
-        Assert.Equal(IWorkTextAlignment.Right, table.GetParagraphStyle(1, 1)!.Alignment);
+        Assert.Equal(OfficeAlignment.Right, table.GetParagraphStyle(1, 1)!.Alignment);
         Assert.Equal(18, table.GetParagraphStyle(1, 2)!.TextStyle.FontSizePoints);
         Assert.Equal(14, table.GetParagraphStyle(1, 3)!.TextStyle.FontSizePoints);
         Assert.Equal(16, table.GetParagraphStyle(2, 1)!.TextStyle.FontSizePoints);
@@ -113,7 +113,7 @@ public sealed partial class IWorkBoundaryTests {
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             var numeric = reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0];
             Assert.Equal("42", numeric.Text); Assert.False(numeric.Bold); Assert.Equal(18, numeric.FontSize?.ToPoints());
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, numeric.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Right, numeric.Alignment);
             Assert.Equal(20, reopened.Tables[0].Rows[2].Cells[1].Paragraphs[0].FontSize?.ToPoints());
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var result = source.ConvertToExcel(policy); Assert.False(result.IsVisualFallback);
@@ -121,7 +121,7 @@ public sealed partial class IWorkBoundaryTests {
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
             var sheet = reopened.Sheets[0]; Assert.True(sheet.TryGetCellValueSnapshot(1, 1, out var value)); Assert.Equal(OfficeIMO.Excel.ExcelCellValueKind.Number, value!.Kind); Assert.Equal("42", value.RawValue);
             Assert.Equal(18, sheet.Cell(1, 1).GetStyle().FontSize?.ToPoints()); Assert.False(sheet.Cell(1, 1).GetStyle().Bold);
-            Assert.Equal("right", sheet.Cell(1, 1).GetStyle().HorizontalAlignment);
+            Assert.Equal(OfficeIMO.Excel.ExcelHorizontalAlignment.Right, sheet.Cell(1, 1).GetStyle().HorizontalAlignment);
             Assert.Equal(20, sheet.Cell(3, 2).GetStyle().FontSize?.ToPoints());
         } else {
             using var result = source.ConvertToPowerPoint(policy); Assert.False(result.IsVisualFallback);
@@ -130,12 +130,12 @@ public sealed partial class IWorkBoundaryTests {
             var target = Assert.Single(reopened.Slides[0].Tables);
             Assert.Equal(18, target.GetCell(0, 0).Paragraphs[0].Runs[0].FontSize?.ToPoints());
             Assert.False(target.GetCell(0, 0).Paragraphs[0].Runs[0].Bold);
-            Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextAlignment.Right, target.GetCell(0, 0).Paragraphs[0].Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Right, target.GetCell(0, 0).Paragraphs[0].Alignment);
             Assert.Equal(20, target.GetCell(2, 1).Paragraphs[0].Runs[0].FontSize?.ToPoints());
         }
         package.Position = 0;
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
-            var bounded = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxMaterializedCells = 1 });
+            var bounded = IWorkDocument.Load(package, new IWorkLoadOptions { MaxMaterializedCells = 1 });
             _ = kind switch { IWorkDocumentKind.Pages => (object)bounded.ReadPages(), IWorkDocumentKind.Numbers => bounded.ReadNumbers(), _ => bounded.ReadKeynote() };
         });
         Assert.Equal("MaxMaterializedCells", error.LimitName);
@@ -158,7 +158,7 @@ public sealed partial class IWorkBoundaryTests {
             _ => TableParagraphStyle(30, 18, false, 31)
         };
         using var package = TableTextStylePackage(IWorkDocumentKind.Pages, style);
-        var projection = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxTextStyleInheritanceDepth = defect == "depth" ? 1 : 128 }).ReadPages();
+        var projection = IWorkDocument.Load(package, new IWorkLoadOptions { MaxTextStyleInheritanceDepth = defect == "depth" ? 1 : 128 }).ReadPages();
         var table = Assert.Single(projection.Tables);
         Assert.Equal(42d, table.GetCell(1, 1)!.Value);
         Assert.Null(table.GetParagraphStyle(1, 1)); Assert.NotNull(table.GetParagraphStyle(1, 3));
@@ -180,7 +180,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote, 4001f)]
     public void Selected_table_font_outside_destination_range_falls_back_even_under_partial_policy(IWorkDocumentKind kind, float size) {
         using var package = TableTextStylePackage(kind, TableParagraphStyle(30, size, false));
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));
@@ -199,7 +199,7 @@ public sealed partial class IWorkBoundaryTests {
         string name = new string('A', 256);
         using var package = TableTextStylePackage(IWorkDocumentKind.Numbers,
             TableParagraphStyle(30, 18, false, fontName: name));
-        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(
+        using var result = IWorkDocument.Load(package).ConvertToExcel(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
@@ -212,7 +212,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Numbers_rich_text_run_oversized_font_name_falls_back_before_cell_style_expansion() {
         string name = new string('B', 256);
         using var package = TableTextStylePackage(IWorkDocumentKind.Numbers, richRunFontName: name);
-        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(
+        using var result = IWorkDocument.Load(package).ConvertToExcel(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
@@ -225,13 +225,13 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Mixed_selected_text_and_cell_styles_share_one_catalog_budget_and_preserve_both_properties() {
         using var selected = TableTextStylePackage(IWorkDocumentKind.Pages, cellStyle: true);
-        var limited = IWorkSourceDocument.Load(selected, new IWorkLoadOptions { MaxTableCatalogEntries = 2 });
+        var limited = IWorkDocument.Load(selected, new IWorkLoadOptions { MaxTableCatalogEntries = 2 });
         Assert.All(limited.ReadPages().Tables[0].Cells, cell => {
-            Assert.Equal("FF0000", cell.Fill!.Color!.RgbHex);
+            Assert.Equal("FF0000", cell.Fill!.Color!.Value.ToRgbHex());
             Assert.Equal(18, cell.ParagraphStyle!.TextStyle.FontSizePoints);
         });
         selected.Position = 0;
-        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(selected,
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkDocument.Load(selected,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadPages());
     }
 
@@ -240,7 +240,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Explicit_empty_rich_paragraph_font_overrides_table_defaults_in_saved_documents(IWorkDocumentKind kind) {
         using var package = TableTextStylePackage(kind, emptyRichParagraph: true);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         IWorkTable table = kind == IWorkDocumentKind.Pages ? source.ReadPages().Tables[0] : source.ReadKeynote().Slides[0].Tables[0];
         Assert.Equal(18, table.GetParagraphStyle(1, 1)!.TextStyle.FontSizePoints);
         Assert.All(table.GetCell(1, 1)!.RichText!.Paragraphs, paragraph => {
@@ -279,7 +279,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = TableTextStylePackage(IWorkDocumentKind.Pages,
             TableParagraphStyle(30, 18, false, spaceBefore: 12, spaceAfter: 8),
             richRunFontName: "HelveticaNeue", richSpaceBefore: before, richSpaceAfter: after);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         IWorkTable table = source.ReadPages().Tables[0];
         Assert.Equal(12d, table.GetParagraphStyle(1, 1)!.SpaceBeforePoints);
         Assert.Equal(8d, table.GetParagraphStyle(1, 1)!.SpaceAfterPoints);
@@ -298,11 +298,11 @@ public sealed partial class IWorkBoundaryTests {
         var cells = reopened.Tables[0].Rows[0].Cells;
         Assert.Contains("Styled", cells[0].Paragraphs.Select(paragraph => paragraph.Text));
         Assert.All(cells[0].Paragraphs, paragraph => {
-            Assert.Equal(expectedBefore, paragraph.LineSpacingBefore?.ToPoints());
-            Assert.Equal(expectedAfter, paragraph.LineSpacingAfter?.ToPoints());
+            Assert.Equal(expectedBefore, paragraph.SpacingBefore?.ToPoints());
+            Assert.Equal(expectedAfter, paragraph.SpacingAfter?.ToPoints());
         });
-        Assert.Equal(12d, cells[1].Paragraphs[0].LineSpacingBefore?.ToPoints());
-        Assert.Equal(8d, cells[1].Paragraphs[0].LineSpacingAfter?.ToPoints());
+        Assert.Equal(12d, cells[1].Paragraphs[0].SpacingBefore?.ToPoints());
+        Assert.Equal(8d, cells[1].Paragraphs[0].SpacingAfter?.ToPoints());
     }
 
     [Theory]
@@ -310,7 +310,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote, 4001f)]
     public void Empty_rich_paragraph_font_outside_destination_range_falls_back(IWorkDocumentKind kind, float fontSize) {
         using var package = TableTextStylePackage(kind, emptyRichParagraph: true, richParagraphFontSize: fontSize);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));
@@ -332,8 +332,8 @@ public sealed partial class IWorkBoundaryTests {
         if (expected.TryGetProperty("underline", out var underline)) Assert.Equal(underline.GetInt32() != 0, text.Underline);
         if (expected.TryGetProperty("strikethru", out var strike)) Assert.Equal(strike.GetInt32() != 0, text.Strikethrough);
         if (expected.TryGetProperty("alignment", out var alignment)) Assert.Equal(alignment.GetInt32() switch {
-            0 => IWorkTextAlignment.Left, 1 => IWorkTextAlignment.Right, 2 => IWorkTextAlignment.Center,
-            3 => IWorkTextAlignment.Justified, _ => IWorkTextAlignment.Natural }, actual.Alignment);
+            0 => OfficeAlignment.Left, 1 => OfficeAlignment.Right, 2 => OfficeAlignment.Center,
+            3 => OfficeAlignment.Justify, _ => OfficeAlignment.Start }, actual.Alignment);
     }
 
     [Theory]
@@ -346,7 +346,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Header_roles_do_not_add_bold_to_plain_or_rich_source_cell_fonts(IWorkDocumentKind kind, bool richText) {
         using var package = TableTextStylePackage(kind, TableParagraphStyle(30, 18, null),
             richRunFontName: richText ? "Arial" : null, richParagraphBold: null);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {

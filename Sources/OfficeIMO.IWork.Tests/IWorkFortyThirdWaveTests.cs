@@ -30,7 +30,7 @@ public sealed partial class IWorkBoundaryTests {
             ("Index/Document.iwa", FrameIwa(records)),
             ("preview.png", ValidPreviewPng()));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         IWorkTextBox textBox = Assert.Single(result.Projection.TextBoxObjects);
 
         Assert.True(result.Projection.HasEditableContent);
@@ -38,7 +38,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal("Shared body", result.Projection.Body.PlainText);
         Assert.Equal("Shared body", textBox.Content.PlainText);
         Assert.Equal("https://example.test/body-alias", textBox.Hyperlink);
-        Assert.Equal("Aliased body text box", textBox.AccessibilityDescription);
+        Assert.Equal("Aliased body text box", textBox.AltText);
         Assert.Single(result.Value.Images);
     }
 
@@ -47,7 +47,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackageWithStyleChain(
             depth: 1, includePreview: true, fontSize: 10.25f);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.Projection.HasEditableContent);
         Assert.True(result.IsVisualFallback);
@@ -59,7 +59,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesImagePackage(
             duplicateMetadata: false, imageCount: 1,
             imageBytes: ValidPreviewPng(), malformedIdentifierWire: true);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(
+        IWorkDocument source = IWorkDocument.Load(
             package, IWorkDocumentKind.Pages);
         IWorkArchiveRecord image = Assert.Single(source.Records,
             record => record.MessageType == 3005);
@@ -76,7 +76,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesImagePackage(
             duplicateMetadata: false, imageCount: 1,
             imageBytes: ValidPreviewPng(), malformedImageIdentifierWire: true);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(
+        IWorkDocument source = IWorkDocument.Load(
             package, IWorkDocumentKind.Pages);
         IWorkArchiveRecord image = Assert.Single(source.Records,
             record => record.MessageType == 3005);
@@ -93,7 +93,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(
             1, fontSize: 10.125f);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.Projection.HasEditableContent);
         Assert.True(result.IsVisualFallback);
@@ -109,7 +109,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Malformed Boolean", 1, 1, value, boolean: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         IWorkTableCell cell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);
 
@@ -127,7 +127,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Boolean", 1, 1, value, boolean: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
         IWorkTableCell cell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);
 

@@ -19,7 +19,7 @@ public class PowerPointHyperlinkTextColorTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextRun run;
         if (tableCell) {
-            PowerPointTableCell cell = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80)).GetCell(0, 0);
+            PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(80) }).GetCell(0, 0);
             cell.Text = "Linked label";
             run = cell.Runs.Single();
         } else {

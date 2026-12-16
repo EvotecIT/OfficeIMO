@@ -25,8 +25,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 Convert-OfficeDocument -Document $document -To Pdf -OutputPath $outputPath -WhatIf -ErrorAction Stop
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf published a conversion' }
-                $document | Convert-OfficeDocument -To Html -SummaryVariable htmlReport -ErrorAction Stop
-                Convert-OfficeDocument -Document $document -To Pdf -OutputPath $outputPath -SummaryVariable pdfReport -ErrorAction Stop
+                $document | Convert-OfficeDocument -To Html -ReportVariable htmlReport -ErrorAction Stop
+                Convert-OfficeDocument -Document $document -To Pdf -OutputPath $outputPath -ReportVariable pdfReport -ErrorAction Stop
                 $pdfReport
                 """);
             var output = shell.Invoke();
@@ -175,7 +175,9 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 var pdf = PdfDocument.Create();
                 pdf.Compose(compose => compose.Content(content => content.Paragraph(p => p.AddText(text))));
                 return pdf;
-            case "Markdown": return OfficeIMO.Markdown.MarkdownDocument.Create().H1(text);
+            case "Markdown": var markdown = OfficeIMO.Markdown.MarkdownDocument.Create();
+            markdown.AddHeading(text, 1);
+            return markdown;
             case "Html": return OfficeIMO.Html.HtmlConversionDocument.Parse("<h1>" + text + "</h1>");
             case "Rtf":
                 var rtf = OfficeIMO.Rtf.RtfDocument.Create();
@@ -183,10 +185,10 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 return rtf;
             case "Odf":
                 var odf = OfficeIMO.OpenDocument.OdgDocument.Create();
-                odf.AddPage("Evidence").Shapes.AddTextBox(OfficeIMO.OpenDocument.OdfRect.FromCentimeters(1, 1, 10, 2), text);
+                odf.AddPage("Evidence").Shapes.AddTextBox(new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(10), OfficeIMO.OfficeLength.Centimeters(2)), text);
                 return odf;
             case "Epub":
-                var epub = OfficeIMO.Epub.EpubPublication.Create("Evidence");
+                var epub = OfficeIMO.Epub.EpubPublication.Create(new OfficeIMO.Epub.EpubPublicationCreateOptions { Title = "Evidence" });
                 epub.AddChapter("opening", "EPUB/text/opening.xhtml", "Opening", "<p>" + text + "</p>");
                 return epub;
             case "Visio":

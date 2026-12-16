@@ -7,15 +7,26 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown task list.</summary>
 /// <example>
 ///   <summary>Add a release checklist.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ReleaseChecklist.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release checklist'
 ///     Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 1, 2
 /// }</code>
 ///   <para>Appends an unordered task list and marks the first two items as completed.</para>
 /// </example>
+/// <example>
+///   <summary>Track a migration from a CSV.</summary>
+///   <code>$steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
+/// $done = for ($i = 0; $i -lt $steps.Count; $i++) {
+///     if ($steps[$i].Status -eq 'Done') { $i + 1 }
+/// }
+/// New-OfficeMarkdown -Path .\Reports\Migration-Checklist.md -Force {
+///     MarkdownHeading 'Mailbox migration checklist'
+///     MarkdownTaskList -Items $steps.Step -Completed $done
+/// }</code>
+///   <para>Checks off every step whose status is Done in the tracking file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTaskList", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTaskList") ]
 public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
 {
@@ -38,7 +49,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
     [Parameter]
     public SwitchParameter AllCompleted { get; set; }
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -46,6 +57,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         var items = NormalizeItems(Items);
         if (items.Count == 0)
         {
@@ -53,7 +65,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
         }
 
         var completed = BuildCompletedSet(items.Count);
-        doc.BulletList(builder =>
+        doc.AddList(builder =>
         {
             for (var i = 0; i < items.Count; i++)
             {
@@ -63,7 +75,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

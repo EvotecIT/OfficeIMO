@@ -77,9 +77,7 @@ public static partial class WordOdtConverterExtensions {
                         imageValidationBudget)) {
                         throw new NotSupportedException("The Word image payload is incomplete or unsupported.");
                     }
-                    target.AddImage(bytes, storedFileName,
-                        OdfLength.Points(image.Width?.ToPoints() ?? 72D), OdfLength.Points(image.Height?.ToPoints() ?? 72D),
-                        image.IsInline ? OdtImageAnchor.Inline : OdtImageAnchor.Paragraph);
+                    target.AddImage(bytes, image.Width ?? OfficeIMO.OfficeLength.Points(72D), image.Height ?? OfficeIMO.OfficeLength.Points(72D), new OdtImageOptions { FileName = storedFileName, Anchor = image.IsInline ? OdtImageAnchor.Inline : OdtImageAnchor.Paragraph });
                     images++;
                     wrote = true;
                 } catch (NotSupportedException) {

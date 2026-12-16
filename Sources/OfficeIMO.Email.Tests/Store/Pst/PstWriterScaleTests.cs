@@ -52,9 +52,9 @@ public sealed class PstWriterScaleTests {
             Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(45),
                 $"Creating {itemCount:N0} items took {stopwatch.Elapsed}.");
             using EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions(maxItemCount: itemCount));
+                new EmailStoreReaderOptions { MaxItemCount = itemCount });
             Assert.Equal(itemCount, session.EnumerateItems(
-                new EmailStoreEnumerationOptions(maxItems: itemCount)).Count());
+                new EmailStoreEnumerationOptions { MaxItems = itemCount }).Count());
             _output.WriteLine(
                 "PST items: {0:N0}; bytes: {1:N0}; retained growth: {2:N0}; elapsed: {3}",
                 itemCount, report.BytesWritten, retainedGrowth, stopwatch.Elapsed);

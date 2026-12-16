@@ -22,12 +22,12 @@ namespace OfficeIMO.Excel {
             throw new InvalidOperationException("The drawing is not in a drawing anchor.");
         }
 
-        internal static ExcelImagePlacement GetPlacement(OfficeXmlNode anchor) {
-            if (!anchor.Is(Xdr, "twoCellAnchor")) return ExcelImagePlacement.FreeFloating;
+        internal static ExcelDrawingPlacement GetPlacement(OfficeXmlNode anchor) {
+            if (!anchor.Is(Xdr, "twoCellAnchor")) return ExcelDrawingPlacement.FreeFloating;
             string? editAs = anchor.Attribute("editAs");
-            if (editAs == "oneCell") return ExcelImagePlacement.MoveOnly;
-            if (editAs == "absolute") return ExcelImagePlacement.FreeFloating;
-            return ExcelImagePlacement.MoveAndSize;
+            if (editAs == "oneCell") return ExcelDrawingPlacement.MoveOnly;
+            if (editAs == "absolute") return ExcelDrawingPlacement.FreeFloating;
+            return ExcelDrawingPlacement.MoveAndSize;
         }
 
         internal static int FromRow(OfficeXmlNode anchor) => ParseMarkerIndex(anchor.Child(Xdr, "from").ChildText(Xdr, "row"));

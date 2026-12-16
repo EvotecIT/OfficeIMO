@@ -5,6 +5,22 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets shapes from a document, section or paragraph.</summary>
+/// <example>
+///   <summary>List the shapes in a document</summary>
+///   <code>Get-OfficeWordShape -Path .\Reports\Service-Health.docx</code>
+///   <para>Returns every shape in the report.</para>
+/// </example>
+/// <example>
+///   <summary>Count shapes per section</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx -ReadOnly
+/// $index = 0
+/// foreach ($section in Get-OfficeWordSection -Document $doc) {
+///     $index++
+///     [pscustomobject]@{ Section = $index; Shapes = @(Get-OfficeWordShape -Section $section).Count }
+/// }
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Reads each section of an opened document and reports how many shapes it holds.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordShape", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordShape))]
 public sealed class GetOfficeWordShapeCommand : PSCmdlet {

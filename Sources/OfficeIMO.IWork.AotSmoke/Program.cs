@@ -24,7 +24,7 @@ foreach (var (name, hash) in fixtures) {
     using var input = new MemoryStream(bytes, writable: false);
     using var saved = new MemoryStream();
     if (name.EndsWith(".pages", StringComparison.Ordinal)) {
-        using var result = IWorkSourceDocument.Load(input, new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord();
+        using var result = IWorkDocument.Load(input, new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord();
         result.RequireCompleteEditableReconstruction();
         Require(!result.IsVisualFallback, "Pages unexpectedly used visual fallback.");
         result.Value.Save(saved); saved.Position = 0;
@@ -32,7 +32,7 @@ foreach (var (name, hash) in fixtures) {
         Require(reopened.Paragraphs.Any(p => p.Text == "hello pages"), "Saved DOCX lost Pages body text.");
         Require(result.Report.PreservedRecords.Count > 0, "Pages lost source evidence.");
     } else if (name.EndsWith(".key", StringComparison.Ordinal)) {
-        using var result = IWorkSourceDocument.Load(input, new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(input, new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint();
         result.RequireCompleteEditableReconstruction();
         Require(!result.IsVisualFallback, "Keynote unexpectedly used visual fallback.");
         result.Value.Save(saved); saved.Position = 0;
@@ -43,13 +43,13 @@ foreach (var (name, hash) in fixtures) {
             && reopened.Slides[0].TextBoxes.Any(t => t.Text.Contains("first bullet", StringComparison.Ordinal))
             && reopened.Slides[1].TextBoxes.Any(t => t.Text.Contains("second slide", StringComparison.Ordinal)),
             "Saved PPTX lost native titles or body text.");
-        Require(reopened.Slides.Any(s => s.GetSpeakerNotesText().Contains("note text here", StringComparison.Ordinal)),
+        Require(reopened.Slides.Any(s => s.Notes.Text.Contains("note text here", StringComparison.Ordinal)),
             "Saved PPTX lost presenter notes.");
         Require(reopened.Slides.All(s => s.BackgroundColor == OfficeColor.White), "Saved PPTX lost qualified backgrounds.");
         Require(!reopened.ValidateDocument().Any(), "Saved PPTX failed validation.");
         Require(result.Report.PreservedRecords.Count > 0, "Keynote lost source evidence.");
     } else {
-        using var result = IWorkSourceDocument.Load(input, new() { ExpectedKind = IWorkDocumentKind.Numbers }).ConvertToExcel(new() {
+        using var result = IWorkDocument.Load(input, new() { ExpectedKind = IWorkDocumentKind.Numbers }).ConvertToExcel(new() {
             Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = name != "simple.numbers"
         });
         Require(result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"),

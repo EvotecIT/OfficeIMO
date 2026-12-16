@@ -103,7 +103,7 @@ public class RtfContinuousRunningStoryTests {
         Assert.DoesNotContain("HEADERA", converted.Pages[1], StringComparison.Ordinal);
         AssertBodyOnce(converted.Pages, "FIRSTBODY", "BEFOREBREAK", "FOLLOWINGPAGE");
         Assert.DoesNotContain(converted.Result.Warnings, warning => warning.Code == "ContinuousSectionPageSettingsFlattened");
-        Assert.Equal(bytes, read.ToBytesLossless());
+        Assert.Equal(bytes, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class RtfContinuousRunningStoryTests {
         Assert.DoesNotContain("HEADERB", page, StringComparison.Ordinal);
         Assert.Contains("FOOTERFIXED", page, StringComparison.Ordinal);
         AssertBodyOnce(converted.Pages, "BEFOREBREAK", "FOLLOWINGPAGE");
-        Assert.Equal(bytes, read.ToBytesLossless());
+        Assert.Equal(bytes, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Theory]
@@ -153,7 +153,7 @@ public class RtfContinuousRunningStoryTests {
         double first = Assert.Single(words, word => word.Text == "FIRSTBODY").Letters[0].StartBaseLine.Y;
         double second = Assert.Single(words, word => word.Text == "BEFOREBREAK").Letters[0].StartBaseLine.Y;
         Assert.Equal(expectedAdvance, first - second, 3);
-        Assert.Equal(bytes, read.ToBytesLossless());
+        Assert.Equal(bytes, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class RtfContinuousRunningStoryTests {
         double first = Assert.Single(words, word => word.Text == "FIRSTBODY").Letters[0].StartBaseLine.Y;
         double second = Assert.Single(words, word => word.Text == "BEFOREBREAK").Letters[0].StartBaseLine.Y;
         Assert.Equal(24D, first - second, 3);
-        Assert.Equal(bytes, read.ToBytesLossless());
+        Assert.Equal(bytes, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
     }
 
     [Fact]
@@ -364,7 +364,7 @@ public class RtfContinuousRunningStoryTests {
         Assert.Equal(reloadedAdvance, directAdvance, 3);
         Assert.Empty(empty.Blocks);
         Assert.Equal(serialized, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
-        Assert.Equal(original, read.ToBytesLossless());
+        Assert.Equal(original, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
 
         static RtfParagraph Body(RtfSection section, string text) {
             RtfParagraph paragraph = section.AddParagraph(text);
@@ -449,7 +449,7 @@ public class RtfContinuousRunningStoryTests {
         Assert.Equal(reloadedAdvance, directAdvance, 3);
         Assert.Empty(empty.Blocks);
         Assert.Equal(serialized, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
-        Assert.Equal(original, read.ToBytesLossless());
+        Assert.Equal(original, read.ToBytes(new RtfSaveOptions { PreserveSource = true }));
 
         static RtfParagraph Body(RtfSection section, string text) {
             RtfParagraph paragraph = section.AddParagraph(text);

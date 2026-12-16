@@ -226,7 +226,7 @@ public sealed class MainWindowViewModelTests {
         string fixture = GetFixturePath();
         byte[] original = await File.ReadAllBytesAsync(fixture);
         await services.Recovery.WriteAsync(fixture, PdfWorkspaceRecoveryStore.Fingerprint(original),
-            PdfDocument.Load(new System.IO.MemoryStream(original)).Pages.Rotate(90).ToBytes(), 1, CancellationToken.None);
+            PdfDocument.Load(new System.IO.MemoryStream(original)).Edited(copy => copy.Pages.Rotate(90)).ToBytes(), 1, CancellationToken.None);
         using var viewModel = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
         await viewModel.OpenDocumentAsync(fixture);
         viewModel.ShowEditModeCommand.Execute(null);
@@ -246,13 +246,14 @@ public sealed class MainWindowViewModelTests {
         string path = Path.Combine(root, "certified-form.pdf");
         byte[] unsigned = PdfDocument.Create(compose => compose.Page(page => page.Content(content => content.Item(item =>
             item.TextField("Customer.Name", value: "Before"))))).ToBytes();
-        PdfExternalSignaturePreparation preparation = PdfDocument.Load(new System.IO.MemoryStream(unsigned)).Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
+        PdfDocument signedDocument = PdfDocument.Load(new System.IO.MemoryStream(unsigned));
+        signedDocument.Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
             Profile = PdfSignatureProfile.Certification,
             CertificationPermission = PdfCertificationPermissionLevel.FormFillingAndSignatures,
             FieldName = "Certification",
             ReservedSignatureContentsBytes = 512
         });
-        await File.WriteAllBytesAsync(path, preparation.Complete([0x30, 0x01, 0x00]).ToBytes());
+        await File.WriteAllBytesAsync(path, CompleteSignature(signedDocument, [0x30, 0x01, 0x00]));
 
         try {
             using var viewModel = new MainWindowViewModel(_ => Task.FromResult<string?>(null));
@@ -633,12 +634,13 @@ public sealed class MainWindowViewModelTests {
         Directory.CreateDirectory(root);
         try {
             string fixture = Path.Combine(root, "certified.pdf");
-            var preparation = PdfDocument.Create(compose => compose.Page(page => page.Content(content => content.Paragraph("Certified page")))).Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
+            PdfDocument signedDocument = PdfDocument.Create(compose => compose.Page(page => page.Content(content => content.Paragraph("Certified page"))));
+            signedDocument.Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
                 Profile = PdfSignatureProfile.Certification,
                 CertificationPermission = PdfCertificationPermissionLevel.FormFillingAndSignatures,
                 FieldName = "Certification", ReservedSignatureContentsBytes = 512
             });
-            await File.WriteAllBytesAsync(fixture, preparation.Complete([0x30, 0x01, 0x00]).ToBytes());
+            await File.WriteAllBytesAsync(fixture, CompleteSignature(signedDocument, [0x30, 0x01, 0x00]));
             using var viewModel = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: TestAppBuilder.CreateTestServices());
             await viewModel.OpenDocumentAsync(fixture);
             PdfPageViewModel originalPage = viewModel.Pages[0];
@@ -801,4 +803,9 @@ public sealed class MainWindowViewModelTests {
 
     private static readonly byte[] TinyPng = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+
+    private static byte[] CompleteSignature(PdfDocument document, byte[] signatureContents) {
+        document.Security.CompleteExternalSignature(signatureContents);
+        return document.ToBytes();
+    }
 }

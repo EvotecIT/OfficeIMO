@@ -13,17 +13,16 @@ public class MarkdownSaveAsPdfVisualTests {
     [Fact]
     public void ToPdfDocument_MarkdownImageBlock_RendersDataUriImageAsStyledFigure() {
         string dataUri = CreateDataUriPng();
-        MarkdownDocument document = MarkdownDocument
-            .Create()
-            .H1("Visual report")
-            .Image(dataUri, "Operational badge", "Badge", width: OfficeIMO.OfficeLength.Pixels(42), height: OfficeIMO.OfficeLength.Pixels(28))
-            .Caption("Figure 1. Operational badge");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHeading("Visual report", 1);
+        document.AddImage(dataUri, "Operational badge", "Badge", width: OfficeIMO.OfficeLength.Pixels(42), height: OfficeIMO.OfficeLength.Pixels(28));
+        document.Caption("Figure 1. Operational badge");
 
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
         Assert.Contains("Figure 1. Operational badge", text, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]
@@ -35,7 +34,7 @@ public class MarkdownSaveAsPdfVisualTests {
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("Inline badge caption", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", text, StringComparison.Ordinal);
     }
@@ -51,7 +50,7 @@ public class MarkdownSaveAsPdfVisualTests {
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("Inline badge caption", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Quote", text, StringComparison.Ordinal);
@@ -72,7 +71,7 @@ public class MarkdownSaveAsPdfVisualTests {
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("Inline badge caption", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", text, StringComparison.Ordinal);
     }
@@ -160,11 +159,11 @@ public class MarkdownSaveAsPdfVisualTests {
     public void FromMarkdownTheme_TreatsTransparentSharedFillsAsAbsent() {
         MarkdownVisualTheme sharedTheme = MarkdownVisualTheme.Report()
             .WithColors(codeBackground: "#00000000", tableStripeBackground: "Transparent")
-            .WithTable(table => table.UseRowStripes = true);
+            .WithTable(table => table.BandedRows = true);
 
         MarkdownPdfStyle pdfTheme = MarkdownPdfStyle.FromMarkdownTheme(sharedTheme);
 
-        Assert.Null(pdfTheme.TableStyle!.RowStripeFill);
+        Assert.Null(pdfTheme.TableStyle!.BandedRowFill);
         Assert.Null(pdfTheme.CodeBlockPanelStyle!.Background);
     }
 
@@ -180,9 +179,7 @@ public class MarkdownSaveAsPdfVisualTests {
         MarkdownPdfStyle visualTheme = MarkdownPdfStyle.Plain();
         visualTheme.QuotePanelStyle = new PdfCore.PdfPanelStyle {
             Background = global::OfficeIMO.OfficeColor.FromRgb(0xff, 0, 0),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6)
-        };
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6))};
         var options = CreateVisualOptions();
         options.Style = visualTheme;
 
@@ -197,9 +194,9 @@ public class MarkdownSaveAsPdfVisualTests {
 
     [Fact]
     public void ToPdfDocument_FrontMatterPdfThemeOverridesGenericTheme() {
-        MarkdownDocument document = MarkdownDocument.Create()
-            .FrontMatter(new { theme = "report", pdfTheme = "technicalDocument" })
-            .H1("Themed document");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.FrontMatter(new { theme = "report", pdfTheme = "technicalDocument" });
+        document.AddHeading("Themed document", 1);
         var options = new MarkdownPdfExportOptions {
             ThemeFromFrontMatter = true
         };
@@ -224,7 +221,7 @@ public class MarkdownSaveAsPdfVisualTests {
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-image" && warning.Source == imageUrl);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("[Image unavailable: Remote badge]", text, StringComparison.Ordinal);
     }
 
@@ -235,7 +232,7 @@ public class MarkdownSaveAsPdfVisualTests {
 
         byte[] bytes = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToPdf(CreateVisualOptions()).ToBytes();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]
@@ -1445,7 +1442,7 @@ _Figure 2. Revenue chart_
     [Fact]
     public void ToPdfDocument_MarkdownChartFence_WarnsWhenPageIsTooNarrowForNativeChartRenderer() {
         var options = CreateVisualOptions();
-        options.PdfOptions!.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), options.PdfOptions!.PageSetup.Size.Height);
+        options.PdfOptions!.PageSetup.Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), options.PdfOptions!.PageSetup.Size.Height);
         options.PdfOptions.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(36);
         options.PdfOptions.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(36);
         var semantic = new SemanticFencedBlock(MarkdownSemanticKinds.Chart, "chart", """
@@ -1470,7 +1467,7 @@ _Figure 2. Revenue chart_
     [Fact]
     public void ToPdfDocument_MarkdownChartFence_WarnsWhenPageIsTooShortForNativeChartRenderer() {
         var options = CreateVisualOptions();
-        options.PdfOptions!.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(options.PdfOptions!.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(180));
+        options.PdfOptions!.PageSetup.Size = new global::OfficeIMO.OfficePageSize(options.PdfOptions!.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(180));
         options.PdfOptions.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(36);
         options.PdfOptions.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36);
         var semantic = new SemanticFencedBlock(MarkdownSemanticKinds.Chart, "chart", """
@@ -1495,7 +1492,7 @@ _Figure 2. Revenue chart_
     [Fact]
     public void ToPdfDocument_MarkdownChartFence_WarnsWhenFigureSpacingLeavesPageTooShortForNativeChartRenderer() {
         var options = CreateVisualOptions();
-        options.PdfOptions!.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(options.PdfOptions!.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(226));
+        options.PdfOptions!.PageSetup.Size = new global::OfficeIMO.OfficePageSize(options.PdfOptions!.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(226));
         options.PdfOptions.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(36);
         options.PdfOptions.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(36);
         var semantic = new SemanticFencedBlock(MarkdownSemanticKinds.Chart, "chart", """
@@ -2495,7 +2492,7 @@ _Figure 3. Flow fallback_
         PdfOptions = new PdfCore.PdfCreateOptions {
             CompressContentStreams = false,
             PageSetup = {
-                Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(420)),
+                Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(420)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
             }
         }

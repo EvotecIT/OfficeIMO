@@ -11,7 +11,7 @@ New-OfficeExcel -Path .\budget-scenarios.xlsx -Theme Modern -SaveOptions @{ Eval
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Change units, price or fixed cost. Revenue and contribution follow.'
 
-        ExcelTable $scenarios -Address A4 -Name Scenarios -TableStyle TableStyleMedium2 -NoAutoFilter -ColumnFormat @{
+        ExcelTable $scenarios -Address A4 -Name Scenarios -Style TableStyleMedium2 -NoAutoFilter -ColumnFormat @{
             Units = '#,##0'
             'Unit price' = '#,##0.00'
             Revenue = '#,##0'

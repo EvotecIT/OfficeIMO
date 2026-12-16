@@ -31,21 +31,17 @@ Gets fields, filtered by type or field code text.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordField -CaseSensitive
+Get-OfficeWordField -Path .\Templates\Welcome.docx
 ```
 
+Returns every field in the document.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordField -LiteralPath @('C:\Path')
+Get-OfficeWordField -Path .\Templates\Welcome.docx -FieldType MergeField
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordField -Path @('C:\Path')
-```
-
+Lists the MERGEFIELD fields of a template before running a mail merge.
 
 ## PARAMETERS
 

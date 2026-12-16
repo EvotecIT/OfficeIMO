@@ -16,7 +16,7 @@ public sealed class PdfPathContinuationTests {
         shape.StrokeColor = OfficeColor.Red; shape.StrokeWidth = 1;
         if (local) shape.Transform = OfficeTransform.Identity;
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         }, CompressContentStreams = false })
             .Canvas(canvas => canvas.Drawing(new OfficeDrawing(100, 100).AddShape(shape, 0, 0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100))).ToBytes();
@@ -33,7 +33,7 @@ public sealed class PdfPathContinuationTests {
         var clip = OfficeClipPath.Path(new[] { OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(10, 0),
             OfficePathCommand.LineTo(0, 10), OfficePathCommand.Close(), OfficePathCommand.LineTo(100, 0),
             OfficePathCommand.LineTo(100, 100), OfficePathCommand.LineTo(0, 100) });
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)) } })
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200)) } })
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), clip, inner => inner.Text(new[] { PdfTextRun.Link("kept", "https://example.test/kept") }, global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(15)))).ToBytes();
         Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations);
     }

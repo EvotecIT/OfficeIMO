@@ -14,9 +14,9 @@ namespace OfficeIMO.Examples.Word {
             string mergedPath = Path.Combine(outDir, "MergedDocument.docx");
 
             using (var destination = WordDocument.Create(destinationPath)) {
-                destination.AddTableOfContent();
+                destination.AddTableOfContents();
                 var heading = destination.AddParagraph("Quarterly Report");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
                 destination.AddParagraph("This file acts as the destination document.");
 
                 var list = destination.AddList(WordListStyle.Numbered);
@@ -28,7 +28,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (var source = WordDocument.Create(sourcePath)) {
                 var heading = source.AddParagraph("Appendix");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
                 source.AddParagraph("This content comes from the second document.");
 
                 var table = source.AddTable(2, 2, WordTableStyle.TableGrid);
@@ -59,8 +59,8 @@ namespace OfficeIMO.Examples.Word {
 
             using var report = WordDocument.Create();
             foreach (string chapter in new[] { "Summary", "Findings", "Next steps" }) {
-                report.AddParagraph(chapter).Style = WordParagraphStyles.Heading1;
-                report.AddParagraph($"{chapter} text.").AddFootNote($"Source for {chapter.ToLowerInvariant()}.");
+                report.AddParagraph(chapter).Style = WordParagraphStyle.Heading1;
+                report.AddParagraph($"{chapter} text.").AddFootnote($"Source for {chapter.ToLowerInvariant()}.");
             }
 
             IReadOnlyList<WordDocument> pieces = report.SplitByHeading(level: 1);

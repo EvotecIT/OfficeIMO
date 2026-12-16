@@ -29,7 +29,7 @@ internal sealed class OneNoteNotebookSerializationPlan {
             Guid.Empty,
             notebook.Sections,
             notebook.SectionGroups,
-            notebook.ColorArgb,
+            notebook.Color,
             notebook.HistoryEnabled,
             notebook.TableOfContentsStorageFormat,
             notebook.TableOfContentsRootObjectId,
@@ -51,7 +51,7 @@ internal sealed class OneNoteNotebookSerializationPlan {
             Guid.Empty,
             TocFileName,
             entries,
-            notebook.ColorArgb,
+            notebook.Color,
             notebook.HistoryEnabled,
             notebook.UnknownObjects,
             notebook.TableOfContentsRootObjectId);
@@ -63,13 +63,13 @@ internal sealed class OneNoteNotebookSerializationPlan {
         string prefix,
         Guid tocId,
         Guid ancestorId,
-        IList<OneNoteSection> sections,
-        IList<OneNoteSectionGroup> groups,
-        uint? colorArgb,
+        IReadOnlyList<OneNoteSection> sections,
+        IReadOnlyList<OneNoteSectionGroup> groups,
+        OfficeColor? color,
         bool? historyEnabled,
         OneNoteStorageFormat sourceStorageFormat,
         OneNoteExtendedGuid? rootObjectId,
-        IList<OneNoteOpaqueObject> preservedObjects) {
+        IReadOnlyList<OneNoteOpaqueObject> preservedObjects) {
         int tocEntryIndex = _entries.Count;
         var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { TocFileName };
         var tocEntries = new List<OneNoteTocWriteEntry>();
@@ -96,7 +96,7 @@ internal sealed class OneNoteNotebookSerializationPlan {
                     string onefiles = Combine(prefix, Path.GetFileNameWithoutExtension(fileName) + "_onefiles");
                     foreach (KeyValuePair<string, byte[]> file in externalFiles.Files) AddEntry(Combine(onefiles, file.Key), file.Value);
                 }
-                tocEntries.Add(new OneNoteTocWriteEntry(sectionId, fileName, order++, section.ColorArgb));
+                tocEntries.Add(new OneNoteTocWriteEntry(sectionId, fileName, order++, section.Color));
             } else {
                 OneNoteSectionGroup group = item.Group!;
                 string directoryName = UniqueName(GetGroupDirectoryName(group), usedNames);
@@ -123,7 +123,7 @@ internal sealed class OneNoteNotebookSerializationPlan {
             ancestorId,
             TocFileName,
             tocEntries,
-            colorArgb,
+            color,
             historyEnabled,
             preservedObjects,
             rootObjectId);
@@ -165,13 +165,10 @@ internal sealed class OneNoteNotebookSerializationPlan {
         if (options.ValidateRoundTrip) {
             using (var stream = new MemoryStream(data, false)) {
                 if (toc) {
-                    OneNoteNotebookReader.Read(stream, TocFileName, new OneNoteNotebookReaderOptions {
-                        LoadSectionContent = false,
-                        MaxSectionGroupDepth = Math.Max(
-                            OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth,
-                            options.MaxSectionGroupDepth),
-                        OneNoteOptions = OneNoteWriterValidation.CreateReaderOptions(options, maxOutputBytes)
-                    });
+                    OneNoteLoadOptions tocOptions = OneNoteWriterValidation.CreateReaderOptions(options, maxOutputBytes);
+                    tocOptions.LoadSectionContent = false;
+                    tocOptions.MaxSectionGroupDepth = Math.Max(OneNoteLoadOptions.DefaultMaxSectionGroupDepth, options.MaxSectionGroupDepth);
+                    OneNoteNotebookReader.Read(stream, TocFileName, tocOptions);
                 } else {
                     OneNoteLoadOptions readerOptions = OneNoteWriterValidation.CreateReaderOptions(options, maxOutputBytes);
                     readerOptions.ExternalFileResolver = externalFiles?.CreateResolver();
@@ -183,7 +180,7 @@ internal sealed class OneNoteNotebookSerializationPlan {
         return data;
     }
 
-    private IReadOnlyList<OneNoteTocWriteEntry> CreateTocEntries(IList<OneNoteSection> sections, IList<OneNoteSectionGroup> groups) {
+    private IReadOnlyList<OneNoteTocWriteEntry> CreateTocEntries(IReadOnlyList<OneNoteSection> sections, IReadOnlyList<OneNoteSectionGroup> groups) {
         var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { TocFileName };
         var result = new List<OneNoteTocWriteEntry>();
         uint order = 0;
@@ -194,7 +191,7 @@ internal sealed class OneNoteNotebookSerializationPlan {
                 Guid sectionId = EnsureIdentity(section.Id);
                 section.Id = sectionId;
                 section.TableOfContentsOrder = order;
-                result.Add(new OneNoteTocWriteEntry(sectionId, name, order++, section.ColorArgb));
+                result.Add(new OneNoteTocWriteEntry(sectionId, name, order++, section.Color));
             } else {
                 OneNoteSectionGroup group = item.Group!;
                 string name = UniqueName(GetGroupDirectoryName(group), usedNames);

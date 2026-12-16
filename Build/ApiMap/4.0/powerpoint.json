@@ -41,7 +41,7 @@
         },
         {
           "old": "paragraph.SetAlignment(...)",
-          "new": "paragraph.Alignment(PowerPointTextAlignment.Center)"
+          "new": "paragraph.Alignment(OfficeAlignment.Center)"
         },
         {
           "old": "paragraph.SetLineSpacing(...)",
@@ -213,11 +213,37 @@
     {
       "id": "powerpoint-shape-titles",
       "title": "PowerPoint shape titles",
-      "action": "change",
-      "new": [
-        "AccessibilityTitle"
+      "action": "rename",
+      "old": [
+        "PowerPointShape.Title",
+        "PowerPointAccessibilityShapeInfo.Title",
+        "PowerPointAccessibilityShapeInfo.Description"
       ],
-      "replacement": "The accessibility title has the fluent method `AccessibilityTitle(...)`, so `Title(...)` on a chart sets the chart title. Assigning `shape.Title` is unchanged."
+      "new": [
+        "AltTextTitle",
+        "AltText",
+        "PowerPointChart.Title"
+      ],
+      "replacement": "The accessible title of a shape is `AltTextTitle`, set with the property or the fluent `AltTextTitle(...)`, so `Title` on a chart is the visible chart title (null removes it). Accessibility reports name the fields `AltText` and `AltTextTitle`.",
+      "renames": [
+        {
+          "old": "shape.Title",
+          "new": "shape.AltTextTitle"
+        },
+        {
+          "old": "info.Title",
+          "new": "info.AltTextTitle"
+        },
+        {
+          "old": "info.Description",
+          "new": "info.AltText"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "picture.Title = \"Revenue chart\";",
+        "after": "picture.AltTextTitle = \"Revenue chart\";"
+      }
     },
     {
       "id": "composing-a-powerpoint-presentation-in-one-block",
@@ -285,19 +311,19 @@
         "WordArtLeftToRight"
       ],
       "new": [
-        "PowerPointTextDirection.EastAsianVertical",
-        "PowerPointTextDirection.WordArtVerticalRightToLeft",
+        "OfficeDrawingTextDirection.EastAsianVertical",
+        "OfficeDrawingTextDirection.WordArtVerticalRightToLeft",
         "ExcelDrawingTextOrientation.WordArtVerticalRightToLeft"
       ],
       "replacement": "The values and the text layout they write are unchanged. `WordArtLeftToRight` always meant vertical WordArt read from right to left.",
       "renames": [
         {
           "old": "PowerPointTextDirection.EastAsianVetical",
-          "new": "PowerPointTextDirection.EastAsianVertical"
+          "new": "OfficeDrawingTextDirection.EastAsianVertical"
         },
         {
           "old": "PowerPointTextDirection.WordArtLeftToRight",
-          "new": "PowerPointTextDirection.WordArtVerticalRightToLeft"
+          "new": "OfficeDrawingTextDirection.WordArtVerticalRightToLeft"
         },
         {
           "old": "ExcelDrawingTextOrientation.WordArtLeftToRight",
@@ -325,7 +351,7 @@
       ],
       "new": [
         "OfficeImageExportOptions.PageSelector",
-        "PowerPointSlideImageExportOptions.Content",
+        "PowerPointImageExportOptions.Content",
         "PowerPointSlideImageContent"
       ],
       "replacement": "- `SlideNumbers` → `PageSelector`; a hidden slide named by the selector renders.\n- `IncludeSlideBackground = false` → `Content = PowerPointSlideImageContent.Shapes`; `IncludeSlideContent = false` → `Content = Background`; `Include{Pictures,AutoShapes,SmartArt,TextBoxes,Tables,Charts} = false` → `Content = Visible & ~flag`; `IncludeHiddenShapes` and `IncludeHiddenSlides` → the `HiddenShapes` and `HiddenSlides` flags.\n- `MaxGroupShapeDepth = -1` → `null` (the default is 32)."
@@ -519,6 +545,773 @@
         "PowerPointDocument.InspectReviewComments(cancellationToken)"
       ],
       "replacement": "The overloads with and without a token are one method with `CancellationToken cancellationToken = default`. Calls compile unchanged."
+    },
+    {
+      "id": "powerpoint-layout-box-officerect",
+      "title": "PowerPoint layout boxes are `OfficeRect`",
+      "action": "merge",
+      "old": [
+        "PowerPointLayoutBox"
+      ],
+      "new": [
+        "OfficeRect",
+        "GetContentBox"
+      ],
+      "replacement": "Slide geometry uses the shared `OfficeRect`. The split, column and inset helpers are extension methods on `OfficeRect`, and `slide.GetContentBox()` returns the content area below the title.",
+      "example": {
+        "language": "csharp",
+        "before": "PowerPointLayoutBox box = presentation.SlideSize.GetContentBox();",
+        "after": "OfficeRect box = slide.GetContentBox();"
+      }
+    },
+    {
+      "id": "powerpoint-shape-fill-stroke",
+      "title": "PowerPoint fills and strokes use the shared drawing types",
+      "action": "change",
+      "old": [
+        "PowerPointFill",
+        "PowerPointSolidFill",
+        "PowerPointGradientFill",
+        "PowerPointGradientStop",
+        "PowerPointPatternFill",
+        "PowerPointPictureFill",
+        "PowerPointFillKind",
+        "PowerPointShape.OutlineColor",
+        "PowerPointShape.OutlineWidth",
+        "PowerPointShape.OutlineDash",
+        "PowerPointShape.OutlineTransparency",
+        "PowerPointShape.FillTransparency",
+        "PowerPointLineDashStyle",
+        "PowerPointGradientType",
+        "PowerPointPatternType"
+      ],
+      "new": [
+        "OfficeShapeFill",
+        "StrokeColor",
+        "StrokeWidth",
+        "StrokeDashStyle",
+        "StrokeOpacity",
+        "FillOpacity",
+        "OfficeGradientPathShape",
+        "OfficePresetPatternType",
+        "OfficeGradientStop",
+        "OfficeShapeFillKind"
+      ],
+      "replacement": "Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths. Import `OfficeIMO.Drawing`. Use `OfficeShapeFill.LinearGradient` for a linear gradient and `PathGradient` with an `OfficeGradientPathShape` for a circle, rectangle or shape. Pass `rotateWithShape` when creating a gradient and `tile` when calling `OfficeShapeFill.Picture`. Create a pattern with `OfficeShapeFill.Patterned` and an `OfficePresetPatternType`.",
+      "example": {
+        "language": "csharp",
+        "before": "shape.OutlineColor = \"1F4E79\";\nshape.FillTransparency = 25;",
+        "after": "shape.StrokeColor = OfficeColor.Parse(\"1F4E79\");\nshape.FillOpacity = 0.75;"
+      },
+      "renames": [
+        {
+          "old": "PowerPointFillKind.Pattern",
+          "new": "OfficeShapeFillKind.Pattern"
+        },
+        {
+          "old": "gradient.Stops",
+          "new": "fill.GradientStops"
+        },
+        {
+          "old": "gradient.RotateWithShape",
+          "new": "fill.RotateWithShape"
+        },
+        {
+          "old": "pattern.Foreground",
+          "new": "fill.Color"
+        },
+        {
+          "old": "pattern.Background",
+          "new": "fill.BackgroundColor"
+        },
+        {
+          "old": "picture.Tile",
+          "new": "fill.Tile"
+        }
+      ]
+    },
+    {
+      "id": "powerpoint-connectors",
+      "title": "PowerPoint connectors",
+      "action": "rename",
+      "old": [
+        "PowerPointConnectionShape",
+        "PowerPointConnectorKind"
+      ],
+      "new": [
+        "PowerPointConnector",
+        "AddConnector",
+        "OfficeConnectorKind"
+      ],
+      "replacement": "`PowerPointConnectionShape` is `PowerPointConnector`. Add one between two shapes with `AddConnector(from, to, options)` or between two points with the coordinate form; the routing is `OfficeConnectorKind`.",
+      "example": {
+        "language": "csharp",
+        "before": "PowerPointConnectionShape line = slide.AddConnector(first, second, PowerPointConnectorKind.Elbow);",
+        "after": "PowerPointConnector line = slide.AddConnector(first, second, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Elbow });"
+      }
+    },
+    {
+      "id": "powerpoint-shape-lookup-arrange",
+      "title": "Shape lookup and arrangement",
+      "action": "merge",
+      "old": [
+        "PowerPointSlide.GetShapeByName",
+        "PowerPointShape.SetSize",
+        "PowerPointSlide.AlignShapes",
+        "PowerPointSlide.DistributeShapes",
+        "PowerPointSlide.StackShapes",
+        "PowerPointSlide.ArrangeShapesInGridAuto",
+        "PowerPointSlide.FitShapesToSlide",
+        "PowerPointSlide.GetGroupChildren",
+        "PowerPointSlide.UngroupShape"
+      ],
+      "new": [
+        "GetShape",
+        "Resize",
+        "BringForward",
+        "SendBackward"
+      ],
+      "replacement": "`slide.GetShape(name, comparison)` is the one lookup by name. Resize a shape with `Resize(width, height)`; `BringForward` and `SendBackward` move it one step in the z-order. The slide-level align, distribute, stack and grid helpers are internal; group children, bounds and `Ungroup` are members of `PowerPointGroupShape`.",
+      "example": {
+        "language": "csharp",
+        "before": "PowerPointShape? logo = slide.GetShapeByName(\"Logo\");\nlogo?.SetSize(width, height);",
+        "after": "PowerPointShape? logo = slide.GetShape(\"Logo\");\nlogo?.Resize(width, height);"
+      }
+    },
+    {
+      "id": "powerpoint-text-direction",
+      "title": "Text direction uses `OfficeDrawingTextDirection`",
+      "action": "merge",
+      "old": [
+        "PowerPointTextDirection"
+      ],
+      "new": [
+        "OfficeDrawingTextDirection"
+      ],
+      "replacement": "Text box and table cell text direction is the shared `OfficeDrawingTextDirection`.",
+      "example": {
+        "language": "csharp",
+        "before": "box.TextDirection = PowerPointTextDirection.Vertical270;",
+        "after": "box.TextDirection = OfficeDrawingTextDirection.Vertical270;"
+      }
+    },
+    {
+      "id": "powerpoint-smartart",
+      "title": "SmartArt uses `OfficeDiagramKind`",
+      "action": "change",
+      "old": [
+        "PowerPointSmartArtType",
+        "PowerPointSlide.AddSmartArt(PowerPointSmartArtType, ...)"
+      ],
+      "new": [
+        "AddSmartArt(OfficeDiagramKind, IEnumerable<string>?, OfficeRect?)",
+        "PowerPointSmartArt.NodeTexts"
+      ],
+      "replacement": "`AddSmartArt(kind, nodeTexts, bounds)` takes the shared `OfficeDiagramKind`, the node texts and an optional `OfficeRect`. `PowerPointSmartArtType` is internal; `NodeTexts` lists and edits the node texts.",
+      "example": {
+        "language": "csharp",
+        "before": "slide.AddSmartArt(PowerPointSmartArtType.BasicProcess, left, top, width, height);",
+        "after": "slide.AddSmartArt(OfficeDiagramKind.Process, new[] { \"Plan\", \"Build\" }, new OfficeRect(left, top, width, height));"
+      }
+    },
+    {
+      "id": "powerpoint-chart-shared-types",
+      "title": "PowerPoint charts use the shared chart types",
+      "action": "merge",
+      "old": [
+        "PowerPointChartDataLabelTemplate",
+        "PowerPointChartAccessibilityOptions",
+        "PowerPointChartOptions.Accessibility",
+        "PowerPointChart.ClearSeriesTrendline",
+        "PowerPointChart.SaveDataSummary",
+        "PowerPointChart.CreateDataSummary(static)"
+      ],
+      "new": [
+        "OfficeChartDataLabelTemplate",
+        "OfficeChartOptions.AltText",
+        "OfficeChartOptions.IncludeDataSummary",
+        "SetSeriesTrendline(series, OfficeChartTrendline?)",
+        "OfficeChartAxisGroup"
+      ],
+      "replacement": "Data label templates are `OfficeChartDataLabelTemplate`, and accessibility settings are the `AltText`, `AltTextTitle`, `Decorative` and `IncludeDataSummary` properties of `OfficeChartOptions`. `SetSeriesTrendline` takes an `OfficeChartTrendline`, and null removes it. Axis methods take an optional `OfficeChartAxisGroup` for the secondary axes, and `logBase` replaces the `logScale` flag. `AddChart` rejects options written for another format.",
+      "example": {
+        "language": "csharp",
+        "before": "chart.ClearSeriesTrendline(0);\nchart.SetValueAxisScale(1, 1000, logScale: true);",
+        "after": "chart.SetSeriesTrendline(0, null);\nchart.ValueAxisScale(1, 1000, logBase: 10);"
+      }
+    },
+    {
+      "id": "powerpoint-slide-comments",
+      "title": "Comments are slide members",
+      "action": "move",
+      "old": [
+        "PowerPointDocument.AddClassicComment",
+        "PowerPointDocument.AddModernComment",
+        "PowerPointDocument.GetClassicComments",
+        "PowerPointDocument.GetModernComments"
+      ],
+      "new": [
+        "PowerPointSlide.AddComment",
+        "PowerPointSlide.AddClassicComment",
+        "PowerPointSlide.Comments",
+        "PowerPointSlide.ClassicComments"
+      ],
+      "replacement": "Comments belong to the slide: `slide.AddComment(text, author)` adds a modern comment, `slide.AddClassicComment(text, author)` a classic one, and `Comments` and `ClassicComments` list them.",
+      "example": {
+        "language": "csharp",
+        "before": "presentation.AddModernComment(slide, author, \"Check this\");\nvar comments = presentation.GetModernComments(slide);",
+        "after": "slide.AddComment(\"Check this\", author);\nvar comments = slide.Comments;"
+      }
+    },
+    {
+      "id": "powerpoint-slide-structure",
+      "title": "Slide visibility, order and notes",
+      "action": "change",
+      "old": [
+        "PowerPointSlide.Hide",
+        "PowerPointSlide.Show",
+        "PowerPointSlide.GetSpeakerNotesText",
+        "PowerPointSignatureReport"
+      ],
+      "new": [
+        "Hidden",
+        "MoveSlide",
+        "Notes.Text",
+        "PowerPointSignatureInfo"
+      ],
+      "replacement": "Set `slide.Hidden` instead of calling `Hide()` and `Show()`. `MoveSlide(index, newIndex)` moves a slide in the presentation or a custom show. Speaker notes are `slide.Notes.Text`, and reading it no longer adds an empty notes slide. `PowerPointSignatureReport` is `PowerPointSignatureInfo`.",
+      "example": {
+        "language": "csharp",
+        "before": "slide.Hide();\nstring notes = slide.GetSpeakerNotesText();",
+        "after": "slide.Hidden = true;\nstring notes = slide.Notes.Text;"
+      }
+    },
+    {
+      "id": "powerpoint-embedded-objects",
+      "title": "OLE objects are embedded objects",
+      "action": "rename",
+      "old": [
+        "PowerPointOleObject",
+        "PowerPointSlide.AddOleObject",
+        "PowerPointSlide.OleObjects",
+        "PowerPointSlide.GetOleObject"
+      ],
+      "new": [
+        "PowerPointEmbeddedObject",
+        "AddEmbeddedObject",
+        "AddLinkedObject",
+        "EmbeddedObjects",
+        "GetEmbeddedObject"
+      ],
+      "replacement": "`PowerPointOleObject` is `PowerPointEmbeddedObject`; the slide methods follow the same name.",
+      "example": {
+        "language": "csharp",
+        "before": "PowerPointOleObject ole = slide.AddOleObject(path, progId);",
+        "after": "using var storage = File.OpenRead(path);\nPowerPointEmbeddedObject embedded = slide.AddEmbeddedObject(storage, progId);"
+      }
+    },
+    {
+      "id": "powerpoint-slide-collections-readonly",
+      "title": "Slide shape collections are read-only lists",
+      "action": "readonly",
+      "old": [
+        "PowerPointSlide.TextBoxes",
+        "PowerPointSlide.Images",
+        "PowerPointSlide.Media",
+        "PowerPointSlide.Tables",
+        "PowerPointSlide.Charts",
+        "PowerPointSlide.SmartArts"
+      ],
+      "new": [
+        "IReadOnlyList<T>"
+      ],
+      "replacement": "The typed shape collections on a slide return `IReadOnlyList<T>`. Add and remove shapes through the slide methods.",
+      "example": {
+        "language": "csharp",
+        "before": "List<PowerPointTable> tables = slide.Tables.ToList();",
+        "after": "IReadOnlyList<PowerPointTable> tables = slide.Tables;"
+      }
+    },
+    {
+      "id": "powerpoint-report-json",
+      "title": "Reports return JSON instead of saving it",
+      "action": "remove",
+      "old": [
+        "PowerPointDeckPreflightReport.SaveJson",
+        "PowerPointVisualProofReport.SaveJson",
+        "PowerPointHtmlCapabilityGallery",
+        "SaveHtmlCapabilityGallery"
+      ],
+      "new": [
+        "ToJson"
+      ],
+      "replacement": "Write `report.ToJson()` wherever it belongs. The HTML capability gallery is internal tooling.",
+      "example": {
+        "language": "csharp",
+        "before": "report.SaveJson(path);",
+        "after": "File.WriteAllText(path, report.ToJson());"
+      }
+    },
+    {
+      "id": "powerpoint-preflight-limit-names",
+      "title": "Preflight limits start with `Max`",
+      "action": "rename",
+      "old": [
+        "MaximumDecorativeBleed",
+        "RepeatedKind",
+        "DenseStreak",
+        "SlidesBetweenAnchors",
+        "SameToneStreak"
+      ],
+      "new": [
+        "MaxDecorativeBleed",
+        "MaxRepeatedKind",
+        "MaxDenseStreak",
+        "MaxSlidesBetweenAnchors",
+        "MaxSameToneStreak"
+      ],
+      "replacement": "Preflight limit options use the `Max` prefix.",
+      "example": {
+        "language": "csharp",
+        "before": "options.MaximumDecorativeBleed = OfficeLength.Points(12);",
+        "after": "options.MaxDecorativeBleed = OfficeLength.Points(12);"
+      }
+    },
+    {
+      "id": "powerpoint-animation-inspection",
+      "title": "One `InspectAnimations`",
+      "action": "merge",
+      "old": [
+        "PowerPointAnimationInspectionOptions.CancellationToken"
+      ],
+      "new": [
+        "InspectAnimations(options = null, cancellationToken = default)"
+      ],
+      "replacement": "Pass the cancellation token directly to `PowerPointDocument.InspectAnimations`.",
+      "example": {
+        "language": "csharp",
+        "before": "slide.InspectAnimations(new PowerPointAnimationInspectionOptions { CancellationToken = token });",
+        "after": "presentation.InspectAnimations(cancellationToken: token);"
+      }
+    },
+    {
+      "id": "powerpoint-text-shared-enums",
+      "title": "Text alignment, underline and theme colours use the shared types",
+      "action": "merge",
+      "old": [
+        "PowerPointTextAlignment",
+        "PowerPointUnderlineStyle",
+        "PowerPointThemeColor",
+        "PowerPointParagraph.LineSpacingMultiplier",
+        "PowerPointParagraphStyle.WithLineSpacingMultiplier",
+        "PowerPointParagraph.AddFormattedText",
+        "PowerPointTextRun.MouseOverAction"
+      ],
+      "new": [
+        "OfficeAlignment",
+        "OfficeTextDecorationStyle",
+        "OfficeColorRole",
+        "OfficeLineSpacing",
+        "ClickAction",
+        "HoverAction"
+      ],
+      "replacement": "Paragraph and cell alignment is `OfficeAlignment`, run underline is `OfficeTextDecorationStyle`, and theme colours are read and written by `OfficeColorRole` as `OfficeColor` (`GetThemeColor` returns `OfficeColor?`). Line spacing is one `OfficeLineSpacing` (multiple or exact). Add a run with `AddText` and set its properties; `ClickAction` and `HoverAction` describe run actions.",
+      "renames": [
+        {
+          "old": "PowerPointThemeColor.Dark1",
+          "new": "OfficeColorRole.Text"
+        },
+        {
+          "old": "PowerPointThemeColor.Light1",
+          "new": "OfficeColorRole.Background"
+        },
+        {
+          "old": "PowerPointThemeColor.Dark2",
+          "new": "OfficeColorRole.TextMuted"
+        },
+        {
+          "old": "PowerPointThemeColor.Light2",
+          "new": "OfficeColorRole.Background2"
+        },
+        {
+          "old": "PowerPointTextAlignment.Justified",
+          "new": "OfficeAlignment.Justify"
+        },
+        {
+          "old": "PowerPointUnderlineStyle.Heavy",
+          "new": "OfficeTextDecorationStyle.Thick"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.Alignment = PowerPointTextAlignment.Justified;\nparagraph.LineSpacingMultiplier = 1.2;\nstring? accent = presentation.GetThemeColor(PowerPointThemeColor.Accent1);",
+        "after": "paragraph.Alignment = OfficeAlignment.Justify;\nparagraph.LineSpacing = OfficeLineSpacing.Multiple(1.2);\nOfficeColor? accent = presentation.GetThemeColor(OfficeColorRole.Accent1);"
+      }
+    },
+    {
+      "id": "powerpoint-lists-fields",
+      "title": "Lists, strikethrough and fields",
+      "action": "rename",
+      "old": [
+        "AddBullets",
+        "startAt",
+        "PowerPointTextRun.StrikeStyle",
+        "PowerPointParagraph.AddField(text, type, fieldId, configure)",
+        "PowerPointSlideScope.Bullets"
+      ],
+      "new": [
+        "AddList",
+        "start",
+        "StrikethroughStyle",
+        "AddField(type, displayText = null, fieldId = null)",
+        "PowerPointSlideScope.List"
+      ],
+      "replacement": "`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format. Inside a slide composition block, replace `slide.Bullets(items)` with `slide.List(items)`. On a paragraph or `PowerPointParagraphScope`, the style overload takes a nullable `start`. Use `Numbered(style)` to continue a list or `Numbered(style, start)` to set the starting number explicitly. A delegate that takes an `int` can no longer bind to the method directly. Assign `(style, start) => scope.Numbered(style, start)` instead.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.AddField(\"1\", \"slidenum\", null, run => run.Bold = true);",
+        "after": "paragraph.AddField(\"slidenum\", \"1\").Bold = true;"
+      }
+    },
+    {
+      "id": "powerpoint-add-image",
+      "title": "`AddImage` takes a path, stream or bytes",
+      "action": "merge",
+      "old": [
+        "PowerPointSlide.AddImage(Stream, OfficeImageFormat, ...)",
+        "PowerPointSlide.AddImage(string, PowerPointLayoutBox)",
+        "PowerPointImage.UpdateImage"
+      ],
+      "new": [
+        "AddImage(path|Stream|byte[], left, top, width, height, options)",
+        "AddImage(path|Stream|byte[], OfficeRect, options)",
+        "PowerPointImageOptions",
+        "ReplaceImage"
+      ],
+      "replacement": "`AddImage` accepts a path, a stream or bytes and detects the format from the content. Position it with lengths or an `OfficeRect`, and set alt text, title, decorative and hyperlink through `PowerPointImageOptions`. `ReplaceImage(path|Stream|byte[])` swaps the picture and returns it.",
+      "example": {
+        "language": "csharp",
+        "before": "slide.AddImage(stream, OfficeImageFormat.Png, left, top, width, height);\npicture.UpdateImage(newStream, OfficeImageFormat.Png);",
+        "after": "slide.AddImage(stream, left, top, width, height, new PowerPointImageOptions { AltText = \"Logo\" });\npicture.ReplaceImage(newStream);"
+      }
+    },
+    {
+      "id": "powerpoint-image-crop-bytes",
+      "title": "Picture crop, fit and bytes",
+      "action": "change",
+      "old": [
+        "PowerPointImage.Crop(double, double, double, double)",
+        "PowerPointImage.ResetCrop",
+        "PowerPointImage.CropLeftRatio",
+        "PowerPointImage.CropTopRatio",
+        "PowerPointImage.CropRightRatio",
+        "PowerPointImage.CropBottomRatio",
+        "PowerPointImage.GetImageBytes",
+        "PowerPointImage.FitToBox(OfficeLength, OfficeLength, bool)"
+      ],
+      "new": [
+        "Crop",
+        "OfficeImageSourceCrop",
+        "ToBytes",
+        "OpenRead",
+        "FitToBox(bool crop = true)"
+      ],
+      "replacement": "`Crop` is an `OfficeImageSourceCrop` property with fractions from 0 to 1; set `OfficeImageSourceCrop.None` to remove it. `ToBytes()` and `OpenRead()` read the stored picture, and `FitToBox(crop)` fits the image into the shape's current box. `PowerPointImage` is sealed.",
+      "example": {
+        "language": "csharp",
+        "before": "picture.Crop(10, 0, 10, 0);\nbyte[] bytes = picture.GetImageBytes();",
+        "after": "picture.Crop = new OfficeImageSourceCrop(0.1, 0, 0.1, 0);\nbyte[] bytes = picture.ToBytes();"
+      }
+    },
+    {
+      "id": "powerpoint-media-shape",
+      "title": "Media is a shape with a poster image",
+      "action": "change",
+      "old": [
+        "PowerPointMedia : PowerPointImage",
+        "PowerPointMedia.GetData",
+        "PowerPointMedia.UpdateData",
+        "PowerPointSlide.Images (media)"
+      ],
+      "new": [
+        "PowerPointMedia : PowerPointShape",
+        "ToBytes",
+        "OpenRead",
+        "ReplaceData",
+        "ReplacePosterImage"
+      ],
+      "replacement": "`PowerPointMedia` derives from `PowerPointShape`, and `slide.Images` lists pictures only. Read the media with `ToBytes()` or `OpenRead()`, replace it with `ReplaceData(path|Stream|byte[])`, and change the poster frame with `ReplacePosterImage`.",
+      "example": {
+        "language": "csharp",
+        "before": "byte[] video = media.GetData();\nmedia.UpdateData(stream);",
+        "after": "byte[] video = media.ToBytes();\nmedia.ReplaceData(stream);"
+      }
+    },
+    {
+      "id": "powerpoint-slide-background",
+      "title": "Slide background colours and crop",
+      "action": "change",
+      "old": [
+        "PowerPointSlideBackground.Color (string)",
+        "PowerPointSlideBackground.GradientStartColor (string)",
+        "PowerPointSlideBackground.GradientEndColor (string)",
+        "PowerPointSlideBackground.ImageCropLeft",
+        "PowerPointSlideBackground.HasImageCrop",
+        "PowerPointSlide.GetBackground()",
+        "PowerPointSlide.GetBackground(int)"
+      ],
+      "new": [
+        "OfficeColor?",
+        "ImageCrop",
+        "GetBackground(int maxImageBytes = default)"
+      ],
+      "replacement": "Background colours are `OfficeColor?` and the picture crop is one `OfficeImageSourceCrop` named `ImageCrop`. `GetBackground(maxImageBytes)` limits the picture bytes it reads; 0 reads them all.",
+      "example": {
+        "language": "csharp",
+        "before": "string? color = slide.GetBackground().Color;\ndouble left = background.ImageCropLeft;",
+        "after": "OfficeColor? color = slide.GetBackground().Color;\ndouble left = background.ImageCrop.Left;"
+      }
+    },
+    {
+      "id": "powerpoint-image-export-results",
+      "title": "Slide image export",
+      "action": "change",
+      "old": [
+        "PowerPointDocument.ToImages(Action<OfficeImageExportResult>, ...)",
+        "PowerPointDocument.ToImagesAsync",
+        "PowerPointSlide.ToImageAsync"
+      ],
+      "new": [
+        "ToImages",
+        "SaveAsImages",
+        "OfficeConversionResult<T>"
+      ],
+      "replacement": "The callback overloads of `ToImages` are gone; use the list it returns or `SaveAsImages`. `ToImagesAsync` and `ToImageAsync` return `OfficeConversionResult<T>`, with the images in `Value` and the diagnostics in `Report`.",
+      "example": {
+        "language": "csharp",
+        "before": "presentation.ToImages(results.Add, options);\nOfficeImageExportResult image = await slide.ToImageAsync(options);",
+        "after": "results.AddRange(presentation.ToImages(options));\nOfficeImageExportResult image = (await slide.ToImageAsync(options)).Value;"
+      }
+    },
+    {
+      "id": "powerpoint-design-colors",
+      "title": "Design briefs and layout content take `OfficeColor`",
+      "action": "change",
+      "old": [
+        "PowerPointDesignBrief(string accentColor, string seed)",
+        "PowerPointDesignBrief.FromBrand(string, ...)",
+        "PowerPointDesignBrief.Palette(string?, ...)",
+        "PowerPointDeckDesign.FromBrand(string, ...)",
+        "PowerPointDeckDesign.CreateAlternativesFromBrand(string, ...)",
+        "PowerPointDesignRecipe.CreateAlternativesFromBrand(string, ...)",
+        "PowerPointDesignTheme.FromBrand(string, ...)",
+        "PowerPointDocument.UseDesigner(string accentColor, ...)",
+        "PowerPointMetric.Color",
+        "PowerPointCardContent.AccentColor",
+        "PowerPointLogoItem.AccentColor",
+        "PowerPointCapabilitySection.AccentColor",
+        "PowerPointImageAnnotation.Color",
+        "PowerPointSlideCompositionContext.AddTextBlock(..., string? color)",
+        "PowerPointSlideCompositionContext.AddCalloutBand(..., string? accentColor)"
+      ],
+      "new": [
+        "OfficeColor",
+        "OfficeColor?"
+      ],
+      "replacement": "Brand accents, palette overrides and the colours of metrics, cards, logos, capability sections and image annotations are `OfficeColor` values instead of hex strings. Use `OfficeColor.Parse(\"1F4E79\")` where the value comes from text.",
+      "example": {
+        "language": "csharp",
+        "before": "var brief = PowerPointDesignBrief.FromBrand(\"1F4E79\", \"q3-review\");\nvar card = new PowerPointCardContent(\"Risks\", items, \"C00000\");",
+        "after": "var brief = PowerPointDesignBrief.FromBrand(OfficeColor.Parse(\"1F4E79\"), \"q3-review\");\nvar card = new PowerPointCardContent(\"Risks\", items, OfficeColor.Parse(\"C00000\"));"
+      }
+    },
+    {
+      "id": "powerpoint-alt-text-names",
+      "title": "Layout and story content use `AltText`",
+      "action": "rename",
+      "old": [
+        "PowerPointImageAsset.AlternativeText",
+        "PowerPointLayoutImage.AlternativeText",
+        "PowerPointLayoutChart.AlternativeText",
+        "PowerPointChartStoryContent.AlternativeText"
+      ],
+      "new": [
+        "AltText"
+      ],
+      "replacement": "Image assets, layout images and charts, and chart story content name their accessible description `AltText`, like shapes do.",
+      "example": {
+        "language": "csharp",
+        "before": "string text = asset.AlternativeText;",
+        "after": "string text = asset.AltText;"
+      }
+    },
+    {
+      "id": "powerpoint-add-table-options",
+      "title": "`AddTable` takes `PowerPointTableOptions`",
+      "action": "merge",
+      "old": [
+        "PowerPointSlide.AddTable(int, int, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?)",
+        "PowerPointSlide.AddTable(int, int, PowerPointTableStylePreset, ...)",
+        "PowerPointSlide.AddTable(int, int, string styleName, ...)",
+        "PowerPointSlide.AddTable(int, int, OfficeRect)",
+        "PowerPointSlide.AddTable<T>(IEnumerable<T>, Action<ObjectFlattenerOptions>, ...)",
+        "PowerPointSlide.AddTable<T>(IEnumerable<T>, IEnumerable<PowerPointTableColumn<T>>, bool, ...)",
+        "PowerPointTable.ApplyStyleByName",
+        "PowerPointTable.TryApplyStyleByName"
+      ],
+      "new": [
+        "AddTable(rows, columns, PowerPointTableOptions? options = null)",
+        "AddTable<T>(rows, OfficeTableOptions? options = null)",
+        "AddTable<T>(data, columns, PowerPointTableOptions? options = null)",
+        "PowerPointTableOptions",
+        "ApplyStyle(nameOrId)"
+      ],
+      "replacement": "`PowerPointTableOptions` derives from `OfficeTableOptions` and adds the position, size, style name or id and the header, total and banding flags. Pass it to any `AddTable`; omitted geometry uses the content frame below the title. Apply a preset with `table.ApplyStyle(preset)` and a named style with `table.ApplyStyle(nameOrId)`, which throws when the presentation has no such style.",
+      "example": {
+        "language": "csharp",
+        "before": "PowerPointTable table = slide.AddTable(3, 4, \"Medium Style 2 - Accent 1\", left, top, width, height);\nslide.AddTable(rows, columns, includeHeaders: true, left, top, width, height);",
+        "after": "PowerPointTable table = slide.AddTable(3, 4, new PowerPointTableOptions {\n    Left = left, Top = top, Width = width, Height = height, Style = \"Medium Style 2 - Accent 1\"\n});\nslide.AddTable(rows, columns, new PowerPointTableOptions { Left = left, Top = top, Width = width, Height = height });"
+      }
+    },
+    {
+      "id": "powerpoint-table-cells",
+      "title": "Table cell spans and sizes",
+      "action": "change",
+      "old": [
+        "PowerPointTableCell.Merge",
+        "PowerPointTable.GetColumnWidth",
+        "PowerPointTable.GetRowHeight"
+      ],
+      "new": [
+        "RowSpan",
+        "ColumnSpan",
+        "MergeCells",
+        "Columns[index].Width",
+        "Rows[index].Height"
+      ],
+      "replacement": "`RowSpan` and `ColumnSpan` report a merged cell; merge a range with `table.MergeCells(...)`. Read sizes from `table.Columns[index].Width` and `table.Rows[index].Height`.",
+      "example": {
+        "language": "csharp",
+        "before": "(int rows, int columns) span = cell.Merge;\nOfficeLength width = table.GetColumnWidth(0);",
+        "after": "int rows = cell.RowSpan;\nOfficeLength? width = table.Columns[0].Width;"
+      }
+    },
+    {
+      "id": "powerpoint-master-add-image",
+      "title": "Master and layout `AddImage` takes an `OfficeRect`",
+      "action": "change",
+      "old": [
+        "PowerPointMasterSurface.AddImage(string, OfficeLength, OfficeLength, OfficeLength, OfficeLength)",
+        "PowerPointMasterSurface.AddImage(Stream, OfficeLength, OfficeLength, OfficeLength, OfficeLength)",
+        "PowerPointMasterSurface.AddImage(byte[], OfficeLength, OfficeLength, OfficeLength, OfficeLength)"
+      ],
+      "new": [
+        "AddImage(path|Stream|byte[], OfficeRect bounds, PowerPointImageOptions? options = null)"
+      ],
+      "replacement": "Masters and layouts have one `AddImage` per input, taking the box as an `OfficeRect` and the same `PowerPointImageOptions` as slides. The format is detected from the content.",
+      "example": {
+        "language": "csharp",
+        "before": "master.AddImage(\"logo.png\", left, top, width, height);",
+        "after": "master.AddImage(\"logo.png\", new OfficeRect(left, top, width, height));"
+      }
+    },
+    {
+      "id": "powerpoint-background-image-input",
+      "title": "Background images detect their format",
+      "action": "change",
+      "old": [
+        "BackgroundImage(Stream, OfficeImageFormat) on slides, masters and layouts",
+        "PowerPointSlideBackground.ImageBytes"
+      ],
+      "new": [
+        "BackgroundImage(Stream)",
+        "PowerPointSlideBackground.ToBytes()",
+        "PowerPointSlideBackground.OpenRead()"
+      ],
+      "replacement": "Setting a background image from a stream detects the format from the content, like `AddImage`. A background snapshot returns its image through `ToBytes()` and `OpenRead()`, which return null when the background is not an image.",
+      "example": {
+        "language": "csharp",
+        "before": "slide.BackgroundImage(stream, OfficeImageFormat.Png);\nbyte[]? image = slide.GetBackground().ImageBytes;",
+        "after": "slide.BackgroundImage(stream);\nbyte[]? image = slide.GetBackground().ToBytes();"
+      }
+    },
+    {
+      "id": "powerpoint-accessibility-require-alt-text",
+      "title": "`RequireAlternativeText` is `RequireAltText`",
+      "action": "rename",
+      "old": [
+        "PowerPointAccessibilityOptions.RequireAlternativeText"
+      ],
+      "new": [
+        "PowerPointAccessibilityOptions.RequireAltText"
+      ],
+      "replacement": "The option matches the `AltText` property it checks. Behaviour is unchanged.",
+      "renames": [
+        {
+          "old": "RequireAlternativeText",
+          "new": "RequireAltText"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "new PowerPointAccessibilityOptions { RequireAlternativeText = false }",
+        "after": "new PowerPointAccessibilityOptions { RequireAltText = false }"
+      }
+    },
+    {
+      "id": "powerpoint-shape-effect-opacity",
+      "title": "Shadow and glow take `opacity`",
+      "action": "change",
+      "old": [
+        "PowerPointShapeFluent.Shadow(..., int transparencyPercent, ...)",
+        "PowerPointShapeFluent.Glow(..., int transparencyPercent)"
+      ],
+      "new": [
+        "Shadow(..., double opacity = 0.65, ...)",
+        "Glow(..., double opacity = 0.7)"
+      ],
+      "replacement": "Effect strength is an opacity from 0 to 1, like `FillOpacity` and `StrokeOpacity`. Use `opacity = (100 - transparencyPercent) / 100`; the written markup is unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "shape.Shadow(OfficeColor.Black, transparencyPercent: 40);\nshape.Glow(accent, radius, transparencyPercent: 25);",
+        "after": "shape.Shadow(OfficeColor.Black, opacity: 0.6);\nshape.Glow(accent, radius, opacity: 0.75);"
+      }
+    },
+    {
+      "id": "composition-and-text-search",
+      "title": "Slide composition and text replacement",
+      "action": "change",
+      "old": [
+        "PowerPointMetricStripVariant",
+        "PowerPointVisualFrameVariant",
+        "PowerPointSlideCompositionContext.AddProcessTimeline",
+        "PowerPointSlideCompositionContext.AddLogoWall"
+      ],
+      "new": [
+        "PowerPointSlideCompositionContext.AddMetricStrip",
+        "PowerPointSlideCompositionContext.AddVisualFrame",
+        "OfficeTextSearchOptions",
+        "PowerPointTextSearchOptions"
+      ],
+      "replacement": "Pass the data and bounds to the composition methods. The layout engine uses the theme for metric tiles and draws an image or an empty frame. Drop the unused metric and visual variant arguments, the `VisualFrameVariant` settings and the slide options on the timeline and logo components. Omit the timeline bounds to fill the content area. Document and slide `ReplaceAll` accept `OfficeTextSearchOptions`. Use `PowerPointTextSearchOptions` to change table or speaker note coverage.",
+      "renames": [
+        {
+          "old": "context.AddProcessTimeline(steps, bounds, options)",
+          "new": "context.AddProcessTimeline(steps, bounds)"
+        },
+        {
+          "old": "context.AddLogoWall(logos, bounds, options)",
+          "new": "context.AddLogoWall(logos, bounds)"
+        },
+        {
+          "old": "context.AddMetricStrip(metrics, bounds, variant)",
+          "new": "context.AddMetricStrip(metrics, bounds)"
+        },
+        {
+          "old": "context.AddVisualFrame(bounds, imagePath, variant)",
+          "new": "context.AddVisualFrame(bounds, imagePath)"
+        }
+      ]
     }
   ]
 }

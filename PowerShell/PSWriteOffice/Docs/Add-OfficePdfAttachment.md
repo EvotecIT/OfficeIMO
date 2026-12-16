@@ -26,7 +26,7 @@ Adds an embedded file attachment to a generated PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $dataPath = '.\Examples\Documents\ServiceData.json'
+$dataPath = '.\Examples\Documents\ServiceData.json'
 Set-Content -Path $dataPath -Value '{ "service": "Directory", "status": "Healthy" }'
 New-OfficePdf -Path .\Examples\Documents\PdfWithAttachment.pdf {
     Add-OfficePdfHeading -Text 'Service report'
@@ -35,6 +35,25 @@ New-OfficePdf -Path .\Examples\Documents\PdfWithAttachment.pdf {
 ```
 
 Embeds a supporting JSON file in the generated PDF.
+
+### EXAMPLE 2
+```powershell
+$sales = @(
+    [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
+    [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
+    [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }
+    [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }
+)
+$dataPath = '.\Reports\Q3-Sales.json'
+$sales | ConvertTo-Json | Set-Content -Path $dataPath
+New-OfficePdf -Path .\Reports\Q3-Sales.pdf {
+    PdfHeading 'Q3 sales'
+    PdfTable -InputObject $sales
+    PdfAttachment $dataPath -Name 'q3-sales.json' -MimeType 'application/json' -Relationship Source -Description 'Data used for the tables in this report.'
+}
+```
+
+Exports the data behind a report to JSON and embeds it as the source file, so readers can audit the numbers.
 
 ## PARAMETERS
 
@@ -124,7 +143,7 @@ File path to embed in the generated PDF.
 ```yaml
 Type: String
 Parameter Sets: Context, Document
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True

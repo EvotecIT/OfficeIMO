@@ -90,8 +90,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
                 bulletList.AddItem("Wrapped native bullet item with enough body text to flow onto a second line so the generated PDF can prove the continuation aligns with the Word text position.");
 
                 document.Save();
@@ -131,13 +131,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 bulletList.AddItem("RegularIndentMarker");
                 WordParagraph wideIndent = bulletList.AddItem("WideIndentMarker");
-                wideIndent.IndentationBefore = global::OfficeIMO.OfficeLength.Points(72D);
-                wideIndent.IndentationHanging = global::OfficeIMO.OfficeLength.Points(36D);
+                wideIndent.IndentStart = global::OfficeIMO.OfficeLength.Points(72D);
+                wideIndent.HangingIndent = global::OfficeIMO.OfficeLength.Points(36D);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -175,8 +175,8 @@ namespace OfficeIMO.Tests {
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 bulletList.AddItem("RegularStyleFallbackMarker");
                 WordParagraph styledIndent = bulletList.AddItem("StyledIndentMarker");
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph intro = document.AddParagraph("ListChainIntro");
-                intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
+                intro.SpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 bulletList.AddItem("ListChainFirst").StyleId(styleId);
@@ -248,8 +248,8 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
-                    Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+                    PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
+                    Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
                     PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph intro = document.AddParagraph("ParagraphListChainIntro");
-                intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
+                intro.SpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
                 document.AddParagraph("ParagraphListChainLead").StyleId(styleId);
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
@@ -297,8 +297,8 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
-                    Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+                    PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
+                    Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
                     PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
@@ -326,10 +326,10 @@ namespace OfficeIMO.Tests {
                 WordList list = document.AddCustomList();
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerLetterDot));
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerRomanDot));
-                list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
-                list.Numbering.Levels[1].IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-                list.Numbering.Levels[1].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
+                list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
+                list.Numbering.Levels[1].LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
+                list.Numbering.Levels[1].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 list.AddItem("Lower alpha item");
                 list.AddItem("Nested roman item", 1);
@@ -420,8 +420,8 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240)),
-                    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                    PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240)),
+                    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                     PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
@@ -455,14 +455,14 @@ namespace OfficeIMO.Tests {
                 item.AddText(firstMarker).CharacterStyleId(styleId);
                 item.AddBreak();
                 item.AddText(secondMarker).CharacterStyleId(styleId);
-                item.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                item.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
+                item.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                item.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
-                    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
+                    PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
+                    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)),
                     PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
@@ -485,7 +485,7 @@ namespace OfficeIMO.Tests {
                 bulletList.AddItem("Following native bullet");
 
                 WordParagraph linkParagraph = document.AddParagraph();
-                linkParagraph.AddHyperlink("Jump to native list bookmark", "NativeListBookmark", addStyle: true, tooltip: "Native list bookmark metadata");
+                linkParagraph.AddBookmarkLink("Jump to native list bookmark", "NativeListBookmark", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native list bookmark metadata" });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -497,13 +497,14 @@ namespace OfficeIMO.Tests {
             PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes, new PdfTextLayoutOptions {
                 ForceSingleColumn = true
             });
+            PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
             var listItems = PdfTextExtractor.ExtractListItemsByPage(bytes)
                 .SelectMany(page => page.ListItems)
                 .ToList();
 
             Assert.Contains(listItems, item => item.Text == "Bookmarked native bullet");
             Assert.Contains(listItems, item => item.Text == "Following native bullet");
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == "NativeListBookmark");
+            Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "NativeListBookmark");
             var bookmarkLinks = logical.GetLinksByDestinationName("NativeListBookmark").ToList();
             Assert.NotEmpty(bookmarkLinks);
             Assert.All(bookmarkLinks, link => Assert.Equal("Native list bookmark metadata", link.Contents));
@@ -526,7 +527,7 @@ namespace OfficeIMO.Tests {
                 item.AddText(" ");
                 item.AddText("ListMarked").Highlight(WordHighlightColor.Yellow);
                 item.AddText(" ");
-                item.AddHyperlink("ListLink", new System.Uri(linkUri), addStyle: true, tooltip: "Native list link metadata");
+                item.AddHyperlink("ListLink", new System.Uri(linkUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native list link metadata" });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -808,8 +809,8 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
                 WordNodeXml.Edit<Level>(document, level.Node, xml => xml.LevelJustification = new LevelJustification { Val = justification });
                 numberedList.AddItem(bodyText);
 
@@ -842,8 +843,8 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
                 level.LevelSuffix = suffix;
                 numberedList.AddItem(bodyText);
 
@@ -875,7 +876,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
-                bulletList.AddItem("Footnoted native list item").AddFootNote("Native list footnote text");
+                bulletList.AddItem("Footnoted native list item").AddFootnote("Native list footnote text");
                 bulletList.AddItem("Following native list item");
 
                 document.Save();

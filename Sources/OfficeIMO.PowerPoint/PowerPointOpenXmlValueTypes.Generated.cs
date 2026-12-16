@@ -15,52 +15,6 @@ public enum PowerPointChartGrouping {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointLineEndLength {
-    /// <summary>Represents the Open XML value <c>sm</c>.</summary>
-    Small,
-    /// <summary>Represents the Open XML value <c>med</c>.</summary>
-    Medium,
-    /// <summary>Represents the Open XML value <c>lg</c>.</summary>
-    Large,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointLineEndWidth {
-    /// <summary>Represents the Open XML value <c>sm</c>.</summary>
-    Small,
-    /// <summary>Represents the Open XML value <c>med</c>.</summary>
-    Medium,
-    /// <summary>Represents the Open XML value <c>lg</c>.</summary>
-    Large,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointLineDashStyle {
-    /// <summary>Represents the Open XML value <c>solid</c>.</summary>
-    Solid,
-    /// <summary>Represents the Open XML value <c>dot</c>.</summary>
-    Dot,
-    /// <summary>Represents the Open XML value <c>dash</c>.</summary>
-    Dash,
-    /// <summary>Represents the Open XML value <c>lgDash</c>.</summary>
-    LargeDash,
-    /// <summary>Represents the Open XML value <c>dashDot</c>.</summary>
-    DashDot,
-    /// <summary>Represents the Open XML value <c>lgDashDot</c>.</summary>
-    LargeDashDot,
-    /// <summary>Represents the Open XML value <c>lgDashDotDot</c>.</summary>
-    LargeDashDotDot,
-    /// <summary>Represents the Open XML value <c>sysDash</c>.</summary>
-    SystemDash,
-    /// <summary>Represents the Open XML value <c>sysDot</c>.</summary>
-    SystemDot,
-    /// <summary>Represents the Open XML value <c>sysDashDot</c>.</summary>
-    SystemDashDot,
-    /// <summary>Represents the Open XML value <c>sysDashDotDot</c>.</summary>
-    SystemDashDotDot,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum PowerPointRectangleAlignment {
     /// <summary>Represents the Open XML value <c>tl</c>.</summary>
     TopLeft,
@@ -83,7 +37,7 @@ public enum PowerPointRectangleAlignment {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointTextAlignment {
+internal enum PowerPointTextAlignment {
     /// <summary>Represents the Open XML value <c>l</c>.</summary>
     Left,
     /// <summary>Represents the Open XML value <c>ctr</c>.</summary>
@@ -187,7 +141,7 @@ public enum PowerPointNumberingScheme {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointUnderlineStyle {
+internal enum PowerPointUnderlineStyle {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
     /// <summary>Represents the Open XML value <c>words</c>.</summary>
@@ -224,24 +178,6 @@ public enum PowerPointUnderlineStyle {
     WavyHeavy,
     /// <summary>Represents the Open XML value <c>wavyDbl</c>.</summary>
     WavyDouble,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointTextDirection {
-    /// <summary>Represents the Open XML value <c>horz</c>.</summary>
-    Horizontal,
-    /// <summary>Represents the Open XML value <c>vert</c>.</summary>
-    Vertical,
-    /// <summary>Represents the Open XML value <c>vert270</c>.</summary>
-    Vertical270,
-    /// <summary>Represents the Open XML value <c>wordArtVert</c>.</summary>
-    WordArtVertical,
-    /// <summary>Represents the Open XML value <c>eaVert</c>.</summary>
-    EastAsianVertical,
-    /// <summary>Represents the Open XML value <c>mongolianVert</c>.</summary>
-    MongolianVertical,
-    /// <summary>Represents the Open XML value <c>wordArtVertRtl</c>.</summary>
-    WordArtVerticalRightToLeft,
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
@@ -354,118 +290,6 @@ public enum PowerPointSlideSizeType {
     Screen16x10,
 }
 
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointPatternType {
-    /// <summary>Represents the Open XML value <c>pct5</c>.</summary>
-    Percent5,
-    /// <summary>Represents the Open XML value <c>pct10</c>.</summary>
-    Percent10,
-    /// <summary>Represents the Open XML value <c>pct20</c>.</summary>
-    Percent20,
-    /// <summary>Represents the Open XML value <c>pct25</c>.</summary>
-    Percent25,
-    /// <summary>Represents the Open XML value <c>pct30</c>.</summary>
-    Percent30,
-    /// <summary>Represents the Open XML value <c>pct40</c>.</summary>
-    Percent40,
-    /// <summary>Represents the Open XML value <c>pct50</c>.</summary>
-    Percent50,
-    /// <summary>Represents the Open XML value <c>pct60</c>.</summary>
-    Percent60,
-    /// <summary>Represents the Open XML value <c>pct70</c>.</summary>
-    Percent70,
-    /// <summary>Represents the Open XML value <c>pct75</c>.</summary>
-    Percent75,
-    /// <summary>Represents the Open XML value <c>pct80</c>.</summary>
-    Percent80,
-    /// <summary>Represents the Open XML value <c>pct90</c>.</summary>
-    Percent90,
-    /// <summary>Represents the Open XML value <c>horz</c>.</summary>
-    Horizontal,
-    /// <summary>Represents the Open XML value <c>vert</c>.</summary>
-    Vertical,
-    /// <summary>Represents the Open XML value <c>ltHorz</c>.</summary>
-    LightHorizontal,
-    /// <summary>Represents the Open XML value <c>ltVert</c>.</summary>
-    LightVertical,
-    /// <summary>Represents the Open XML value <c>dkHorz</c>.</summary>
-    DarkHorizontal,
-    /// <summary>Represents the Open XML value <c>dkVert</c>.</summary>
-    DarkVertical,
-    /// <summary>Represents the Open XML value <c>narHorz</c>.</summary>
-    NarrowHorizontal,
-    /// <summary>Represents the Open XML value <c>narVert</c>.</summary>
-    NarrowVertical,
-    /// <summary>Represents the Open XML value <c>dashHorz</c>.</summary>
-    DashedHorizontal,
-    /// <summary>Represents the Open XML value <c>dashVert</c>.</summary>
-    DashedVertical,
-    /// <summary>Represents the Open XML value <c>cross</c>.</summary>
-    Cross,
-    /// <summary>Represents the Open XML value <c>dnDiag</c>.</summary>
-    DownwardDiagonal,
-    /// <summary>Represents the Open XML value <c>upDiag</c>.</summary>
-    UpwardDiagonal,
-    /// <summary>Represents the Open XML value <c>ltDnDiag</c>.</summary>
-    LightDownwardDiagonal,
-    /// <summary>Represents the Open XML value <c>ltUpDiag</c>.</summary>
-    LightUpwardDiagonal,
-    /// <summary>Represents the Open XML value <c>dkDnDiag</c>.</summary>
-    DarkDownwardDiagonal,
-    /// <summary>Represents the Open XML value <c>dkUpDiag</c>.</summary>
-    DarkUpwardDiagonal,
-    /// <summary>Represents the Open XML value <c>wdDnDiag</c>.</summary>
-    WideDownwardDiagonal,
-    /// <summary>Represents the Open XML value <c>wdUpDiag</c>.</summary>
-    WideUpwardDiagonal,
-    /// <summary>Represents the Open XML value <c>dashDnDiag</c>.</summary>
-    DashedDownwardDiagonal,
-    /// <summary>Represents the Open XML value <c>dashUpDiag</c>.</summary>
-    DashedUpwardDiagonal,
-    /// <summary>Represents the Open XML value <c>diagCross</c>.</summary>
-    DiagonalCross,
-    /// <summary>Represents the Open XML value <c>smCheck</c>.</summary>
-    SmallCheckerBoard,
-    /// <summary>Represents the Open XML value <c>lgCheck</c>.</summary>
-    LargeCheckerBoard,
-    /// <summary>Represents the Open XML value <c>smGrid</c>.</summary>
-    SmallGrid,
-    /// <summary>Represents the Open XML value <c>lgGrid</c>.</summary>
-    LargeGrid,
-    /// <summary>Represents the Open XML value <c>dotGrid</c>.</summary>
-    DottedGrid,
-    /// <summary>Represents the Open XML value <c>smConfetti</c>.</summary>
-    SmallConfetti,
-    /// <summary>Represents the Open XML value <c>lgConfetti</c>.</summary>
-    LargeConfetti,
-    /// <summary>Represents the Open XML value <c>horzBrick</c>.</summary>
-    HorizontalBrick,
-    /// <summary>Represents the Open XML value <c>diagBrick</c>.</summary>
-    DiagonalBrick,
-    /// <summary>Represents the Open XML value <c>solidDmnd</c>.</summary>
-    SolidDiamond,
-    /// <summary>Represents the Open XML value <c>openDmnd</c>.</summary>
-    OpenDiamond,
-    /// <summary>Represents the Open XML value <c>dotDmnd</c>.</summary>
-    DottedDiamond,
-    /// <summary>Represents the Open XML value <c>plaid</c>.</summary>
-    Plaid,
-    /// <summary>Represents the Open XML value <c>sphere</c>.</summary>
-    Sphere,
-    /// <summary>Represents the Open XML value <c>weave</c>.</summary>
-    Weave,
-    /// <summary>Represents the Open XML value <c>divot</c>.</summary>
-    Divot,
-    /// <summary>Represents the Open XML value <c>shingle</c>.</summary>
-    Shingle,
-    /// <summary>Represents the Open XML value <c>wave</c>.</summary>
-    Wave,
-    /// <summary>Represents the Open XML value <c>trellis</c>.</summary>
-    Trellis,
-    /// <summary>Represents the Open XML value <c>zigZag</c>.</summary>
-    ZigZag,
-}
-
 internal static class PowerPointOpenXmlValueTypeExtensions {
     private static readonly string[] PowerPointChartGroupingTokens = {
         "percentStacked",
@@ -481,59 +305,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this PowerPointChartGrouping value) =>
         (uint)(int)value < (uint)PowerPointChartGroupingTokens.Length ? PowerPointChartGroupingTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] PowerPointLineEndLengthTokens = {
-        "sm",
-        "med",
-        "lg",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointLineEndLength value) {
-        int index = Array.IndexOf(PowerPointLineEndLengthTokens, token);
-        value = index < 0 ? default : (PowerPointLineEndLength)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointLineEndLength value) =>
-        (uint)(int)value < (uint)PowerPointLineEndLengthTokens.Length ? PowerPointLineEndLengthTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] PowerPointLineEndWidthTokens = {
-        "sm",
-        "med",
-        "lg",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointLineEndWidth value) {
-        int index = Array.IndexOf(PowerPointLineEndWidthTokens, token);
-        value = index < 0 ? default : (PowerPointLineEndWidth)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointLineEndWidth value) =>
-        (uint)(int)value < (uint)PowerPointLineEndWidthTokens.Length ? PowerPointLineEndWidthTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] PowerPointLineDashStyleTokens = {
-        "solid",
-        "dot",
-        "dash",
-        "lgDash",
-        "dashDot",
-        "lgDashDot",
-        "lgDashDotDot",
-        "sysDash",
-        "sysDot",
-        "sysDashDot",
-        "sysDashDotDot",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointLineDashStyle value) {
-        int index = Array.IndexOf(PowerPointLineDashStyleTokens, token);
-        value = index < 0 ? default : (PowerPointLineDashStyle)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointLineDashStyle value) =>
-        (uint)(int)value < (uint)PowerPointLineDashStyleTokens.Length ? PowerPointLineDashStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointRectangleAlignmentTokens = {
         "tl",
@@ -658,25 +429,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
     internal static string ToOpenXmlToken(this PowerPointUnderlineStyle value) =>
         (uint)(int)value < (uint)PowerPointUnderlineStyleTokens.Length ? PowerPointUnderlineStyleTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static readonly string[] PowerPointTextDirectionTokens = {
-        "horz",
-        "vert",
-        "vert270",
-        "wordArtVert",
-        "eaVert",
-        "mongolianVert",
-        "wordArtVertRtl",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointTextDirection value) {
-        int index = Array.IndexOf(PowerPointTextDirectionTokens, token);
-        value = index < 0 ? default : (PowerPointTextDirection)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointTextDirection value) =>
-        (uint)(int)value < (uint)PowerPointTextDirectionTokens.Length ? PowerPointTextDirectionTokens[(int)value] : throw UnsupportedValue(value);
-
     private static readonly string[] PowerPointAnimationCommandTokens = {
         "evt",
         "call",
@@ -791,72 +543,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this PowerPointSlideSizeType value) =>
         (uint)(int)value < (uint)PowerPointSlideSizeTypeTokens.Length ? PowerPointSlideSizeTypeTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] PowerPointPatternTypeTokens = {
-        "pct5",
-        "pct10",
-        "pct20",
-        "pct25",
-        "pct30",
-        "pct40",
-        "pct50",
-        "pct60",
-        "pct70",
-        "pct75",
-        "pct80",
-        "pct90",
-        "horz",
-        "vert",
-        "ltHorz",
-        "ltVert",
-        "dkHorz",
-        "dkVert",
-        "narHorz",
-        "narVert",
-        "dashHorz",
-        "dashVert",
-        "cross",
-        "dnDiag",
-        "upDiag",
-        "ltDnDiag",
-        "ltUpDiag",
-        "dkDnDiag",
-        "dkUpDiag",
-        "wdDnDiag",
-        "wdUpDiag",
-        "dashDnDiag",
-        "dashUpDiag",
-        "diagCross",
-        "smCheck",
-        "lgCheck",
-        "smGrid",
-        "lgGrid",
-        "dotGrid",
-        "smConfetti",
-        "lgConfetti",
-        "horzBrick",
-        "diagBrick",
-        "solidDmnd",
-        "openDmnd",
-        "dotDmnd",
-        "plaid",
-        "sphere",
-        "weave",
-        "divot",
-        "shingle",
-        "wave",
-        "trellis",
-        "zigZag",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointPatternType value) {
-        int index = Array.IndexOf(PowerPointPatternTypeTokens, token);
-        value = index < 0 ? default : (PowerPointPatternType)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointPatternType value) =>
-        (uint)(int)value < (uint)PowerPointPatternTypeTokens.Length ? PowerPointPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeTextVerticalAlignmentTokens = {
         "t",
@@ -1235,6 +921,106 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this OfficePresetShapeType value) =>
         (uint)(int)value < (uint)OfficePresetShapeTypeTokens.Length ? OfficePresetShapeTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficePresetPatternTypeTokens = {
+        "pct5",
+        "pct10",
+        "pct20",
+        "pct25",
+        "pct30",
+        "pct40",
+        "pct50",
+        "pct60",
+        "pct70",
+        "pct75",
+        "pct80",
+        "pct90",
+        "horz",
+        "vert",
+        "ltHorz",
+        "ltVert",
+        "dkHorz",
+        "dkVert",
+        "narHorz",
+        "narVert",
+        "dashHorz",
+        "dashVert",
+        "cross",
+        "dnDiag",
+        "upDiag",
+        "ltDnDiag",
+        "ltUpDiag",
+        "dkDnDiag",
+        "dkUpDiag",
+        "wdDnDiag",
+        "wdUpDiag",
+        "dashDnDiag",
+        "dashUpDiag",
+        "diagCross",
+        "smCheck",
+        "lgCheck",
+        "smGrid",
+        "lgGrid",
+        "dotGrid",
+        "smConfetti",
+        "lgConfetti",
+        "horzBrick",
+        "diagBrick",
+        "solidDmnd",
+        "openDmnd",
+        "dotDmnd",
+        "plaid",
+        "sphere",
+        "weave",
+        "divot",
+        "shingle",
+        "wave",
+        "trellis",
+        "zigZag",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficePresetPatternType value) {
+        int index = Array.IndexOf(OfficePresetPatternTypeTokens, token);
+        value = index < 0 ? default : (OfficePresetPatternType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficePresetPatternType value) =>
+        (uint)(int)value < (uint)OfficePresetPatternTypeTokens.Length ? OfficePresetPatternTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeLineMarkerSizeTokens = {
+        "sm",
+        "med",
+        "lg",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeLineMarkerSize value) {
+        int index = Array.IndexOf(OfficeLineMarkerSizeTokens, token);
+        value = index < 0 ? default : (OfficeLineMarkerSize)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeLineMarkerSize value) =>
+        (uint)(int)value < (uint)OfficeLineMarkerSizeTokens.Length ? OfficeLineMarkerSizeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeDrawingTextDirectionTokens = {
+        "horz",
+        "vert",
+        "vert270",
+        "wordArtVert",
+        "eaVert",
+        "mongolianVert",
+        "wordArtVertRtl",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeDrawingTextDirection value) {
+        int index = Array.IndexOf(OfficeDrawingTextDirectionTokens, token);
+        value = index < 0 ? default : (OfficeDrawingTextDirection)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeDrawingTextDirection value) =>
+        (uint)(int)value < (uint)OfficeDrawingTextDirectionTokens.Length ? OfficeDrawingTextDirectionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
         new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");

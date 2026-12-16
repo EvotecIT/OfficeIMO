@@ -23,8 +23,8 @@ public sealed class PdfSvgVectorPlacementTests {
             for (int x = 20; x < 40; x++) pixels.SetPixel(x, y, OfficeColor.Blue);
         byte[] raster = OfficePngWriter.Encode(pixels);
         byte[] Export(byte[] bytes) => PdfDocument.Create(PageOptions(120D, 120D)).Image(bytes, 60D, 30D, OfficeAlignment.Center,
-            style: new PdfImageStyle { Fit = fit, RotationAngle = rotation, HorizontalFlip = flip,
-                SourceCrop = new PdfImageSourceCrop(.25D, 0D, 0D, 0D) }).ToBytes();
+            style: new PdfImageStyle { Fit = fit, Rotation = rotation, HorizontalFlip = flip,
+                Crop = new OfficeImageSourceCrop(.25D, 0D, 0D, 0D) }).ToBytes();
 
         byte[] pdf = Export(svg);
 
@@ -47,7 +47,7 @@ public sealed class PdfSvgVectorPlacementTests {
         const int pages = 4;
         // Separate arrays with equal SVG, as converters produce when they read the same picture again.
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false });
-        document.Header(header => header.Image(Encoding.UTF8.GetBytes(Logo), OfficeLength.Points(40), OfficeLength.Points(20), "Header logo"));
+        document.Header(header => header.Image(Encoding.UTF8.GetBytes(Logo), OfficeLength.Points(40), OfficeLength.Points(20), new PdfImageStyle { AltText = "Header logo" }));
         for (int page = 0; page < pages; page++) {
             if (page > 0) document.PageBreak();
             document.Paragraph(paragraph => paragraph.AddText("Page " + (page + 1)));
@@ -111,7 +111,7 @@ public sealed class PdfSvgVectorPlacementTests {
     }
 
     private static PdfCreateOptions PageOptions(double width, double height) => new PdfCreateOptions { PageSetup = {
-        Size = new PdfPageSize(OfficeLength.Points(width), OfficeLength.Points(height)),
+        Size = new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(height)),
         Margins = { Left = OfficeLength.Points(0D), Right = OfficeLength.Points(0D), Top = OfficeLength.Points(0D), Bottom = OfficeLength.Points(0D) }
     } };
 }

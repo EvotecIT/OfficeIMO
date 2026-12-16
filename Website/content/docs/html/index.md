@@ -13,7 +13,7 @@ packages:
   - OfficeIMO.Html.Pdf
 cmdlets:
   - Convert-OfficeDocument
-  - New-OfficeHtmlConversionOptions
+  - New-OfficeHtmlLoadOptions
 commands:
   - officeimo html convert
   - officeimo html capabilities
@@ -60,7 +60,7 @@ Console.WriteLine(fromFile.SourceHtml.Length);
 ### PowerShell
 
 ```powershell
-$document = New-OfficeHtmlConversionOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
+$document = New-OfficeHtmlLoadOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
 Convert-OfficeDocument -Path .\Report.html -To Word -OutputPath .\Report.docx -Options $document
 ```
 

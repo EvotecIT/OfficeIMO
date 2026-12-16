@@ -2,41 +2,31 @@ namespace OfficeIMO.Email.AddressBook;
 
 /// <summary>Bounds and matching policy used while building an offline directory identity index.</summary>
 public sealed class OfflineAddressBookIdentityIndexOptions {
-    /// <summary>Creates identity-index options.</summary>
-    public OfflineAddressBookIdentityIndexOptions(
-        string? addressListId = null,
-        int maxEntries = 250000,
-        int maxIdentitiesPerEntry = 128,
-        bool includeAccountNames = true,
-        bool includeDisplayNames = false,
-        bool continueOnEntryError = true) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxEntries);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxIdentitiesPerEntry);
-        AddressListId = string.IsNullOrWhiteSpace(addressListId) ? null : addressListId;
-        MaxEntries = maxEntries;
-        MaxIdentitiesPerEntry = maxIdentitiesPerEntry;
-        IncludeAccountNames = includeAccountNames;
-        IncludeDisplayNames = includeDisplayNames;
-        ContinueOnEntryError = continueOnEntryError;
-    }
+    private string? _addressListId;
 
     /// <summary>Optional address-list identifier. Null indexes every discovered Full Details list.</summary>
-    public string? AddressListId { get; }
+    public string? AddressListId { get => _addressListId; set => _addressListId = string.IsNullOrWhiteSpace(value) ? null : value; }
 
     /// <summary>Maximum successfully decoded entries included in the index.</summary>
-    public int MaxEntries { get; }
+    public int MaxEntries { get; set; } = 250000;
 
     /// <summary>Maximum distinct lookup identities retained for one directory entry.</summary>
-    public int MaxIdentitiesPerEntry { get; }
+    public int MaxIdentitiesPerEntry { get; set; } = 128;
 
     /// <summary>Whether exact directory account names are indexed as non-address aliases.</summary>
-    public bool IncludeAccountNames { get; }
+    public bool IncludeAccountNames { get; set; } = true;
 
     /// <summary>
     /// Whether display names are indexed. They remain heuristic and must also be enabled by each query.
     /// </summary>
-    public bool IncludeDisplayNames { get; }
+    public bool IncludeDisplayNames { get; set; }
 
     /// <summary>Whether safely framed corrupt records are diagnosed and skipped.</summary>
-    public bool ContinueOnEntryError { get; }
+    public bool ContinueOnEntryError { get; set; } = true;
+
+    internal OfflineAddressBookIdentityIndexOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEntries);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxIdentitiesPerEntry);
+        return this;
+    }
 }

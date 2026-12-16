@@ -334,7 +334,7 @@ namespace OfficeIMO.Word {
                 AppendJsonProperty(builder, depth + 2, "id", comment.Id, comma: true);
                 AppendJsonProperty(builder, depth + 2, "author", comment.Author, comma: true);
                 AppendJsonProperty(builder, depth + 2, "initials", comment.Initials, comma: true);
-                AppendJsonProperty(builder, depth + 2, "dateTime", comment.DateTime, comma: true);
+                AppendJsonProperty(builder, depth + 2, "dateTime", comment.Created, comma: true);
                 AppendJsonProperty(builder, depth + 2, "text", comment.Text, comma: true);
                 AppendJsonProperty(builder, depth + 2, "paraId", comment.ParaId, comma: true);
                 AppendJsonProperty(builder, depth + 2, "parentParaId", comment.ParentParaId, comma: true);
@@ -389,7 +389,7 @@ namespace OfficeIMO.Word {
             AppendJsonProperty(builder, depth, "id", comment.Id, comma: true);
             AppendJsonProperty(builder, depth, "author", comment.Author, comma: true);
             AppendJsonProperty(builder, depth, "initials", comment.Initials, comma: true);
-            AppendJsonProperty(builder, depth, "dateTime", comment.DateTime, comma: true);
+            AppendJsonProperty(builder, depth, "dateTime", comment.Created, comma: true);
             AppendJsonProperty(builder, depth, "text", comment.Text, comma: true);
             AppendJsonProperty(builder, depth, "paraId", comment.ParaId, comma: true);
             AppendJsonProperty(builder, depth, "parentParaId", comment.ParentParaId, comma: true);

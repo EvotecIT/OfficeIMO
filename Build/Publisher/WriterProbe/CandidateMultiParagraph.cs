@@ -12,7 +12,7 @@ internal static class CandidateMultiParagraph {
     }
 
     internal static PublisherDocument Author(bool linked, bool automaticHyphenation = false) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Master Page A");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         if (linked) {

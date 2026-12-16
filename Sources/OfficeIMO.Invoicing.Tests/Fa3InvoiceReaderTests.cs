@@ -13,43 +13,44 @@ public class Fa3InvoiceReaderTests {
         byte[] xml = Example(number);
         XElement root = XDocument.Parse(Encoding.UTF8.GetString(xml)).Root!;
         XElement fa = root.Element(Ns + "Fa")!;
-        Fa3InvoiceReadResult result = Fa3InvoiceReader.Read(xml);
+        InvoiceReadResult result = InvoiceParser.Read(xml);
+        Assert.Equal(InvoiceSyntax.Fa3, result.Declaration.Syntax);
         Assert.Equal(fa.Element(Ns + "P_2")!.Value, result.Invoice.Number);
         Assert.Equal(fa.Element(Ns + "KodWaluty")!.Value, result.Invoice.Currency);
-        Assert.Equal(decimal.Parse(fa.Element(Ns + "P_15")!.Value, System.Globalization.CultureInfo.InvariantCulture), result.DeclaredTotal);
-        Assert.Equal(fa.Elements(Ns + "FaWiersz").Count(), result.Lines.Count);
+        Assert.Equal(decimal.Parse(fa.Element(Ns + "P_15")!.Value, System.Globalization.CultureInfo.InvariantCulture), result.Fa3!.DeclaredTotal);
+        Assert.Equal(fa.Elements(Ns + "FaWiersz").Count(), result.Fa3!.Lines.Count);
         Assert.Equal(xml, result.GetOriginalBytes());
-        Assert.Contains(result.CommonMappingDiagnostics, item => item.Code == "FA3-NATIONAL-TOTALS");
-        Assert.Throws<InvalidDataException>(() => result.WriteCommonInvoice(new InvoiceXmlOptions(InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Cii, InvoiceProfile.En16931)));
+        Assert.Contains(result.Fa3!.CommonMappingDiagnostics, item => item.Code == "FA3-NATIONAL-TOTALS");
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(result, new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.En16931_1_3_16, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 }));
         // These national fixtures carry fields beyond the supported projection. The report must expose them.
         Assert.NotEmpty(result.UnmappedData);
     }
 
     [Fact]
     public void CorrectionPreviousStateIsNotAddedAsAnotherBilledLine() {
-        Fa3InvoiceReadResult result = Fa3InvoiceReader.Read(Example(2));
-        Assert.Equal(Fa3InvoiceKind.Correction, result.Kind);
-        Assert.Equal(-200m, result.DeclaredTotal);
-        Assert.Equal(-162.60m, Assert.Single(result.TaxSummaries).TaxableAmount);
-        Assert.Equal(-37.40m, result.TaxSummaries[0].TaxAmount);
-        Assert.True(result.Lines[0].IsPreviousState);
-        Assert.False(result.Lines[1].IsPreviousState);
-        Assert.Equal(1626.01m, result.Lines[0].NetAmount);
-        Assert.Equal(1463.41m, result.Lines[1].NetAmount);
+        InvoiceReadResult result = InvoiceParser.Read(Example(2));
+        Assert.Equal(Fa3InvoiceKind.Correction, result.Fa3!.Kind);
+        Assert.Equal(-200m, result.Fa3!.DeclaredTotal);
+        Assert.Equal(-162.60m, Assert.Single(result.Fa3!.TaxSummaries).TaxableAmount);
+        Assert.Equal(-37.40m, result.Fa3!.TaxSummaries[0].TaxAmount);
+        Assert.True(result.Fa3!.Lines[0].IsPreviousState);
+        Assert.False(result.Fa3!.Lines[1].IsPreviousState);
+        Assert.Equal(1626.01m, result.Fa3!.Lines[0].NetAmount);
+        Assert.Equal(1463.41m, result.Fa3!.Lines[1].NetAmount);
         Assert.Empty(result.Invoice.Lines);
         Assert.Null(result.Invoice.DeclaredTotals);
     }
 
     [Fact]
     public void SimplifiedAndForeignCurrencyAmountsRemainAbsentOrExplicit() {
-        Fa3InvoiceReadResult simplified = Fa3InvoiceReader.Read(Example(16));
-        Fa3InvoiceLineData line = Assert.Single(simplified.Lines);
+        InvoiceReadResult simplified = InvoiceParser.Read(Example(16));
+        Fa3InvoiceLineData line = Assert.Single(simplified.Fa3!.Lines);
         Assert.Null(line.Quantity); Assert.Null(line.UnitPrice); Assert.Null(line.UnitLabel);
         Assert.Empty(simplified.Invoice.Lines);
         Assert.Equal(string.Empty, simplified.Invoice.Buyer.Name);
-        Fa3InvoiceReadResult foreign = Fa3InvoiceReader.Read(Example(20));
+        InvoiceReadResult foreign = InvoiceParser.Read(Example(20));
         Assert.Equal("EUR", foreign.Invoice.Currency);
-        Assert.NotNull(Assert.Single(foreign.TaxSummaries).TaxAmountInPln);
+        Assert.NotNull(Assert.Single(foreign.Fa3!.TaxSummaries).TaxAmountInPln);
         Assert.Null(foreign.Invoice.TaxAmountInAccountingCurrency);
         Assert.Null(foreign.Invoice.TaxCurrency);
         Assert.Null(foreign.Invoice.Seller.Address.City);
@@ -59,7 +60,7 @@ public class Fa3InvoiceReaderTests {
     [Fact]
     public void SourceBytesAreDefensiveAndRemainIndependentOfCommonModelEdits() {
         byte[] source = Example(1); byte[] expected = (byte[])source.Clone();
-        Fa3InvoiceReadResult result = Fa3InvoiceReader.Read(source);
+        InvoiceReadResult result = InvoiceParser.Read(source);
         source[0] = 0; result.GetOriginalBytes()[1] = 0;
         result.Invoice.Number = "edited";
         Assert.Equal(expected, result.GetOriginalBytes());
@@ -82,6 +83,6 @@ public class Fa3InvoiceReaderTests {
             case "declaration": document.Descendants(Ns + "KodFormularza").Single().SetAttributeValue("wersjaSchemy", "2-0E"); break;
             case "timezone": document.Descendants(Ns + "DataWytworzeniaFa").Single().Value = "2026-02-01T00:00:00"; break;
         }
-        Assert.Throws<InvalidDataException>(() => Fa3InvoiceReader.Read(Encoding.UTF8.GetBytes(document.ToString())));
+        Assert.Throws<InvalidDataException>(() => InvoiceParser.Read(Encoding.UTF8.GetBytes(document.ToString())));
     }
 }

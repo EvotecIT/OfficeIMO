@@ -62,7 +62,7 @@ public sealed class DrawPdfCommandTests {
         try {
             string input = Path.Combine(directory, "source.fodg"), destination = Path.Combine(directory, "result.pdf");
             var drawing = OdgDocument.Create();
-            var page = drawing.AddPage("Layers", OdfLength.Points(360), OdfLength.Points(220));
+            var page = drawing.AddPage("Layers", OfficeLength.Points(360), OfficeLength.Points(220));
             page.Layers.Add("Screen", OdgLayerDisplay.Screen);
             page.Layers.Add("Print", OdgLayerDisplay.Printer);
             page.Shapes.AddTextBox(Bounds(20), "ScreenOnly").Layer = "Screen";
@@ -212,15 +212,15 @@ public sealed class DrawPdfCommandTests {
         return directory;
     }
 
-    private static OdfRect Bounds(double y) => new(
-        OdfLength.Points(20), OdfLength.Points(y), OdfLength.Points(250), OdfLength.Points(60));
+    private static OfficeRect Bounds(double y) => new(
+        OfficeLength.Points(20), OfficeLength.Points(y), OfficeLength.Points(250), OfficeLength.Points(60));
 
     private static void CreateDrawing(string path) {
         var drawing = OdgDocument.Create();
         drawing.Properties.Title = "Unprojected CLI metadata";
-        drawing.AddPage("Main", OdfLength.Points(360), OdfLength.Points(220))
+        drawing.AddPage("Main", OfficeLength.Points(360), OfficeLength.Points(220))
             .Shapes.AddTextBox(Bounds(20), "Draw CLI caption");
-        drawing.AddPage("Blank", OdfLength.Points(180), OdfLength.Points(120));
+        drawing.AddPage("Blank", OfficeLength.Points(180), OfficeLength.Points(120));
         if (Path.GetExtension(path) == ".fodg") drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(path);
     }
 }

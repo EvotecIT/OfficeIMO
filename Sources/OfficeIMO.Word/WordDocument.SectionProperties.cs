@@ -59,7 +59,7 @@ namespace OfficeIMO.Word {
         /// <param name="position">Location of footnotes.</param>
         /// <param name="restartNumbering">Restart numbering option.</param>
         /// <param name="startNumber">Starting number.</param>
-        public WordFootnoteSettings AddFootnoteProperties(WordNumberFormat? numberingFormat = null,
+        internal WordFootnoteSettings AddFootnoteProperties(WordNumberFormat? numberingFormat = null,
             WordFootnotePosition? position = null,
             WordNoteNumberRestart? restartNumbering = null,
             int? startNumber = null) {
@@ -73,7 +73,7 @@ namespace OfficeIMO.Word {
         /// <param name="position">Document-wide endnote location. A position-only update preserves section numbering.</param>
         /// <param name="restartNumbering">Restart numbering option.</param>
         /// <param name="startNumber">Starting number.</param>
-        public WordEndnoteSettings AddEndnoteProperties(WordNumberFormat? numberingFormat = null,
+        internal WordEndnoteSettings AddEndnoteProperties(WordNumberFormat? numberingFormat = null,
             WordEndnotePosition? position = null,
             WordNoteNumberRestart? restartNumbering = null,
             int? startNumber = null) {

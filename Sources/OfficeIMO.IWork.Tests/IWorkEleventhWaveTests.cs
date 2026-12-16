@@ -48,7 +48,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null,
             includePreview: true, bodyText: "Before\ufffcAfter");
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics,
@@ -61,7 +61,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Odd offsets", 1, 1, 42d, oddCurrentOffsets: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Diagnostics,
@@ -73,7 +73,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(1,
             text: "First\u2028Second", slideName: "Named slide", listLabel: "•");
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
         PowerPointSlide slide = Assert.Single(result.Value.Slides);
         PowerPointParagraph paragraph = Assert.Single(Assert.Single(slide.TextBoxes).Paragraphs);
 
@@ -101,13 +101,13 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: "Accessible box",
             includePreview: false, textBoxDrawable: Message(StringField(8, "Source description")));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
-        Assert.Equal("Source description", Assert.Single(result.Value.TextBoxes).Description);
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
+        Assert.Equal("Source description", Assert.Single(result.Value.TextBoxes).AltText);
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
         using WordDocument reopened = WordDocument.Load(saved);
-        Assert.Equal("Source description", Assert.Single(reopened.TextBoxes).Description);
+        Assert.Equal("Source description", Assert.Single(reopened.TextBoxes).AltText);
     }
 
     private static int FindJpegMarker(byte[] bytes, byte marker) {

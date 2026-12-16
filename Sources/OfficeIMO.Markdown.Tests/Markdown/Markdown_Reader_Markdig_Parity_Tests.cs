@@ -520,7 +520,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_Matches_Markdig_On_Curated_Cases(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
@@ -536,7 +536,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_Matches_Markdig_With_Portable_Profile(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
@@ -552,7 +552,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_AlertBlocks_Match_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -578,7 +578,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_AlertBlocks_Writer_Reparse_Matches_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -607,7 +607,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GfmAutolinks_Match_Markdig_AutoLinks_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             PercentEncodeTildeInUrlAttributes = true,
@@ -644,7 +644,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GfmAutolinks_In_PipeTables_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             PercentEncodeTildeInUrlAttributes = true,
@@ -682,7 +682,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_EmphasisExtras_Match_Markdig_EmphasisExtras_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -709,7 +709,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_CjkFriendlyEmphasis_Match_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -733,7 +733,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_Abbreviations_Match_Markdig_Abbreviations_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -757,7 +757,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_Abbreviations_In_PipeTables_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -782,7 +782,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_On_Abbreviations_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -808,7 +808,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_On_Blocks_Match_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -832,7 +832,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_On_Reference_Links_And_Images_Match_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -856,7 +856,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_On_Autolinks_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false,
@@ -895,7 +895,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_On_EmphasisExtras_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -924,7 +924,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_In_PipeTables_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -950,7 +950,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_In_TaskLists_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -975,7 +975,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_In_Footnotes_Match_Markdig_Extensions(string caseName, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false,
@@ -1023,7 +1023,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_After_FootnoteReferences_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false,
@@ -1053,7 +1053,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_GenericAttributes_In_DefinitionLists_Match_Markdig_Extensions(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1079,7 +1079,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_ListExtras_Match_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1103,7 +1103,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
     public void MarkdownReader_CustomContainers_Match_Markdig_Extension(string _, string markdown) {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1133,7 +1133,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var inner = Assert.IsType<CustomContainerBlock>(Assert.Single(outer.ChildBlocks));
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1167,7 +1167,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         const string markdown = "::: note\nhello\n:::";
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false
@@ -1192,7 +1192,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         const string markdown = "{#box .wide}\n::: note\nhello\n:::";
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null,
             EscapeNonAsciiText = false

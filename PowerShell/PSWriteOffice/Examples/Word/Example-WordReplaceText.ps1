@@ -8,7 +8,7 @@ New-OfficeWord -Path $Path {
     }
 
     WordParagraph {
-        WordText -Text 'Jump to FY24 summary' -Anchor 'FY24Summary' -Tooltip 'FY24 section'
+        WordText -Text 'Jump to FY24 summary' -LinkBookmark 'FY24Summary' -Tooltip 'FY24 section'
     }
 
     WordParagraph {
@@ -17,6 +17,6 @@ New-OfficeWord -Path $Path {
     }
 }
 
-Update-OfficeWordText -Path $Path -OldValue 'FY24' -NewValue 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip
+Update-OfficeWordText -Path $Path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip
 
 Get-Item $Path

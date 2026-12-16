@@ -144,7 +144,7 @@ public static partial class WordProcessorImporter {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (note.IsAnchored) continue;
                 WordParagraph paragraph = document.AddParagraph("[Recovered " + note.Kind + "] " + note.Text);
-                paragraph.AddComment("Legacy source", "LS", note.Kind + " recovered without its original source anchor.");
+                paragraph.AddComment(note.Kind + " recovered without its original source anchor.", "Legacy source", "LS");
             }
             return document;
         } catch {
@@ -166,7 +166,7 @@ public static partial class WordProcessorImporter {
             if (sourceRun.NoteIndex.HasValue) ProjectNote(model, sourceRun.NoteIndex.Value, paragraph, document, styleIds, usedStyleIds, recoveredStyles, cancellationToken);
             else if (sourceRun.Image != null) {
                 using var stream = new MemoryStream(sourceRun.Image.PngBytes, writable: false);
-                paragraph.AddText(string.Empty).AddImage(stream, "recovered.png", OfficeLength.Points(sourceRun.Image.WidthPoints), OfficeLength.Points(sourceRun.Image.HeightPoints));
+                paragraph.AddText(string.Empty).AddImage(stream, OfficeLength.Points(sourceRun.Image.WidthPoints), OfficeLength.Points(sourceRun.Image.HeightPoints), new WordImageOptions { FileName = "recovered.png" });
             }
             else ProjectRun(sourceRun, paragraph, recoveredStyle, document, cancellationToken);
         }
@@ -176,9 +176,9 @@ public static partial class WordProcessorImporter {
         paragraph.KeepWithNext = source.KeepWithNext;
         paragraph.KeepLinesTogether = source.KeepLinesTogether;
         paragraph.LineSpacing = source.LineSpacingPoints.HasValue
-            ? WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(source.LineSpacingPoints.Value)) : null;
-        if ((source.SpacingBeforePoints) is { } wordLength11132) { paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength11132); }
-        if ((source.SpacingAfterPoints) is { } wordLength11203) { paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength11203); }
+            ? OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(source.LineSpacingPoints.Value)) : null;
+        if ((source.SpacingBeforePoints) is { } wordLength11132) { paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength11132); }
+        if ((source.SpacingAfterPoints) is { } wordLength11203) { paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength11203); }
         if (!string.IsNullOrWhiteSpace(source.StyleName)) {
             string styleId = GetOrCreateLegacyStyleId(source.StyleName!, styleIds, usedStyleIds);
             paragraph.SetStyleId(styleId);
@@ -202,7 +202,7 @@ public static partial class WordProcessorImporter {
             if (segmentLength > 0 || normalized.Length == 0) {
                 WordParagraph run = paragraph.AddFormattedText(
                     normalized.Substring(segmentStart, segmentLength),
-                    sourceRun.Bold, sourceRun.Italic, sourceRun.Underline);
+                    sourceRun.Bold, sourceRun.Italic, sourceRun.Underline is { } underline ? WordTextFormattingMaps.ToOffice(underline) : null);
                 if (sourceRun.Strike) run.SetStrikethrough();
                 if (sourceRun.VerticalPosition.HasValue) run.SetVerticalTextAlignment(sourceRun.VerticalPosition);
                 if (sourceRun.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(sourceRun.FontSizePoints.Value);
@@ -388,11 +388,14 @@ public static partial class WordProcessorImporter {
 
     private static WordProcessorImportOptions Prepare(WordProcessorImportOptions? source, string? fallbackName) {
         var options = new WordProcessorImportOptions {
+            MaxInputBytes = source?.MaxInputBytes ?? LegacyImportLimits.DefaultMaxInputBytes,
             Limits = (source?.Limits ?? new LegacyImportLimits()).Clone(),
             FormatHint = source?.FormatHint,
             SourceName = string.IsNullOrWhiteSpace(source?.SourceName) ? fallbackName : source!.SourceName,
             RequireStructured = source?.RequireStructured ?? false
         };
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxInputBytes, 1);
+        options.Limits.MaxInputBytes = options.MaxInputBytes;
         options.Limits.Validate();
         return options;
     }

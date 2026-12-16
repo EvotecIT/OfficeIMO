@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar.gz</code></example>
 /// <example><summary>Create an LZX cabinet and extract its files.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports -OutputPath ./reports.cab -CabCompression Lzx
-/// Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored</code></example>
+/// Expand-OfficeArchive -LiteralPath ./reports.cab -OutputDirectory ./restored</code></example>
 /// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes.</summary>
 /// <code>Compress-OfficeArchive -Path ./publish -OutputPath ./publish.zip -VolumeSize 100MB</code></example>
 /// <example><summary>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</summary>
@@ -119,7 +119,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(VolumeSize))) options.VolumeSize = VolumeSize;
             using ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options);
             foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);
-            writer.Finish();
+            writer.Complete();
             foreach (string published in writer.PublishedPaths) WriteObject(new FileInfo(published));
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {

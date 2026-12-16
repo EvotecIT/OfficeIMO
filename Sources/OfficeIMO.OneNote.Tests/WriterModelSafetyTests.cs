@@ -6,7 +6,7 @@ public sealed class WriterModelSafetyTests {
         var section = new OneNoteSection { Name = "Cycle" };
         var page = new OneNotePage { Title = "Current" };
         page.ConflictPages.Add(page);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -40,10 +40,10 @@ public sealed class WriterModelSafetyTests {
     [Fact]
     public void PackageWriterPropagatesRelatedPageDepthLimits() {
         var notebook = new OneNoteNotebook { Name = "Bounded" };
-        notebook.Sections.Add(CreateConflictChain(3));
+        notebook.AddSection(CreateConflictChain(3));
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
-            OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions {
+            notebook.ToBytes(new OneNoteSaveOptions {
                 MaxPageRelationshipDepth = 2,
                 ValidateRoundTrip = false
             }));
@@ -60,7 +60,7 @@ public sealed class WriterModelSafetyTests {
         outline.Children.Add(paragraph);
         paragraph.Children.Add(outline);
         page.Outlines.Add(outline);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -84,7 +84,7 @@ public sealed class WriterModelSafetyTests {
         row.Cells.Add(second);
         table.Rows.Add(row);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -102,7 +102,7 @@ public sealed class WriterModelSafetyTests {
         table.Rows.Add(row);
         table.Rows.Add(row);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -123,7 +123,7 @@ public sealed class WriterModelSafetyTests {
         table.Rows.Add(firstRow);
         table.Rows.Add(secondRow);
         page.DirectContent.Add(table);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -138,7 +138,7 @@ public sealed class WriterModelSafetyTests {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(null!);
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -150,8 +150,8 @@ public sealed class WriterModelSafetyTests {
     public void WriterRejectsSharedPageInstances() {
         var section = new OneNoteSection { Name = "Shared page" };
         var page = new OneNotePage { Title = "Current" };
-        section.Pages.Add(page);
-        section.Pages.Add(page);
+        section.AddPage(page);
+        section.AddPage(page);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             section.ToBytes(NoRoundTrip()));
@@ -218,7 +218,7 @@ public sealed class WriterModelSafetyTests {
             paragraph.Runs.Add(new OneNoteTextRun { Text = "Item " + index });
             page.DirectContent.Add(paragraph);
         }
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
 
@@ -244,7 +244,7 @@ public sealed class WriterModelSafetyTests {
         second.Runs.Add(new OneNoteTextRun { Text = "Bullet" });
         page.DirectContent.Add(first);
         page.DirectContent.Add(second);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
 
@@ -266,22 +266,22 @@ public sealed class WriterModelSafetyTests {
         var retainedId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
         var first = new OneNoteParagraph();
         first.Style.ObjectId = retainedId;
-        first.Style.Alignment = OneNoteParagraphAlignment.Left;
+        first.Style.Alignment = OfficeAlignment.Left;
         first.Runs.Add(new OneNoteTextRun { Text = "Left" });
         var second = new OneNoteParagraph();
         second.Style.ObjectId = retainedId;
-        second.Style.Alignment = OneNoteParagraphAlignment.Right;
+        second.Style.Alignment = OfficeAlignment.Right;
         second.Runs.Add(new OneNoteTextRun { Text = "Right" });
         page.DirectContent.Add(first);
         page.DirectContent.Add(second);
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         byte[] data = section.ToBytes();
 
         OneNoteParagraph[] paragraphs = Assert.Single(Assert.Single(OneNoteSection.Load(new MemoryStream(data)).Pages).Outlines)
             .Children.Cast<OneNoteParagraph>().ToArray();
-        Assert.Equal(OneNoteParagraphAlignment.Left, paragraphs[0].Style.Alignment);
-        Assert.Equal(OneNoteParagraphAlignment.Right, paragraphs[1].Style.Alignment);
+        Assert.Equal(OfficeAlignment.Left, paragraphs[0].Style.Alignment);
+        Assert.Equal(OfficeAlignment.Right, paragraphs[1].Style.Alignment);
         Assert.NotEqual(paragraphs[0].Style.ObjectId, paragraphs[1].Style.ObjectId);
     }
 
@@ -303,7 +303,7 @@ public sealed class WriterModelSafetyTests {
             parent.ConflictPages.Add(child);
             parent = child;
         }
-        section.Pages.Add(root);
+        section.AddPage(root);
         return section;
     }
 
@@ -318,7 +318,7 @@ public sealed class WriterModelSafetyTests {
             parent = child;
         }
         page.Outlines.Add(root);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 
@@ -330,7 +330,7 @@ public sealed class WriterModelSafetyTests {
         };
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Item" });
         page.DirectContent.Add(paragraph);
-        section.Pages.Add(page);
+        section.AddPage(page);
         return section;
     }
 

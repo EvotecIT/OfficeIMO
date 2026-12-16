@@ -29,6 +29,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelSparkline", DefaultParameterSetName = "Default")]
 [Alias("ExcelSparkline")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelSparklineCommand : PSCmdlet
 {
 

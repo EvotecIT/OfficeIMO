@@ -53,8 +53,8 @@ public sealed partial class PdfCreateOptions {
         }
     }
     /// <summary>Page size.</summary>
-    internal PdfPageSize PageSize {
-        get => new PdfPageSize(PageWidth, PageHeight);
+    internal OfficePageSize PageSize {
+        get => new OfficePageSize(PageWidth, PageHeight);
         set {
             Guard.Positive(value.Width.ToPoints(), nameof(PageSize));
             Guard.Positive(value.Height.ToPoints(), nameof(PageSize));
@@ -74,9 +74,10 @@ public sealed partial class PdfCreateOptions {
     /// <summary>Bottom margin. Default 72 points (1 inch).</summary>
     internal OfficeLength MarginBottom { get => _marginBottom ?? (_useOfficeThemeDefaults ? EffectiveTheme.Page.MarginBottom : OfficeLength.Points(72)); set => _marginBottom = value; }
     /// <summary>Page margins.</summary>
-    internal PdfPageMargins Margins {
-        get => new PdfPageMargins(MarginLeft, MarginTop, MarginRight, MarginBottom);
+    internal OfficeInsets Margins {
+        get => new OfficeInsets(MarginLeft, MarginTop, MarginRight, MarginBottom);
         set {
+            Guard.NonNegativeInsets(value, nameof(Margins));
             MarginLeft = value.Left;
             MarginTop = value.Top;
             MarginRight = value.Right;

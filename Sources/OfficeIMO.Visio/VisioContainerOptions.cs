@@ -7,14 +7,18 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioContainerOptions {
         /// <summary>
-        /// Outer margin around member shapes, in page units.
+        /// Outer margin around member shapes.
         /// </summary>
-        public double Margin { get; set; } = 0.25D;
+        public OfficeLength Margin { get => OfficeLength.Inches(MarginInches); set => MarginInches = value.ToInches(); }
+
+        internal double MarginInches { get; set; } = 0.25D;
 
         /// <summary>
-        /// Additional space reserved for the container heading, in page units.
+        /// Additional space reserved for the container heading.
         /// </summary>
-        public double HeadingHeight { get; set; } = 0.35D;
+        public OfficeLength HeadingHeight { get => OfficeLength.Inches(HeadingHeightInches); set => HeadingHeightInches = value.ToInches(); }
+
+        internal double HeadingHeightInches { get; set; } = 0.35D;
 
         /// <summary>
         /// Whether Visio may resize the container around members.
@@ -54,16 +58,20 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Border color used for the generated container background.
         /// </summary>
-        public Color LineColor { get; set; } = Color.FromRgb(91, 155, 213);
+        public Color StrokeColor { get => LineColor; set => LineColor = value; }
 
         /// <summary>
-        /// Border weight in inches.
+        /// Border width. Defaults to 0.014 inch.
         /// </summary>
-        public double LineWeight { get; set; } = 0.014D;
+        public OfficeLength StrokeWidth { get => OfficeLength.Inches(LineWeight); set => LineWeight = VisioStroke.ToWidthInches(value, nameof(StrokeWidth)); }
+
+        internal Color LineColor { get; set; } = Color.FromRgb(91, 155, 213);
+
+        internal double LineWeight { get; set; } = 0.014D;
 
         /// <summary>
         /// Optional reusable visual style to apply to the container shape.
-        /// When set, this overrides <see cref="FillColor"/>, <see cref="LineColor"/>, and related line/fill settings.
+        /// When set, this overrides <see cref="FillColor"/>, <see cref="StrokeColor"/>, and related line/fill settings.
         /// </summary>
         public VisioShapeStyle? ShapeStyle { get; set; }
 

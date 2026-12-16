@@ -304,10 +304,10 @@ namespace OfficeIMO.PowerPoint {
                 properties.InsertBefore(properties.CreateElement(CustomGeometryDrawing, "noFill"), custom.NextNode());
             }
 
-            result.OutlineColor = geometry.StrokeColor;
+            result.StrokeColor = geometry.StrokeColor;
             if (geometry.StrokeColor is not OfficeColor stroke) return;
-            result.OutlineWidth = OfficeLength.Emus(PowerPointShape.ToDrawingLineWidth(geometry.StrokeWidth, nameof(geometry.StrokeWidth)));
-            result.OutlineDash = MapCustomGeometryDash(geometry.StrokeDashStyle);
+            result.StrokeWidth = OfficeLength.Emus(PowerPointShape.ToDrawingLineWidth(geometry.StrokeWidth, nameof(geometry.StrokeWidth)));
+            result.StrokeDashStyle = geometry.StrokeDashStyle;
             double combinedOpacity = CombineOpacity(stroke.A, geometry.StrokeOpacity);
             if (combinedOpacity < 1D) result.SetOutlineOpacity(combinedOpacity);
             // Theme resolution can rebind the shape's element while applying its colors, so the outline is read now.
@@ -318,14 +318,6 @@ namespace OfficeIMO.PowerPoint {
             ApplyCustomGeometryLineMarkers(outline, geometry);
             result.OwnerPartRef.MarkEdited();
         }
-
-        private static PowerPointLineDashStyle MapCustomGeometryDash(OfficeStrokeDashStyle dashStyle) => dashStyle switch {
-            OfficeStrokeDashStyle.Dash => PowerPointLineDashStyle.Dash,
-            OfficeStrokeDashStyle.Dot => PowerPointLineDashStyle.Dot,
-            OfficeStrokeDashStyle.DashDot => PowerPointLineDashStyle.DashDot,
-            OfficeStrokeDashStyle.DashDotDot => PowerPointLineDashStyle.LargeDashDotDot,
-            _ => PowerPointLineDashStyle.Solid
-        };
 
         private static void ApplyCustomGeometryLineCapAndJoin(OfficeXmlNode outline, OfficeShape geometry) {
             outline.SetAttribute("cap", geometry.StrokeLineCap switch {

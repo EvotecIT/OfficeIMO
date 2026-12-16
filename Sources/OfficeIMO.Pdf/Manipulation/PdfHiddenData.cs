@@ -98,7 +98,7 @@ internal static class PdfHiddenData {
         OfficeHiddenDataReport report = collector.Build();
         IReadOnlyList<OfficeQuarantinedAttachment> quarantined = quarantinedCredentials.Concat(sanitized.QuarantinedAttachments)
             .Select(static attachment => new OfficeQuarantinedAttachment(
-                attachment.UnicodeFileName ?? attachment.FileName, attachment.MimeType, attachment.Bytes))
+                attachment.UnicodeFileName ?? attachment.FileName, attachment.ContentType, attachment.Bytes))
             .ToArray();
         return new PdfHiddenDataRemoval(new OfficeHiddenDataResult(report, sanitized.Bytes, quarantined), sanitized.Bytes, sanitized.ReadOptions,
             sanitized.PreservationReport);

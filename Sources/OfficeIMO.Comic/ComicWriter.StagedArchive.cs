@@ -3,18 +3,17 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Comic;
 
-public static partial class ComicWriter {
+internal static partial class ComicWriter {
     /// <summary>Writes an explicitly ordered RAR5 comic set to verified CBZ without retaining all its page bytes in memory.
     /// Source and destination streams stay open. The destination is replaced only after the staged result verifies.</summary>
-    public static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination,
-        ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination, string sourceName,
+        long maxInputBytes, string? sourcePassword, ComicCbzExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
         ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
-        string sourceName = effective.SourceName ?? "comic.cbr";
-        long maxInputBytes = effective.MaxInputBytes, maxOutputBytes = effective.MaxOutputBytes;
+        long maxOutputBytes = effective.MaxOutputBytes;
         OfficeLossPolicy lossPolicy = effective.LossPolicy;
-        var inspectionOptions = ComicReader.ComicInspectionOptions(maxInputBytes, ExpandedLimit(maxInputBytes, maxOutputBytes), effective.Password);
+        var inspectionOptions = ComicReader.ComicInspectionOptions(maxInputBytes, ExpandedLimit(maxInputBytes, maxOutputBytes), sourcePassword);
         using var inspection = ArchiveReader.OpenRar5Volumes(volumes, inspectionOptions, cancellationToken);
         using var staged = new OfficeBoundedTemporaryStream(maxOutputBytes);
         OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, inspectionOptions.MaxTemporaryBytes,
@@ -91,7 +90,7 @@ public static partial class ComicWriter {
             Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
         }, leaveOpen: true);
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, token);
-        writer.Finish();
+        writer.Complete();
     }
 
     private static long ExpandedLimit(long maximumInputBytes, long maximumOutputBytes) =>

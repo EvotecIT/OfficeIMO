@@ -1,5 +1,4 @@
 using System.Management.Automation;
-using System.Net;
 using System.Security;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
@@ -7,117 +6,87 @@ using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Opens native PDF documents or atomically saves a completed editing block.</summary>
-/// <para>Without Content returns live documents without writing files. A block takes one input and saves its final edits to OutputPath or back to the source. Opening preserves the existing theme and security contract.</para>
-/// <example><summary>Edit a literal file and save a copy.</summary>
-/// <code>Get-Item -LiteralPath './Review[final].pdf' | Open-OfficePdf -OutputPath ./Reviewed.pdf -PassThru -Content {
+/// <summary>Opens PDF documents, or edits each one in a content block and saves it back when the block ends.</summary>
+/// <para>Without a block the live documents are returned and nothing is written. With a block each input is saved in place, atomically; to keep
+/// the original, copy it first or open it without a block and use Save-OfficePdf -Path. Opening preserves the existing theme and security settings.</para>
+/// <example><summary>Edit a literal file in place.</summary>
+/// <code>Get-Item -LiteralPath './Review[final].pdf' | Open-OfficePdf -PassThru {
 ///     Remove-OfficePdfPage -Page last
-///     Set-OfficePdfMetadata -Title 'Reviewed report'
+///     Set-OfficePdfDocumentProperty -Title 'Reviewed report'
 /// }</code></example>
 /// <example><summary>Open matching documents for inspection.</summary>
 /// <code>$documents = Open-OfficePdf -Path './Reports/*.pdf'
 /// try { $documents | ForEach-Object { $_.Read().Text } }
 /// finally { $documents | Close-OfficePdf }</code></example>
+/// <example><summary>Open a file from outside with the untrusted limits and save the edit elsewhere.</summary>
+/// <code>$document = Open-OfficePdf -Path ./upload.pdf -Untrusted
+/// Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload'
+/// Save-OfficePdf -Document $document -Path ./checked.pdf
+/// Close-OfficePdf -Document $document</code></example>
 [Cmdlet(VerbsCommon.Open, "OfficePdf", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
 public sealed class OpenOfficePdfCommand : OfficeLifecycleCmdlet<PdfDocument> {
-    /// <summary>An optional authoring block; omission returns the live document.</summary>
-    [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPathContent", Mandatory = true, Position = 0)]
+    /// <summary>An optional editing block; omission returns the live documents.</summary>
+    [Parameter(Position = 1)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
-    /// <summary>Emit the FileInfo after a completed authoring block.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    [Parameter(ParameterSetName = "LiteralPathContent")]
+    /// <summary>Return the saved file after a completed editing block.</summary>
+    [Parameter]
     public override SwitchParameter PassThru { get => base.PassThru; set => base.PassThru = value; }
 
-    /// <summary>Open the saved document after a completed authoring block.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    [Parameter(ParameterSetName = "LiteralPathContent")]
+    /// <summary>Accept content the editing block's save reports as lost.</summary>
+    [Parameter]
+    public override SwitchParameter AllowLoss { get => base.AllowLoss; set => base.AllowLoss = value; }
+
+    /// <summary>Open the saved file after a completed editing block.</summary>
+    [Parameter]
     public override SwitchParameter Show { get => base.Show; set => base.Show = value; }
 
-    private string? _contentInput;
-    private int _contentInputCount;
-    /// <summary>One or more PDF input paths, with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Content")]
+    /// <summary>One or more PDF files, with FileSystem wildcard expansion.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
 
-    /// <summary>Literal PDF paths; accepts FileInfo.FullName and provider PSPath.</summary>
+    /// <summary>Literal PDF files; accepts FileInfo.FullName and provider PSPath from the pipeline.</summary>
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPathContent")]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
-    /// <summary>Optional destination for a content block; omission saves back to the input.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    [Parameter(ParameterSetName = "LiteralPathContent")]
-    [ValidateNotNullOrEmpty]
-    public string? OutputPath { get; set; }
-
     /// <summary>Source password as a SecureString, credential, or warned plaintext value.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "Content")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "LiteralPathContent")]
+    [Parameter]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
 
     /// <summary>After authentication, explicitly ignore owner-imposed usage restrictions.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "Content")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "LiteralPathContent")]
+    [Parameter]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
 
-    /// <summary>Native PDF parsing, resource-limit and authentication settings.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "Content")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "LiteralPathContent")]
+    /// <summary>Load options or a hashtable of their properties: parsing, resource limits and authentication.</summary>
+    [Parameter]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
 
+    /// <summary>Use the engine's untrusted limits, for files from outside. Use -LoadOptions instead to set the limits yourself.</summary>
+    [Parameter]
+    public SwitchParameter Untrusted { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (Content == null && OutputPath != null) {
-            InvalidArgument(new PSArgumentException("OutputPath requires a content block."), OutputPath);
+        if (Untrusted.IsPresent && LoadOptions != null) {
+            InvalidArgument(new PSArgumentException("Use either -Untrusted or -LoadOptions."), LoadOptions);
             return;
         }
-        bool literal = ParameterSetName.StartsWith("LiteralPath", StringComparison.Ordinal);
-        var inputs = new List<string>();
-        foreach (string path in literal ? LiteralPath : Path)
-            inputs.AddRange(OfficePath.ResolveInput(SessionState, path, literal));
-        if (Content != null) {
-            foreach (string input in inputs) {
-                if (_contentInputCount == 0) _contentInput = input;
-                _contentInputCount = Math.Min(2, _contentInputCount + 1);
+        bool literal = ParameterSetName == "LiteralPath";
+        var options = PdfCommandUtilities.CreateReadOptions(Untrusted.IsPresent ? PdfLoadOptions.UntrustedDefaults : LoadOptions,
+            Password, IgnorePermissionRestrictions.IsPresent);
+        foreach (string path in literal ? LiteralPath : Path) {
+            foreach (string input in OfficePath.ResolveInput(SessionState, path, literal)) {
+                RunDocument(input, isNew: false, force: false,
+                    source => PdfDocument.Load(source!, options),
+                    (document, stage, allowLoss) => document.Save(stage,
+                        new PdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
             }
-            return;
         }
-        foreach (string input in inputs) RunOpened(input);
-    }
-
-    /// <inheritdoc />
-    protected override void EndProcessing() {
-        if (Content == null) return;
-        if (_contentInputCount != 1) {
-            InvalidArgument(new PSArgumentException("A content block requires exactly one input PDF for the entire invocation."), _contentInput);
-            return;
-        }
-        RunOpened(_contentInput!);
-    }
-
-    private void RunOpened(string input) {
-        var options = PdfCommandUtilities.CreateReadOptions(LoadOptions,
-            Password,
-            IgnorePermissionRestrictions.IsPresent);
-        RunDocument(OutputPath ?? input, isNew: false, force: false,
-            path => PdfDocument.Load(path!, options),
-            (document, path, allowLoss) => {
-                return document.Save(path, new PdfSaveOptions { LossPolicy = allowLoss ? OfficeIMO.OfficeLossPolicy.Report : OfficeIMO.OfficeLossPolicy.Fail });
-            }, sourcePath: input);
     }
 }

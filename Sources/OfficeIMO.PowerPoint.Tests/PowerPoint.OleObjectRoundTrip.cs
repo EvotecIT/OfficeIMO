@@ -18,7 +18,7 @@ public class PowerPointOleObjectRoundTripTests {
         byte[] blue = PdfPngTestImages.CreateRgbPng(0, 0, 255);
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
-            PowerPointOleObject ole = presentation.AddSlide().AddOleObject(new MemoryStream(first), "Package");
+            PowerPointEmbeddedObject ole = presentation.AddSlide().AddEmbeddedObject(new MemoryStream(first), "Package");
             Assert.Null(ole.PreviewImage);
             byte[] preview = (byte[])red.Clone();
             ole.PreviewImage(preview, OfficeImageFormat.Png);
@@ -30,7 +30,7 @@ public class PowerPointOleObjectRoundTripTests {
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
-            PowerPointOleObject ole = reopened.Slides[0].Shapes.OfType<PowerPointOleObject>().Single();
+            PowerPointEmbeddedObject ole = reopened.Slides[0].Shapes.OfType<PowerPointEmbeddedObject>().Single();
             Assert.Equal("Package", ole.ProgId);
             Assert.True(ole.IsEmbedded);
             Assert.Equal(first, ole.GetData());
@@ -44,7 +44,7 @@ public class PowerPointOleObjectRoundTripTests {
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
-            PowerPointOleObject ole = reopened.Slides[0].Shapes.OfType<PowerPointOleObject>().Single();
+            PowerPointEmbeddedObject ole = reopened.Slides[0].Shapes.OfType<PowerPointEmbeddedObject>().Single();
             Assert.Equal("Excel.Sheet.12", ole.ProgId);
             Assert.Equal(second, ole.GetData());
             Assert.Equal(blue, ole.PreviewImage);

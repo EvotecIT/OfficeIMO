@@ -36,8 +36,8 @@ public sealed class DrawPdfDateTimeFieldTests {
 
     private static OdgDocument Create() {
         var source = OdgDocument.Create(); var first = source.AddPage(); source.AddPage().MasterPageName = first.MasterPageName;
-        source.Styles.CreateDateStyle("ISO"); var p = first.MasterShapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 15, 2), "").Paragraphs[0];
-        p.FontFamily = "Liberation Sans"; p.FontSize = OdfLength.Points(12);
+        source.Styles.CreateDateStyle("ISO"); var p = first.MasterShapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 15, 2), "").Paragraphs[0];
+        p.FontFamily = "Liberation Sans"; p.FontSize = OfficeLength.Points(12);
         p.AddField(OdfTextFieldKind.Date, "stale").DataStyleName = "ISO";
         return source;
     }

@@ -9,9 +9,9 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"margin-left:1.5em;padding-top:10px;text-align:right\"><span style=\"font-size:24px;color:#123456\">Test</span></p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, paragraph.Alignment);
-            Assert.Equal(18d, paragraph.IndentationBefore?.ToPoints());
-            Assert.Equal(7.5d, paragraph.LineSpacingBefore?.ToPoints());
+            Assert.Equal(OfficeIMO.OfficeAlignment.Right, paragraph.Alignment);
+            Assert.Equal(18d, paragraph.IndentStart?.ToPoints());
+            Assert.Equal(7.5d, paragraph.SpacingBefore?.ToPoints());
             var run = paragraph.GetRuns().First();
             // CSS pixels are 1/96 inch: 24px is 18pt.
             Assert.Equal(18, run.FontSize?.ToPoints());
@@ -23,8 +23,8 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"text-indent:18pt\">Indented</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(18d, paragraph.IndentationFirstLine?.ToPoints());
-            Assert.Null(paragraph.IndentationHanging?.ToPoints());
+            Assert.Equal(18d, paragraph.FirstLineIndent?.ToPoints());
+            Assert.Null(paragraph.HangingIndent?.ToPoints());
         }
 
         [Fact]
@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"text-indent:-12pt\">Hanging</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(12d, paragraph.IndentationHanging?.ToPoints());
-            Assert.Null(paragraph.IndentationFirstLine?.ToPoints());
+            Assert.Equal(12d, paragraph.HangingIndent?.ToPoints());
+            Assert.Null(paragraph.FirstLineIndent?.ToPoints());
         }
 
         [Fact]
@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"padding:12pt 0 0 6pt\">Padded</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(6d, paragraph.IndentationBefore?.ToPoints());
-            Assert.Equal(12d, paragraph.LineSpacingBefore?.ToPoints());
+            Assert.Equal(6d, paragraph.IndentStart?.ToPoints());
+            Assert.Equal(12d, paragraph.SpacingBefore?.ToPoints());
         }
 
         [Fact]
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             var run = doc.Paragraphs[0].GetRuns().First();
             Assert.True(run.Bold);
             Assert.True(run.Italic);
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Single, run.Underline);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Single, run.UnderlineStyle);
             Assert.True(run.Strikethrough);
             Assert.Equal(16, run.FontSize?.ToPoints());
             Assert.Equal(OfficeColor.Parse("008000"), run.Color);
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
             var run = paragraph.GetRuns().First();
 
             Assert.Equal(OfficeColor.Parse("123456"), run.Color);
-            Assert.Null(paragraph.IndentationBefore?.ToPoints());
+            Assert.Null(paragraph.IndentStart?.ToPoints());
         }
     }
 }

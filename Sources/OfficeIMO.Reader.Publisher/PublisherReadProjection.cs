@@ -39,13 +39,13 @@ internal sealed partial class PublisherReadProjection {
         });
         AddTables();
         foreach (PublisherTextStory story in _source.TextStories) AddStory(story);
-        foreach (PublisherImage image in _source.Images) {
+        foreach (PublisherImage image in _source.ImageAssets) {
             Item();
-            byte[]? payload = _options.IncludeImagePayloads ? image.GetBytes() : null;
+            byte[]? payload = _options.IncludeAssetPayloads ? image.ToBytes() : null;
             var asset = new OfficeDocumentAsset {
                 Id = "publisher-image-" + image.Id.ToString(CultureInfo.InvariantCulture), Kind = "image",
                 SourceObjectId = image.Id.ToString(CultureInfo.InvariantCulture), MediaType = image.ContentType,
-                LengthBytes = image.ByteCount, PayloadBytes = payload,
+                Length = image.Length, PayloadBytes = payload,
                 PayloadHash = payload != null && _settings.ComputeHashes ? OfficeDocumentAssetHash.ComputeSha256Hex(payload) : null,
                 Location = Location("publisher-image-store")
             };
@@ -65,7 +65,7 @@ internal sealed partial class PublisherReadProjection {
             Blocks = _blocks.ToArray(), Chunks = _chunks.ToArray(), Tables = _tables.ToArray(), Assets = _assets.ToArray(), Diagnostics = _diagnostics.ToArray(),
             Markdown = string.Concat(_chunks.Select(chunk => chunk.Markdown)),
             Pages = _source.Pages.Select((page, index) => new OfficeDocumentPage {
-                Number = index + 1, Name = page.Name, Width = page.Width, Height = page.Height,
+                Number = index + 1, Name = page.Name, Width = page.Width.ToPoints(), Height = page.Height.ToPoints(),
                 Tables = _pageTables.TryGetValue(page.Id, out var tables) ? tables.ToArray() : Array.Empty<ReaderTable>(),
                 Blocks = _pageTableBlocks.TryGetValue(page.Id, out var blocks) ? blocks.ToArray() : Array.Empty<OfficeDocumentBlock>(),
                 Location = new ReaderLocation {

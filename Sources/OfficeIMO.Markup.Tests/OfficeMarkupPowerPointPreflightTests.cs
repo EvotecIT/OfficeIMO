@@ -170,7 +170,7 @@ title: Report Demo
                     }
                 });
             PowerPointDeckPreflightReport report = ((OfficeMarkupPowerPointConversionReport)conversion).Preflight;
-            report.SaveJson(reportPath);
+            File.WriteAllText(reportPath, report.ToJson());
 
             Assert.True(File.Exists(presentationPath));
             Assert.True(File.Exists(reportPath));

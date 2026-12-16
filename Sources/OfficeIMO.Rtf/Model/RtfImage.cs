@@ -6,15 +6,17 @@ namespace OfficeIMO.Rtf;
 public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     private byte[]? _data;
     private RtfPayloadSource? _deferredPayload;
-    /// <summary>Creates an image block.</summary>
-    public RtfImage(RtfImageFormat format, byte[] data) {
+    /// <summary>Creates a picture from bytes already in the given format.</summary>
+    public RtfImage(OfficeImageFormat format, byte[] data) {
         Format = format;
         Data = data ?? Array.Empty<byte>();
     }
-    internal RtfImage(RtfImageFormat format, RtfPayloadSource source) { Format = format; _deferredPayload = source; }
+    internal RtfImage(OfficeImageFormat format, RtfPayloadSource source) { Format = format; _deferredPayload = source; }
 
-    /// <summary>Image format.</summary>
-    public RtfImageFormat Format { get; set; }
+    /// <summary>Image format: <see cref="OfficeImageFormat.Png"/>, <see cref="OfficeImageFormat.Jpeg"/>,
+    /// <see cref="OfficeImageFormat.Dib"/>, <see cref="OfficeImageFormat.Wmf"/>, <see cref="OfficeImageFormat.Emf"/>, or
+    /// <see cref="OfficeImageFormat.Unknown"/> for a picture type RTF readers may not recognize.</summary>
+    public OfficeImageFormat Format { get; set; }
 
     /// <summary>Raw image bytes.</summary>
     public byte[] Data {
@@ -22,7 +24,7 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
         set { _data = value; _deferredPayload = null; }
     }
     /// <summary>Available decoded byte length without materializing a deferred source payload.</summary>
-    public long PayloadLength => _data?.LongLength ?? _deferredPayload!.ActualLength;
+    public long Length => _data?.LongLength ?? _deferredPayload!.ActualLength;
 
     /// <summary>Original width in pixels when present.</summary>
     public int? SourceWidth { get; set; }
@@ -55,5 +57,45 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     public OfficeLength? CropBottom { get; set; }
 
     /// <summary>Alternative text or description.</summary>
-    public string? Description { get; set; }
+    public string? AltText { get; set; }
+
+    /// <summary>Creates a picture from encoded image bytes, detecting the format unless the options name it.</summary>
+    internal static RtfImage Create(byte[] bytes, OfficeLength? width, OfficeLength? height, RtfImageOptions? options) {
+        ArgumentNullException.ThrowIfNull(bytes);
+        OfficeImageFormat format = options?.Format ?? Detect(bytes);
+        if (format == OfficeImageFormat.Bmp) {
+            bytes = ToDib(bytes);
+            format = OfficeImageFormat.Dib;
+        }
+        if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Dib or OfficeImageFormat.Wmf or OfficeImageFormat.Emf or OfficeImageFormat.Unknown)) {
+            throw new NotSupportedException("RTF stores PNG, JPEG, BMP (as DIB), WMF and EMF pictures, not " + format + ".");
+        }
+        return new RtfImage(format, bytes) { DesiredWidth = width, DesiredHeight = height, AltText = options?.AltText };
+    }
+
+    internal static byte[] ReadAll(string path) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return File.ReadAllBytes(path);
+    }
+
+    internal static byte[] ReadAll(Stream stream) {
+        ArgumentNullException.ThrowIfNull(stream);
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
+    private static OfficeImageFormat Detect(byte[] bytes) {
+        if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo info)) return info.Format;
+        throw new NotSupportedException("The picture format could not be detected. Set RtfImageOptions.Format.");
+    }
+
+    // A BMP file is a 14-byte file header followed by the device-independent bitmap RTF stores.
+    private static byte[] ToDib(byte[] bmp) {
+        const int FileHeaderLength = 14;
+        if (bmp.Length <= FileHeaderLength || bmp[0] != (byte)'B' || bmp[1] != (byte)'M') return bmp;
+        var dib = new byte[bmp.Length - FileHeaderLength];
+        Buffer.BlockCopy(bmp, FileHeaderLength, dib, 0, dib.Length);
+        return dib;
+    }
 }

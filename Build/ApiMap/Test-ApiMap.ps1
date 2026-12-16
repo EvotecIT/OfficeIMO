@@ -50,7 +50,7 @@ if ($MetadataPath) {
 
 $approvedVerbs = @(Get-Verb | ForEach-Object Verb)
 $builtInCommands = @(pwsh -NoProfile -NonInteractive -Command 'Get-Command -ListImported -CommandType Cmdlet, Function, Alias | ForEach-Object Name')
-$aliasPrefixes = 'Word', 'Excel', 'PowerPoint', 'Pdf', 'Markdown', 'Visio', 'Html', 'Rtf', 'OpenDocument', 'Csv', 'Email', 'Project', 'Access', 'Epub', 'OneNote', 'AsciiDoc', 'Latex', 'Confluence'
+$aliasPrefixes = 'Word', 'Excel', 'PowerPoint', 'Pdf', 'Markdown', 'Visio', 'Html', 'Rtf', 'OpenDocument', 'Csv', 'Email', 'Project', 'Access', 'Epub', 'OneNote', 'IWork', 'Jupyter', 'AsciiDoc', 'Latex', 'Confluence'
 $bannedParameters = @{
     'InputPath'  = 'Use -Path for the input file.'
     'SourcePath' = 'Use -Path for the input file.'
@@ -60,6 +60,15 @@ $bannedParameters = @{
     'Presentation' = 'Use -Document.'
     'Workbook'   = 'Use -Document.'
     'NoSave'     = 'Leave out the content block to keep a document open.'
+    'Destination' = 'Use -OutputPath for a file or -OutputDirectory for a folder.'
+    'Worksheet'  = 'Use -Sheet.'
+    'OldValue'   = 'Use -Pattern.'
+    'NewValue'   = 'Use -Replacement.'
+    'OldText'    = 'Use -Pattern.'
+    'NewText'    = 'Use -Replacement.'
+    'Alt'        = 'Use -AltText.'
+    'AlternativeText' = 'Use -AltText.'
+    'Overwrite'  = 'Save- and Repair- replace by default; use -NoClobber to keep an existing file, or -Force on New-.'
 }
 $unitSuffix = '(Pixels|Points|Pt|Px|Cm|Centimeters|Inches|Emus|Twips|Mm|Millimeters)$'
 
@@ -143,7 +152,8 @@ foreach ($entry in $entries) {
                 }
             }
         }
-        $targetParameters = @($targetSets | ForEach-Object { @($_.parameters) } | ForEach-Object name) + 'WhatIf', 'Confirm'
+        $targetParameters = @($targetSets | ForEach-Object { @($_.parameters) } | ForEach-Object name)
+        if ($target.shouldProcess) { $targetParameters += 'WhatIf', 'Confirm' }
         if ($entry.parameters) {
             foreach ($property in $entry.parameters.PSObject.Properties) {
                 foreach ($newName in @($property.Value)) {
@@ -206,7 +216,8 @@ foreach ($name in $commands.Keys) {
 # Examples and draft scripts: every OfficeIMO command and parameter they use must exist in the target surface.
 $aliasTargets = @{}
 foreach ($alias in $aliasOwners.Keys) { $aliasTargets[$alias] = $aliasOwners[$alias] }
-$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+# WhatIf and Confirm are optional common parameters for commands with ShouldProcess.
+$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters
 $testCode = {
     param([string] $Code, [string] $Label)
     $tokens = $null
@@ -223,7 +234,8 @@ $testCode = {
             }
             continue
         }
-        $known = @($commands[$resolved].Definition.parameterSets | ForEach-Object { @($_.parameters) } | ForEach-Object { $_.name; @($_.aliases) }) + $commonParameters + 'WhatIf', 'Confirm'
+        $known = @($commands[$resolved].Definition.parameterSets | ForEach-Object { @($_.parameters) } | ForEach-Object { $_.name; @($_.aliases) }) + $commonParameters
+        if ($commands[$resolved].Definition.shouldProcess) { $known += 'WhatIf', 'Confirm' }
         foreach ($element in $commandAst.CommandElements) {
             if ($element -isnot [System.Management.Automation.Language.CommandParameterAst]) { continue }
             $matchesParameter = @($known | Where-Object { $_ -and $_.StartsWith($element.ParameterName, [StringComparison]::OrdinalIgnoreCase) })

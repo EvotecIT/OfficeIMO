@@ -219,7 +219,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
     [Fact]
     public void RewritesKeepEmbeddedFilesEncryptedWithTheirOwnCryptFilter() {
         var options = new PdfLoadOptions { Password = "open" };
-        byte[] rewritten = PdfDocument.Load(Fixture("r6-embedded-files-only.pdf"), options).Pages.Extract(1).ToBytes();
+        byte[] rewritten = PdfDocument.Load(Fixture("r6-embedded-files-only.pdf"), options).Pages.Extract(OfficePageSelector.From(1)).ToBytes();
 
         PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(rewritten, options).Attachments.Extract(options));
         Assert.Equal("Attachment secret", System.Text.Encoding.ASCII.GetString(attachment.Bytes));
@@ -232,7 +232,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
     public void RewritesKeepALiteralFileIdentifierThatContainsABracket() {
         // The legacy file key depends on the first /ID string; a ']' inside the literal must not end the array.
         var options = new PdfLoadOptions { Password = "owner" };
-        byte[] rewritten = PdfDocument.Load(Fixture("r3-literal-id-with-bracket.pdf"), options).Pages.Extract(1).ToBytes();
+        byte[] rewritten = PdfDocument.Load(Fixture("r3-literal-id-with-bracket.pdf"), options).Pages.Extract(OfficePageSelector.From(1)).ToBytes();
 
         Assert.Contains("Literal ID R3", Text(rewritten, options), StringComparison.Ordinal);
     }

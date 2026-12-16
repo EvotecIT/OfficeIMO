@@ -50,7 +50,7 @@ in the result must validate before the command prints or writes the patch.
             if (extension == ".toml") {
                 TomlLoadOptions loadOptions = TomlLoadOptions.UntrustedDefaults;
                 ConfigurationInputSnapshot? snapshot = options.Write
-                    ? await ConfigurationInputSnapshot.CaptureAsync(options.Input, loadOptions.MaxInputBytes!.Value, cancellationToken).ConfigureAwait(false)
+                    ? await ConfigurationInputSnapshot.CaptureAsync(options.Input, loadOptions.MaxInputBytes, cancellationToken).ConfigureAwait(false)
                     : null;
                 using Stream source = snapshot?.OpenRead() ?? File.OpenRead(options.Input);
                 using TomlDocument document = await TomlDocument.LoadAsync(source, loadOptions, cancellationToken).ConfigureAwait(false);
@@ -60,7 +60,7 @@ in the result must validate before the command prints or writes the patch.
             YamlLoadOptions yamlOptions = YamlLoadOptions.UntrustedDefaults;
             yamlOptions.DuplicateKeys = YamlDuplicateKeyPolicy.Error;
             ConfigurationInputSnapshot? yamlSnapshot = options.Write
-                ? await ConfigurationInputSnapshot.CaptureAsync(options.Input, yamlOptions.MaxInputBytes!.Value, cancellationToken).ConfigureAwait(false)
+                ? await ConfigurationInputSnapshot.CaptureAsync(options.Input, yamlOptions.MaxInputBytes, cancellationToken).ConfigureAwait(false)
                 : null;
             using Stream yamlSource = yamlSnapshot?.OpenRead() ?? File.OpenRead(options.Input);
             using YamlDocument yaml = await YamlDocument.LoadAsync(yamlSource, yamlOptions, cancellationToken).ConfigureAwait(false);

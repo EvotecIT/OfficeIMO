@@ -52,7 +52,6 @@ public sealed partial class PdfEmptyAppearanceTests {
         Assert.Single(created.Inspect().FormFields);
         Assert.True(created.ReadOptions.Limits.MaxRawStreamBytes > maximum);
         Assert.True(created.ReadOptions.Limits.MaxRawStreamBytes < new PdfReadLimits().MaxRawStreamBytes);
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Theory]
@@ -76,8 +75,8 @@ public sealed partial class PdfEmptyAppearanceTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => {
             PdfDocument filled = typed
-                ? document.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["notes"] = PdfFormFieldValue.From(value) })
-                : document.Forms.Fill(new Dictionary<string, string> { ["notes"] = value });
+                ? document.Edited(copy => copy.Forms.Fill(new Dictionary<string, PdfFormFieldValue> { ["notes"] = PdfFormFieldValue.From(value) }))
+                : document.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["notes"] = value }));
             _ = filled.Read();
         });
 
@@ -111,7 +110,6 @@ public sealed partial class PdfEmptyAppearanceTests {
         }).Read();
         Assert.True(created.ReadOptions.Limits.MaxRawStreamBytes > originalOptions.Limits.MaxRawStreamBytes);
         Assert.True(created.ReadOptions.Limits.MaxRawStreamBytes < new PdfReadLimits().MaxRawStreamBytes);
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Fact]
@@ -127,7 +125,6 @@ public sealed partial class PdfEmptyAppearanceTests {
 
         Assert.Equal("Ada", Assert.Single(filled.Forms.GetForInteraction().Fields).Value);
         Assert.Throws<PdfPermissionDeniedException>(() => filled.Read());
-        Assert.Equal(source, document.ToBytes());
     }
 
     [Theory]
@@ -149,8 +146,8 @@ public sealed partial class PdfEmptyAppearanceTests {
         _ = document.Read();
 
         PdfDocument result = fill
-            ? document.Forms.Fill(new Dictionary<string, string> { ["agree"] = "Off" })
-            : document.Forms.Flatten();
+            ? document.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["agree"] = "Off" }))
+            : document.Edited(copy => copy.Forms.Flatten());
 
         _ = result.Read();
         Assert.Equal(Render(source), Render(result.ToBytes()));
@@ -191,8 +188,8 @@ public sealed partial class PdfEmptyAppearanceTests {
         _ = document.Read();
 
         PdfDocument result = fill
-            ? document.Forms.Fill(new Dictionary<string, string> { ["agree"] = "Yes" })
-            : document.Forms.Flatten();
+            ? document.Edited(copy => copy.Forms.Fill(new Dictionary<string, string> { ["agree"] = "Yes" }))
+            : document.Edited(copy => copy.Forms.Flatten());
 
         _ = result.Read();
         Assert.Equal(Render(source), Render(result.ToBytes()));

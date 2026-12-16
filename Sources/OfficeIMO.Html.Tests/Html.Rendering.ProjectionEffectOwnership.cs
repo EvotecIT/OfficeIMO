@@ -22,7 +22,7 @@ public sealed partial class HtmlRenderingTests {
             HonorCssPageRules = false, SystemFontFallback = false
         };
         byte[] bytes = HtmlConversionDocument.Parse(html).RenderPdf(
-            HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
+            HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).Value.ToBytes();
         var pdf = PdfReadDocument.Open(bytes);
         Assert.Equal(string.Empty, pdf.Pages[0].ExtractText().Trim());
         Assert.Equal("A", pdf.Pages[1].ExtractText().Trim());
@@ -38,7 +38,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {PageSize=new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300d/96d),global::OfficeIMO.OfficeLength.Inches(100d/96d)), Margins=HtmlRenderMargins.All(0),
             ViewportWidth=300, ViewportHeight=300, HonorCssPageRules=false, SystemFontFallback=false};
         byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(
-            HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
+            HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).Value.ToBytes();
         var read = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.Equal(3, read.Pages.Count);
         Assert.Contains("MovedMarker", read.Pages[expectedPage].ExtractText());
@@ -56,7 +56,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions { PageSize=new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300d/96d),global::OfficeIMO.OfficeLength.Inches(100d/96d)), Margins=HtmlRenderMargins.All(0),
             ViewportWidth=300, ViewportHeight=300, HonorCssPageRules=false, SystemFontFallback=false };
         byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(
-            HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
+            HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).Value.ToBytes();
         var read = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         if (moveClip) Assert.Contains("ClippedMarker", read.Pages[1].ExtractText());
         Assert.Equal(moveClip?1:0, read.ExtractText().Split(new[]{"ClippedMarker"},StringSplitOptions.None).Length-1);

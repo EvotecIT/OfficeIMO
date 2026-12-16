@@ -20,7 +20,7 @@ internal static partial class IWorkLegacyXmlReader {
     }
 
     private static void ReadLegacyMerge(XElement record, int row, int column, int rows, int columns,
-        List<IWorkTableMergeRange> merges, IWorkSourceDocument source, IWorkLegacyXmlCatalog catalog) {
+        List<IWorkTableMergeRange> merges, IWorkDocument source, IWorkLegacyXmlCatalog catalog) {
         XAttribute? rowSpan = record.Attribute(Sf + "row-span");
         XAttribute? columnSpan = record.Attribute(Sf + "col-span");
         if (rowSpan == null && columnSpan == null) return;

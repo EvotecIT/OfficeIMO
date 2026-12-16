@@ -14,7 +14,7 @@ public sealed class PdfAnchoredCanvasFlowTests {
         var style = new PdfParagraphStyle { AnchoredCanvas = new PdfCanvasBlock(canvas.Items) };
         var document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         }).Columns(content => content.Paragraph(paragraph => paragraph.AddText("ANCHOR " +
@@ -22,7 +22,7 @@ public sealed class PdfAnchoredCanvasFlowTests {
             new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(12), BalanceLastPage = true, BalanceParagraphLines = balanceLines });
         for (int serialization = 0; serialization < 2; serialization++) {
             var reopened = PdfDocument.Load(document.ToBytes());
-            var placement = Assert.Single(reopened.Images.Placements());
+            var placement = Assert.Single(reopened.Images.GetPlacements());
             int anchorPage = Assert.Single(reopened.Reader.Pages(), page =>
                 reopened.Reader.Text(OfficePageSelector.From(page.PageNumber)).Contains("ANCHOR")).PageNumber;
             Assert.Equal(anchorPage, placement.PageNumber);

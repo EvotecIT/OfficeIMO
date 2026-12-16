@@ -24,7 +24,7 @@ public sealed partial class MarkdownDocument {
     public TableBlock AddTable(object? data, OfficeTableOptions? options = null) {
         ValidateTableOptions(options);
         var builder = new MarkdownTableBuilder().FromAny(data, options);
-        if (options?.IncludeHeaders == false) builder.Build().Headers.Clear();
+        if (options?.IncludeHeaders == false) builder.Build().HeaderList.Clear();
         return AddTableBlock(builder, options);
     }
 

@@ -21,7 +21,7 @@ public sealed class MermaidMarkupRegressionTests {
     public void MarkupTransformDiagnosticsRetainDocumentOrFragmentLocations(string prefix, string suffix, int line) {
         var errors = new List<MarkupDiagnostic>();
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
-        reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform(errors.Add));
+        reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform(diagnostic: errors.Add));
         OfficeMarkupParser.Parse(prefix + "```mermaid\nnot-a-diagram\n```" + suffix,
             new OfficeMarkupParserOptions { MarkdownOptions = reader });
         Assert.Equal(line, Assert.Single(errors, item => item.Severity == VisualDiagnosticSeverity.Error).Line);

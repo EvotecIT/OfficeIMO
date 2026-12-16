@@ -115,7 +115,7 @@
         "ReaderArchiveOptions.ReaderArchiveOptions",
         "ReaderArchiveOptions.ReadNestedArchives",
         "OfficeDocumentReaderBuilderArchiveExtensions.HandlerId",
-        "ReaderAllOptions.ArchiveTraversal",
+        "ReaderAllOptions.Archives",
         "ReaderAllOptions.Archives"
       ],
       "replacement": "The archive adapter for OfficeIMO.Reader is renamed and also reads 7z, Cabinet and, on request, Windows Installer packages: installer packages are read only with `ReadInstallerPackages = true`, which also registers `.msi`. Change the package reference and the namespace, and rename the members listed. Warning texts say \"archive entry\" and \"nested archive\" instead of naming ZIP.",
@@ -145,7 +145,7 @@
         },
         {
           "old": "ReaderAllOptions.ZipTraversal",
-          "new": "ReaderAllOptions.ArchiveTraversal"
+          "new": "ReaderAllOptions.Archives"
         },
         {
           "old": "ReaderAllOptions.Zip",
@@ -155,7 +155,7 @@
       "example": {
         "language": "csharp",
         "before": "using OfficeIMO.Reader.Zip;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddZipHandler(readerZipOptions: new ReaderZipOptions { ReadNestedZipEntries = false })\n    .Build();",
-        "after": "using OfficeIMO.Reader.Archives;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false })\n    .Build();"
+        "after": "using OfficeIMO.Reader.Archives;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddArchiveHandler(options: new ReaderArchiveOptions { ReadNestedArchives = false })\n    .Build();"
       }
     },
     {
@@ -240,7 +240,7 @@
       "title": "`ExcelDocument.OpenXmlSdkFallbacks`",
       "action": "remove",
       "group": "Open XML SDK",
-      "replacement": "Read `ExcelDocument.DeferredPackageOpenings` instead. It lists the same reasons, one per time the workbook opened its full package after a deferred load."
+      "replacement": "Remove reads of `ExcelDocument.OpenXmlSdkFallbacks`. The library tracks deferred package openings internally. There is no public replacement."
     },
     {
       "id": "powerpoint-package-access",
@@ -271,11 +271,11 @@
         "OdtImageExportExtensions.SaveAsImages",
         "OdtImageExportExtensions.SaveAsImagesAsync"
       ],
-      "replacement": "`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. The methods and their options are unchanged.",
+      "replacement": "`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. Use `OdtImageExportOptions` for page images.",
       "example": {
         "language": "csharp",
         "before": "using OfficeIMO.Word.OpenDocument;\n\nvar images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });",
-        "after": "using OfficeIMO.OpenDocument.Odt.Pdf;\n\nvar images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });"
+        "after": "using OfficeIMO.OpenDocument.Odt.Pdf;\n\nvar images = odt.ToImages(new OdtImageExportOptions { Format = OfficeImageExportFormat.Png });"
       }
     },
     {

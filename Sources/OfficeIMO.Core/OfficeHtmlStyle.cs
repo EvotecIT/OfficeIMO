@@ -13,12 +13,30 @@ public enum OfficeHtmlStyle {
     /// <summary>Polished technical-document styling for guides, READMEs, and specifications.</summary>
     TechnicalDocument,
 
-    /// <summary>GitHub-inspired styling for README-like documents.</summary>
+    /// <summary>GitHub-inspired styling for README-like documents. Markdown HTML follows the reader's light or dark preference.</summary>
     GitHubLike,
 
     /// <summary>Compact styling for dense notes and technical references.</summary>
     Compact,
 
     /// <summary>Report-oriented styling with stronger tables and section hierarchy.</summary>
-    Report
+    Report,
+
+    /// <summary>Lightweight readable defaults.</summary>
+    Clean,
+
+    /// <summary>GitHub-inspired styling, always light.</summary>
+    GitHubLight,
+
+    /// <summary>GitHub-inspired styling, always dark.</summary>
+    GitHubDark,
+
+    /// <summary>Compact styling for embedding in chat interfaces, always light.</summary>
+    ChatLight,
+
+    /// <summary>Compact styling for embedding in chat interfaces, always dark.</summary>
+    ChatDark,
+
+    /// <summary>Compact styling for embedding in chat interfaces that follows the reader's light or dark preference.</summary>
+    ChatAuto
 }

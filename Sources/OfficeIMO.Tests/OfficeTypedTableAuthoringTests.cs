@@ -86,7 +86,7 @@ public sealed class OfficeTypedTableAuthoringTests {
                 using (var document = WordDocument.Create()) {
                     var table = document.AddTable(rows, options);
                     Assert.Equal("Total", table.Rows[0].Cells[0].Paragraphs[0].Text);
-                    Assert.Equal(WordParagraphAlignment.Right, table.Rows[1].Cells[0].Paragraphs[0].Alignment);
+                    Assert.Equal(OfficeAlignment.Right, table.Rows[1].Cells[0].Paragraphs[0].Alignment);
                     document.Save(output);
                 }
                 break;
@@ -101,7 +101,7 @@ public sealed class OfficeTypedTableAuthoringTests {
                 using (var document = PowerPointDocument.Create()) {
                     var table = document.AddSlide().AddTable(rows, options);
                     Assert.Equal("Total", table.GetCell(0, 0).Text);
-                    Assert.Equal(PowerPointTextAlignment.Right, table.GetCell(1, 0).HorizontalAlignment);
+                    Assert.Equal(OfficeAlignment.Right, table.GetCell(1, 0).HorizontalAlignment);
                     document.Save(output);
                 }
                 break;

@@ -16,7 +16,7 @@ public static partial class OfficeConverter {
         if (Registrations.TryGetValue(routeId, out IOfficeConversionRoute? route) && route is IOfficeConversionOutputValidation owner)
             creation = owner.GetOutputCreationOptions(settings) ?? creation;
         PdfStandardEncryptionOptions? encryption = creation?.Encryption?.Clone();
-        if (encryption != null) creation!.ClearEncryption();
+        if (encryption != null) creation!.Encryption = null;
         OfficeConversionReport report = await ConvertCapturedCoreAsync(input, output, settings, token).ConfigureAwait(false);
         try {
         PdfOptimizationActionResult optimized = CompressPdfBytes(((MemoryStream)output).ToArray(), settings.MaxOutputBytes, null, token);
@@ -42,14 +42,14 @@ public static partial class OfficeConverter {
     }
 
     private static PdfCreateOptions? GetPdfCreationOptions(string id, OfficeConversionOptions settings) => id switch {
-        "doc-pdf" or "docx-pdf" => settings.Word?.PdfOptions,
-        "xls-pdf" or "xlsb-pdf" or "xlsx-pdf" => settings.Excel?.PdfOptions,
-        "ppt-pdf" or "pptx-pdf" => settings.PowerPoint?.PdfOptions,
+        "doc-pdf" or "docx-pdf" => settings.WordPdf?.PdfOptions,
+        "xls-pdf" or "xlsb-pdf" or "xlsx-pdf" => settings.ExcelPdf?.PdfOptions,
+        "ppt-pdf" or "pptx-pdf" => settings.PowerPointPdf?.PdfOptions,
         "notebook-pdf" or "notebook-source-pdf" => settings.JupyterPdf?.MarkdownOptions.PdfOptions,
-        "markdown-pdf" => settings.Markdown?.PdfOptions,
-        "html-pdf" => settings.Html?.PdfOptions,
-        "epub-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.Html?.PdfOptions,
-        "txt-pdf" => settings.PlainText?.PdfOptions,
+        "markdown-pdf" => settings.MarkdownPdf?.PdfOptions,
+        "html-pdf" => settings.HtmlPdf?.PdfOptions,
+        "epub-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.HtmlPdf?.PdfOptions,
+        "txt-pdf" => settings.PlainTextPdf?.PdfOptions,
         "email-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.EmailPdf?.HtmlPdfOptions.PdfOptions,
         "email-pdf" or "epub-pdf" or "reader-visio-pdf" => settings.ReaderPdf?.PdfOptions,
         _ => null

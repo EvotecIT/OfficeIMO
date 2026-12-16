@@ -60,7 +60,7 @@ public sealed class OpenDocumentValidationContractTests {
     public void ReportsInvalidSpreadsheetValuesFormulasAndMergeCoverage() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Merge(0, 0, 1, 2);
+        sheet.MergeCells(0, 0, 1, 2);
         XDocument content = document.Package.GetXml("content.xml");
         XNamespace table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";

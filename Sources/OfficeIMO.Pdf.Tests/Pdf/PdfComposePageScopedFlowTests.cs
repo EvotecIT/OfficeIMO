@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests.Pdf {
             var doc = PdfDocument.Create();
             doc.Compose(c => {
                 c.Page(page => {
-                    page.Size(PdfPageSizes.A4);
+                    page.Size(OfficePageSizes.A4);
                     page.Margin(global::OfficeIMO.OfficeLength.Points(36));
                     page.DefaultTextStyle(style => style.Font(PdfStandardFont.Helvetica).FontSize(global::OfficeIMO.OfficeLength.Points(14)));
                     page.Content(content =>
@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests.Pdf {
                             col.Item().Paragraph(p => p.AddText("First page body."))));
                 });
                 c.Page(page => {
-                    page.Size(PdfPageSizes.Letter);
+                    page.Size(OfficePageSizes.Letter);
                     page.Margin(global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(36));
                     page.DefaultTextStyle(style => style.Font(PdfStandardFont.TimesRoman).FontSize(global::OfficeIMO.OfficeLength.Points(11)));
                     page.Footer(f => f.PageNumber());
@@ -59,12 +59,12 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void PdfDocumentPage_CreatesPageScopedFlowWithoutComposeWrapper() {
             var doc = PdfDocument.Create()
-                .Size(PdfPageSizes.Letter)
-                .Margin(PdfPageMargins.Normal)
+                .Size(OfficePageSizes.Letter)
+                .Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(1)))
                 .Header(header => header.Text("Document header {page}/{pages}"))
                 .Page(page => {
-                    page.Size(PdfPageSizes.A5);
-                    page.Margin(PdfPageMargins.Narrow);
+                    page.Size(OfficePageSizes.A5);
+                    page.Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)));
                     page.Header(header => header.Text("Small page {page}/{pages}"));
                     page.Content(content =>
                         content.Column(column =>
@@ -115,8 +115,8 @@ namespace OfficeIMO.Tests.Pdf {
                         }));
                 })
                 .Section(section => {
-                    section.Size(PdfPageSizes.A5.Landscape());
-                    section.Margin(PdfPageMargins.Narrow);
+                    section.Size(OfficePageSizes.A5.Landscape());
+                    section.Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)));
                     section.Header(header => header.Text("Wide section {page}/{pages}"));
                     section.Content(content =>
                         content.Column(column =>
@@ -149,21 +149,20 @@ namespace OfficeIMO.Tests.Pdf {
 
         [Fact]
         public void PageSizeOrientationHelpers_ReturnExpectedDimensionsAndRejectInvalidOrientation() {
-            PdfPageSize portrait = PdfPageSizes.A4.Portrait();
-            PdfPageSize landscape = PdfPageSizes.A4.Landscape();
+            OfficePageSize portrait = OfficePageSizes.A4.Portrait();
+            OfficePageSize landscape = OfficePageSizes.A4.Landscape();
 
             Assert.InRange(portrait.Width.ToPoints(), 594.0, 596.0);
             Assert.InRange(portrait.Height.ToPoints(), 841.0, 843.0);
             Assert.InRange(landscape.Width.ToPoints(), 841.0, 843.0);
             Assert.InRange(landscape.Height.ToPoints(), 594.0, 596.0);
-            Assert.Equal(landscape.Width.ToPoints(), new PdfPageSize(OfficeIMO.OfficeLength.Points(842),OfficeIMO.OfficeLength.Points(595)).Landscape().Width.ToPoints());
-            Assert.Equal(landscape.Height.ToPoints(), new PdfPageSize(OfficeIMO.OfficeLength.Points(842),OfficeIMO.OfficeLength.Points(595)).Landscape().Height.ToPoints());
+            Assert.Equal(portrait.Height, landscape.Width);
+            Assert.Equal(portrait.Width, landscape.Height);
 
-            var exception = Assert.Throws<ArgumentException>(() =>
-                PdfPageSizes.A4.WithOrientation((OfficePageOrientation)99));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                OfficePageSizes.A4.WithOrientation((OfficePageOrientation)99));
 
             Assert.Equal("orientation", exception.ParamName);
-            Assert.Contains("PDF page orientation must be Portrait or Landscape.", exception.Message, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -172,14 +171,14 @@ namespace OfficeIMO.Tests.Pdf {
 
             doc.Compose(c => {
                 c.Page(page => {
-                    page.Size(PdfPageSizes.A4);
+                    page.Size(OfficePageSizes.A4);
                     page.Landscape();
                     page.Content(content =>
                         content.Column(column =>
                             column.Item().Paragraph(p => p.AddText("Landscape page body."))));
                 });
                 c.Page(page => {
-                    page.Size(PdfPageSizes.A4.Landscape());
+                    page.Size(OfficePageSizes.A4.Landscape());
                     page.Portrait();
                     page.Content(content =>
                         content.Column(column =>
@@ -200,7 +199,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains("Landscapepagebody", Normalize(landscapePage.Text), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Portraitpagebody", Normalize(portraitPage.Text), StringComparison.OrdinalIgnoreCase);
 
-            var exception = Assert.Throws<ArgumentException>(() =>
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 PdfDocument.Create().Compose(c => c.Page(page => page.Orientation((OfficePageOrientation)99))));
 
             Assert.Equal("orientation", exception.ParamName);

@@ -28,12 +28,13 @@ public sealed class PstWriterTests {
             Assert.DoesNotContain(session.Diagnostics,
                 item => item.Severity == OfficeDiagnosticSeverity.Error);
             EmailStoreValidationReport validation = session.Validate(
-                new EmailStoreValidationOptions(
-                    mode: EmailStoreValidationMode.Shallow,
-                    verifyStructuralIntegrity: true,
-                    maxStructuralPages: 10_000,
-                    maxStructuralBlocks: 10_000,
-                    maxStructuralBytes: 128 * 1024 * 1024));
+                new EmailStoreValidationOptions {
+                    Mode = EmailStoreValidationMode.Shallow,
+                    VerifyStructuralIntegrity = true,
+                    MaxStructuralPages = 10_000,
+                    MaxStructuralBlocks = 10_000,
+                    MaxStructuralBytes = 128 * 1024 * 1024
+                });
             Assert.True(validation.StructuralFailures == 0,
                 string.Join(" | ", validation.Diagnostics.Select(item => item.Code + ":" + item.Message)));
         } finally {
@@ -95,7 +96,7 @@ public sealed class PstWriterTests {
         string path = TemporaryPstPath();
         try {
             var document = new EmailDocument { Subject = "Unknown named property" };
-            document.MapiProperties.Add(new MapiProperty(0x8000,
+            document.AddMapiProperty(new MapiProperty(0x8000,
                 MapiPropertyType.Unicode, "preserved-value"));
             EmailStorePstWriteReport report;
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
@@ -167,9 +168,9 @@ public sealed class PstWriterTests {
             };
             document.Body.Text = "Plain body";
             document.Body.Html = "<p>HTML body</p>";
-            document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+            document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                 new EmailAddress("recipient@example.test", "Recipient")));
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "payload.bin",
                 ContentType = "application/octet-stream",
                 Content = new byte[] { 1, 2, 3, 4, 5 },
@@ -177,9 +178,9 @@ public sealed class PstWriterTests {
             });
             var named = new MapiNamedProperty(
                 new Guid("00020329-0000-0000-C000-000000000046"), "OfficeIMO-Test");
-            document.MapiProperties.Add(new MapiProperty(0x8000,
+            document.AddMapiProperty(new MapiProperty(0x8000,
                 MapiPropertyType.Unicode, "named-value", name: named));
-            document.MapiProperties.Add(new MapiProperty(0x7001,
+            document.AddMapiProperty(new MapiProperty(0x7001,
                 MapiPropertyType.MultipleUnicode, new[] { "one", "two" }));
 
             string folderId;
@@ -192,7 +193,7 @@ public sealed class PstWriterTests {
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Inbox");
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions(folderId: folder.Id)));
+                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
             EmailStoreItem item = session.ReadItem(reference);
             Assert.Equal(document.Subject, item.Document.Subject);
             Assert.Equal(document.Body.Text, item.Document.Body.Text);
@@ -222,7 +223,7 @@ public sealed class PstWriterTests {
                 string folder = writer.AddFolder("Mailbox");
                 for (int index = 0; index < 2; index++) {
                     var document = new EmailDocument { Subject = "Item " + index };
-                    document.Attachments.Add(new EmailAttachment {
+                    document.AddAttachment(new EmailAttachment {
                         FileName = "payload.bin",
                         Content = new byte[] { 1, 2, 3, 4, 5, 6 },
                         Length = 6
@@ -234,9 +235,10 @@ public sealed class PstWriterTests {
 
             using EmailStoreSession session = EmailStoreSession.Open(
                 path,
-                new EmailStoreReaderOptions(
-                    maxAttachmentBytes: 10,
-                    maxTotalAttachmentBytes: 10));
+                new EmailStoreReaderOptions {
+                    MaxAttachmentBytes = 10,
+                    MaxTotalAttachmentBytes = 10
+                });
             EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
 
             Assert.Single(session.ReadItem(references[0]).Document.Attachments);
@@ -308,7 +310,7 @@ public sealed class PstWriterTests {
                     From = new EmailAddress(privateAddress),
                     MessageClass = "IPM.Note"
                 };
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = privateFileName,
                     Content = new byte[] { 1, 2, 3, 4 },
                     Length = 4
@@ -350,7 +352,7 @@ public sealed class PstWriterTests {
         string firstPath = string.Concat(TemporaryPstPath(), ".first.tsv");
         string secondPath = string.Concat(TemporaryPstPath(), ".second.tsv");
         byte[] key = Enumerable.Range(1, 32).Select(value => checked((byte)value)).ToArray();
-        var options = new EmailSemanticComparisonOptions(digestKey: key);
+        var options = new EmailSemanticComparisonOptions { DigestKey = key };
         EmailSemanticComparisonReport comparison = EmailSemanticComparer.Compare(
             new EmailDocument { Subject = privateSource },
             new EmailDocument { Subject = privateDestination }, options);
@@ -414,7 +416,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
                 string folder = writer.AddFolder("Mailbox");
                 var document = new EmailDocument { Subject = "verification failure" };
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin",
                     Content = new byte[] { 1, 2, 3, 4 },
                     Length = 4
@@ -429,7 +431,7 @@ public sealed class PstWriterTests {
             using EmailStoreSession source = EmailStoreSession.Open(sourcePath);
             Assert.Throws<InvalidOperationException>(() => source.ExportToPst(destinationPath,
                 new EmailStorePstConversionOptions {
-                    VerificationOptions = new EmailSemanticComparisonOptions(digestKey: key, maxAttachmentBytes: 1),
+                    VerificationOptions = new EmailSemanticComparisonOptions { DigestKey = key, MaxAttachmentBytes = 1 },
                     VerificationManifestPath = manifestPath
                 }));
 
@@ -673,7 +675,7 @@ public sealed class PstWriterTests {
                 folderId = writer.AddFolder("Legacy folder");
                 var document = new EmailDocument { Subject = "before upgrade" };
                 for (int index = 0; index < 1010; index++) {
-                    document.Attachments.Add(new EmailAttachment {
+                    document.AddAttachment(new EmailAttachment {
                         FileName = $"attachment-{index:D4}.bin",
                         Content = new byte[] { 42 },
                         Length = 1
@@ -719,7 +721,7 @@ public sealed class PstWriterTests {
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
                 var document = new EmailDocument { Subject = "Legacy Free Map allocation" };
                 const int attachmentBytes = 33 * 1024 * 1024;
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "crossing.bin",
                     Content = new byte[attachmentBytes],
                     Length = attachmentBytes
@@ -1046,12 +1048,12 @@ public sealed class PstWriterTests {
                 MessageClass = "IPM.Note"
             };
             document.Body.Rtf = "{\\rtf1\\ansi Parent RTF body}";
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "large.bin",
                 Content = payload,
                 Length = payload.Length
             });
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "embedded.msg",
                 EmbeddedDocument = embedded,
                 MapiAttachMethod = 5
@@ -1071,7 +1073,7 @@ public sealed class PstWriterTests {
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Mailbox");
             EmailStoreItemReference visible = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions(folderId: folder.Id)));
+                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
             EmailStoreItem item = session.ReadItem(visible);
             Assert.Equal(document.Body.Rtf, item.Document.Body.Rtf);
             Assert.Equal(payload, item.Document.Attachments.Single(
@@ -1079,8 +1081,10 @@ public sealed class PstWriterTests {
             Assert.Equal("Embedded subject", item.Document.Attachments.Single(
                 attachment => attachment.FileName == "embedded.msg").EmbeddedDocument?.Subject);
             EmailStoreItemReference[] all = session.EnumerateItems(
-                new EmailStoreEnumerationOptions(folderId: folder.Id,
-                    includeAssociatedItems: true)).ToArray();
+                new EmailStoreEnumerationOptions {
+                    FolderId = folder.Id,
+                    IncludeAssociatedItems = true
+                }).ToArray();
             Assert.Equal(2, all.Length);
             Assert.Single(all, reference => reference.IsAssociated);
         } finally {
@@ -1301,13 +1305,13 @@ public sealed class PstWriterTests {
     private static void AssertMaterializedNameToIdStreams(string path) {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default, default);
+        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults, default);
         Assert.True(ndb.TryGetNode(0x61, out PstNodeReference? node));
         Assert.NotNull(node);
         var heap = new PstHeap(ndb.OpenDataTree(node!.DataBid, 16 * 1024 * 1024),
-            ndb.ReadSubnodes(node.SubnodeBid), ndb, EmailStoreReaderOptions.Default, default);
+            ndb.ReadSubnodes(node.SubnodeBid), ndb, EmailStoreReaderOptions.Defaults, default);
         MapiProperty[] properties = new PstPropertyContextReader(heap,
-            EmailStoreReaderOptions.Default, default).ReadProperties().ToArray();
+            EmailStoreReaderOptions.Defaults, default).ReadProperties().ToArray();
         foreach (ushort propertyId in new ushort[] { 0x0002, 0x0003, 0x0004 }) {
             Assert.NotEmpty(Assert.IsType<byte[]>(Assert.Single(properties,
                 property => property.PropertyId == propertyId).Value));

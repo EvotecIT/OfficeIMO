@@ -8,19 +8,19 @@ public sealed class PdfArtifactInfo {
     private object _digestState;
 
     private PdfArtifactInfo(long byteCount, string sha256, int? pageCount) {
-        ByteCount = byteCount;
+        Length = byteCount;
         _digestState = sha256;
         PageCount = pageCount;
     }
 
     private PdfArtifactInfo(ReadOnlyMemory<byte> ownedBytes, int? pageCount) {
-        ByteCount = ownedBytes.Length;
+        Length = ownedBytes.Length;
         _digestState = ownedBytes;
         PageCount = pageCount;
     }
 
     /// <summary>Artifact length in bytes.</summary>
-    public long ByteCount { get; }
+    public long Length { get; }
 
     /// <summary>
     /// Lowercase SHA-256 digest of the exact artifact bytes. Artifacts captured from bytes owned by a

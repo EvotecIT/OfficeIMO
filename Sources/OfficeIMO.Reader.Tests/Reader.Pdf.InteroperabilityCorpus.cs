@@ -27,7 +27,7 @@ public sealed class ReaderPdfInteroperabilityCorpusTests {
             Assert.Equal(ReaderInputKind.Pdf, result.Kind);
             Assert.Equal(item.GetProperty("pageCount").GetInt32(), result.Pages.Count);
             Assert.Equal(RequireString(item, "sha256"), result.Source.SourceHash);
-            Assert.Equal(bytes.LongLength, result.Source.LengthBytes);
+            Assert.Equal(bytes.LongLength, result.Source.Length);
             Assert.Equal(result.Chunks.Select(chunk => chunk.Id), repeated.Chunks.Select(chunk => chunk.Id));
             Assert.Equal(result.Chunks.Select(chunk => chunk.ChunkHash), repeated.Chunks.Select(chunk => chunk.ChunkHash));
             Assert.NotEmpty(result.Chunks);

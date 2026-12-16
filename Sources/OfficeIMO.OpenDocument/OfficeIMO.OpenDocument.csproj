@@ -34,6 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="OfficeIMO.Drawing" />
     <Using Include="System.Globalization" />
     <Using Include="System.IO.Compression" />
     <Using Include="System.Text" />

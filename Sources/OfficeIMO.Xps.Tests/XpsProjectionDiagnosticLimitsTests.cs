@@ -38,7 +38,7 @@ public sealed class XpsProjectionDiagnosticLimitsTests {
 
     private static XpsDocument WithRepeatedLink(string target, int pageCount) {
         var document = XpsDocument.Create();
-        var page = document.AddPage(100, 100);
+        var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100)));
         var markup = page.GetMarkup();
         markup.Add(new XElement(markup.Name.Namespace + "Path", new XAttribute("Data", "M0,0 L10,10"),
             new XAttribute("FixedPage.NavigateUri", target)));

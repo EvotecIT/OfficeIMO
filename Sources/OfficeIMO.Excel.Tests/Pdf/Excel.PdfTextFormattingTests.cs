@@ -14,12 +14,12 @@ public sealed class ExcelPdfTextFormattingTests {
             .Value("Styled")
             .Bold()
             .Italic()
-            .Underline(ExcelUnderlineStyle.Double)
+            .UnderlineStyle(OfficeTextDecorationStyle.Double)
             .Strikethrough()
             .Superscript()
             .FontFamily("Aptos")
             .FontSize(global::OfficeIMO.OfficeLength.Points(14))
-            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         PdfCore.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
@@ -33,8 +33,8 @@ public sealed class ExcelPdfTextFormattingTests {
         Assert.True(run.Bold);
         Assert.True(run.Italic);
         Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Single, run.StrikeStyle);
-        Assert.Equal(PdfCore.PdfTextBaseline.Superscript, run.Baseline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, run.StrikethroughStyle);
+        Assert.Equal(global::OfficeIMO.OfficeTextBaseline.Superscript, run.Baseline);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153), run.Color);
         Assert.Equal("Aptos", run.FontFamily);
         Assert.Equal(14D, (run.FontSize?.ToPoints()));

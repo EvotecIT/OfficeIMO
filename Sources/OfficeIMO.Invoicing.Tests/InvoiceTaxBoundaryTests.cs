@@ -16,7 +16,7 @@ public class InvoiceTaxBoundaryTests {
             Assert.Contains(diagnostics, diagnostic => diagnostic.Location == "DeclaredTaxes[0].Category.ExemptionReason" &&
                 diagnostic.Message.IndexOf("Header exemption", StringComparison.Ordinal) >= 0 &&
                 diagnostic.Message.IndexOf("Line exemption", StringComparison.Ordinal) >= 0);
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
         }
         Assert.Equal("Line exemption", invoice.Lines[0].Tax.ExemptionReason);
         Assert.Equal("Header exemption", invoice.DeclaredTaxes[0].Category.ExemptionReason);
@@ -26,7 +26,7 @@ public class InvoiceTaxBoundaryTests {
     public void ArbitrarySellerTaxSchemeRoundTripsInUblAndIsNotRelabeledForCii() {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
-        byte[] ubl = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
+        byte[] ubl = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         InvoiceTaxRegistration registration = Assert.Single(InvoiceParser.Read(ubl).Invoice.Seller.TaxRegistrations,
             candidate => candidate.SchemeId == "PL-KRS");
         Assert.Equal("PL-KRS", registration.SchemeId);
@@ -45,7 +45,7 @@ public class InvoiceTaxBoundaryTests {
         invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
-        byte[] ubl = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
+        byte[] ubl = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         InvoiceTaxRegistration registration = Assert.Single(InvoiceParser.Read(ubl).Invoice.Seller.TaxRegistrations);
         Assert.Equal("PL-KRS", registration.SchemeId);
         Assert.Equal("NATIONAL-123", registration.Identifier);
@@ -53,7 +53,7 @@ public class InvoiceTaxBoundaryTests {
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931()),
             diagnostic => diagnostic.Location == "Seller.TaxRegistrations[0]" &&
                 diagnostic.Message.IndexOf("PL-KRS", StringComparison.Ordinal) >= 0);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931()));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931()));
     }
 
     [Theory]
@@ -63,7 +63,7 @@ public class InvoiceTaxBoundaryTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Seller.LegalRegistration = new InvoiceIdentifier("seller-register");
         XDocument cii = XDocument.Parse(Encoding.UTF8.GetString(
-            InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931())));
+            InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931())));
         XElement registration = cii.Descendants().First(element => element.Name.LocalName == "SpecifiedTaxRegistration");
         registration.Descendants().Single(element => element.Name.LocalName == "ID").SetAttributeValue("schemeID", literalScheme);
 
@@ -78,7 +78,7 @@ public class InvoiceTaxBoundaryTests {
             Assert.Contains(InvoiceSerializer.InspectTarget(read.Invoice, target),
                 diagnostic => diagnostic.Location == "Seller.TaxRegistrations[0]" &&
                     diagnostic.Message.IndexOf(literalScheme, StringComparison.Ordinal) >= 0);
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(read.Invoice, target));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(read.Invoice, target));
         }
     }
 
@@ -91,7 +91,7 @@ public class InvoiceTaxBoundaryTests {
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics,
             diagnostic => diagnostic.Code == "INV-TAX-SCHEME-KIND" && diagnostic.Location == "Seller.TaxRegistrations.Kind");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
 
         registration.SchemeId = InvoiceTaxRegistration.VatScheme;
         registration.Kind = (InvoiceTaxRegistrationKind)99;
@@ -107,8 +107,8 @@ public class InvoiceTaxBoundaryTests {
         (seller ? invoice.Seller : invoice.Buyer).Identifiers.Add(new InvoiceIdentifier("party-id", "SEPA"));
         string path = seller ? "Seller.Identifiers" : "Buyer.Identifiers";
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)), d => d.Location == path);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
-        byte[] cii = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931());
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
+        byte[] cii = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931());
         InvoiceReadResult read = InvoiceParser.Read(cii);
         Assert.True(read.HasCompleteMapping);
         Assert.Equal("party-id", Assert.Single((seller ? read.Invoice.Seller : read.Invoice.Buyer).Identifiers).Value);
@@ -122,14 +122,14 @@ public class InvoiceTaxBoundaryTests {
     [InlineData(InvoiceSyntax.Ubl)]
     public void ImportedRepresentativeWithoutVatIdentifierCannotBeRewrittenOrConverted(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceFixture.Rich();
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax))));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax))));
         XElement representative = document.Descendants().Single(e => e.Name.LocalName ==
             (syntax == InvoiceSyntax.Cii ? "SellerTaxRepresentativeTradeParty" : "TaxRepresentativeParty"));
         representative.Elements().Single(e => e.Name.LocalName ==
             (syntax == InvoiceSyntax.Cii ? "SpecifiedTaxRegistration" : "PartyTaxScheme")).Remove();
         byte[] source = Encoding.UTF8.GetBytes(document.ToString());
         InvoiceReadResult read = InvoiceParser.Read(source);
-        Assert.Throws<InvalidDataException>(() => read.Write(InvoiceTestContracts.En16931(syntax), allowUnmappedDataLoss: true));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(read.Invoice, InvoiceTestContracts.En16931(syntax)));
         InvoiceConversionResult converted = InvoiceConverter.Convert(source, InvoiceTestContracts.En16931(syntax == InvoiceSyntax.Cii ? InvoiceSyntax.Ubl : InvoiceSyntax.Cii));
         Assert.False(converted.Succeeded);
         Assert.Contains(converted.Diagnostics, d => d.Location == "TaxRepresentative.TaxRegistrations");
@@ -147,7 +147,7 @@ public class InvoiceTaxBoundaryTests {
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics,
             d => d.Location == "TaxRepresentative.TaxRegistrations" && d.Code == "INV-REQUIRED");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
-            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(syntax)));
+            Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
     }
 
     [Theory]
@@ -158,7 +158,7 @@ public class InvoiceTaxBoundaryTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.TaxCurrency = "USD";
         invoice.TaxAmountInAccountingCurrency = 25m;
-        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
+        XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl))));
         XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
         XElement primary = document.Root!.Elements(cac + "TaxTotal").First();
@@ -173,14 +173,14 @@ public class InvoiceTaxBoundaryTests {
         Assert.Contains(read.UnmappedData, d => d.Message.Contains("breakdowns cannot be mapped"));
         Assert.Equal(primary.Elements(cac + "TaxSubtotal").Count(), read.Invoice.DeclaredTaxes.Count);
         Assert.True(InvoiceModelValidator.Validate(read.Invoice).IsValid);
-        Assert.Throws<InvalidDataException>(() => read.Write(InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
+        Assert.Throws<InvalidDataException>(() => InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
         Assert.False(InvoiceConverter.Convert(source, InvoiceTestContracts.En16931(InvoiceSyntax.Cii)).Succeeded);
-        byte[] rewritten = read.Write(InvoiceTestContracts.En16931(InvoiceSyntax.Ubl), allowUnmappedDataLoss: true);
+        byte[] rewritten = InvoiceSerializer.ToBytes(read.Invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         InvoiceReadResult result = InvoiceParser.Read(rewritten);
         Assert.True(result.HasCompleteMapping);
         Assert.Equal(read.Invoice.DeclaredTaxes.Count, result.Invoice.DeclaredTaxes.Count);
         Assert.Equal(read.Invoice.TaxAmountInAccountingCurrency, result.Invoice.TaxAmountInAccountingCurrency);
-        InvoiceReadResult cii = InvoiceParser.Read(read.Write(InvoiceTestContracts.En16931(InvoiceSyntax.Cii), allowUnmappedDataLoss: true));
+        InvoiceReadResult cii = InvoiceParser.Read(InvoiceSerializer.ToBytes(read.Invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Cii)));
         Assert.True(cii.HasCompleteMapping);
         Assert.Equal(result.Invoice.TaxAmountInAccountingCurrency, cii.Invoice.TaxAmountInAccountingCurrency);
     }

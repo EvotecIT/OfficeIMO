@@ -35,7 +35,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Geometry");
         sheet.Cell(1, 1).Value("Retained");
-        sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+        sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(15D));
         using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, source =>
             source.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetFormatProperties>()!.BaseColumnWidth = baseWidth);
 
@@ -57,7 +57,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Geometry");
         sheet.Cell(1, 1).Value("Retained");
-        sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+        sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(15D));
         using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, source =>
             source.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth = width);
 

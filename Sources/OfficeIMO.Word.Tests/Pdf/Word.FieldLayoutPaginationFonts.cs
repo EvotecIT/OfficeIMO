@@ -89,9 +89,9 @@ public sealed class WordFieldLayoutPaginationFontsTests {
     private static WordDocument CreateChapters(string fontFamily) {
         WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = fontFamily;
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         for (int chapter = 1; chapter <= 12; chapter++) {
-            document.AddParagraph("Chapter " + chapter).Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Chapter " + chapter).Style = WordParagraphStyle.Heading1;
             for (int line = 0; line < 2 + chapter % 3; line++) {
                 document.AddParagraph("Chapter " + chapter + " paragraph " + line + " " + string.Join(" ", Enumerable.Repeat("measured text", 30)));
             }
@@ -101,7 +101,7 @@ public sealed class WordFieldLayoutPaginationFontsTests {
 
     private static Dictionary<string, int> ReadTocPagesByBookmark(WordDocument document) {
         var pages = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (Hyperlink hyperlink in document.TableOfContent!.Xml().Descendants<Hyperlink>().Where(_ => !string.IsNullOrEmpty(_.Anchor?.Value))) {
+        foreach (Hyperlink hyperlink in document.TableOfContents!.Xml().Descendants<Hyperlink>().Where(_ => !string.IsNullOrEmpty(_.Anchor?.Value))) {
             pages[hyperlink.Anchor!.Value!] = int.Parse(hyperlink.Descendants<Text>().Last().Text, System.Globalization.CultureInfo.InvariantCulture);
         }
         return pages;

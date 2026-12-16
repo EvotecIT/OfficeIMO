@@ -16,11 +16,11 @@ internal static partial class Paragraphs {
 
             paragraph = document.AddParagraph();
             paragraph.Text = "2nd Test Third Paragraph, ";
-            paragraph.Underline = WordUnderlineStyle.None;
+            paragraph.UnderlineStyle = OfficeTextDecorationStyle.None;
             var paragraph2 = paragraph.AddText("3rd continuing?");
-            paragraph2.Underline = WordUnderlineStyle.Double;
+            paragraph2.UnderlineStyle = OfficeTextDecorationStyle.Double;
             paragraph2.Bold = true;
-            paragraph2.Spacing = OfficeLength.Emus((long)(200) * 635);
+            paragraph2.CharacterSpacing = OfficeLength.Emus((long)(200) * 635);
 
             document.AddParagraph().Text("4th Fourth paragraph with text").Bold = true;
 
@@ -33,30 +33,30 @@ internal static partial class Paragraphs {
 
             paragraph = document.AddParagraph("5th Test gmarmmar, this shouldnt show up as baddly written.");
             paragraph.DoNotCheckSpellingOrGrammar = true;
-            paragraph.CapsStyle = WordCapsStyle.Caps;
+            paragraph.Capitalization = OfficeCapitalization.AllCaps;
 
             paragraph = document.AddParagraph("6th Test gmarmmar, this should show up as baddly written.");
             paragraph.DoNotCheckSpellingOrGrammar = false;
-            paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+            paragraph.Capitalization = OfficeCapitalization.SmallCaps;
 
             paragraph = document.AddParagraph("7th Highlight me on a new page?");
             paragraph.Highlight = WordHighlightColor.Yellow;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(15);
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraph.PageBreakBefore = true;
 
 
             paragraph = document.AddParagraph("8th This text should be colored.");
             paragraph.Bold = true;
             paragraph.Color = OfficeColor.Parse("4F48E2");
-            paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(70D);
+            paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(70D);
 
 
             paragraph = document.AddParagraph("This is very long line that we will use to show indentation that will work across multiple lines and more and more and even more than that. One, two, three, don't worry baby.");
             paragraph.Bold = true;
             paragraph.Color = OfficeColor.Parse("#FF0000");
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-            paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(70D);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(70D);
 
 
             paragraph = document.AddParagraph("9th This text should be colored and Arial.");
@@ -70,7 +70,7 @@ internal static partial class Paragraphs {
             paragraph.Color = OfficeColor.Parse("4F48E2");
             paragraph.FontFamily = "Tahoma";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(15D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(15D);
 
             paragraph = document.AddParagraph("12th This text should be colored and Tahoma and text direction changed");
             paragraph.Bold = true;
@@ -83,7 +83,7 @@ internal static partial class Paragraphs {
             paragraph.Bold = true;
             paragraph.Color = OfficeColor.Parse("4F48E2");
             paragraph.FontFamily = "Tahoma";
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(36D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(36D);
 
             paragraph = document.AddParagraph("Spacing Test 2");
             paragraph.Bold = true;
@@ -95,8 +95,8 @@ internal static partial class Paragraphs {
             paragraph.Bold = true;
             paragraph.Color = OfficeColor.Parse("4F48E2");
             paragraph.FontFamily = "Tahoma";
-            paragraph.Alignment = WordParagraphAlignment.Center;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(6.25);
+            paragraph.Alignment = OfficeAlignment.Center;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(6.25);
 
             Console.WriteLine("Found paragraphs in document: " + document.Paragraphs.Count);
 

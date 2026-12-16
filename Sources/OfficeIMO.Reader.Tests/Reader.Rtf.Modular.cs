@@ -41,8 +41,8 @@ public sealed class ReaderRtfModularTests {
         table.Rows[0].Cells[1].AddParagraph("Qty");
         table.Rows[1].Cells[0].AddParagraph("Bandage");
         table.Rows[1].Cells[1].AddParagraph("4");
-        RtfImage image = document.AddImage(RtfImageFormat.Png, new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
-        image.Description = "Tiny image";
+        RtfImage image = document.AddImage(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
+        image.AltText = "Tiny image";
 
         OfficeDocumentReadResult result = RtfReaderAdapter.ReadDocument(document, "rich.rtf");
 
@@ -67,8 +67,8 @@ public sealed class ReaderRtfModularTests {
         OfficeDocumentBlock note = Assert.Single(result.Blocks, block => block.Kind == "note");
         Assert.Equal(header.Id, header.Location.BlockAnchor);
         Assert.Equal(note.Id, note.Location.BlockAnchor);
-        OfficeDocumentReadResult jsonResult = OfficeDocumentReadResultJson.Deserialize(
-            RtfReaderAdapter.ReadDocumentJson(document, "rich.rtf"));
+        OfficeDocumentReadResult jsonResult = OfficeDocumentReadResult.Parse(
+            RtfReaderAdapter.ReadDocument(document, "rich.rtf").ToJson());
         Assert.Equal(ReaderInputKind.Rtf, jsonResult.Kind);
         Assert.Contains("officeimo.reader.rtf.rich-v5", result.CapabilitiesUsed);
     }
@@ -236,7 +236,7 @@ public sealed class ReaderRtfModularTests {
     public void ReaderRtfOptions_Defaults_To_Bounded_Core_Profile() {
         var options = new ReaderRtfOptions();
 
-        Assert.NotNull(options.RtfLoadOptions?.Limits.MaxInputBytes);
+        Assert.NotNull(options.RtfLoadOptions?.MaxInputBytes);
         Assert.NotNull(options.RtfLoadOptions?.Limits.MaxTokens);
         Assert.False(options.RtfLoadOptions?.ReadEmbeddedObjects);
         Assert.False(options.RtfLoadOptions?.ReadFileReferences);

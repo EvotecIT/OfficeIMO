@@ -22,7 +22,8 @@ internal static partial class ExcelReaderAdapter {
         ChunkRows = Math.Max(1, source?.ChunkRows ?? 200),
         ReadOptions = source?.ReadOptions?.Clone(),
         CellText = source?.CellText ?? ReaderExcelCellText.Formatted,
-        CellTextCulture = source?.CellTextCulture ?? System.Globalization.CultureInfo.InvariantCulture
+        CellTextCulture = source?.CellTextCulture ?? System.Globalization.CultureInfo.InvariantCulture,
+        LegacyImport = LegacySpreadsheetReaderAdapter.Clone(source?.LegacyImport)
         };
     }
 

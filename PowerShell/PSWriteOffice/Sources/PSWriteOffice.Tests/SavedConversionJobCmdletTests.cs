@@ -50,7 +50,7 @@ public sealed class SavedConversionJobCmdletTests {
             Assert.False(Directory.Exists(checkpoint));
             shell.Commands.Clear();
             string firstReportPath = Path.Combine(jobs, "first[1]-run.json");
-            shell.AddCommand("Convert-OfficeDocument").AddParameter("JobPath", path).AddParameter("ReportPath", firstReportPath).AddParameter("SummaryVariable", "first");
+            shell.AddCommand("Convert-OfficeDocument").AddParameter("JobPath", path).AddParameter("ReportPath", firstReportPath).AddParameter("ReportVariable", "first");
             Assert.IsType<OfficeConversionReport>(Assert.Single(shell.Invoke()).BaseObject);
             var first = Assert.IsType<OfficeBatchSummary>(runspace.SessionStateProxy.GetVariable("first"));
             Assert.Equal(1, first.Completed);
@@ -64,7 +64,7 @@ public sealed class SavedConversionJobCmdletTests {
             Assert.Equal(1, report.Summary.Completed);
             Assert.Single(report.Items);
             shell.Commands.Clear();
-            shell.AddCommand("Convert-OfficeDocument").AddParameter("JobPath", path).AddParameter("SummaryVariable", "summary")
+            shell.AddCommand("Convert-OfficeDocument").AddParameter("JobPath", path).AddParameter("ReportVariable", "summary")
                 .AddParameter("ReportPath", Path.Combine(jobs, "resumed-run.json"));
             Assert.IsType<OfficeBatchItemReport>(Assert.Single(shell.Invoke()).BaseObject);
             var resumed = Assert.IsType<OfficeBatchSummary>(runspace.SessionStateProxy.GetVariable("summary"));
@@ -148,7 +148,7 @@ public sealed class SavedConversionJobCmdletTests {
             runspace.SessionStateProxy.SetVariable("reportPath", reportPath);
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
-            shell.AddScript("$caught = $null; try { Convert-OfficeDocument -JobPath $jobPath -ReportPath $reportPath -SummaryVariable summary -ErrorAction Stop } catch { $caught = $_.FullyQualifiedErrorId }");
+            shell.AddScript("$caught = $null; try { Convert-OfficeDocument -JobPath $jobPath -ReportPath $reportPath -ReportVariable summary -ErrorAction Stop } catch { $caught = $_.FullyQualifiedErrorId }");
             var results = shell.Invoke();
             Assert.Equal(OfficeBatchItemStatus.Failed, Assert.IsType<OfficeBatchItemReport>(Assert.Single(results).BaseObject).Status);
             Assert.StartsWith("OfficeConversionJobFailed", Assert.IsType<string>(runspace.SessionStateProxy.GetVariable("caught")));

@@ -15,16 +15,14 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </para>
 /// <example>
 ///   <summary>Find a table and append a row.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
-///     Add-OfficePowerPointTableRow -Value 'Latency', 'Ready'</code>
+///     Add-OfficePowerPointTableRow -InputObject 'Latency', 'Ready'</code>
 ///   <para>Accepts a PowerPoint table or table shape metadata and writes the supplied values into the new row.</para>
 /// </example>
 /// <example>
 ///   <summary>Insert a row above the first data row using a template row.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$shape = Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table | Select-Object -First 1
-/// $shape | Add-OfficePowerPointTableRow -Position 2 -TemplateRow 2 -Value ([ordered]@{
+/// $shape | Add-OfficePowerPointTableRow -Position 2 -TemplateRow 2 -InputObject ([ordered]@{
 ///     Metric = 'Documentation'
 ///     State  = 'Ready'
 /// })</code>
@@ -32,16 +30,17 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointTableRow", DefaultParameterSetName = "Table")]
 [OutputType(typeof(PowerPointTableRow))]
+[Alias("PowerPointTableRow")]
 public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
 {
     /// <summary>PowerPoint table or table shape info returned by <c>Get-OfficePowerPointShape</c>.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Table")]
-    public object InputObject { get; set; } = null!;
+    public object Table { get; set; } = null!;
 
     /// <summary>Values to write into the new row. Arrays, dictionaries, and objects are expanded across cells.</summary>
     [Parameter(Position = 1)]
     [AllowNull]
-    public object? Value { get; set; }
+    public object? InputObject { get; set; }
 
     /// <summary>Optional one-based template row to clone. Defaults to the last existing row.</summary>
     [Parameter, ValidateRange(1, int.MaxValue)]
@@ -58,27 +57,30 @@ public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
     /// <inheritdoc />
     protected override void ProcessRecord()
     {
-        var table = ResolveTable(InputObject);
+        var table = ResolveTable(Table);
         if (TemplateRow.HasValue && TemplateRow.Value > table.Rows.Count)
             throw new PSArgumentOutOfRangeException(nameof(TemplateRow), TemplateRow, $"Table contains {table.Rows.Count} rows.");
         if (Position.HasValue && Position.Value - 1 > table.Rows.Count)
             throw new PSArgumentOutOfRangeException(nameof(Position), Position, $"Insert position must be between 1 and {table.Rows.Count + 1}.");
-        var values = ExpandValues(Value);
+        var values = ExpandValues(InputObject);
         if (table.Rows.Count > 0)
         {
             ValidateValues(values, table.Columns.Count);
         }
 
         PowerPointTableRow row;
+        int rowIndex;
         if (table.Rows.Count == 0)
         {
             table.AddRow(Position - 1);
             row = table.GetRow(0);
+            rowIndex = 0;
         }
         else
         {
             var templateRowIndex = TemplateRow.HasValue ? TemplateRow.Value - 1 : table.Rows.Count - 1;
             row = table.AddRowFromTemplate(templateRowIndex, Position - 1, clearText: true);
+            rowIndex = Position.HasValue ? Position.Value - 1 : table.Rows.Count - 1;
         }
 
         var occupiedColumns = new bool[row.Cells.Count];
@@ -93,7 +95,7 @@ public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
             var cell = row.GetCell(column);
             if (valueIndex < values.Count)
             {
-                var columnSpan = ApplyValue(cell, values[valueIndex++], column, row.Cells.Count);
+                var columnSpan = ApplyValue(table, rowIndex, cell, values[valueIndex++], column, row.Cells.Count);
                 for (var offset = 1; offset < columnSpan && column + offset < occupiedColumns.Length; offset++)
                 {
                     occupiedColumns[column + offset] = true;
@@ -122,7 +124,7 @@ public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
         {
             PowerPointTable table => table,
             PowerPointShapeInfo { Shape: PowerPointTable table } => table,
-            _ => throw new PSArgumentException("Input object must be a PowerPoint table or shape info for a table.", nameof(InputObject))
+            _ => throw new PSArgumentException("Input object must be a PowerPoint table or shape info for a table.", nameof(Table))
         };
     }
 
@@ -220,7 +222,7 @@ public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
         }
     }
 
-    private static int ApplyValue(PowerPointTableCell cell, object? value, int column, int columnCount)
+    private static int ApplyValue(PowerPointTable table, int rowIndex, PowerPointTableCell cell, object? value, int column, int columnCount)
     {
         if (value != null && OfficeTableSpecParser.TryCreateCell(value, out var spec))
         {
@@ -228,7 +230,7 @@ public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
             PowerPointTableCellSpecService.Apply(cell, spec);
             if (spec.HasSpan)
             {
-                cell.Merge = (spec.RowSpan, spec.ColumnSpan);
+                table.MergeCells(rowIndex, column, rowIndex, column + spec.ColumnSpan - 1, clearMergedContent: false);
             }
 
             return spec.ColumnSpan;
@@ -242,12 +244,12 @@ public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
     {
         if (spec.RowSpan > 1)
         {
-            throw new PSArgumentException("Add-OfficePowerPointTableRow cannot apply RowSpan values because it creates one physical row.", nameof(Value));
+            throw new PSArgumentException("Add-OfficePowerPointTableRow cannot apply RowSpan values because it creates one physical row.", nameof(InputObject));
         }
 
         if (column + spec.ColumnSpan > columnCount)
         {
-            throw new PSArgumentException($"ColumnSpan {spec.ColumnSpan} at column {column} exceeds the table width of {columnCount}.", nameof(Value));
+            throw new PSArgumentException($"ColumnSpan {spec.ColumnSpan} at column {column} exceeds the table width of {columnCount}.", nameof(InputObject));
         }
     }
 }

@@ -26,7 +26,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript("""
-                Convert-OfficeDocument -LiteralPath $source -OutputPath $destination -NoClobber -SummaryVariable result -ErrorAction Stop
+                Convert-OfficeDocument -LiteralPath $source -OutputPath $destination -NoClobber -ReportVariable result -ErrorAction Stop
                 $result
                 """);
             var output = shell.Invoke();
@@ -65,7 +65,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 Convert-OfficeDocument -LiteralPath $source -To Pdf -OutputDirectory $outputDirectory -NoClobber -SkipUpToDate -SaveJob $jobPath -ErrorAction Stop | Out-Null
                 Convert-OfficeDocument -JobPath $jobPath -Plan -ErrorAction Stop
-                Convert-OfficeDocument -JobPath $jobPath -ReportPath $reportPath -SummaryVariable summary -ErrorAction Stop
+                Convert-OfficeDocument -JobPath $jobPath -ReportPath $reportPath -ReportVariable summary -ErrorAction Stop
                 $summary
                 """);
             var output = shell.Invoke();
@@ -191,7 +191,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.Runspace = runspace;
             shell.AddScript("""
                 Convert-OfficeDocument -Text '# Source text' -From Markdown -To Html -ErrorAction Stop
-                Convert-OfficeDocument -Text "# Source text`n`nPublished text evidence." -From Markdown -To Pdf -OutputPath $destination -SummaryVariable result -ErrorAction Stop
+                Convert-OfficeDocument -Text "# Source text`n`nPublished text evidence." -From Markdown -To Pdf -OutputPath $destination -ReportVariable result -ErrorAction Stop
                 $result
                 """);
             var output = shell.Invoke();
@@ -223,10 +223,10 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.Runspace = runspace;
             string select = inputShape == "FileInfo" ? "Get-Item -LiteralPath $source" : "[pscustomobject]@{ " + inputShape + " = $source }";
             shell.AddScript("$inputObject = " + select + "; " + """
-                $inputObject | Convert-OfficeDocument -To Markdown -AsString -SummaryVariable success -ErrorAction Stop
+                $inputObject | Convert-OfficeDocument -To Markdown -AsString -ReportVariable success -ErrorAction Stop
                 $success
                 $stopped = $false
-                try { Convert-OfficeDocument -LiteralPath $source, $invalid -To Markdown -AsString -SummaryVariable mixed -ThrottleLimit 1 -ErrorAction Stop }
+                try { Convert-OfficeDocument -LiteralPath $source, $invalid -To Markdown -AsString -ReportVariable mixed -ThrottleLimit 1 -ErrorAction Stop }
                 catch { $stopped = $true }
                 if (-not $stopped) { throw 'A failed input did not honor ErrorAction Stop' }
                 $mixed
@@ -331,7 +331,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript("""
-                $results = Get-Item -LiteralPath $source | Convert-OfficeDocument -To Pdf -OutputDirectory $output -Options $settings -SummaryVariable batch -ErrorAction Stop
+                $results = Get-Item -LiteralPath $source | Convert-OfficeDocument -To Pdf -OutputDirectory $output -Options $settings -ReportVariable batch -ErrorAction Stop
                 $results
                 $batch
                 """);
@@ -368,7 +368,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 $plan = Convert-OfficeDocument -JobPath $job -Plan -ErrorAction Stop
                 if (-not $plan.CanRun -or $plan.Selected -ne 1) { throw 'The shared job plan was not runnable' }
                 if (Test-Path -LiteralPath $destination) { throw 'Planning created the destination' }
-                Convert-OfficeDocument -JobPath $job -SummaryVariable batch -ErrorAction Stop
+                Convert-OfficeDocument -JobPath $job -ReportVariable batch -ErrorAction Stop
                 $batch
                 """);
             var output = shell.Invoke();

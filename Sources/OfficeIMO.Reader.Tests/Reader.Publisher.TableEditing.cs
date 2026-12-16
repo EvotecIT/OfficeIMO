@@ -31,7 +31,7 @@ public sealed class ReaderPublisherTableEditingTests {
         Assert.Equal(oldStoryText, originalStory.Text);
         Assert.Same(sourceReport, document.SourceReadReport);
         OfficeDocumentReadResult result = document.ReadDocument("edited-table.pub", new ReaderOptions { ComputeHashes = true });
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         Assert.Equal(new[] { "Expanded inventory\nSecond paragraph", "Count", "Alpha", "2" }, table.Rows.SelectMany(row => row));
         string semanticText = string.Concat(result.Blocks.Select(block => block.Text));
@@ -44,7 +44,7 @@ public sealed class ReaderPublisherTableEditingTests {
         }).ToBytes()).ExtractText();
         Assert.Single(Regex.Matches(pdfText, "Expanded inventory"));
         Assert.Single(Regex.Matches(pdfText, "Second paragraph"));
-        Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.LengthBytes);
+        Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.Length);
         Assert.Equal(OfficeDocumentPageProvenance.Native, result.GetPageProvenance());
 
         document.ReplaceTableCellParagraphs(original.Id, 0, 0, Array.Empty<OfficeRichTextParagraph>());
@@ -73,7 +73,7 @@ public sealed class ReaderPublisherTableEditingTests {
         Assert.NotEqual(originalStory.Id, created.StoryId);
         Assert.Equal("Publisher text\n", originalStory.Text);
         OfficeDocumentReadResult result = document.ReadDocument("authored-table.pub", new ReaderOptions { ComputeHashes = true, MaxChars = 256 });
-        if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         ReaderTable chunkTable = Assert.Single(DocumentReaderEngine.ExtractTables(result.Chunks));
         Assert.Equal(new[] { "Authored item", "Quantity", "Widget", "7" }, table.Rows.SelectMany(row => row));
@@ -83,7 +83,7 @@ public sealed class ReaderPublisherTableEditingTests {
         string semanticText = string.Concat(result.Blocks.Select(block => block.Text));
         Assert.Single(Regex.Matches(semanticText, "Authored item"));
         Assert.Single(Regex.Matches(semanticText, "Publisher text"));
-        Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.LengthBytes);
+        Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.Length);
         Assert.Same(sourceReport, document.SourceReadReport);
         Assert.Equal(source, File.ReadAllBytes(path));
     }

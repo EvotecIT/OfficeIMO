@@ -169,7 +169,7 @@ public partial class Html {
         using WordprocessingDocument docx = WordprocessingDocument.Open(ms, false);
         Paragraph p = docx.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
         string? styleId = p.ParagraphProperties?.ParagraphStyleId?.Val;
-        Assert.Equal(WordParagraphStyles.Heading1.ToString(), styleId);
+        Assert.Equal(WordParagraphStyle.Heading1.ToString(), styleId);
     }
 
     [Fact]
@@ -178,9 +178,9 @@ public partial class Html {
 
         var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-        Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs[0].Style);
+        Assert.Equal(WordParagraphStyle.Heading1, doc.Paragraphs[0].Style);
         Assert.Equal("Heading 1", doc.Paragraphs[0].Text);
-        Assert.Equal(WordParagraphStyles.Heading2, doc.Paragraphs[1].Style);
+        Assert.Equal(WordParagraphStyle.Heading2, doc.Paragraphs[1].Style);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public partial class Html {
 
         var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
         Assert.Equal("Quoted text", doc.Paragraphs[0].Text);
-        Assert.True(checked((int?)(doc.Paragraphs[0].IndentationBefore?.ToTwips())) > 0);
+        Assert.True(checked((int?)(doc.Paragraphs[0].IndentStart?.ToTwips())) > 0);
 
         string roundTrip = doc.ToHtml();
         Assert.Contains("<blockquote", roundTrip, StringComparison.OrdinalIgnoreCase);
@@ -206,7 +206,7 @@ public partial class Html {
         var textParagraphs = cell.Paragraphs.Where(paragraph => !string.IsNullOrWhiteSpace(paragraph.Text)).ToList();
         Assert.Single(textParagraphs);
         Assert.Equal("Quoted cell", textParagraphs[0].Text);
-        Assert.True(checked((int?)(textParagraphs[0].IndentationBefore?.ToTwips())) > 0);
+        Assert.True(checked((int?)(textParagraphs[0].IndentStart?.ToTwips())) > 0);
 
         string roundTrip = doc.ToHtml();
         Assert.Matches("(?is)<td[^>]*><blockquote[^>]*>Quoted cell</blockquote></td>", roundTrip);
@@ -221,7 +221,7 @@ public partial class Html {
 
         Assert.False(doc.StyleExists("Quote"));
         Assert.Equal("Quoted text", doc.Paragraphs[0].Text);
-        Assert.True(checked((int?)(doc.Paragraphs[0].IndentationBefore?.ToTwips())) > 0);
+        Assert.True(checked((int?)(doc.Paragraphs[0].IndentStart?.ToTwips())) > 0);
         Assert.Null(doc.Paragraphs[0].Style);
     }
 

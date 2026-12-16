@@ -45,9 +45,9 @@ public sealed class PublisherEmptyTypingWritingTests {
             Assert.Equal((expected.FontFamily, expected.FontSize, expected.Bold, expected.Italic, expected.Color),
                 (run.FontFamily, run.FontSize, run.Bold, run.Italic, run.Color));
         }
-        Assert.Equal(original.ColumnWidths, saved.ColumnWidths); Assert.Equal(original.RowHeights, saved.RowHeights);
-        Assert.Equal((original.Id, original.StoryId, original.PageId, original.X, original.Y, original.Width, original.Height),
-            (saved.Id, saved.StoryId, saved.PageId, saved.X, saved.Y, saved.Width, saved.Height));
+        Assert.Equal(original.ColumnWidthPoints, saved.ColumnWidthPoints); Assert.Equal(original.RowHeightPoints, saved.RowHeightPoints);
+        Assert.Equal((original.Id, original.StoryId, original.PageId, original.XPoints, original.YPoints, original.WidthPoints, original.HeightPoints),
+            (saved.Id, saved.StoryId, saved.PageId, saved.XPoints, saved.YPoints, saved.WidthPoints, saved.HeightPoints));
         for (int i = 0; i < original.Cells.Count; i++) if (i != cellIndex) Assert.Equal(original.Cells[i].Text, saved.Cells[i].Text);
         PublisherNativeWritingTests.AssertPreservedStorage(source, bytes, "Quill/QuillSub/CONTENTS");
         Assert.Same(report, document.SourceReadReport); Assert.Equal(diagnostics, report.Diagnostics);

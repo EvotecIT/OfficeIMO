@@ -29,7 +29,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         Assert.Equal("/word/document.xml", revision.Attributes["partUri"]);
         Assert.Equal("false", revision.Attributes["acceptedOrRejected"]);
         Assert.Contains(result.Metadata, item => item.Category == OfficeDocumentInspectionCategories.Comment && item.Attributes["isReply"] == "true" && item.Value == "Reply evidence");
-        OfficeDocumentReadResult restored = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        OfficeDocumentReadResult restored = OfficeDocumentReadResult.Parse(result.ToJson());
         Assert.Contains(restored.Metadata, item => item.Category == OfficeDocumentInspectionCategories.Revision && item.Value == revision.Value && item.Attributes["partUri"] == revision.Attributes["partUri"]);
         Assert.Contains(restored.ExtractStructured().Records, item => item.Value == "Tracked source" && item.Location?.SourceBlockKind == "revision");
         // Inspection must leave authored review markup intact for a subsequent read.
@@ -44,7 +44,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         using (ExcelDocument workbook = ExcelDocument.Create(stream)) {
             ExcelSheet sheet = workbook.AddSheet("Hidden data");
             sheet.Cell(1, 1).Value(1); sheet.Cell(2, 1).Value(99);
-            sheet.SetComment("A2", "Review cache", "Ada");
+            sheet.AddComment("A2", "Review cache", "Ada");
             var parent = sheet.AddThreadedComment("C4", "Blank-cell parent", "Grace");
             sheet.AddThreadedComment("C4", "Blank-cell reply", "Lin", parent.Id);
             workbook.Save();
@@ -81,9 +81,9 @@ public sealed class ReaderNativeInspectionEvidenceTests {
             PowerPointSlide slide = presentation.AddSlide(); slide.Hidden = true;
             slide.AddTextBox("Hidden author text").Hidden = true;
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            presentation.AddClassicComment(slide, author, "Review evidence",
+            slide.AddClassicComment("Review evidence", author,
                 x: OfficeLength.Points(1 / 8D), y: OfficeLength.Points(-25 / 8D));
-            presentation.AddModernComment(slide, author, "Modern evidence",
+            slide.AddComment("Modern evidence", author,
                 x: OfficeLength.Inches(1), y: OfficeLength.Inches(-1));
             bytes = presentation.ToBytes();
         }
@@ -108,7 +108,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         OdtParagraph paragraph = document.AddParagraph("Body");
         paragraph.AddHyperlink("Target", "https://example.invalid/never-fetched");
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        paragraph.AddImage(png, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        paragraph.AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build().ReadDocument(document.ToBytes(), "rich.odt", Options());
         Assert.Equal("Source title", result.Source.Title);
         Assert.Equal("https://example.invalid/never-fetched", Assert.Single(result.Links).Uri);
@@ -173,7 +173,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         Assert.Equal(bytes.LongLength.ToString(System.Globalization.CultureInfo.InvariantCulture), package.Attributes["packageBytes"]);
         Assert.Equal("source-container", package.Attributes["scope"]);
         Assert.Equal("1", package.Attributes["externalRelationshipCount"]); Assert.Equal("false", package.Attributes["executed"]);
-        Assert.Contains(OfficeDocumentReadResultJson.Deserialize(result.ToJson()).Metadata, item => item.Id == package.Id && item.Attributes["externalRelationshipCount"] == "1");
+        Assert.Contains(OfficeDocumentReadResult.Parse(result.ToJson()).Metadata, item => item.Id == package.Id && item.Attributes["externalRelationshipCount"] == "1");
     }
 
     [Fact]
@@ -196,8 +196,8 @@ public sealed class ReaderNativeInspectionEvidenceTests {
     private static byte[] WordReviewBytes() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Target").AddComment("Reviewer", "R", "Parent evidence");
-            document.Comments.Single().AddReply("Reply author", "RA", "Reply evidence");
+            document.AddParagraph("Target").AddComment("Parent evidence", "Reviewer", "R");
+            document.Comments.Single().AddReply("Reply evidence", "Reply author", "RA");
             WordPartXml.EditBody(document, partXml => partXml.Append(new W.Paragraph(new W.InsertedRun(new W.Run(new W.Text("Tracked source"))) {
                 Id = "7", Author = "Editor", Date = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
             })));

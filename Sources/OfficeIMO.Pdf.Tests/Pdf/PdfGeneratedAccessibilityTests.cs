@@ -70,7 +70,7 @@ public sealed class PdfGeneratedAccessibilityTests {
         Assert.Equal(sectionId, link.Value.Entries["A"].Entries["SD"].Items[0].ReferenceObjectNumber);
         var outline = Assert.Single(raw.Objects, item => item.Value.Entries.ContainsKey("Title"));
         Assert.Equal(sectionId, outline.Value.Entries["A"].Entries["SD"].Items[0].ReferenceObjectNumber);
-        Assert.Equal(1, Assert.Single(read.Outlines).PageNumber);
+        Assert.Equal(1, Assert.Single(read.Bookmarks).PageNumber);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class PdfGeneratedAccessibilityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void StrictUa2RejectsCanvasNavigationWithoutATaggedTarget(bool outline) {
-        PdfDocument document = PdfDocument.Create(StrictOptions()).Meta(title: "Navigation boundary")
+        PdfDocument document = PdfDocument.Create(StrictOptions()).WithInfo(title: "Navigation boundary")
             .Canvas(canvas => {
                 canvas.Text("Visible content", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20));
                 if (outline) canvas.Outline("Details", 1, global::OfficeIMO.OfficeLength.Points(20));
@@ -121,7 +121,7 @@ public sealed class PdfGeneratedAccessibilityTests {
     public void Ua2OpeningActionPreservesItsPageAndAddsALogicalTarget() {
         PdfCreateOptions options = StrictOptions();
         options.OpenAction(pageNumber: 2, destinationTop: 100);
-        byte[] bytes = PdfDocument.Create(options).Meta(title: "Opening action")
+        byte[] bytes = PdfDocument.Create(options).WithInfo(title: "Opening action")
             .Paragraph(p => p.AddText("First page")).PageBreak()
             .Paragraph(p => p.AddText("Second page")).ToBytes();
 
@@ -143,13 +143,13 @@ public sealed class PdfGeneratedAccessibilityTests {
     [Fact]
     public void FloatingFlowBookmarkKeepsTheFollowingParagraphAsItsLogicalTarget() {
         PdfCreateOptions options = StrictOptions();
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(240));
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(240));
         options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(40);
         var style = new PdfTableStyle {
             HeaderRowCount = 0, ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(320) }, MinRowHeight = global::OfficeIMO.OfficeLength.Points(150),
             Position = new PdfTablePosition()
         };
-        byte[] bytes = PdfDocument.Create(options).Meta(title: "Floating target")
+        byte[] bytes = PdfDocument.Create(options).WithInfo(title: "Floating target")
             .Table(new[] { new[] { "Floating table" } }, style: style)
             .Bookmark("following")
             .Paragraph(p => { p.AddText("Following paragraph"); p.AddBookmarkLink("Read again", "following"); })
@@ -179,15 +179,15 @@ public sealed class PdfGeneratedAccessibilityTests {
     public void NativeBookmarkTargetsTheFollowingNonTextContentInsteadOfLaterText(string surface, string expectedRole) {
         byte[] image = PdfPngTestImages.CreateRgbPng(2, 2);
         var fieldStyle = new PdfFormFieldStyle { AlternateName = "Contact control" };
-        PdfDocument document = PdfDocument.Create(StrictOptions()).Meta(title: "Non-text destination");
+        PdfDocument document = PdfDocument.Create(StrictOptions()).WithInfo(title: "Non-text destination");
         if (surface == "canvas-image") {
-            document.Bookmark("target").Canvas(canvas => canvas.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), alternativeText: "Status badge"));
+            document.Bookmark("target").Canvas(canvas => canvas.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { AltText = "Status badge" }));
             document.Paragraph(p => { p.AddText("Later text "); p.AddBookmarkLink("Return to target", "target"); });
         } else document.Compose(compose => compose.Page(page => page.Content(content => {
             content.Bookmark("target");
-            if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge")));
+            if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { AltText = "Status badge" })));
             else if (surface == "column-field") content.Row(row => row.PercentColumn(100, column => column.TextField("contact", style: fieldStyle)));
-            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), "Status badge");
+            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { AltText = "Status badge" });
             else if (surface == "text-field") content.TextField("contact", style: fieldStyle);
             else if (surface == "checkbox") content.CheckBox("contact", style: fieldStyle);
             else if (surface == "choice") content.ChoiceField("contact", new[] { "Email", "Phone" }, style: fieldStyle);
@@ -210,7 +210,7 @@ public sealed class PdfGeneratedAccessibilityTests {
             new PdfTableCell(new[] { PdfTextRun.Create("Last cell") }, paragraphs: null, textRotation: rotation).WithNamedDestination("last")
         } };
         PdfCreateOptions options = StrictOptions();
-        byte[] bytes = PdfDocument.Create(options).Meta(title: "Cell destinations").Canvas(canvas => canvas
+        byte[] bytes = PdfDocument.Create(options).WithInfo(title: "Cell destinations").Canvas(canvas => canvas
             .Table(cells, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(80), new PdfTableStyle { HeaderRowCount = 0 })
             .LinkToNamedDestination("first", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), "First cell")
             .LinkToNamedDestination("last", global::OfficeIMO.OfficeLength.Points(140), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), "Last cell")).ToBytes();

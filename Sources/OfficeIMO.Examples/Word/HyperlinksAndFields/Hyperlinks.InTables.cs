@@ -11,16 +11,16 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Test 1");
 
-                document.AddParagraph("Hello users! Please visit ").AddHyperlink("bookmark below", "TestBookmark", true, "This is link to bookmark below shown within Tooltip");
+                document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below", "TestBookmark", new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is link to bookmark below shown within Tooltip" });
                 Console.WriteLine(document.Hyperlinks.Count);
                 Console.WriteLine(document.Sections[0].ParagraphsHyperlinks.Count);
                 Console.WriteLine(document.ParagraphsHyperlinks.Count);
                 Console.WriteLine(document.Sections[0].Hyperlinks.Count);
-                document.AddParagraph("Test HYPERLINK ").AddHyperlink(" to website?", new Uri("https://evotec.xyz"), true);
+                document.AddParagraph("Test HYPERLINK ").AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
 
                 document.AddTable(3, 3);
 
-                document.Tables[0].Rows[0].Cells[0].Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                document.Tables[0].Rows[0].Cells[0].Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
 
                 Console.WriteLine(document.Tables[0].Rows[0].Cells[0].Paragraphs[1].IsHyperlink);
 

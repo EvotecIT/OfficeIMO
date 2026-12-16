@@ -24,10 +24,10 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reports the data model of every workbook on the finance share, to find files that depend on databases or other workbooks.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelDataModel", DefaultParameterSetName = "Document")]
+[OutputType(typeof(ExcelDataModelReport))]
 public sealed class GetOfficeExcelDataModelCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Literal workbook paths, including FileInfo.FullName and provider PSPath.</summary>

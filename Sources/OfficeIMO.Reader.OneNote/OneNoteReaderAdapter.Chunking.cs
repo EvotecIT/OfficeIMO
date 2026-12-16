@@ -31,7 +31,7 @@ internal static partial class OneNoteReaderAdapter {
         foreach (OneNoteElement element in EnumerateAllElements(page)) {
             if (!(element is OneNoteBinaryElement binary)) continue;
             string assetId = BuildAssetId(pageIndex, assetIndex++);
-            if (binary.Payload != null) targets[binary] = assetId;
+            if (binary.Bytes != null) targets[binary] = assetId;
         }
         return targets;
     }
@@ -173,8 +173,8 @@ internal static partial class OneNoteReaderAdapter {
         };
         run.Style.FontFamily = source.Style.FontFamily;
         run.Style.FontSize = source.Style.FontSize;
-        run.Style.ColorArgb = source.Style.ColorArgb;
-        run.Style.HighlightColorArgb = source.Style.HighlightColorArgb;
+        run.Style.Color = source.Style.Color;
+        run.Style.HighlightColor = source.Style.HighlightColor;
         run.Style.Bold = source.Style.Bold;
         run.Style.Italic = source.Style.Italic;
         run.Style.Underline = source.Style.Underline;

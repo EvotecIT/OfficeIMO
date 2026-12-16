@@ -64,12 +64,12 @@ public sealed partial class CsvDocument : IDisposable
     /// Creates a CSV document from a sequence of objects by projecting their properties or dictionary keys into columns.
     /// </summary>
     /// <param name="items">Sequence of objects to convert into CSV rows.</param>
-    /// <param name="delimiter">Delimiter to use for the CSV document.</param>
-    /// <param name="culture">Optional culture for value formatting.</param>
-    /// <param name="encoding">Optional encoding for file operations.</param>
+    /// <param name="options">The document's dialect: <see cref="CsvSaveOptions.Delimiter"/> or
+    /// <see cref="CsvSaveOptions.DelimiterText"/>, <see cref="OfficeOutputOptions.Culture"/> and
+    /// <see cref="CsvSaveOptions.Encoding"/>; <see langword="null"/> for a comma and the defaults.</param>
     /// <returns>A populated <see cref="CsvDocument"/>.</returns>
     [RequiresUnreferencedCode("This compatibility overload discovers properties from runtime objects. For NativeAOT, write typed rows with explicit columns or add values directly.")]
-    public static CsvDocument FromObjects(IEnumerable<object?> items, char delimiter = ',', CultureInfo? culture = null, Encoding? encoding = null)
+    public static CsvDocument FromObjects(IEnumerable<object?> items, CsvSaveOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(items);
 
@@ -91,15 +91,24 @@ public sealed partial class CsvDocument : IDisposable
             throw new InvalidOperationException("Unable to infer column names. Use objects with properties or dictionaries.");
         }
 
-        var document = new CsvDocument { Delimiter = delimiter };
-        if (culture != null)
+        var document = new CsvDocument();
+        if (options?.DelimiterText is { } delimiterText)
         {
-            document.Culture = culture;
+            document.DelimiterText = delimiterText;
+        }
+        else if (options?.Delimiter is char delimiter)
+        {
+            document.Delimiter = delimiter;
         }
 
-        if (encoding != null)
+        if (options?.Culture != null)
         {
-            document.Encoding = encoding;
+            document.Culture = options.Culture;
+        }
+
+        if (options?.Encoding != null)
+        {
+            document.Encoding = options.Encoding;
         }
 
         document.SetHeader(columns.ToArray());
@@ -130,7 +139,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="items">Sequence of objects to convert into CSV rows.</param>
     /// <param name="options">Optional save settings.</param>
     [RequiresUnreferencedCode("This compatibility overload discovers properties from runtime objects. For NativeAOT, write typed rows with explicit columns or add values directly.")]
-    public static OfficeConversionReport WriteObjects(TextWriter writer, IEnumerable<object?> items, CsvSaveOptions? options = null)
+    internal static OfficeConversionReport WriteObjects(TextWriter writer, IEnumerable<object?> items, CsvSaveOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
 
@@ -167,7 +176,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="reader">Source data reader positioned before the first row.</param>
     /// <param name="options">Optional save settings.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
-    public static OfficeConversionReport WriteDataReader(
+    internal static OfficeConversionReport WriteDataReader(
         TextWriter writer,
         IDataReader reader,
         CsvSaveOptions? options = null,
@@ -201,7 +210,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
-    public static OfficeConversionReport WriteDataReader(
+    internal static OfficeConversionReport WriteDataReader(
         string path,
         IDataReader reader,
         CsvSaveOptions? options = null,
@@ -224,7 +233,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="options">CSV serialization options.</param>
     /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
-    public static OfficeConversionReport WriteDataReader(
+    internal static OfficeConversionReport WriteDataReader(
         Stream destination,
         IDataReader reader,
         CsvSaveOptions? options = null,
@@ -255,7 +264,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="items">Sequence of objects to convert into CSV rows.</param>
     /// <param name="options">Optional save settings.</param>
     [RequiresUnreferencedCode("This compatibility overload discovers properties from runtime objects. For NativeAOT, write typed rows with explicit columns or add values directly.")]
-    public static OfficeConversionReport SaveObjects(string path, IEnumerable<object?> items, CsvSaveOptions? options = null)
+    internal static OfficeConversionReport SaveObjects(string path, IEnumerable<object?> items, CsvSaveOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
@@ -566,18 +575,12 @@ public sealed partial class CsvDocument : IDisposable
     }
 
     /// <summary>
-    /// Validates the document against the configured schema.
+    /// Validates the document against the configured schema and returns the errors, empty when the document is valid or
+    /// has no schema.
     /// </summary>
-    public CsvDocument Validate(out IReadOnlyList<CsvValidationError> errors)
+    public IReadOnlyList<CsvValidationError> Validate()
     {
-        if (_schema is null)
-        {
-            errors = Array.Empty<CsvValidationError>();
-            return this;
-        }
-
-        errors = CsvValidator.Validate(this, _schema);
-        return this;
+        return _schema is null ? Array.Empty<CsvValidationError>() : CsvValidator.Validate(this, _schema);
     }
 
     /// <summary>
@@ -585,7 +588,7 @@ public sealed partial class CsvDocument : IDisposable
     /// </summary>
     public CsvDocument ValidateOrThrow()
     {
-        Validate(out var errors);
+        IReadOnlyList<CsvValidationError> errors = Validate();
         if (errors.Count > 0)
         {
             throw new CsvValidationException("CSV document failed validation.", errors);

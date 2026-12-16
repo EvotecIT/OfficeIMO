@@ -25,6 +25,15 @@ $options = New-OfficeOpenDocumentSaveOptions
 ```
 
 
+### EXAMPLE 2
+```powershell
+$doc = Open-OfficeOpenDocument -Path .\Contracts\Signed.odt
+$options = New-OfficeOpenDocumentSaveOptions -SignatureHandling RejectInvalidation
+Save-OfficeOpenDocument -Document $doc -Path .\Contracts\Signed-Copy.odt -SaveOptions $options
+```
+
+Refuse saves that would invalidate an existing signature.
+
 ## PARAMETERS
 
 ### -CompatibilityProfile

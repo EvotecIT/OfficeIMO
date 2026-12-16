@@ -77,8 +77,8 @@ namespace OfficeIMO.Visio {
                 AppendLine(builder, prefix + ".nameU", master.NameU);
                 AppendLine(builder, prefix + ".shapeNameU", master.ShapeNameU);
                 AppendLine(builder, prefix + ".text", master.Text);
-                AppendLine(builder, prefix + ".width", master.Width);
-                AppendLine(builder, prefix + ".height", master.Height);
+                AppendLine(builder, prefix + ".width", master.WidthInches);
+                AppendLine(builder, prefix + ".height", master.HeightInches);
                 AppendLine(builder, prefix + ".packageBacked", master.IsPackageBacked);
                 AppendLine(builder, prefix + ".stencilId", master.StencilId);
                 AppendLine(builder, prefix + ".stencilName", master.StencilName);
@@ -96,7 +96,7 @@ namespace OfficeIMO.Visio {
                 AppendLine(builder, prefix + ".stencilPreviewImageTarget", master.StencilPreviewImageTarget);
                 AppendLine(builder, prefix + ".stencilPreviewImageContentType", master.StencilPreviewImageContentType);
                 AppendLine(builder, prefix + ".stencilPreviewImageExtension", master.StencilPreviewImageExtension);
-                AppendLine(builder, prefix + ".stencilPreviewImageByteLength", master.StencilPreviewImageByteLength);
+                AppendLine(builder, prefix + ".stencilPreviewImageByteLength", master.StencilPreviewImageLength);
             }
 
             foreach (VisioInspectionPageSnapshot page in Pages) {

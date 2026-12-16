@@ -14,10 +14,10 @@ public static class OfficeDocumentReaderBuilderJsonExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddJsonHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderJsonOptions? jsonOptions = null,
-        bool replaceExisting = true) {
+        ReaderJsonOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(jsonOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options);
         return builder.AddHandler(registration, replaceExisting);
     }
 

@@ -9,14 +9,20 @@ namespace PSWriteOffice.Cmdlets.IWork;
 /// <para>Reads supported iWork packages, including the qualified iWork '09 XML profile, into OfficeIMO's bounded source model.</para>
 /// <example>
 ///   <summary>Inspect an iWork source before deciding how to convert it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$source = Open-OfficeIWork -Path .\Quarterly.numbers
 /// $source | Select-Object Kind, ContainerKind, BuildVersions
 /// $source.ReadNumbers().Sheets | Select-Object Name</code>
 ///   <para>Returns OfficeIMO's bounded, loss-aware source model.</para>
 /// </example>
+/// <example>
+///   <summary>List sheets and convert to Excel.</summary>
+///   <code>$source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
+/// $source.ReadNumbers().Sheets | Select-Object Name
+/// Convert-OfficeDocument -Path .\Finance\Quarterly.numbers -To Excel -OutputPath .\Finance\Quarterly.xlsx</code>
+///   <para>Shows the sheet names of a Numbers file, then converts it to .xlsx.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeIWork", DefaultParameterSetName = "Path")]
-[OutputType(typeof(IWorkSourceDocument))]
+[OutputType(typeof(IWorkDocument))]
 public sealed class OpenOfficeIWorkCommand : PSCmdlet
 {
     /// <summary>Path to a supported Pages, Numbers, or Keynote package or directory bundle, including the qualified iWork '09 XML profile.</summary>
@@ -34,7 +40,7 @@ public sealed class OpenOfficeIWorkCommand : PSCmdlet
     public IWorkDocumentKind? Kind { get; set; }
 
     /// <summary>Bounded OfficeIMO iWork read options.</summary>
-    [Parameter]
+    [Parameter, OfficeOptionsTransformation(typeof(IWorkLoadOptions)), ValidateNotNull]
     public IWorkLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />
@@ -44,6 +50,6 @@ public sealed class OpenOfficeIWorkCommand : PSCmdlet
     private void ReadPath(string inputPath) {
         IWorkLoadOptions options = LoadOptions?.Clone() ?? new IWorkLoadOptions();
         options.ExpectedKind = Kind ?? options.ExpectedKind;
-        WriteObject(IWorkSourceDocument.Load(inputPath, options));
+        WriteObject(IWorkDocument.Load(inputPath, options));
     }
 }

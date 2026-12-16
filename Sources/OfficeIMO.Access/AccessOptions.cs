@@ -75,6 +75,9 @@ namespace OfficeIMO.Access {
             MaxRows = 100_000,
             MaxChainLength = 4096
         };
+        /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
+        public AccessLoadOptions Clone() => (AccessLoadOptions)MemberwiseClone();
+
         /// <summary>Decode qualified native catalogs and schema. Rows and long values remain lazy. False retains header-only inspection.</summary>
         public bool DecodeCatalog { get; set; } = true;
         /// <summary>Decode bounded application carriers, designers and VBA after the catalog. False retains their NotDecoded status while preserving the whole snapshot.</summary>

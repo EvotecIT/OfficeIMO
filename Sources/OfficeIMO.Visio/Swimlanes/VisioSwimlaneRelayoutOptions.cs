@@ -5,7 +5,9 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioSwimlaneRelayoutOptions {
         /// <summary>Vertical gap between activities stacked in the same lane/phase cell.</summary>
-        public double ActivityGap { get; set; } = 0.22D;
+        public OfficeLength ActivityGap { get => OfficeLength.Inches(ActivityGapInches); set => ActivityGapInches = value.ToInches(); }
+
+        internal double ActivityGapInches { get; set; } = 0.22D;
 
         /// <summary>Whether connectors attached to swimlane activities should be rerouted after movement.</summary>
         public bool RerouteConnectors { get; set; } = true;
@@ -14,7 +16,9 @@ namespace OfficeIMO.Visio {
         public bool AvoidShapes { get; set; } = true;
 
         /// <summary>Padding used when obstacle-aware routing is enabled.</summary>
-        public double RoutingPadding { get; set; } = 0.12D;
+        public OfficeLength RoutingPadding { get => OfficeLength.Inches(RoutingPaddingInches); set => RoutingPaddingInches = value.ToInches(); }
+
+        internal double RoutingPaddingInches { get; set; } = 0.12D;
 
         /// <summary>Maximum routing lane search depth used when obstacle-aware routing is enabled.</summary>
         public int MaxRoutingLanes { get; set; } = 8;

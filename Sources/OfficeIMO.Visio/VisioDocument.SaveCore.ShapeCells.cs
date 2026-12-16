@@ -116,23 +116,23 @@ namespace OfficeIMO.Visio {
                     }
                     return true;
                 case "LeftMargin":
-                    if (shape.TextStyle?.LeftMargin.HasValue == true) {
-                        WriteCell(writer, ns, "LeftMargin", shape.TextStyle.LeftMargin.Value);
+                    if (shape.TextStyle?.LeftMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "LeftMargin", shape.TextStyle.LeftMarginInches.Value);
                     }
                     return true;
                 case "RightMargin":
-                    if (shape.TextStyle?.RightMargin.HasValue == true) {
-                        WriteCell(writer, ns, "RightMargin", shape.TextStyle.RightMargin.Value);
+                    if (shape.TextStyle?.RightMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "RightMargin", shape.TextStyle.RightMarginInches.Value);
                     }
                     return true;
                 case "TopMargin":
-                    if (shape.TextStyle?.TopMargin.HasValue == true) {
-                        WriteCell(writer, ns, "TopMargin", shape.TextStyle.TopMargin.Value);
+                    if (shape.TextStyle?.TopMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "TopMargin", shape.TextStyle.TopMarginInches.Value);
                     }
                     return true;
                 case "BottomMargin":
-                    if (shape.TextStyle?.BottomMargin.HasValue == true) {
-                        WriteCell(writer, ns, "BottomMargin", shape.TextStyle.BottomMargin.Value);
+                    if (shape.TextStyle?.BottomMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "BottomMargin", shape.TextStyle.BottomMarginInches.Value);
                     }
                     return true;
                 case "VerticalAlign":
@@ -147,33 +147,33 @@ namespace OfficeIMO.Visio {
                     WriteTextBackgroundTransparencyCell(writer, ns, shape.TextStyle);
                     return true;
                 case "TxtPinX":
-                    if (shape.TextStyle?.TextPinX.HasValue == true) {
-                        WriteCell(writer, ns, "TxtPinX", shape.TextStyle.TextPinX.Value);
+                    if (shape.TextStyle?.TextPinXInches.HasValue == true) {
+                        WriteCell(writer, ns, "TxtPinX", shape.TextStyle.TextPinXInches.Value);
                     }
                     return true;
                 case "TxtPinY":
-                    if (shape.TextStyle?.TextPinY.HasValue == true) {
-                        WriteCell(writer, ns, "TxtPinY", shape.TextStyle.TextPinY.Value);
+                    if (shape.TextStyle?.TextPinYInches.HasValue == true) {
+                        WriteCell(writer, ns, "TxtPinY", shape.TextStyle.TextPinYInches.Value);
                     }
                     return true;
                 case "TxtWidth":
-                    if (shape.TextStyle?.TextWidth.HasValue == true) {
-                        WriteCell(writer, ns, "TxtWidth", shape.TextStyle.TextWidth.Value);
+                    if (shape.TextStyle?.TextWidthInches.HasValue == true) {
+                        WriteCell(writer, ns, "TxtWidth", shape.TextStyle.TextWidthInches.Value);
                     }
                     return true;
                 case "TxtHeight":
-                    if (shape.TextStyle?.TextHeight.HasValue == true) {
-                        WriteCell(writer, ns, "TxtHeight", shape.TextStyle.TextHeight.Value);
+                    if (shape.TextStyle?.TextHeightInches.HasValue == true) {
+                        WriteCell(writer, ns, "TxtHeight", shape.TextStyle.TextHeightInches.Value);
                     }
                     return true;
                 case "TxtLocPinX":
-                    if (shape.TextStyle?.TextLocPinX.HasValue == true) {
-                        WriteCell(writer, ns, "TxtLocPinX", shape.TextStyle.TextLocPinX.Value);
+                    if (shape.TextStyle?.TextLocPinXInches.HasValue == true) {
+                        WriteCell(writer, ns, "TxtLocPinX", shape.TextStyle.TextLocPinXInches.Value);
                     }
                     return true;
                 case "TxtLocPinY":
-                    if (shape.TextStyle?.TextLocPinY.HasValue == true) {
-                        WriteCell(writer, ns, "TxtLocPinY", shape.TextStyle.TextLocPinY.Value);
+                    if (shape.TextStyle?.TextLocPinYInches.HasValue == true) {
+                        WriteCell(writer, ns, "TxtLocPinY", shape.TextStyle.TextLocPinYInches.Value);
                     }
                     return true;
                 case "TxtAngle":

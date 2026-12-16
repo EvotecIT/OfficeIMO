@@ -21,8 +21,8 @@ namespace OfficeIMO.Tests {
         public void NativeInfoSetsMetadata() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            document
-                .ConfigureProperties(info => { info.Title("Fluent Diagram"); info.Author("Jane Doe"); });
+            document.Properties.Title = "Fluent Diagram";
+            document.Properties.Author = "Jane Doe";
             document.AddPage("Page1");
             document.Save();
 

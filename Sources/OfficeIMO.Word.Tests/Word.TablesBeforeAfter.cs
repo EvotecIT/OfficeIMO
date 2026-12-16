@@ -17,9 +17,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 var paragraph = document.AddParagraph("Lets add table with some alignment ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 Assert.True(document.Paragraphs.Count == 1);
 

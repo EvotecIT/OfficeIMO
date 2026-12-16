@@ -131,7 +131,7 @@ internal static partial class ManagedTextShapingTestAssets {
 
     // A 4x4 solid red PNG: strikes scale it to the requested glyph size.
     private static byte[] CreateRedPng() =>
-        OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.FromRgba(255, 0, 0, 255)), OfficeImageExportFormat.Png);
+        new OfficeRasterImage(4, 4, OfficeColor.FromRgba(255, 0, 0, 255)).ToBytes(OfficeImageExportFormat.Png);
 
     // The font builder places tables back to back; readers require each to start on a four-byte boundary.
     private static byte[] PadToFourBytes(byte[] table) {

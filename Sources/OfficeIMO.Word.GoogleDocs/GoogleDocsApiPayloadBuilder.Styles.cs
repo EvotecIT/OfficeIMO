@@ -147,6 +147,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     docsAlignment = "CENTER";
                     return true;
                 case "BOTH":
+                case "JUSTIFY":
                 case "JUSTIFIED":
                     docsAlignment = "JUSTIFIED";
                     return true;

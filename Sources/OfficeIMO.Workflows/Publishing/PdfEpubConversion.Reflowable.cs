@@ -45,7 +45,7 @@ internal static partial class PdfEpubConversion {
                 HtmlElement[] pages = PreparePageSections(document, snapshot, unresolved, anchors, firstOccurrence, token);
                 CleanReflowText(document, snapshot, pages, unresolved, token);
                 var starts = new Dictionary<string, string>(StringComparer.Ordinal);
-                if (snapshot.Outlines.Count == 0) {
+                if (snapshot.Catalog.Bookmarks.Count == 0) {
                     manuscriptOptions.ChapterHeadingLevel = 0;
                     PrepareChapterPlan(snapshot, pages, unresolved, options, starts, token);
                 }
@@ -130,7 +130,7 @@ internal static partial class PdfEpubConversion {
     private static void LinkPageDestinations(HtmlDocument document, PdfDocumentReadResult snapshot,
         IReadOnlyDictionary<int, string> sourceAnchors, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var namedPages = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (PdfNamedDestination destination in snapshot.NamedDestinations) {
+        foreach (PdfNamedDestination destination in snapshot.Catalog.NamedDestinations) {
             token.ThrowIfCancellationRequested();
             if (destination.PageNumber is int page && !namedPages.ContainsKey(destination.Name))
                 namedPages.Add(destination.Name, page);
@@ -204,15 +204,15 @@ internal static partial class PdfEpubConversion {
         }
 
         bool omitted = false;
-        EpubNavigationEntry[] bookmarks = MapBookmarks(snapshot.Outlines).ToArray();
+        EpubNavigationEntry[] bookmarks = MapBookmarks(snapshot.Catalog.Bookmarks).ToArray();
         if (bookmarks.Length > 0) publication.Navigation(bookmarks, pageList);
         else publication.SetManuscriptPageList(pageList);
         if (omitted) diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_BOOKMARK_OMITTED", OfficeDiagnosticSeverity.Warning,
             "One or more PDF bookmarks have an unresolved or unselected destination or no title.", null,
             "OfficeIMO.Workflows", OfficeConversionLossKind.Omission));
 
-        IEnumerable<EpubNavigationEntry> MapBookmarks(IReadOnlyList<PdfOutlineItem> outline) {
-            foreach (PdfOutlineItem bookmark in outline) {
+        IEnumerable<EpubNavigationEntry> MapBookmarks(IReadOnlyList<PdfBookmarkItem> outline) {
+            foreach (PdfBookmarkItem bookmark in outline) {
                 token.ThrowIfCancellationRequested();
                 EpubNavigationEntry[] children = MapBookmarks(bookmark.Children).ToArray();
                 if (bookmark.PageNumber is int page && sourceAnchors.TryGetValue(page, out string? id) &&

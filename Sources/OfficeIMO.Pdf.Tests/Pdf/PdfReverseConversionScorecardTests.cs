@@ -245,7 +245,7 @@ public sealed class PdfReverseConversionScorecardTests {
             case "pdf-to-odp": {
                 PdfOdpConversionResult odpResult = logical.ConvertToOdpWithEvidence(new PdfOdpExportOptions { PdfPowerPointOptions = PdfPowerPointExportOptions.CreateEditableContent() }, default);
                 byte[] artifact = odpResult.Value.ToBytes();
-                OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(artifact));
+                OdpDocument reopened = OdpDocument.Load(new MemoryStream(artifact));
                 Assert.Equal(logical.Pages.Count, reopened.Slides.Count);
                 AssertTokenRecall(sourceTokens, ReadOpenDocumentText(artifact), routeConfiguration.GetProperty("minimumTokenRecall").GetDouble(), route);
                 return;

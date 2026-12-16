@@ -14,7 +14,7 @@ internal partial class HtmlToWordConverter {
         WordMargins margins = setup.Margins;
         OfficeThemePage? themePage = options.Theme?.Page;
         var renderOptions = new HtmlRenderOptions {
-            PageSize = new OfficePageSize(setup.Size.Width ?? WordPageSizes.A4.Width, setup.Size.Height ?? WordPageSizes.A4.Height),
+            PageSize = new OfficePageSize(setup.Size.Width ?? WordPageSize.A4.Width, setup.Size.Height ?? WordPageSize.A4.Height),
             Margins = HtmlRenderMargins.FromCssPageRule(
                 Pixels(themePage?.MarginLeft ?? margins.Left ?? OfficeLength.Inches(1)),
                 Pixels(themePage?.MarginTop ?? margins.Top ?? OfficeLength.Inches(1)),

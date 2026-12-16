@@ -52,7 +52,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
         document.AddParagraph("Polished previews with predictable output.")
             .FontFamily(PortableFontFamily);
         using (var image = new MemoryStream(CreateVisualBadge())) {
-            document.AddParagraph().AddImage(image, "delivery-status.png", OfficeIMO.OfficeLength.Pixels(120), OfficeIMO.OfficeLength.Pixels(40), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Delivery status visualization" });
+            document.AddParagraph().AddImage(image, OfficeIMO.OfficeLength.Pixels(120), OfficeIMO.OfficeLength.Pixels(40), new OfficeIMO.Word.WordImageOptions { FileName = "delivery-status.png", Wrapping = WordTextWrapping.InLineWithText, AltText = "Delivery status visualization" });
         }
         var options = new WordImageExportOptions {
             Format = OfficeImageExportFormat.Png,
@@ -91,7 +91,6 @@ public sealed class ImageExportProviderVisualBaselineTests {
         using (var image = new MemoryStream(CreateVisualBadge())) {
             slide.AddImage(
                 image,
-                OfficeImageFormat.Png,
                 global::OfficeIMO.OfficeLength.Points(260),
                 global::OfficeIMO.OfficeLength.Points(178),
                 global::OfficeIMO.OfficeLength.Points(150),
@@ -146,12 +145,12 @@ public sealed class ImageExportProviderVisualBaselineTests {
         paragraph.Runs.Add(introduction);
         var emphasized = new OneNoteTextRun { Text = "shared contracts keep previews consistent." };
         emphasized.Style.Bold = true;
-        emphasized.Style.ColorArgb = 0xFF1D4ED8;
+        emphasized.Style.Color = OfficeColor.FromRgb(0x1D, 0x4E, 0xD8);
         emphasized.Style.FontFamily = PortableFontFamily;
         paragraph.Runs.Add(emphasized);
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        var imageOptions1 = new OneNotePageRenderingOptions();
+        var imageOptions1 = new OneNoteImageExportOptions();
         imageOptions1.DefaultFont = new OfficeFontInfo(PortableFontFamily, 11D);
         imageOptions1.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
         imageOptions1.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
@@ -167,7 +166,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
             From = new EmailAddress("studio@example.com", "Studio"),
             Date = new DateTimeOffset(2026, 8, 9, 9, 30, 0, TimeSpan.Zero)
         };
-        email.Recipients.Add(new EmailRecipient(
+        email.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader")));
         email.Body.Html = "<div style='font-family:Carlito,sans-serif'><h2 style='color:#1d4ed8'>Approved</h2><p>The image export review is ready for delivery.</p></div>";

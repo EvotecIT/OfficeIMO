@@ -28,7 +28,7 @@ public class PdfXGroundworkTests {
         options.BackgroundColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
 
         byte[] pdf = PdfDocument.Create(options)
-            .Meta(title: "PDF/X-4 groundwork", author: "OfficeIMO")
+            .WithInfo(title: "PDF/X-4 groundwork", author: "OfficeIMO")
             .Paragraph(paragraph => paragraph.AddText("Neutral black-preservation proof."))
             .Image(PdfPngTestImages.CreateRgbPng(12, 34, 56), 12, 12)
             .ToBytes();
@@ -312,17 +312,17 @@ public class PdfXGroundworkTests {
     [Fact]
     public void PrintProductionPageBoxesRequireBleedToContainTrim() {
         Assert.Throws<ArgumentException>(() => new PdfPrintProductionPageBoxes(
-            PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(3D)),
-            PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(6D))));
+            OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(3D)),
+            OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(6D))));
 
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D)),
                 Margins = { Left = OfficeIMO.OfficeLength.Points(0D), Top = OfficeIMO.OfficeLength.Points(0D), Right = OfficeIMO.OfficeLength.Points(0D), Bottom = OfficeIMO.OfficeLength.Points(0D) }
             },
             PrintProductionPageBoxes = new PdfPrintProductionPageBoxes(
-                new PdfPageMargins(OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(0D),OfficeIMO.OfficeLength.Points(40D),OfficeIMO.OfficeLength.Points(0D)),
-                PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0D)))
+                new OfficeInsets(OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(0D),OfficeIMO.OfficeLength.Points(40D),OfficeIMO.OfficeLength.Points(0D)),
+                OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D)))
         };
 
         Assert.Throws<InvalidOperationException>(() => PdfDocument.Create(options)
@@ -333,7 +333,7 @@ public class PdfXGroundworkTests {
     [Fact]
     public void PrintProductionPageBoxesUseTheMediaBoxPrecision() {
         var options = new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(595.276D), global::OfficeIMO.OfficeLength.Points(841.89D)) }
+            PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(595.276D), global::OfficeIMO.OfficeLength.Points(841.89D)) }
         }.ConfigurePdfXGroundwork(
             PdfComplianceProfile.PdfX4,
             IccMabTestProfiles.CreateCmykLab8Bidirectional(),
@@ -1275,7 +1275,7 @@ public class PdfXGroundworkTests {
             cancellation.Cancel);
 
         PdfSaveResult result = await PdfDocument.Create(options)
-            .Meta(title: "Committed PDF/X artifact")
+            .WithInfo(title: "Committed PDF/X artifact")
             .Paragraph(paragraph => paragraph.AddText("Cancellation begins only after the staged commit starts."))
             .SaveWithEvidenceAsync(destination, cancellationToken: cancellation.Token);
 
@@ -1453,7 +1453,7 @@ public class PdfXGroundworkTests {
             .PdfXProductionMetadata(metadata)
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath!), "PDF/X edit font");
         return PdfDocument.Create(options)
-            .Meta(title: "Original production metadata")
+            .WithInfo(title: "Original production metadata")
             .Paragraph(paragraph => paragraph.AddText("Metadata editing must retain the PDF/X production contract."))
             .ToBytes();
     }

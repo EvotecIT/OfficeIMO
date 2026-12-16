@@ -41,8 +41,9 @@ internal static class OfficePngContainerValidator {
         long maximumInflatedTextBytes,
         out int frameCount,
         out string? failureReason,
-        out long inflatedTextBytes) {
-        var textBudget = new PngTextBudget(maximumInflatedTextBytes);
+        out long inflatedTextBytes,
+        long retainedManagedBytes = 0L) {
+        var textBudget = new PngTextBudget(maximumInflatedTextBytes, retainedManagedBytes);
         bool valid = TryValidateCore(bytes, cancellationToken, maximumChunks, textBudget, out frameCount, out failureReason);
         inflatedTextBytes = textBudget.InflationExceeded ? textBudget.MaximumInflatedBytes + 1L : textBudget.InflatedBytes;
         return valid;
@@ -246,7 +247,7 @@ internal static class OfficePngContainerValidator {
                         break;
                     case "iCCP":
                         if (!seenHeader || seenPalette || seenImageData || seenIccProfile || seenStandardRgb ||
-                            !HasValidIccProfile(bytes, dataOffset, length, cancellationToken)) {
+                            !HasValidIccProfile(bytes, dataOffset, length, cancellationToken, textBudget.RetainedManagedBytes)) {
                             failureReason = "PNG bytes contain an invalid or misplaced iCCP chunk.";
                             return false;
                         }
@@ -506,14 +507,15 @@ internal static class OfficePngContainerValidator {
         byte[] bytes,
         int offset,
         int length,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        long retainedManagedBytes) {
         if (length < 9 || !TryReadKeyword(bytes, offset, length, out int keywordEnd)) return false;
         int compressionMethodOffset = keywordEnd + 1;
         if (compressionMethodOffset >= offset + length || bytes[compressionMethodOffset] != 0) return false;
         int compressedOffset = compressionMethodOffset + 1;
         int compressedLength = offset + length - compressedOffset;
         if (compressedLength < 6 || !TryGetCompressedMetadataOutputLimit(
-                bytes.LongLength,
+                bytes.LongLength + retainedManagedBytes,
                 compressedLength,
                 OfficeRasterGuards.MaxEncodedBytes,
                 out int maximumProfileBytes)) return false;
@@ -614,7 +616,7 @@ internal static class OfficePngContainerValidator {
         // An exhausted allowance still admits an empty stream, so one byte is requested to tell it apart from real output.
         int requested = (int)Math.Max(1L, Math.Min(MaximumPngTextBytes, allowance));
         if (length < 6 || !TryGetCompressedMetadataOutputLimit(
-                bytes.LongLength,
+                bytes.LongLength + textBudget.RetainedManagedBytes,
                 length,
                 requested,
                 out int maximumTextBytes)) return false;
@@ -759,7 +761,11 @@ internal static class OfficePngContainerValidator {
 
     /// <summary>Decoded text across all text chunks (at most 1 MiB) and the inflation allowance the caller can afford.</summary>
     private sealed class PngTextBudget {
-        internal PngTextBudget(long maximumInflatedBytes) => MaximumInflatedBytes = Math.Max(0, maximumInflatedBytes);
+        internal PngTextBudget(long maximumInflatedBytes, long retainedManagedBytes) {
+            MaximumInflatedBytes = Math.Max(0, maximumInflatedBytes);
+            RetainedManagedBytes = retainedManagedBytes;
+        }
+        internal long RetainedManagedBytes { get; }
         internal long MaximumInflatedBytes { get; }
         internal long DecodedBytes { get; private set; }
         internal long InflatedBytes { get; set; }

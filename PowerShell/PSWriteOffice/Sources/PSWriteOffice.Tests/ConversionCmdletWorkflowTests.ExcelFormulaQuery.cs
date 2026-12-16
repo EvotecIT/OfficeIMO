@@ -20,14 +20,14 @@ public sealed partial class ConversionCmdletWorkflowTests {
         var all = shell.Invoke();
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
         Assert.Equal(6, all.Count);
-        Assert.All(all, item => Assert.IsType<ExcelFormulaInfo>(item.BaseObject));
+        Assert.All(all, item => Assert.IsType<ExcelFormulaCellInfo>(item.BaseObject));
         shell.Commands.Clear();
         shell.AddCommand("Get-OfficeExcelFormula").AddParameter("Document", document)
             .AddParameter("Sheet", "Summary").AddParameter("Volatile").AddParameter("External");
         var filtered = shell.Invoke();
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
-        var both = Assert.IsType<ExcelFormulaInfo>(Assert.Single(filtered).BaseObject);
-        Assert.Equal("A4", both.Address);
+        var both = Assert.IsType<ExcelFormulaCellInfo>(Assert.Single(filtered).BaseObject);
+        Assert.Equal("A4", both.CellReference);
         Assert.True(both.IsVolatile); Assert.True(both.HasExternalReference);
         shell.Commands.Clear();
         shell.AddCommand("Get-OfficeExcelFormula").AddParameter("Document", document)
@@ -35,9 +35,9 @@ public sealed partial class ConversionCmdletWorkflowTests {
         var selected = shell.Invoke();
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
         Assert.Equal(6, selected.Count);
-        Assert.Equal(3, selected.Select(item => Assert.IsType<ExcelFormulaInfo>(item.BaseObject).SheetName).Distinct().Count());
+        Assert.Equal(3, selected.Select(item => Assert.IsType<ExcelFormulaCellInfo>(item.BaseObject).SheetName).Distinct().Count());
         summary.Cell(5, 1).Formula("2+2");
-        Assert.Equal(7, document.AnalyzeFormulas().FormulaCount);
+        Assert.Equal(7, document.InspectFormulas().TotalFormulas);
         string scopedRoot = Directory.CreateTempSubdirectory("officeimo-formula-scope-").FullName;
         try {
             runspace.SessionStateProxy.SetVariable("scopePath", Path.Combine(scopedRoot, "scope.xlsx"));
@@ -53,7 +53,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 """);
             var scoped = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
-            Assert.Equal("Scoped", Assert.IsType<ExcelFormulaInfo>(Assert.Single(scoped).BaseObject).SheetName);
+            Assert.Equal("Scoped", Assert.IsType<ExcelFormulaCellInfo>(Assert.Single(scoped).BaseObject).SheetName);
         } finally { Directory.Delete(scopedRoot, true); }
     }
 
@@ -75,7 +75,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("Set-Location -LiteralPath $elsewhere; Get-Item -LiteralPath $literal | Get-OfficeExcelFormula -Volatile");
             var result = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
-            Assert.Equal("NOW()", Assert.IsType<ExcelFormulaInfo>(Assert.Single(result).BaseObject).Formula);
+            Assert.Equal("NOW()", Assert.IsType<ExcelFormulaCellInfo>(Assert.Single(result).BaseObject).Formula);
             Assert.Equal(literal, result[0].Properties["Path"].Value);
             shell.Commands.Clear();
             shell.AddScript("Get-OfficeExcelFormula -Path (Join-Path $root 'audit*.xlsx')");

@@ -68,9 +68,9 @@ public sealed partial class LatexDocument {
         }
         int count = bytes.Length - offset;
         int characterCount = encoding.GetCharCount(bytes, offset, count);
-        if (options.MaxInputLength.HasValue && characterCount > options.MaxInputLength.Value) {
+        if (options.MaxInputCharacters.HasValue && characterCount > options.MaxInputCharacters.Value) {
             throw new InvalidDataException(
-                $"Decoded LaTeX source exceeds MaxInputLength ({options.MaxInputLength.Value} characters).");
+                $"Decoded LaTeX source exceeds MaxInputCharacters ({options.MaxInputCharacters.Value} characters).");
         }
         return encoding.GetString(bytes, offset, count);
     }

@@ -21,10 +21,21 @@ Executes a simple mail merge against MERGEFIELD values in a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> Invoke-OfficeWordMailMerge -InputObject @{ FirstName = 'John'; OrderId = 12345 }
+Invoke-OfficeWordMailMerge -InputObject @{ FirstName = 'John'; OrderId = 12345 }
 ```
 
 Updates MERGEFIELD values in the active Word document.
+
+### EXAMPLE 2
+```powershell
+foreach ($starter in Import-Csv -Path .\Data\New-Starters.csv) {
+                New-OfficeWord -Path ".\Letters\Welcome-$($starter.EmployeeId).docx" -Template .\Templates\Welcome.docx {
+                    Invoke-OfficeWordMailMerge -InputObject $starter
+                }
+            }
+```
+
+Clones the template for each CSV row, fills its merge fields and saves a letter named after the employee ID.
 
 ## PARAMETERS
 

@@ -119,7 +119,7 @@ namespace OfficeIMO.Word.Html {
                 FormatOrientation(section.PageSetup.Orientation),
                 "SectionMetadata:orientation");
 
-            var pageSize = section.PageSetup.Size.PageSize;
+            var pageSize = section.PageSetup.Size.PaperSize;
             if (pageSize != null) {
                 SetOutputAttribute(
                     htmlDoc,

@@ -73,7 +73,11 @@ public partial class PdfRedactionApplierTests {
             Assert.DoesNotContain("secret", check.Output, (variant is "CaseSensitive" or "CaseBody" ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain("0073006500630072", check.Output, (variant is "CaseSensitive" or "CaseBody" ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
         }
-        if (plan.Areas.Count > 0) AssertNavigationTree(source.Redactions.Apply(plan.Areas).ToBytes(), variant == "CaseBody" ? "Secret" : "");
+        if (plan.Areas.Count > 0) {
+            using PdfDocument areaSource = PdfDocument.Load(input);
+            areaSource.Redactions.Apply(plan.Areas);
+            AssertNavigationTree(areaSource.ToBytes(), variant == "CaseBody" ? "Secret" : "");
+        }
     }
 
     private byte[] BuildNavigationRedactionFixture(string variant, bool hybrid, Action<Dictionary<int, string>>? customize = null) {

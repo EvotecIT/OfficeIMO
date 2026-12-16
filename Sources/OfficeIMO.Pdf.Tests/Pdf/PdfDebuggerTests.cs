@@ -7,7 +7,7 @@ public class PdfDebuggerTests {
     [Fact]
     public void Dump_ProjectsObjectsRevisionsResourcesOperatorsAndReachability() {
         byte[] source = PdfDocument.Create()
-            .Meta(title: "Debugger original")
+            .WithInfo(title: "Debugger original")
             .Paragraph(paragraph => paragraph.AddText("Debugger body"))
             .ToBytes();
         byte[] updated = PdfIncrementalUpdater.UpdateMetadata(source, title: "Debugger updated");

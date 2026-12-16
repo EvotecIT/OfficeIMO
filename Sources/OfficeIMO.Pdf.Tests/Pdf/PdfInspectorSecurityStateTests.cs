@@ -145,7 +145,7 @@ public partial class PdfInspectorTests {
     [Fact]
     public void Preflight_ExposesAppendOnlyPolicyForUnsignedPdf() {
         byte[] pdf = PdfDocument.Create()
-            .Meta(title: "Append-only policy")
+            .WithInfo(title: "Append-only policy")
             .Paragraph(paragraph => paragraph.AddText("Unsigned append-only policy proof."))
             .ToBytes();
 
@@ -416,25 +416,25 @@ public partial class PdfInspectorTests {
 
     [Fact]
     public void LogicalDocument_Load_ReadsSignatureAndRevisionSecurityState() {
-        PdfDocumentReadResult document = PdfDocumentReadResult.Load(BuildSignedIncrementalPdf());
+        PdfDocumentInfo documentInfo = PdfDocument.Load(BuildSignedIncrementalPdf()).Inspect();
 
-        Assert.True(document.HasSecurityState);
-        Assert.True(document.Security.HasSignatures);
-        Assert.True(document.Security.HasIncrementalUpdates);
-        Assert.True(document.Security.RequiresAppendOnlyMutation);
-        Assert.Equal(new[] { "Approval" }, document.Security.SignatureFieldNames);
-        Assert.Equal(new[] { 100, 200 }, document.Security.StartXrefOffsets);
-        Assert.Equal(new[] { 100 }, document.Security.PreviousXrefOffsets);
-        Assert.Equal(2, document.Security.ByteRangeSegmentCount);
-        PdfSignatureInfo signature = Assert.Single(document.Security.Signatures);
+        Assert.True(documentInfo.HasSecurityState);
+        Assert.True(documentInfo.Security.HasSignatures);
+        Assert.True(documentInfo.Security.HasIncrementalUpdates);
+        Assert.True(documentInfo.Security.RequiresAppendOnlyMutation);
+        Assert.Equal(new[] { "Approval" }, documentInfo.Security.SignatureFieldNames);
+        Assert.Equal(new[] { 100, 200 }, documentInfo.Security.StartXrefOffsets);
+        Assert.Equal(new[] { 100 }, documentInfo.Security.PreviousXrefOffsets);
+        Assert.Equal(2, documentInfo.Security.ByteRangeSegmentCount);
+        PdfSignatureInfo signature = Assert.Single(documentInfo.Security.Signatures);
         Assert.Equal("Alice", signature.SignerName);
         Assert.Equal(new[] { "Total", "Approver" }, signature.FieldLock?.Fields);
         Assert.Equal(new[] { "SHA256", "SHA512" }, signature.SeedValue?.DigestMethods);
-        Assert.True(document.Security.HasLongTermValidationEvidence);
-        Assert.Equal(new[] { "ABCDEF" }, document.Security.DocumentSecurityStore.VriKeys);
-        Assert.Equal(new[] { 14 }, document.Security.DocumentSecurityStore.TimestampObjectNumbers);
-        Assert.Equal("DocMDP", document.Security.DocMDPTransformMethod);
-        Assert.Equal(2, document.Security.DocMDPPermissionLevel);
+        Assert.True(documentInfo.Security.HasLongTermValidationEvidence);
+        Assert.Equal(new[] { "ABCDEF" }, documentInfo.Security.DocumentSecurityStore.VriKeys);
+        Assert.Equal(new[] { 14 }, documentInfo.Security.DocumentSecurityStore.TimestampObjectNumbers);
+        Assert.Equal("DocMDP", documentInfo.Security.DocMDPTransformMethod);
+        Assert.Equal(2, documentInfo.Security.DocMDPPermissionLevel);
     }
 
     private static byte[] BuildEncryptedPdf() {

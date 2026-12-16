@@ -21,9 +21,9 @@ public partial class Word {
             TableStyle = WordTableStyle.OfficeIMOModern, RepeatHeaderRows = repeat
         }).Value;
         var table = Assert.Single(imported.Tables);
-        Assert.Equal(repeat, table.RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.Equal(repeat, table.RepeatHeaderRow);
         Assert.Equal("Code", table.Rows[0].Cells[0].Paragraphs[0].Text);
         using var saved = WordDocument.Load(new System.IO.MemoryStream(imported.ToBytes()));
-        Assert.Equal(repeat, Assert.Single(saved.Tables).RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.Equal(repeat, Assert.Single(saved.Tables).RepeatHeaderRow);
     }
 }

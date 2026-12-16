@@ -261,16 +261,16 @@ public class PowerPointGeometryPasswordPosterTests {
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
             PowerPointMedia media = reopened.Slides[0].Shapes.OfType<PowerPointMedia>().Single();
-            Assert.Equal(red, media.GetImageBytes());
-            media.UpdateImage(new MemoryStream(blue), OfficeImageFormat.Png);
+            Assert.Equal(red, media.PosterImage.ToBytes());
+            media.ReplacePosterImage(new MemoryStream(blue));
             reopened.Save();
         }
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
             PowerPointMedia media = reopened.Slides[0].Shapes.OfType<PowerPointMedia>().Single();
-            Assert.Equal(blue, media.GetImageBytes());
-            Assert.Equal(video, media.GetData());
+            Assert.Equal(blue, media.PosterImage.ToBytes());
+            Assert.Equal(video, media.ToBytes());
         }
 
         stream.Position = 0;

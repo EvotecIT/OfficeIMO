@@ -14,13 +14,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Transforms objects into an OfficeIMO table, applies styles/layout, and runs nested DSL customizations.</para>
 /// <example>
 ///   <summary>Create a styled grid.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordTable -InputObject $Data -Style 'GridTable1LightAccent1' { WordTableCondition -FilterScript { $_.Total -gt 1000 } }</code>
 ///   <para>Writes a grid table and highlights rows exceeding $1,000.</para>
 /// </example>
 /// <example>
 ///   <summary>Add a table to a live document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordTable -Document $document -InputObject $rows -Style GridTable4Accent1 -Layout AutoFitToWindow</code>
 ///   <para>Writes PowerShell objects as a table without requiring an active DSL scope.</para>
 /// </example>
@@ -50,9 +48,13 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
     [Parameter]
     public Hashtable? ColumnFormat { get; set; }
 
-    /// <summary>Built-in table style.</summary>
+    /// <summary>Built-in table style; TableGrid by default.</summary>
     [Parameter]
     public WordTableStyle Style { get; set; } = WordTableStyle.TableGrid;
+
+    /// <summary>Write the table without a table style.</summary>
+    [Parameter]
+    public SwitchParameter NoStyle { get; set; }
 
     /// <summary>Table layout behavior.</summary>
     [Parameter]
@@ -60,7 +62,6 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
 
     /// <summary>Skip writing header row.</summary>
     [Parameter]
-    [Alias("SkipHeader")]
     public SwitchParameter NoHeader { get; set; }
 
     /// <summary>Projection to apply before writing the table.</summary>
@@ -175,6 +176,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
                 layout: legacyLayout);
         }
 
+        if (NoStyle.IsPresent) table.Style = null;
         ApplyLayout(table, Layout);
         context.RegisterTableSource(table, tableRows);
 
@@ -230,7 +232,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
 
                 var cells = wordRow.Cells.Where((_, index) => !condition.ColumnIndex.HasValue || index == condition.ColumnIndex.Value);
                 foreach (var cell in cells) {
-                    if (condition.BackgroundColor.HasValue) cell.ShadingFillColor = condition.BackgroundColor.Value;
+                    if (condition.BackgroundColor.HasValue) cell.FillColor = condition.BackgroundColor.Value;
                     foreach (var paragraph in cell.Paragraphs) {
                         if (condition.Color.HasValue) paragraph.Color = condition.Color.Value;
                         if (condition.Bold.HasValue) paragraph.Bold = condition.Bold.Value;
@@ -535,11 +537,11 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
 
         if (!string.IsNullOrWhiteSpace(style.FillColor))
         {
-            cell.ShadingFillColor = OfficeColorTransformationAttribute.Bind(style.FillColor);
+            cell.FillColor = OfficeColorTransformationAttribute.Bind(style.FillColor);
         }
 
         if (!string.IsNullOrWhiteSpace(style.Align) &&
-            OpenXmlValueParser.TryParse<WordParagraphAlignment>(style.Align, out var alignment))
+            OpenXmlValueParser.TryParse<OfficeAlignment>(style.Align, out var alignment))
         {
             paragraph.Alignment = alignment;
         }

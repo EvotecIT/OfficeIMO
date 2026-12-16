@@ -21,10 +21,12 @@ internal sealed partial class OfficeImoAgentService {
         options.Parameters = parameters?.ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
         options.DatasetName = datasetName;
         options.Crystal.UseSavedData = useSavedData;
-        options.FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail;
-        options.PublicationGuard = new ReportPublicationGuard(sources.ConvertAll(source => new AgentConversionPublicationGuard(_pathPolicy, source)));
+        var conversion = new OfficeConversionOptions {
+            RouteOptions = options, FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
+            PublicationGuard = new ReportPublicationGuard(sources.ConvertAll(source => new AgentConversionPublicationGuard(_pathPolicy, source)))
+        };
         string output = _pathPolicy.ResolveOutput(outputPath);
-        return RunReportAsync(() => OfficeReportExportResult.ExportAsync(sources[0], output, options, token));
+        return RunReportAsync(() => OfficeReportExportResult.ExportAsync(sources[0], output, conversion, token));
     }
 
     // An agent can correct a report problem only when it sees the code, so known failures keep their safe message.

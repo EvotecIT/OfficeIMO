@@ -3,7 +3,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkNumbersChartReader {
     private const int MaximumCategoryCount = 256;
 
-    private static bool TryReadChartData(IWorkSourceDocument source, IWorkTable table,
+    private static bool TryReadChartData(IWorkDocument source, IWorkTable table,
         IWorkWireMessage formulas, IWorkWireMessage grid, IWorkProjectionBudget budget,
         out (int HeaderRow, int LastDataRow, int CategoryColumn, int LastSeriesColumn) selection) {
         selection = default;
@@ -60,7 +60,7 @@ internal static partial class IWorkNumbersChartReader {
     }
 
     private static (int FirstRow, int LastRow, int Column)[]? ReadChartReferences(IWorkWireMessage storage, int field,
-        IWorkSourceDocument source, Guid identifier, IWorkProjectionBudget budget) {
+        IWorkDocument source, Guid identifier, IWorkProjectionBudget budget) {
         var messages = IWorkObjectIndex.TryGetMessages(storage, field, out bool malformed);
         if (malformed || messages.Count != storage.FieldCount(field)) return null;
         var result = new (int, int, int)[messages.Count];

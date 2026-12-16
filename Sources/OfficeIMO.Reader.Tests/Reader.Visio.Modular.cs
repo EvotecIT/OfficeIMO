@@ -34,16 +34,16 @@ public sealed class ReaderVisioModularTests {
             OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities,
             item => item.Id == OfficeDocumentReaderBuilderVisioExtensions.HandlerId);
 
-        Assert.Equal(VisioLoadLimits.DefaultMaxInputBytes, capability.DefaultMaxInputBytes);
+        Assert.Equal(VisioLoadOptions.DefaultMaxInputBytes, capability.DefaultMaxInputBytes);
         Assert.Equal(
-            VisioLoadLimits.DefaultMaxInputBytes,
+            VisioLoadOptions.DefaultMaxInputBytes,
             OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetHandlerDefaultMaxInputBytes("diagram.vsdx"));
         Assert.Null(VisioReaderAdapter.CreateLoadOptions(new ReaderOptions()));
 
         VisioLoadOptions mapped = Assert.IsType<VisioLoadOptions>(
             VisioReaderAdapter.CreateLoadOptions(new ReaderOptions { MaxInputBytes = 700L * 1024L * 1024L }));
 
-        Assert.Equal(700L * 1024L * 1024L, mapped.Limits.MaxInputBytes);
+        Assert.Equal(700L * 1024L * 1024L, mapped.MaxInputBytes);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class ReaderVisioModularTests {
         Assert.Equal("preview-svg", asset.Kind);
         Assert.Equal("image/svg+xml", asset.MediaType);
         Assert.Equal("visio-page-0001-preview-svg.svg", asset.FileName);
-        Assert.True(asset.LengthBytes > 0);
+        Assert.True(asset.Length > 0);
         Assert.False(string.IsNullOrWhiteSpace(asset.PayloadHash));
         Assert.NotNull(asset.PayloadBytes);
         Assert.Same(asset, Assert.Single(page.Assets));
@@ -198,10 +198,10 @@ public sealed class ReaderVisioModularTests {
     public void DocumentReaderVisio_ReadVisioDocumentJson_EmitsStableTransportShape() {
         using MemoryStream stream = BuildSampleVisio();
 
-        string json = VisioReaderAdapter.ReadDocumentJson(
+        string json = VisioReaderAdapter.ReadDocument(
             stream,
             sourceName: "topology.vsdx",
-            visioOptions: new ReaderVisioOptions { IncludeSvgPreviewAssets = true });
+            visioOptions: new ReaderVisioOptions { IncludeSvgPreviewAssets = true }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
@@ -298,7 +298,7 @@ public sealed class ReaderVisioModularTests {
         gateway.AddHyperlink("https://example.test/gateway", "Gateway details");
         VisioShape service = page.AddRectangle(OfficeLength.Inches(5.5), OfficeLength.Inches(3.5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Service");
         service.SetShapeData("Tier", "Backend", "Tier", VisioShapeDataType.String);
-        VisioConnector connector = page.AddConnector(gateway, service, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
+        VisioConnector connector = page.AddConnector(gateway, service, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left });
         connector.Label = "Gateway -> Service";
         connector.SetShapeData("Protocol", "TLS", "Protocol", VisioShapeDataType.String);
         connector.AddHyperlink("https://example.test/flow", "Flow details");

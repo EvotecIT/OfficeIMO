@@ -16,13 +16,19 @@ public sealed partial class PowerPointDocument {
             return CreateImageExportBatchOperation(options).Export(cancellationToken);
         });
 
-    /// <summary>Renders the selected slides asynchronously using the same options and evidence contract.</summary>
-    public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(PowerPointImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "PowerPoint", () => {
-            ThrowIfDisposed();
-            return CreateImageExportBatchOperation(options).ExportAsync(cancellationToken);
-        });
+    /// <summary>Renders the selected slides asynchronously and returns the images with their aggregate fidelity report.</summary>
+    public async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(
+        PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfDisposed();
+        var timer = Stopwatch.StartNew();
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
+        IReadOnlyList<OfficeImageExportResult> images = await CreateImageExportBatchOperation(options)
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("PowerPoint", format,
+                images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves the selected slides without retaining their encoded payloads, and returns an aggregate report.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

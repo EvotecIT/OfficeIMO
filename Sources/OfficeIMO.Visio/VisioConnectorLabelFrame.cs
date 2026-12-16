@@ -28,7 +28,7 @@ internal static class VisioConnectorLabelFrame {
         (double scale, _) = connector.NativeGeometry.GetTransform(connector);
         placement.SetAbsolutePin(pin.X, pin.Y);
         double dimensionScale = scale / source.NativeDimensionScale;
-        placement.Width *= dimensionScale; placement.Height *= dimensionScale;
+        placement.WidthInches *= dimensionScale; placement.HeightInches *= dimensionScale;
         placement.LocPinX *= dimensionScale; placement.LocPinY *= dimensionScale;
         placement.AnchorKind = VisioConnectorLabelAnchorKind.Page;
         placement.NativeFrame = null;
@@ -69,8 +69,8 @@ internal static class VisioConnectorLabelFrame {
             placement.LocPinY *= ratio;
             placement.NativeDimensionScale = scale;
         }
-        placement.Width = width;
-        placement.Height = height;
+        placement.WidthInches = width;
+        placement.HeightInches = height;
     }
 
     internal static double ResolveAngle(VisioConnector connector) {

@@ -1,7 +1,8 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>ODF RGB color serialized as `#RRGGBB`.</summary>
-public readonly struct OdfColor : IEquatable<OdfColor> {
+/// <remarks>Public members take <see cref="OfficeColor"/>; ODF colors carry no alpha, so opacity is a separate property.</remarks>
+internal readonly struct OdfColor : IEquatable<OdfColor> {
     private readonly string? _hex;
 
     /// <summary>Creates a color from red, green, and blue components.</summary>
@@ -34,6 +35,24 @@ public readonly struct OdfColor : IEquatable<OdfColor> {
         color = new OdfColor(hex.ToUpperInvariant());
         return true;
     }
+
+    /// <summary>Writes a shared color as an ODF color. Alpha is not stored; theme colors must be resolved first.</summary>
+    public static implicit operator OdfColor(OfficeColor color) => new OdfColor(color.R, color.G, color.B);
+
+    /// <summary>Reads an ODF color as an opaque shared color.</summary>
+    public static implicit operator OfficeColor(OdfColor color) {
+        string hex = color.ToString();
+        return OfficeColor.FromRgb(
+            byte.Parse(hex.Substring(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture),
+            byte.Parse(hex.Substring(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture),
+            byte.Parse(hex.Substring(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Formats a shared color as <c>#RRGGBB</c>, or null.</summary>
+    public static string? Format(OfficeColor? color) => color.HasValue ? ((OdfColor)color.Value).ToString() : null;
+
+    /// <summary>Parses an attribute value as a shared color, or null when it is missing.</summary>
+    public static OfficeColor? ParseOfficeColor(string? value) => value == null ? null : (OfficeColor)Parse(value);
 
     /// <inheritdoc />
     public override string ToString() => _hex ?? "#000000";

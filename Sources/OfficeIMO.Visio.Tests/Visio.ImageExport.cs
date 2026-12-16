@@ -11,7 +11,7 @@ public class VisioImageExport {
         using var package = new MemoryStream();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("RetainedBounded").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded retained PNG export");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded retained PNG export");
         var options = new VisioImageExportOptions {
             MaxOutputBytes = 8L,
             Supersampling = 1
@@ -36,7 +36,7 @@ public class VisioImageExport {
         using var package = new MemoryStream();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Bounded").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio raster export");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio raster export");
         var options = new VisioImageExportOptions {
             MaxOutputBytes = 8L,
             Supersampling = 1
@@ -57,7 +57,7 @@ public class VisioImageExport {
         using var package = new MemoryStream();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("BoundedSvg").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio SVG export");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio SVG export");
         var options = new VisioImageExportOptions { MaxOutputBytes = 8L };
 
         OfficeLimitExceededException pageException = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -629,7 +629,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Bounds").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounds");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounds");
 
         string highResolutionSvg = page.ToSvgText(new VisioImageExportOptions { Scale = 65536D / 96D });
         Assert.Contains("<svg", highResolutionSvg, StringComparison.Ordinal);
@@ -643,7 +643,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Reusable options").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Reusable");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Reusable");
         var options = new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg };
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
@@ -677,7 +677,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Formats").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Format marker");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Format marker");
         var options = new VisioImageExportOptions { Scale = 0.5D, Supersampling = 1 };
 
         OfficeImageExportResult result = page.ToImage(options.WithFormat(format));
@@ -697,7 +697,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Bounded").Size(OfficeLength.Inches(4), OfficeLength.Inches(2));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Bounded");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Bounded");
 
         var imageOptions2 = new VisioImageExportOptions();
         imageOptions2.Scale = 2D;
@@ -722,8 +722,8 @@ public class VisioImageExport {
     public void DocumentBatchExport_SelectsPagesAndSavesPortableResults() {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
-        document.AddPage("First").Size(OfficeLength.Inches(2), OfficeLength.Inches(1)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), "One");
-        document.AddPage("Second").Size(OfficeLength.Inches(2), OfficeLength.Inches(1)).AddEllipse(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), "Two");
+        document.AddPage("First").Size(OfficeLength.Inches(2), OfficeLength.Inches(1)).AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), "One");
+        document.AddPage("Second").Size(OfficeLength.Inches(2), OfficeLength.Inches(1)).AddEllipseAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), "Two");
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
         try {
             var imageOptions4 = new VisioImageExportOptions();
@@ -766,7 +766,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Convenience").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        page.AddDiamond(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Choice");
+        page.AddDiamondAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Choice");
         var options = new VisioImageExportOptions { Scale = 0.5D, Supersampling = 1 };
 
         Assert.Equal("image/jpeg", OfficeImageReader.Identify(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Jpeg, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).ContentType);
@@ -783,7 +783,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Large").Size(OfficeLength.Inches(100), OfficeLength.Inches(100));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(50, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(50, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(80, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(80, page.DefaultUnit)), "Large");
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(50, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(50, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(80, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(80, page.DefaultUnit)), "Large");
         var options = new VisioImageExportOptions {
             Scale = 1D,
             Supersampling = 1,
@@ -800,7 +800,7 @@ public class VisioImageExport {
     public void ImageExportOptions_CloneRasterSettingsAcrossDocumentSelection() {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
-        document.AddPage("Options").Size(OfficeLength.Inches(2), OfficeLength.Inches(1)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), "Options");
+        document.AddPage("Options").Size(OfficeLength.Inches(2), OfficeLength.Inches(1)).AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, VisioMeasurementUnit.Inches)), "Options");
         var options = new VisioImageExportOptions { Scale = 0.5D, Supersampling = 1 };
         options.RasterEncoding.Jpeg.Quality = 67;
         options.RasterEncoding.Jpeg.Progressive = true;
@@ -831,7 +831,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Typography").Size(OfficeLength.Inches(3), OfficeLength.Inches(1.5));
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.75, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Scoped Visio text");
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.75, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Scoped Visio text");
         shape.TextStyle = new VisioTextStyle {
             FontFamily = "Scoped Visio",
             FontSize = OfficeLength.Points(18D)
@@ -857,7 +857,7 @@ public class VisioImageExport {
         using MemoryStream package = new();
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("Policy").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Policy");
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Policy");
         shape.TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Definitely Missing" };
         var options = new VisioImageExportOptions {
             Supersampling = 1,
@@ -907,9 +907,9 @@ public class VisioImageExport {
             Target = "../media/preview.custom",
             ContentType = "application/octet-stream",
             Extension = ".custom",
-            Data = new byte[] { 1, 2, 3, 4 }
+            Bytes = new byte[] { 1, 2, 3, 4 }
         });
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), string.Empty);
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), string.Empty);
         shape.Master = master;
         shape.NameU = master.NameU;
         shape.SetUserCell("OfficeIMO.StencilPreviewImageRelationshipId", "rIdImage", "STR");

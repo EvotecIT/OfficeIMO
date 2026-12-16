@@ -9,12 +9,18 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <example><summary>Omit speaker notes from the converted presentation.</summary>
 /// <code>$options = New-OfficeOdpPowerPointOptions -NoSpeakerNotes
 /// Convert-OfficeDocument -Path ./Review.odp -OutputPath ./Review.pptx -Options $options</code></example>
+/// <example>
+///   <summary>Import decks only when nothing is lost.</summary>
+///   <code>$options = New-OfficeOdpPowerPointOptions -FailOnLoss
+/// Get-ChildItem -Path .\Archive\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\Decks -Options $options</code>
+///   <para>Converts a folder of ODP decks to PowerPoint and stops on any deck whose conversion would drop content.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeOdpPowerPointOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdpPowerPointExportOptions))]
 public sealed class NewOfficeOdpPowerPointOptionsCommand : OfficeCmdlet {
-    /// <summary>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</summary>
+    /// <summary>Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public OfficeLossPolicy? LossPolicy { get; set; }
+    public SwitchParameter FailOnLoss { get; set; }
     /// <summary>Gets or sets whether embedded images are omitted.</summary>
     [Parameter]
     public SwitchParameter NoImages { get; set; }
@@ -37,7 +43,7 @@ public sealed class NewOfficeOdpPowerPointOptionsCommand : OfficeCmdlet {
             IncludeSpeakerNotes = FeatureEnabled("SpeakerNotes"),
             IncludeBasicFormatting = FeatureEnabled("BasicFormatting")
         };
-        if (LossPolicy.HasValue) options.LossPolicy = LossPolicy.Value;
+        if (FailOnLoss.IsPresent) options.LossPolicy = OfficeLossPolicy.Fail;
         if (MaxTableRows.HasValue) options.MaxTableRows = MaxTableRows.Value;
         if (MaxTableColumns.HasValue) options.MaxTableColumns = MaxTableColumns.Value;
         WriteObject(options);

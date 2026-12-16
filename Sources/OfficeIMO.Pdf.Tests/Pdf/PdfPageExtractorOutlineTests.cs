@@ -19,7 +19,7 @@ public sealed class PdfPageExtractorOutlineTests {
 
         byte[] output = extracted.ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(output);
-        Assert.Equal(Flatten(sourceInfo.Outlines), Flatten(info.Outlines));
+        Assert.Equal(Flatten(sourceInfo.Bookmarks), Flatten(info.Bookmarks));
         Assert.Equal(new[] { "chapter.1", "chapter.1", "chapter.3", "part.1" }, info.NamedDestinations.Select(destination => destination.Name).OrderBy(name => name, StringComparer.Ordinal));
         Assert.Equal(3, info.LinkAnnotations.Count);
         Assert.Empty(extracted.Pipeline.Steps.Last().Diagnostics);
@@ -40,7 +40,7 @@ public sealed class PdfPageExtractorOutlineTests {
             "2 Chapter 2 -> 2",
             "1 Part II -> none (closed)",
             "2 Project site -> none"
-        }, Flatten(info.Outlines));
+        }, Flatten(info.Bookmarks));
         Assert.Equal(new[] { "chapter.1", "part.1" }, info.NamedDestinations.Select(destination => destination.Name).OrderBy(name => name, StringComparer.Ordinal));
         PdfLinkAnnotation link = Assert.Single(info.LinkAnnotations);
         Assert.Equal("chapter.1", link.DestinationName);
@@ -62,7 +62,7 @@ public sealed class PdfPageExtractorOutlineTests {
 
         Assert.Equal(4, parts[0].Pipeline.Steps.Last().Diagnostics.Count);
         PdfDocumentInfo last = PdfInspector.Inspect(parts[1].ToBytes());
-        Assert.Equal(new[] { "1 Part II -> 1 (closed)", "2 Chapter 3 -> 1", "2 Project site -> none" }, Flatten(last.Outlines));
+        Assert.Equal(new[] { "1 Part II -> 1 (closed)", "2 Chapter 3 -> 1", "2 Project site -> none" }, Flatten(last.Bookmarks));
         IReadOnlyList<string> report = parts[1].Pipeline.Steps.Last().Diagnostics;
         Assert.Contains(report, entry => entry.Contains("\"Part I\" was removed", StringComparison.Ordinal));
         Assert.Contains(report, entry => entry.Contains("\"Chapter 1\" was removed", StringComparison.Ordinal));
@@ -93,13 +93,13 @@ public sealed class PdfPageExtractorOutlineTests {
         Assert.Contains(text, reopened.ExtractText(), StringComparison.Ordinal);
     }
 
-    private static string[] Flatten(IReadOnlyList<PdfOutlineItem> items) {
+    private static string[] Flatten(IReadOnlyList<PdfBookmarkItem> items) {
         var lines = new List<string>();
         Add(items);
         return lines.ToArray();
 
-        void Add(IReadOnlyList<PdfOutlineItem> level) {
-            foreach (PdfOutlineItem item in level) {
+        void Add(IReadOnlyList<PdfBookmarkItem> level) {
+            foreach (PdfBookmarkItem item in level) {
                 string page = item.PageNumber?.ToString(CultureInfo.InvariantCulture) ?? "none";
                 string state = item.Children.Count == 0 ? string.Empty : item.IsExpanded ? " (open)" : " (closed)";
                 lines.Add(item.Level.ToString(CultureInfo.InvariantCulture) + " " + item.Title + " -> " + page + state);

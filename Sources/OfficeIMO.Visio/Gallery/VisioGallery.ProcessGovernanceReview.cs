@@ -2,12 +2,12 @@ using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
 
 namespace OfficeIMO.Visio {
-    public static partial class VisioGallery {
+    internal static partial class VisioGallerySamples {
         /// <summary>
         /// Creates a data-driven process governance review graph that demonstrates approval, evidence, policy, exception, and audit flows.
         /// </summary>
         /// <param name="path">Target VSDX file path.</param>
-        public static VisioDocument CreateProcessGovernanceReviewGraph(string path) {
+        internal static VisioDocument CreateProcessGovernanceReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Business Request", VisioStencils.CollaborationBusiness, "document", "record");
             requester.IsRoot = true;
             requester.ShapeData.Add("Intake", "ServiceNow");
@@ -118,10 +118,10 @@ namespace OfficeIMO.Visio {
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
-                    .PageSize(20.6, 9.8)
-                    .Margins(0.8, 0.9, 0.8, 0.85)
-                    .NodeSize(1.42, 0.76)
-                    .Spacing(0.92, 1.3)
+                    .PageSize(OfficeLength.Inches(20.6), OfficeLength.Inches(9.8))
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.9), OfficeLength.Inches(0.8), OfficeLength.Inches(0.85))
+                    .NodeSize(OfficeLength.Inches(1.42), OfficeLength.Inches(0.76))
+                    .Spacing(OfficeLength.Inches(0.92), OfficeLength.Inches(1.3))
                     .Import(
                         new[] { requester, triage, policy, riskDecision, approval, implementation, exception, evidence, audit, notification },
                         new[] { submit, assess, evaluate, approve, implement, exceptionPath, exceptionReview, evidencePack, archive, notify },

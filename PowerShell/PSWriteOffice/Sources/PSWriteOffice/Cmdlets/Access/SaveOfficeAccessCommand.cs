@@ -10,6 +10,11 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Writes a qualified native database with strict loss protection.</summary>
 ///   <code>$database | Save-OfficeAccess -Path ./contacts.accdb</code>
 /// </example>
+/// <example>
+///   <summary>Save a legacy .mdb copy.</summary>
+///   <code>Save-OfficeAccess -Document $database -Path .\Export\Contacts.mdb -AllowLoss -PassThru</code>
+///   <para>Writes the same model as an Access 2003 database for an older line-of-business tool.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeAccess", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo), typeof(AccessOperationReport))]
 public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
@@ -21,12 +26,12 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
     [Parameter(Position = 0)]
     public string? Path { get; set; }
 
-    /// <summary>Replace an existing destination through the canonical atomic writer.</summary>
-    [Parameter]
-    public SwitchParameter Force { get; set; }
-
-    /// <summary>Explicitly accept reported native-save loss.</summary>
+    /// <summary>Explicitly accept reported native-save loss. Overrides SaveOptions.</summary>
     [Parameter] public SwitchParameter AllowLoss { get; set; }
+
+    /// <summary>Native save options or a hashtable of their properties, such as Format and Profile.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(AccessSaveOptions)), ValidateNotNull]
+    public AccessSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Return the preflight assessment and leave the destination untouched.</summary>
     [Parameter]
@@ -36,10 +41,8 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
     protected override void ProcessRecord() {
         if (Assess && (PassThru || ReportVariable != null))
             throw new PSArgumentException("Assess returns the assessment without saving, so it can't be combined with PassThru or ReportVariable.");
-        var options = new AccessSaveOptions {
-            LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-            FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
-        };
+        AccessSaveOptions options = SaveOptions?.Clone() ?? new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        ApplySavePolicies(options, SaveOptions);
         string? destination = Path ?? Document.FilePath;
         if (string.IsNullOrWhiteSpace(destination)) {
             if (Assess) WriteObject(Document.AssessSave(options));

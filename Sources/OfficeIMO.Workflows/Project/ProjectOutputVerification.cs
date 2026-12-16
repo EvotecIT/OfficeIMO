@@ -8,7 +8,7 @@ internal static class ProjectOutputVerification {
     internal static ProjectLoadOptions CreateLoadOptions(ProjectFileFormat format, long maximumBytes) {
         var limits = ProjectLoadOptions.UntrustedDefaults;
         limits.MaxInputBytes = Math.Min(maximumBytes, int.MaxValue);
-        limits.MaxCharacters = limits.MaxInputBytes;
+        limits.MaxXmlCharacters = limits.MaxInputBytes;
         if (format == ProjectFileFormat.Xml) {
             // One MPX task can expand into many XML entities, including one per custom field.
             var xml = new ProjectLoadOptions();

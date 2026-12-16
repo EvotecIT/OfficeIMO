@@ -40,16 +40,16 @@ public partial class Word {
         foreach ((WordTableCell Cell, string Text) item in new[] {
             (inner.Rows[0].Cells[0], "TERMINALLEFT"), (inner.Rows[0].Cells[1], "TERMINALRIGHT") }) {
             ConfigureNestedLayoutParagraph(item.Cell.Paragraphs[0], item.Text);
-            item.Cell.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
+            item.Cell.Paragraphs[0].LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
         }
 
         Assert.Single(parent.Xml().Elements<W.Paragraph>());
         WordParagraph terminalView = parent.Paragraphs.Last();
         ConfigureNestedLayoutParagraph(terminalView, kind == NestedTableTerminalKind.Visible ? "VISIBLETAIL" : string.Empty);
-        terminalView.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
+        terminalView.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
         if (kind == NestedTableTerminalKind.FormattedStructural) {
-            terminalView.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(2D * lineHeight));
-            terminalView.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+            terminalView.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(2D * lineHeight));
+            terminalView.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
         }
         // The structural paragraph has paragraph properties but no empty run
         // carriers. Content children represent an independently preserved boundary.
@@ -63,7 +63,7 @@ public partial class Word {
 
         WordParagraph after = document.AddParagraph();
         ConfigureNestedLayoutParagraph(after, "TERMINALAFTER");
-        after.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
+        after.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
         if (noteKind != 0) {
             OpenXmlCompositeElement note = AddRichNoteFixture(document, endnote: noteKind == 2);
             note.RemoveAllChildren();
@@ -84,8 +84,8 @@ public partial class Word {
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(noteKind == 0
             ? new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
-                Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+                PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
+                Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
                 PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
             } : FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());

@@ -152,7 +152,7 @@ public sealed class XpsSearchablePdfTests {
 
     [Fact]
     public void BlankPagesRetainTheirSequenceAndSizes() {
-        var doc = XpsDocument.Create(); doc.AddPage(100, 200); doc.AddPage(300, 400);
+        var doc = XpsDocument.Create(); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(200))); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(300), global::OfficeIMO.OfficeLength.Pixels(400)));
         var pdf = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal(2, pdf.Pages.Count);
         Assert.Equal((75D, 150D), pdf.Pages[0].GetPageSize());
@@ -162,7 +162,7 @@ public sealed class XpsSearchablePdfTests {
     private static XpsDocument Create(XpsFormat format) {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")));
-        doc.AddPage(200, 160).AddText("Hello", font, 24, 30, 70);
+        doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(160))).AddText("Hello", font, OfficeLength.Pixels(24), OfficeLength.Pixels(30), OfficeLength.Pixels(70));
         return doc;
     }
 }

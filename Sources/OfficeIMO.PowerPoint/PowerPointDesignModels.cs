@@ -238,38 +238,6 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>
-    ///     Metric strip surface variants for raw designer compositions.
-    /// </summary>
-    public enum PowerPointMetricStripVariant {
-        /// <summary>Choose a deterministic surface from the active design intent.</summary>
-        Auto,
-        /// <summary>Single accent band behind the metrics.</summary>
-        SolidBand,
-        /// <summary>Separate metric tiles with individual accent surfaces.</summary>
-        SeparatedTiles,
-        /// <summary>Quiet text metrics with accent underlines and no filled panel.</summary>
-        Underlined
-    }
-
-    /// <summary>
-    ///     Visual frame placeholder variants for raw designer compositions.
-    /// </summary>
-    public enum PowerPointVisualFrameVariant {
-        /// <summary>Choose a deterministic visual placeholder from the active design intent.</summary>
-        Auto,
-        /// <summary>Dashboard-like placeholder with panels and content lines.</summary>
-        Dashboard,
-        /// <summary>Layered collage placeholder with overlapping proof tiles.</summary>
-        Collage,
-        /// <summary>Diagram placeholder with editable nodes and connectors.</summary>
-        Diagram,
-        /// <summary>Screen or laptop-like visual treatment for product, app, or screenshot content.</summary>
-        DeviceMockup,
-        /// <summary>Editorial proof board with image, certificate, or evidence panels.</summary>
-        ProofBoard
-    }
-
-    /// <summary>
     ///     Logo/certification wall layout variants. Auto uses the design intent seed to pick a stable variant.
     /// </summary>
     public enum PowerPointLogoWallLayoutVariant {
@@ -483,11 +451,6 @@ namespace OfficeIMO.PowerPoint {
         public string? VisualImagePath { get; set; }
 
         /// <summary>
-        ///     Visual frame treatment for the supporting image or editable placeholder.
-        /// </summary>
-        public PowerPointVisualFrameVariant VisualFrameVariant { get; set; } = PowerPointVisualFrameVariant.Auto;
-
-        /// <summary>
         ///     Optional person or product cutout displayed in the bottom brand band.
         /// </summary>
         public string? PersonImagePath { get; set; }
@@ -628,11 +591,6 @@ namespace OfficeIMO.PowerPoint {
         public string? VisualImagePath { get; set; }
 
         /// <summary>
-        ///     Visual frame treatment used when VisualKind is VisualFrame.
-        /// </summary>
-        public PowerPointVisualFrameVariant VisualFrameVariant { get; set; } = PowerPointVisualFrameVariant.Auto;
-
-        /// <summary>
         ///     Optional label displayed with the visual support area.
         /// </summary>
         public string? VisualLabel { get; set; }
@@ -702,8 +660,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Optional change indicator such as "+12%" (Kpi and CaseStudy layouts).</summary>
         public string? Change { get; set; }
 
-        /// <summary>Optional indicator colour: a hex value or a role name (Success, Warning, Danger).</summary>
-        public string? Color { get; set; }
+        /// <summary>Optional indicator colour.</summary>
+        public OfficeColor? Color { get; set; }
     }
 
     /// <summary>
@@ -714,7 +672,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a designer card.
         /// </summary>
-        public PowerPointCardContent(string title, IEnumerable<string>? items = null, string? accentColor = null) {
+        public PowerPointCardContent(string title, IEnumerable<string>? items = null, OfficeColor? accentColor = null) {
             Title = title ?? throw new ArgumentNullException(nameof(title));
             Items = (items ?? Enumerable.Empty<string>()).Where(item => item != null).ToList();
             AccentColor = accentColor;
@@ -733,7 +691,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional accent color override.
         /// </summary>
-        public string? AccentColor { get; }
+        public OfficeColor? AccentColor { get; }
 
         /// <summary>Optional body text shown above the items.</summary>
         public string? Text { get; set; }
@@ -779,7 +737,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a logo wall item. When ImagePath is omitted, the name is rendered as editable text.
         /// </summary>
         public PowerPointLogoItem(string name, string? subtitle = null, string? imagePath = null,
-            string? accentColor = null) {
+            OfficeColor? accentColor = null) {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Subtitle = subtitle;
             ImagePath = imagePath;
@@ -804,7 +762,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional accent color override for the tile.
         /// </summary>
-        public string? AccentColor { get; }
+        public OfficeColor? AccentColor { get; }
     }
 
     /// <summary>
@@ -850,7 +808,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a capability section with optional body text and bullet items.
         /// </summary>
         public PowerPointCapabilitySection(string heading, string? body = null, IEnumerable<string>? items = null,
-            string? accentColor = null) {
+            OfficeColor? accentColor = null) {
             Heading = heading ?? throw new ArgumentNullException(nameof(heading));
             Body = body;
             Items = (items ?? Enumerable.Empty<string>()).Where(item => item != null).ToList();
@@ -875,6 +833,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional accent color override.
         /// </summary>
-        public string? AccentColor { get; }
+        public OfficeColor? AccentColor { get; }
     }
 }

@@ -104,15 +104,15 @@ public sealed class NotebookLinkTests {
     private static OneNoteNotebook CreateNotebook() {
         var notebook = new OneNoteNotebook { Name = "Team" };
         var plans = new OneNoteSection { Name = "Plans" };
-        plans.Pages.Add(new OneNotePage { Title = "Roadmap" });
+        plans.AddPage(new OneNotePage { Title = "Roadmap" });
         var work = new OneNoteSection { Name = "Work" };
         var page = new OneNotePage { Title = "Tasks" };
-        work.Pages.Add(page);
+        work.AddPage(page);
         AddLink(page, "by title", "onenote:Plans.one#Roadmap&end");
         AddLink(page, "whole section", "onenote:Plans.one");
         AddLink(page, "outside", Outside);
-        notebook.Sections.Add(plans);
-        notebook.Sections.Add(work);
+        notebook.AddSection(plans);
+        notebook.AddSection(work);
         return notebook;
     }
 
@@ -124,7 +124,7 @@ public sealed class NotebookLinkTests {
     }
 
     private static OneNoteNotebook Reload(OneNoteNotebook notebook) =>
-        OneNotePackageReader.Read(new MemoryStream(OneNotePackageWriter.Write(notebook)), "notebook.onepkg");
+        OneNotePackageReader.Read(new MemoryStream(notebook.ToBytes()), "notebook.onepkg");
 
     private static int Count(string value, string fragment) {
         int count = 0;

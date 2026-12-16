@@ -25,6 +25,16 @@ Import-Csv ./tasks.csv | ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ 
 ```
 
 
+### EXAMPLE 2
+```powershell
+$tasks = Import-OfficeCsv -Path .\Data\Tracker-Tasks.csv |
+    ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'Id'; Name = 'Title' }
+$resources = Import-OfficeCsv -Path .\Data\Tracker-People.csv |
+    ConvertTo-OfficeProjectTable -Kind Resources -ColumnMap @{ Uid = 'Id'; Name = 'FullName' }
+```
+
+Maps two exports to task and resource tables ready for Import-OfficeProjectTable.
+
 ## PARAMETERS
 
 ### -ColumnMap

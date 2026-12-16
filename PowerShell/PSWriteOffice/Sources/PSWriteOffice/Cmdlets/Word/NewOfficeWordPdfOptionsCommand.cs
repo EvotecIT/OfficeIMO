@@ -10,9 +10,15 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.</summary>
 /// <example>
 ///   <summary>Configure metadata, page numbers, and font embedding.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordPdfOptions -Title 'Service report' -Author 'Evotec' -IncludePageNumbers -AllowSystemFontEmbedding
 /// Convert-OfficeDocument -Path .\Report.docx -To Pdf -OutputPath .\Report.pdf -Options $options</code>
+/// </example>
+/// <example>
+///   <summary>Publish a folder of reports as PDF.</summary>
+///   <code>$options = New-OfficeWordPdfOptions -PageSize A4 -Author 'Contoso IT' -Subject 'Q3 2026 reporting' -IncludePageNumbers
+/// Get-ChildItem -Path .\Reports\Q3 -Filter *.docx |
+///     Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf\Q3 -Options $options</code>
+///   <para>Converts every report with A4 defaults and PDF metadata, one report object per file.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordPdfExportOptions))]
@@ -28,7 +34,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
     /// <summary>PDF page size.</summary>
     [Parameter]
     [OfficePageSizeTransformation]
-    public PdfPageSize? PageSize { get; set; }
+    public OfficePageSize? PageSize { get; set; }
 
     /// <summary>PDF page orientation.</summary>
     [Parameter]
@@ -36,7 +42,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
 
     /// <summary>Fallback physical PDF page size for sections without page settings.</summary>
     [Parameter, OfficePageSizeTransformation]
-    public PdfPageSize? FallbackPageSize { get; set; }
+    public OfficePageSize? FallbackPageSize { get; set; }
 
     /// <summary>Fallback page orientation for sections without page settings.</summary>
     [Parameter]
@@ -118,8 +124,8 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
         if (FallbackPageSize.HasValue) options.FallbackPageSize = FallbackPageSize.Value;
         if (FallbackOrientation.HasValue) options.FallbackOrientation = FallbackOrientation.Value;
         if (HasMargins()) {
-            PdfPageMargins defaults = PdfPageMargins.Normal;
-            options.Margins = new PdfPageMargins(
+            OfficeInsets defaults = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(1));
+            options.Margins = new OfficeInsets(
                 MarginLeft.HasValue ? MarginLeft.Value : defaults.Left,
                 MarginTop.HasValue ? MarginTop.Value : defaults.Top,
                 MarginRight.HasValue ? MarginRight.Value : defaults.Right,

@@ -33,8 +33,8 @@ namespace OfficeIMO.Visio {
             ParentContainerIds = new ReadOnlyCollection<string>(new List<string>(parentContainerIds));
             NestedContainerIds = new ReadOnlyCollection<string>(new List<string>(nestedContainerIds));
             NestingDepth = nestingDepth;
-            Margin = margin;
-            HeadingHeight = headingHeight;
+            MarginInches = margin;
+            HeadingHeightInches = headingHeight;
             AutoResize = autoResize;
             Locked = locked;
             NoHighlight = noHighlight;
@@ -70,11 +70,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Maximum parent-container depth, where a top-level container has depth zero.</summary>
         public int NestingDepth { get; }
 
-        /// <summary>Outer member margin in the owning page unit.</summary>
-        public double Margin { get; }
+        /// <summary>Outer member margin.</summary>
+        public OfficeLength Margin => OfficeLength.Inches(MarginInches);
 
-        /// <summary>Heading height in the owning page unit.</summary>
-        public double HeadingHeight { get; }
+        internal double MarginInches { get; }
+
+        /// <summary>Heading height.</summary>
+        public OfficeLength HeadingHeight => OfficeLength.Inches(HeadingHeightInches);
+
+        internal double HeadingHeightInches { get; }
 
         /// <summary>Whether Visio may resize the container around members.</summary>
         public bool AutoResize { get; }
@@ -98,16 +102,22 @@ namespace OfficeIMO.Visio {
         public Color FillColor { get; }
 
         /// <summary>Container border color.</summary>
-        public Color LineColor { get; }
+        public Color StrokeColor => LineColor;
 
-        /// <summary>Container border weight in inches.</summary>
-        public double LineWeight { get; }
+        /// <summary>Container border width.</summary>
+        public OfficeLength StrokeWidth => OfficeLength.Inches(LineWeight);
+
+        internal Color LineColor { get; }
+
+        internal double LineWeight { get; }
 
         /// <summary>Container fill pattern.</summary>
         public int FillPattern { get; }
 
-        /// <summary>Container line pattern.</summary>
-        public int LinePattern { get; }
+        /// <summary>Container border dash style, or null when the container has no border.</summary>
+        public OfficeIMO.Drawing.OfficeStrokeDashStyle? StrokeDashStyle => VisioStroke.ToDashStyle(LinePattern);
+
+        internal int LinePattern { get; }
 
         /// <summary>Container heading text style, when modeled.</summary>
         public VisioTextStyle? TextStyle { get; }

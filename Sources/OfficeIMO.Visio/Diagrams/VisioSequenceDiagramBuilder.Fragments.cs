@@ -151,8 +151,8 @@ namespace OfficeIMO.Visio.Diagrams {
                 divider.LineColor = _theme.ControlConnector.LineColor;
                 divider.LinePattern = 2;
                 divider.LineWeight = Math.Max(0.008D, _theme.ControlConnector.LineWeight * 0.75D);
-                divider.EndArrow = EndArrow.None;
-                divider.BeginArrow = EndArrow.None;
+                divider.EndArrow = OfficeLineMarkerKind.None;
+                divider.StartArrow = OfficeLineMarkerKind.None;
                 page.AddToLayer(FragmentLayer, divider);
             }
 

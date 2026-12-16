@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example><summary>Pin a reusable visual to the report header.</summary>
 /// <code>$visual | ExcelImage -Document $book -Sheet Summary -Address B2:G12 -Name Health</code></example>
 /// <example><summary>Download and resize a status badge.</summary>
-/// <code>ExcelImage -Url https://status.example.com/badge.png -Address H1 -Width 4cm</code></example>
+/// <code>ExcelImage -Uri https://status.example.com/badge.png -Address H1 -Width 4cm</code></example>
 /// <example>
 /// <summary>Add a logo</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
@@ -38,7 +38,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Add an image from a URL</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Status.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelImage -Url https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'
+///         ExcelImage -Uri https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'
 ///     }
 /// }</code>
 /// <para>Downloads a published status badge and places it at a fixed width on the summary sheet.</para>
@@ -53,9 +53,9 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
     public string? Path { get; set; }
 
     /// <summary>HTTP or HTTPS image URI; local files use Path.</summary>
-    [Parameter(ParameterSetName = "Url", Mandatory = true)]
+    [Parameter(ParameterSetName = "Uri", Mandatory = true)]
     [ValidateNotNull]
-    public Uri? Url { get; set; }
+    public System.Uri? Uri { get; set; }
 
     /// <summary>ChartForgeX artifact, OfficeVisualSource, prepared visual or SVG path.</summary>
     [Parameter(ParameterSetName = "Visual", Mandatory = true, ValueFromPipeline = true)]
@@ -124,7 +124,7 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
 
     /// <summary>Movement and resizing behavior of a two-cell anchor.</summary>
     [Parameter()]
-    public ExcelImagePlacement Placement { get; set; } = ExcelImagePlacement.MoveAndSize;
+    public ExcelDrawingPlacement Placement { get; set; } = ExcelDrawingPlacement.MoveAndSize;
 
     /// <summary>Clockwise rotation in degrees.</summary>
     [Parameter()]
@@ -141,31 +141,30 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
         // All PowerShell binding/context work finishes before native asynchronous I/O.
         ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
         string? path = Path == null ? null : OfficePath.ResolveInput(SessionState, Path, literal: true)[0];
-        Uri? url = Url;
+        System.Uri? url = Uri;
         if (url != null) ExcelImageUrlPolicy.RequireWebUrl(url.ToString());
         OfficeVisualConversionResult? visual = ParameterSetName == "Visual" ? ResolveVisual(InputObject!, nativePlacement: true) : null;
         var options = new ExcelImageOptions {
             Width = Width, Height = Height, ScalePercent = Scale,
             OffsetX = OffsetX, OffsetY = OffsetY, EndOffsetX = EndOffsetX, EndOffsetY = EndOffsetY,
-            Name = Name, Title = Decorative ? null : Title ?? visual?.Title,
-            Description = Decorative ? null : AltText ?? visual?.AlternativeText,
-            LockAspectRatio = !NoLockAspectRatio, Placement = Placement, RotationDegrees = Rotation
+            Name = Name, AltTextTitle = Decorative ? null : Title ?? visual?.Title,
+            AltText = Decorative ? null : AltText ?? visual?.AltText,
+            LockAspectRatio = !NoLockAspectRatio, Placement = Placement, Rotation = Rotation
         };
         ExcelImage image;
         if (visual != null) {
-            options.ContentType = visual.PlacementMediaType;
             if (!range) {
                 options.ScalePercent = null;
                 options.Width ??= visual.Width * ((Scale ?? 100) / 100D);
                 options.Height ??= visual.Height * ((Scale ?? 100) / 100D);
             }
-            image = sheet.AddImage(Address, visual.GetPlacementBytes(), options);
+            image = sheet.AddImage(Address, visual.PlacementBytes, options);
         } else if (url != null) {
             image = await sheet.AddImageAsync(Address, url, options, CancelToken).ConfigureAwait(false);
         } else {
             image = sheet.AddImage(Address, path!, options);
         }
-        if (Decorative || visual?.IsDecorative == true && AltText == null && Title == null) image.Decorative();
+        if (Decorative || visual?.Decorative == true && AltText == null && Title == null) image.Decorative();
         if (PassThru) WriteObject(image);
     }
 

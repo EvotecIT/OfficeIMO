@@ -25,7 +25,7 @@ internal sealed class MarkdownToAdfConverter {
         if (_localIdFactory == null) {
             // Hash task content once; nested task lists already belong to their outer root.
             // Unrelated Markdown is neither rendered nor serialized for task identities.
-            string json = new AdfDocument(GetTaskIdentityRoots(options)).ToJson(options.Limits, cancellationToken: options.Limits.CancellationToken);
+            string json = AdfJsonSerializer.Serialize(new AdfDocument(GetTaskIdentityRoots(options)), indented: false, options.Limits);
             using var hash = System.Security.Cryptography.SHA256.Create();
             _identityRoot = BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(json)));
         }
@@ -63,12 +63,12 @@ internal sealed class MarkdownToAdfConverter {
             case ImageBlock imageBlock:
                 if (!string.IsNullOrEmpty(imageBlock.Title) || !string.IsNullOrEmpty(imageBlock.Caption) || imageBlock.Width.HasValue || imageBlock.Height.HasValue || !string.IsNullOrEmpty(imageBlock.LinkUrl) || imageBlock.PictureSources.Count > 0)
                     diagnostics.Add(Warning("MARKDOWN_IMAGE_PROPERTIES_DROPPED", path, "ADF image projection retains the source and alternate text; Markdown image title, caption, sizing, picture sources and wrapping link properties were omitted."));
-                var blockMedia = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", imageBlock.Path).SetAttribute("alt", imageBlock.PlainAlt ?? string.Empty);
+                var blockMedia = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", imageBlock.Path).SetAttribute("alt", imageBlock.PlainAltText ?? string.Empty);
                 return new AdfNode("mediaSingle") { Content = { blockMedia } }.SetAttribute("layout", "center");
             case ParagraphBlock paragraph:
                 if (paragraph.Inlines.Nodes.Count == 1 && paragraph.Inlines.Nodes[0] is ImageInline image) {
                     if (!string.IsNullOrEmpty(image.Title)) diagnostics.Add(Warning("MARKDOWN_IMAGE_TITLE_DROPPED", path, "ADF external media does not preserve Markdown image titles."));
-                    var media = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", image.Src).SetAttribute("alt", image.PlainAlt);
+                    var media = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", image.Src).SetAttribute("alt", image.PlainAltText);
                     return new AdfNode("mediaSingle") { Content = { media } }.SetAttribute("layout", "center");
                 }
                 return WithInlines(new AdfNode("paragraph"), paragraph.Inlines, path, diagnostics);
@@ -276,7 +276,7 @@ internal sealed class MarkdownToAdfConverter {
                     break;
                 case ImageInline image:
                     diagnostics.Add(Warning("MARKDOWN_INLINE_IMAGE_PROJECTED", inlinePath, "Inline Markdown images are represented by their linked alternate text; ADF external media requires a block container."));
-                    target.Add(AdfNode.TextNode(image.PlainAlt.Length == 0 ? image.Src : image.PlainAlt,
+                    target.Add(AdfNode.TextNode(image.PlainAltText.Length == 0 ? image.Src : image.PlainAltText,
                         inheritedMarks.Any(mark => mark.Type == "link") ? CloneMarks(inheritedMarks) :
                         AddMark(inheritedMarks, new AdfMark("link").SetAttribute("href", image.Src))));
                     break;

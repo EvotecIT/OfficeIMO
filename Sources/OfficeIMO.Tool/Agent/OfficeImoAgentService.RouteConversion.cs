@@ -84,7 +84,7 @@ internal sealed partial class OfficeImoAgentService {
         }
         OfficeWorkflowRoute route = found
             ?? throw new AgentUsageException("No conversion route converts '" + extension + "' to '" + target
-                + "'. Use officeimo_capabilities with operation 'convert' to list the supported routes.");
+                + "'. Use officeimo_list_capabilities with operation 'convert' to list the supported routes.");
         PdfEpubOptions? epub = epubLayout is { } layout ? new PdfEpubOptions { Layout = layout } : null;
         if (ocr) {
             try {

@@ -140,7 +140,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelTemplateBindingReport`
+- `System.Boolean`
 
 ## RELATED LINKS
 

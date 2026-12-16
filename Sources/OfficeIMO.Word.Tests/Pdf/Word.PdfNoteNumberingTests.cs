@@ -23,12 +23,12 @@ public sealed class WordPdfNoteNumberingTests {
         source.Sections[0].AddEndnoteProperties(WordNumberFormat.Chicago,
             WordEndnotePosition.DocumentEnd, WordNoteNumberRestart.Continuous, startNumber: 3981);
         for (int index = 0; index < 110; index++)
-            source.AddParagraph("REF").AddEndNote("BODY");
+            source.AddParagraph("REF").AddEndnote("BODY");
 
         if (mixWithLetterLabels) {
             source.Sections[0].AddFootnoteProperties(WordNumberFormat.LowerLetter,
                 WordFootnotePosition.PageBottom, WordNoteNumberRestart.Continuous, startNumber: 65_535);
-            source.AddParagraph("LAST").AddFootNote("FOOT");
+            source.AddParagraph("LAST").AddFootnote("FOOT");
         }
         var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-note-number-format-unsupported");
@@ -58,7 +58,7 @@ public sealed class WordPdfNoteNumberingTests {
         source.Sections[0].AddFootnoteProperties(WordNumberFormat.LowerLetter,
             WordFootnotePosition.PageBottom, WordNoteNumberRestart.Continuous, startNumber: 65_535);
         for (int index = 0; index < 40; index++)
-            source.AddParagraph("REF").AddFootNote("BODY");
+            source.AddParagraph("REF").AddFootnote("BODY");
 
         Assert.Throws<InvalidDataException>(() => source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false
@@ -96,10 +96,10 @@ public sealed class WordPdfNoteNumberingTests {
                 properties.RemoveAllChildren<W.EndnoteProperties>();
             });
         }
-        source.AddParagraph("FIRSTREF").AddFootNote("FIRSTBODY");
-        source.AddParagraph("SECONDREF").AddFootNote("SECONDBODY");
-        source.AddParagraph("ENDREF").AddEndNote("ENDBODY");
-        source.AddParagraph("NEXTENDREF").AddEndNote("NEXTENDBODY");
+        source.AddParagraph("FIRSTREF").AddFootnote("FIRSTBODY");
+        source.AddParagraph("SECONDREF").AddFootnote("SECONDBODY");
+        source.AddParagraph("ENDREF").AddEndnote("ENDBODY");
+        source.AddParagraph("NEXTENDREF").AddEndnote("NEXTENDBODY");
 
         string text = ReadPdfText(source, false);
         Assert.Contains("FIRSTREF" + firstLabel + "SECONDREF" + secondLabel, text);
@@ -121,10 +121,10 @@ public sealed class WordPdfNoteNumberingTests {
             WordEndnotePosition.DocumentEnd, WordNoteNumberRestart.Continuous, startNumber: 9);
         WordParagraph foot = table ? source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0] : source.AddParagraph();
         foot.Text = "FOOTREF";
-        foot.AddFootNote("FOOTBODY");
+        foot.AddFootnote("FOOTBODY");
         WordParagraph end = table ? source.Tables[0].Rows[0].Cells[0].AddParagraph() : source.AddParagraph();
         end.Text = "ENDREF";
-        end.AddEndNote("ENDBODY");
+        end.AddEndnote("ENDBODY");
 
         string text = ReadPdfText(source, native);
         Assert.Contains("FOOTREFC", text);
@@ -138,8 +138,8 @@ public sealed class WordPdfNoteNumberingTests {
     [InlineData(true)]
     public void DefaultFootnoteAndEndnoteLabelsUseTheirDistinctFormats(bool native) {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("FOOTREF").AddFootNote("FOOTBODY");
-        source.AddParagraph("ENDREF").AddEndNote("ENDBODY");
+        source.AddParagraph("FOOTREF").AddFootnote("FOOTBODY");
+        source.AddParagraph("ENDREF").AddEndnote("ENDBODY");
 
         string text = ReadPdfText(source, native);
         Assert.Contains("FOOTREF1", text);
@@ -166,11 +166,11 @@ public sealed class WordPdfNoteNumberingTests {
         WordNoteNumberRestart policy = restart ? WordNoteNumberRestart.EachSection : WordNoteNumberRestart.Continuous;
         source.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter,
             WordFootnotePosition.PageBottom, policy, startNumber: 3);
-        source.AddParagraph("FIRSTREF").AddFootNote("FIRSTBODY");
+        source.AddParagraph("FIRSTREF").AddFootnote("FIRSTBODY");
         WordSection second = source.AddSection();
         second.AddFootnoteProperties(WordNumberFormat.UpperLetter,
             WordFootnotePosition.PageBottom, policy, startNumber: 3);
-        second.AddParagraph("SECONDREF").AddFootNote("SECONDBODY");
+        second.AddParagraph("SECONDREF").AddFootnote("SECONDBODY");
 
         string text = ReadPdfText(source, false);
         Assert.Contains("FIRSTREFC", text);
@@ -186,7 +186,7 @@ public sealed class WordPdfNoteNumberingTests {
         WordSection section = source.AddSection();
         section.AddFootnoteProperties(WordNumberFormat.UpperLetter,
             WordFootnotePosition.PageBottom, WordNoteNumberRestart.Continuous, startNumber: 3);
-        section.AddParagraph("FOOTREF").AddFootNote("FOOTBODY");
+        section.AddParagraph("FOOTREF").AddFootnote("FOOTBODY");
         string text = ReadPdfText(source, false);
         Assert.Contains("FOOTREFC", text);
         Assert.Contains("CFOOTBODY", text);
@@ -197,7 +197,7 @@ public sealed class WordPdfNoteNumberingTests {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter,
             WordFootnotePosition.PageBottom, WordNoteNumberRestart.EachPage, startNumber: 3);
-        source.AddParagraph("FOOTREF").AddFootNote("FOOTBODY");
+        source.AddParagraph("FOOTREF").AddFootnote("FOOTBODY");
         var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-note-page-restart-approximated");
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
@@ -213,8 +213,8 @@ public sealed class WordPdfNoteNumberingTests {
             WordFootnotePosition.PageBottom, WordNoteNumberRestart.Continuous, startNumber: 28);
         source.Sections[0].AddEndnoteProperties(WordNumberFormat.UpperLetter,
             WordEndnotePosition.DocumentEnd, WordNoteNumberRestart.Continuous, startNumber: 28);
-        source.AddParagraph("FOOTREF").AddFootNote("FOOTBODY");
-        source.AddParagraph("ENDREF").AddEndNote("ENDBODY");
+        source.AddParagraph("FOOTREF").AddFootnote("FOOTBODY");
+        source.AddParagraph("ENDREF").AddEndnote("ENDBODY");
         string text = ReadPdfText(source, native);
         Assert.Contains("FOOTREFbb", text);
         Assert.Contains("ENDREFBB", text);

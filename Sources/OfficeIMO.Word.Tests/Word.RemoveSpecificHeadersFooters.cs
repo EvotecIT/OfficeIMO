@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
-                WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Default);
+                document.RemoveHeaders(OfficeHeaderFooterKind.Default);
+                document.RemoveFooters(OfficeHeaderFooterKind.Default);
                 document.Save();
             }
 
@@ -56,8 +56,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Even);
-                WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Even);
+                document.RemoveHeaders(OfficeHeaderFooterKind.Even);
+                document.RemoveFooters(OfficeHeaderFooterKind.Even);
                 document.Save();
             }
 
@@ -88,8 +88,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.First);
-                WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.First);
+                document.RemoveHeaders(OfficeHeaderFooterKind.First);
+                document.RemoveFooters(OfficeHeaderFooterKind.First);
                 document.Save();
             }
 

@@ -12,7 +12,7 @@ public sealed class PdfGraphicsGradientResourceTests {
     [InlineData(true, PdfObjectSerializationMode.ForwardOnly)]
     public void DifferentCoordinateShadingsShareColorAndAlphaFunctions(bool radial, PdfObjectSerializationMode mode) {
         var document = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(160D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(160D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
         },
             FileVersion = PdfFileVersion.Pdf17, ObjectSerializationMode = mode });

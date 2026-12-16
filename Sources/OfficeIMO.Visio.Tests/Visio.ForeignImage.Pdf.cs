@@ -145,7 +145,7 @@ public partial class VisioForeignImageRenderingTests {
         var page = document.Pages[0];
         page.Shapes[0].Text = "Shape text";
         page.Shapes[0].TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Missing Shape Font" };
-        page.Connectors.Add(new VisioConnector("2", new OfficePoint(0.5, 0.5), new OfficePoint(3.5, 0.5)) {
+        page.ConnectorList.Add(new VisioConnector("2", new OfficePoint(0.5, 0.5), new OfficePoint(3.5, 0.5)) {
             Label = "Connector label",
             TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Missing Label Font" }
         });

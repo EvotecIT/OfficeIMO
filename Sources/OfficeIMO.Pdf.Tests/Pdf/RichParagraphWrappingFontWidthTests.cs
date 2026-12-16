@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests.Pdf {
             var normalLines = ExtractLines(normalResult);
 
             Assert.Equal(new[] { "Wide", "9999" }, superscriptLine.ConvertAll(ExtractText).ToArray());
-            Assert.Equal(PdfTextBaseline.Superscript, ExtractBaseline(superscriptLine[1]));
+            Assert.Equal(OfficeTextBaseline.Superscript, ExtractBaseline(superscriptLine[1]));
             Assert.True(normalLines.Count > 1, "Expected unscaled text to wrap where superscript can remain on the same line.");
         }
     }

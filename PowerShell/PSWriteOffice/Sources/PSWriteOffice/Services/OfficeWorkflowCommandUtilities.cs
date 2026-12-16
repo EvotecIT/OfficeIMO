@@ -23,11 +23,8 @@ internal static class OfficeWorkflowCommandUtilities {
 
     /// <summary>Rejects an explicitly selected single-file codec route before output publication.</summary>
     internal static void EnsureSupportedInput(string input, string output, OfficeConversionOptions options) {
-        string extension = OfficeConversionCapabilityCatalog.GetSourceExtension(OfficeConverter.ConversionSourceName(input, options));
-        EnsureSupportedRoutes(OfficeConverter.Routes.Where(route =>
-            (options.RouteId == null || string.Equals(route.Id, options.RouteId, StringComparison.OrdinalIgnoreCase)) &&
-            string.Equals(route.TargetExtension, Path.GetExtension(output), StringComparison.OrdinalIgnoreCase) &&
-            route.SourceExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)));
+        EnsureSupportedRoutes(OfficeConverter.FindRoutes(input, Path.GetExtension(output), options).Where(route =>
+            options.RouteId == null || string.Equals(route.Id, options.RouteId, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>Keeps caller-managed .NET image codecs outside this PowerShell host.</summary>
@@ -51,8 +48,8 @@ internal static class OfficeWorkflowCommandUtilities {
 
     /// <summary>Publishes a saved-job outcome with its summary assigned before a single combined conversion/recording error.</summary>
     internal static void WriteSavedJobOutcome(AsyncPSCmdlet command, OfficeBatchSummary result,
-        OfficeBatchReport? report, string? summaryVariable, bool allowEmpty, bool itemResults) {
-        if (!string.IsNullOrWhiteSpace(summaryVariable)) command.SessionState.PSVariable.Set(summaryVariable, result);
+        OfficeBatchReport? report, string? reportVariable, bool allowEmpty, bool itemResults) {
+        if (!string.IsNullOrWhiteSpace(reportVariable)) command.SessionState.PSVariable.Set(reportVariable, result);
         ErrorRecord? error = GetBatchError(result, allowEmpty, "OfficeConversionJob");
         if (report?.RecordingError is { } recordingError) {
             string conversion = error?.Exception.Message ?? (result.Cancelled

@@ -173,9 +173,9 @@ namespace OfficeIMO.Tests {
                 normal.StyleRunProperties.FontSize!.Val!.Value);
 
             WordTable table = Assert.Single(document.Tables);
-            Assert.Equal(applyTheme ? WordParagraphAlignment.Right : (WordParagraphAlignment?)null,
+            Assert.Equal(applyTheme ? OfficeAlignment.Right : (OfficeAlignment?)null,
                 table.Rows[1].Cells[1].Paragraphs.First(p => !string.IsNullOrEmpty(p.Text)).Alignment);
-            Assert.NotEqual(WordParagraphAlignment.Right, table.Rows[1].Cells[0].Paragraphs.First(p => !string.IsNullOrEmpty(p.Text)).Alignment);
+            Assert.NotEqual(OfficeAlignment.Right, table.Rows[1].Cells[0].Paragraphs.First(p => !string.IsNullOrEmpty(p.Text)).Alignment);
         }
 
         [Fact]

@@ -41,7 +41,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var eyebrow = GetMetadata(document, "eyebrow");
 
         var design = PowerPointDeckDesign.FromBrand(
-            accent,
+            OfficeColor.Parse(accent),
             seed,
             ParseDesignMood(GetMetadata(document, "mood") ?? GetMetadata(document, "design-mood")),
             name: themeName,
@@ -173,7 +173,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
     private static PowerPointCardContent CreateCardContent(OfficeMarkupCardBlock card) {
         var title = string.IsNullOrWhiteSpace(card.Title) ? FirstNonEmptyLine(card.Body) ?? "Card" : card.Title!;
         var items = ExtractListLines(card.Body, title).ToList();
-        return new PowerPointCardContent(title, items, ToPowerPointColor(GetAttribute(card.Attributes, "accent")));
+        return new PowerPointCardContent(title, items, ToPowerPointColor(GetAttribute(card.Attributes, "accent")) is { } accent ? OfficeColor.Parse(accent) : null);
     }
 
     private static PowerPointProcessStep CreateProcessStep(string text, int number) {
@@ -224,9 +224,9 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(metrics.Vertical(SlideHeight + 0.34)),
             "OfficeIMO Markup Canvas Wash");
         wash.FillColor = theme.AccentLightColor;
-        wash.FillTransparency = strong ? 8 : 24;
-        wash.OutlineColor = theme.AccentLightColor;
-        wash.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+        wash.FillOpacity = strong ? 0.92D : 0.76D;
+        wash.StrokeColor = theme.AccentLightColor;
+        wash.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 
         var rail = slide.AddShape(
             OfficePresetShapeType.Rectangle,
@@ -236,9 +236,9 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(metrics.Height),
             "OfficeIMO Markup Canvas Rail");
         rail.FillColor = theme.AccentColor;
-        rail.FillTransparency = strong ? 0 : 16;
-        rail.OutlineColor = theme.AccentColor;
-        rail.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+        rail.FillOpacity = strong ? 1D : 0.84D;
+        rail.StrokeColor = theme.AccentColor;
+        rail.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 
         var rule = slide.AddShape(
             OfficePresetShapeType.Rectangle,
@@ -248,8 +248,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(metrics.Vertical(0.035)),
             "OfficeIMO Markup Canvas Rule");
         rule.FillColor = theme.AccentColor;
-        rule.OutlineColor = theme.AccentColor;
-        rule.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+        rule.StrokeColor = theme.AccentColor;
+        rule.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
     }
 
     private static void AddSummaryCards(PowerPointSlide slide, PowerPointDesignTheme theme, IReadOnlyList<string> items, SlideCanvasMetrics metrics) {
@@ -271,8 +271,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 OfficeIMO.OfficeLength.Inches(cardHeight),
                 "OfficeIMO Markup Summary Card");
             card.FillColor = theme.PanelColor;
-            card.OutlineColor = theme.PanelBorderColor;
-            card.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
+            card.StrokeColor = theme.PanelBorderColor;
+            card.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.75);
 
             var accent = slide.AddShape(
                 OfficePresetShapeType.Rectangle,
@@ -282,8 +282,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 OfficeIMO.OfficeLength.Inches(metrics.Vertical(0.08)),
                 "OfficeIMO Markup Summary Card Accent");
             accent.FillColor = (index % 2 == 0 ? theme.AccentColor : theme.WarningColor);
-            accent.OutlineColor = accent.FillColor;
-            accent.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+            accent.StrokeColor = accent.FillColor;
+            accent.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 
             var number = slide.AddTextBox((index + 1).ToString("00", CultureInfo.InvariantCulture),global::OfficeIMO.OfficeLength.Inches(x + metrics.Horizontal(0.18)),global::OfficeIMO.OfficeLength.Inches(top + metrics.Vertical(0.25)),global::OfficeIMO.OfficeLength.Inches(metrics.Horizontal(0.52)),global::OfficeIMO.OfficeLength.Inches(metrics.Vertical(0.3)));
             ApplyTextStyle(number, new OfficeMarkupResolvedStyle {
@@ -330,7 +330,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
     private static void AddDesignerColumnRegion(
         PowerPointSlide slide,
         PowerPointDesignTheme theme,
-        PowerPointLayoutBox bounds,
+        OfficeRect bounds,
         IReadOnlyList<OfficeMarkupBlock> blocks,
         OfficeMarkupStyleResolver styleResolver,
         int columnIndex) {
@@ -342,14 +342,14 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var panel = slide.AddRectangle(bounds.Left, bounds.Top, bounds.Width, bounds.Height,
             "OfficeIMO Markup Semantic Column Panel");
         panel.FillColor = theme.PanelColor;
-        panel.OutlineColor = theme.PanelBorderColor;
-        panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.85);
+        panel.StrokeColor = theme.PanelBorderColor;
+        panel.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0.85);
 
         var accent = slide.AddRectangle(bounds.Left, bounds.Top, bounds.Width, OfficeIMO.OfficeLength.Centimeters(0.14),
             "OfficeIMO Markup Semantic Column Accent");
         accent.FillColor = (columnIndex % 2 == 0 ? theme.AccentColor : theme.Accent2Color);
-        accent.OutlineColor = accent.FillColor;
-        accent.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+        accent.StrokeColor = accent.FillColor;
+        accent.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 
         var cursor = new LayoutCursor(
             bounds.Left.ToInches() + 0.18,
@@ -375,8 +375,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 OfficeIMO.OfficeLength.Inches(0.03),
                 "OfficeIMO Markup Semantic Column Rule");
             rule.FillColor = theme.AccentColor;
-            rule.OutlineColor = theme.AccentColor;
-            rule.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+            rule.StrokeColor = theme.AccentColor;
+            rule.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 
             cursor.Advance(0.58);
             startIndex = 1;

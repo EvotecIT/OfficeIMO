@@ -30,7 +30,7 @@ public sealed class IWorkKeynoteImageResizeTests {
     public void Resized_and_Apple_edited_sources_retain_images_frames_stacking_and_strict_saved_PowerPoint(bool edited) {
         var original = Source().ReadKeynote();
         string name = "keynote-preserved-resized" + (edited ? "-edited" : "") + "-v15.4.key";
-        var source = IWorkSourceDocument.Load(Fixture(name)); var projection = source.ReadKeynote();
+        var source = IWorkDocument.Load(Fixture(name)); var projection = source.ReadKeynote();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         using var conversion = source.ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         conversion.RequireCompleteEditableReconstruction();
@@ -41,7 +41,7 @@ public sealed class IWorkKeynoteImageResizeTests {
         for (int index = 0; index < 3; index++) {
             var expected = Assert.Single(original.Slides[index].Images);
             var image = Assert.Single(projection.Slides[index].Images);
-            Assert.Equal(expected.GetBytes(), image.GetBytes()); Assert.Equal(expected.AccessibilityDescription, image.AccessibilityDescription);
+            Assert.Equal(expected.ToBytes(), image.ToBytes()); Assert.Equal(expected.AltText, image.AltText);
             Assert.Equal(expected.SourceIdentity!.RecordIdentifier, image.SourceIdentity!.RecordIdentifier);
             Assert.Equal(96, image.PixelWidth); Assert.Equal(64, image.PixelHeight);
             Assert.Equal(index == 2 ? 100 : 80, image.Geometry!.LeftPoints);
@@ -51,8 +51,8 @@ public sealed class IWorkKeynoteImageResizeTests {
             Assert.Equal(original.Slides[index].Drawables.Select(drawable => drawable.Kind),
                 projection.Slides[index].Drawables.Select(drawable => drawable.Kind));
             var picture = Assert.Single(saved.Slides[index].Images); var oracle = Assert.Single(native.Slides[index].Images);
-            Assert.Equal(image.GetBytes(), picture.GetImageBytes()); Assert.Equal(oracle.GetImageBytes(), picture.GetImageBytes());
-            Assert.Equal(image.AccessibilityDescription, picture.AltText); Assert.Equal(oracle.AltText, picture.AltText);
+            Assert.Equal(image.ToBytes(), picture.ToBytes()); Assert.Equal(oracle.ToBytes(), picture.ToBytes());
+            Assert.Equal(image.AltText, picture.AltText); Assert.Equal(oracle.AltText, picture.AltText);
             Assert.Equal(OfficeLength.Points(image.Geometry.LeftPoints), picture.Left); Assert.Equal(OfficeLength.Points(image.Geometry.TopPoints), picture.Top);
             Assert.Equal(OfficeLength.Points(image.Geometry.WidthPoints), picture.Width); Assert.Equal(OfficeLength.Points(image.Geometry.HeightPoints), picture.Height);
             Assert.Equal(oracle.Left, picture.Left); Assert.Equal(oracle.Top, picture.Top); Assert.Equal(oracle.Height, picture.Height);
@@ -71,10 +71,10 @@ public sealed class IWorkKeynoteImageResizeTests {
         second.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         var saved = (Bytes: first.ToBytes(out var nativeReport2, AcceptCaches()), Report: nativeReport2);
         Assert.Equal(saved.Bytes, second.ToBytes(AcceptCaches()));
-        var edited = Jpeg(IWorkSourceDocument.Load(saved.Bytes));
+        var edited = Jpeg(IWorkDocument.Load(saved.Bytes));
         Assert.Equal(100, edited.Geometry!.LeftPoints); Assert.Equal(130, edited.Geometry.TopPoints);
         Assert.Equal(300, edited.Geometry.WidthPoints); Assert.Equal(180, edited.Geometry.HeightPoints);
-        Assert.Equal(image.GetBytes(), edited.GetBytes()); Assert.Single(saved.Report.UpdatedRecords);
+        Assert.Equal(image.ToBytes(), edited.ToBytes()); Assert.Single(saved.Report.UpdatedRecords);
         Assert.Equal(600, image.Geometry!.WidthPoints); Assert.Equal(240, image.Geometry.HeightPoints);
 
         first.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)projection.SlideSize!.WidthPoints - 300),
@@ -108,9 +108,9 @@ public sealed class IWorkKeynoteImageResizeTests {
         Assert.Equal(new byte[] { 9 }, output.ToArray());
     }
 
-    private static IWorkSourceDocument Source() => IWorkSourceDocument.Load(Fixture("keynote-created-images-edited-v15.4.key"));
+    private static IWorkDocument Source() => IWorkDocument.Load(Fixture("keynote-created-images-edited-v15.4.key"));
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports", name);
-    private static IWorkImageAsset Jpeg(IWorkSourceDocument source) => source.ReadKeynote().Slides.SelectMany(slide => slide.Images)
-        .Single(image => image.MediaType == "image/jpeg");
+    private static IWorkImageAsset Jpeg(IWorkDocument source) => source.ReadKeynote().Slides.SelectMany(slide => slide.Images)
+        .Single(image => image.ContentType == "image/jpeg");
     private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
 }

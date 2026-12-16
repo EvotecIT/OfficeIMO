@@ -7,11 +7,11 @@ internal sealed partial class PublisherPageProjector {
     private static void ProjectTableArtwork(PublisherTable table, OfficeDrawing drawing) {
         foreach (PublisherTableCell cell in table.Cells) {
             if (!cell.FillColor.HasValue) continue;
-            OfficeShape fill = OfficeShape.Rectangle(cell.Width, cell.Height);
+            OfficeShape fill = OfficeShape.Rectangle(cell.WidthPoints, cell.HeightPoints);
             fill.FillColor = cell.FillColor; fill.StrokeWidth = 0;
-            drawing.AddShape(fill, cell.X, cell.Y);
+            drawing.AddShape(fill, cell.XPoints, cell.YPoints);
         }
-        double[] xs = Boundaries(table.ColumnWidths), ys = Boundaries(table.RowHeights);
+        double[] xs = Boundaries(table.ColumnWidthPoints), ys = Boundaries(table.RowHeightPoints);
         foreach (PublisherTableBorderSegment border in table.BorderSegments.OrderBy(item => item.FirstRow == item.LastRow)) {
             bool horizontal = border.FirstRow == border.LastRow;
             double x1 = xs[border.FirstColumn], x2 = xs[border.LastColumn];

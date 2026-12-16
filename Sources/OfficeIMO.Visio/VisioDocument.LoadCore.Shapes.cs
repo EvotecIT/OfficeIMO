@@ -116,16 +116,16 @@ namespace OfficeIMO.Visio {
                         shape.FillColor = ParseColor(v, shape.FillColor);
                         break;
                     case "LeftMargin":
-                        EnsureTextStyle(shape).LeftMargin = ParseDouble(v);
+                        EnsureTextStyle(shape).LeftMarginInches = ParseDouble(v);
                         break;
                     case "RightMargin":
-                        EnsureTextStyle(shape).RightMargin = ParseDouble(v);
+                        EnsureTextStyle(shape).RightMarginInches = ParseDouble(v);
                         break;
                     case "TopMargin":
-                        EnsureTextStyle(shape).TopMargin = ParseDouble(v);
+                        EnsureTextStyle(shape).TopMarginInches = ParseDouble(v);
                         break;
                     case "BottomMargin":
-                        EnsureTextStyle(shape).BottomMargin = ParseDouble(v);
+                        EnsureTextStyle(shape).BottomMarginInches = ParseDouble(v);
                         break;
                     case "VerticalAlign":
                         if (TryParseCellIntValue(v, out int verticalAlign) &&
@@ -143,22 +143,22 @@ namespace OfficeIMO.Visio {
                         LoadTextBackgroundTransparency(EnsureTextStyle(shape), cell);
                         break;
                     case "TxtPinX":
-                        EnsureTextStyle(shape).TextPinX = ParseDouble(v);
+                        EnsureTextStyle(shape).TextPinXInches = ParseDouble(v);
                         break;
                     case "TxtPinY":
-                        EnsureTextStyle(shape).TextPinY = ParseDouble(v);
+                        EnsureTextStyle(shape).TextPinYInches = ParseDouble(v);
                         break;
                     case "TxtWidth":
-                        EnsureTextStyle(shape).TextWidth = ParseDouble(v);
+                        EnsureTextStyle(shape).TextWidthInches = ParseDouble(v);
                         break;
                     case "TxtHeight":
-                        EnsureTextStyle(shape).TextHeight = ParseDouble(v);
+                        EnsureTextStyle(shape).TextHeightInches = ParseDouble(v);
                         break;
                     case "TxtLocPinX":
-                        EnsureTextStyle(shape).TextLocPinX = ParseDouble(v);
+                        EnsureTextStyle(shape).TextLocPinXInches = ParseDouble(v);
                         break;
                     case "TxtLocPinY":
-                        EnsureTextStyle(shape).TextLocPinY = ParseDouble(v);
+                        EnsureTextStyle(shape).TextLocPinYInches = ParseDouble(v);
                         break;
                     case "TxtAngle":
                         EnsureTextStyle(shape).TextAngle = ParseDouble(v);
@@ -321,7 +321,7 @@ namespace OfficeIMO.Visio {
 
             XElement? hyperlinkSection = sectionElements.FirstOrDefault(e => e.Attribute("N")?.Value == "Hyperlink");
             if (hyperlinkSection != null) {
-                ParseHyperlinks(hyperlinkSection, ns, shape.Hyperlinks);
+                ParseHyperlinks(hyperlinkSection, ns, shape.HyperlinkList);
             }
 
             XElement? userSection = sectionElements.FirstOrDefault(e => e.Attribute("N")?.Value == "User");
@@ -395,7 +395,7 @@ namespace OfficeIMO.Visio {
             List<XElement> childElements = childShapes.Elements(ns + "Shape").ToList();
             foreach (XElement childElement in childElements) {
                 VisioShape childShape = ParseShapeCore(childElement, ns, faceNamesById, shape, depth + 1, textBackgroundColors, paintStyles, cancellationToken);
-                shape.Children.Add(childShape);
+                shape.ChildList.Add(childShape);
             }
         }
     }

@@ -17,8 +17,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         {
             PowerPointTextRun run = box.Paragraphs[0].AddText("TAIL"); run.FontSize = global::OfficeIMO.OfficeLength.Points(16); run.Bold = true;
         }
-        if (absoluteLeading) box.Paragraphs[0].LineSpacing = global::OfficeIMO.OfficeLength.Points(30);
-        else box.Paragraphs[0].LineSpacingMultiplier = 1.2D;
+        if (absoluteLeading) box.Paragraphs[0].LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
+        else box.Paragraphs[0].LineSpacing = OfficeLineSpacing.Multiple(1.2D);
         box.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(50, 20));
 
         var diagnostics = new List<OfficeDiagnostic>();

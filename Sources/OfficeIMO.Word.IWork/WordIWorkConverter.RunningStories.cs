@@ -52,7 +52,7 @@ public static partial class WordIWorkConverter {
         long width = RunningStoryWidthTwips(layout!);
         WordParagraph paragraph = addParagraph(string.Empty);
         InitializeParagraphSpacing(paragraph);
-        paragraph.Alignment = WordParagraphAlignment.Left;
+        paragraph.Alignment = OfficeAlignment.Left;
         // The shared line has one paragraph mark. Use the leading field's effective size.
         IWorkTextParagraph leading = stories[0].Content.Paragraphs[0];
         if ((leading.Runs.FirstOrDefault()?.Style.FontSizePoints ?? leading.Style.TextStyle.FontSizePoints) is double size) {
@@ -98,7 +98,7 @@ public static partial class WordIWorkConverter {
             && paragraph.Runs.All(run => run.InlineObject == null)
             && !text.Any(char.IsControl) && text.IndexOf('\u2028') < 0 && text.IndexOf('\u2029') < 0
             && OfficeTextElements.ResolveBaseDirection(text) != OfficeTextDirection.RightToLeft
-            && style.Alignment is null or IWorkTextAlignment.Natural or IWorkTextAlignment.Left
+            && style.Alignment is null or OfficeAlignment.Start or OfficeAlignment.Left
             && style.FirstLineIndentPoints.GetValueOrDefault() == 0 && style.LeftIndentPoints.GetValueOrDefault() == 0
             && style.RightIndentPoints.GetValueOrDefault() == 0 && style.SpaceBeforePoints.GetValueOrDefault() == 0
             && style.SpaceAfterPoints.GetValueOrDefault() == 0 && style.LineSpacingMultiplier.GetValueOrDefault(1) == 1

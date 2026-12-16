@@ -48,19 +48,19 @@ public sealed class ReaderTests {
         var result = reader.ReadDocument(stream, "manual.chm", new ReaderOptions { ComputeHashes = true });
         Assert.Equal(ReaderInputKind.Chm, result.Kind); Assert.Equal(11, stream.Position); Assert.True(stream.CanRead);
         using var sha = SHA256.Create(); string hash = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
-        Assert.Equal(hash, result.Source.SourceHash); Assert.Equal(bytes.Length, result.Source.LengthBytes);
+        Assert.Equal(hash, result.Source.SourceHash); Assert.Equal(bytes.Length, result.Source.Length);
         Assert.All(result.Chunks, chunk => { Assert.Equal(ReaderInputKind.Chm, chunk.Kind); Assert.Equal(hash, chunk.SourceHash); Assert.StartsWith("manual.chm!/", chunk.Location.Path); });
         Assert.Contains(result.Chunks, chunk => chunk.Location.Path == "manual.chm!/guide/details.html" && chunk.Text.Contains("42"));
         Assert.NotEmpty(result.Blocks); Assert.NotEmpty(result.Tables); Assert.NotEmpty(result.Links);
         Assert.Equal(result.Blocks.Count, result.Blocks.Select(block => block.Id).Distinct().Count());
-        Assert.Equal(ReaderInputKind.Chm, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result)).Kind);
+        Assert.Equal(ReaderInputKind.Chm, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result)).Kind);
         result.SchemaVersion = 11;
-        string chmBinding = OfficeDocumentReadResultJson.Serialize(result);
-        Assert.Equal(ReaderInputKind.Chm, OfficeDocumentReadResultJson.Deserialize(chmBinding).Kind);
+        string chmBinding = OfficeDocumentReadResultJson.ToJson(result);
+        Assert.Equal(ReaderInputKind.Chm, OfficeDocumentReadResult.Parse(chmBinding).Kind);
         var oldBindingJson = System.Text.Json.Nodes.JsonNode.Parse(chmBinding)!;
         oldBindingJson["schemaVersion"] = 10;
         string oldBinding = oldBindingJson.ToJsonString();
-        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.Deserialize(oldBinding));
+        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResult.Parse(oldBinding));
     }
 
     [Fact]

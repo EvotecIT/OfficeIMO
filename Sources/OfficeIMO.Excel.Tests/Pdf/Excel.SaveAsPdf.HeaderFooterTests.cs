@@ -32,8 +32,8 @@ public partial class Excel {
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
@@ -56,8 +56,8 @@ public partial class Excel {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
             HeaderFooterDateTimeProvider = () => printedAt,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(1800),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(1800),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
         };
 
         byte[] bytes;
@@ -88,8 +88,8 @@ public partial class Excel {
         var options = new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(720),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(720),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
         };
 
         byte[] bytes;
@@ -115,8 +115,8 @@ public partial class Excel {
         var options = new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
         };
 
         byte[] bytes;
@@ -153,8 +153,8 @@ public partial class Excel {
         var options = new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
         };
 
         byte[] bytes;
@@ -193,8 +193,8 @@ public partial class Excel {
                     OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont())),
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
         };
 
         byte[] bytes;
@@ -227,8 +227,8 @@ public partial class Excel {
         var options = new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54)),
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
 
@@ -259,8 +259,8 @@ public partial class Excel {
         var options = new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
         };
 
         byte[] bytes;
@@ -311,7 +311,7 @@ public partial class Excel {
 
             ExcelSheet.ExcelHeaderFooterInfo snapshot = sheet.GetHeaderFooter();
             Assert.True(snapshot.DifferentFirstPage);
-            Assert.True(snapshot.DifferentOddEven);
+            Assert.True(snapshot.DifferentOddAndEvenPages);
             Assert.Equal("Odd Header &A", snapshot.HeaderCenter);
             Assert.Equal("First Header &A", snapshot.FirstHeaderCenter);
             Assert.Equal("Even Header &A", snapshot.EvenHeaderCenter);
@@ -321,8 +321,8 @@ public partial class Excel {
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
                 HeaderRowCount = 1,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(48))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(48))
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
@@ -356,7 +356,7 @@ public partial class Excel {
             sheet.PageSetup.DifferentFirstPage = true;
             sheet.PageSetup.FirstPageHeader.Center.Text = string.Empty;
             sheet.PageSetup.FirstPageFooter.Center.Text = string.Empty;
-            sheet.PageSetup.DifferentOddEven = true;
+            sheet.PageSetup.DifferentOddAndEvenPages = true;
             sheet.PageSetup.EvenPageHeader.Center.Text = string.Empty;
             sheet.PageSetup.EvenPageFooter.Center.Text = string.Empty;
             document.Save();
@@ -364,8 +364,8 @@ public partial class Excel {
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
                 HeaderRowCount = 1,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(48))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(48))
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
@@ -394,7 +394,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("Metric");
             sheet.Cell(2, 1).Value("HeaderFooterImageBody");
             sheet.PageSetup.Header.Center.Text = "Logo Header";
-            sheet.PageSetup.Header.Center.Image(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sheet.PageSetup.Header.Center.Image(imageBytes, width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
             ExcelSheet.ExcelHeaderFooterInfo snapshot = sheet.GetHeaderFooter();
             Assert.True(snapshot.HeaderHasPicturePlaceholder);
@@ -409,15 +409,15 @@ public partial class Excel {
 
             var options = new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
             };
             bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
             disabledBytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(54)),
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54)),
                 WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.HeaderFooterImages
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
@@ -431,7 +431,7 @@ public partial class Excel {
         var extractedImage = Assert.Single(extractedImages);
         Assert.Equal(1, extractedImage.PageNumber);
         Assert.Equal("png", extractedImage.FileExtension);
-        Assert.Equal("image/png", extractedImage.MimeType);
+        Assert.Equal("image/png", extractedImage.ContentType);
         Assert.True(extractedImage.IsImageFile);
 
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(disabledBytes));
@@ -452,7 +452,7 @@ public partial class Excel {
 
             sourceSheet.PageSetup.Header.Center.Text = "Odd Header &A";
             sourceSheet.PageSetup.Footer.Center.Text = "Odd Footer &P";
-            sourceSheet.PageSetup.Header.Center.Image(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sourceSheet.PageSetup.Header.Center.Image(imageBytes, width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
@@ -476,8 +476,8 @@ public partial class Excel {
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
                 HeaderRowCount = 1,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(48))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(48))
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 

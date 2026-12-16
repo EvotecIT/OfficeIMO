@@ -45,7 +45,7 @@ public sealed class ReaderNativeLeanProjectionTests {
     public void WordNativeSnapshotRetainsImageDescriptorsWithoutCopyingBytes() {
         using WordDocument document = WordDocument.Create();
         using var image = new MemoryStream(Pixel, writable: false);
-        document.AddParagraph("Body evidence").AddImage(image, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), options: new OfficeIMO.Word.WordImageOptions { AltText = "Source alt text" });
+        document.AddParagraph("Body evidence").AddImage(image, OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png", AltText = "Source alt text" });
         WordDocumentInfo lean = document.Inspect(includeImageBytes: false);
         WordRunInfo descriptor = lean.Sections.SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .SelectMany(paragraph => paragraph.Runs).Single(run => run.InlineImage != null);
@@ -230,10 +230,10 @@ public sealed class ReaderNativeLeanProjectionTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().AddExcelHandler().AddPowerPointHandler().Build();
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1 };
         try {
-            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadOutcomesAsync(new[] { path }, options));
             Assert.Throws<OfficeLimitExceededException>(() => reader.EnumerateFolder(directory, options: options).ToArray());
             File.WriteAllBytes(path, new byte[] { 0, 1, 2, 3 });
-            ReaderDocumentReadOutcome malformed = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, new ReaderOptions {
+            ReaderDocumentReadOutcome malformed = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }, new ReaderOptions {
                 Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1024 * 1024
             }));
             Assert.False(malformed.Succeeded);
@@ -248,7 +248,7 @@ public sealed class ReaderNativeLeanProjectionTests {
         if (format == "word") {
             using WordDocument document = WordDocument.Create();
             using var image = new MemoryStream(Pixel, writable: false);
-            document.AddParagraph("Body evidence").AddImage(image, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
+            document.AddParagraph("Body evidence").AddImage(image, OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" });
             return document.ToBytes();
         }
         if (format == "excel") {
@@ -259,7 +259,7 @@ public sealed class ReaderNativeLeanProjectionTests {
         }
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide(); slide.AddTextBox("Body evidence",global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(500000));
-        using var picture = new MemoryStream(Pixel, writable: false); slide.AddImage(picture, OfficeImageFormat.Png);
+        using var picture = new MemoryStream(Pixel, writable: false); slide.AddImage(picture);
         return presentation.ToBytes();
     }
 }

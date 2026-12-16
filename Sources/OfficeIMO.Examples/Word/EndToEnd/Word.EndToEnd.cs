@@ -18,10 +18,10 @@ namespace OfficeIMO.Examples.Word.EndToEnd
             {
                 // Headers/Footers + page numbering
                 doc.PageSetup.Header.AddParagraph("End-to-End Demo");
-                doc.PageSetup.Footer.AddParagraph().AddPageNumber(includeTotalPages: true);
+                doc.PageSetup.Footer.AddParagraph().AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 // TOC at top (updates on open)
                 {
-                    doc.AddTableOfContent(title: "Contents", minLevel: 1, maxLevel: 3, insertAtTop: true);
+                    doc.AddTableOfContents(title: "Contents", minLevel: 1, maxLevel: 3, insertAtTop: true);
                 }
 
                 // Large multi-section body (~10+ pages depending on printer metrics)
@@ -29,12 +29,12 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 for (int ch = 1; ch <= 6; ch++)
                 {
                     var h1 = doc.AddParagraph($"Chapter {ch}");
-                    h1.Style = WordParagraphStyles.Heading1;
+                    h1.Style = WordParagraphStyle.Heading1;
                     if (ch > 1)
                         h1.PageBreakBefore = true;
                     for (int sec = 1; sec <= 3; sec++)
                     {
-                        doc.AddParagraph($"Topic {ch}.{sec}").Style = WordParagraphStyles.Heading2;
+                        doc.AddParagraph($"Topic {ch}.{sec}").Style = WordParagraphStyle.Heading2;
                         // a few paragraphs per topic
                         for (int p = 0; p < 4; p++)
                             doc.AddParagraph(lorem);
@@ -76,7 +76,7 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 Console.WriteLine($"✓ Markdown: {mdPath}");
                 // 4) Export to styled HTML (via Markdown); the Word TOC becomes the HTML TOC
                 string htmlPath = Path.Combine(outDir, "EndToEnd.html");
-                doc.ToMarkdown().SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo" }, Style = MarkdownHtmlStyle.Word, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
+                doc.ToMarkdown().SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo" }, Style = OfficeHtmlStyle.WordLike, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
                 Console.WriteLine($"✓ Styled HTML (via Markdown+Word style): {htmlPath}");
             }
 
@@ -95,7 +95,7 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 string md2 = (round.ToMarkdown()).ToMarkdown();
                 File.WriteAllText(Path.Combine(outDir, "EndToEnd.RoundTrip.md"), md2);
                 string rtHtmlPath = Path.Combine(outDir, "EndToEnd.RoundTrip.html");
-                round.ToMarkdown().SaveAsHtml(rtHtmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo (Round-Trip)" }, Style = MarkdownHtmlStyle.Word, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
+                round.ToMarkdown().SaveAsHtml(rtHtmlPath, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "End-to-End Demo (Round-Trip)" }, Style = OfficeHtmlStyle.WordLike, IncludeAnchorLinks = true, BackToTopLinks = true, BackToTopMinLevel = 2 });
                 Console.WriteLine("✓ Round-trip: Word ⇄ Markdown and Word ⇄ HTML written");
             }
         }

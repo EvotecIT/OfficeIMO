@@ -47,6 +47,7 @@ Describe 'Test-OfficeDocument -Check Accessibility' {
         $sarif.version | Should -Be '2.1.0'
         $sarif.runs[0].results.ruleId | Should -Contain 'accessibility-merged-cells'
         { Test-OfficeDocument -Path $workbook -Check Structure -Sarif } | Should -Throw '*add Accessibility to -Check*'
+        { Test-OfficeDocument -Path $workbook -Check Accessibility -Sarif -Quiet } | Should -Throw -ErrorId 'AmbiguousParameterSet,*'
     }
 
     It 'reports an unreadable file in a batch and still checks the rest' {

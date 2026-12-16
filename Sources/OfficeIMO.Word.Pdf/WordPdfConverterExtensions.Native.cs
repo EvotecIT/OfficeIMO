@@ -57,7 +57,7 @@ namespace OfficeIMO.Word.Pdf {
                 bool reserveFinalNotice, bool allowContinuationSeparatorInBottomMargin);
             PdfCore.PdfFootnoteDefinition DefineFootnote(Action<PdfCore.PdfContentBuilder> build, PdfCore.PdfFootnoteOptions options);
             bool SupportsPositionedTables { get; }
-            PdfCore.PdfPageSize PageSize { get; }
+            global::OfficeIMO.OfficePageSize PageSize { get; }
             void PageBreak(bool preserveEmptyPage = false);
             void ColumnBreak();
             void Spacer(double height);
@@ -93,12 +93,12 @@ namespace OfficeIMO.Word.Pdf {
             public bool SupportsPositionedTables => true;
             private readonly PdfCore.PdfDocument _pdf;
 
-            public NativePdfDocumentFlow(PdfCore.PdfDocument pdf, PdfCore.PdfPageSize pageSize) {
+            public NativePdfDocumentFlow(PdfCore.PdfDocument pdf, global::OfficeIMO.OfficePageSize pageSize) {
                 _pdf = pdf;
                 PageSize = pageSize;
             }
 
-            public PdfCore.PdfPageSize PageSize { get; }
+            public global::OfficeIMO.OfficePageSize PageSize { get; }
 
             public void PageBreak(bool preserveEmptyPage = false) => _pdf.PageBreak(preserveEmptyPage);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
@@ -140,18 +140,18 @@ namespace OfficeIMO.Word.Pdf {
             private readonly PdfCore.PdfPageBuilder? _page;
             private readonly PdfCore.PdfContentBuilder _column;
 
-            public NativePdfColumnFlow(PdfCore.PdfPageBuilder page, PdfCore.PdfContentBuilder column, PdfCore.PdfPageSize pageSize) {
+            public NativePdfColumnFlow(PdfCore.PdfPageBuilder page, PdfCore.PdfContentBuilder column, global::OfficeIMO.OfficePageSize pageSize) {
                 _page = page;
                 _column = column;
                 PageSize = pageSize;
             }
 
-            internal NativePdfColumnFlow(PdfCore.PdfContentBuilder content, PdfCore.PdfPageSize pageSize) {
+            internal NativePdfColumnFlow(PdfCore.PdfContentBuilder content, global::OfficeIMO.OfficePageSize pageSize) {
                 _column = content;
                 PageSize = pageSize;
             }
 
-            public PdfCore.PdfPageSize PageSize { get; }
+            public global::OfficeIMO.OfficePageSize PageSize { get; }
 
             public void PageBreak(bool preserveEmptyPage = false) => _column.PageBreak(preserveEmptyPage);
             public void ColumnBreak() => _column.ColumnBreak();
@@ -180,8 +180,15 @@ namespace OfficeIMO.Word.Pdf {
                 if (_page == null) _column.Canvas(build);
                 else _page.Canvas(build);
             }
-            public void Table(IEnumerable<PdfCore.PdfTableCell[]> rows, global::OfficeIMO.OfficeAlignment align, PdfCore.PdfTableStyle? style) => _column.Table(rows, align, style);
-            public void Image(byte[] bytes, double width, double height, global::OfficeIMO.OfficeAlignment? align = null, PdfCore.PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) => _column.Image(bytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), align, style: style ?? CreateNativeImageStyle(), linkUri: linkUri, linkContents: linkContents);
+            public void Table(IEnumerable<PdfCore.PdfTableCell[]> rows, global::OfficeIMO.OfficeAlignment align, PdfCore.PdfTableStyle? style) => _column.Table(rows, new PdfCore.PdfTableOptions { Alignment = align, Style = style });
+            public void Image(byte[] bytes, double width, double height, global::OfficeIMO.OfficeAlignment? align = null, PdfCore.PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) {
+                PdfCore.PdfImageStyle effective = style ?? CreateNativeImageStyle();
+                if (align.HasValue) {
+                    effective = effective.Clone();
+                    effective.Alignment = align.Value;
+                }
+                _column.Image(bytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), effective, linkUri, linkContents);
+            }
         }
 
         /// <summary>Preserves text layout inside decorations while the surrounding panel owns paragraph spacing.</summary>
@@ -217,12 +224,13 @@ namespace OfficeIMO.Word.Pdf {
                     document,
                     options,
                     nativeFontMap,
-                    listMarkers))
-                .Meta(
-                    title: options?.PdfOptions.Metadata.Title ?? properties.Title,
-                    author: options?.PdfOptions.Metadata.Author ?? properties.Author,
-                    subject: options?.PdfOptions.Metadata.Subject ?? properties.Subject,
-                    keywords: BuildNativeKeywords(options, properties));
+                    listMarkers));
+            pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
+                Title = options?.PdfOptions.Metadata.Title ?? properties.Title,
+                Author = options?.PdfOptions.Metadata.Author ?? properties.Author,
+                Subject = options?.PdfOptions.Metadata.Subject ?? properties.Subject,
+                Keywords = BuildNativeKeywords(options, properties)
+            });
 
             Dictionary<WordParagraph, (int Level, int Index)> listIndices = WordDocumentTraversal.BuildListIndices(document);
             Dictionary<OfficeXmlNode, string> headingDestinations = BuildNativeHeadingDestinations(document);
@@ -249,9 +257,9 @@ namespace OfficeIMO.Word.Pdf {
                 bool changesRunningStories = NativeSectionGroupChangesRunningStories(sections, sectionIndex, sectionGroupEnd);
                 WordSection firstSection = sections[sectionIndex];
                 bool preserveLogicalRunningSections = changesRunningStories || UsesNativeSectionPageCounts(firstSection) || firstSection.PageSetup.DifferentFirstPage;
-                PdfCore.PdfPageSize sectionPageSize = GetNativePageSize(firstSection, options);
+                global::OfficeIMO.OfficePageSize sectionPageSize = GetNativePageSize(firstSection, options);
                 (double Header, double Footer) headerFooterMarginExpansion = GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers);
-                PdfCore.PdfPageMargins sectionMargins = GetNativeMargins(firstSection, options, headerFooterMarginExpansion);
+                global::OfficeIMO.OfficeInsets sectionMargins = GetNativeMargins(firstSection, options, headerFooterMarginExpansion);
                 double sectionContentWidth = Math.Max(1D, sectionPageSize.Width.ToPoints() - sectionMargins.Left.ToPoints() - sectionMargins.Right.ToPoints());
                 pdf.Section(page => {
                     page.Size(sectionPageSize);
@@ -336,7 +344,7 @@ namespace OfficeIMO.Word.Pdf {
                         for (int i = 0; i < elements.Count; i++) {
                             cancellationToken.ThrowIfCancellationRequested();
                             WordElement element = elements[i];
-                            if (element is WordFootNote) {
+                            if (element is WordFootnote) {
                                 continue;
                             }
 
@@ -511,11 +519,11 @@ namespace OfficeIMO.Word.Pdf {
             return null;
         }
 
-        private static bool NativePageSizesEquivalent(PdfCore.PdfPageSize first, PdfCore.PdfPageSize second) =>
+        private static bool NativePageSizesEquivalent(global::OfficeIMO.OfficePageSize first, global::OfficeIMO.OfficePageSize second) =>
             NativeDoubleEquals(first.Width.ToPoints(), second.Width.ToPoints()) &&
             NativeDoubleEquals(first.Height.ToPoints(), second.Height.ToPoints());
 
-        private static bool NativeMarginsEquivalent(PdfCore.PdfPageMargins first, PdfCore.PdfPageMargins second) =>
+        private static bool NativeMarginsEquivalent(global::OfficeIMO.OfficeInsets first, global::OfficeIMO.OfficeInsets second) =>
             NativeDoubleEquals(first.Left.ToPoints(), second.Left.ToPoints()) &&
             NativeDoubleEquals(first.Top.ToPoints(), second.Top.ToPoints()) &&
             NativeDoubleEquals(first.Right.ToPoints(), second.Right.ToPoints()) &&
@@ -590,7 +598,7 @@ namespace OfficeIMO.Word.Pdf {
         private static WordElement? GetNextNativeRenderableElement(IReadOnlyList<WordElement> elements, int index) {
             for (int nextIndex = index + 1; nextIndex < elements.Count; nextIndex++) {
                 WordElement next = elements[nextIndex];
-                if (next is WordFootNote) {
+                if (next is WordFootnote) {
                     continue;
                 }
 

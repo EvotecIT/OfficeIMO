@@ -4,21 +4,16 @@ param(
 
 $types = @(
     'PowerPointChartGrouping'
-    'PowerPointLineEndLength'
-    'PowerPointLineEndWidth'
-    'PowerPointLineDashStyle'
     'PowerPointRectangleAlignment'
     'PowerPointTextAlignment'
     'PowerPointNumberingScheme'
     'PowerPointUnderlineStyle'
-    'PowerPointTextDirection'
     'PowerPointAnimationCommand'
     'PowerPointPlaceholderDirection'
     'PowerPointOleFollowColorScheme'
     'PowerPointPlaceholderSize'
     'PowerPointPlaceholderType'
     'PowerPointSlideSizeType'
-    'PowerPointPatternType'
 )
 
 $sharedTypes = @(
@@ -33,11 +28,15 @@ $sharedTypes = @(
     'OfficeChartTrendlineType'
     'OfficeLineMarkerKind'
     'OfficePresetShapeType'
+    'OfficePresetPatternType'
+    'OfficeLineMarkerSize'
+    'OfficeDrawingTextDirection'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `
     -Types $types `
     -SharedTypes $sharedTypes `
+    -InternalTypes @('PowerPointTextAlignment', 'PowerPointUnderlineStyle') `
     -Namespace 'OfficeIMO.PowerPoint' `
     -ExtensionClassName 'PowerPointOpenXmlValueTypeExtensions' `
     -OutputPath $OutputPath `

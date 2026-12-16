@@ -34,12 +34,10 @@ namespace OfficeIMO.Tests {
             using var targetStream = new MemoryStream();
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 targetDocument.AddSheet("Existing").Cell(1, 1).Value("Keep");
-                ExcelSheet copied = targetDocument.CopyWorksheetFrom(
-                    sourceDocument,
-                    "Images",
+                ExcelSheet copied = targetDocument.ImportSheet(sourceDocument.GetSheet("Images"),
                     "Copied",
                     ExcelSheetNameValidationMode.Sanitize,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
                 ExcelInCellImage image = Assert.Single(copied.GetInCellImages());
                 Assert.Equal("B2", image.CellReference);

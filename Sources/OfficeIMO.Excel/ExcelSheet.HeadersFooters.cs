@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
             /// <summary>First page has different header/footer.</summary>
             public bool DifferentFirstPage { get; set; }
             /// <summary>Odd and even pages have different headers/footers.</summary>
-            public bool DifferentOddEven { get; set; }
+            public bool DifferentOddAndEvenPages { get; set; }
             /// <summary>True if any header section contains the picture placeholder (&amp;G).</summary>
             public bool HeaderHasPicturePlaceholder { get; set; }
             /// <summary>True if any footer section contains the picture placeholder (&amp;G).</summary>
@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel {
                 EvenFooterCenter = efc,
                 EvenFooterRight = efr,
                 DifferentFirstPage = metadata.First,
-                DifferentOddEven = metadata.OddEven,
+                DifferentOddAndEvenPages = metadata.OddEven,
                 HeaderHasPicturePlaceholder = HasPicturePlaceholder(hl, hc, hr, fhl, fhc, fhr, ehl, ehc, ehr) || hasHeaderImageRel,
                 FooterHasPicturePlaceholder = HasPicturePlaceholder(fl, fc, fr, ffl, ffc, ffr, efl, efc, efr) || hasFooterImageRel,
                 HeaderLeftImage = imagesByShapeId.TryGetValue("LH", out var headerLeftImage) ? headerLeftImage : null,

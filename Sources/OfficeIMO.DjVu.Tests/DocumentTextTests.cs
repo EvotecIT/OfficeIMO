@@ -50,7 +50,7 @@ public sealed class DocumentTextTests {
     [Fact]
     public void ExpansionAndSourceLimitsAndCancellationAreConsequential() {
         byte[] bytes = File.ReadAllBytes(Fixture("time-machine-selected.djvu"));
-        Assert.Equal(nameof(DjVuLoadOptions.MaxSourceBytes), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxSourceBytes = bytes.Length - 1 })).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxInputBytes), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxInputBytes = bytes.Length - 1 })).LimitName);
         Assert.Equal(nameof(DjVuLoadOptions.MaxExpandedBytes), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxExpandedBytes = 8 })).LimitName);
         Assert.Equal(nameof(DjVuLoadOptions.MaxPages), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxPages = 1 })).LimitName);
         Assert.Throws<OperationCanceledException>(() => DjVuDocument.Load(bytes, cancellationToken: new CancellationToken(true)));
@@ -64,9 +64,9 @@ public sealed class DocumentTextTests {
         stream.Position = 7;
 
         var exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            DjVuDocument.Load(stream, new DjVuLoadOptions { MaxSourceBytes = 64 }));
+            DjVuDocument.Load(stream, new DjVuLoadOptions { MaxInputBytes = 64 }));
 
-        Assert.Equal(nameof(DjVuLoadOptions.MaxSourceBytes), exception.LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxInputBytes), exception.LimitName);
         Assert.Equal(72, stream.Position);
         Assert.True(stream.CanRead);
     }

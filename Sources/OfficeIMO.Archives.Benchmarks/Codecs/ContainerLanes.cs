@@ -150,7 +150,7 @@ internal static class ContainerLanes {
         using var output = new MemoryStream();
         using (ArchiveWriter writer = ArchiveWriter.Create(output, format, options, leaveOpen: true)) {
             foreach ((string path, byte[] data) in input.Files) writer.Add(ArchiveWriteEntry.File(path, data, Timestamp));
-            writer.Finish();
+            writer.Complete();
         }
         return output.ToArray();
     }

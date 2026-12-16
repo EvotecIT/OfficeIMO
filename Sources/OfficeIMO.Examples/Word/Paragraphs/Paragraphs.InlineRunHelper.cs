@@ -6,7 +6,7 @@ internal static partial class Paragraphs {
     internal static void Example_InlineRunHelper(string folderPath, bool openWord) {
         Console.WriteLine("[*] Creating document with inline runs");
         string filePath = Path.Combine(folderPath, "InlineRunHelper.docx");
-        using (var document = OfficeIMO.Markdown.MarkdownReader
+        using (var document = OfficeIMO.Markdown.MarkdownDocument
             .Parse("Hello **world** and *universe*. Visit <https://example.com>")
             .ToWord()) {
             document.Save(filePath);

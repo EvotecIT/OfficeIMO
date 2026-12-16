@@ -14,12 +14,13 @@ public sealed partial class EmailStoreSession {
         int enumerationLimit = query.MaxItemsScanned == int.MaxValue
             ? int.MaxValue
             : query.MaxItemsScanned + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            query.FolderId?.Value,
-            query.IncludeDescendants,
-            query.IncludeAssociatedItems,
-            query.IncludeOrphanedItems,
-            enumerationLimit);
+        var enumeration = new EmailStoreEnumerationOptions {
+            FolderId = query.FolderId?.Value,
+            IncludeDescendants = query.IncludeDescendants,
+            IncludeAssociatedItems = query.IncludeAssociatedItems,
+            IncludeOrphanedItems = query.IncludeOrphanedItems,
+            MaxItems = enumerationLimit
+        };
         var matches = new List<EmailStoreQueryRow>();
         int scanned = 0;
         bool scanLimitReached = false;

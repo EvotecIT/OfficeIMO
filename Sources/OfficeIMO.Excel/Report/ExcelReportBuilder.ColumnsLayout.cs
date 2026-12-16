@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
             /// </summary>
             public ExcelTable AddTable<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)] T>(IEnumerable<T> items, string? title = null,
                 System.Action<ObjectFlattenerOptions>? configure = null,
-                ExcelTableStyle style = ExcelTableStyle.TableStyleMedium9,
+                ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
                 bool autoFilter = true,
                 System.Action<ExcelTableVisualOptions>? visuals = null) {
                 if (!string.IsNullOrWhiteSpace(title)) Section(title!);

@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
     [MemberData(nameof(ScalarFormatCases))]
     public void Selected_unqualified_scalar_formats_retain_values_and_require_partial_conversion(IWorkDocumentKind kind, int bit) {
         using var package = ScalarFormatPackage(kind, bit, Message(VarintField(1, 999)));
-        var source = IWorkSourceDocument.Load(package, kind, new IWorkLoadOptions { PreserveSourceRecords = false });
+        var source = IWorkDocument.Load(package, kind, new IWorkLoadOptions { PreserveSourceRecords = false });
         var cell = Assert.Single(ReadSelectedRichTable(source, kind).Item1.Cells);
         Assert.False(cell.HasDecodeError);
         Assert.NotNull(cell.Value);
@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(18, 1)]
     public void Default_text_and_boolean_formats_keep_editable_typed_saved_output(int bit, int formatType) {
         using var package = ScalarFormatPackage(IWorkDocumentKind.Numbers, bit, VarintField(1, (ulong)formatType));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
         Assert.False(result.IsVisualFallback);
         Assert.Equal(IWorkCellUnsupportedFeatures.None, result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.UnsupportedFeatures);
         Assert.Empty(result.Report.SourceDeclarationIssues);
@@ -64,7 +64,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] format = Message(VarintField(1, 260), customSettings ? VarintField(99, 0) : Message());
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, ReferenceField(22, 13), cellPayload: cell,
             additionalRecords: ArchiveRecord(13, 6005, Message(VarintField(1, 2), BytesField(3, FormatEntry(format)))));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         var selected = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.Equal(IWorkCellKind.Empty, selected.Kind);
         Assert.Equal(customSettings ? IWorkCellUnsupportedFeatures.TextFormat : IWorkCellUnsupportedFeatures.None,
@@ -95,7 +95,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(18)]
     public void Truncated_scalar_format_fields_do_not_select_catalogs_or_claim_feature_presence(int bit) {
         using var package = ScalarFormatPackage(IWorkDocumentKind.Numbers, bit, Message(), truncate: true);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var cell = Assert.Single(ReadSelectedRichTable(source, IWorkDocumentKind.Numbers).Item1.Cells);
         Assert.True(cell.HasDecodeError);
         Assert.Equal(IWorkCellUnsupportedFeatures.None, cell.UnsupportedFeatures);
@@ -131,17 +131,17 @@ public sealed partial class IWorkBoundaryTests {
         byte[] fields = Message(new[] { VarintField(1, 1) }.Concat(
             Enumerable.Range(0, 17).Select(_ => VarintField(99, 0))).ToArray());
         using var parserLimited = ScalarFormatPackage(IWorkDocumentKind.Numbers, 18, fields);
-        Assert.Contains("field", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => IWorkSourceDocument.Load(parserLimited,
+        Assert.Contains("field", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => IWorkDocument.Load(parserLimited,
             new IWorkLoadOptions { MaxProtobufFieldCount = 16 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
         using var catalogLimited = ScalarFormatPackage(IWorkDocumentKind.Numbers, 18, VarintField(1, 1), extraFormat: true);
-        Assert.Contains("catalog", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(catalogLimited,
+        Assert.Contains("catalog", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkDocument.Load(catalogLimited,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void Unused_scalar_format_catalogs_remain_unselected() {
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, ReferenceField(22, 999));
-        var projection = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadNumbers();
+        var projection = IWorkDocument.Load(package, new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadNumbers();
         Assert.True(projection.HasEditableContent);
         Assert.Empty(projection.SourceReferenceIssues);
         Assert.Empty(projection.SourceDeclarationIssues);
@@ -152,19 +152,19 @@ public sealed partial class IWorkBoundaryTests {
         byte[] cell = FeatureCell(empty: true, (1u << 12) | (1u << 15));
         WriteUInt32(cell, 12, 3);
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), cellPayload: cell);
-        var selected = Assert.Single(ReadSelectedRichTable(IWorkSourceDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells);
+        var selected = Assert.Single(ReadSelectedRichTable(IWorkDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells);
         Assert.Equal(IWorkCellKind.Empty, selected.Kind);
         Assert.Equal(IWorkCellUnsupportedFeatures.DateFormat, selected.UnsupportedFeatures);
         using var overBudget = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), columns: 2,
             tilePayload: BytesField(5, Message(VarintField(1, 0), BytesField(6, Message(cell, cell)),
                 BytesField(7, new byte[] { 0, 0, (byte)cell.Length, 0 }))));
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(overBudget,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkDocument.Load(overBudget,
             new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadNumbers());
         Assert.Equal("MaxMaterializedCells", error.LimitName);
         Assert.Contains("source-wide limit", error.Message);
     }
 
-    private static void AssertScalarFormatSavedValue(IWorkSourceDocument source, IWorkDocumentKind kind, IWorkTableCell cell) {
+    private static void AssertScalarFormatSavedValue(IWorkDocument source, IWorkDocumentKind kind, IWorkTableCell cell) {
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {

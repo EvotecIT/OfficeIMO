@@ -103,16 +103,14 @@ namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private const int MaxModernCommentTextLength = 32000;
         private const int MaxModernCommentParagraphCount = 1024;
-        /// <summary>Returns editable classic comments for a slide.</summary>
-        public IReadOnlyList<PowerPointClassicComment> GetClassicComments(PowerPointSlide slide) {
+        internal IReadOnlyList<PowerPointClassicComment> GetClassicComments(PowerPointSlide slide) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(slide);
             return TryReadClassicComments(slide)
                 ?? throw new InvalidDataException("The slide's classic comments could not be read.");
         }
 
-        /// <summary>Adds a classic comment that can round-trip through PPTX and binary PPT.</summary>
-        public PowerPointClassicComment AddClassicComment(PowerPointSlide slide,
+        internal PowerPointClassicComment AddClassicComment(PowerPointSlide slide,
             PowerPointCommentAuthor author, string text, OfficeLength x = default, OfficeLength y = default,
             DateTime? created = null) {
             OfficeOpcEditablePackage package = GetEditableClassicCommentPackage(slide)

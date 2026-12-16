@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
             System.Collections.Generic.Dictionary<string, int> headerMap = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
             if (Rows.Count > 0) {
                 var headerRow = Rows[0];
-                for (int i = 0; i < headerRow.CellsCount; i++) {
+                for (int i = 0; i < headerRow.CellCount; i++) {
                     var text = headerRow.Cells[i].Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
                     headerMap[text] = i;
                     if (string.Equals(text, columnName, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) {
@@ -67,11 +67,11 @@ namespace OfficeIMO.Word {
                     var targetCell = Rows[r].Cells[colIndex];
                     if (isMatch) {
                         if (matchFillColor.HasValue) {
-                            targetCell.ShadingFillColor = matchFillColor;
+                            targetCell.FillColor = matchFillColor;
                         }
                     } else {
                         if (noMatchFillColor.HasValue) {
-                            targetCell.ShadingFillColor = noMatchFillColor;
+                            targetCell.FillColor = noMatchFillColor;
                         }
                     }
 
@@ -121,7 +121,7 @@ namespace OfficeIMO.Word {
             var headerMap = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
             if (Rows.Count > 0) {
                 var headerRow = Rows[0];
-                for (int i = 0; i < headerRow.CellsCount; i++) {
+                for (int i = 0; i < headerRow.CellCount; i++) {
                     var text = headerRow.Cells[i].Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
                     headerMap[text] = i;
                 }
@@ -176,11 +176,11 @@ namespace OfficeIMO.Word {
                     var targetCell = Rows[r].Cells[colIndex];
                     if (match) {
                         if (matchFillColor.HasValue) {
-                            targetCell.ShadingFillColor = matchFillColor;
+                            targetCell.FillColor = matchFillColor;
                         }
                     } else {
                         if (noMatchFillColor.HasValue) {
-                            targetCell.ShadingFillColor = noMatchFillColor;
+                            targetCell.FillColor = noMatchFillColor;
                         }
                     }
 

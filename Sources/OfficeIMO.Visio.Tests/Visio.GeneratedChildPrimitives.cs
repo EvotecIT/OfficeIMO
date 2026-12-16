@@ -19,7 +19,7 @@ public sealed class VisioGeneratedChildPrimitivesTests {
         document.WriteMasterDeltasOnly = deltasOnly;
         var master = document.RegisterMaster("Composite", Blueprint());
         VisioPage page = document.AddPage("Page", OfficeLength.Inches(8), OfficeLength.Inches(4));
-        VisioShape instance = page.AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
+        VisioShape instance = page.AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
         // Instance labels cannot replace the geometry identity of their linked blueprints.
         instance.Children[0].NameU = "Custom oval label";
         instance.Children[1].NameU = "Custom decision label";
@@ -28,7 +28,7 @@ public sealed class VisioGeneratedChildPrimitivesTests {
 
         VisioDocument reopened = Reopen(document, format);
         AssertSilhouettes(reopened.Pages[0]);
-        VisioShape reopenedInstance = reopened.Pages[0].FindShapeById("instance")!;
+        VisioShape reopenedInstance = reopened.Pages[0].GetShape("instance")!;
         Assert.Equal("Composite", reopenedInstance.MasterNameU);
         Assert.Equal("Ellipse", reopenedInstance.Children[0].MasterShape!.NameU);
         Assert.Equal("Diamond", reopenedInstance.Children[1].MasterShape!.NameU);
@@ -44,7 +44,7 @@ public sealed class VisioGeneratedChildPrimitivesTests {
         };
         var master = document.RegisterMaster("Ellipse", blueprint);
         VisioPage page = document.AddPage("Page", OfficeLength.Inches(4), OfficeLength.Inches(4));
-        VisioShape instance = page.AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape instance = page.AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         Assert.Same(blueprint, instance.MasterShape);
         Assert.Single(ShapeGroup(page, "instance").Elements(Svg + "ellipse"));
         foreach (VisioDocument saved in new[] { document, Reopen(document, "vsdx"), Reopen(document, "vdx") }) {
@@ -56,18 +56,18 @@ public sealed class VisioGeneratedChildPrimitivesTests {
 
     [Fact]
     public void RootStencilSemanticsDoNotReplaceReferencedChildPrimitives() {
-        var stencil = new VisioStencilShape("flow.startend", "Start/End", "Ellipse", "Flowchart", 6, 2,
+        var stencil = new VisioStencilShape("flow.startend", "Start/End", "Ellipse", "Flowchart", OfficeLength.Inches(6), OfficeLength.Inches(2),
             tags: new[] { "Terminator" });
         var groupDocument = VisioDocument.Create();
         var groupMaster = groupDocument.RegisterMaster("Ellipse", Blueprint());
         groupMaster.StencilTags = new[] { "Terminator" };
         VisioPage groupPage = groupDocument.AddPage("Group", OfficeLength.Inches(8), OfficeLength.Inches(4));
-        groupPage.AddShape("instance", groupMaster, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, groupPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, groupPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, groupPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, groupPage.DefaultUnit)));
+        groupPage.AddShapeAtPin("instance", groupMaster, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, groupPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, groupPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, groupPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, groupPage.DefaultUnit)));
         AssertSilhouettes(groupPage);
 
         var rootDocument = VisioDocument.Create();
         VisioPage rootPage = rootDocument.AddPage("Root", OfficeLength.Inches(8), OfficeLength.Inches(4));
-        rootPage.AddStencilShape(stencil, "root", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, rootPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, rootPage.DefaultUnit)));
+        rootPage.AddStencilShapeAtPin(stencil, "root", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, rootPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, rootPage.DefaultUnit)));
         XElement root = ShapeGroup(rootPage, "root");
         Assert.Empty(root.Elements(Svg + "ellipse"));
         string outline = Assert.Single(root.Elements(Svg + "path")).Attribute("d")!.Value;
@@ -77,11 +77,11 @@ public sealed class VisioGeneratedChildPrimitivesTests {
 
     private static VisioShape Blueprint() {
         var root = new VisioShape("root", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(6), OfficeLength.Inches(2), "") { FillPattern = 0, LinePattern = 0 };
-        root.Children.Add(Primitive("ellipse", "Ellipse", 1));
-        root.Children.Add(Primitive("diamond", "Diamond", 3));
+        root.ChildList.Add(Primitive("ellipse", "Ellipse", 1));
+        root.ChildList.Add(Primitive("diamond", "Diamond", 3));
         var nested = new VisioShape("nested", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "") { FillPattern = 0, LinePattern = 0 };
-        nested.Children.Add(Primitive("triangle", "Triangle", 1));
-        root.Children.Add(nested);
+        nested.ChildList.Add(Primitive("triangle", "Triangle", 1));
+        root.ChildList.Add(nested);
         return root;
     }
 

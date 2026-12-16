@@ -48,7 +48,7 @@ internal static partial class PdfRewritePreservation {
         CompareCounts(issues, "PageCount", original.PageCount, rewritten.PageCount, options.PreservePageCount);
         ComparePageGeometry(issues, original, rewritten, options);
         CompareMetadata(issues, original.Metadata, rewritten.Metadata, options);
-        CompareCounts(issues, "Outlines", original.Outlines.Count, rewritten.Outlines.Count, options.PreserveOutlines);
+        CompareCounts(issues, "Outlines", original.Bookmarks.Count, rewritten.Bookmarks.Count, options.PreserveOutlines);
         CompareCounts(issues, "NamedDestinations", original.NamedDestinations.Count, rewritten.NamedDestinations.Count, options.PreserveNamedDestinations);
         CompareCounts(issues, "PageLabels", original.PageLabels.Count, rewritten.PageLabels.Count, options.PreservePageLabels);
         CompareCounts(issues, "LinkAnnotations", CountPreservedLinkAnnotations(original, options), CountPreservedLinkAnnotations(rewritten, options), options.PreserveLinkAnnotations);
@@ -149,7 +149,7 @@ internal static partial class PdfRewritePreservation {
         return report;
     }
 
-    private static void CompareCounts(List<PdfRewritePreservationIssue> issues, string feature, int expected, int actual, bool enabled) {
+    private static void CompareCounts(List<PdfRewritePreservationIssue> issues, string feature, long expected, long actual, bool enabled) {
         if (!enabled || expected == actual) {
             return;
         }
@@ -224,11 +224,11 @@ internal static partial class PdfRewritePreservation {
             CompareString(issues, prefix + ".FileName", before.FileName, after.FileName);
             CompareString(issues, prefix + ".UnicodeFileName", before.UnicodeFileName, after.UnicodeFileName);
             CompareString(issues, prefix + ".Description", before.Description, after.Description);
-            CompareString(issues, prefix + ".MimeType", before.MimeType, after.MimeType);
+            CompareString(issues, prefix + ".MimeType", before.ContentType, after.ContentType);
             CompareString(issues, prefix + ".Relationship", before.Relationship.ToString(), after.Relationship.ToString());
             CompareString(issues, prefix + ".Filter", before.Filter, after.Filter);
-            CompareCounts(issues, prefix + ".SizeBytes", before.EncodedSizeBytes, after.EncodedSizeBytes, true);
-            CompareNullableInt(issues, prefix + ".DeclaredSizeBytes", before.DeclaredSizeBytes, after.DeclaredSizeBytes);
+            CompareCounts(issues, prefix + ".SizeBytes", before.Length, after.Length, true);
+            CompareNullableInt(issues, prefix + ".DeclaredSizeBytes", before.DeclaredLength, after.DeclaredLength);
             CompareString(issues, prefix + ".Source", before.Source, after.Source);
         }
     }
@@ -716,7 +716,7 @@ internal static partial class PdfRewritePreservation {
         issues.Add(CreateIssue(feature, FormatLongList(expected), FormatLongList(actual)));
     }
 
-    private static void CompareNullableInt(List<PdfRewritePreservationIssue> issues, string feature, int? expected, int? actual) {
+    private static void CompareNullableInt(List<PdfRewritePreservationIssue> issues, string feature, long? expected, long? actual) {
         if (expected == actual) {
             return;
         }
@@ -791,7 +791,7 @@ internal static partial class PdfRewritePreservation {
                 .Select(static value => value.Key + "=" + value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    private static string FormatNullable(int? value) {
+    private static string FormatNullable(long? value) {
         return value.HasValue
             ? value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "(null)";

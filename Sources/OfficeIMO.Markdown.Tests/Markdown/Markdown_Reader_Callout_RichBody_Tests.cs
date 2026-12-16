@@ -19,7 +19,7 @@ public class Markdown_Reader_Callout_RichBody_Tests {
 """;
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, new MarkdownLoadOptions { HtmlBlocks = false, InlineHtml = false });
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("blockquote class=\"callout note\"", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<strong>Title</strong>", html, StringComparison.Ordinal);
@@ -56,7 +56,7 @@ Console.WriteLine("x");
 """;
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, new MarkdownLoadOptions { HtmlBlocks = false, InlineHtml = false });
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var markdown = doc.ToMarkdown();
 
         Assert.Contains("<strong>Use <strong>strong</strong> <a href=\"https://example.com\">links</a></strong>", html, StringComparison.Ordinal);
@@ -97,7 +97,7 @@ Body
 """;
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, new MarkdownLoadOptions { HtmlBlocks = false, InlineHtml = false });
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Contains("<strong><img src=\"/icon.svg\" alt=\"\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<strong>Tip</strong>", html, StringComparison.Ordinal);
@@ -120,7 +120,7 @@ Body
         Assert.Equal("Use linked code", callout.Title);
         Assert.Equal("Use [linked `code`](https://example.com)", callout.TitleInlines.RenderMarkdown());
 
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = OfficeHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<strong>Use <a href=\"https://example.com\">linked <code>code</code></a></strong>", html, StringComparison.Ordinal);
     }
 
@@ -163,11 +163,12 @@ Body
 
     [Fact]
     public void MarkdownDoc_Callout_BodyBuilder_Adds_Structured_ChildBlocks() {
-        var document = MarkdownDocument.Create()
-            .Callout("warning", "Structured", body => body
-                .Paragraph("Intro")
-                .BulletList(list => list.Item("first").Item("second"))
-                .Code("text", "payload"));
+        var document = MarkdownDocument.Create();
+        document.AddCallout("warning", "Structured", body => {
+            body.AddParagraph("Intro");
+            body.AddList(list => list.Item("first").Item("second"));
+            body.AddCode("text", "payload");
+        });
 
         var callout = Assert.IsType<CalloutBlock>(Assert.Single(document.Blocks));
         Assert.Collection(

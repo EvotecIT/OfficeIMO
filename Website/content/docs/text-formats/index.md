@@ -88,7 +88,7 @@ dotnet add package OfficeIMO.DocBook
 ```csharp
 using OfficeIMO.DocBook;
 
-DocBookDocument document = DocBookDocument.CreateArticle(DocBookProfile.DocBook52);
+DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = DocBookProfile.DocBook52 });
 document.Title = "Deployment guide";
 
 DocBookNode section = document.AddSection("Install");
@@ -143,7 +143,7 @@ dotnet add package OfficeIMO.Opml
 ```csharp
 using OfficeIMO.Opml;
 
-OpmlDocument document = OpmlDocument.Create(OpmlVersion.Opml20);
+OpmlDocument document = OpmlDocument.Create(new OpmlCreateOptions { Version = OpmlVersion.Opml20 });
 document.Head.Title = "Subscriptions";
 
 OpmlOutline folder = document.AddOutline("Technology");
@@ -199,7 +199,7 @@ using OfficeIMO.Adf;
 using OfficeIMO.Markdown;
 
 AdfDocument generated = MarkdownDocument.Parse("## Status\n\nReady for **review**.").ToAdf();
-string adfJson = generated.ToJson(indented: true);
+string adfJson = generated.ToJson(new AdfSaveOptions { Indented = true });
 
 AdfDocument document = AdfDocument.Parse(adfJson);
 bool lossy = false;

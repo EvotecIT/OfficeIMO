@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Invalid_child_list_labels_preserve_parent_positions_and_physical_evidence(IWorkDocumentKind kind) {
         using MemoryStream package = ListDeclarationPackage(kind,
             Message(BytesField(16, new byte[] { 0xff }), StringField(16, "9.")), aliases: true);
-        IWorkTable table = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind,
+        IWorkTable table = ReadSelectedRichTable(IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }), kind).Item1;
         Assert.Equal(2, table.Cells.Count);
         foreach (IWorkTableCell cell in table.Cells) {
@@ -51,7 +51,7 @@ public sealed partial class IWorkBoundaryTests {
         };
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Numbers, fields);
         IWorkTextContent text = Assert.Single(ReadSelectedRichTable(
-            IWorkSourceDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
+            IWorkDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
         Assert.False(text.IsFormattingComplete);
         IWorkTextParagraph paragraph = Assert.Single(text.Paragraphs);
         Assert.Equal(1, paragraph.ListLevel);
@@ -67,7 +67,7 @@ public sealed partial class IWorkBoundaryTests {
             Message(VarintField(11, 2), VarintField(11, 2), FloatField(13, 0), FloatField(13, 18),
                 BytesField(16, new byte[] { 0xff }), StringField(16, "9.")), inherited: false, indent: 0);
         IWorkTextParagraph paragraph = Assert.Single(Assert.Single(ReadSelectedRichTable(
-            IWorkSourceDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells).RichText!.Paragraphs);
+            IWorkDocument.Load(package), IWorkDocumentKind.Numbers).Item1.Cells).RichText!.Paragraphs);
         Assert.Equal(0, paragraph.ListLevel);
         Assert.Null(paragraph.ListLabel);
     }
@@ -78,7 +78,7 @@ public sealed partial class IWorkBoundaryTests {
             Message(VarintField(11, 0), BytesField(11, new byte[] { 2, 2 }),
                 FloatField(13, 0), FloatField(13, 18), FloatField(13, 36),
                 StringField(16, ""), StringField(16, "a."), StringField(16, "4.")), indent: 36);
-        IWorkTextContent text = Assert.Single(ReadSelectedRichTable(IWorkSourceDocument.Load(package),
+        IWorkTextContent text = Assert.Single(ReadSelectedRichTable(IWorkDocument.Load(package),
             IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
         Assert.True(text.IsFormattingComplete);
         IWorkTextParagraph paragraph = Assert.Single(text.Paragraphs);
@@ -93,7 +93,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Parent_list_level_and_literal_label_survive_saved_partial_editable_output(IWorkDocumentKind kind) {
         using MemoryStream package = InvalidListLabelPackage(kind);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
@@ -141,7 +141,7 @@ public sealed partial class IWorkBoundaryTests {
             _ => new IWorkLoadOptions { MaxProjectedTextCharacters = 10 }
         };
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Numbers, fields);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, options);
+        IWorkDocument source = IWorkDocument.Load(package, options);
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal(limit == "declaration" ? "MaxSourceDeclarationIssues" : "MaxProjectedTextCharacters", error.LimitName);
         Assert.Contains(message, error.Message,
@@ -170,7 +170,7 @@ public sealed partial class IWorkBoundaryTests {
             Message(VarintField(11, 3), VarintField(15, (ulong)kind), StringField(16, "•")),
             inherited: false, indent: 0);
         IWorkTextContent text = Assert.Single(ReadSelectedRichTable(
-            IWorkSourceDocument.Load(package), IWorkDocumentKind.Pages).Item1.Cells).RichText!;
+            IWorkDocument.Load(package), IWorkDocumentKind.Pages).Item1.Cells).RichText!;
         Assert.Equal(marker, Assert.Single(text.Paragraphs).ListLabel);
         Assert.False(text.IsFormattingComplete);
     }
@@ -196,7 +196,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Keynote,
             Message(VarintField(11, 3), BytesField(15, new byte[] { 0 })),
             inherited: false, indent: 0);
-        using var result = IWorkSourceDocument.Load(package).ConvertToPowerPoint(
+        using var result = IWorkDocument.Load(package).ConvertToPowerPoint(
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
                 KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);

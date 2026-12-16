@@ -4,20 +4,12 @@ namespace PSWriteOffice.Services.PowerPoint;
 
 public static partial class PowerPointDocumentService {
     /// <summary>Translates PowerShell design choices to the native brief while retaining the document theme.</summary>
-    internal static PowerPointDeckDesign CreateDesign(PowerPointDocument document, PowerPointDeckStyle style,
+    internal static PowerPointDeckDesign CreateDesign(PowerPointDocument document, PowerPointCreativeDirectionPack style,
         string? purpose, PowerPointAutoLayoutStrategy? strategy, string? seed) {
         var theme = document.GetTheme();
-        var brief = PowerPointDesignBrief.FromBrand(theme.Palette.Accent1.ToRgbHex(), seed ?? "document", purpose);
-        if (style == PowerPointDeckStyle.Auto && purpose == null) brief.AddDirection(PowerPointDesignDirection.Structured);
-        if (style != PowerPointDeckStyle.Auto) {
-            brief.CreativeDirectionPack(style switch {
-                PowerPointDeckStyle.FieldProof => PowerPointCreativeDirectionPack.FieldProof,
-                PowerPointDeckStyle.EditorialCaseStudy => PowerPointCreativeDirectionPack.EditorialCaseStudy,
-                PowerPointDeckStyle.TechnicalMap => PowerPointCreativeDirectionPack.TechnicalMap,
-                PowerPointDeckStyle.QuietAppendix => PowerPointCreativeDirectionPack.QuietAppendix,
-                _ => throw new ArgumentOutOfRangeException(nameof(style))
-            });
-        }
+        var brief = PowerPointDesignBrief.FromBrand(theme.Palette.Accent1, seed ?? "document", purpose);
+        if (style == PowerPointCreativeDirectionPack.Auto && purpose == null) brief.AddDirection(PowerPointDesignDirection.Structured);
+        if (style != PowerPointCreativeDirectionPack.Auto) brief.CreativeDirectionPack(style);
         if (strategy.HasValue) brief.LayoutStrategy(strategy.Value);
         brief.Fonts(theme.Fonts.Heading.Family, theme.Fonts.Body.Family);
         var design = brief.CreateDesign();

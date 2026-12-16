@@ -10,13 +10,23 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Applies OfficeIMO Visio selection layout and layer operations to shapes.</summary>
 /// <example>
 ///   <summary>Arrange keyed shapes in a horizontal stack.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Layout.vsdx {
-///     VisioRectangle -Key one -Text 'One'
-///     VisioRectangle -Key two -Text 'Two'
+///     VisioShape -Key one -Text 'One'
+///     VisioShape -Key two -Text 'Two'
 ///     Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
 /// }</code>
 ///   <para>Resolves keyed shapes and applies a reusable OfficeIMO Visio layout operation.</para>
+/// </example>
+/// <example>
+///   <summary>Arrange servers in a grid.</summary>
+///   <code>$servers = Import-OfficeCsv -Path .\Data\Servers.csv
+/// New-OfficeVisio -Path .\Diagrams\Server-Grid.vsdx {
+///     foreach ($server in $servers) {
+///         VisioShape -Key $server.Name -Text $server.Name
+///     }
+///     Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in
+/// }</code>
+///   <para>Places one shape per server, then lays them out in a three-column grid.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeVisioShapeLayout", DefaultParameterSetName = "Alignment")]
 [OutputType(typeof(VisioShape))]
@@ -42,7 +52,7 @@ public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet
 
     /// <summary>Horizontal alignment inside the selected shapes' bounds.</summary>
     [Parameter(ParameterSetName = "Alignment")]
-    public VisioHorizontalAlignment? HorizontalAlignment { get; set; }
+    public OfficeAlignment? HorizontalAlignment { get; set; }
 
     /// <summary>Vertical alignment inside the selected shapes' bounds.</summary>
     [Parameter(ParameterSetName = "Alignment")]
@@ -143,19 +153,19 @@ public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet
             selection.RelayoutAsGrid(new VisioSelectionLayoutOptions
             {
                 Columns = Columns <= 0 ? null : Columns,
-                HorizontalSpacing = HorizontalSpacing.ToInches(),
-                VerticalSpacing = VerticalSpacing.ToInches(),
+                HorizontalSpacing = HorizontalSpacing,
+                VerticalSpacing = VerticalSpacing,
                 PreserveTopLeft = !PreserveFirstShapeCenter.IsPresent,
                 RouteInternalConnectors = !NoRouteInternalConnectors.IsPresent
             });
         }
         else if (HorizontalStack.IsPresent)
         {
-            selection.RelayoutAsHorizontalStack(HorizontalSpacing.ToInches(), !NoRouteInternalConnectors.IsPresent);
+            selection.RelayoutAsHorizontalStack(HorizontalSpacing, !NoRouteInternalConnectors.IsPresent);
         }
         else if (VerticalStack.IsPresent)
         {
-            selection.RelayoutAsVerticalStack(VerticalSpacing.ToInches(), !NoRouteInternalConnectors.IsPresent);
+            selection.RelayoutAsVerticalStack(VerticalSpacing, !NoRouteInternalConnectors.IsPresent);
         }
 
         if (PassThru.IsPresent)

@@ -16,11 +16,10 @@ public sealed class PowerPointPdfHandoutGeometryTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(slideWidth),OfficeIMO.OfficeLength.Points(slideHeight));
         for (int index = 0; index < 3; index++) {
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(210, 230, 245)),
-                OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(slideWidth), OfficeIMO.OfficeLength.Points(slideHeight)).WithFrame(0, 0, PowerPointUnits.FromPoints(slideWidth), PowerPointUnits.FromPoints(slideHeight));
+            slide.AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(210, 230, 245)), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(slideWidth), OfficeIMO.OfficeLength.Points(slideHeight)).WithFrame(0, 0, PowerPointUnits.FromPoints(slideWidth), PowerPointUnits.FromPoints(slideHeight));
             slide.AddTextBox("SLIDE " + (index + 1),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
             PowerPointAutoShape circle = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100));
-            circle.FillColor = OfficeColor.Parse("E68A2E"); circle.OutlineColor = OfficeColor.Parse("000000");
+            circle.FillColor = OfficeColor.Parse("E68A2E"); circle.StrokeColor = OfficeColor.Parse("000000");
             slide.Notes.Text = "PRESENTER " + (index + 1);
         }
         presentation.Slides[0].TextBoxes.First().Paragraphs[0].Runs[0].Hyperlink(presentation.Slides[2]);

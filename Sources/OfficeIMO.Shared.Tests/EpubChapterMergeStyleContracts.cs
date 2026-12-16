@@ -60,7 +60,7 @@ public sealed class EpubChapterMergeStyleContracts {
     }
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Styles", "en", new EpubPublicationCreateOptions { Version = version });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Styles", Language = "en", Version = version });
         book.AddResource("common", "EPUB/styles/common.css", "text/css", Encoding.UTF8.GetBytes("p{color:black}"));
         book.AddResource("art", "EPUB/assets/art.svg", "image/svg+xml", Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10'/></svg>"));
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p id='first'>First <a href='parts/two.xhtml#second'>Next</a></p>");

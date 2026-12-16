@@ -9,7 +9,7 @@ public class PdfFormCreationTests {
     [Fact]
     public void TextField_CreatesInspectableAcroFormField() {
         byte[] pdf = PdfDocument.Create()
-            .Meta(title: "Generated form")
+            .WithInfo(title: "Generated form")
             .Paragraph(p => p.AddText("Generated field:"))
             .TextField("Person.Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24), value: "Ada Lovelace", spacingAfter: global::OfficeIMO.OfficeLength.Points(12))
             .ToBytes();
@@ -81,7 +81,6 @@ public class PdfFormCreationTests {
 
         string raw = PdfTestContentText.ReadDecoded(pdf);
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
         PdfFormField field = Assert.Single(info.FormFields);
 
         Assert.Contains("/AcroForm", raw);
@@ -90,12 +89,9 @@ public class PdfFormCreationTests {
         Assert.True(info.HasAcroFormQuadding);
         Assert.Equal(2, info.AcroFormQuadding);
         Assert.Equal(PdfFormFieldTextAlignment.Right, info.AcroFormTextAlignment);
-        Assert.True(logical.HasAcroFormQuadding);
-        Assert.Equal(2, logical.AcroFormQuadding);
-        Assert.Equal(PdfFormFieldTextAlignment.Right, logical.AcroFormTextAlignment);
         Assert.Equal(2, field.Quadding);
         Assert.Equal(PdfFormFieldTextAlignment.Right, field.TextAlignment);
-        Assert.Equal(PdfFormFieldTextAlignment.Right, Assert.Single(logical.FormFields).TextAlignment);
+        Assert.Equal(PdfFormFieldTextAlignment.Right, Assert.Single(info.FormFields).TextAlignment);
     }
 
     [Fact]
@@ -166,7 +162,7 @@ public class PdfFormCreationTests {
         var runs = new[] { new PdfTextRun("Table approval") };
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = OfficeIMO.OfficeLength.Points(24), Top = OfficeIMO.OfficeLength.Points(24), Right = OfficeIMO.OfficeLength.Points(24), Bottom = OfficeIMO.OfficeLength.Points(24) }
                 }
             })
@@ -920,7 +916,7 @@ public class PdfFormCreationTests {
     public void ComposeRowsAndItems_CanPlaceGeneratedFormFields() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(320)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(320)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 }
             })

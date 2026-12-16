@@ -9,7 +9,12 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Delete the contact with key 12 in the open document.</summary>
 ///   <code>$table | Remove-OfficeAccessRow -Key 12</code>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeAccessRow", SupportsShouldProcess = true)]
+/// <example>
+///   <summary>Edit a loaded table.</summary>
+///   <code>$table | Remove-OfficeAccessRow -Key 42 -PassThru</code>
+///   <para>Removes a row identified by its integer primary key.</para>
+/// </example>
+[Cmdlet(VerbsCommon.Remove, "OfficeAccessRow")]
 [OutputType(typeof(AccessTable))]
 public sealed class RemoveOfficeAccessRowCommand : OfficeCmdlet {
     /// <summary>Local table with an Int32 or AutoNumber primary key.</summary>
@@ -27,7 +32,6 @@ public sealed class RemoveOfficeAccessRowCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var table = ResolveDocument(Table);
-        if (!ShouldProcess(table.Name, $"Delete Access row {Key}")) return;
         table.EditRows(new[] { AccessRowEdit.Delete(Key) });
         if (PassThru) WriteObject(table);
     }

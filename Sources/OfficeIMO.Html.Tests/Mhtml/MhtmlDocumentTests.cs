@@ -12,11 +12,8 @@ public sealed class MhtmlDocumentTests {
     [InlineData(HtmlRenderIntentProfile.ScreenMediaPaged)]
     [InlineData(HtmlRenderIntentProfile.ScreenSnapshotPaged)]
     public async Task ExplicitScreenPdfIntentLoadsArchivedStylesheet(HtmlRenderIntentProfile profile) {
-        var archive = new MhtmlDocument(
-            "<link rel='stylesheet' href='https://example.test/site.css'><p>HiddenByArchiveStyle</p><div>VisibleBody</div>",
-            new[] { new MhtmlResource(System.Text.Encoding.UTF8.GetBytes("p { display: none; }"),
-                "text/css", contentLocation: "https://example.test/site.css") },
-            "https://example.test/page.html");
+        var archive = MhtmlDocument.Create("<link rel='stylesheet' href='https://example.test/site.css'><p>HiddenByArchiveStyle</p><div>VisibleBody</div>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(System.Text.Encoding.UTF8.GetBytes("p { display: none; }"),
+                "text/css", contentLocation: "https://example.test/site.css") }, ContentLocation = "https://example.test/page.html" });
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf,
             new HtmlPdfExportOptions { ViewportWidth = 816, ViewportHeight = 900 });
 
@@ -30,7 +27,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task ScreenSnapshotClampsNegativeHeadingOutlineDestination() {
-        var archive = new MhtmlDocument("<h1 style='position:relative;top:-100px'>ShiftedHeading</h1><p>Body</p>");
+        var archive = MhtmlDocument.Create("<h1 style='position:relative;top:-100px'>ShiftedHeading</h1><p>Body</p>");
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged,
             HtmlRenderEncoder.Pdf,
@@ -42,7 +39,7 @@ public sealed class MhtmlDocumentTests {
 
         PdfCore.PdfDocumentConversionResult result = (await archive.RenderPdfAsync(request)).Output;
 
-        Assert.Contains(PdfCore.PdfInspector.Inspect(result.ToBytes()).Outlines,
+        Assert.Contains(PdfCore.PdfInspector.Inspect(result.ToBytes()).Bookmarks,
             outline => outline.Title == "ShiftedHeading");
     }
 
@@ -57,7 +54,7 @@ public sealed class MhtmlDocumentTests {
             <template><p>OrdinaryTemplateMustStayInert</p></template>
             <p>After</p>
             """;
-        var archive = new MhtmlDocument(html);
+        var archive = MhtmlDocument.Create(html);
 
         var first = await archive.ToPdfAsync();
         string text = PdfCore.PdfReadDocument.Open(first.Value.ToBytes()).ExtractText();
@@ -93,7 +90,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task MhtmlCallerCanDisableSerializedShadowRootProjection() {
-        var archive = new MhtmlDocument("<sample-card><template shadowmode='open'><p>HiddenSnapshot</p></template>VisibleLight</sample-card>");
+        var archive = MhtmlDocument.Create("<sample-card><template shadowmode='open'><p>HiddenSnapshot</p></template>VisibleLight</sample-card>");
 
         var result = await archive.ToPdfAsync(new HtmlPdfExportOptions {
             SerializedShadowRoots = HtmlSerializedShadowRoots.Disabled
@@ -108,7 +105,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task NestedSerializedShadowSlotsRetainOuterAssignmentThroughInnerDefaultSlot() {
-        var archive = new MhtmlDocument("""
+        var archive = MhtmlDocument.Create("""
             <outer-el><template shadowmode="open">
               <inner-el><template shadowmode="open"><slot>InnerFallback</slot></template>
                 <slot name="x">OuterFallback</slot></inner-el>
@@ -125,7 +122,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task ShadowScopedStylesDoNotLeakIntoUnrelatedMhtmlContent() {
-        var archive = new MhtmlDocument("""
+        var archive = MhtmlDocument.Create("""
             <shadow-card><template shadowmode="open"><style>p { display:none }</style><p>InsideVisible</p></template></shadow-card>
             <p>OutsideVisible</p>
             """);
@@ -142,9 +139,7 @@ public sealed class MhtmlDocumentTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task RedirectTargetsPassTheFullUrlPolicyBeforeFetcherInvocation(bool rewriteTarget) {
-        var document = new MhtmlDocument(
-            "<img src='https://example.test/start.png'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/start.png'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         var requested = new List<Uri>();
         var options = new HtmlRenderOptions {
             ResourceUrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
@@ -176,7 +171,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public void EmbeddedOnlyConfigurationPreservesCallerSharedResourceLimits() {
-        var document = new MhtmlDocument("<p>Embedded only</p>");
+        var document = MhtmlDocument.Create("<p>Embedded only</p>");
         var options = new HtmlRenderOptions {
             MaxResourceBytes = 25L * 1024L * 1024L,
             MaxTotalResourceBytes = 100L * 1024L * 1024L,
@@ -196,9 +191,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task RedirectedStylesheetUsesFinalUriForDependenciesAndCanonicalIdentity() {
-        var document = new MhtmlDocument(
-            "<link rel='stylesheet' href='https://example.test/style.css'><p>Redirected style</p>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<link rel='stylesheet' href='https://example.test/style.css'><p>Redirected style</p>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         var requested = new List<Uri>();
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
         MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
@@ -229,7 +222,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public void RemotePolicyRejectsRelationallyInconsistentResourceLimits() {
-        var document = new MhtmlDocument("<p>Limits</p>", contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<p>Limits</p>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         MhtmlRemoteResourcePolicy bytePolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile();
         bytePolicy.MaxResourceBytes = 10;
         bytePolicy.MaxTotalResourceBytes = 5;
@@ -249,9 +242,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task ConcurrentRedirectBudgetFailuresEmitOneDiagnosticPerResource() {
-        var document = new MhtmlDocument(
-            "<img src='https://example.test/a.png'><img src='https://example.test/b.png'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/a.png'><img src='https://example.test/b.png'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         int calls = 0;
         var bothFetchesStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var options = new HtmlRenderOptions();
@@ -274,8 +265,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task RedirectHopsConsumeTheOperationWideResourceRequestBudget() {
-        var document = new MhtmlDocument("<img src='https://example.test/start.png'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/start.png'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         int calls = 0;
         var options = new HtmlRenderOptions();
         MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 2);
@@ -432,7 +422,7 @@ public sealed class MhtmlDocumentTests {
         byte[] firstRead = resource.Content;
         firstRead[1] = 9;
 
-        var source = new MhtmlDocument("<img src='cid:logo'>", new[] { resource }, rootContentId: "root");
+        var source = MhtmlDocument.Create("<img src='cid:logo'>", new MhtmlCreateOptions { Resources = new[] { resource }, RootContentId = "root" });
         using var stream = new MemoryStream(source.ToBytes());
         MhtmlResource loaded = Assert.Single(MhtmlDocument.Load(stream).Resources);
         byte[] loadedRead = loaded.Content;
@@ -445,10 +435,7 @@ public sealed class MhtmlDocumentTests {
     [Fact]
     public async Task ConfigureRenderOptionsAllowsPackageResourcesWithoutRelaxingHyperlinksOrFallbacks() {
         int fallbackCalls = 0;
-        var document = new MhtmlDocument(
-            "<a href='cid:logo'>link</a><img src='cid:logo'>",
-            new[] { new MhtmlResource(new byte[] { 1, 2, 3 }, "image/png", contentId: "logo") },
-            "file:///snapshot/page.html");
+        var document = MhtmlDocument.Create("<a href='cid:logo'>link</a><img src='cid:logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(new byte[] { 1, 2, 3 }, "image/png", contentId: "logo") }, ContentLocation = "file:///snapshot/page.html" });
         var options = new HtmlRenderOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
             ResourceResolver = (request, cancellationToken) => {
@@ -480,13 +467,10 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public void ConversionDocumentPreservesOnlyArchiveBackedCidAndFileResources() {
-        var document = new MhtmlDocument(
-            "<a href='cid:logo'>package link</a><img src='cid:logo'><img src='images/chart.png'><img src='file:///outside/secret.png'>",
-            new[] {
+        var document = MhtmlDocument.Create("<a href='cid:logo'>package link</a><img src='cid:logo'><img src='images/chart.png'><img src='file:///outside/secret.png'>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(new byte[] { 1 }, "image/png", contentId: "logo", fileName: "logo.png"),
                 new MhtmlResource(new byte[] { 2 }, "image/png", contentLocation: "images/chart.png", fileName: "chart.png")
-            },
-            "file:///snapshot/page.html");
+            }, ContentLocation = "file:///snapshot/page.html" });
 
         string html = document.HtmlDocument.HtmlForConversion;
 
@@ -500,8 +484,7 @@ public sealed class MhtmlDocumentTests {
     public void ConstructedArchiveRoundTripsUnreferencedRelatedResource() {
         var resource = new MhtmlResource(Encoding.UTF8.GetBytes("body { color: black; }"),
             "text/css", contentLocation: "styles/site.css", fileName: "site.css");
-        var document = new MhtmlDocument("<html><body>saved</body></html>", new[] { resource },
-            "https://example.test/page/index.html", "root", "Saved page");
+        var document = MhtmlDocument.Create("<html><body>saved</body></html>", new MhtmlCreateOptions { Resources = new[] { resource }, ContentLocation = "https://example.test/page/index.html", RootContentId = "root", Subject = "Saved page" });
 
         byte[] bytes = document.ToBytes();
         string serialized = Encoding.ASCII.GetString(bytes);
@@ -518,7 +501,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public void ConstructedArchiveWithoutResourcesStillUsesRelatedContainer() {
-        var document = new MhtmlDocument("<html><body>standalone</body></html>", rootContentId: "root");
+        var document = MhtmlDocument.Create("<html><body>standalone</body></html>", new MhtmlCreateOptions { RootContentId = "root" });
 
         byte[] bytes = document.ToBytes();
         using var stream = new MemoryStream(bytes);
@@ -540,13 +523,10 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task DuplicateIdentifiersAndLocationsAreFirstWinsAndDiagnosed() {
-        var document = new MhtmlDocument(
-            "<img src='cid:logo'><img src='images/logo.png'>",
-            new[] {
+        var document = MhtmlDocument.Create("<img src='cid:logo'><img src='images/logo.png'>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(new byte[] { 1 }, "image/png", "logo", "images/logo.png"),
                 new MhtmlResource(new byte[] { 2 }, "image/png", "LOGO", "./images/logo.png")
-            },
-            "https://example.test/archive/page.html");
+            }, ContentLocation = "https://example.test/archive/page.html" });
 
         HtmlRenderResourceResolver resolver = document.CreateResourceResolver();
         HtmlResolvedResource? byId = await resolver(
@@ -602,8 +582,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task RemoteFallbackIsOfflineByDefaultAndSameOriginRedirectBoundedWhenEnabled() {
-        var document = new MhtmlDocument("<img src='https://example.test/missing.png'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/missing.png'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         int offlineCalls = 0;
         var offline = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) => {
@@ -665,7 +644,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public void ActiveContentRemainsFilteredByManagedHtmlTier() {
-        var document = new MhtmlDocument("<script>alert(1)</script><p>safe</p>");
+        var document = MhtmlDocument.Create("<script>alert(1)</script><p>safe</p>");
 
         Assert.DoesNotContain("alert(1)", document.HtmlDocument.HtmlForConversion, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<script></script>", document.HtmlDocument.HtmlForConversion, StringComparison.OrdinalIgnoreCase);
@@ -701,9 +680,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task ExplicitSameOriginRemotePolicyFlowsThroughMhtmlPdfAndRejectsRedirectEscape() {
-        var document = new MhtmlDocument(
-            "<img src='https://example.test/allowed.png'><img src='https://example.test/escaped.png'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/allowed.png'><img src='https://example.test/escaped.png'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         int calls = 0;
         var options = new HtmlPdfExportOptions {
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
@@ -736,7 +713,7 @@ public sealed class MhtmlDocumentTests {
         MhtmlDocument document = MhtmlDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(archive)));
         OfficeConversionReport? delivered = null;
 
-        byte[] bytes = document.ToBytes(new OfficeIMO.Email.EmailSaveOptions { OnReport = report => delivered = report });
+        byte[] bytes = document.ToBytes(new MhtmlSaveOptions { OnReport = report => delivered = report });
 
         Assert.NotEmpty(bytes);
         Assert.NotNull(delivered);

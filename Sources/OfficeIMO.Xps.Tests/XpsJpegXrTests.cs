@@ -29,7 +29,7 @@ public sealed class XpsJpegXrTests {
             if (embed) bytes = OfficeIMO.TestAssets.JpegXrTestFixture.WithField(bytes, 0x8773, 7, profile);
             var document = XpsDocument.Create();
             string uri = document.AddResource("Images/source", bytes, type);
-            var page = document.AddPage(57, 39).AddImage(uri, 0, 0, 57, 39).Page;
+            var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(57), global::OfficeIMO.OfficeLength.Pixels(39))).PlaceImageResource(uri, 0, 0, 57, 39).Page;
             if (!embed) {
                 string icc = document.AddResource("Profiles/source.icc", profile, "application/vnd.ms-color.iccprofile");
                 var markup = page.GetMarkup();
@@ -79,7 +79,7 @@ public sealed class XpsJpegXrTests {
             string uri = document.AddResource("Images/source.jxr", encoded, contentType);
             Assert.True(OfficeImageReader.TryIdentifyByContent(encoded, null, out var metadata));
             int width = metadata.Width, height = metadata.Height;
-            document.AddPage(width * 3, height * 3).AddImage(uri, 0, 0, width * 3, height * 3);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(width * 3), global::OfficeIMO.OfficeLength.Pixels(height * 3))).PlaceImageResource(uri, 0, 0, width * 3, height * 3);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];
             var svg = page.ToSvg(); Assert.Empty(svg.Diagnostics); Assert.Contains("data:image/png;base64,", svg.Svg);
             var direct = OfficeDrawingRasterRenderer.Render(page.ToDrawing(), background: OfficeColor.White);

@@ -11,22 +11,22 @@ Exports objects or a CSV document to a CSV file.
 ## SYNTAX
 ### InputObjectPath (Default)
 ```powershell
-Export-OfficeCsv [-Path] <string> -InputObject <Object> [-Delimiter <string>] [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-LossPolicy <OfficeLossPolicy>] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeCsv [-Path] <string> -InputObject <Object> [-Delimiter <string>] [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-AllowLoss] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### InputObjectPathCulture
 ```powershell
-Export-OfficeCsv [-Path] <string> -InputObject <Object> -UseCulture [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-LossPolicy <OfficeLossPolicy>] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeCsv [-Path] <string> -InputObject <Object> -UseCulture [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-AllowLoss] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### InputObjectLiteralPath
 ```powershell
-Export-OfficeCsv -InputObject <Object> -LiteralPath <string> [-Delimiter <string>] [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-LossPolicy <OfficeLossPolicy>] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeCsv -InputObject <Object> -LiteralPath <string> [-Delimiter <string>] [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-AllowLoss] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### InputObjectLiteralPathCulture
 ```powershell
-Export-OfficeCsv -InputObject <Object> -LiteralPath <string> -UseCulture [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-LossPolicy <OfficeLossPolicy>] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeCsv -InputObject <Object> -LiteralPath <string> -UseCulture [-NoHeader] [-NewLine <string>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-AllowLoss] [-CompressionType <CsvCompressionType>] [-CompressionLevel <CompressionLevel>] [-FormulaInjectionPolicy <CsvFormulaInjectionPolicy>] [-UseQuotes <CsvQuoteMode>] [-QuoteFields <string[]>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormat <string>] [-UseUtc] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [-Append] [-NoClobber] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,19 +36,35 @@ Use ConvertTo-OfficeCsv when the destination should be CSV text in the pipeline.
 
 ### EXAMPLE 1
 ```powershell
-PS> $data | Export-OfficeCsv -Path .\export.csv
+$data | Export-OfficeCsv -Path .\export.csv
 ```
 
 Streams PowerShell objects into a CSV file.
 
 ### EXAMPLE 2
 ```powershell
-PS> $data | Export-OfficeCsv -Path .\export.csv -UseCulture -Culture pl-PL
+$data | Export-OfficeCsv -Path .\export.csv -UseCulture -Culture pl-PL
 ```
 
 Uses the selected culture list separator as the delimiter.
 
 ## PARAMETERS
+
+### -AllowLoss
+Write the encoding's replacement character for a character the encoding cannot represent, unless the encoding itself is set up to throw. Without it such a character stops the export.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: InputObjectPath, InputObjectPathCulture, InputObjectLiteralPath, InputObjectLiteralPathCulture
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Append
 Append rows to an existing CSV file. Existing headers are reused when present.
@@ -211,12 +227,12 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Objects to export into CSV rows, or a CsvDocument to export (alias Document).
+Objects to export into CSV rows, or a CsvDocument to export.
 
 ```yaml
 Type: Object
 Parameter Sets: InputObjectPath, InputObjectPathCulture, InputObjectLiteralPath, InputObjectLiteralPathCulture
-Aliases: Document
+Aliases: None
 Possible values:
 
 Required: True
@@ -236,22 +252,6 @@ Aliases: PSPath, LP
 Possible values:
 
 Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LossPolicy
-What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.
-
-```yaml
-Type: OfficeLossPolicy
-Parameter Sets: InputObjectPath, InputObjectPathCulture, InputObjectLiteralPath, InputObjectLiteralPathCulture
-Aliases: None
-Possible values: Report, Fail
-
-Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -312,7 +312,7 @@ Do not overwrite an existing CSV file.
 ```yaml
 Type: SwitchParameter
 Parameter Sets: InputObjectPath, InputObjectPathCulture, InputObjectLiteralPath, InputObjectLiteralPathCulture
-Aliases: NoOverwrite
+Aliases: None
 Possible values:
 
 Required: False
@@ -376,7 +376,7 @@ Destination CSV path.
 ```yaml
 Type: String
 Parameter Sets: InputObjectPath, InputObjectPathCulture
-Aliases: FilePath, OutputPath, OutPath
+Aliases: None
 Possible values:
 
 Required: True

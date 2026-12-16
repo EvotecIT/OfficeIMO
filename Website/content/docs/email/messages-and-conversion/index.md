@@ -5,7 +5,7 @@ meta.seo_title: "Convert EML, MSG, OFT, TNEF, and winmail.dat in .NET"
 order: 37
 packages:
   - OfficeIMO.Email
-  - OfficeIMO.Email.Image
+  - OfficeIMO.Email.Pdf
 cmdlets:
   - Open-OfficeEmail
   - Save-OfficeEmail
@@ -25,7 +25,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`EmailDocument` is one model for EML/MIME, Outlook MSG and OFT, and TNEF payloads such as `winmail.dat`. It keeps recipients, bodies, attachments, inline resources, embedded messages, MAPI properties, and typed Outlook item fields. `OfficeIMO.Email.Image` adds PDF and image rendering of a message.
+`EmailDocument` is one model for EML/MIME, Outlook MSG and OFT, and TNEF payloads such as `winmail.dat`. It keeps recipients, bodies, attachments, inline resources, embedded messages, MAPI properties, and typed Outlook item fields. `OfficeIMO.Email.Pdf` adds PDF and image rendering of a message.
 
 ## Read a message
 
@@ -132,19 +132,19 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter();
-EmailConversionReport report = writer.AnalyzeConversion(message, EmailFileFormat.Eml);
+var options = new EmailSaveOptions { Format = EmailFileFormat.Eml };
+EmailConversionReport report = message.AnalyzeConversion(options);
 
 foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
 }
 
 if (report.CanWrite) {
-    writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
+    message.Save("meeting.eml", options);
 }
 ```
 
-To write anyway after showing the user what is lost, use a writer with an explicit loss policy:
+To write anyway after showing the user what is lost, set the loss policy explicitly.
 
 ```csharp
 using OfficeIMO;
@@ -152,8 +152,8 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-EmailSaveReport result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
+var options = new EmailSaveOptions { Format = EmailFileFormat.Eml, LossPolicy = OfficeLossPolicy.Report };
+EmailSaveReport result = message.Save("meeting.eml", options);
 
 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
@@ -169,23 +169,24 @@ Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Sav
 
 ## Stream large attachments
 
-Read into temporary files when attachment content should not stay in memory. Dispose the result after use: its temporary files are removed with it.
+Read into temporary files when attachment content should not stay in memory. Dispose the message after use: its temporary files are removed with it.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Email;
 
-var options = new EmailLoadOptions(
-    maxInputBytes: 64L * 1024 * 1024,
-    maxAttachmentBytes: 32L * 1024 * 1024);
+var options = new EmailLoadOptions {
+    MaxInputBytes = 64L * 1024 * 1024,
+    MaxAttachmentBytes = 32L * 1024 * 1024,
+    ContentStorage = EmailReadContentStorage.TemporaryFiles
+};
 
-using EmailReadResult result = await new EmailDocumentReader(options)
-    .ReadDocumentAsync("large-message.msg", EmailReadContentStorage.TemporaryFiles);
+using EmailDocument message = await EmailDocument.LoadAsync("large-message.msg", options);
 
 Directory.CreateDirectory("attachments");
 int index = 0;
-foreach (EmailAttachment attachment in result.Document.Attachments) {
+foreach (EmailAttachment attachment in message.Attachments) {
     await using Stream content = await attachment.OpenContentStreamAsync();
     await using FileStream output = File.Create(Path.Combine("attachments", $"{index++:D3}.bin"));
     await content.CopyToAsync(output);
@@ -198,8 +199,8 @@ Attachment names come from the message. Sanitize them before using them as file 
 
 ```powershell
 $options = New-OfficeEmailLoadOptions -MaxInputBytes 64MB -MaxAttachmentBytes 32MB
-$result = Open-OfficeEmail -Path .\large-message.msg -Options $options -AsResult
-$result.Diagnostics | Format-Table Severity, Code, Message
+$message = Open-OfficeEmail -Path .\large-message.msg -LoadOptions $options -ReportVariable report
+$report.Diagnostics | Format-Table Severity, Code, Message
 ```
 
 ## Read Outlook appointments and other items

@@ -33,6 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Labels each slice of a pie chart with its category and percentage outside the slice.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartDataLabel", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartDataLabelCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -124,12 +125,26 @@ public sealed class SetOfficeExcelChartDataLabelCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (Position.HasValue || NumberFormat != null || new[] { nameof(ShowValue), nameof(ShowCategoryName), nameof(ShowSeriesName), nameof(ShowLegendKey), nameof(ShowPercent), nameof(SourceLinked) }.Any(MyInvocation.BoundParameters.ContainsKey))
-            Chart.DataLabels(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValue)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryName)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowSeriesName)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowLegendKey)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowPercent)), Position, NumberFormat, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(SourceLinked)));
-        if (Size.HasValue || Color.HasValue || Font != null || MyInvocation.BoundParameters.ContainsKey(nameof(Bold)) || MyInvocation.BoundParameters.ContainsKey(nameof(Italic)))
-            Chart.DataLabelTextStyle(Size, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)), Color, Font);
-        if (FillColor.HasValue || LineColor.HasValue || LineWidth.HasValue || NoFill || NoLine)
-            Chart.DataLabelShapeStyle(FillColor, LineColor, LineWidth, NoFill, NoLine);
+        if (MyInvocation.BoundParameters.Keys.Any(name => name is not nameof(Chart) and not nameof(PassThru))) Chart.DataLabels(new OfficeChartDataLabelTemplate {
+            ShowValue = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValue)),
+            ShowCategoryName = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryName)),
+            ShowSeriesName = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowSeriesName)),
+            ShowLegendKey = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowLegendKey)),
+            ShowPercent = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowPercent)),
+            Position = Position,
+            NumberFormat = NumberFormat,
+            SourceLinked = SourceLinked,
+            FontSize = Size,
+            Bold = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)),
+            Italic = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)),
+            TextColor = Color,
+            FontFamily = Font,
+            FillColor = FillColor,
+            LineColor = LineColor,
+            LineWidth = LineWidth,
+            NoFill = NoFill,
+            NoLine = NoLine
+        });
         if (PassThru) WriteObject(Chart);
     }
 

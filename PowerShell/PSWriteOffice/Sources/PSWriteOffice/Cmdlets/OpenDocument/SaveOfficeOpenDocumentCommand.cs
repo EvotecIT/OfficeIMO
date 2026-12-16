@@ -8,6 +8,13 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <example><summary>Save a live document to its associated destination.</summary>
 /// <code>$document = New-OfficeOpenDocument -Path ./Proposal.odt
 /// Save-OfficeOpenDocument -Document $document</code></example>
+/// <example>
+///   <summary>Save an archive copy and check for loss.</summary>
+///   <code>$doc = Open-OfficeOpenDocument -Path .\Reports\Budget.ods
+/// Save-OfficeOpenDocument -Document $doc -Path .\Archive\Budget-2026.ods -PassThru -ReportVariable report
+/// Close-OfficeOpenDocument -Document $doc</code>
+///   <para>Fails if any content cannot be written and returns the save result.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeOpenDocument", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeOpenDocumentCommand : OfficeSaveCmdlet {
@@ -37,7 +44,7 @@ public sealed class SaveOfficeOpenDocumentCommand : OfficeSaveCmdlet {
         destination = ResolveOutputPath(destination!);
         OpenDocumentCommandUtilities.ValidateOpenDocumentExtension(destination, Document.Kind, nameof(Path));
         OdfSaveOptions options = SaveOptions?.Clone() ?? new OdfSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         SaveDocument(destination, "Save OpenDocument package", () => Document.Save(destination, options));
     }
 

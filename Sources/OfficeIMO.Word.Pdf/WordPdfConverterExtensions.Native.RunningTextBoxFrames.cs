@@ -107,7 +107,7 @@ public static partial class WordPdfConverterExtensions {
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         // The document's first paragraph keeps its space before, as on the ordinary route.
-        if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.ToPoints()))
+        if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints()))
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         WordParagraph[] selected = own.ToArray();
@@ -130,8 +130,8 @@ public static partial class WordPdfConverterExtensions {
         // The anchor paragraph keeps its own shading, borders and bottom rule, as on the ordinary route.
         if (CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
             style = JoinNativeAdjacentParagraphShading(nextParagraph, style, panelStyle, defaults).Clone();
-            style.LeftIndent -= panelStyle.LeftInset;
-            style.RightIndent -= panelStyle.RightInset;
+            style.IndentStart -= panelStyle.LeftInset;
+            style.IndentEnd -= panelStyle.RightInset;
             pdf.PanelParagraph(builder => {
                 using NativePaintedPanelScope paintedPanel = EnterNativePaintedPanel(paragraph, panelStyle.Background);
                 build(builder);
@@ -204,7 +204,7 @@ public static partial class WordPdfConverterExtensions {
     /// Lays out the box's paragraphs exactly as the story lays out its own: the same paragraph route,
     /// spacing and contextual-spacing rules, markers, shading and borders, at the box's content width.
     /// </summary>
-    private static void RenderNativeTextBoxFrameContent(PdfCore.PdfContentBuilder builder, PdfCore.PdfPageSize pageSize,
+    private static void RenderNativeTextBoxFrameContent(PdfCore.PdfContentBuilder builder, global::OfficeIMO.OfficePageSize pageSize,
         WordSection section, IReadOnlyList<WordParagraph> paragraphs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         double contentWidth) {
@@ -222,7 +222,7 @@ public static partial class WordPdfConverterExtensions {
     /// Qualifies every visible box of the paragraph and selects the paragraph's own content. With the
     /// document defaults it also checks the paint the frame reproduces and the body text it must clear.
     /// </summary>
-    private static bool TryCollectNativePlacedRunningTextBoxes(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
+    private static bool TryCollectNativePlacedRunningTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options,
         out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own,
         NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null) {
@@ -277,18 +277,18 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Admits an anchored body picture without wrapping whose position resolves without pagination.</summary>
     private static bool CanPlaceNativeBodyPicture(WordImage picture, WordSection section, WordPdfExportOptions? options,
-        PdfCore.PdfPageSize pageSize) {
+        global::OfficeIMO.OfficePageSize pageSize) {
         OfficeXmlNode drawing = picture.DrawingNode();
         if (drawing.Child(WordXml.Wp, "anchor").IsNone ||
             !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
-            layout.Wrap != WordDrawingWrapKind.None) return false;
+            layout.WrapKind != WordDrawingWrapKind.None) return false;
         return TryResolveNativeAnchoredImagePlacement(picture.Document, drawing, layout, section, pageSize,
             GetNativeMargins(section, options), picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D, out _);
     }
 
     /// <summary>Resolves an anchored rectangular text box to its page rectangle without modifying source XML.</summary>
     private static bool TryGetNativePlacedTextBoxFrame(WordTextBox box, WordSection section, WordPdfExportOptions? options,
-        PdfCore.PdfPageSize page, out NativePlacedTextBoxFrame? frame) {
+        global::OfficeIMO.OfficePageSize page, out NativePlacedTextBoxFrame? frame) {
         frame = null;
         OfficeXmlNode properties = box.ShapePropertiesNode();
         OfficeXmlNode drawing = box.DrawingNode();
@@ -321,7 +321,7 @@ public static partial class WordPdfConverterExtensions {
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
         string? verticalReference = layout.VerticalRelativeFrom == "line" ? "paragraph" : layout.VerticalRelativeFrom;
-        PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));
+        global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options, (0D, 0D));
         double width = layout.WidthPoints, height = layout.HeightPoints;
         OfficeXmlNode anchor = box.AnchorNode();
         OfficeXmlNode relativeWidth = anchor.IsNone ? default : anchor.Child(WordXml.Wp14, "sizeRelH");
@@ -376,7 +376,7 @@ public static partial class WordPdfConverterExtensions {
             if (HasNativePageBreakBefore(inner)) return false;
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(inner);
             if (WordDocumentTraversal.GetListInfo(inner).HasValue) ApplyNativeInlineListIndent(inner, style);
-            double textWidth = contentWidth - style.LeftIndent.ToPoints() - style.RightIndent.ToPoints();
+            double textWidth = contentWidth - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
             double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
             if (!(textWidth > 0D) || !(firstLineWidth > 0D)) return false;
         }

@@ -90,7 +90,8 @@ public sealed class PdfInterleaveResult {
     /// <summary>Returns an independent copy of the composed PDF.</summary>
     public byte[] ToBytes() => (byte[])_pdf.Clone();
     /// <summary>Opens the composed PDF through the public document API.</summary>
-    public PdfDocument ToDocument(PdfLoadOptions? readOptions = null) => PdfDocument.LoadSnapshot(_pdf, readOptions ?? _readOptions);
+    public PdfDocument ToDocument(PdfLoadOptions? readOptions = null) =>
+        PdfDocument.LoadSnapshot(_pdf, readOptions ?? _readOptions, readOptions?.OnReport);
 }
 
 /// <summary>Creates alternating or round-robin page compositions from multiple PDFs.</summary>

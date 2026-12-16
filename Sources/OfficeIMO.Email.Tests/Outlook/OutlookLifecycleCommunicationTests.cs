@@ -101,7 +101,7 @@ public sealed class OutlookLifecycleCommunicationTests {
             Subject = "Task request",
             TaskCommunication = OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, embedded)
         };
-        source.Attachments.Add(new EmailAttachment { FileName = "ordinary.txt", Content = new byte[] { 1, 2, 3 } });
+        source.AddAttachment(new EmailAttachment { FileName = "ordinary.txt", Content = new byte[] { 1, 2, 3 } });
 
         EmailDocument result = RoundTrip(source, format);
 

@@ -80,7 +80,7 @@ public partial class PdfRedactionApplierTests {
             Assert.Equal("Named", action.Get<PdfName>("S")!.Name);
         }
         // Area-based application uses the same ownership repair and action proof.
-        if (plan.Areas.Count > 0) Assert.DoesNotContain("secret", DecodeSavedResidueBytes(source.Redactions.Apply(plan.Areas, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None }).ToBytes()), StringComparison.OrdinalIgnoreCase);
+        if (plan.Areas.Count > 0) Assert.DoesNotContain("secret", DecodeSavedResidueBytes(PdfDocument.Load(input).Edited(copy => copy.Redactions.Apply(plan.Areas, new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.None })).ToBytes()), StringComparison.OrdinalIgnoreCase);
         PdfDictionary Dictionary(PdfObject value) => Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(saved.Objects, value));
     }
 

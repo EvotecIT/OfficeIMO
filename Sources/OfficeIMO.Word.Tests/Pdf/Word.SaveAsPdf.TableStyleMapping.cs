@@ -83,7 +83,7 @@ public partial class Word {
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
-        Assert.Equal("Operational status summary", style.AlternativeText);
+        Assert.Equal("Operational status summary", style.AltText);
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             PdfOptions = new PdfCore.PdfCreateOptions {
@@ -495,15 +495,17 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDefaultTableStyle.docx"));
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         table.Edit(t => t.TableProperties!.TableStyle?.Remove());
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
 
         var configuredStyle = new PdfCore.PdfTableStyle {
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(8D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(8D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(8D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D),
             BorderColor = null,
             HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30),
             HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250),
-            RowStripeFill = null,
+            BandedRowFill = null,
             FontSize = global::OfficeIMO.OfficeLength.Points(12.5D),
             LineHeight = 1.4D,
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(11D)
@@ -518,11 +520,11 @@ public partial class Word {
         Assert.Equal(1, style.HeaderRowCount);
         Assert.Equal(1, style.RepeatHeaderRowCount);
         Assert.Equal(24D, style.PageContinuationSpacingBefore.ToPoints());
-        Assert.Equal(8D, style.CellPaddingX.ToPoints());
-        Assert.Equal(6D, style.CellPaddingY.ToPoints());
+        Assert.Equal(8D, style.EffectiveCellPaddingLeft);
+        Assert.Equal(6D, style.EffectiveCellPaddingTop);
         Assert.Null(style.BorderColor);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250), style.HeaderTextColor);
-        Assert.Null(style.RowStripeFill);
+        Assert.Null(style.BandedRowFill);
         Assert.Equal(12.5D, style.FontSize?.ToPoints());
         Assert.Equal(1.4D, style.LineHeight);
         Assert.Equal(11D, style.SpacingAfter.ToPoints());
@@ -543,8 +545,10 @@ public partial class Word {
         var configuredStyle = new PdfCore.PdfTableStyle {
             HeaderRowCount = 0,
             RepeatHeaderRowCount = 0,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(8D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(8D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(8D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D),
             FontSize = null,
             LineHeight = null,
             BorderColor = null
@@ -643,7 +647,7 @@ public partial class Word {
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
-        Assert.Equal(36D, style.LeftIndent.ToPoints());
+        Assert.Equal(36D, style.IndentStart.ToPoints());
     }
 
     [Fact]
@@ -808,8 +812,8 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Maps_Table_Row_Break_Policies() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableRowBreakPolicies.docx"));
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-        table.Rows[0].AllowRowToBreakAcrossPages = false;
-        table.Rows[1].AllowRowToBreakAcrossPages = true;
+        table.Rows[0].AllowRowBreakAcrossPages = false;
+        table.Rows[1].AllowRowBreakAcrossPages = true;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -823,9 +827,9 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Maps_Table_Multiple_Header_Rows() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableMultipleHeaderRows.docx"));
         WordTable table = document.AddTable(4, 1, WordTableStyle.TableGrid);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[3].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
+        table.Rows[1].RepeatHeaderRow = true;
+        table.Rows[3].RepeatHeaderRow = true;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -839,7 +843,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableFirstRowStyleNoRepeat.docx"));
         WordTable table = document.AddTable(3, 1, WordTableStyle.GridTable1Light);
         table.ConditionalFormattingFirstRow = true;
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = false;
+        table.Rows[0].RepeatHeaderRow = false;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 

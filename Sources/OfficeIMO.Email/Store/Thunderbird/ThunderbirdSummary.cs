@@ -93,7 +93,7 @@ public sealed class ThunderbirdSummaryFolderInfo {
         Cells = cells;
         MessageCount = ThunderbirdSummary.ReadHexInt(cells, "numMsgs");
         UnreadCount = ThunderbirdSummary.ReadHexInt(cells, "numNewMsgs");
-        FolderSize = ThunderbirdSummary.ReadHexLong(cells, "folderSize");
+        FolderLength = ThunderbirdSummary.ReadHexLong(cells, "folderSize");
         ExpungedBytes = ThunderbirdSummary.ReadHexLong(cells, "expungedBytes");
         HighWaterMessageKey = ThunderbirdSummary.ReadHexUInt(cells, "highWaterKey");
         FolderDate = ThunderbirdSummary.ReadHexDate(cells, "folderDate");
@@ -108,8 +108,8 @@ public sealed class ThunderbirdSummaryFolderInfo {
     /// <summary>Unread message count recorded for the folder.</summary>
     public int? UnreadCount { get; }
 
-    /// <summary>Size of the folder's message store in bytes.</summary>
-    public long? FolderSize { get; }
+    /// <summary>Length of the folder's message store in bytes.</summary>
+    public long? FolderLength { get; }
 
     /// <summary>Bytes held by deleted messages until the folder is compacted.</summary>
     public long? ExpungedBytes { get; }
@@ -149,7 +149,7 @@ public sealed class ThunderbirdSummaryMessage {
         References = ThunderbirdSummary.Get(cells, "references");
         Date = ThunderbirdSummary.ReadHexDate(cells, "date");
         ReceivedDate = ThunderbirdSummary.ReadHexDate(cells, "dateReceived");
-        Size = ThunderbirdSummary.ReadHexLong(cells, "size");
+        Length = ThunderbirdSummary.ReadHexLong(cells, "size");
         LineCount = ThunderbirdSummary.ReadHexLong(cells, "numLines");
         MessageOffset = ThunderbirdSummary.ReadHexLong(cells, "msgOffset");
         StoreToken = ThunderbirdSummary.Get(cells, "storeToken");
@@ -204,8 +204,8 @@ public sealed class ThunderbirdSummaryMessage {
     /// <summary>Whether the message was deleted and awaits compaction.</summary>
     public bool IsExpunged => (Flags & ThunderbirdMessageFlags.Expunged) != 0;
 
-    /// <summary>Message size in bytes.</summary>
-    public long? Size { get; }
+    /// <summary>Message length in bytes.</summary>
+    public long? Length { get; }
 
     /// <summary>Body line count.</summary>
     public long? LineCount { get; }

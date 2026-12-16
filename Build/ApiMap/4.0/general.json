@@ -14,7 +14,7 @@
       "new": [
         "YamlMapping.Set"
       ],
-      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetComment(address, ...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
+      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
       "example": {
         "language": "csharp",
         "before": "paragraph.SetBold().SetFontSize(OfficeLength.Points(12)).SetColor(red);\ncell.SetValue(\"Total\").SetBold();",
@@ -53,7 +53,7 @@
       "id": "more-model-and-option-collections-are-interfaces",
       "title": "More model and option collections are interfaces",
       "action": "readonly",
-      "replacement": "`QuoteBlock.Lines` and `ChildBlocks`, `DetailsBlock.ChildBlocks` and `TocBlock.Node.Children` are `IList<T>`; `MarkdownToWordOptions.AllowedImageDirectories` and `AllowedImageSchemes` are `ISet<string>`; `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.\nFor read-only results, declare the variable as `IReadOnlyList<T>` or `var`, and copy with `.ToList()` where you need to change it:",
+      "replacement": "`QuoteBlock.Lines` and `ChildBlocks`, along with `DetailsBlock.ChildBlocks`, are `IList<T>`. `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.\nFor read-only results, declare the variable as `IReadOnlyList<T>` or `var`, and copy with `.ToList()` where you need to change it:",
       "example": {
         "language": "csharp",
         "before": "List<WordParagraph> paragraphs = document.Paragraphs;\nparagraphs.RemoveAll(p => p.Text.Length == 0);",
@@ -539,14 +539,14 @@
         "VisioDocument.Load",
         "EpubDocument.Load",
         "VisioStencilCatalog.Load",
-        "IWorkSourceDocument.Load",
+        "IWorkDocument.Load",
         "IWorkLoadOptions.ExpectedKind"
       ],
       "replacement": "`Load` has one form for each source, `Load(source, options = null, cancellationToken = default)`, and `LoadAsync` takes the same arguments. Calls that pass a path or a stream with options compile unchanged. Recompile assemblies built against 3.x, because the method signatures changed. The iWork overloads that took an `IWorkDocumentKind` use `ExpectedKind` on the options.",
       "renames": [
         {
           "old": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)",
-          "new": "IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
+          "new": "IWorkDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
         }
       ]
     },
@@ -768,8 +768,8 @@
       "replacement": "`PdfDocument` and `MarkdownDocument` hold no resources that need asynchronous release, and their `DisposeAsync` returned a completed `Task` without implementing `IAsyncDisposable`. Both keep `Dispose`: call it, or use `using`, where you called `DisposeAsync()`.",
       "example": {
         "language": "csharp",
-        "before": "var pdf = await PdfDocument.LoadAsync(path);\n...\nawait pdf.DisposeAsync();",
-        "after": "using var pdf = await PdfDocument.LoadAsync(path);\n..."
+        "before": "var pdf = await PdfDocument.LoadAsync(path);\nConsole.WriteLine(pdf.Pages.Count);\nawait pdf.DisposeAsync();",
+        "after": "using var pdf = await PdfDocument.LoadAsync(path);\nConsole.WriteLine(pdf.Pages.Count);"
       }
     },
     {
@@ -844,7 +844,7 @@
       "id": "limit-defaults-are-properties",
       "title": "Default limits are static properties",
       "action": "change",
-      "replacement": "The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaximumTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.",
+      "replacement": "The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaxTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.",
       "example": {
         "language": "csharp",
         "before": "const long limit = OfficeOutputOptions.DefaultMaxOutputBytes;",
@@ -884,7 +884,7 @@
         "MaxAllowed…",
         "max… parameters"
       ],
-      "replacement": "Every option, property and constant that sets or reports a limit uses the `Max` prefix: replace `Maximum` with `Max` at the start of the name, for example `OfficeOperationLimits.MaximumOutputBytes` → `MaxOutputBytes`, `OfficeSvgDrawingReaderOptions.MaximumElements` → `MaxElements`, `DefaultMaximumElements` → `DefaultMaxElements` and `MaximumAllowedElements` → `MaxAllowedElements`. `ReaderWebOptions.MaximumResponseBytes`, the ceiling for `MaxResponseBytes`, is `MaxAllowedResponseBytes`. `OfficeBatchOptions` and `OfficeOperationLimits` follow the same rule now. Method and constructor parameters that take a limit follow it too, so named arguments change: `ToBytes(maximumBytes: 1024)` becomes `ToBytes(maxBytes: 1024)` and `WriteAzw3(source, destination, maximumInputBytes: limit)` becomes `WriteAzw3(source, destination, maxInputBytes: limit)`. Parameters keep `maximum` where the matching name does, such as `maximumValue`, `maximumWidth` and `maximumInclusive`. Names that describe data or a measured value keep `Maximum`: `MaximumValue`, `MaximumDate`, `MaximumCrossing`, `MaximumChannelDifference`, `MaximumDigitWidthPixels`, `MaximumOffset`, the HTML form `MaximumLength`, `PrinterCapabilities.MaximumCopies` and `BookOnixDiscount.MaximumQuantity`, as do layout and review thresholds such as `MaximumWidth`, `MaximumCategoryAxisLabels`, `MaximumTinyFontSize`, `MaximumUncertainWordFraction` and the `PowerPointDeckRhythm` streaks.",
+      "replacement": "Every option, property and constant that sets or reports a limit uses the `Max` prefix: replace `Maximum` with `Max` at the start of the name, for example `OfficeOperationLimits.MaximumOutputBytes` → `MaxOutputBytes`, `OfficeSvgDrawingReaderOptions.MaximumElements` → `MaxElements`, `DefaultMaximumElements` → `DefaultMaxElements` and `MaximumAllowedElements` → `MaxAllowedElements`. `ReaderWebOptions.MaximumResponseBytes`, the ceiling for `MaxResponseBytes`, is `MaxAllowedResponseBytes`. `OfficeBatchOptions`, `OfficeOperationLimits` and `PrintDeliveryOptions.MaxRasterDpi` follow the same rule now. Method and constructor parameters that take a limit follow it too, so named arguments change: `ToBytes(maximumBytes: 1024)` becomes `ToBytes(maxBytes: 1024)` and `WriteAzw3(source, destination, maximumInputBytes: limit)` becomes `WriteAzw3(source, destination, maxInputBytes: limit)`. Parameters keep `maximum` where the matching name does, such as `maximumValue`, `maximumWidth` and `maximumInclusive`. Names that describe data or a measured value keep `Maximum`: `MaximumValue`, `MaximumDate`, `MaximumCrossing`, `MaximumChannelDifference`, `MaximumDigitWidthPixels`, `MaximumOffset`, the HTML form `MaximumLength`, `PrinterCapabilities.MaximumCopies` and `BookOnixDiscount.MaximumQuantity`, as do layout and review thresholds such as `MaximumWidth`, `MaximumCategoryAxisLabels`, `MaximumTinyFontSize`, `MaximumUncertainWordFraction` and the `PowerPointDeckRhythm` streaks.",
       "example": {
         "language": "csharp",
         "before": "var limits = new OfficeOperationLimits { MaximumOutputBytes = 64L * 1024 * 1024 };",
@@ -945,18 +945,13 @@
           "new": "path:"
         },
         {
-          "old": "reportPath:",
-          "new": "path:",
-          "note": "On `OfficeReportExport.Load`."
-        },
-        {
           "old": "source:",
           "new": "stream:"
         },
         {
           "old": "destination:",
           "new": "stream:",
-          "note": "On stream saves; `OfficeReportExport.SaveAsync` takes `path`."
+          "note": "On stream saves."
         },
         {
           "old": "data:",
@@ -977,6 +972,303 @@
         "before": "using var document = PdfDocument.Load(pdf: bytes, loadOptions: options);",
         "after": "using var document = PdfDocument.Load(bytes: bytes, options: options);"
       }
+    },
+    {
+      "id": "exception-categories",
+      "title": "Catch failures by category",
+      "action": "change",
+      "old": [
+        "CsvException",
+        "JsonSchemaException",
+        "TomlException",
+        "YamlException",
+        "OfficeAiExecutionException",
+        "ConfluenceApiException",
+        "OfficePatchException",
+        "GoogleWorkspaceExportException",
+        "KsefApiException",
+        "KsefMutationAmbiguousException",
+        "PdfSnapshotMismatchException",
+        "OfficeDocumentProcessorException",
+        "WordConversionException",
+        "GoogleWorkspaceReceiptPersistenceException",
+        "GoogleDriveDownloadCheckpointPersistenceException",
+        "OfficeDocumentReadResultSchemaException",
+        "WordException"
+      ],
+      "new": [
+        "FormatException",
+        "InvalidOperationException",
+        "IOException",
+        "NotSupportedException"
+      ],
+      "replacement": "The specific exception names remain available. Catch those before the broader .NET types. CSV, JSON Schema, TOML and YAML errors derive from `FormatException`. A failure to persist a Google Workspace receipt or download checkpoint derives from `IOException`. An unsupported reader schema or Word image format derives from `NotSupportedException`. Failed operations use `InvalidOperationException`. A remote operation may have succeeded when its receipt could not be saved. Check its outcome before retrying.",
+      "renames": [
+        {
+          "old": "CsvException : Exception",
+          "new": "CsvException : FormatException"
+        },
+        {
+          "old": "JsonSchemaException : Exception",
+          "new": "JsonSchemaException : FormatException"
+        },
+        {
+          "old": "TomlException : Exception",
+          "new": "TomlException : FormatException"
+        },
+        {
+          "old": "YamlException : Exception",
+          "new": "YamlException : FormatException"
+        },
+        {
+          "old": "OfficeAiExecutionException : Exception",
+          "new": "OfficeAiExecutionException : InvalidOperationException"
+        },
+        {
+          "old": "ConfluenceApiException : Exception",
+          "new": "ConfluenceApiException : InvalidOperationException"
+        },
+        {
+          "old": "OfficePatchException : Exception",
+          "new": "OfficePatchException : InvalidOperationException"
+        },
+        {
+          "old": "GoogleWorkspaceExportException : Exception",
+          "new": "GoogleWorkspaceExportException : InvalidOperationException"
+        },
+        {
+          "old": "KsefApiException : Exception",
+          "new": "KsefApiException : InvalidOperationException"
+        },
+        {
+          "old": "KsefMutationAmbiguousException : Exception",
+          "new": "KsefMutationAmbiguousException : InvalidOperationException"
+        },
+        {
+          "old": "PdfSnapshotMismatchException : Exception",
+          "new": "PdfSnapshotMismatchException : InvalidOperationException"
+        },
+        {
+          "old": "OfficeDocumentProcessorException : Exception",
+          "new": "OfficeDocumentProcessorException : InvalidOperationException"
+        },
+        {
+          "old": "WordConversionException : Exception",
+          "new": "WordConversionException : InvalidOperationException"
+        },
+        {
+          "old": "GoogleWorkspaceReceiptPersistenceException : Exception",
+          "new": "GoogleWorkspaceReceiptPersistenceException : IOException"
+        },
+        {
+          "old": "GoogleDriveDownloadCheckpointPersistenceException : Exception",
+          "new": "GoogleDriveDownloadCheckpointPersistenceException : IOException"
+        },
+        {
+          "old": "OfficeDocumentReadResultSchemaException : Exception",
+          "new": "OfficeDocumentReadResultSchemaException : NotSupportedException"
+        },
+        {
+          "old": "WordException : Exception",
+          "new": "WordException : NotSupportedException"
+        }
+      ]
+    },
+    {
+      "id": "drawing-and-inspection-options",
+      "title": "Set drawing tolerances and inspection limits on the options",
+      "action": "change",
+      "old": [
+        "OfficeDrawingQualityOptions.Default",
+        "OfficeDrawingQualityOptions(double, double, bool)",
+        "PdfFontInspectionOptions",
+        "OfficeAiIntelligenceXOptions"
+      ],
+      "new": [
+        "OfficeDrawingQualityOptions.BoundsTolerance",
+        "OfficeDrawingQualityOptions.OverlapTolerance",
+        "OfficeDrawingQualityOptions.DetectTextOverlap",
+        "PdfFontInspectionOptions",
+        "OfficeAiIntelligenceXOptions"
+      ],
+      "replacement": "Create a fresh `OfficeDrawingQualityOptions` or omit it to use the defaults. Both tolerances default to 0.01 and text overlap detection is on. PDF font inspection and IntelligenceX connection settings are settable after construction. Recompile callers that used init accessors.",
+      "renames": [
+        {
+          "old": "OfficeDrawingQualityOptions.Default",
+          "new": "new OfficeDrawingQualityOptions()"
+        },
+        {
+          "old": "new OfficeDrawingQualityOptions(detectTextOverlap: false)",
+          "new": "new OfficeDrawingQualityOptions { DetectTextOverlap = false }"
+        }
+      ]
+    },
+    {
+      "id": "directory-read-context",
+      "title": "Receive directory traversal limits from the workflow",
+      "action": "rename",
+      "old": [
+        "OfficeWorkflowDirectoryReadOptions"
+      ],
+      "new": [
+        "OfficeWorkflowDirectoryReadContext"
+      ],
+      "replacement": "Update the first parameter of provider folder callbacks. The workflow supplies an immutable context with `IncludeSubdirectories`, `MaxEntries` and `MaxDepth`. The cancellation token stays last."
+    },
+    {
+      "id": "async-provider-cancellation",
+      "title": "Pass cancellation to Google Workspace storage",
+      "action": "change",
+      "old": [
+        "IGoogleWorkspaceTokenStore.StoreAsync",
+        "IGoogleWorkspaceTokenStore.DeleteAsync",
+        "IGoogleWorkspaceTokenStore.GetAsync",
+        "IGoogleWorkspaceTokenStore.ClearAsync"
+      ],
+      "new": [
+        "IGoogleWorkspaceTokenStore.StoreAsync",
+        "IGoogleWorkspaceTokenStore.DeleteAsync",
+        "IGoogleWorkspaceTokenStore.GetAsync",
+        "IGoogleWorkspaceTokenStore.ClearAsync"
+      ],
+      "replacement": "Implement the four storage methods with a final `CancellationToken cancellationToken = default` parameter and forward it to storage. Google’s `IDataStore` interface has no token, so calls through that adapter use the default. Tokens on publication guards, the Excel query host and DKIM key resolution are now optional.",
+      "renames": [
+        {
+          "old": "Task ClearAsync()",
+          "new": "Task ClearAsync(CancellationToken cancellationToken = default)"
+        }
+      ]
+    },
+    {
+      "id": "optional-argument-overloads",
+      "title": "Optional arguments replace forwarding overloads",
+      "action": "merge",
+      "old": [
+        "OfficeConversionCapability (16 parameters)",
+        "OfficeDrawing.AddText (9 parameters)",
+        "OfficeDrawing.AddPositionedText (9 parameters)",
+        "OfficeDrawingText (9 or 20 parameters)",
+        "OfficeImagePatternLayout (4 parameters)",
+        "OfficeRichTextLine (1 parameter)",
+        "OfficeRichTextRun (9 or 12 parameters)",
+        "OfficeRichTextSegment (10 parameters)",
+        "ExcelPivotDataField (4 parameters)",
+        "ImageBlock (3 parameters)",
+        "LatexSimpleMacroExpander.Expand (4 or 5 parameters)",
+        "PdfEmbeddedFontFallbackSet.PlanText (2 parameters)",
+        "PdfEmbeddedFontFallbackSet.PlanTextRuns (3 parameters)",
+        "PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)",
+        "PdfUnderstandingSemanticElement (4 parameters)",
+        "VisioStencilShape (10 to 14 parameters)",
+        "VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)"
+      ],
+      "new": [
+        "OfficeConversionCapability",
+        "OfficeDrawing.AddText",
+        "OfficeDrawing.AddPositionedText",
+        "OfficeDrawingText",
+        "OfficeImagePatternLayout",
+        "OfficeRichTextLine",
+        "OfficeRichTextRun",
+        "OfficeRichTextSegment",
+        "ExcelPivotDataField",
+        "ImageBlock",
+        "LatexSimpleMacroExpander.Expand",
+        "PdfEmbeddedFontFallbackSet.PlanText",
+        "PdfEmbeddedFontFallbackSet.PlanTextRuns",
+        "PdfEmbeddedFontFallbackSet.TryPlanTextRuns",
+        "PdfUnderstandingSemanticElement",
+        "VisioStencilShape",
+        "VisioStencilCatalogBuilder.AddWithMetadata"
+      ],
+      "replacement": "Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.AddWithMetadata` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.",
+      "renames": [
+        {
+          "old": "OfficeConversionCapability (16 parameters)",
+          "new": "OfficeConversionCapability",
+          "note": "Support evidence still works without a text formatting assessment."
+        },
+        {
+          "old": "OfficeDrawing.AddText (9 parameters)",
+          "new": "OfficeDrawing.AddText",
+          "note": "The default vertical alignment is Top."
+        },
+        {
+          "old": "OfficeDrawing.AddPositionedText (9 parameters)",
+          "new": "OfficeDrawing.AddPositionedText",
+          "note": "An omitted text advance uses the frame width."
+        },
+        {
+          "old": "OfficeDrawingText (9 or 20 parameters)",
+          "new": "OfficeDrawingText",
+          "note": "The defaults use normal baseline and no decoration."
+        },
+        {
+          "old": "OfficeImagePatternLayout (4 parameters)",
+          "new": "OfficeImagePatternLayout",
+          "note": "Repeat steps default to the tile dimensions."
+        },
+        {
+          "old": "OfficeRichTextLine (1 parameter)",
+          "new": "OfficeRichTextLine",
+          "note": "Pass lineHeight and offsetX only to override the defaults."
+        },
+        {
+          "old": "OfficeRichTextRun (9 or 12 parameters)",
+          "new": "OfficeRichTextRun",
+          "note": "Use OfficeLength for fontSize. Supply paragraphIndent by name."
+        },
+        {
+          "old": "OfficeRichTextSegment (10 parameters)",
+          "new": "OfficeRichTextSegment",
+          "note": "Underline style, strike style and baseline are optional."
+        },
+        {
+          "old": "ExcelPivotDataField (4 parameters)",
+          "new": "ExcelPivotDataField",
+          "note": "Number format and display settings are optional."
+        },
+        {
+          "old": "ImageBlock (3 parameters)",
+          "new": "ImageBlock",
+          "note": "Use OfficeLength for optional width and height."
+        },
+        {
+          "old": "LatexSimpleMacroExpander.Expand (4 or 5 parameters)",
+          "new": "LatexSimpleMacroExpander.Expand",
+          "note": "Pass maxInputLength or maxTokenCount by name."
+        },
+        {
+          "old": "PdfEmbeddedFontFallbackSet.PlanText (2 parameters)",
+          "new": "PdfEmbeddedFontFallbackSet.PlanText",
+          "note": "Pass shapingMode to override UnicodeScalar."
+        },
+        {
+          "old": "PdfEmbeddedFontFallbackSet.PlanTextRuns (3 parameters)",
+          "new": "PdfEmbeddedFontFallbackSet.PlanTextRuns",
+          "note": "Pass shapingMode to override UnicodeScalar."
+        },
+        {
+          "old": "PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)",
+          "new": "PdfEmbeddedFontFallbackSet.TryPlanTextRuns",
+          "note": "Pass shapingMode to override UnicodeScalar."
+        },
+        {
+          "old": "PdfUnderstandingSemanticElement (4 parameters)",
+          "new": "PdfUnderstandingSemanticElement",
+          "note": "An omitted level stays unspecified."
+        },
+        {
+          "old": "VisioStencilShape (10 to 14 parameters)",
+          "new": "VisioStencilShape",
+          "note": "Metadata after defaultHeight is optional."
+        },
+        {
+          "old": "VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)",
+          "new": "VisioStencilCatalogBuilder.AddWithMetadata",
+          "note": "Metadata after defaultHeight is optional."
+        }
+      ]
     }
   ]
 }

@@ -148,15 +148,15 @@ internal static class SourceTableClusterControl {
         PublisherTable table = tables[0];
         if (table.RowCount != size || table.ColumnCount != size || table.Cells.Count != cellCount
             || table.BorderSegments.Count != edgeCount || !table.HasPlacement || !table.HasTextMapping
-            || !double.IsFinite(table.X) || !double.IsFinite(table.Y) || !Positive(table.Width) || !Positive(table.Height)
-            || table.RowHeights.Any(value => !Positive(value)) || table.ColumnWidths.Any(value => !Positive(value)))
+            || !double.IsFinite(table.X.ToPoints()) || !double.IsFinite(table.Y.ToPoints()) || !Positive(table.Width.ToPoints()) || !Positive(table.Height.ToPoints())
+            || table.RowHeights.Any(value => !Positive(value.ToPoints())) || table.ColumnWidths.Any(value => !Positive(value.ToPoints())))
             throw new InvalidDataException($"Expected a placed {size}-by-{size} table with {cellCount} cells and {edgeCount} visible unit edges.");
         for (int index = 0; index < cellCount; index++) {
             PublisherTableCell cell = table.Cells[index];
             int row = index / size, column = index % size;
             if (cell.RowIndex != row || cell.ColumnIndex != column || cell.RowSpan != 1 || cell.ColumnSpan != 1
-                || !Close(cell.X, table.ColumnWidths.Take(column).Sum()) || !Close(cell.Y, table.RowHeights.Take(row).Sum())
-                || !Close(cell.Width, table.ColumnWidths[column]) || !Close(cell.Height, table.RowHeights[row])
+                || !Close(cell.X.ToPoints(), table.ColumnWidths.Take(column).Sum(value => value.ToPoints())) || !Close(cell.Y.ToPoints(), table.RowHeights.Take(row).Sum(value => value.ToPoints()))
+                || !Close(cell.Width.ToPoints(), table.ColumnWidths[column].ToPoints()) || !Close(cell.Height.ToPoints(), table.RowHeights[row].ToPoints())
                 || cell.FillColor.HasValue != ((row + column) % 3 != 2))
                 throw new InvalidDataException("Dense-table cell geometry, definition order or three-way fill pattern differs from the control.");
         }

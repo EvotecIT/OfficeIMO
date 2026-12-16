@@ -36,14 +36,14 @@ if (OpmlDocument.Parse(opml.ToOpml()).Outlines.Single().Children.Single().Text !
     throw new InvalidOperationException("The OPML create/write/reopen path did not survive NativeAOT.");
 }
 
-DocBookDocument docBook = DocBookDocument.CreateArticle();
+DocBookDocument docBook = DocBookDocument.Create();
 docBook.Title = "AOT guide";
 docBook.AddSection("Start").AddParagraph("Body");
 if (!DocBookDocument.Parse(docBook.ToDocBook()).Validate().IsValid) {
     throw new InvalidOperationException("The DocBook create/write/reopen path did not survive NativeAOT.");
 }
 
-string readerJson = OfficeDocumentReadResultJson.Serialize(new OfficeDocumentReadResult {
+string readerJson = OfficeDocumentReadResultJson.ToJson(new OfficeDocumentReadResult {
     Metadata = new[] {
         new OfficeDocumentMetadataEntry {
             Id = "metadata-1",
@@ -183,7 +183,7 @@ try {
         .Page(page => page.Content(content => content
             .Element(element => element
                 .Semantic(PdfSemanticRole.Article)
-                .Padding(global::OfficeIMO.OfficeLength.Points(6))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6)))
                 .Content(article => article
                     .Paragraph(paragraph => paragraph.AddText("Native workflow source"))
                     .Row(row => row
@@ -191,7 +191,7 @@ try {
                         .RelativeColumn(cell => cell.Paragraph("layout"))))))))
         .Save(sourcePdf);
 
-    PdfTaggedContentInfo? nativeTags = PdfDocument.Load(sourcePdf).Read().TaggedContent;
+    PdfTaggedContentInfo? nativeTags = PdfDocument.Load(sourcePdf).Inspect().TaggedContent;
     if (nativeTags == null || !nativeTags.StructureElements.Any(element => element.StructureType == "Art")) {
         throw new InvalidOperationException("The PDF authoring structure did not survive NativeAOT.");
     }
@@ -253,21 +253,25 @@ internal sealed class AotGeneratedRow {
 file sealed class InMemoryTokenStore : IGoogleWorkspaceTokenStore {
     private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
-    public Task StoreAsync<T>(string key, T value) {
+    public Task StoreAsync<T>(string key, T value, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         _values[key] = value;
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync<T>(string key) {
+    public Task DeleteAsync<T>(string key, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         _values.Remove(key);
         return Task.CompletedTask;
     }
 
-    public Task<T?> GetAsync<T>(string key) {
+    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(_values.TryGetValue(key, out var value) ? (T?)value : default);
     }
 
-    public Task ClearAsync() {
+    public Task ClearAsync(CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         _values.Clear();
         return Task.CompletedTask;
     }

@@ -39,7 +39,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             if (chart) {
                 Assert.True(((PowerPointChart)stored).TryGetOfficeSnapshot(out var snapshot));
                 Assert.Equal(i == 0 ? "First chart edited" : "Repeated chart", snapshot.Title);
-            } else Assert.Equal(File.ReadAllBytes(imagePath), ((PowerPointImage)stored).GetImageBytes());
+            } else Assert.Equal(File.ReadAllBytes(imagePath), ((PowerPointImage)stored).ToBytes());
         }
         Assert.Empty(saved.ValidateDocument());
     }
@@ -93,7 +93,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             Assert.True(((PowerPointChart)stored).TryGetOfficeSnapshot(out var snapshot));
             Assert.Equal("Edited after arrangement", snapshot.Title);
             Assert.Equal(new[] { 12D, 18D, 14D }, snapshot.Data.Series[0].Values);
-        } else Assert.Equal(image, ((PowerPointImage)stored).GetImageBytes());
+        } else Assert.Equal(image, ((PowerPointImage)stored).ToBytes());
         using var package = PowerPointSavedPackage.Open(saved);
         Assert.DoesNotContain(package.PresentationPart!.SlideParts.SelectMany(p => p.HyperlinkRelationships),
             link => link.Uri.AbsoluteUri == "https://contoso.com/before-figure-arrangement");

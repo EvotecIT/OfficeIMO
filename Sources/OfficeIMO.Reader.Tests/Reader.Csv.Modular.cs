@@ -75,7 +75,7 @@ public sealed class ReaderCsvModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(stream.Length, c.SourceLengthBytes);
+            Assert.Equal(stream.Length, c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
         });
     }

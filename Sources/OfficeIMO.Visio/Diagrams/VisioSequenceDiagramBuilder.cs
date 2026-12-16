@@ -17,7 +17,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly List<FragmentOperandItem> _fragmentOperands = new();
         private readonly List<NoteItem> _notes = new();
         private VisioStyleTheme _theme = VisioStyleTheme.Technical();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 11;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.85;
@@ -63,13 +63,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Sequence Diagram" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated sequence diagram page.</summary>
-        public VisioSequenceDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioSequenceDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -80,51 +81,62 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Sets outer page margins used by the automatic layout.</summary>
-        public VisioSequenceDiagramBuilder Margins(double left, double top, double right = 0.85, double bottom = 0.7) {
-            ValidateNonNegative(left, nameof(left));
-            ValidateNonNegative(top, nameof(top));
-            ValidateNonNegative(right, nameof(right));
-            ValidateNonNegative(bottom, nameof(bottom));
-            _leftMargin = left;
-            _topMargin = top;
-            _rightMargin = right;
-            _bottomMargin = bottom;
+        public VisioSequenceDiagramBuilder Margins(OfficeLength left, OfficeLength top, OfficeLength? right = null, OfficeLength? bottom = null) {
+            double leftInches = left.ToInches();
+            double topInches = top.ToInches();
+            double rightInches = (right ?? OfficeLength.Inches(0.85D)).ToInches();
+            double bottomInches = (bottom ?? OfficeLength.Inches(0.7D)).ToInches();
+            ValidateNonNegative(leftInches, nameof(left));
+            ValidateNonNegative(topInches, nameof(top));
+            ValidateNonNegative(rightInches, nameof(right));
+            ValidateNonNegative(bottomInches, nameof(bottom));
+            _leftMargin = leftInches;
+            _topMargin = topInches;
+            _rightMargin = rightInches;
+            _bottomMargin = bottomInches;
             return this;
         }
 
         /// <summary>Sets participant header size.</summary>
-        public VisioSequenceDiagramBuilder ParticipantSize(double width, double height) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _participantWidth = width;
-            _participantHeight = height;
+        public VisioSequenceDiagramBuilder ParticipantSize(OfficeLength width, OfficeLength height) {
+            double widthInches = width.ToInches();
+            double heightInches = height.ToInches();
+            ValidatePositive(widthInches, nameof(width));
+            ValidatePositive(heightInches, nameof(height));
+            _participantWidth = widthInches;
+            _participantHeight = heightInches;
             return this;
         }
 
         /// <summary>Sets participant and message spacing.</summary>
-        public VisioSequenceDiagramBuilder Spacing(double participantGap = 1.15, double messageSpacing = 0.62, double messageGap = 0.55) {
-            ValidateNonNegative(participantGap, nameof(participantGap));
-            ValidatePositive(messageSpacing, nameof(messageSpacing));
-            ValidateNonNegative(messageGap, nameof(messageGap));
-            _participantGap = participantGap;
-            _messageSpacing = messageSpacing;
-            _messageGap = messageGap;
+        public VisioSequenceDiagramBuilder Spacing(OfficeLength? participantGap = null, OfficeLength? messageSpacing = null, OfficeLength? messageGap = null) {
+            double participantGapInches = (participantGap ?? OfficeLength.Inches(1.15D)).ToInches();
+            double messageSpacingInches = (messageSpacing ?? OfficeLength.Inches(0.62D)).ToInches();
+            double messageGapInches = (messageGap ?? OfficeLength.Inches(0.55D)).ToInches();
+            ValidateNonNegative(participantGapInches, nameof(participantGap));
+            ValidatePositive(messageSpacingInches, nameof(messageSpacing));
+            ValidateNonNegative(messageGapInches, nameof(messageGap));
+            _participantGap = participantGapInches;
+            _messageSpacing = messageSpacingInches;
+            _messageGap = messageGapInches;
             return this;
         }
 
         /// <summary>Adds a centered editable title above the generated sequence diagram.</summary>
-        public VisioSequenceDiagramBuilder Title(string? text = null, string id = "title", double height = 0.45, double gap = 0.35) {
+        public VisioSequenceDiagramBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             if (IsIdInUse(normalizedId)) {
                 throw new ArgumentException($"A sequence diagram item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _titleGap = gapInches;
             return this;
         }
 

@@ -12,16 +12,7 @@ public sealed partial class WordTextBox : WordElement {
     private readonly OfficeXmlNode _occurrence;
     private OfficeXmlNode Occurrence => _document.ReadRetainedNode(_occurrence);
 
-    /// <summary>Adds a text box in a new paragraph in the body.</summary>
-    public WordTextBox(WordDocument wordDocument, string text, WordImageTextWrapping wrapTextImage)
-        : this(wordDocument, wordDocument.AddParagraph(), text, wrapTextImage) { }
-
-    /// <summary>Adds a text box in a header or footer.</summary>
-    public WordTextBox(WordDocument wordDocument, WordHeaderFooter wordHeaderFooter, string text, WordImageTextWrapping wrapTextImage)
-        : this(wordDocument, wordHeaderFooter.AddParagraph(newRun: true), text, wrapTextImage) { }
-
-    /// <summary>Adds a text box in an existing paragraph.</summary>
-    public WordTextBox(WordDocument wordDocument, WordParagraph paragraph, string text, WordImageTextWrapping wrapTextImage) {
+    internal WordTextBox(WordDocument wordDocument, WordParagraph paragraph, string text, WordTextWrapping wrapTextImage) {
         _document = wordDocument;
         _paragraph = paragraph;
         _occurrence = _document.TrackRetainedNode(CreateTextBox(paragraph, text, wrapTextImage));
@@ -87,8 +78,8 @@ public sealed partial class WordTextBox : WordElement {
     /// <summary>Gets the text box's direct body elements in document order.</summary>
     public IReadOnlyList<WordElement> Elements => WordDocumentTraversal.ProjectStoryElements(_document, BoxContentNode);
 
-    /// <summary>Gets or sets the accessibility description for the text box.</summary>
-    public string? Description {
+    /// <summary>Gets or sets the text box's alternative text.</summary>
+    public string? AltText {
         get => Frame.Child(WordXml.Wp, "docPr").Attribute("descr") ?? VmlShapeNode.Attribute("alt");
         set {
             OfficeXmlNode properties = Frame.Child(WordXml.Wp, "docPr");
@@ -99,20 +90,20 @@ public sealed partial class WordTextBox : WordElement {
     }
 
     /// <summary>Gets or sets the horizontal position reference point.</summary>
-    public WordHorizontalRelativePosition? HorizontalPositionRelativeFrom {
+    public WordHorizontalRelativePosition HorizontalPositionRelativeFrom {
         get {
             string? token = Position(horizontal: true).Attribute("relativeFrom");
-            return token == null ? null : WordDrawingPosition.Parse<WordHorizontalRelativePosition>(token);
+            return token == null ? WordHorizontalRelativePosition.Page : WordDrawingPosition.Parse<WordHorizontalRelativePosition>(token);
         }
         set {
             OfficeXmlNode position = Position(horizontal: true);
-            if (value.HasValue && !position.IsNone) position.SetAttribute("relativeFrom", WordDrawingPosition.Token(value.Value));
+            if (!position.IsNone) position.SetAttribute("relativeFrom", WordDrawingPosition.Token(value));
             MarkChanged();
         }
     }
 
     /// <summary>Gets or sets the text wrapping mode for the box.</summary>
-    public WordImageTextWrapping? WrapText {
+    public WordTextWrapping? WrapText {
         get => WordWrapTextImage.Read(DrawingNode);
         set {
             if (!value.HasValue) throw new ArgumentNullException(nameof(value));

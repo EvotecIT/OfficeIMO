@@ -76,7 +76,7 @@ public sealed class OdtTable {
     }
 
     /// <summary>Merges a rectangular range and emits covered cells for non-anchor positions.</summary>
-    public OdtTableCell Merge(int row, int column, int rowSpan, int columnSpan) {
+    public OdtTableCell MergeCells(int row, int column, int rowSpan, int columnSpan) {
         ArgumentOutOfRangeException.ThrowIfLessThan(rowSpan, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(columnSpan, 1);
         // Resolve and validate every logical cell before changing the anchor.

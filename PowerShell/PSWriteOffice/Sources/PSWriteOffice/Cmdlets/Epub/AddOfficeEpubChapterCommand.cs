@@ -11,6 +11,16 @@ namespace PSWriteOffice.Cmdlets.Epub;
 ///   <summary>Adds chapter content, reading order and a navigation entry.</summary>
 ///   <code>$book | Add-OfficeEpubChapter -Title Opening -Text "Welcome to this handbook."</code>
 /// </example>
+/// <example>
+///   <summary>Add chapters from Markdown files.</summary>
+///   <code>New-OfficeEpub -Path .\Out\Security-Guide.epub -Title 'Security guide' -Author 'Security Office' {
+///     foreach ($file in Get-ChildItem -Path .\Book\security -Filter *.md | Sort-Object Name) {
+///         $title = (Get-Content -LiteralPath $file.FullName -TotalCount 1).TrimStart('#', ' ')
+///         EpubChapter -Title $title -Markdown (Get-Content -LiteralPath $file.FullName -Raw)
+///     }
+/// }</code>
+///   <para>Uses each file's first line as the title and the file as the chapter body.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeEpubChapter", DefaultParameterSetName = "Text")]
 [OutputType(typeof(EpubManifestItem))]
 [Alias("EpubChapter") ]

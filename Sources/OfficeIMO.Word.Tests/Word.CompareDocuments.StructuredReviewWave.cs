@@ -278,15 +278,15 @@ namespace OfficeIMO.Tests {
         public void CompareStructureKeepsReferencedFootnotesInReferenceOrder() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_reference_order_notes.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Policy A").AddFootNote("Alpha note");
-                doc.AddParagraph("Policy B").AddFootNote("Beta note");
+                doc.AddParagraph("Policy A").AddFootnote("Alpha note");
+                doc.AddParagraph("Policy B").AddFootnote("Beta note");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_reference_order_notes.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Policy A").AddFootNote("Alpha note");
-                doc.AddParagraph("Policy B").AddFootNote("Beta note");
+                doc.AddParagraph("Policy A").AddFootnote("Alpha note");
+                doc.AddParagraph("Policy B").AddFootnote("Beta note");
                 doc.Save();
             }
 

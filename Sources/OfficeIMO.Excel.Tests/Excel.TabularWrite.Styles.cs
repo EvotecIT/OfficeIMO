@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelWriterOptions {
                 RequireStreaming = true,
                 Styles = new Dictionary<string, ExcelStyleDefinition> {
-                    ["Short"] = new() { Bold = true, Underline = ExcelUnderlineStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0",
+                    ["Short"] = new() { Bold = true, Underline = OfficeTextDecorationStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0",
                         BottomBorder = border, Indent = 2, Locked = false },
                     ["Long"] = new() { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.000", BottomBorder = border }
                 }
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FF0000FF", shortStyle.Border!.Bottom!.ColorArgb);
             Assert.Equal(Format(styles, shortStyle.StyleIndex).BorderId!.Value, Format(styles, longStyle.StyleIndex).BorderId!.Value);
             Assert.Equal(2U, styles.Borders!.Count!.Value);
-            Assert.Equal(2U, shortStyle.TextIndent);
+            Assert.Equal(2U, shortStyle.Indent);
             Assert.False(shortStyle.Locked);
             Assert.True(longStyle.Locked);
             Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(styles));

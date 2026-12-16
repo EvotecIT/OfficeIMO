@@ -13,7 +13,7 @@
     "packageCount": 182,
     "commandCount": 559,
     "cliCount": 23,
-    "toolCount": 26,
+    "toolCount": 31,
     "skillCount": 2,
     "studioFeatures": 58,
     "routeCount": 371
@@ -119,8 +119,8 @@
               "url": "/agents/#tool-officeimo_convert"
             },
             {
-              "label": "officeimo_pdf_assemble",
-              "url": "/agents/#tool-officeimo_pdf_assemble"
+              "label": "officeimo_assemble_pdf",
+              "url": "/agents/#tool-officeimo_assemble_pdf"
             }
           ]
         },
@@ -279,12 +279,12 @@
               "url": "/agents/#tool-officeimo_search_email"
             },
             {
-              "label": "officeimo_pdf_ocr",
-              "url": "/agents/#tool-officeimo_pdf_ocr"
+              "label": "officeimo_ocr_pdf",
+              "url": "/agents/#tool-officeimo_ocr_pdf"
             },
             {
-              "label": "officeimo_pdf_extract_assets",
-              "url": "/agents/#tool-officeimo_pdf_extract_assets"
+              "label": "officeimo_extract_pdf_assets",
+              "url": "/agents/#tool-officeimo_extract_pdf_assets"
             }
           ]
         },
@@ -419,12 +419,16 @@
               "url": "/agents/#tool-officeimo_convert"
             },
             {
-              "label": "officeimo_pdf_convert_to_pdfa",
-              "url": "/agents/#tool-officeimo_pdf_convert_to_pdfa"
+              "label": "officeimo_convert_pdf_to_pdfa",
+              "url": "/agents/#tool-officeimo_convert_pdf_to_pdfa"
             },
             {
-              "label": "officeimo_pdf_export_pages",
-              "url": "/agents/#tool-officeimo_pdf_export_pages"
+              "label": "officeimo_export_images",
+              "url": "/agents/#tool-officeimo_export_images"
+            },
+            {
+              "label": "officeimo_export_pdf_pages",
+              "url": "/agents/#tool-officeimo_export_pdf_pages"
             }
           ]
         },
@@ -559,16 +563,20 @@
               "url": "/docs/cli/batch-and-jobs/"
             },
             {
-              "label": "officeimo_pdf_split",
-              "url": "/agents/#tool-officeimo_pdf_split"
+              "label": "officeimo_split_pdf",
+              "url": "/agents/#tool-officeimo_split_pdf"
             },
             {
-              "label": "officeimo_pdf_assemble",
-              "url": "/agents/#tool-officeimo_pdf_assemble"
+              "label": "officeimo_assemble_pdf",
+              "url": "/agents/#tool-officeimo_assemble_pdf"
             },
             {
-              "label": "officeimo_pdf",
-              "url": "/agents/#tool-officeimo_pdf"
+              "label": "officeimo_extract_pdf_pages",
+              "url": "/agents/#tool-officeimo_extract_pdf_pages"
+            },
+            {
+              "label": "officeimo_optimize_pdf",
+              "url": "/agents/#tool-officeimo_optimize_pdf"
             }
           ]
         },
@@ -707,12 +715,12 @@
               "url": "/docs/cli/pdf/"
             },
             {
-              "label": "officeimo_pdf_compare",
-              "url": "/agents/#tool-officeimo_pdf_compare"
+              "label": "officeimo_compare_pdf",
+              "url": "/agents/#tool-officeimo_compare_pdf"
             },
             {
-              "label": "officeimo_pdf_redline",
-              "url": "/agents/#tool-officeimo_pdf_redline"
+              "label": "officeimo_redline_pdf",
+              "url": "/agents/#tool-officeimo_redline_pdf"
             }
           ]
         },
@@ -835,8 +843,8 @@
               "url": "/docs/cli/pdf/"
             },
             {
-              "label": "officeimo_pdf",
-              "url": "/agents/#tool-officeimo_pdf"
+              "label": "officeimo_flatten_pdf",
+              "url": "/agents/#tool-officeimo_flatten_pdf"
             }
           ]
         },
@@ -971,8 +979,12 @@
               "url": "/agents/#tool-officeimo_remove_hidden_data"
             },
             {
-              "label": "officeimo_pdf",
-              "url": "/agents/#tool-officeimo_pdf"
+              "label": "officeimo_decrypt_pdf",
+              "url": "/agents/#tool-officeimo_decrypt_pdf"
+            },
+            {
+              "label": "officeimo_sanitize_pdf",
+              "url": "/agents/#tool-officeimo_sanitize_pdf"
             }
           ]
         },
@@ -1215,8 +1227,8 @@
               "url": "/agents/#tool-officeimo_check_accessibility"
             },
             {
-              "label": "officeimo_pdf_convert_to_pdfa",
-              "url": "/agents/#tool-officeimo_pdf_convert_to_pdfa"
+              "label": "officeimo_convert_pdf_to_pdfa",
+              "url": "/agents/#tool-officeimo_convert_pdf_to_pdfa"
             }
           ]
         },
@@ -1319,8 +1331,8 @@
               "url": "/docs/cli/batch-and-jobs/"
             },
             {
-              "label": "officeimo_pdf_print_plan",
-              "url": "/agents/#tool-officeimo_pdf_print_plan"
+              "label": "officeimo_plan_pdf_print",
+              "url": "/agents/#tool-officeimo_plan_pdf_print"
             }
           ]
         },
@@ -1431,8 +1443,8 @@
               "url": "/docs/cli/mcp-and-agents/"
             },
             {
-              "label": "officeimo_capabilities",
-              "url": "/agents/#tool-officeimo_capabilities"
+              "label": "officeimo_list_capabilities",
+              "url": "/agents/#tool-officeimo_list_capabilities"
             },
             {
               "label": "officeimo_convert",

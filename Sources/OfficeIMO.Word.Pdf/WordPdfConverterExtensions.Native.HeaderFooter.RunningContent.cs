@@ -51,7 +51,7 @@ public static partial class WordPdfConverterExtensions {
         bool hasNumberedParagraph = false;
         bool hasParagraph = false;
         bool ordinaryStoriesSupported = !HasNativeRunningStoryOverrides(options?.PdfOptions, isFooter);
-        PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));
+        global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options, (0D, 0D));
         double width = GetNativePageSize(section, options).Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints();
         foreach (WordHeaderFooter? story in variants) {
             if (story == null) continue;
@@ -105,7 +105,7 @@ public static partial class WordPdfConverterExtensions {
                 // Keep the established bounded simple-story export for indents
                 // that cannot leave both paragraph-flow text frames positive.
                 // Admission switches every paragraph in every active variant.
-                double textWidth = width - style.LeftIndent.ToPoints() - style.RightIndent.ToPoints();
+                double textWidth = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
                 double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
                 if (textWidth <= 0D || firstLineWidth <= 0D ||
                     double.IsNaN(textWidth) || double.IsInfinity(textWidth) ||
@@ -122,7 +122,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Every text box of the story is anchored with a frame the placed route reproduces.</summary>
     private static bool CanPlaceNativeRunningStoryTextBoxes(WordHeaderFooter story, WordSection section, WordPdfExportOptions? options) {
-        PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
+        global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
         foreach (OfficeXmlNode source in EnumerateNativeRunningStoryParagraphs(story)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             bool insideBox = source.Ancestor(WordXml.W, "txbxContent").Exists;
@@ -142,7 +142,7 @@ public static partial class WordPdfConverterExtensions {
     /// Every DrawingML shape group of a header or footer paragraph is anchored and keeps its fixed placement.
     /// Groups that would flow or cannot be drawn keep the story on its established simple projection.
     /// </summary>
-    private static bool CanPlaceNativeRunningShapeGroups(PdfCore.PdfPageSize pageSize, WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
+    private static bool CanPlaceNativeRunningShapeGroups(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
         if (!paragraph.Node().Descendants(WordXml.W, "drawing").Any(IsNativeShapeGroupDrawing)) return false;
         List<WordParagraph> runs = GetNativeRuns(paragraph);
         // Hidden groups are neither painted nor counted, so they never block placement. A VML group
@@ -195,7 +195,7 @@ public static partial class WordPdfConverterExtensions {
     /// group draws the boxes with their frames, fills and pictures. Boxes holding fields (grouped page numbers) keep
     /// the text-box route, which resolves the field on each page.
     /// </summary>
-    private static bool DrawsNativeRunningGroupTextBoxes(PdfCore.PdfPageSize pageSize, WordParagraph paragraph, WordSection? section,
+    private static bool DrawsNativeRunningGroupTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection? section,
         WordPdfExportOptions? options) {
         if (section == null) return false;
         List<OfficeXmlNode> contents = paragraph.Node().Descendants(WordXml.W, "txbxContent").ToList();
@@ -268,7 +268,7 @@ public static partial class WordPdfConverterExtensions {
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,
-        WordPdfExportOptions? options, PdfCore.PdfPageMargins margins) {
+        WordPdfExportOptions? options, global::OfficeIMO.OfficeInsets margins) {
         OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
         OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
         OfficeXmlNode graphicData = inline.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData");
@@ -279,7 +279,7 @@ public static partial class WordPdfConverterExtensions {
                 IsNativePictureControl(ancestor))) return false;
         if (inline.Exists) return anchor.IsNone;
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) return false;
-        if (layout.Wrap == WordDrawingWrapKind.None)
+        if (layout.WrapKind == WordDrawingWrapKind.None)
             return TryResolveNativeAnchoredImagePlacement(section._document, drawing, layout, section, GetNativePageSize(section, options), margins,
                 layout.WidthPoints, layout.HeightPoints, out _);
         return TryResolveNativeAnchoredImageSource(section._document, drawing, section, GetNativePageSize(section, options), margins,
@@ -387,7 +387,7 @@ public static partial class WordPdfConverterExtensions {
             options?.CancellationToken.ThrowIfCancellationRequested();
             // Header and footer stories lay out on one page, so positioned frames can float there.
             var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,
-                new PdfCore.PdfPageSize(context.PageWidth, context.PageHeight)) { SupportsPositionedTables = true }, preserveInitialSpacingBefore: true);
+                new global::OfficeIMO.OfficePageSize(context.PageWidth, context.PageHeight)) { SupportsPositionedTables = true }, preserveInitialSpacingBefore: true);
             NativeDocumentDefaults runningDefaults = defaults with { RunningContentContext = context, RunningContentSection = section };
             if (geometryOnly) {
                 for (int index = 0; index < elements.Count; index++) {

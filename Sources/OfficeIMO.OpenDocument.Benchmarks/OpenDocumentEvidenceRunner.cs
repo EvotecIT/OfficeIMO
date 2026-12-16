@@ -169,7 +169,7 @@ internal static class OpenDocumentEvidenceRunner {
                 return new OpenDocumentOperationResult(null, count, checksum);
             }
             case "ODP": {
-                OdpPresentation presentation = OdpPresentation.Load(sourcePath);
+                OdpDocument presentation = OdpDocument.Load(sourcePath);
                 long checksum = presentation.Slides.Sum(slide =>
                     slide.Shapes.OfType<OdpTextBox>().SelectMany(box => box.Paragraphs).Sum(paragraph => (long)paragraph.Text.Length));
                 return new OpenDocumentOperationResult(null, presentation.Slides.Count, checksum);
@@ -200,9 +200,9 @@ internal static class OpenDocumentEvidenceRunner {
                 break;
             }
             case "ODP": {
-                OdpPresentation presentation = OdpPresentation.Load(sourcePath);
+                OdpDocument presentation = OdpDocument.Load(sourcePath);
                 presentation.AddSlide(EditMarker)
-                    .AddTextBox(OdfRect.FromCentimeters(1, 1, 20, 2), EditMarker);
+                    .AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(2)), EditMarker);
                 count = presentation.Slides.Count;
                 package = presentation.ToBytes();
                 break;
@@ -272,7 +272,7 @@ internal static class OpenDocumentEvidenceRunner {
                 return new OpenDocumentContentObservation(rowCount, checksum, containsMarker);
             }
             case "ODP": {
-                OdpPresentation presentation = OdpPresentation.Load(stream);
+                OdpDocument presentation = OdpDocument.Load(stream);
                 EnsureStructurallyValid(presentation, format);
                 long checksum = presentation.Slides.Sum(slide =>
                     slide.Shapes.OfType<OdpTextBox>().SelectMany(box => box.Paragraphs).Sum(paragraph => (long)paragraph.Text.Length));

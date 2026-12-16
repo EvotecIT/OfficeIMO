@@ -52,11 +52,11 @@ namespace OfficeIMO.Odbc {
             const int maxInputBytes = 64 * 1024 * 1024;
             if (input.Length > maxInputBytes) throw new InvalidDataException("Workbook exceeds the 64 MiB input limit.");
             ExcelReaderOptions options = new ExcelReaderOptions {
-                MaxInputBytes = maxInputBytes, MaxWorksheets = 64, CancellationToken = cancellationToken,
+                MaxInputBytes = maxInputBytes, MaxWorksheets = 64,
                 HasHeaderRow = true, InferSchema = false, MaxDataReaderColumns = 256,
                 MaxSharedStringCharacters = 32L * 1024 * 1024, MaxSharedStringItemCharacters = 32_767
             };
-            using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(input, options);
+            using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(input, options, cancellationToken);
             List<SnapshotTable> tables = new List<SnapshotTable>();
             HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long cells = 0, characters = 0;

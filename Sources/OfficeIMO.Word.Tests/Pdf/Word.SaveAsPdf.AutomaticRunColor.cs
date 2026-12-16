@@ -16,7 +16,7 @@ public partial class Word {
     public void SaveAsPdf_AutomaticRunColorUsesSolidParagraphBackground(WordFileFormat format, string fill, string textColor, bool white) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("ColorMarker");
-        paragraph.ShadingFillColor = OfficeColor.Parse(fill);
+        paragraph.ParagraphFillColor = OfficeColor.Parse(fill);
         paragraph.RunColorValue = textColor;
         AssertAutomaticRunColorPdf(source, format, "ColorMarker", white, fill);
     }
@@ -27,7 +27,7 @@ public partial class Word {
     public void SaveAsPdf_AutomaticRunColorUsesPaintedRunShadingBeforeParagraphFill(string paragraphFill, string runFill, bool white) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("RunShadedMarker");
-        paragraph.ShadingFillColor = OfficeColor.Parse(paragraphFill);
+        paragraph.ParagraphFillColor = OfficeColor.Parse(paragraphFill);
         paragraph.BackgroundColor = OfficeColor.Parse(runFill);
         paragraph.RunColorValue = "auto";
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "RunShadedMarker", white, runFill);
@@ -49,7 +49,7 @@ public partial class Word {
             });
         });
         WordParagraph paragraph = source.AddParagraph("StyledColorMarker");
-        paragraph.ShadingFillColor = OfficeColor.Parse("010203");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         if (characterStyle) {
             paragraph.Edit(p => {
                 Run run = p.Elements<Run>().Single();
@@ -85,8 +85,8 @@ public partial class Word {
         paragraph.Text = "CellColorMarker";
         paragraph.RunColorValue = textColor;
         // Table-cell paragraphs render without their own fill, so only the cell fill is a backdrop.
-        if (shaded == "cell") cell.ShadingFillColor = OfficeColor.Parse("000080");
-        else paragraph.ShadingFillColor = OfficeColor.Parse("010203");
+        if (shaded == "cell") cell.FillColor = OfficeColor.Parse("000080");
+        else paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         AssertAutomaticRunColorPdf(source, format, "CellColorMarker", white, shaded == "cell" ? "000080" : null);
     }
 
@@ -102,14 +102,14 @@ public partial class Word {
         WordParagraph paragraph;
         if (placement == "cell") {
             WordTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
-            cell.ShadingFillColor = OfficeColor.Parse("000080");
+            cell.FillColor = OfficeColor.Parse("000080");
             paragraph = cell.Paragraphs[0];
             paragraph.Text = "HeadingColorMarker";
         } else {
             paragraph = source.AddParagraph("HeadingColorMarker");
-            paragraph.ShadingFillColor = OfficeColor.Parse("010203");
+            paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         }
-        paragraph.Style = WordParagraphStyles.Heading1;
+        paragraph.Style = WordParagraphStyle.Heading1;
         WordPartXml.EditStyles(source, styles => {
             Style heading = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Heading1");
             heading.StyleRunProperties ??= new StyleRunProperties();
@@ -139,7 +139,7 @@ public partial class Word {
         table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "AutomaticColorTable" });
         table.ConditionalFormattingFirstRow = true;
         WordTableCell cell = table.Rows[0].Cells[0];
-        if (dark) cell.ShadingFillColor = OfficeColor.Parse("000080");
+        if (dark) cell.FillColor = OfficeColor.Parse("000080");
         cell.Paragraphs[0].Text = "ConditionalColorMarker";
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "ConditionalColorMarker", dark, dark ? "000080" : null);
     }
@@ -150,7 +150,7 @@ public partial class Word {
     public void SaveAsPdf_ShadedListItemPaintsFillBehindAutomaticText(WordListStyle listStyle, string expectedText) {
         using WordDocument source = WordDocument.Create();
         WordParagraph item = source.AddList(listStyle).AddItem("ListColorMarker");
-        item.ShadingFillColor = OfficeColor.Parse("010203");
+        item.ParagraphFillColor = OfficeColor.Parse("010203");
         item.RunColorValue = "auto";
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, expectedText, true, "010203");
     }
@@ -176,8 +176,8 @@ public partial class Word {
     public void SaveAsPdf_NumberedShadedHeadingPaintsFillBehindAutomaticText() {
         using WordDocument source = WordDocument.Create();
         WordParagraph item = source.AddList(WordListStyle.Numbered).AddItem("HeadingListMarker");
-        item.Style = WordParagraphStyles.Heading1;
-        item.ShadingFillColor = OfficeColor.Parse("010203");
+        item.Style = WordParagraphStyle.Heading1;
+        item.ParagraphFillColor = OfficeColor.Parse("010203");
         item.RunColorValue = "auto";
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "1.HeadingListMarker", true, "010203");
     }
@@ -186,9 +186,9 @@ public partial class Word {
     public void SaveAsPdf_ShadedParagraphWithTextBoxKeepsAutomaticTextVisible() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("PREFIX");
-        paragraph.ShadingFillColor = OfficeColor.Parse("010203");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         paragraph.RunColorValue = "auto";
-        paragraph.AddTextBox("BOXTEXT", WordImageTextWrapping.Square);
+        paragraph.AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         byte[] bytes = loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         string commands = PdfOperatorSearchText.From(bytes);

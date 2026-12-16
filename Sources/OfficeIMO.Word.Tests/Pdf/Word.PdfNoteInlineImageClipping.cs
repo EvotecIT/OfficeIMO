@@ -34,7 +34,7 @@ public partial class Word {
         CommitRichNote(source, endnote, note);
         WordParagraph authored = RichNoteParagraph(source, endnote, note, paragraph);
         using (var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80)))
-            authored.AddText(string.Empty).AddImage(pixels, "owned-note-image.png", OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32));
+            authored.AddText(string.Empty).AddImage(pixels, OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "owned-note-image.png" });
         authored.AddText(" AFTERIMAGE").Italic = true;
         Assert.Empty(source.ValidateDocument());
 

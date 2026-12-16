@@ -45,7 +45,7 @@ internal static class TnefReader {
             state.ThrowIfCancellationRequested();
             var rawAttribute = new TnefAttribute(attribute.Level, attribute.Tag, attribute.Data, attribute.ChecksumIsValid, ownsData: true);
             if (attribute.Level == TnefAttributeLevel.Message) {
-                document.TnefAttributes.Add(rawAttribute);
+                document.TnefAttributeList.Add(rawAttribute);
                 switch (attribute.Tag) {
                     case TnefConstants.Subject: subject = DecodeString(attribute.Data, codePage, state, location); break;
                     case TnefConstants.Body: body = DecodeString(attribute.Data, codePage, state, location); break;
@@ -58,7 +58,7 @@ internal static class TnefReader {
                         received = DecodeDate(attribute.Data, state.Diagnostics, string.Concat(location, "/attDateRecd"));
                         break;
                     case TnefConstants.MessageProperties:
-                        AddProperties(document.MapiProperties,
+                        AddProperties(document.MapiPropertyList,
                             TnefMapiCodec.ReadProperties(attribute.Data, codePage, state, string.Concat(location, "/mapi")));
                         break;
                     case TnefConstants.RecipientTable:
@@ -69,13 +69,13 @@ internal static class TnefReader {
             } else {
                 if (attribute.Tag == TnefConstants.AttachRendData || currentAttachment == null) {
                     currentAttachment = new EmailAttachment();
-                    document.Attachments.Add(currentAttachment);
+                    document.AttachmentList.Add(currentAttachment);
                     if (attribute.Tag != TnefConstants.AttachRendData) {
                         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_ATTACHMENT_BOUNDARY_MISSING",
                             "An attachment attribute appeared before attAttachRendData.", OfficeDiagnosticSeverity.Warning, location));
                     }
                 }
-                currentAttachment.TnefAttributes.Add(rawAttribute);
+                currentAttachment.TnefAttributeList.Add(rawAttribute);
                 ApplyAttachmentAttribute(currentAttachment, attribute, codePage, state, location);
             }
         }
@@ -211,7 +211,7 @@ internal static class TnefReader {
                 attachment.Content = state.Options.IncludeAttachmentContent ? (byte[])attribute.Data.Clone() : null;
                 break;
             case TnefConstants.AttachmentProperties:
-                AddProperties(attachment.MapiProperties,
+                AddProperties(attachment.MapiPropertyList,
                     TnefMapiCodec.ReadProperties(attribute.Data, codePage, state, string.Concat(location, "/attachment-mapi")));
                 break;
         }
@@ -332,7 +332,7 @@ internal static class TnefReader {
                 MapiDisplayTypeEx = mapi.GetNullableValue(MapiKnownProperties.PidTag.DisplayTypeEx)
             };
             foreach (MapiProperty property in properties) recipient.MapiProperties.Add(property);
-            document.Recipients.Add(recipient);
+            document.RecipientList.Add(recipient);
         }
     }
 

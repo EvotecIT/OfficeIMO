@@ -60,7 +60,7 @@ public class RtfEffectiveFormattingRegressionTests {
 
         static void AssertDefaults(RtfDocument document) {
             RtfParagraph paragraph = document.Paragraphs[0];
-            Assert.Equal(RtfTextAlignment.Center, document.ResolveParagraphFormatting(paragraph).Alignment);
+            Assert.Equal(OfficeAlignment.Center, document.ResolveParagraphFormatting(paragraph).Alignment);
             Assert.True(document.ResolveRunFormatting(paragraph, paragraph.Runs.Single(run => run.Text == "Inherited ")).Bold);
             RtfRun cleared = document.ResolveRunFormatting(paragraph, paragraph.Runs.Single(run => run.Text == "Cleared"));
             Assert.False(cleared.Bold);
@@ -80,7 +80,7 @@ public class RtfEffectiveFormattingRegressionTests {
         RtfParagraph first = document.Paragraphs[0];
         Assert.Null(first.DirectAlignment);
         RtfParagraph effective = document.ResolveParagraphFormatting(first);
-        Assert.Equal(RtfTextAlignment.Center, effective.Alignment);
+        Assert.Equal(OfficeAlignment.Center, effective.Alignment);
         Assert.True(effective.KeepWithNext);
         Assert.Equal(720, effective.LeftIndentTwips);
         RtfRun inherited = document.ResolveRunFormatting(first, first.Runs.Single(run => run.Text == "Inherited "));
@@ -93,7 +93,7 @@ public class RtfEffectiveFormattingRegressionTests {
         Assert.False(cleared.Underline);
         Assert.True(document.ResolveRunFormatting(first, first.Runs.Single(run => run.Text == "Character")).Underline);
         RtfParagraph explicitParagraph = document.ResolveParagraphFormatting(document.Paragraphs[1]);
-        Assert.Equal(RtfTextAlignment.Left, explicitParagraph.Alignment);
+        Assert.Equal(OfficeAlignment.Left, explicitParagraph.Alignment);
         Assert.False(explicitParagraph.KeepWithNext);
         Assert.Equal(0, explicitParagraph.LeftIndentTwips);
     }

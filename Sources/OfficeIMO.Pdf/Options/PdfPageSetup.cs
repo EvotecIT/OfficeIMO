@@ -16,7 +16,7 @@ public sealed class PdfPageSetup {
     }
 
     /// <summary>Gets or sets the page size. Default is Letter (612 by 792 points).</summary>
-    public PdfPageSize Size {
+    public OfficePageSize Size {
         get => _options.PageSize;
         set => _options.PageSize = value;
     }
@@ -30,9 +30,9 @@ public sealed class PdfPageSetup {
     /// <summary>Gets the page margins. Sides that were not set follow the document theme.</summary>
     public PdfPageSetupMargins Margins => new PdfPageSetupMargins(_options);
 
-    /// <summary>Sets all four margins from a reusable value, such as <see cref="PdfPageMargins.Moderate"/>.</summary>
+    /// <summary>Sets all four margins from one value. Every side becomes explicit; negative values are rejected.</summary>
     [PowerForge.Fluent.FluentMutator("Margins")]
-    internal PdfPageSetup SetMargins(PdfPageMargins margins) {
+    internal PdfPageSetup SetMargins(OfficeInsets margins) {
         _options.Margins = margins;
         return this;
     }
@@ -97,9 +97,6 @@ public sealed class PdfPageSetupMargins {
     public OfficeLength Right { get => _options.MarginRight; set => _options.MarginRight = value; }
     /// <summary>Bottom margin. Default comes from the theme (72 points without one).</summary>
     public OfficeLength Bottom { get => _options.MarginBottom; set => _options.MarginBottom = value; }
-
-    /// <summary>Returns the current effective margins as a reusable value.</summary>
-    public PdfPageMargins ToPdfPageMargins() => _options.Margins;
 }
 
 /// <summary>

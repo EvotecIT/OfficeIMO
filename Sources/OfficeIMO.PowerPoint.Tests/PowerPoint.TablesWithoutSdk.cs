@@ -39,7 +39,7 @@ public class PowerPointTablesWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             PowerPointTable table = presentation.Slides[0].Tables.Single();
-            table.ApplyStyleByName("Medium Style 2 - Accent 1");
+            table.ApplyStyle("Medium Style 2 - Accent 1");
             Assert.Equal("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", table.StyleId);
             saved = presentation.ToBytes();
         }
@@ -191,11 +191,11 @@ public class PowerPointTablesWithoutSdkTests {
         PowerPointTableCell cell = table.GetCell(1, 0);
         cell.AddParagraph("Second", run: run => run.Italic = true);
         cell.SetBullets(new[] { "One", "Two" });
-        cell.Borders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), PowerPointLineDashStyle.Dash);
+        cell.Borders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), OfficeStrokeDashStyle.Dash);
         cell.HideBorders(PowerPointTableCellBorders.DiagonalDown);
         cell.PaddingLeft = OfficeLength.Points(6);
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-        cell.HorizontalAlignment = PowerPointTextAlignment.Center;
+        cell.HorizontalAlignment = OfficeAlignment.Center;
         cell.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(80, 10));
         table.GetCell(2, 2).NoFill = true;
         table.MergeCells(1, 1, 2, 2);
@@ -206,7 +206,7 @@ public class PowerPointTablesWithoutSdkTests {
         table.RowHeight(0, OfficeLength.Points(30));
         table.LastRow = true;
         table.BandedColumns = true;
-        table.ApplyStyleByName("Medium Style 2 - Accent 2");
+        table.ApplyStyle("Medium Style 2 - Accent 2");
         cell.ReplaceAll("Two", "Three");
     }
 
@@ -228,7 +228,7 @@ public class PowerPointTablesWithoutSdkTests {
 
     private static byte[] CreateDeck() {
         using var presentation = PowerPointDocument.Create();
-        PowerPointTable table = presentation.AddSlide().AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(480), OfficeLength.Points(180));
+        PowerPointTable table = presentation.AddSlide().AddTable(3, 3, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(80), Width = OfficeLength.Points(480), Height = OfficeLength.Points(180) });
         table.GetCell(2, 2).Text = "Total";
         return presentation.ToBytes();
     }

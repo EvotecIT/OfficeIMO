@@ -89,7 +89,7 @@ public sealed class EpubMergeResourceSelectorContracts {
     }
 
     private static EpubPublication Book(string secondBody) {
-        var book = EpubPublication.Create("Resource selectors", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Resource selectors", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1 id='first'>First</h1>");
         book.AddChapter("two", "EPUB/parts/two.xhtml", "Second", "<h1 id='heading'>Second</h1>" + secondBody);
         return book;

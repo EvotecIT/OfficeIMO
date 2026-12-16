@@ -72,8 +72,8 @@ public sealed class VisioConnectorTextFrameTests {
     [InlineData("vsdx", true)]
     public void ExplicitPagePinsOverrideNativeBindingEvenAfterReopening(string format, bool setters) {
         var document = Producer(); var connector = Callout(document);
-        if (setters) { connector.LabelPlacement!.PinX = 5; connector.LabelPlacement.PinY = 8; }
-        else connector.PlaceLabelAt(5, 8, 2, .5);
+        if (setters) { connector.LabelPlacement!.PinX = OfficeLength.Inches(5); connector.LabelPlacement.PinY = OfficeLength.Inches(8); }
+        else connector.PlaceLabelAt(OfficeLength.Inches(5), OfficeLength.Inches(8), OfficeLength.Inches(2), OfficeLength.Inches(.5));
         connector.TextStyle!.TextAngle = .2;
         document = Reopen(document, format); connector = Callout(document); var before = ExportFrame(document);
         connector.StartPoint = new(connector.StartPoint.X + 1, connector.StartPoint.Y + 1);
@@ -88,16 +88,16 @@ public sealed class VisioConnectorTextFrameTests {
     public void PathPositionAndPageOffsetsRemainEditableAfterReopening(string format) {
         var document = VisioDocument.Create(); var page = document.AddPage("Path", OfficeLength.Inches(8), OfficeLength.Inches(8));
         var connector = page.AddConnector("c", new OfficePoint(1, 2), new OfficePoint(5, 2));
-        connector.Label = "Review"; connector.PlaceLabel(.25, .1, .2, 1, .3);
+        connector.Label = "Review"; connector.PlaceLabel(.25, OfficeLength.Inches(.1), OfficeLength.Inches(.2), OfficeLength.Inches(1), OfficeLength.Inches(.3));
         document = Reopen(document, format); connector = document.Pages[0].Connectors[0];
-        Assert.Equal(.25, connector.LabelPlacement!.Position); Assert.Equal(.1, connector.LabelPlacement.OffsetX); Assert.Equal(.2, connector.LabelPlacement.OffsetY);
+        Assert.Equal(.25, connector.LabelPlacement!.Position); Assert.Equal(.1, connector.LabelPlacement.OffsetX.ToInches()); Assert.Equal(.2, connector.LabelPlacement.OffsetY.ToInches());
         connector.EndPoint = new OfficePoint(5, 6);
         foreach (var candidate in new[] { document, Reopen(document, format) }) {
             var saved = candidate.Pages[0].Connectors[0];
             var point = VisioConnectorLabelFrame.ResolvePlacement(saved)!;
             Assert.Null(point.PinX); Assert.Null(point.PinY);
             var snapshot = candidate.Inspect().Pages[0].Connectors[0];
-            Assert.Equal(2.1, snapshot.LabelResolvedPinX!.Value, 8); Assert.Equal(3.2, snapshot.LabelResolvedPinY!.Value, 8);
+            Assert.Equal(2.1, snapshot.LabelResolvedPinX!.Value.ToInches(), 8); Assert.Equal(3.2, snapshot.LabelResolvedPinY!.Value.ToInches(), 8);
             Assert.DoesNotContain("OfficeIMOConnectorLabelPlacement", saved.Data.Keys);
             Assert.DoesNotContain(saved.ShapeData, row => row.Name == "OfficeIMOConnectorLabelPlacement");
         }
@@ -108,7 +108,7 @@ public sealed class VisioConnectorTextFrameTests {
         var document = Producer(); var connector = Callout(document);
         connector.Data["OfficeIMOConnectorLabelPlacement"] = "future-version";
         Assert.Equal("future-version", Callout(Reopen(document, "vdx")).Data["OfficeIMOConnectorLabelPlacement"]);
-        connector.PlaceLabelAt(5, 8);
+        connector.PlaceLabelAt(OfficeLength.Inches(5), OfficeLength.Inches(8));
         Assert.Throws<NotSupportedException>(() => document.ToVdx());
         Assert.Equal("future-version", connector.Data["OfficeIMOConnectorLabelPlacement"]);
     }
@@ -137,7 +137,7 @@ public sealed class VisioConnectorTextFrameTests {
         original.StartPoint = new(original.StartPoint.X + .25, original.StartPoint.Y - .5);
         original.EndPoint = new(original.EndPoint.X + .25, original.EndPoint.Y - .5);
         var before = ExportFrame(document, source.Name);
-        var copy = document.DuplicatePage(source, "Independent callout");
+        var copy = document.DuplicatePage(source, new VisioPageDuplicationOptions { Name = "Independent callout" });
         var connector = copy.Connectors.Single(c => c.Label?.StartsWith("This implication") == true);
         Assert.NotSame(original.LabelPlacement, connector.LabelPlacement); Assert.NotSame(original.TextStyle, connector.TextStyle);
         connector.StartPoint = new(connector.StartPoint.X + .5, connector.StartPoint.Y + .125);
@@ -158,13 +158,13 @@ public sealed class VisioConnectorTextFrameTests {
     public void ClearingPagePinsRestoresEditablePathIntent(string format) {
         var document = VisioDocument.Create(); var page = document.AddPage("Path", OfficeLength.Inches(8), OfficeLength.Inches(8));
         var connector = page.AddConnector("c", new OfficePoint(1, 2), new OfficePoint(5, 2));
-        connector.Label = "Review"; connector.PlaceLabelAt(3, 4);
+        connector.Label = "Review"; connector.PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(4));
         connector.LabelPlacement!.PinX = null; connector.LabelPlacement.PinY = null;
-        connector.LabelPlacement.Position = .25; connector.LabelPlacement.OffsetX = .1; connector.LabelPlacement.OffsetY = .2;
+        connector.LabelPlacement.Position = .25; connector.LabelPlacement.OffsetX = OfficeLength.Inches(.1); connector.LabelPlacement.OffsetY = OfficeLength.Inches(.2);
         document = Reopen(document, format); connector = document.Pages[0].Connectors[0];
         connector.EndPoint = new OfficePoint(5, 6);
         var snapshot = Reopen(document, format).Inspect().Pages[0].Connectors[0];
-        Assert.Equal(2.1, snapshot.LabelResolvedPinX!.Value, 8); Assert.Equal(3.2, snapshot.LabelResolvedPinY!.Value, 8);
+        Assert.Equal(2.1, snapshot.LabelResolvedPinX!.Value.ToInches(), 8); Assert.Equal(3.2, snapshot.LabelResolvedPinY!.Value.ToInches(), 8);
     }
 
     [Theory]
@@ -174,8 +174,8 @@ public sealed class VisioConnectorTextFrameTests {
         var document = Producer(); var connector = Callout(document);
         var start = connector.StartPoint; var end = connector.EndPoint;
         connector.EndPoint = new(start.X + 2 * (end.X - start.X), start.Y + 2 * (end.Y - start.Y));
-        connector.ResizeLabelToText(maximumWidth: 1.4);
-        double width = connector.LabelPlacement!.Width, height = connector.LabelPlacement.Height;
+        connector.ResizeLabelToText(maximumWidth: OfficeLength.Inches(1.4));
+        double width = connector.LabelPlacement!.Width.ToInches(), height = connector.LabelPlacement.Height.ToInches();
         Assert.InRange(width, .45, 1.4);
         foreach (var candidate in new[] { document, Reopen(document, format) }) {
             var frame = ExportFrame(candidate);
@@ -193,11 +193,11 @@ public sealed class VisioConnectorTextFrameTests {
     public void FittingACollapsedNativeFrameRequiresExplicitPlacementWithoutCorruptingDimensions() {
         var document = Producer(); var connector = Callout(document);
         connector.EndPoint = connector.StartPoint;
-        double width = connector.LabelPlacement!.Width, height = connector.LabelPlacement.Height;
-        Assert.Throws<NotSupportedException>(() => connector.ResizeLabelToText(maximumWidth: 1.4));
-        Assert.Equal(width, connector.LabelPlacement.Width); Assert.Equal(height, connector.LabelPlacement.Height);
-        connector.PlaceLabelAt(3, 4); connector.ResizeLabelToText(maximumWidth: 1.4);
-        Assert.InRange(connector.LabelPlacement!.Width, .45, 1.4);
+        double width = connector.LabelPlacement!.Width.ToInches(), height = connector.LabelPlacement.Height.ToInches();
+        Assert.Throws<NotSupportedException>(() => connector.ResizeLabelToText(maximumWidth: OfficeLength.Inches(1.4)));
+        Assert.Equal(width, connector.LabelPlacement.Width.ToInches()); Assert.Equal(height, connector.LabelPlacement.Height.ToInches());
+        connector.PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(4)); connector.ResizeLabelToText(maximumWidth: OfficeLength.Inches(1.4));
+        Assert.InRange(connector.LabelPlacement!.Width.ToInches(), .45, 1.4);
     }
 
     [Theory]
@@ -245,7 +245,7 @@ public sealed class VisioConnectorTextFrameTests {
 
     private static void AddLabelObstacle(VisioPage page, VisioConnector connector) {
         var bounds = connector.GetLabelBounds();
-        page.AddRectangle(OfficeLength.Inches((bounds.Left.ToInches() + bounds.Right.ToInches()) / 2), OfficeLength.Inches((bounds.Bottom.ToInches() + bounds.Top.ToInches()) / 2), OfficeLength.Inches(.5), OfficeLength.Inches(.5), "Obstacle");
+        page.AddRectangleAtPin(OfficeLength.Inches((bounds.Left.ToInches() + bounds.Right.ToInches()) / 2), OfficeLength.Inches((bounds.Bottom.ToInches() + bounds.Top.ToInches()) / 2), OfficeLength.Inches(.5), OfficeLength.Inches(.5), "Obstacle");
     }
 
     private static VisioDocument Producer() => VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-chocolatebox.vdx")).Value;

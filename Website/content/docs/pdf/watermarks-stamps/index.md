@@ -33,7 +33,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
         .List(new[] { "Rotate the certificates before 4 November.", "Renew the backup licence before 12 November." })),
         new PdfCreateOptions {
             Theme = OfficeTheme.Modern,
-            PageSetup = { Size = PdfPageSizes.A5 },
+            PageSetup = { Size = OfficePageSizes.A5 },
             Watermark = new PdfWatermarkOptions { Text = "DRAFT", Opacity = 0.18 }
         })
     .Save("draft.pdf");
@@ -56,23 +56,23 @@ New-OfficePdf -Path .\draft.pdf {
 using OfficeIMO;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("report.pdf")
-    .Stamp.Text("Approved", new PdfTextStampOptions {
+using var approved = PdfDocument.Load("report.pdf");
+approved.Stamp.Text("Approved", new PdfTextStampOptions {
         PageNumbers = new[] { 1 },
         X = OfficeLength.Points(450),
         Y = OfficeLength.Points(36),
         FontSize = OfficeLength.Points(12),
         Color = OfficeColor.FromRgb(22, 101, 52)
-    })
-    .Save("report-approved.pdf");
+    });
+approved.Save("report-approved.pdf");
 
-PdfDocument.Load("report.pdf")
-    .Stamp.Watermark(new PdfWatermarkOptions {
+using var confidential = PdfDocument.Load("report.pdf");
+confidential.Stamp.Watermark(new PdfWatermarkOptions {
         Text = "Confidential",
         FontSize = OfficeLength.Points(48),
         BehindContent = true
-    })
-    .Save("report-confidential.pdf");
+    });
+confidential.Save("report-confidential.pdf");
 ```
 
 `Stamp.Image` places images, `Stamp.Watermark` takes text or `ImageBytes` with the same options used for new pages, and `Stamp.OverlayPage` puts a page from another PDF (such as letterhead) over every page.
@@ -91,9 +91,9 @@ Add-OfficePdfStamp -Path .\report.pdf -OutputPath .\report-letterhead.pdf -Overl
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("report.pdf")
-    .UpdateProperties(title: "Service review", author: "Operations")
-    .Save("report-tagged.pdf");
+using var report = PdfDocument.Load("report.pdf");
+report.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+report.Save("report-tagged.pdf");
 
 Console.WriteLine(PdfDocument.Load("report-tagged.pdf").Inspect().Metadata.Title);
 ```
@@ -101,5 +101,5 @@ Console.WriteLine(PdfDocument.Load("report-tagged.pdf").Inspect().Metadata.Title
 ### PowerShell
 
 ```powershell
-Set-OfficePdfMetadata -Path .\report.pdf -OutputPath .\report-tagged.pdf -Title 'Service review' -Author 'Operations'
+Set-OfficePdfDocumentProperty -Path .\report.pdf -OutputPath .\report-tagged.pdf -Title 'Service review' -Author 'Operations'
 ```

@@ -11,7 +11,7 @@ Draws a native preset shape or text box at a worksheet cell or over a range.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelShape [[-Text] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Type <OfficePresetShapeType>] [-TextBox] [-Name <string>] [-AltText <string>] [-FillColor <OfficeColor>] [-GradientColor <OfficeColor[]>] [-GradientAngle <double>] [-OutlineColor <OfficeColor>] [-OutlineWidth <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextAlignment <OfficeAlignment>] [-TextVerticalAlignment <OfficeTextVerticalAlignment>] [-Placement <ExcelImagePlacement>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelShape [[-Text] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Type <OfficePresetShapeType>] [-TextBox] [-Name <string>] [-AltText <string>] [-FillColor <OfficeColor>] [-GradientColor <OfficeColor[]>] [-GradientAngle <double>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-StrokeDashStyle <OfficeStrokeDashStyle>] [-Rotation <double>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextAlignment <OfficeAlignment>] [-TextVerticalAlignment <OfficeTextVerticalAlignment>] [-Placement <ExcelDrawingPlacement>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,7 +27,7 @@ ExcelSheet 'Summary' { ExcelShape -Address B2 -Type RoundRectangle -Text 'On tra
 
 ### EXAMPLE 2
 ```powershell
-ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -OutlineColor Navy
+ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -StrokeColor Navy
 ```
 
 
@@ -167,38 +167,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -OutlineColor
-Outline color or theme role.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutlineWidth
-Outline thickness; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -PassThru
 Return the native editable ExcelShape.
 
@@ -219,10 +187,26 @@ Accept wildcard characters: False
 Movement and resizing behavior of a range anchor.
 
 ```yaml
-Type: ExcelImagePlacement
+Type: ExcelDrawingPlacement
 Parameter Sets: Default
 Aliases: None
 Possible values: MoveAndSize, MoveOnly, FreeFloating
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Rotation
+Clockwise rotation in degrees.
+
+```yaml
+Type: Double
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -236,6 +220,54 @@ Sheet name, one-based position or native worksheet belonging to Document.
 
 ```yaml
 Type: OfficeSheetSelector
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeColor
+Outline color or theme role.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeDashStyle
+Outline dash pattern; defaults to a solid line.
+
+```yaml
+Type: OfficeStrokeDashStyle
+Parameter Sets: Default
+Aliases: None
+Possible values: Solid, Dash, Dot, DashDot, DashDotDot, LongDash, LongDashDot, LongDashDotDot, SystemDash, SystemDot, SystemDashDot, SystemDashDotDot
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeWidth
+Outline thickness; numbers mean points.
+
+```yaml
+Type: OfficeLength
 Parameter Sets: Default
 Aliases: None
 Possible values:

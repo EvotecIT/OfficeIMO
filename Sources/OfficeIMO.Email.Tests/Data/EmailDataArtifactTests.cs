@@ -15,9 +15,10 @@ public sealed class EmailDataArtifactTests {
                     Path.Combine(directory, $"message-{index}.eml"),
                     $"From: sender@example.test\r\nSubject: message {index}\r\n\r\nBody\r\n");
             }
-            var options = new EmailDataOpenOptions(
-                addressBook: new OfflineAddressBookReaderOptions(maxDirectoryEntries: 3),
-                store: new EmailStoreReaderOptions(maxDirectoryFileCount: 10));
+            var options = new EmailDataOpenOptions {
+                AddressBook = new OfflineAddressBookReaderOptions { MaxDirectoryEntries = 3 },
+                Store = new EmailStoreReaderOptions { MaxDirectoryFileCount = 10 }
+            };
 
             using EmailDataOpenResult result = EmailDataArtifact.Open(directory, options);
 
@@ -131,7 +132,7 @@ public sealed class EmailDataArtifactTests {
             File.WriteAllText(path,
                 "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//OfficeIMO//Test//EN\r\nEND:VCALENDAR\r\n",
                 new UTF8Encoding(false));
-            var options = new EmailDataOpenOptions(expectedKind: EmailDataArtifactKind.Calendar);
+            var options = new EmailDataOpenOptions { ExpectedKind = EmailDataArtifactKind.Calendar };
 
             using EmailDataOpenResult result = EmailDataArtifact.Open(path, options);
 

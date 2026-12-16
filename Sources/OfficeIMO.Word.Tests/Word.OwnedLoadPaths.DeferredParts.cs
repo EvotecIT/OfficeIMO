@@ -202,12 +202,12 @@ public sealed partial class WordOwnedLoadPaths {
     private static byte[] CreateWithFootNote() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Plain").AddFootNote("Note text");
+            document.AddParagraph("Plain").AddFootnote("Note text");
             document.Save();
         }
         return stream.ToArray();
     }
 
     private static string NoteText(WordDocument document) =>
-        string.Concat(document.FootNotes.Single().Paragraphs!.Select(paragraph => paragraph.Text));
+        string.Concat(document.Footnotes.Single().Paragraphs!.Select(paragraph => paragraph.Text));
 }

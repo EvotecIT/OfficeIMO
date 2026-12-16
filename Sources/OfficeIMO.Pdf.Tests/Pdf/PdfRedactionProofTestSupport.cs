@@ -24,7 +24,7 @@ internal static class PdfRedactionProofTestSupport {
         return PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .Meta(
+            .WithInfo(
                 title: "PDF Redaction Removal Gate",
                 author: "OfficeIMO",
                 subject: "Redaction removal proof",

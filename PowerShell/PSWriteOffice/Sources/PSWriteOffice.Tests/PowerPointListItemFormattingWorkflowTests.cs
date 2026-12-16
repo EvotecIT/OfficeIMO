@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 namespace PSWriteOffice.Tests;
@@ -10,7 +11,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         Invoke(runspace, """
             PowerPointSlide -Document $deck -Title 'Escalation' {
                 PowerPointList {
-                    $script:item = PowerPointListItem 'Escalate capacity' -Level 2 -Bold -Italic -Strikethrough -Underline Double -Color Accent2 -Highlight '#FEF3C7' -Font Aptos -Size '0.25in' -PassThru
+                    $script:item = PowerPointListItem 'Escalate capacity' -Level 2 -Bold -Italic -Strikethrough -Underline Double -Color Accent2 -BackgroundColor '#FEF3C7' -Font Aptos -Size '0.25in' -PassThru
                 }
             }
             """);
@@ -22,8 +23,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         Assert.Equal(1, paragraph.Level);
         var run = Assert.Single(paragraph.Runs);
         Assert.True(run.Bold); Assert.True(run.Italic); Assert.True(run.Strikethrough);
-        Assert.Equal(PowerPointUnderlineStyle.Double, run.UnderlineStyle);
-        Assert.Equal(OfficeIMO.OfficeColor.Parse(saved.GetThemeColor(PowerPointThemeColor.Accent2)!), run.Color);
+        Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
+        Assert.Equal(saved.GetThemeColor(OfficeColorRole.Accent2), run.Color);
         Assert.Equal(OfficeIMO.OfficeColor.Parse("FEF3C7"), run.BackgroundColor);
         Assert.Equal("Aptos", run.FontFamily);
         Assert.Equal(18D, run.FontSize?.ToPoints());

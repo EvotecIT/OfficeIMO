@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Invoicing;
 
-public static partial class Fa3InvoiceWriter {
+internal static partial class Fa3InvoiceWriter {
     private static void CheckUnsupportedInvoiceFields(Invoice invoice, Action<string, object?> optional, Action<string, string> error) {
         optional("BusinessProcessId", invoice.BusinessProcessId); optional("BuyerReference", invoice.BuyerReference);
         optional("Payee", invoice.Payee); optional("TaxRepresentative", invoice.TaxRepresentative); optional("Delivery", invoice.Delivery);
@@ -76,7 +76,7 @@ public static partial class Fa3InvoiceWriter {
         }
     }
 
-    private static void CheckLines(IEnumerable<InvoiceLine> lines, string path, Fa3InvoiceWriteOptions options,
+    private static void CheckLines(IEnumerable<InvoiceLine> lines, string path, Fa3InvoiceDeclarations options,
         Action<string, string?, int, bool> text, Action<string, string> error, Action<string, object?> optional, Action<string, decimal> money) {
         int count = 0; var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (InvoiceLine line in lines) {

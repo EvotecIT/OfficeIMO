@@ -22,7 +22,7 @@ public sealed class AdfVisibleContentTests {
         paragraph.Content.Add(new AdfNode("status").SetAttribute("text", "Approved"));
         paragraph.Content.Add(new AdfNode("date").SetAttribute("timestamp", "0"));
         paragraph.Content.Add(new AdfNode("inlineCard").SetAttribute("url", "https://example.test/item"));
-        var document = new AdfDocument(new[] { paragraph });
+        var document = AdfDocument.Create(new[] { paragraph });
         string native = document.ToJson();
         var result = AdfCapture.ToMarkdown(document);
         Assert.Contains("@Jane", result.Value);
@@ -46,7 +46,7 @@ public sealed class AdfVisibleContentTests {
         var richCell = new AdfNode("tableHeader") { Content = { cellList } };
         richCell.SetAttribute("localId", "retained");
         var table = new AdfNode("table") { Content = { new AdfNode("tableRow") { Content = { richCell } }.SetAttribute("localId", "row") } };
-        var result = AdfCapture.ToMarkdown(new AdfDocument(new[] { tasks, image, table }));
+        var result = AdfCapture.ToMarkdown(AdfDocument.Create(new[] { tasks, image, table }));
         Assert.Contains("- [x] Parent", result.Value);
         Assert.Contains("  - [x] Child", result.Value);
         Assert.Contains("![Image](https://example.test/image.png)", result.Value);
@@ -71,7 +71,7 @@ public sealed class AdfVisibleContentTests {
     [Fact]
     public void CallerResolverProjectsExtensionWithoutChangingNativePayload() {
         var node = new AdfNode("extension").SetAttribute("extensionType", "application.test").SetAttribute("extensionKey", "widget").SetAttribute("parameters", new { value = 42 });
-        var document = new AdfDocument(new[] { node });
+        var document = AdfDocument.Create(new[] { node });
         string native = document.ToJson();
         var options = new AdfMarkdownExportOptions { ExtensionResolver = source => source.GetStringAttribute("extensionKey") == "widget" ? MarkdownDocument.Parse("Resolved widget") : null };
         var result = AdfCapture.ToMarkdown(document, options);
@@ -84,7 +84,7 @@ public sealed class AdfVisibleContentTests {
     public void ExtensionResolverHandlesInlineExtensionsAndOnlyReceivesExtensionNodes() {
         var inline = new AdfNode("inlineExtension").SetAttribute("extensionKey", "inline");
         var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Before "), inline, AdfNode.TextNode(" after") } };
-        var document = new AdfDocument(new[] { paragraph, new AdfNode("vendorFuture") });
+        var document = AdfDocument.Create(new[] { paragraph, new AdfNode("vendorFuture") });
         int calls = 0;
         var options = new AdfMarkdownExportOptions { ExtensionResolver = node => { calls++; return MarkdownDocument.Parse("*Resolved*"); } };
         var result = AdfCapture.ToMarkdown(document, options);

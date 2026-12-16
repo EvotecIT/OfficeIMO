@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>Optional accessibility attributes for a canvas structure container.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfCanvasStructureOptions {
-    private string? _alternativeText;
+    private string? _altText;
     private string? _language;
     private PdfCanvasTableHeaderScope? _headerScope;
     private PdfListNumbering? _listNumbering;
@@ -33,11 +33,11 @@ public sealed class PdfCanvasStructureOptions {
     }
 
     /// <summary>Alternative text associated with the structure container.</summary>
-    public string? AlternativeText {
-        get => _alternativeText;
+    public string? AltText {
+        get => _altText;
         set {
-            if (value != null) Guard.NotNullOrWhiteSpace(value, nameof(AlternativeText));
-            _alternativeText = value?.Trim();
+            if (value != null) Guard.NotNullOrWhiteSpace(value, nameof(AltText));
+            _altText = value?.Trim();
         }
     }
 
@@ -113,7 +113,7 @@ public sealed class PdfCanvasStructureOptions {
     /// <exception cref="InvalidDataException">The payload or projected structure collection exceeds its configured byte limit.</exception>
     public PdfCanvasStructureOptions AddAssociatedFile(PdfEmbeddedFile file) {
         Guard.NotNull(file, nameof(file));
-        if (string.IsNullOrWhiteSpace(file.MimeType))
+        if (string.IsNullOrWhiteSpace(file.ContentType))
             throw new ArgumentException("A structure-associated file requires a MIME type.", nameof(file));
         if (_associatedFiles?.Any(existing => string.Equals(existing.FileName, file.FileName, StringComparison.Ordinal)) == true)
             throw new ArgumentException("Structure-associated file names must be unique.", nameof(file));
@@ -132,7 +132,7 @@ public sealed class PdfCanvasStructureOptions {
     internal PdfCanvasStructureOptions Clone() {
         ValidateAssociatedFileLimits(_maxAssociatedFileBytes, _maxTotalAssociatedFileBytes);
         return new PdfCanvasStructureOptions {
-            AlternativeText = AlternativeText,
+            AltText = AltText,
             Language = Language,
             HeaderScope = HeaderScope,
             ColumnSpan = ColumnSpan,

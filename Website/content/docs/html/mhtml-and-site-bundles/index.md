@@ -48,11 +48,7 @@ var stylesheet = new MhtmlResource(
     contentType: "text/css",
     contentLocation: "https://example.com/site.css");
 
-var archive = new MhtmlDocument(
-    "<html><head><link rel=\"stylesheet\" href=\"site.css\"></head><body><h1>Saved page</h1></body></html>",
-    new[] { stylesheet },
-    contentLocation: "https://example.com/index.html",
-    subject: "Saved page");
+var archive = MhtmlDocument.Create("<html><head><link rel=\"stylesheet\" href=\"site.css\"></head><body><h1>Saved page</h1></body></html>", new MhtmlCreateOptions { Resources = new[] { stylesheet }, ContentLocation = "https://example.com/index.html", Subject = "Saved page" });
 
 archive.Save("saved-page.mhtml");
 ```
@@ -90,7 +86,7 @@ Read-OfficeDocument -Path .\saved-page.mhtml -As Text
 ### CLI
 
 ```sh
-officeimo reader read saved-page.mhtml --format markdown --output saved-page.md
+officeimo reader read saved-page.mhtml --target markdown --output saved-page.md
 ```
 
 ## Convert an MHTML file to PDF
@@ -166,7 +162,7 @@ options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = true;
 
 HtmlPdfRenderRequestResult result = await bundle.RenderPdfAsync(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
-File.WriteAllBytes("saved-site.pdf", result.ToBytes());
+File.WriteAllBytes("saved-site.pdf", result.Value.ToBytes());
 ```
 
 ### CLI

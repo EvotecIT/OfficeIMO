@@ -8,7 +8,7 @@ public sealed class PdfDrawingStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private global::OfficeIMO.OfficeLength _spacingBefore;
     private global::OfficeIMO.OfficeLength _spacingAfter;
-    private string? _alternativeText;
+    private string? _altText;
 
     /// <summary>Object alignment within the current content frame.</summary>
     public OfficeAlignment Alignment {
@@ -47,14 +47,14 @@ public sealed class PdfDrawingStyle {
     internal bool ConstrainToContentHeight { get; set; }
 
     /// <summary>Optional alternate text for meaningful generated shapes and drawing scenes.</summary>
-    public string? AlternativeText {
-        get => _alternativeText;
+    public string? AltText {
+        get => _altText;
         set {
             if (value != null) {
-                Guard.NotNullOrWhiteSpace(value, nameof(AlternativeText));
+                Guard.NotNullOrWhiteSpace(value, nameof(AltText));
             }
 
-            _alternativeText = value;
+            _altText = value;
         }
     }
 
@@ -70,7 +70,7 @@ public sealed class PdfDrawingStyle {
             KeepWithNext = KeepWithNext,
             ConstrainToContentWidth = ConstrainToContentWidth,
             ConstrainToContentHeight = ConstrainToContentHeight,
-            AlternativeText = AlternativeText,
+            AltText = AltText,
             Decorative = Decorative
         };
     }

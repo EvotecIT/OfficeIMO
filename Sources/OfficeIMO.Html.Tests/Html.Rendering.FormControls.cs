@@ -379,7 +379,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderImage image = Assert.Single(
             rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderImage>());
 
-        Assert.Equal("Save changes", image.AlternativeText);
+        Assert.Equal("Save changes", image.AltText);
         Assert.Equal(36D, image.Width, 3);
         Assert.Equal(24D, image.Height, 3);
         Assert.DoesNotContain("Button", rendered.Text, StringComparison.Ordinal);

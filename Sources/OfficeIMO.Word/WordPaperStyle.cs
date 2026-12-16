@@ -8,16 +8,16 @@ public sealed partial class WordPaperStyle {
     public string FontFamily { get; set; } = "Aptos";
     /// <summary>Gets or sets the display typeface.</summary>
     public string DisplayFontFamily { get; set; } = "Aptos Display";
-    /// <summary>Gets or sets the primary text color, as RGB hex.</summary>
-    public string Ink { get; set; } = "202428";
-    /// <summary>Gets or sets secondary text color, as RGB hex.</summary>
-    public string Muted { get; set; } = "687078";
-    /// <summary>Gets or sets the eyebrow and label accent, as RGB hex.</summary>
-    public string Accent { get; set; } = "405060";
-    /// <summary>Gets or sets the quiet table header and metric surface, as RGB hex.</summary>
-    public string Surface { get; set; } = "F5F6F7";
-    /// <summary>Gets or sets horizontal table rule color, as RGB hex.</summary>
-    public string Border { get; set; } = "D9DDE1";
+    /// <summary>Gets or sets the primary text color.</summary>
+    public global::OfficeIMO.OfficeColor Ink { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(0x20, 0x24, 0x28);
+    /// <summary>Gets or sets secondary text color.</summary>
+    public global::OfficeIMO.OfficeColor Muted { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(0x68, 0x70, 0x78);
+    /// <summary>Gets or sets the eyebrow and label accent.</summary>
+    public global::OfficeIMO.OfficeColor Accent { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(0x40, 0x50, 0x60);
+    /// <summary>Gets or sets the quiet table header and metric surface.</summary>
+    public global::OfficeIMO.OfficeColor Surface { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(0xF5, 0xF6, 0xF7);
+    /// <summary>Gets or sets horizontal table rule color.</summary>
+    public global::OfficeIMO.OfficeColor Border { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(0xD9, 0xDD, 0xE1);
     private global::OfficeIMO.OfficeLength _ruleSize = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _tableCellVerticalPadding = global::OfficeIMO.OfficeLength.Points(4.5);
     private global::OfficeIMO.OfficeLength _tableCellHorizontalPadding = global::OfficeIMO.OfficeLength.Points(5);
@@ -72,16 +72,16 @@ public sealed partial class WordPaperStyle {
         ArgumentNullException.ThrowIfNull(document);
         foreach (WordParagraph paragraph in document.Paragraphs) {
             paragraph.FontFamily = FontFamily;
-            int level = paragraph.Style == WordParagraphStyles.Heading1 ? 1
-                : paragraph.Style == WordParagraphStyles.Heading2 ? 2
-                : paragraph.Style == WordParagraphStyles.Heading3 ? 3
-                : paragraph.Style == WordParagraphStyles.Heading4 ? 4 : 0;
+            int level = paragraph.Style == WordParagraphStyle.Heading1 ? 1
+                : paragraph.Style == WordParagraphStyle.Heading2 ? 2
+                : paragraph.Style == WordParagraphStyle.Heading3 ? 3
+                : paragraph.Style == WordParagraphStyle.Heading4 ? 4 : 0;
             if (level == 0) continue;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(level == 1 ? 18 : level == 2 ? 14 : level == 3 ? 11 : 10);
-            paragraph.RunColorValue = Ink;
+            paragraph.RunColorValue = Ink.ToRgbHex();
             paragraph.Bold = true;
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(level == 1 ? 16 : level == 2 ? 12 : 8);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(level == 1 ? 8 : level == 2 ? 6 : 4);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(level == 1 ? 16 : level == 2 ? 12 : 8);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(level == 1 ? 8 : level == 2 ? 6 : 4);
             paragraph.KeepWithNext = true;
         }
     }
@@ -102,10 +102,10 @@ public sealed partial class WordPaperStyle {
     /// <param name="cell">The cell to format.</param>
     /// <param name="tone">Text color as RGB hex.</param>
     /// <param name="tint">Optional background color as RGB hex; null retains the current fill.</param>
-    public void ApplyCellTone(WordTableCell cell, string tone, string? tint = null) {
+    public void ApplyCellTone(WordTableCell cell, global::OfficeIMO.OfficeColor tone, global::OfficeIMO.OfficeColor? tint = null) {
         ArgumentNullException.ThrowIfNull(cell);
-        if (tint != null) cell.ShadingFillValue = tint;
-        foreach (WordParagraph paragraph in cell.Paragraphs) paragraph.RunColorValue = tone;
+        if (tint is { } fill) cell.ShadingFillValue = fill.ToRgbHex();
+        foreach (WordParagraph paragraph in cell.Paragraphs) paragraph.RunColorValue = tone.ToRgbHex();
     }
 
     /// <summary>Formats a value card with a small label, emphasized value and a semantic top rule.</summary>
@@ -118,20 +118,20 @@ public sealed partial class WordPaperStyle {
         ArgumentNullException.ThrowIfNull(cell);
         cell.ShadingFillValue = tint;
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Points(7.5D);
-        cell.MarginBottom = global::OfficeIMO.OfficeLength.Points(7.5D);
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(8.5D);
-        cell.MarginRight = global::OfficeIMO.OfficeLength.Points(8.5D);
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Points(7.5D);
+        cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(7.5D);
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(8.5D);
+        cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(8.5D);
         cell.Borders.TopStyle = WordBorderStyle.Single;
         cell.Borders.TopColorValue = tone;
         cell.Borders.TopSize = global::OfficeIMO.OfficeLength.Points(2.5);
         WordParagraph caption = cell.AddParagraph(label.ToUpperInvariant(), true);
         Format(caption, 8, Muted, true);
-        caption.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(2D);
+        caption.SpacingAfter = global::OfficeIMO.OfficeLength.Points(2D);
         WordParagraph content = cell.AddParagraph(value);
         Format(content, 11, Ink, true);
-        content.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-        content.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        content.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+        content.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
     }
 
     /// <summary>Formats an empty, unpadded cell used as a gutter between cards.</summary>
@@ -140,10 +140,10 @@ public sealed partial class WordPaperStyle {
     public void ApplySpacerCell(WordTableCell cell, string background = "FFFFFF") {
         ArgumentNullException.ThrowIfNull(cell);
         cell.ShadingFillValue = background;
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
         cell.AddParagraph(string.Empty, true);
     }
 
@@ -152,15 +152,15 @@ public sealed partial class WordPaperStyle {
     public (WordParagraph Eyebrow, WordParagraph Title, WordParagraph Subtitle) AddCover(WordDocument document, string eyebrow, string title, string subtitle) {
         WordParagraph label = document.AddParagraph(eyebrow.ToUpperInvariant());
         Format(label, 10, Accent, true);
-        label.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(16D);
-        label.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(18D);
+        label.SpacingBefore = global::OfficeIMO.OfficeLength.Points(16D);
+        label.SpacingAfter = global::OfficeIMO.OfficeLength.Points(18D);
         WordParagraph heading = document.AddParagraph(title);
         Format(heading, 28, Ink, true);
         heading.FontFamily = DisplayFontFamily;
-        heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+        heading.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
         WordParagraph description = document.AddParagraph(subtitle);
         Format(description, 13, Muted);
-        description.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
+        description.SpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
         return (label, heading, description);
     }
 
@@ -168,8 +168,8 @@ public sealed partial class WordPaperStyle {
     public WordParagraph AddNote(WordDocument document, string text) {
         WordParagraph paragraph = document.AddParagraph(text);
         Format(paragraph, 9, Muted);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
         return paragraph;
     }
 
@@ -183,8 +183,8 @@ public sealed partial class WordPaperStyle {
         paragraph.Borders.LeftStyle = WordBorderStyle.Single;
         paragraph.Borders.LeftSize = OfficeLength.Points(3);
         paragraph.Borders.LeftColorValue = tone;
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(10D);
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(10D);
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
         return paragraph;
     }
 
@@ -197,7 +197,7 @@ public sealed partial class WordPaperStyle {
         for (int index = 0; index < metrics.Length; index++) {
             WordPaperMetric metric = metrics[index];
             WordTableCell cell = cells[index];
-            cell.ShadingFillValue = Surface;
+            cell.ShadingFillValue = Surface.ToRgbHex();
             WordParagraph value = cell.Paragraphs[0];
             value.Text = metric.Value;
             Format(value, 24, metric.Color ?? Ink, true);
@@ -218,23 +218,23 @@ public sealed partial class WordPaperStyle {
         foreach (WordHeader part in new[] { defaultHeader, document.PageSetup.EvenPageHeader }) {
             WordParagraph paragraph = part.AddParagraph(header);
             Format(paragraph, 8, Muted);
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraphs.Add(paragraph);
         }
         foreach (WordFooter part in new[] { document.PageSetup.Footer, document.PageSetup.EvenPageFooter }) {
             WordParagraph paragraph = part.AddParagraph(footer);
-            paragraph.AddPageNumber(includeTotalPages: true, separator: " / ");
+            paragraph.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " / " });
             Format(paragraph, 8, Muted);
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraphs.Add(paragraph);
         }
         return (paragraphs[0], paragraphs[1], paragraphs[2], paragraphs[3]);
     }
 
-    private void Format(WordParagraph paragraph, int size, string color, bool bold = false) {
+    private void Format(WordParagraph paragraph, int size, global::OfficeIMO.OfficeColor color, bool bold = false) {
         paragraph.FontFamily = FontFamily;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(size);
-        paragraph.RunColorValue = color;
+        paragraph.RunColorValue = color.ToRgbHex();
         if (bold) paragraph.Bold = true;
     }
 

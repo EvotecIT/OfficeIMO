@@ -8,11 +8,15 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="shape">Shape to resize.</param>
         /// <param name="fontInfo">Font descriptor used for measurement. Uses Office default when omitted.</param>
-        /// <param name="horizontalPadding">Horizontal padding in inches.</param>
-        /// <param name="verticalPadding">Vertical padding in inches.</param>
-        /// <param name="minimumWidth">Minimum resulting width in inches.</param>
-        /// <param name="minimumHeight">Minimum resulting height in inches.</param>
-        public static VisioShape ResizeToText(this VisioShape shape, OfficeFontInfo? fontInfo = null, double horizontalPadding = DefaultHorizontalPadding, double verticalPadding = DefaultVerticalPadding, double minimumWidth = 0.5D, double minimumHeight = 0.3D) {
+        /// <param name="horizontalPadding">Horizontal padding. Defaults to 0.25 inch.</param>
+        /// <param name="verticalPadding">Vertical padding. Defaults to 0.14 inch.</param>
+        /// <param name="minimumWidth">Minimum resulting width. Defaults to 0.5 inch.</param>
+        /// <param name="minimumHeight">Minimum resulting height. Defaults to 0.3 inch.</param>
+        public static VisioShape ResizeToText(this VisioShape shape, OfficeFontInfo? fontInfo = null, OfficeLength? horizontalPadding = null, OfficeLength? verticalPadding = null, OfficeLength? minimumWidth = null, OfficeLength? minimumHeight = null) {
+            return shape.ResizeToTextInches(fontInfo, horizontalPadding?.ToInches() ?? DefaultHorizontalPadding, verticalPadding?.ToInches() ?? DefaultVerticalPadding, minimumWidth?.ToInches() ?? 0.5D, minimumHeight?.ToInches() ?? 0.3D);
+        }
+
+        internal static VisioShape ResizeToTextInches(this VisioShape shape, OfficeFontInfo? fontInfo = null, double horizontalPadding = DefaultHorizontalPadding, double verticalPadding = DefaultVerticalPadding, double minimumWidth = 0.5D, double minimumHeight = 0.3D) {
             ArgumentNullException.ThrowIfNull(shape);
 
             ValidateTextResizeArguments(horizontalPadding, verticalPadding, minimumWidth, minimumHeight);
@@ -38,11 +42,11 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Selection to resize.</param>
         /// <param name="fontInfo">Font descriptor used for measurement. Uses Office default when omitted.</param>
-        /// <param name="horizontalPadding">Horizontal padding in inches.</param>
-        /// <param name="verticalPadding">Vertical padding in inches.</param>
-        /// <param name="minimumWidth">Minimum resulting width in inches.</param>
-        /// <param name="minimumHeight">Minimum resulting height in inches.</param>
-        public static VisioShapeSelection ResizeToText(this VisioShapeSelection selection, OfficeFontInfo? fontInfo = null, double horizontalPadding = DefaultHorizontalPadding, double verticalPadding = DefaultVerticalPadding, double minimumWidth = 0.5D, double minimumHeight = 0.3D) {
+        /// <param name="horizontalPadding">Horizontal padding. Defaults to 0.25 inch.</param>
+        /// <param name="verticalPadding">Vertical padding. Defaults to 0.14 inch.</param>
+        /// <param name="minimumWidth">Minimum resulting width. Defaults to 0.5 inch.</param>
+        /// <param name="minimumHeight">Minimum resulting height. Defaults to 0.3 inch.</param>
+        public static VisioShapeSelection ResizeToText(this VisioShapeSelection selection, OfficeFontInfo? fontInfo = null, OfficeLength? horizontalPadding = null, OfficeLength? verticalPadding = null, OfficeLength? minimumWidth = null, OfficeLength? minimumHeight = null) {
             ArgumentNullException.ThrowIfNull(selection);
 
             foreach (VisioShape shape in selection) {
@@ -57,12 +61,16 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="connector">Connector whose label box should be resized.</param>
         /// <param name="fontInfo">Font descriptor used for measurement. Uses connector text style, then Office default, when omitted.</param>
-        /// <param name="horizontalPadding">Horizontal padding in inches.</param>
-        /// <param name="verticalPadding">Vertical padding in inches.</param>
-        /// <param name="minimumWidth">Minimum resulting label width in inches.</param>
-        /// <param name="minimumHeight">Minimum resulting label height in inches.</param>
-        /// <param name="maximumWidth">Optional maximum label width in inches. Text wraps by words when supplied.</param>
-        public static VisioConnector ResizeLabelToText(this VisioConnector connector, OfficeFontInfo? fontInfo = null, double horizontalPadding = 0.12D, double verticalPadding = 0.06D, double minimumWidth = 0.45D, double minimumHeight = 0.22D, double? maximumWidth = null) {
+        /// <param name="horizontalPadding">Horizontal padding. Defaults to 0.12 inch.</param>
+        /// <param name="verticalPadding">Vertical padding. Defaults to 0.06 inch.</param>
+        /// <param name="minimumWidth">Minimum resulting label width. Defaults to 0.45 inch.</param>
+        /// <param name="minimumHeight">Minimum resulting label height. Defaults to 0.22 inch.</param>
+        /// <param name="maximumWidth">Optional maximum label width. Text wraps by words when supplied.</param>
+        public static VisioConnector ResizeLabelToText(this VisioConnector connector, OfficeFontInfo? fontInfo = null, OfficeLength? horizontalPadding = null, OfficeLength? verticalPadding = null, OfficeLength? minimumWidth = null, OfficeLength? minimumHeight = null, OfficeLength? maximumWidth = null) {
+            return connector.ResizeLabelToTextInches(fontInfo, horizontalPadding?.ToInches() ?? 0.12D, verticalPadding?.ToInches() ?? 0.06D, minimumWidth?.ToInches() ?? 0.45D, minimumHeight?.ToInches() ?? 0.22D, maximumWidth?.ToInches());
+        }
+
+        internal static VisioConnector ResizeLabelToTextInches(this VisioConnector connector, OfficeFontInfo? fontInfo = null, double horizontalPadding = 0.12D, double verticalPadding = 0.06D, double minimumWidth = 0.45D, double minimumHeight = 0.22D, double? maximumWidth = null) {
             ArgumentNullException.ThrowIfNull(connector);
 
             ValidateTextResizeArguments(horizontalPadding, verticalPadding, minimumWidth, minimumHeight);
@@ -91,12 +99,12 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Connector selection.</param>
         /// <param name="fontInfo">Font descriptor used for measurement. Uses connector text style, then Office default, when omitted.</param>
-        /// <param name="horizontalPadding">Horizontal padding in inches.</param>
-        /// <param name="verticalPadding">Vertical padding in inches.</param>
-        /// <param name="minimumWidth">Minimum resulting label width in inches.</param>
-        /// <param name="minimumHeight">Minimum resulting label height in inches.</param>
-        /// <param name="maximumWidth">Optional maximum label width in inches. Text wraps by words when supplied.</param>
-        public static VisioConnectorSelection ResizeLabelsToText(this VisioConnectorSelection selection, OfficeFontInfo? fontInfo = null, double horizontalPadding = 0.12D, double verticalPadding = 0.06D, double minimumWidth = 0.45D, double minimumHeight = 0.22D, double? maximumWidth = null) {
+        /// <param name="horizontalPadding">Horizontal padding. Defaults to 0.12 inch.</param>
+        /// <param name="verticalPadding">Vertical padding. Defaults to 0.06 inch.</param>
+        /// <param name="minimumWidth">Minimum resulting label width. Defaults to 0.45 inch.</param>
+        /// <param name="minimumHeight">Minimum resulting label height. Defaults to 0.22 inch.</param>
+        /// <param name="maximumWidth">Optional maximum label width. Text wraps by words when supplied.</param>
+        public static VisioConnectorSelection ResizeLabelsToText(this VisioConnectorSelection selection, OfficeFontInfo? fontInfo = null, OfficeLength? horizontalPadding = null, OfficeLength? verticalPadding = null, OfficeLength? minimumWidth = null, OfficeLength? minimumHeight = null, OfficeLength? maximumWidth = null) {
             ArgumentNullException.ThrowIfNull(selection);
 
             foreach (VisioConnector connector in selection) {
@@ -152,8 +160,8 @@ namespace OfficeIMO.Visio {
             VisioTextStyle? textStyle) {
             OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(fontInfo);
             OfficeTextMeasurementStyle style = measurer.CreateStyle(fontInfo);
-            double horizontalMargins = (textStyle?.LeftMargin ?? 0D) + (textStyle?.RightMargin ?? 0D);
-            double verticalMargins = (textStyle?.TopMargin ?? 0D) + (textStyle?.BottomMargin ?? 0D);
+            double horizontalMargins = (textStyle?.LeftMarginInches ?? 0D) + (textStyle?.RightMarginInches ?? 0D);
+            double verticalMargins = (textStyle?.TopMarginInches ?? 0D) + (textStyle?.BottomMarginInches ?? 0D);
             double fixedWidth = horizontalPadding * 2D + horizontalMargins;
             double fixedHeight = verticalPadding * 2D + verticalMargins;
             double? maximumContentWidthPixels = null;

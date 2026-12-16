@@ -1,8 +1,12 @@
 using CodeGlyphX;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.CodeGlyphX;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.CodeGlyphX;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.CodeGlyphX;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 
 namespace OfficeIMO.Examples.Barcodes {
     /// <summary>QR codes and barcodes placed with the optional CodeGlyphX adapters, one call per format.</summary>
@@ -43,7 +47,7 @@ namespace OfficeIMO.Examples.Barcodes {
             using var presentation = PowerPointDocument.Create(path);
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Slides and recording", OfficeLength.Inches(0.75), OfficeLength.Inches(0.6), OfficeLength.Inches(8), OfficeLength.Inches(0.8));
-            var box = new PowerPointLayoutBox(OfficeLength.Inches(3.5), OfficeLength.Inches(1.8), OfficeLength.Inches(3), OfficeLength.Inches(3));
+            var box = new OfficeRect(OfficeLength.Inches(3.5), OfficeLength.Inches(1.8), OfficeLength.Inches(3), OfficeLength.Inches(3));
             slide.AddQrCode("https://evotec.xyz/talks/officeimo", box);
             presentation.Save();
         }
@@ -53,11 +57,11 @@ namespace OfficeIMO.Examples.Barcodes {
             PdfDocument.Create(pdf => pdf.Content(content => content
                     .H1("Shipping label")
                     .Paragraph("Track this parcel:")
-                    .AddQrCode("https://track.example.com/0042")
+                    .QrCode("https://track.example.com/0042")
                     .Paragraph("Serial number:")
-                    .AddBarcode(SymbolFormat.DataMatrix, "SN-0042-PL", options => options.Width = OfficeLength.Millimeters(15))
+                    .Barcode(SymbolFormat.DataMatrix, "SN-0042-PL", options => options.Width = OfficeLength.Millimeters(15))
                     .Paragraph("GS1-128:")
-                    .AddBarcode(SymbolFormat.Gs1Code128, "(01)09501101530003(17)261231")))
+                    .Barcode(SymbolFormat.Gs1Code128, "(01)09501101530003(17)261231")))
                 .Save(path);
         }
     }

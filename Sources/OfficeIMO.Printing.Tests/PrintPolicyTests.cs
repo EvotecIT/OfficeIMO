@@ -41,7 +41,7 @@ public sealed class PrintPolicyTests {
             MediaTypes = ["stationery"], Finishings = [(int)PrintFinishing.Staple]
         };
         var capabilities = new PrinterCapabilities {
-            PrinterName = "office", Media = [new PrinterMedia("A4", "A4", PdfPageSizes.A4)], SupportsDuplex = false, SupportsBorderless = false,
+            PrinterName = "office", Media = [new PrinterMedia("A4", "A4", OfficePageSizes.A4)], SupportsDuplex = false, SupportsBorderless = false,
             PaperSources = [new("main", "Main")], MediaTypes = [new("stationery", "Plain")], Finishings = [PrintFinishing.Staple]
         };
         IgnoredPrintSettings[] paths = [
@@ -62,8 +62,8 @@ public sealed class PrintPolicyTests {
         Assert.Equal(0, submitted);
     }
 
-    private static PrintJob Job() => PrintJob.Create(PdfDocument.Create(document => document.Page(page => page.Size(PdfPageSizes.A4))),
-        new PrintLayoutOptions { PaperSize = PdfPageSizes.A4 });
+    private static PrintJob Job() => PrintJob.Create(PdfDocument.Create(document => document.Page(page => page.Size(OfficePageSizes.A4))),
+        new PrintLayoutOptions { PaperSize = OfficePageSizes.A4 });
 
     /// <summary>A printer that accepts PDF and lists no job settings.</summary>
     private sealed class Handler(Action<IppOperation> received) : HttpMessageHandler {

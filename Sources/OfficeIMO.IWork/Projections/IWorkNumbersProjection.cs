@@ -4,10 +4,10 @@ namespace OfficeIMO.IWork;
 
 /// <summary>Read-only Numbers structure recovered from a supported iWork source.</summary>
 public sealed partial class IWorkNumbersProjection {
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly bool _supportsEditableReconstruction;
 
-    internal IWorkNumbersProjection(IWorkSourceDocument source, IReadOnlyList<IWorkNumbersSheet> sheets,
+    internal IWorkNumbersProjection(IWorkDocument source, IReadOnlyList<IWorkNumbersSheet> sheets,
         IReadOnlyList<IWorkDiagnostic> diagnostics, bool supportsEditableReconstruction,
         IWorkObjectIdentity? sourceIdentity = null, IReadOnlyList<IWorkObjectIdentity>? omittedUnits = null,
         IReadOnlyList<IWorkSourceReferenceIssue>? referenceIssues = null,
@@ -70,9 +70,11 @@ public sealed partial class IWorkNumbersProjection {
     }
 }
 
-public sealed partial class IWorkSourceDocument {
+public sealed partial class IWorkDocument {
     /// <summary>Reads a Numbers package into a bounded semantic source projection.</summary>
-    public IWorkNumbersProjection ReadNumbers() {
+    /// <param name="cancellationToken">Cancels this read. When not set, the token the document was loaded with applies.</param>
+    public IWorkNumbersProjection ReadNumbers(CancellationToken cancellationToken = default) {
+        if (cancellationToken.CanBeCanceled && cancellationToken != _cancellationToken) return WithCancellation(cancellationToken).ReadNumbers();
         _cancellationToken.ThrowIfCancellationRequested();
         if (Kind != IWorkDocumentKind.Numbers) throw new InvalidOperationException($"The source is {Kind}, not Numbers.");
         IWorkNumbersProjection projection = LegacyXml is { } legacy
@@ -91,7 +93,7 @@ internal static partial class IWorkNumbersReader {
     private const uint TextStorageArchive = 2001;
     private const uint TextShapeArchive = 2011;
 
-    internal static IWorkNumbersProjection Read(IWorkSourceDocument source) {
+    internal static IWorkNumbersProjection Read(IWorkDocument source) {
         var diagnostics = new List<IWorkDiagnostic>();
         var sheets = new List<IWorkNumbersSheet>();
         var omittedUnits = new List<IWorkObjectIdentity>();
@@ -232,7 +234,7 @@ internal static partial class IWorkNumbersReader {
                     bool metadataComplete = true;
                     string? hyperlink = IWorkDrawingReader.ReadOptionalString(drawableMessage, 4,
                         projectionBudget, ref metadataComplete);
-                    string? accessibilityDescription = IWorkDrawingReader.ReadOptionalString(
+                    string? altText = IWorkDrawingReader.ReadOptionalString(
                         drawableMessage, 8, projectionBudget, ref metadataComplete);
                     bool storageReferenceComplete = storageOwner != null
                         && storageOwner.FieldCount(2) == 1
@@ -260,9 +262,9 @@ internal static partial class IWorkNumbersReader {
                                     storage.EntryPath, storage.Identifier));
                             }
                         }
-                        if (text.Length > 0 || hyperlink != null || accessibilityDescription != null) {
+                        if (text.Length > 0 || hyperlink != null || altText != null) {
                             if (!drawableComplete || !geometryComplete || !metadataComplete || hyperlink != null
-                                || accessibilityDescription != null) {
+                                || altText != null) {
                                 supportsEditableReconstruction = false;
                                 if (!diagnostics.Any(diagnostic =>
                                         diagnostic.Code == "IWORK_NUMBERS_TEXT_METADATA_UNSUPPORTED")) {

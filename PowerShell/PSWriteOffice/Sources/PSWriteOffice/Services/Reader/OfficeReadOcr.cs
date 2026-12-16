@@ -27,6 +27,16 @@ internal static class OfficeReadOcr {
         };
     }
 
+    // An OCR processor reads image bytes, so standalone images keep their payload whenever recognition is requested.
+    internal static void KeepImagePayloads(OfficeIMO.Reader.All.ReaderAllOptions formats) {
+        OfficeIMO.Reader.Image.ReaderImageOptions? image = formats.Image;
+        formats.Image = new OfficeIMO.Reader.Image.ReaderImageOptions {
+            IncludeAssetPayloads = true,
+            CreateOcrCandidate = image?.CreateOcrCandidate ?? true,
+            MetadataInspection = image?.MetadataInspection ?? new OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions()
+        };
+    }
+
     internal static async Task<IOcrEngine> CreateEngineAsync(OfficeOcrOptions options, CancellationToken token) =>
         options.Provider ?? (await TesseractOcr.CreateSessionAsync(options.SessionOptions, token).ConfigureAwait(false)).Engine;
 

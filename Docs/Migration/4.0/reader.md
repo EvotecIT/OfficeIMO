@@ -20,9 +20,9 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 
 `OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged.
 
-## `OfficeDocumentReader.ConvertToMarkdown`
+## Read Markdown from the document result
 
-`reader.ConvertToMarkdown(...)` is `reader.ToMarkdown(...)`, and `ConvertToMarkdownAsync` is `ToMarkdownAsync`, with the same arguments.
+Read the document with the default rich projection. The result’s `Markdown` property contains the Markdown when the reader produces it. Use `reader.ReadDocument(path).Markdown` or `(await reader.ReadDocumentAsync(path)).Markdown`.
 
 ## Reader transport for Access
 
@@ -94,3 +94,51 @@ OfficeDocumentReadResult result = diagram.ToOfficeDocumentReadResult(readerOptio
 // After
 OfficeDocumentReadResult result = diagram.ReadDocument(options: options);
 ```
+
+## Reader batch and JSON helpers are one entry point each
+
+Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; read `Markdown` from the document result.
+
+| Before | After |
+| --- | --- |
+| `reader.ReadDocumentJson(path)` | `reader.ReadDocument(path).ToJson()` |
+| `OfficeDocumentReadResult.Deserialize(json)` | `OfficeDocumentReadResult.Parse(json)` |
+
+## Reader lengths are `Length` and `SourceLength`
+
+Read the source length from `result.Source.Length` and an asset’s length from `asset.Length`. Both serialize as `lengthBytes` on their respective objects. A reader chunk exposes `SourceLength`.
+
+| Before | After |
+| --- | --- |
+| `asset.LengthBytes` | `asset.Length` |
+
+## Reader asset hashing and naming helpers are internal
+
+Asset file names come from `OfficeDocumentAssetMaterializer.GetFileName(asset)`, and `asset.PayloadHashMatches(out actualHash)` is now a method on `OfficeDocumentAsset`; the hash, naming and dimension helpers were plumbing for the readers.
+
+## Reader format options are `Reader{Format}Options` and own their settings
+
+The TOML, XML and YAML reader options follow the `Reader{Format}Options` naming. Legacy XLS and DOC import settings moved from separate handler parameters to `ReaderExcelOptions.LegacyImport` and `ReaderWordOptions.LegacyImport`, archive traversal to `ReaderArchiveOptions.Traversal`, and EPUB load settings to `ReaderEpubOptions.LoadOptions`. Handler registration methods name their options parameter `options`, and `replaceExisting` defaults to false.
+
+| Before | After |
+| --- | --- |
+| `new TomlReadOptions()` | `new ReaderTomlOptions()` |
+| `AddExcelHandler(excel, legacy)` | `AddExcelHandler(new ReaderExcelOptions { LegacyImport = legacy })` |
+
+## Request image bytes on the image reader
+
+For standalone image inputs set `ReaderImageOptions.IncludeAssetPayloads`, or configure `ReaderAllOptions.Image`. The image reader returns metadata by default. OCR candidates need the bytes for processing. The common `ReaderOptions` has no payload switch.
+
+| Before | After |
+| --- | --- |
+| `new ReaderOptions { IncludeImagePayloads = true }` | `new ReaderImageOptions { IncludeAssetPayloads = true }` |
+
+## Configure the reader builder in place
+
+The builder methods return the same builder. Use the setting name directly when configuring defaults, concurrency and processor failures.
+
+| Before | After |
+| --- | --- |
+| `OfficeDocumentReaderBuilder.WithDefaultOptions` | `OfficeDocumentReaderBuilder.DefaultOptions` |
+| `OfficeDocumentReaderBuilder.WithMaxConcurrentReads` | `OfficeDocumentReaderBuilder.MaxConcurrentReads` |
+| `OfficeDocumentReaderBuilder.WithProcessorFailureBehavior` | `OfficeDocumentReaderBuilder.ProcessorFailureBehavior` |

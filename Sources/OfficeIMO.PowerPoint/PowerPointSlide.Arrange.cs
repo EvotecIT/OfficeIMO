@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a duplicate of the provided shape and optionally offsets its position using exact document lengths.
         /// </summary>
-        public PowerPointShape DuplicateShape(PowerPointShape shape, OfficeLength offsetX = default, OfficeLength offsetY = default) {
+        internal PowerPointShape DuplicateShape(PowerPointShape shape, OfficeLength offsetX = default, OfficeLength offsetY = default) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);
@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Moves the shape one step forward in z-order.
         /// </summary>
-        public void BringForward(PowerPointShape shape) {
+        internal void BringForward(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);
@@ -42,7 +42,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Moves the shape one step backward in z-order.
         /// </summary>
-        public void SendBackward(PowerPointShape shape) {
+        internal void SendBackward(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);
@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Moves the shape to the front (top) of the z-order.
         /// </summary>
-        public void BringToFront(PowerPointShape shape) {
+        internal void BringToFront(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);
@@ -112,7 +112,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Moves the shape to the back (bottom) of the z-order.
         /// </summary>
-        public void SendToBack(PowerPointShape shape) {
+        internal void SendToBack(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);
@@ -188,7 +188,7 @@ namespace OfficeIMO.PowerPoint {
                         ? new PowerPointTextBox(owner, element)
                         : new PowerPointAutoShape(owner, element);
                 case "cxnSp":
-                    return new PowerPointConnectionShape(owner, element);
+                    return new PowerPointConnector(owner, element);
                 case "pic":
                     return slide && PowerPointMedia.ReadKind(element) is { } kind
                         ? new PowerPointMedia(owner, element, kind)
@@ -200,7 +200,7 @@ namespace OfficeIMO.PowerPoint {
                     if (data.Child(drawing, "tbl").Exists) return new PowerPointTable(owner, element);
                     if (data.Child(OfficeXmlNamespaces.Chart, "chart").Exists) return new PowerPointChart(owner, element);
                     if (slide && data.Child(OfficeXmlNamespaces.Diagram, "relIds").Exists) return new PowerPointSmartArt(owner, element);
-                    return slide && data.Child(presentation, "oleObj").Exists ? new PowerPointOleObject(owner, element) : null;
+                    return slide && data.Child(presentation, "oleObj").Exists ? new PowerPointEmbeddedObject(owner, element) : null;
                 default:
                     return null;
             }

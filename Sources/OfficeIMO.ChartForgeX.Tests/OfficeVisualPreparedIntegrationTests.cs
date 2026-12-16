@@ -25,10 +25,10 @@ namespace OfficeIMO.ChartForgeX.Tests
                 layout: new VisualLayoutOptions(new VisualSize(320, 200), padding: 16),
                 frame: new VisualFrame(title: "Service load", showLegend: false)));
             var artifact = prepared.ToArtifact("service-load", VisualArtifactKind.Chart);
-            var conversion = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { PointsPerPixel = 0.5D });
+            var conversion = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { Dpi = 144D });
             Assert.Equal(160D, conversion.Width.ToPoints(), 6);
             Assert.Equal(100D, conversion.Height.ToPoints(), 6);
-            Assert.Equal(description, conversion.AlternativeText);
+            Assert.Equal(description, conversion.AltText);
 
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-prepared-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
@@ -57,14 +57,14 @@ namespace OfficeIMO.ChartForgeX.Tests
                     Assert.Equal(160D / 0.75D, image.Width!.Value.ToPixels(), 6);
                     Assert.Equal(100D / 0.75D, image.Height!.Value.ToPixels(), 6);
                     Assert.Equal(description, image.AltText);
-                    Assert.Equal("Service load", image.Title);
+                    Assert.Equal("Service load", image.AltTextTitle);
                 }
                 using (var document = ExcelDocument.Load(excelPath)) {
                     var image = Assert.Single(document.Sheets[0].Images);
                     Assert.Equal(160D, image.Width.ToPoints(), 6);
                     Assert.Equal(100D, image.Height.ToPoints(), 6);
-                    Assert.Equal(description, image.Description);
-                    Assert.Equal("Service load", image.Title);
+                    Assert.Equal(description, image.AltText);
+                    Assert.Equal("Service load", image.AltTextTitle);
                     Assert.Equal(2, image.RowIndex);
                     Assert.Equal(3, image.ColumnIndex);
                 }
@@ -73,7 +73,7 @@ namespace OfficeIMO.ChartForgeX.Tests
                     Assert.Equal(160D, picture.Width.ToPoints(), 6);
                     Assert.Equal(100D, picture.Height.ToPoints(), 6);
                     Assert.Equal(description, picture.AltText);
-                    Assert.Equal("Service load", picture.Title);
+                    Assert.Equal("Service load", picture.AltTextTitle);
                 }
                 var pdf = File.ReadAllBytes(pdfPath);
                 Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages);

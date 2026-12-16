@@ -41,21 +41,18 @@ Native confirmation runs before loading or editing a file. Live inputs stay call
 
 ### EXAMPLE 1
 ```powershell
-Remove-OfficePdfAnnotation -Document 'Value'
+Remove-OfficePdfAnnotation -Path .\Reviewed.pdf -OutputPath .\Clean.pdf -Subtype Text
 ```
 
+Writes a copy without sticky-note (Text) annotations.
 
 ### EXAMPLE 2
 ```powershell
-Remove-OfficePdfAnnotation -OutputPath 'C:\Path' -LiteralPath @('C:\Path')
+$result = Remove-OfficePdfAnnotation -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Contoso-Clean.pdf -Page 1 -PassThru
+$result.AffectedAnnotationCount
 ```
 
-
-### EXAMPLE 3
-```powershell
-Remove-OfficePdfAnnotation -OutputDirectory 'Value' -LiteralPath @('C:\Path')
-```
-
+Removes all annotations from the cover page of a contract and returns the edit result for the change log.
 
 ## PARAMETERS
 

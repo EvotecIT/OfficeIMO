@@ -9,7 +9,7 @@ public static class EmailContactConsolidation {
         EmailContactReviewOptions? options = null, OfflineAddressBookIdentityIndex? directory = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sources);
-        var policy = options ?? new EmailContactReviewOptions();
+        var policy = (options ?? new EmailContactReviewOptions()).Validated();
         var cards = new List<(string Id, ContentLineComponent Card)>();
         var parents = new List<int>(); var identities = new Dictionary<string, int>(StringComparer.Ordinal);
         var ids = new HashSet<string>(StringComparer.Ordinal); var diagnostics = new List<EmailDiagnostic>();
@@ -65,7 +65,7 @@ public static class EmailContactConsolidation {
         var fieldKeys = new HashSet<string>(group.Fields.Select(field => field.Key), StringComparer.Ordinal);
         if (choices != null && choices.Keys.Any(key => !fieldKeys.Contains(key)))
             throw new ArgumentException("A selection key does not belong to the chosen group.", nameof(choices));
-        var document = new VCardDocument(); ContentLineComponent card = document.Cards[0]; card.Properties.Clear();
+        var document = VCardDocument.Create(); ContentLineComponent card = document.Cards[0]; card.Properties.Clear();
         foreach (EmailContactReviewField field in group.Fields) {
             cancellationToken.ThrowIfCancellationRequested();
             bool selected = choices != null && choices.TryGetValue(field.Key, out _);
@@ -109,7 +109,7 @@ public static class EmailContactConsolidation {
             OfflineAddressBookIdentityResolution result;
             try {
                 result = directory.Resolve(address.Address!, address.AddressType,
-                    new OfflineAddressBookIdentityResolutionOptions(allowAccountNameMatch: false, allowDisplayNameMatch: false));
+                    new OfflineAddressBookIdentityResolutionOptions { AllowAccountNameMatch = false, AllowDisplayNameMatch = false });
             } catch (ArgumentException) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_CONTACT_IDENTITY_INVALID",
                     "The retained field has no valid directory identity; its original value remains available for review.",

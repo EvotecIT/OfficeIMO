@@ -12,9 +12,9 @@ internal static class NativePagesWriterSmoke {
         var document = IWorkPagesDocument.Create();
         document.AddParagraph("OfficeIMO native body document", fontSize: OfficeLength.Points(24));
         document.AddRichParagraph(new[] {
-            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), "003366", bold: true, italic: true, underline: true, strikethrough: true),
+            new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), OfficeColor.Parse("003366"), bold: true, italic: true, underline: true, strikethrough: true),
             new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)),
-            new IWorkTextRunData(" — Zażółć café", "Times New Roman", OfficeLength.Points(14), "008000", italic: true)
+            new IWorkTextRunData(" — Zażółć café", "Times New Roman", OfficeLength.Points(14), OfficeColor.Parse("008000"), italic: true)
         });
         document.AddParagraph("");
         for (int index = 1; index <= 80; index++)
@@ -25,7 +25,7 @@ internal static class NativePagesWriterSmoke {
         Require(bytes.SequenceEqual(document.ToBytes()), "Pages creation is not deterministic.");
         using var destination = new MemoryStream(); document.Save(destination);
         Require(destination.CanWrite && bytes.SequenceEqual(destination.ToArray()), "Pages stream save differs or closes its caller.");
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages();
+        IWorkPagesProjection projection = IWorkDocument.Load(new MemoryStream(bytes)).ReadPages();
         Require(projection.Paragraphs.Count == 84 && projection.Paragraphs[2] == ""
             && projection.Paragraphs[82] == "Paragraph 80: the body flows over pages with editable text."
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0,
@@ -35,7 +35,7 @@ internal static class NativePagesWriterSmoke {
             && runs[1].Style is { Bold: false, Italic: false, Underline: false, Strikethrough: false }
             && runs[1].Style!.FontSize?.ToPoints() == 12 && runs[2].Style!.FontName == "Times New Roman",
             "Pages Unicode ranges or formatting resets differ.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);

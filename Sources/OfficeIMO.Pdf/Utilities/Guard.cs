@@ -109,6 +109,13 @@ internal static class Guard {
             throw new System.ArgumentOutOfRangeException(paramName, value, $"Parameter '{paramName}' must be a finite non-negative number.");
     }
 
+    public static void NonNegativeInsets(OfficeInsets value, string paramName) {
+        NonNegative(value.Left.ToPoints(), paramName + ".Left");
+        NonNegative(value.Top.ToPoints(), paramName + ".Top");
+        NonNegative(value.Right.ToPoints(), paramName + ".Right");
+        NonNegative(value.Bottom.ToPoints(), paramName + ".Bottom");
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PositiveInteger(int value, string paramName) {
         if (value < 1) {
@@ -340,10 +347,10 @@ internal static class Guard {
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void TextBaseline(PdfTextBaseline value, string paramName) {
-        if (value != PdfTextBaseline.Normal &&
-            value != PdfTextBaseline.Superscript &&
-            value != PdfTextBaseline.Subscript) {
+    public static void TextBaseline(OfficeTextBaseline value, string paramName) {
+        if (value != OfficeTextBaseline.Normal &&
+            value != OfficeTextBaseline.Superscript &&
+            value != OfficeTextBaseline.Subscript) {
             throw new System.ArgumentException("PDF text baseline must be Normal, Superscript, or Subscript.", paramName);
         }
     }

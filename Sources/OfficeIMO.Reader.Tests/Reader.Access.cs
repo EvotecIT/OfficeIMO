@@ -30,9 +30,9 @@ public sealed class ReaderAccessTests {
         Assert.DoesNotContain("Confidential", json);
         var invalid = JsonNode.Parse(json)!.AsObject();
         invalid["schemaVersion"] = 19;
-        Assert.Equal(ReaderInputKind.Access, OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()).Kind);
+        Assert.Equal(ReaderInputKind.Access, OfficeDocumentReadResult.Parse(invalid.ToJsonString()).Kind);
         invalid["schemaVersion"] = 18;
-        Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()));
+        Assert.Throws<JsonException>(() => OfficeDocumentReadResult.Parse(invalid.ToJsonString()));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class ReaderAccessTests {
         var result = reader.ReadDocument(source, "wrong.txt", new ReaderOptions {
             DetectionMode = ReaderDetectionMode.PreferContent, MaxTableRows = 1, ComputeHashes = true
         });
-        var copy = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
+        var copy = OfficeDocumentReadResult.Parse(result.ToJson());
         Assert.Equal(ReaderInputKind.Access, copy.Kind);
         Assert.Equal(3, copy.Chunks.Count);
         Assert.DoesNotContain("Confidential", copy.ToJson());

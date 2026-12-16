@@ -56,7 +56,7 @@ The visual path uses the same positioned `OfficeDrawing` canvas as PNG/JPEG/TIFF
 ```csharp
 var visualOptions = new OneNotePdfExportOptions {
     Mode = OneNotePdfProjectionMode.VisualPages,
-    PageRendering = new OneNotePageRenderingOptions {
+    PageRendering = new OneNoteImageExportOptions {
         // Optional: decoder for additional embedded source image formats.
         ImageCodec = applicationImageCodec
     },

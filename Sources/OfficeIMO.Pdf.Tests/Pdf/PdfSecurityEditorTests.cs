@@ -24,14 +24,14 @@ public class PdfSecurityEditorTests {
         Assert.Equal(PdfStandardPermissions.Print | PdfStandardPermissions.CopyContents, output.Security.AllowedStandardPermissions);
         Assert.Equal(result.PreservationReport.Original.PageCount, output.PageCount);
         Assert.Equal(result.PreservationReport.Original.Attachments.Count, output.Attachments.Count);
-        Assert.Equal(result.PreservationReport.Original.Outlines.Count, output.Outlines.Count);
+        Assert.Equal(result.PreservationReport.Original.Bookmarks.Count, output.Bookmarks.Count);
         Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(result.Pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 
     [Fact]
     public void DecryptRequiresOwnerPasswordAndProducesReadablePlaintext() {
         byte[] encrypted = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
-            .Meta(title: "Owner-authorized source")
+            .WithInfo(title: "Owner-authorized source")
             .Paragraph(paragraph => paragraph.AddText("Owner-only decryption proof"))
             .ToBytes();
 

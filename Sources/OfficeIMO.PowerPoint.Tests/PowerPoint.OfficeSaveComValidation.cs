@@ -64,7 +64,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         Placeholder(content, PowerPointPlaceholderType.Title, "Agenda");
         PowerPointTextBox body = Placeholder(content, PowerPointPlaceholderType.Body, string.Empty);
         body.Clear();
-        body.AddBullets(new[] { "Results", "Risks", "Next steps" });
+        body.AddList(new[] { "Results", "Risks", "Next steps" });
 
         PowerPointSlide formatted = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         formatted.AddTitle("Text formatting", OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(600), OfficeLength.Points(50));
@@ -73,14 +73,18 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         text.TextAutoFit = PowerPointTextAutoFit.Normal;
         PowerPointParagraph line = text.AddParagraph();
         line.AddText("Mix ");
-        line.AddFormattedText("bold", bold: true).Color(OfficeColor.Parse("C00000"));
+        PowerPointTextRun bold = line.AddText("bold");
+        bold.Bold = true;
+        bold.Color = OfficeColor.Parse("C00000");
         line.AddText(", ");
-        line.AddFormattedText("italic", italic: true).Color(OfficeColor.Parse("0070C0"));
+        PowerPointTextRun italic = line.AddText("italic");
+        italic.Italic = true;
+        italic.Color = OfficeColor.Parse("0070C0");
         line.AddText(" and ");
-        line.AddFormattedText("underlined", underline: PowerPointUnderlineStyle.Single);
+        line.AddText("underlined").UnderlineStyle = OfficeTextDecorationStyle.Single;
         PowerPointParagraph variants = text.AddParagraph();
         PowerPointTextRun decorated = variants.AddText("double strike");
-        decorated.StrikeStyle = PowerPointStrikeStyle.Double;
+        decorated.StrikethroughStyle = PowerPointStrikeStyle.Double;
         variants.AddText(" H");
         variants.AddText("2").Subscript();
         variants.AddText("O x");
@@ -91,10 +95,10 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         text.AddBullet("Second bullet");
         text.AddNumberedItem("First step");
         text.AddNumberedItem("Second step");
-        text.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: OfficeLength.Points(2));
+        text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: OfficeLength.Points(2));
         PowerPointTextBox callout = formatted.AddTextBox("Centered callout", OfficeLength.Points(660), OfficeLength.Points(100), OfficeLength.Points(240), OfficeLength.Points(120));
         callout.FillColor = OfficeColor.Parse("E7F7FF");
-        callout.OutlineColor = Brand;
+        callout.StrokeColor = Brand;
         callout.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         callout.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(Brand));
 
@@ -108,13 +112,13 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(path);
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.TitleOnly);
         Placeholder(slide, PowerPointPlaceholderType.Title, "Sales");
-        PowerPointTable table = slide.AddTable(4, 4, OfficeLength.Points(40), OfficeLength.Points(120), OfficeLength.Points(600), OfficeLength.Points(200));
+        PowerPointTable table = slide.AddTable(4, 4, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(120), Width = OfficeLength.Points(600), Height = OfficeLength.Points(200) });
         string[] header = { "Product", "Q1", "Q2", "Q3" };
         for (int column = 0; column < header.Length; column++) {
             PowerPointTableCell cell = table.GetCell(0, column);
             cell.Text = header[column];
             cell.Bold = true;
-            cell.HorizontalAlignment = PowerPointTextAlignment.Center;
+            cell.HorizontalAlignment = OfficeAlignment.Center;
         }
         for (int row = 1; row < 4; row++) {
             table.GetCell(row, 0).Text = "Product " + row;
@@ -132,7 +136,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         table.RowHeight(0, OfficeLength.Points(30));
 
         PowerPointSlide merged = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        PowerPointTable mergeTable = merged.AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(500), OfficeLength.Points(150));
+        PowerPointTable mergeTable = merged.AddTable(3, 3, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(60), Width = OfficeLength.Points(500), Height = OfficeLength.Points(150) });
         mergeTable.GetCell(0, 0).Text = "Merged header";
         mergeTable.MergeCells(0, 0, 0, 2);
         mergeTable.GetCell(1, 0).Text = "Tall";
@@ -168,17 +172,18 @@ public sealed class PowerPointOfficeSaveComValidationTests {
             OfficeLength.Points(300), OfficeLength.Points(160), OfficeLength.Points(140), OfficeLength.Points(80));
         PowerPointTextBox publish = flow.AddTextShape(OfficePresetShapeType.Ellipse, "Publish",
             OfficeLength.Points(540), OfficeLength.Points(300), OfficeLength.Points(140), OfficeLength.Points(70));
-        flow.AddConnector(draft, review, PowerPointConnectorKind.Straight).LineEnds(null, OfficeLineMarkerKind.Triangle);
-        PowerPointConnectionShape approved = flow.AddConnector(review, 3, publish, 0, PowerPointConnectorKind.Elbow);
-        approved.Stroke(Brand, OfficeLength.Points(2));
-        flow.AddConnector(publish, 2, draft, 2, PowerPointConnectorKind.Curved).OutlineDash = PowerPointLineDashStyle.Dash;
+        flow.AddConnector(draft, review, new PowerPointConnectorOptions { EndArrow = OfficeLineMarkerKind.Triangle });
+        PowerPointConnector approved = flow.AddConnector(review, publish, new PowerPointConnectorOptions { StartSite = 3, EndSite = 0, Kind = OfficeConnectorKind.Elbow });
+        approved.StrokeColor = Brand;
+        approved.StrokeWidth = OfficeLength.Points(2);
+        flow.AddConnector(publish, draft, new PowerPointConnectorOptions { StartSite = 2, EndSite = 2, Kind = OfficeConnectorKind.Curved }).StrokeDashStyle = OfficeStrokeDashStyle.Dash;
 
         PowerPointSlideMaster master = presentation.SlideMasters[0];
         PowerPointSlideLayout layout = master.AddLayout("Picture and content");
         OfficeLength width = presentation.SlideSize.Width;
-        layout.AddPlaceholder(PowerPointPlaceholderType.Title, new PowerPointLayoutBox(
+        layout.AddPlaceholder(PowerPointPlaceholderType.Title, new OfficeRect(
             OfficeLength.Points(40), OfficeLength.Points(30), width - OfficeLength.Points(80), OfficeLength.Points(50)));
-        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new PowerPointLayoutBox(
+        layout.AddPlaceholder(PowerPointPlaceholderType.Picture, new OfficeRect(
             OfficeLength.Points(40), OfficeLength.Points(100), OfficeLength.Points(260), OfficeLength.Points(300)));
         PowerPointSlide custom = presentation.AddSlide(layout);
         custom.AddTextBox("Custom layout").BindToPlaceholder(PowerPointPlaceholderType.Title);
@@ -248,8 +253,8 @@ public sealed class PowerPointOfficeSaveComValidationTests {
 
     private static string CreateThemeBackgroundsAndLinks(string path) {
         using PowerPointDocument presentation = PowerPointDocument.Create(path);
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "C00000");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "1F4E79");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("C00000"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("1F4E79"));
         presentation.ThemeLatinFonts("Cambria", "Calibri");
 
         PowerPointSlide solid = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
@@ -297,7 +302,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
                 new PowerPointTableData(new[] { "Workstream", "Status" },
                     Enumerable.Range(1, 14).Select(index => (IEnumerable<string>)new[] { "Workstream " + index, index % 3 == 0 ? "At risk" : "On track" })))
             .AddClosing("Next decision", new PowerPointClosingContent("Thank you.", "Questions and next steps."));
-        PowerPointDeckDesign design = PowerPointDesignBrief.FromBrand("#0B7FAB", "com-validation", "delivery review").CreateDesign(0);
+        PowerPointDeckDesign design = PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#0B7FAB"), "com-validation", "delivery review").CreateDesign(0);
         presentation.Compose(plan, PowerPointCompositionOptions.FromDesign(design));
         presentation.Save();
         return path;
@@ -319,7 +324,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
                     Left = OfficeLength.Points(40), Top = OfficeLength.Points(100),
                     Width = OfficeLength.Points(400), Height = OfficeLength.Points(250)
                 });
-            added.AddTable(2, 2, OfficeLength.Points(480), OfficeLength.Points(100), OfficeLength.Points(300), OfficeLength.Points(80))
+            added.AddTable(2, 2, new PowerPointTableOptions { Left = OfficeLength.Points(480), Top = OfficeLength.Points(100), Width = OfficeLength.Points(300), Height = OfficeLength.Points(80) })
                 .GetCell(0, 0).Text = "Added table";
             added.Notes.Text = "Notes added while editing.";
             presentation.Slides[0].Transition = PowerPointSlideTransition.Fade;

@@ -12,9 +12,9 @@ public sealed class WebpImageMediaTypeTests {
         page.DirectContent.Add(new OneNoteImage {
             FileName = fileName,
             MediaType = "image/webp",
-            Payload = OneNoteBinaryPayload.FromBytes(payload)
+            Bytes = OneNoteBinaryPayload.FromBytes(payload)
         });
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         using var stream = new MemoryStream(section.ToBytes());
         OneNoteSection loaded = OneNoteSection.Load(stream);
@@ -22,6 +22,6 @@ public sealed class WebpImageMediaTypeTests {
             Assert.Single(Assert.Single(Assert.Single(loaded.Pages).Outlines).Children));
         Assert.Equal("image/webp", image.MediaType);
         Assert.Equal(fileName, image.FileName);
-        Assert.Equal(payload, image.Payload!.ToArray(payload.Length));
+        Assert.Equal(payload, image.Bytes!.ToArray(payload.Length));
     }
 }

@@ -11,12 +11,12 @@ Loads an existing .vsdx file as an OfficeIMO.Visio document.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeVisio [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeVisio [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-LoadOptions <VisioLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeVisio [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeVisio [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-LoadOptions <VisioLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,11 +26,26 @@ Loads an existing .vsdx file as an OfficeIMO.Visio document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
+$diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
 (Get-OfficeDocumentInfo -Document $diagram -Detailed).Details.ToText()
 ```
 
 Loads an existing .vsdx file and creates a deterministic inspection snapshot.
+
+### EXAMPLE 2
+```powershell
+Open-OfficeVisio -Path .\Diagrams\Network.vsdx {
+    VisioPage 'DR site' {
+        VisioShape -Key fw -Text 'Firewall' -Left 0.5in -Top 2in
+        VisioShape -Key core -Text 'Core switch' -Left 3.5in -Top 2in
+        VisioShape -Key hosts -Text 'VM hosts' -Left 6.5in -Top 2in
+        VisioConnector -From fw -To core
+        VisioConnector -From core -To hosts
+    }
+}
+```
+
+Adds a new page to an existing diagram and saves it when the block ends.
 
 ## PARAMETERS
 
@@ -63,6 +78,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -LoadOptions
+Native load options or a hashtable of their properties, such as MaxInputBytes and Limits.
+
+```yaml
+Type: VisioLoadOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -100,6 +131,22 @@ Accept wildcard characters: False
 
 ### -Show
 Open the saved document after a completed authoring block.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Loads with the engine's limits for files from outside. Use -LoadOptions instead to set the limits yourself.
 
 ```yaml
 Type: SwitchParameter

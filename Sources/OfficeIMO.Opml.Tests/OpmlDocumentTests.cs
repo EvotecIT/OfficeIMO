@@ -7,7 +7,7 @@ public sealed class OpmlDocumentTests {
     [InlineData(OpmlVersion.Opml10, "1.0")]
     [InlineData(OpmlVersion.Opml20, "2.0")]
     public void CreatesBothWriterProfilesAndReadsDeclaredOnePointOne(OpmlVersion version, string declaration) {
-        OpmlDocument created = OpmlDocument.Create(version);
+        OpmlDocument created = OpmlDocument.Create(new OpmlCreateOptions { Version = version });
         Assert.Equal(declaration, created.DeclaredVersion);
         Assert.Equal(version, OpmlDocument.Parse(created.ToOpml()).Version);
 
@@ -35,7 +35,7 @@ public sealed class OpmlDocumentTests {
     [InlineData(OpmlVersion.Opml10)]
     [InlineData(OpmlVersion.Opml20)]
     public void TypedHeadSettersMaintainStandardSchemaOrder(OpmlVersion version) {
-        OpmlDocument document = OpmlDocument.Create(version);
+        OpmlDocument document = OpmlDocument.Create(new OpmlCreateOptions { Version = version });
         XElement head = document.Xml.Root!.Element("head")!;
         head.Add(new XElement("ownerId", "https://example.test/owner"));
         document.Head.ExpansionState = "1";
@@ -232,7 +232,7 @@ public sealed class OpmlDocumentTests {
     [InlineData(OpmlVersion.Opml10)]
     [InlineData(OpmlVersion.Opml20)]
     public void SharedModelRoundTripRetainsNestingAttributesAndHeadOrder(OpmlVersion version) {
-        OpmlDocument source = OpmlDocument.Create(version);
+        OpmlDocument source = OpmlDocument.Create(new OpmlCreateOptions { Version = version });
         source.Head.Title = "Title";
         source.Head.DateCreated = "created";
         source.Head.DateModified = "modified";

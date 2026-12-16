@@ -12,10 +12,10 @@ public static class OfficeDocumentReaderBuilderMhtmlExtensions {
     /// <summary>Adds MHT and MHTML ingestion backed by OfficeIMO.Mhtml and the HTML projection.</summary>
     public static OfficeDocumentReaderBuilder AddMhtmlHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderHtmlOptions? htmlOptions = null,
+        ReaderHtmlOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHtmlOptions? registeredOptions = ReaderHtmlOptionsCloner.CloneNullable(htmlOptions);
+        ReaderHtmlOptions? registeredOptions = ReaderHtmlOptionsCloner.CloneNullable(options);
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

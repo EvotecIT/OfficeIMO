@@ -21,11 +21,11 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
     /// <summary>Zero-based column index within the row.</summary>
     public int ColumnIndex { get; internal set; } = -1;
     /// <summary>Optional cell-level horizontal alignment override.</summary>
-    public MarkdownColumnAlignment Alignment { get; set; } = MarkdownColumnAlignment.None;
-    /// <summary>Optional CSS-compatible cell background color token.</summary>
-    public string? BackgroundColor { get; set; }
-    /// <summary>Optional CSS-compatible cell text color token.</summary>
-    public string? TextColor { get; set; }
+    public OfficeAlignment? Alignment { get; set; } = null;
+    /// <summary>Optional cell fill color.</summary>
+    public OfficeColor? FillColor { get; set; }
+    /// <summary>Optional cell text color.</summary>
+    public OfficeColor? TextColor { get; set; }
     /// <summary>Whether cell text should be rendered with bold emphasis.</summary>
     public bool Bold { get; set; }
     /// <summary>Whether cell text should be rendered with italic emphasis.</summary>

@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
+            global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
             var rootFrame = new NativeVmlFrame(0D, 0D, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), 0D, 0D);
             bool rendered = false;
             pdf.Canvas(canvas => rendered = RenderNativeVmlCoverChildren(canvas, document, content.Elements(), rootFrame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default) || rendered);
@@ -223,7 +223,7 @@ namespace OfficeIMO.Word.Pdf {
                 new PdfCore.PdfImageStyle {
                     Fit = OfficeImageFit.Stretch
                 },
-                rotationAngle: rotation,
+                rotation: rotation,
                 horizontalFlip: horizontalFlip,
                 verticalFlip: verticalFlip));
             return true;

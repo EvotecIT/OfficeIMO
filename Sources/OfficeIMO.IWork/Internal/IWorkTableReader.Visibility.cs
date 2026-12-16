@@ -5,7 +5,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTableReader {
     private static readonly int[] VisibilityCountFields = { 14, 15, 40, 41, 42 };
 
-    private static void AssessVisibilityCounts(IWorkSourceDocument source, IWorkArchiveRecord model,
+    private static void AssessVisibilityCounts(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, int rows, int columns, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         bool complete = true;

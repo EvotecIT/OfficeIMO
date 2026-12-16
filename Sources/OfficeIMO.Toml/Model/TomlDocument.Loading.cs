@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Toml;
 
 public sealed partial class TomlDocument {
@@ -28,11 +29,11 @@ public sealed partial class TomlDocument {
     /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
 #pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
-    public static TomlDocument Load(Stream stream, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static TomlDocument Load(Stream stream, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Toml", options?.OnReport, () => {
 #pragma warning restore RS0026
         options ??= TomlLoadOptions.Default;
         return ReadStream(stream, options, (bytes, settings) => FromBytes(bytes, settings, cancellationToken), cancellationToken);
-    }
+    }, static document => document.Diagnostics);
 
     /// <summary>Reads a stream to its end and decodes it as <see cref="Load(Stream, TomlLoadOptions?, CancellationToken)"/> does, without parsing it.</summary>
     internal static string ReadText(Stream stream, TomlLoadOptions options, out bool byteOrderMark) {
@@ -79,7 +80,7 @@ public sealed partial class TomlDocument {
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed while reading and, at bounded intervals, while parsing.</param>
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
-    public static async Task<TomlDocument> LoadAsync(Stream stream, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<TomlDocument> LoadAsync(Stream stream, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValueAsync("Toml", options?.OnReport, async () => {
         RequireReadable(stream);
         options ??= TomlLoadOptions.Default;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
@@ -97,33 +98,37 @@ public sealed partial class TomlDocument {
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
         }
-    }
+    }, static document => document.Diagnostics);
 
     /// <summary>
     /// Parses TOML text. The text is retained as is, so <see cref="ToString"/> returns it unchanged and
     /// <see cref="Save(Stream, TomlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without a byte-order mark.
     /// </summary>
-    /// <param name="toml">The TOML text.</param>
+    /// <param name="text">The TOML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Observed at bounded intervals while parsing.</param>
     /// <exception cref="TomlException">The input is not valid TOML or exceeds a limit.</exception>
-    public static TomlDocument Parse(string toml, TomlLoadOptions? options = null) {
-        if (toml is null) throw new ArgumentNullException(nameof(toml));
+    public static TomlDocument Parse(string text, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Toml", options?.OnReport, () => {
+        if (text is null) throw new ArgumentNullException(nameof(text));
         options ??= TomlLoadOptions.Default;
-        if (options.MaxInputBytes is long max && toml.Length > max) {
+        if (options.MaxInputBytes is long max && text.Length > max) {
             throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxInputBytes), max, default);
         }
-        return Build(toml, byteOrderMark: false, options, CancellationToken.None);
-    }
+        return Build(text, byteOrderMark: false, options, cancellationToken);
+    }, static document => document.Diagnostics);
 
-    /// <summary>Parses UTF-8 bytes and preserves an optional byte-order mark when saving. The input memory is not retained.</summary>
-    /// <param name="utf8">The bytes of one TOML document.</param>
+    /// <summary>Loads UTF-8 bytes and preserves an optional byte-order mark when saving. The input memory is not retained.</summary>
+    /// <param name="bytes">The bytes of one TOML document.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Observed at bounded intervals while parsing.</param>
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
-    public static TomlDocument ParseUtf8(ReadOnlyMemory<byte> utf8, TomlLoadOptions? options = null) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public static TomlDocument Load(ReadOnlyMemory<byte> bytes, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Toml", options?.OnReport, () => {
+#pragma warning restore RS0026
         options ??= TomlLoadOptions.Default;
-        CheckInputSize(utf8.Length, options);
-        return FromBytes(utf8, options, CancellationToken.None);
-    }
+        CheckInputSize(bytes.Length, options);
+        return FromBytes(bytes, options, cancellationToken);
+    }, static document => document.Diagnostics);
 
     private static TomlDocument FromBytes(ReadOnlyMemory<byte> utf8, TomlLoadOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();

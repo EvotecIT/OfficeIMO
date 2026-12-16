@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             var paragraph = doc.Paragraphs[0];
 
             Assert.Equal("Location", paragraph.Text);
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, paragraph.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Right, paragraph.Alignment);
         }
 
         [Fact]
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             var paragraph = doc.Paragraphs[0];
 
             Assert.Equal("Article text", paragraph.Text);
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Center, paragraph.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Center, paragraph.Alignment);
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             var paragraph = doc.Paragraphs[0];
 
             Assert.Equal("Aside note", paragraph.Text);
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Both, paragraph.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Justify, paragraph.Alignment);
         }
 
         [Fact]
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             var paragraph = doc.Paragraphs[0];
 
             Assert.Equal("Menu", paragraph.Text);
-            Assert.Equal(30d, paragraph.IndentationBefore?.ToPoints());
+            Assert.Equal(30d, paragraph.IndentStart?.ToPoints());
         }
 
         [Fact]

@@ -55,7 +55,7 @@ public sealed partial class HtmlRenderingTests {
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions(options)));
         Assert.Empty(result.Output.Warnings);
-        var embedded = Assert.Single(OfficeIMO.Pdf.PdfImageExtractor.ExtractImages(result.ToBytes()));
+        var embedded = Assert.Single(OfficeIMO.Pdf.PdfImageExtractor.ExtractImages(result.Value.ToBytes()));
         Assert.True(OfficeRasterImageDecoder.TryDecode(embedded.Bytes, out var extracted));
         AssertAvifPixels(reference, extracted!,name.StartsWith("avif-main10-",StringComparison.Ordinal)?1:3);
     }

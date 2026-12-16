@@ -241,12 +241,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <remarks>
         /// Built-in styles are matched by their built-in name, so a localized template's <c>Titre1</c> reads as
-        /// <see cref="WordParagraphStyles.Heading1"/>, and setting a built-in style reuses that definition instead of
+        /// <see cref="WordParagraphStyle.Heading1"/>, and setting a built-in style reuses that definition instead of
         /// adding an English one.
         /// </remarks>
-        public WordParagraphStyles? Style {
+        public WordParagraphStyle? Style {
             get {
-                return _ownedTree != null && TryGetOwnedStyle(out WordParagraphStyles? ownedStyle) ? ownedStyle : null;
+                return _ownedTree != null && TryGetOwnedStyle(out WordParagraphStyle? ownedStyle) ? ownedStyle : null;
             }
             set {
                 if (_ownedTree != null && TrySetOwnedStyle(value)) return;

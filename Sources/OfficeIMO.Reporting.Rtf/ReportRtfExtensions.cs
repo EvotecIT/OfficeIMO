@@ -5,36 +5,35 @@ public static class ReportRtfExtensions {
     /// <summary>Saves the report as an editable RTF document.</summary>
     /// <param name="report">The loaded report.</param>
     /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
-    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
     /// <param name="options">Output settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>What was written and every difference from the report's layout.</returns>
     /// <remarks>Paragraphs and tables reflow in the document instead of keeping their page positions. Content the document cannot hold is listed in the returned report.</remarks>
-    public static OfficeConversionReport SaveAsRtf(this ReportDocument report, string path, ReportData? data = null,
+    public static OfficeConversionReport SaveAsRtf(this ReportDocument report, string path,
         ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportRtfExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, path, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
+        return ReportExporter.Save(report, path, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
     }
 
     /// <summary>Writes the report as an editable RTF document to a stream and leaves the stream open.</summary>
     /// <remarks>Paragraphs and tables reflow in the document instead of keeping their page positions. Content the document cannot hold is listed in the returned report.</remarks>
-    public static OfficeConversionReport SaveAsRtf(this ReportDocument report, Stream stream, ReportData? data = null,
+    public static OfficeConversionReport SaveAsRtf(this ReportDocument report, Stream stream,
         ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportRtfExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
+        return ReportExporter.Save(report, stream, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report as an editable RTF document.</summary>
-    public static Task<OfficeConversionReport> SaveAsRtfAsync(this ReportDocument report, string path, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsRtfAsync(this ReportDocument report, string path,
         ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportRtfExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, path, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
+        return ReportExporter.SaveAsync(report, path, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the report as an editable RTF document to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsRtfAsync(this ReportDocument report, Stream stream, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsRtfAsync(this ReportDocument report, Stream stream,
         ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportRtfExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
     }
 }

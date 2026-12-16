@@ -26,6 +26,16 @@ Without -Apply the project stays unchanged and the result shows the planned move
 ```
 
 
+### EXAMPLE 2
+```powershell
+$project = Open-OfficeProject -Path .\Plans\Website.mpp
+Invoke-OfficeProjectLeveling -Document $project -WithinAvailableSlack -Apply | Out-Null
+Save-OfficeProject -Document $project
+Close-OfficeProject -Document $project
+```
+
+Uses only the available slack, then saves the file.
+
 ## PARAMETERS
 
 ### -AllowSplitting

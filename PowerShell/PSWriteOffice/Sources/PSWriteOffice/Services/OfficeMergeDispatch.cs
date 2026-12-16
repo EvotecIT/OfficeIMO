@@ -19,10 +19,10 @@ internal static partial class OfficeMergeDispatch {
         if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)) return OfficeMergeFamily.Pdf;
         if (IsYaml(extension)) return OfficeMergeFamily.Yaml;
         if (IsToml(extension)) return OfficeMergeFamily.Toml;
-        if (WordFormatCatalog.TryGetByExtension(extension, out var word) && word!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeMergeFamily.Word;
-        if (ExcelFormatCatalog.TryGetByExtension(extension, out var excel) && excel!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeMergeFamily.Excel;
+        switch (OfficeFormatSelection.OpenXmlFamily(extension)) {
+            case OfficeDocumentFormat.Word: return OfficeMergeFamily.Word;
+            case OfficeDocumentFormat.Excel: return OfficeMergeFamily.Excel;
+        }
         throw new NotSupportedException("Native merge supports PDF, Open XML Word/Excel packages, YAML and TOML only. Unsupported format: " + extension);
     }
 
@@ -95,10 +95,17 @@ internal static partial class OfficeMergeDispatch {
             if (family == OfficeMergeFamily.Pdf) {
                 // Keep each loaded source's native read options and permission enforcement intact.
                 PdfDocument[] pdfs = owned.Cast<PdfDocument>().ToArray();
-                PdfMergeResult result = pdfs[0].Append(pdfs.Skip(1), (PdfMergeOptions)options);
-                using PdfDocument merged = result.RequireValue();
-                OfficeOutput.Write(output!, stream => merged.Save(stream), noClobber);
-                return result.Report;
+                PdfMergeOptions mergeOptions = (PdfMergeOptions)options;
+                PdfMergeReport? report = null;
+                Action<PdfMergeReport>? callerReport = mergeOptions.OnReport;
+                mergeOptions.OnReport = value => { report = value; callerReport?.Invoke(value); };
+                try {
+                    pdfs[0].Append(pdfs.Skip(1), mergeOptions);
+                } finally {
+                    mergeOptions.OnReport = callerReport;
+                }
+                OfficeOutput.Write(output!, stream => pdfs[0].Save(stream), noClobber);
+                return report;
             }
             object target = document ?? owned[0];
             int firstAppend = document == null ? 1 : 0;

@@ -396,11 +396,11 @@ namespace OfficeIMO.PowerPoint {
                     ? OfficeFeatureSupportLevel.Preserved
                     : OfficeFeatureSupportLevel.Editable;
             var customXmlDetails = DescribePartsByUri(allParts, "/customXml/");
-            PowerPointOleObject[] editableOleObjects = Slides
-                .SelectMany(slide => slide.OleObjects).ToArray();
-            PowerPointOleObject[] embeddedOleObjects = editableOleObjects
+            PowerPointEmbeddedObject[] editableOleObjects = Slides
+                .SelectMany(slide => slide.EmbeddedObjects).ToArray();
+            PowerPointEmbeddedObject[] embeddedOleObjects = editableOleObjects
                 .Where(ole => ole.IsEmbedded).ToArray();
-            PowerPointOleObject[] linkedOpenXmlOleObjects = editableOleObjects
+            PowerPointEmbeddedObject[] linkedOpenXmlOleObjects = editableOleObjects
                 .Where(ole => ole.IsLinked).ToArray();
             var editableOleParts = new HashSet<string>(embeddedOleObjects.Select(ole => ole.EmbeddedPartRef.Name),
                 StringComparer.OrdinalIgnoreCase);

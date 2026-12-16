@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a table to a PDF document.</summary>
 /// <example>
 ///   <summary>Add object data as a PDF table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = @(
 ///     [pscustomobject]@{ Name = 'Directory'; Status = 'Healthy'; Incidents = 0 }
 ///     [pscustomobject]@{ Name = 'Mail'; Status = 'Watch'; Incidents = 2 }
@@ -27,7 +26,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Carry invoice amounts across pages.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$summary = [OfficeIMO.Pdf.PdfTablePageSummary]::new()
 /// $amount = $summary.Sum('amount', 2, 'N2', $null)
 /// $null = $summary.AddContinuationHeaderRow([string[]] @('Brought forward', '', $amount.BroughtForwardToken))
@@ -322,7 +320,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
         if (OfficeTableSpecParser.TryCreate(projectedRows, Property, Header, out var tableSpec, normalizationOptions))
         {
             var style = ApplyPdfCellStyles(CreateStyle(), tableSpec.Placements);
-            content.Table(ToPdfRows(tableSpec), Alignment, style);
+            content.Table(ToPdfRows(tableSpec), new PdfTableOptions { Alignment = Alignment, Style = style });
             return;
         }
 
@@ -333,7 +331,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
             ? PdfCommandUtilities.ConvertDataRows(enumerable, Header, normalizationOptions)
             : PdfCommandUtilities.ConvertToTableRows(projectedRows, Property, Header, normalizationOptions);
 
-        content.Table(rows, Alignment, CreateStyle());
+        content.Table(rows, new PdfTableOptions { Alignment = Alignment, Style = CreateStyle() });
     }
 
     private static bool IsRowEnumerable(object item)
@@ -370,7 +368,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
                 underline: cell.Style.Underline,
                 color: PdfCommandUtilities.ParseColor(cell.Style.TextColor),
                 italic: cell.Style.Italic,
-                strike: cell.Style.Strike,
+                strikethrough: cell.Style.Strike,
                 fontSize: ((double?)(cell.Style.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null));
 
             return PdfTableCell.Merge(new[] { run }, cell.ColumnSpan, cell.RowSpan);

@@ -20,7 +20,7 @@ public partial class Word {
             document.AddParagraph("Body");
         } else paragraph = document.AddParagraph("Before");
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         paragraph.AddText("After");
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
@@ -38,10 +38,10 @@ public partial class Word {
         WordParagraph paragraph = document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Before";
         paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        (mixedRun ? paragraph : paragraph.AddText(string.Empty)).AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Inline marker" });
+        (mixedRun ? paragraph : paragraph.AddText(string.Empty)).AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png", AltText = "Inline marker" });
         paragraph.AddText("After");
         document.Save();
         string originalXml = WordPartXml.Document(document).OuterXml;
@@ -69,7 +69,7 @@ public partial class Word {
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
         if (nested) cell = cell.AddTable(1, 1).Rows[0].Cells[0];
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        cell.Paragraphs[0].AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
+        cell.Paragraphs[0].AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var picture = Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
         Assert.Equal(12D, picture.BoundingBox.Width, 3);
@@ -84,7 +84,7 @@ public partial class Word {
         WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Before";
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         paragraph.Edit(p => {
             W.Run resultRun = p.Elements<W.Run>().Single(run => run.GetFirstChild<W.Drawing>() != null);
             W.Drawing drawing = resultRun.GetFirstChild<W.Drawing>()!;
@@ -124,7 +124,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         // A narrow authored column makes the cell wrap at the second picture.
-        table.GridColumnWidth = new List<OfficeLength> { OfficeLength.Points(120) };
+        table.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(120) };
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(120));
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Before";
@@ -132,7 +132,7 @@ public partial class Word {
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         paragraph.Bold = true;
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         paragraph.EditRun(run => {
             W.Drawing second = (W.Drawing)run.GetFirstChild<W.Drawing>()!.CloneNode(true);
             second.Inline!.DocProperties!.Id = 2;
@@ -188,7 +188,7 @@ public partial class Word {
             });
         } else {
             using var image = new MemoryStream(bytes);
-            paragraph.AddImage(image, "hidden.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
+            paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "hidden.png" });
             paragraph.EditRun(run => run.Append(new W.Text("HiddenAfter")));
         }
         paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).Vanish = new W.Vanish());

@@ -12,6 +12,18 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Removes native package encryption or selected editing restrictions.</summary>
+/// <example>
+///   <summary>Remove a workbook password</summary>
+///   <code>$password = Read-Host -Prompt 'Workbook password' -AsSecureString
+/// Unprotect-OfficeDocument -Path .\HR\Salaries-2027.xlsx -Password $password</code>
+///   <para>Decrypts a workbook in place and removes its restrictions.</para>
+/// </example>
+/// <example>
+///   <summary>Lift one restriction into a draft copy</summary>
+///   <code>$password = Read-Host -Prompt 'Editing password' -AsSecureString
+/// Unprotect-OfficeDocument -Path .\Policies\Travel-Policy.docx -Restriction ReadOnly -Password $password -OutputPath .\Drafts\Travel-Policy.docx</code>
+///   <para>Removes only the read-only restriction and saves an editable copy for the next revision, leaving the published policy protected.</para>
+/// </example>
 [Cmdlet(VerbsSecurity.Unprotect, "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo), typeof(WordDocument), typeof(ExcelDocument), typeof(PowerPointDocument), typeof(PdfDocument))]
 public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
@@ -103,7 +115,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
         switch (document) {
             case WordDocument word:
                 CheckEditable(word.AccessMode, word.PersistenceMode, word.InspectSignatures().HasSignatures);
-                if (all || word.Settings.ProtectionType is WordDocumentProtectionType type && Restriction.Any(item => item.ToString() == type.ToString())) word.Settings.RemoveProtection();
+                if (all || word.Settings.ProtectionType is WordDocumentProtectionType type && Restriction.Any(item => item.ToString() == type.ToString())) word.Settings.Unprotect();
                 if (output != null) {
                     var save = new WordSaveOptions(); if (all) save.Password = null;
                     PdfCommandUtilities.EnsureDirectory(output);
@@ -113,8 +125,10 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
             case ExcelDocument excel:
                 CheckEditable(excel.AccessMode, excel.PersistenceMode, excel.InspectSignatures().HasSignatures);
                 if (all || Restriction.Contains(OfficeProtectionRestriction.Structure) || Restriction.Contains(OfficeProtectionRestriction.Windows))
-                    excel.UnprotectWorkbook(structure: all || Restriction.Contains(OfficeProtectionRestriction.Structure),
-                        windows: all || Restriction.Contains(OfficeProtectionRestriction.Windows));
+                    excel.UnprotectWorkbook(new ExcelWorkbookProtectionOptions {
+                        ProtectStructure = all || Restriction.Contains(OfficeProtectionRestriction.Structure),
+                        ProtectWindows = all || Restriction.Contains(OfficeProtectionRestriction.Windows)
+                    });
                 if (all || Restriction.Contains(OfficeProtectionRestriction.ReadOnlyRecommended)) excel.ClearWriteReservation();
                 if (output != null) {
                     var save = new ExcelSaveOptions(); if (all) save.Password = null;
@@ -130,17 +144,29 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 else presentation.SaveCopy(output, new PowerPointSaveOptions { Password = null });
                 return presentation;
             case PdfDocument pdf:
-                var security = pdf.InspectGeometryForViewing().Security;
+                var security = pdf.InspectForViewing().Security;
                 if (security.HasSignatures) throw new PSInvalidOperationException("Native safe-save policy blocks rewriting a signed PDF.");
                 if (!security.HasEncryption) {
                     if (output != null) OfficeOutput.Write(output, stream => { var bytes = pdf.ToBytes(); stream.Write(bytes, 0, bytes.Length); }, noClobber: false);
                     return pdf;
                 }
                 string password = Password.ToPlainText() ?? throw new PSArgumentException("Removing PDF Standard security requires the current owner Password.");
-                var result = Options is { Length: > 0 } ? PdfSecurityEditor.Decrypt(pdf.ToBytes(), password, read) : pdf.Security.Decrypt(password);
-                result.PreservationReport.ThrowIfFailed();
-                if (output != null) OfficeOutput.Write(output, stream => stream.Write(result.Pdf, 0, result.Pdf.Length), noClobber: false);
-                return live && PassThru ? result.ToDocument() : pdf;
+                // Decryption works on the bytes, so the live document stays as it was and PassThru returns a replacement.
+                PdfDocument decrypted = PdfDocument.Load(pdf.ToBytes(), (read ?? new PdfLoadOptions()).Clone(null, password));
+                try {
+                    var result = decrypted.Security.Decrypt(password);
+                    result.PreservationReport.ThrowIfFailed();
+                    if (output != null) {
+                        byte[] bytes = result.Pdf;
+                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                    }
+                } catch {
+                    decrypted.Dispose();
+                    throw;
+                }
+                if (live && PassThru) return decrypted;
+                decrypted.Dispose();
+                return pdf;
             default: throw new PSNotSupportedException("Unsupported native Document.");
         }
     }

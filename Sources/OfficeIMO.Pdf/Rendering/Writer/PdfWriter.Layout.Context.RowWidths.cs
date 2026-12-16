@@ -95,7 +95,7 @@ internal static partial class PdfWriter {
             switch (block) {
                 case ContainerBlock container:
                     if (container.FrameTable != null) return ResolveContainerFrame(container, container.Style, 0D, availableWidth).Width;
-                    double inset = ResolveContainerStyle(container).PaddingX.ToPoints() * 2D;
+                    double inset = ResolveContainerStyle(container).HorizontalPadding;
                     double content = container.Blocks.Count == 0 ? 0D : container.Blocks.Max(child => MeasureBlockPreferredWidth(child, Math.Max(0D, availableWidth - inset)));
                     return Math.Min((ResolveContainerStyle(container).MaxWidth?.ToPoints()) ?? availableWidth, content + inset);
                 case SemanticBlock semantic:

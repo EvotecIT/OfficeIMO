@@ -146,7 +146,7 @@ internal static partial class ArchiveExtractor {
         string destination = Path.GetFullPath(destinationDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         string parent = Path.GetDirectoryName(destination) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(destinationDirectory));
         ArchivePaths.RejectLinks(destination);
-        if (limits.Overwrite == ArchiveExtractionOverwrite.Fail) CheckDestination(destination);
+        if (limits.Overwrite == ArchiveExtractionConflict.Fail) CheckDestination(destination);
         else if (File.Exists(destination)) throw new IOException("The extraction destination is a file: " + destination);
         return (destination, parent);
     }
@@ -165,7 +165,7 @@ internal static partial class ArchiveExtractor {
             cancellationToken.ThrowIfCancellationRequested();
             limits.LinkPlan.Validate(files);
             ArchivePaths.RejectLinks(destination);
-            if (limits.Overwrite != ArchiveExtractionOverwrite.Fail && Directory.Exists(destination)
+            if (limits.Overwrite != ArchiveExtractionConflict.Fail && Directory.Exists(destination)
                 && Directory.EnumerateFileSystemEntries(destination).Any()) {
                 limits.LinkPlan.CheckMerge(staging, destination, limits.Overwrite);
                 IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);
@@ -208,7 +208,7 @@ internal static partial class ArchiveExtractor {
     /// <summary>Moves each staged file into an existing destination under the overwrite policy and returns the relative
     /// paths of the files it kept.</summary>
     private static IReadOnlyList<string> Merge(string staging, string destination, List<ExtractedArchiveFile> files,
-        ArchiveExtractionOverwrite policy, CancellationToken token) {
+        ArchiveExtractionConflict policy, CancellationToken token) {
         var skipped = new List<string>();
         foreach (string directory in Directory.EnumerateDirectories(staging, "*", SearchOption.AllDirectories)
             .OrderBy(path => path.Length)) {
@@ -239,9 +239,9 @@ internal static partial class ArchiveExtractor {
     }
 
     /// <summary>Whether a merge replaces an existing destination file with the staged one.</summary>
-    internal static bool Replaces(ArchiveExtractionOverwrite policy, string staged, string existing) =>
-        policy == ArchiveExtractionOverwrite.Overwrite
-        || policy == ArchiveExtractionOverwrite.OverwriteIfNewer && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(existing);
+    internal static bool Replaces(ArchiveExtractionConflict policy, string staged, string existing) =>
+        policy == ArchiveExtractionConflict.Overwrite
+        || policy == ArchiveExtractionConflict.OverwriteIfNewer && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(existing);
 
     private static void CheckDestination(string destination) {
         if (File.Exists(destination) || Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())

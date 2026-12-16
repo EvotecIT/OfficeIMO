@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 
 namespace OfficeIMO.Workflows.Tests;
@@ -64,8 +65,8 @@ public sealed class DrawBatchWorkflowTests {
 
     private static void CreateDraw(string path) {
         var drawing = OdgDocument.Create();
-        drawing.AddPage("Native capitalization").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
-            .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
+        drawing.AddPage("Native capitalization").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), string.Empty)
+            .AddParagraph("native capitalization").TextCase = OfficeTextCase.Capitalize;
         drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
     }
 

@@ -58,8 +58,8 @@ public sealed partial class MainWindowViewModel {
         var values = new Dictionary<string, PdfFormFieldValue>(StringComparer.Ordinal) { [SelectedFormField.Name] = SelectedFormField.CreateValue() };
         await RenderFormPreviewAsync(document => {
             var plan = document.PlanMutation(PdfMutationOperation.FillFormFields, values.Keys);
-            return plan.ExecutionMode == PdfMutationExecutionMode.AppendOnly
-                ? document.Forms.AppendRevision(values) : document.Forms.Fill(values);
+            if (plan.ExecutionMode == PdfMutationExecutionMode.AppendOnly) document.Forms.AppendRevision(values);
+            else document.Forms.Fill(values);
         }, pageNumber, UiText("Forms.PreviewHint"), cancellationToken).ConfigureAwait(true);
     }
 
@@ -69,7 +69,7 @@ public sealed partial class MainWindowViewModel {
         string name = SelectedFormField.Name;
         int page = FormWidgetPage;
         double x = FormWidgetX, y = FormWidgetY, width = FormWidgetWidth, height = FormWidgetHeight;
-        await RenderFormPreviewAsync(document => document.Forms.Edit(edit => edit.Move(name, page, x, y, width, height)).ToDocument(),
+        await RenderFormPreviewAsync(document => document.Forms.Edit(edit => edit.Move(name, page, x, y, width, height)),
             page, UiText("Forms.PlacementPreviewHint"), cancellationToken).ConfigureAwait(true);
     }
 
@@ -77,11 +77,11 @@ public sealed partial class MainWindowViewModel {
     private async Task PreviewNewFormFieldAsync(CancellationToken cancellationToken) {
         if (!CanPreviewNewFormField) return;
         var options = CaptureNewFormFieldOptions();
-        await RenderFormPreviewAsync(document => document.Forms.Edit(edit => edit.Create(options)).ToDocument(),
+        await RenderFormPreviewAsync(document => document.Forms.Edit(edit => edit.Create(options)),
             options.PageNumber, UiText("Forms.CreationPreviewHint"), cancellationToken).ConfigureAwait(true);
     }
 
-    private async Task RenderFormPreviewAsync(Func<PdfDocument, PdfDocument> transform, int pageNumber, string description, CancellationToken cancellationToken) {
+    private async Task RenderFormPreviewAsync(Action<PdfDocument> edit, int pageNumber, string description, CancellationToken cancellationToken) {
         if (_workspace is null) return;
         var workspace = _workspace;
         long revision = workspace.Revision;
@@ -96,7 +96,8 @@ public sealed partial class MainWindowViewModel {
             var document = workspace.CreateDocumentSnapshot();
             byte[] bytes = await Task.Run(() => {
                 token.ThrowIfCancellationRequested();
-                var candidate = transform(document);
+                edit(document);
+                var candidate = document;
                 token.ThrowIfCancellationRequested();
                 var page = candidate.Inspect().Pages[pageNumber - 1];
                 // At most 700 pixels on the longer side; page sizes are in points and Scale 1 is 96 DPI.

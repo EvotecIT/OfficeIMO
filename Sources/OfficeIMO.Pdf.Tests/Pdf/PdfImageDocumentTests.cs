@@ -32,7 +32,7 @@ public sealed class PdfImageDocumentTests {
             Assert.True(destination.CanWrite);
             using var reopened = PdfDocument.Load(new MemoryStream(destination.ToArray()));
             Assert.Single(reopened.Pages);
-            Assert.Equal(png, Assert.Single(reopened.ExtractImages()).Bytes);
+            Assert.Equal(png, Assert.Single(reopened.Images.Extract()).Bytes);
         } finally { Directory.Delete(directory, recursive: true); }
     }
 
@@ -119,7 +119,7 @@ public sealed class PdfImageDocumentTests {
         ]).ToPdf();
 
         PdfPageInfo page = Assert.Single(document.Inspect().Pages);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
         Assert.InRange(page.Width, 71.99D, 72.01D);
         Assert.InRange(page.Height, 35.99D, 36.01D);
         Assert.InRange(placement.Width, 71.99D, 72.01D);
@@ -133,7 +133,7 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "landscape.png")]).ToPdf(
             new ImagePdfExportOptions {
-                FixedPageSize = PdfPageSizes.A4,
+                FixedPageSize = OfficePageSizes.A4,
                 AutoOrientPage = true,
                 Margin = OfficeIMO.OfficeLength.Points(24D),
                 Fit = OfficeImageFit.Contain
@@ -141,8 +141,8 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocumentInfo info = document.Inspect();
         Assert.Single(info.Pages);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), info.Pages[0].Width, 2);
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), info.Pages[0].Height, 2);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), info.Pages[0].Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), info.Pages[0].Height, 2);
     }
 
     [Fact]
@@ -155,14 +155,14 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "non-square-dpi.png")]).ToPdf(
             new ImagePdfExportOptions {
-                FixedPageSize = PdfPageSizes.A4,
+                FixedPageSize = OfficePageSizes.A4,
                 AutoOrientPage = true,
                 Fit = OfficeImageFit.Contain
             });
 
         PdfPageInfo page = Assert.Single(document.Inspect().Pages);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), page.Width, 2);
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), page.Height, 2);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), page.Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), page.Height, 2);
     }
 
     [Theory]
@@ -192,20 +192,20 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "phone-photo.jpg")]).ToPdf(
             new ImagePdfExportOptions {
-                FixedPageSize = PdfPageSizes.A4,
+                FixedPageSize = OfficePageSizes.A4,
                 AutoOrientPage = true,
                 Fit = OfficeImageFit.Contain
             });
 
         PdfDocumentInfo info = document.Inspect();
         Assert.Single(info.Pages);
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), info.Pages[0].Width, 2);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), info.Pages[0].Height, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), info.Pages[0].Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), info.Pages[0].Height, 2);
         PdfExtractedImage extracted = Assert.Single(PdfImageExtractor.ExtractImages(document.ToBytes()));
         Assert.Equal(2, extracted.Width);
         Assert.Equal(1, extracted.Height);
         Assert.Equal(image, extracted.Bytes);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
         Assert.True(placement.Height > placement.Width);
         Assert.Equal(0D, placement.A, 3);
         Assert.Equal(0D, placement.D, 3);

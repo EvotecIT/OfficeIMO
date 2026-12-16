@@ -12,10 +12,8 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
     [InlineData("background-cl\\69p:text")]
     [InlineData("background-clip:border-box,text")]
     public void Mhtml_BackgroundPaintedTransparentTextIsReportOnly(string clip) {
-        byte[] input = new MhtmlDocument(
-            "<html><body><p style='color:transparent;background:linear-gradient(red,blue);" + clip +
-            "'>Background-painted text.</p></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><body><p style='color:transparent;background:linear-gradient(red,blue);" + clip +
+            "'>Background-painted text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TransparentText
@@ -31,9 +29,7 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
     [InlineData("<p style='font-size:1px;scale:20'>Scaled text.</p>")]
     [InlineData("<div style='transform:scale(20)'><p style='font-size:1px'>Scaled text.</p></div>")]
     public void Mhtml_ScaledTinyTextIsReportOnly(string body) {
-        byte[] input = new MhtmlDocument(
-            "<html><body>" + body + "</body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><body>" + body + "</body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TinyText
@@ -46,9 +42,7 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
     [InlineData("<style>#secret{display:none}#secret{a\\6c l:initial}</style>")]
     [InlineData("<style>#secret{display:none}</style><p style='all:initial'>x</p>")]
     public void Mhtml_CascadeResetFailsClosed(string styles) {
-        byte[] input = new MhtmlDocument(
-            "<html><head>" + styles + "</head><body><p id='secret'>Secret text.</p></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><head>" + styles + "</head><body><p id='secret'>Secret text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
     }
@@ -77,10 +71,8 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
 
     [Fact]
     public void Mhtml_NoOpClipAndZoomRemainCleanable() {
-        byte[] input = new MhtmlDocument(
-            "<html><body><p style='color:transparent;background-clip:border-box;zoom:1'>" +
-            "Genuinely concealed text.</p></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><body><p style='color:transparent;background-clip:border-box;zoom:1'>" +
+            "Genuinely concealed text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TransparentText
@@ -90,10 +82,8 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
 
     [Fact]
     public void Mhtml_CssStringMentionOfResetDoesNotRejectPackage() {
-        byte[] input = new MhtmlDocument(
-            "<html><head><style>p::before{content:'all:initial'}</style></head>" +
-            "<body><p style='display:none'>Hidden text.</p></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><head><style>p::before{content:'all:initial'}</style></head>" +
+            "<body><p style='display:none'>Hidden text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.TextPreview.Contains("Hidden text", StringComparison.Ordinal));

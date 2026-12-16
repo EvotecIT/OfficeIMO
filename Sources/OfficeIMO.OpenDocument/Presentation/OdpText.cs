@@ -3,7 +3,7 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>An XML-backed ODP text box frame.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OdpTextBox : OdpShape {
-    internal OdpTextBox(OdpPresentation presentation, XElement element) : base(presentation, element) { }
+    internal OdpTextBox(OdpDocument presentation, XElement element) : base(presentation, element) { }
     private XElement TextBox => Element.Element(OdfNamespaces.Draw + "text-box") ?? throw new InvalidDataException("ODP text frame has no draw:text-box.");
     /// <summary>Presentation role such as <c>title</c>, <c>outline</c>, or <c>subtitle</c>.</summary>
     public string? PresentationClass {
@@ -29,7 +29,7 @@ public sealed class OdpTextBox : OdpShape {
         string styleName = OdfListStyleStore.Create(Presentation, ordered, PartPath);
         var list = new XElement(OdfNamespaces.Text + "list", new XAttribute(OdfNamespaces.Text + "style-name", styleName)); TextBox.Add(list); Dirty(); return new OdpList(Presentation, list);
     }
-    internal static OdpTextBox Create(OdpPresentation presentation, OdfRect bounds, string? text, string name) {
+    internal static OdpTextBox Create(OdpDocument presentation, OfficeRect bounds, string? text, string name) {
         var frame = new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Draw + "name", name), new XElement(OdfNamespaces.Draw + "text-box"));
         ApplyBounds(frame, bounds); var result = new OdpTextBox(presentation, frame); if (text != null) result.AddParagraph(text); return result;
     }
@@ -38,9 +38,9 @@ public sealed class OdpTextBox : OdpShape {
 /// <summary>An XML-backed presentation paragraph.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OdpParagraph {
-    private readonly OdpPresentation _presentation;
+    private readonly OdpDocument _presentation;
     private XElement _element; private Func<XElement>? _materializeForEdit;
-    internal OdpParagraph(OdpPresentation presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }
+    internal OdpParagraph(OdpDocument presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }
     /// <summary>Decoded paragraph text.</summary>
     public string Text { get => OdfTextCodec.Read(_element); set { OdfTextCodec.Replace(EnsureMaterialized(), value); Dirty(); } }
     /// <summary>Referenced paragraph style name.</summary>
@@ -55,46 +55,57 @@ public sealed class OdpParagraph {
     public bool? Italic { get => Resolve(style => style.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Explicit or inherited underline state.</summary>
     public bool? Underline { get => Resolve(style => style.Underline); set => EnsureStyle().Underline = value; }
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
+    internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(style => style.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType { get => Resolve(style => style.UnderlineType); set => EnsureStyle().UnderlineType = value; }
+    internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Whether the effective underline uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
+    internal bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
     /// <summary>Explicit or inherited strike-through state.</summary>
     public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(style => style.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     /// <summary>Explicit or inherited native line-through style.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle { get => Resolve(style => style.LineThroughStyle); set => EnsureStyle().LineThroughStyle = value; }
+    internal OdfTextDecorationStyle? NativeLineThroughStyle { get => Resolve(style => style.NativeLineThroughStyle); set => EnsureStyle().NativeLineThroughStyle = value; }
     /// <summary>Explicit or inherited native line-through line count.</summary>
-    public OdfTextDecorationType? LineThroughType { get => Resolve(style => style.LineThroughType); set => EnsureStyle().LineThroughType = value; }
+    internal OdfTextDecorationType? NativeLineThroughType { get => Resolve(style => style.NativeLineThroughType); set => EnsureStyle().NativeLineThroughType = value; }
     /// <summary>Whether the effective line-through uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal OdfLength? FontSizeValue => Resolve(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
-    public OdfLength? FontSize { get => Resolve(style => style.FontSize); set => EnsureStyle().FontSize = value; }
+    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue)); set => EnsureStyle().FontSize = value; }
     /// <summary>Explicit or inherited baseline placement.</summary>
-    public OdfTextPosition? TextPosition { get => Resolve(style => style.TextPosition); set => EnsureStyle().TextPosition = value; }
+    public OfficeTextBaseline? Baseline { get => Resolve(style => style.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform { get => Resolve(style => style.TextTransform); set => EnsureStyle().TextTransform = value; }
+    public OfficeTextCase? TextCase { get => Resolve(style => style.TextCase); set => EnsureStyle().TextCase = value; }
     /// <summary>Explicit or inherited small-cap display formatting.</summary>
     public bool? SmallCaps { get => Resolve(style => style.SmallCaps); set => EnsureStyle().SmallCaps = value; }
     /// <summary>Explicit or inherited font family.</summary>
     public string? FontFamily { get => ResolveReference(style => style.FontFamily); set => EnsureStyle().FontFamily = value; }
     /// <summary>Effective ODF writing-mode token, such as <c>lr-tb</c> or <c>rl-tb</c>.</summary>
     public string? WritingMode { get => ResolveReference(style => style.WritingMode); set => EnsureStyle().WritingMode = value; }
-    /// <summary>Whether the effective horizontal paragraph writing mode is right-to-left.</summary>
-    public bool IsRightToLeft => string.Equals(WritingMode, "rl", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(WritingMode, "rl-tb", StringComparison.OrdinalIgnoreCase);
-    /// <summary>Effective paragraph line height, including absolute and percentage values.</summary>
-    public OdfLength? LineHeight { get => Resolve(style => style.LineHeight); set => EnsureStyle().LineHeight = value; }
+    /// <summary>
+    /// Whether the effective horizontal paragraph writing mode is right-to-left. Setting it writes <c>rl-tb</c> or <c>lr-tb</c>
+    /// to <see cref="WritingMode"/>.
+    /// </summary>
+    public bool RightToLeft {
+        get => string.Equals(WritingMode, "rl", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(WritingMode, "rl-tb", StringComparison.OrdinalIgnoreCase);
+        set => WritingMode = value ? "rl-tb" : "lr-tb";
+    }
+    /// <summary>Effective paragraph line spacing.</summary>
+    public OfficeLineSpacing? LineSpacing { get => Resolve(style => style.LineSpacing); set => EnsureStyle().LineSpacing = value; }
     /// <summary>Explicit or inherited horizontal paragraph alignment.</summary>
     public OfficeAlignment? Alignment {
         get => ParseAlignment(ResolveReference(style => style.TextAlign));
         set => EnsureStyle().TextAlign = FormatAlignment(value);
     }
     /// <summary>Explicit or inherited text color.</summary>
-    public OdfColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
+    public OfficeColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
     /// <summary>Explicit or inherited text background color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get {
             OdfStyle? style = StyleName == null ? null : _presentation.Styles.FindInPart(
                 OdfStyleFamily.Paragraph, StyleName, _presentation.GetPartPath(_element));
@@ -162,8 +173,8 @@ public sealed class OdpParagraph {
 /// <summary>An XML-backed presentation inline text run.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OdpRun {
-    private readonly OdpPresentation _presentation; private XElement _element; private Func<XElement>? _materializeForEdit;
-    internal OdpRun(OdpPresentation presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }
+    private readonly OdpDocument _presentation; private XElement _element; private Func<XElement>? _materializeForEdit;
+    internal OdpRun(OdpDocument presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }
     /// <summary>Decoded run text.</summary>
     public string Text { get => OdfTextCodec.Read(_element); set { OdfTextCodec.Replace(EnsureMaterialized(), value); Dirty(); } }
     /// <summary>Ordered text, runs, and hyperlinks inside this run.</summary>
@@ -204,34 +215,39 @@ public sealed class OdpRun {
     public bool? Italic { get => Resolve(style => style.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Explicit or inherited underline state.</summary>
     public bool? Underline { get => Resolve(style => style.Underline); set => EnsureStyle().Underline = value; }
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
+    internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(style => style.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType { get => Resolve(style => style.UnderlineType); set => EnsureStyle().UnderlineType = value; }
+    internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Whether the effective underline uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
+    internal bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
     /// <summary>Explicit or inherited strike-through state.</summary>
     public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(style => style.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     /// <summary>Explicit or inherited native line-through style.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle { get => Resolve(style => style.LineThroughStyle); set => EnsureStyle().LineThroughStyle = value; }
+    internal OdfTextDecorationStyle? NativeLineThroughStyle { get => Resolve(style => style.NativeLineThroughStyle); set => EnsureStyle().NativeLineThroughStyle = value; }
     /// <summary>Explicit or inherited native line-through line count.</summary>
-    public OdfTextDecorationType? LineThroughType { get => Resolve(style => style.LineThroughType); set => EnsureStyle().LineThroughType = value; }
+    internal OdfTextDecorationType? NativeLineThroughType { get => Resolve(style => style.NativeLineThroughType); set => EnsureStyle().NativeLineThroughType = value; }
     /// <summary>Whether the effective line-through uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal OdfLength? FontSizeValue => Resolve(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
-    public OdfLength? FontSize { get => Resolve(style => style.FontSize); set => EnsureStyle().FontSize = value; }
+    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue)); set => EnsureStyle().FontSize = value; }
     /// <summary>Explicit or inherited baseline placement.</summary>
-    public OdfTextPosition? TextPosition { get => Resolve(style => style.TextPosition); set => EnsureStyle().TextPosition = value; }
+    public OfficeTextBaseline? Baseline { get => Resolve(style => style.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform { get => Resolve(style => style.TextTransform); set => EnsureStyle().TextTransform = value; }
+    public OfficeTextCase? TextCase { get => Resolve(style => style.TextCase); set => EnsureStyle().TextCase = value; }
     /// <summary>Explicit or inherited small-cap display formatting.</summary>
     public bool? SmallCaps { get => Resolve(style => style.SmallCaps); set => EnsureStyle().SmallCaps = value; }
     /// <summary>Explicit or inherited font family.</summary>
     public string? FontFamily { get => ResolveReference(style => style.FontFamily); set => EnsureStyle().FontFamily = value; }
     /// <summary>Explicit or inherited text color.</summary>
-    public OdfColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
+    public OfficeColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
     /// <summary>Explicit or inherited text background color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get => OdfInlineStyleResolver.ResolveTextBackgroundColor(_presentation.Styles, _element, _presentation.GetPartPath(_element));
         set => EnsureStyle().TextBackgroundColor = value;
     }
@@ -259,8 +275,8 @@ public sealed class OdpRun {
 
 /// <summary>An XML-backed presentation list.</summary>
 public sealed class OdpList {
-    private readonly OdpPresentation _presentation; private readonly XElement _element;
-    internal OdpList(OdpPresentation presentation, XElement element) { _presentation = presentation; _element = element; }
+    private readonly OdpDocument _presentation; private readonly XElement _element;
+    internal OdpList(OdpDocument presentation, XElement element) { _presentation = presentation; _element = element; }
     /// <summary>List item paragraphs.</summary>
     public IReadOnlyList<OdpParagraph> Items => _element.Elements(OdfNamespaces.Text + "list-item")
         .SelectMany(item => item.Elements(OdfNamespaces.Text + "p")).Select(element => new OdpParagraph(_presentation, element)).ToList();

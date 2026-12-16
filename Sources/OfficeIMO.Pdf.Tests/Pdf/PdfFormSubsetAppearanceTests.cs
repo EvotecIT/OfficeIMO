@@ -31,11 +31,11 @@ public sealed class PdfFormSubsetAppearanceTests {
             ["disposition"] = "Return to pool"
         };
         using PdfDocument filled = appendRevision
-            ? PdfDocument.Load(original).Forms.AppendRevision(values,
-                new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true })
-            : source.Forms.Fill(values);
+            ? PdfDocument.Load(original).Edited(copy => copy.Forms.AppendRevision(values,
+                new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true }))
+            : source.Edited(copy => copy.Forms.Fill(values));
         Assert.Equal("Marta Nowak", filled.Inspect().FormFields.Single(field => field.Name == "inspector").Value);
-        using PdfDocument flattened = filled.Forms.Flatten();
+        using PdfDocument flattened = filled.Edited(copy => copy.Forms.Flatten());
         // Read the painted appearance independently: logical field values alone cannot prove visibility.
         using var independent = UglyToad.PdfPig.PdfDocument.Open(flattened.ToBytes());
         string text = string.Join("\n", independent.GetPages().Select(page => page.Text));

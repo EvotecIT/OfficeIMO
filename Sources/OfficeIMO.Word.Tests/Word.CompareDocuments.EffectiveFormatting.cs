@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             string accent1 = CreateEffectiveFormattingDocument("theme_color_accent1", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent1 }));
             string accent1Hex;
             using (WordDocument document = WordDocument.Load(accent1)) {
-                accent1Hex = document.Theme.GetColor(WordThemeColor.Accent1)!.Value.ToRgbHex();
+                accent1Hex = document.Theme.GetColor(OfficeColorRole.Accent1)!.Value.ToRgbHex();
             }
             string literal = CreateEffectiveFormattingDocument("theme_color_literal", main => SetFirstRunColor(main, new Color { Val = accent1Hex }));
             string accent2 = CreateEffectiveFormattingDocument("theme_color_accent2", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent2 }));
@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
         public void CompareReadsTheThemeAgainAfterItChanges() {
             string accent1Path = CreateEffectiveFormattingDocument("theme_reread_accent1", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent1 }));
             using WordDocument accent1 = WordDocument.Load(accent1Path);
-            string accent1Hex = accent1.Theme.GetColor(WordThemeColor.Accent1)!.Value.ToRgbHex();
+            string accent1Hex = accent1.Theme.GetColor(OfficeColorRole.Accent1)!.Value.ToRgbHex();
             using WordDocument literal = WordDocument.Load(CreateEffectiveFormattingDocument("theme_reread_literal", main => SetFirstRunColor(main, new Color { Val = accent1Hex })));
             Assert.DoesNotContain(WordDocumentComparer.Compare(accent1, literal).Findings, IsRunFormattingFinding);
 
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create(path)) {
                     WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
                     paragraph.Text("Cell");
-                    paragraph.AddFootNote("Note.");
+                    paragraph.AddFootnote("Note.");
                     document.Save();
                 }
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
@@ -360,7 +360,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create(path)) {
                     WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
                     paragraph.Text("Cell");
-                    paragraph.AddFootNote("Note.");
+                    paragraph.AddFootnote("Note.");
                     document.Save();
                 }
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, true);

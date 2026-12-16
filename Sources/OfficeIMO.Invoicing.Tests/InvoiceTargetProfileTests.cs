@@ -7,7 +7,7 @@ public class InvoiceTargetProfileTests {
         invoice.TypeCode = InvoiceDocumentTypes.SelfBilledInvoice;
         var contract = InvoiceTestContracts.For(InvoiceSyntax.Ubl, InvoiceProfile.PeppolBis);
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, contract), diagnostic => diagnostic.Location == "TypeCode" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, contract));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, contract));
     }
     [Fact]
     public void CiiBuyerIdentifiersCannotBeSilentlyReducedForUbl() {
@@ -16,19 +16,19 @@ public class InvoiceTargetProfileTests {
         invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-2"));
         invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-1"));
         invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-2"));
-        byte[] cii = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931());
+        byte[] cii = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931());
         InvoiceReadResult read = InvoiceParser.Read(cii);
         Assert.True(read.HasCompleteMapping);
         Assert.Equal(2, read.Invoice.Buyer.Identifiers.Count);
-        Assert.Equal(cii, read.Write(InvoiceTestContracts.En16931()));
+        Assert.Equal(cii, InvoiceTestContracts.Rewrite(read, InvoiceTestContracts.En16931()));
         var ubl = InvoiceTestContracts.En16931(InvoiceSyntax.Ubl);
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, ubl), d => d.Location == "Buyer.Identifiers");
-        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, ubl));
+        Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, ubl));
         InvoiceConversionResult conversion = InvoiceConverter.Convert(cii, ubl);
         Assert.False(conversion.Succeeded);
         Assert.Null(conversion.Xml);
         invoice.Buyer.Identifiers.RemoveAt(1);
-        read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, ubl));
+        read = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, ubl));
         Assert.Equal(2, read.Invoice.Seller.Identifiers.Count);
         Assert.Single(read.Invoice.Buyer.Identifiers);
     }
@@ -50,8 +50,8 @@ public class InvoiceTargetProfileTests {
             bool required = profile != InvoiceProfile.En16931 && (field == 0 || profile == InvoiceProfile.XRechnung || german);
             var diagnostics = InvoiceSerializer.InspectTarget(invoice, options);
             Assert.Equal(required, diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error));
-            if (required) Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
-            else Assert.True(InvoiceParser.Read(InvoiceSerializer.Write(invoice, options)).HasCompleteMapping);
+            if (required) Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, options));
+            else Assert.True(InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, options)).HasCompleteMapping);
             SetDebitField(invoice.Payments[0], field, field == 0 ? "mandate-1" : field == 1 ? "DE98ZZZ09999999999" : "DE89370400440532013000");
         }
     }

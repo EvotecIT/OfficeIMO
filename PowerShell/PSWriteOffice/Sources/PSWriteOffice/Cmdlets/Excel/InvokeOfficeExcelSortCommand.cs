@@ -26,6 +26,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Sorts tickets by priority ascending and then by age with the oldest first.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeExcelSort", DefaultParameterSetName = "Header")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class InvokeOfficeExcelSortCommand : PSCmdlet
 {
 

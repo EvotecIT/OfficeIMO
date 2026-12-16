@@ -10,11 +10,11 @@ public sealed class OpenDocumentConditionalStyleTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         OdfStyle highlight = document.Styles.CreateNamed("Highlight", OdfStyleFamily.TableCell);
-        highlight.BackgroundColor = OdfColor.Parse("#FFE699");
+        highlight.BackgroundColor = OfficeColor.Parse("#FFE699");
         OdfStyle ordinary = document.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         ordinary.AddConditionalMap("cell-content()>0", highlight.Name, "$'Data'.$A$1");
         ordinary.Bold = true;
-        ordinary.BackgroundColor = OdfColor.Parse("#FFFFFF");
+        ordinary.BackgroundColor = OfficeColor.Parse("#FFFFFF");
         ordinary.TextAlign = "center";
         sheet.Cell(0, 0).StyleName = ordinary.Name;
 
@@ -35,7 +35,7 @@ public sealed class OpenDocumentConditionalStyleTests {
         Assert.Contains(reopened.InspectFeatures().Findings,
             finding => finding.Name == "conditional-style-maps" && finding.Count == 1);
 
-        reopened.Styles.CreateNamed("Changed", OdfStyleFamily.TableCell).BackgroundColor = OdfColor.Parse("#A9D18E");
+        reopened.Styles.CreateNamed("Changed", OdfStyleFamily.TableCell).BackgroundColor = OfficeColor.Parse("#A9D18E");
         map.Condition = "cell-content()<0";
         map.ApplyStyleName = "Changed";
         map.BaseCellAddress = "$'Data'.$B$2";

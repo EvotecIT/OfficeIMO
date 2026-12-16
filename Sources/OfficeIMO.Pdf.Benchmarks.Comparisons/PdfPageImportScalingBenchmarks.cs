@@ -50,23 +50,23 @@ public class PdfPageImportScalingBenchmarks {
     public byte[] InsertAtStart() {
         using var input = new MemoryStream(_target, writable: false);
         using PdfDocument source = PdfDocument.Load(input);
-        using PdfDocument output = source.Pages.Insert(1, _source);
-        return output.ToBytes();
+        source.Pages.Insert(1, _source);
+        return source.ToBytes();
     }
 
     [Benchmark]
     public byte[] InsertAfterFirstPage() {
         using var input = new MemoryStream(_target, writable: false);
         using PdfDocument source = PdfDocument.Load(input);
-        using PdfDocument output = source.Pages.Insert(2, _source);
-        return output.ToBytes();
+        source.Pages.Insert(2, _source);
+        return source.ToBytes();
     }
 
     [Benchmark]
     public byte[] InsertAtEnd() {
         using var input = new MemoryStream(_target, writable: false);
         using PdfDocument source = PdfDocument.Load(input);
-        using PdfDocument output = source.Pages.Insert(TargetPageCount + 1, _source);
-        return output.ToBytes();
+        source.Pages.Insert(TargetPageCount + 1, _source);
+        return source.ToBytes();
     }
 }

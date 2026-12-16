@@ -25,6 +25,15 @@ Close-OfficeEpub -Document $book
 ```
 
 
+### EXAMPLE 2
+```powershell
+$book = Open-OfficeEpub -Path .\Library\Policies.epub
+Get-OfficeEpubChapter -Document $book | Select-Object Order, Title
+Close-OfficeEpub -Document $book
+```
+
+Lists the chapters of a book and releases it.
+
 ## PARAMETERS
 
 ### -Document
@@ -52,7 +61,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

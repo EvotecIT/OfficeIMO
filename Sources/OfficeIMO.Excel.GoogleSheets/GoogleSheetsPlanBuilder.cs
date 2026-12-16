@@ -26,12 +26,12 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             foreach (var sheet in document.Sheets) {
-                plan.ChartCount += sheet.Charts.Count();
+                plan.ChartCount += sheet.ClassicCharts.Count();
 
                 ExcelSheetPageSetup pageSetup = sheet.PageSetup;
                 if (HasText(pageSetup.Header) || HasText(pageSetup.Footer)
                     || pageSetup.DifferentFirstPage
-                    || pageSetup.DifferentOddEven) {
+                    || pageSetup.DifferentOddAndEvenPages) {
                     plan.HeaderFooterSheetCount++;
                 }
 
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             if (plan.HeaderFooterSheetCount > 0) {
                 plan.HasPrintLayoutRisk = true;
-                AddUnsupported(report, "PrintLayout", "SHEETS.PRINT_LAYOUT", plan.HeaderFooterSheetCount, options.UnsupportedFeatures.PrintLayout, "worksheets with print header/footer metadata");
+                AddUnsupported(report, "PrintLayout", "SHEETS.PRINT_LAYOUT", plan.HeaderFooterSheetCount, options.FallbackFor(options.UnsupportedFeatures.PrintLayout), "worksheets with print header/footer metadata");
             }
 
             if (plan.HeaderFooterImageSheetCount > 0) {
@@ -96,19 +96,19 @@ namespace OfficeIMO.Excel.GoogleSheets {
             string feature,
             string codePrefix,
             int count,
-            UnsupportedFeatureMode mode,
+            UnsupportedFeatureMode? mode,
             string description) {
             switch (mode) {
-                case UnsupportedFeatureMode.Error:
+                case null:
                     report.Add(
                         OfficeDiagnosticSeverity.Error,
                         feature,
-                        $"The workbook contains {count} {description}, and the selected policy requires native preservation.",
+                        $"The workbook contains {count} {description}, and LossPolicy is Fail, which refuses content Google Sheets cannot hold natively.",
                         code: codePrefix + ".UNSUPPORTED",
                         action: TranslationAction.Fail,
                         count: count);
                     break;
-                case UnsupportedFeatureMode.WarnAndSkip:
+                case UnsupportedFeatureMode.Skip:
                     report.Add(
                         OfficeDiagnosticSeverity.Warning,
                         feature,

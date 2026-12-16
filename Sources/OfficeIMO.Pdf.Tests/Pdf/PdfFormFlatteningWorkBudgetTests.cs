@@ -26,7 +26,7 @@ public sealed class PdfFormFlatteningWorkBudgetTests {
     [Fact]
     public void SharedAppearanceWithinWorkBudgetStillFlattens() {
         byte[] pdf = BuildFormWithRepeatedAppearanceChild();
-        PdfDocument flattened = PdfDocument.Load(pdf).Forms.Flatten();
+        PdfDocument flattened = PdfDocument.Load(pdf).Edited(copy => copy.Forms.Flatten());
 
         Assert.False(PdfInspector.Inspect(flattened.ToBytes()).HasForms);
     }

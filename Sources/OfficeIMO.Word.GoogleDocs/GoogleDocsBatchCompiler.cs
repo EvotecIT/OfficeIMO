@@ -84,7 +84,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             styleNoticeAdded = true;
                         }
 
-                        if (!capsNoticeAdded && paragraph.Runs.Any(run => string.Equals(run.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase))) {
+                        if (!capsNoticeAdded && paragraph.Runs.Any(run => run.Capitalization == OfficeCapitalization.AllCaps)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "TextStyles",
@@ -104,7 +104,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (paragraph.LineSpacingValue.HasValue
                             && CanMapLineSpacing(paragraph)
-                            && paragraph.LineSpacing?.Rule != WordLineSpacingRule.Auto) {
+                            && paragraph.LineSpacing?.Rule != OfficeLineSpacingRule.Multiple) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "ParagraphStyles",
@@ -115,11 +115,11 @@ namespace OfficeIMO.Word.GoogleDocs {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "ParagraphStyles",
-                                paragraph.TabStops.Any(tabStop => !string.IsNullOrWhiteSpace(tabStop.Leader) && !string.Equals(tabStop.Leader, "None", StringComparison.OrdinalIgnoreCase))
+                                paragraph.TabStops.Any(tabStop => tabStop.Leader != WordTabLeader.None)
                                     ? "Word tab stops are emitted natively and tab leaders are materialized as leader characters because Google Docs has no leader-style property."
                                     : "Word tab stops are emitted as native Google Docs paragraph tabStops.",
                                 code: "DOCS.PARAGRAPH.TAB_STOPS",
-                                action: paragraph.TabStops.Any(tabStop => !string.IsNullOrWhiteSpace(tabStop.Leader) && !string.Equals(tabStop.Leader, "None", StringComparison.OrdinalIgnoreCase))
+                                action: paragraph.TabStops.Any(tabStop => tabStop.Leader != WordTabLeader.None)
                                     ? TranslationAction.Flatten
                                     : TranslationAction.Preserve);
                             tabStopNoticeAdded = true;
@@ -226,6 +226,8 @@ namespace OfficeIMO.Word.GoogleDocs {
                 .Select(request => request.ElementIndex)
                 .DefaultIfEmpty(-1)
                 .Max() + 1;
+            // Under LossPolicy.Fail nothing is flattened or rasterized: the content is refused, or skipped when its code is accepted.
+            if (options.LossPolicy == OfficeLossPolicy.Fail) return;
             var flattened = new List<string>();
             AddFallbackName(flattened, options.UnsupportedFeatures.FloatingContent, batch.Plan.ShapeCount + batch.Plan.TextBoxCount, "floating shapes/text boxes");
             AddFallbackName(flattened, options.UnsupportedFeatures.Charts, batch.Plan.ChartCount, "charts");
@@ -374,14 +376,15 @@ namespace OfficeIMO.Word.GoogleDocs {
 
         private static bool HasFormatting(WordParagraphInfo paragraph) {
             return !string.IsNullOrWhiteSpace(paragraph.StyleId)
-                || !string.IsNullOrWhiteSpace(paragraph.Alignment)
+                || paragraph.Alignment.HasValue
                 || paragraph.IndentStart.HasValue
                 || paragraph.IndentEnd.HasValue
-                || paragraph.IndentFirstLine.HasValue
+                || paragraph.FirstLineIndent.HasValue
+                || paragraph.HangingIndent.HasValue
                 || paragraph.SpaceAbove.HasValue
                 || paragraph.SpaceBelow.HasValue
                 || paragraph.LineSpacingValue.HasValue
-                || !string.IsNullOrWhiteSpace(paragraph.ShadingFillColor?.ToRgbHex())
+                || !string.IsNullOrWhiteSpace(paragraph.ParagraphFillColor?.ToRgbHex())
                 || paragraph.LeftBorder != null
                 || paragraph.RightBorder != null
                 || paragraph.TopBorder != null
@@ -407,7 +410,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         }
 
         private static double? ResolveLineSpacingPercent(WordParagraphInfo paragraph) {
-            if (paragraph.LineSpacing is not WordLineSpacing spacing) return null;
+            if (paragraph.LineSpacing is not OfficeLineSpacing spacing) return null;
             // Google Docs has only percentages. Preserve the established 12pt reference-line
             // approximation for physical heights and its existing flattening diagnostic.
             double multiple = spacing.MultipleValue ?? (spacing.Height!.Value.ToPoints() / 12d);
@@ -428,14 +431,14 @@ namespace OfficeIMO.Word.GoogleDocs {
                 IsOrderedList = paragraph.IsOrderedList,
                 ListLevel = paragraph.ListLevel,
                 ListStyleName = paragraph.ListStyleName,
-                Alignment = paragraph.Alignment,
+                Alignment = paragraph.Alignment?.ToString(),
                 IndentStartPoints = paragraph.IndentStart?.ToPoints(),
                 IndentEndPoints = paragraph.IndentEnd?.ToPoints(),
-                IndentFirstLinePoints = paragraph.IndentFirstLine?.ToPoints(),
+                IndentFirstLinePoints = paragraph.FirstLineIndent?.ToPoints() ?? -paragraph.HangingIndent?.ToPoints(),
                 SpaceAbovePoints = paragraph.SpaceAbove?.ToPoints(),
                 SpaceBelowPoints = paragraph.SpaceBelow?.ToPoints(),
                 LineSpacingPercent = ResolveLineSpacingPercent(paragraph),
-                ShadingFillColorHex = paragraph.ShadingFillColor?.ToRgbHex(),
+                ShadingFillColorHex = paragraph.ParagraphFillColor?.ToRgbHex(),
                 LeftBorder = ConvertParagraphBorder(paragraph.LeftBorder),
                 RightBorder = ConvertParagraphBorder(paragraph.RightBorder),
                 TopBorder = ConvertParagraphBorder(paragraph.TopBorder),
@@ -450,7 +453,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             };
 
             foreach (var run in paragraph.Runs) {
-                string text = string.Equals(run.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase)
+                string text = run.Capitalization == OfficeCapitalization.AllCaps
                     ? (run.Text ?? string.Empty).ToUpperInvariant()
                     : run.Text ?? string.Empty;
                 text = MaterializeTabLeaders(text, paragraph.TabStops);
@@ -463,9 +466,13 @@ namespace OfficeIMO.Word.GoogleDocs {
                     FontSize = run.FontSize is OfficeLength fontSize ? checked((int)fontSize.ToPoints()) : null,
                     FontFamily = run.FontFamily,
                     ForegroundColorHex = run.Color?.ToRgbHex(),
-                    HighlightColor = run.HighlightColor,
-                    VerticalTextAlignment = run.VerticalTextAlignment,
-                    CapsStyle = run.CapsStyle,
+                    HighlightColor = run.Highlight?.ToString(),
+                    VerticalTextAlignment = run.Baseline is OfficeTextBaseline baseline and not OfficeTextBaseline.Normal ? baseline.ToString() : null,
+                    CapsStyle = run.Capitalization switch {
+                        OfficeCapitalization.AllCaps => "Caps",
+                        OfficeCapitalization.SmallCaps => "SmallCaps",
+                        _ => null,
+                    },
                     Link = run.IsHyperlink ? new GoogleDocsLink {
                         Uri = run.HyperlinkUri,
                         Anchor = run.HyperlinkAnchor,
@@ -477,7 +484,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         ContentType = run.InlineImage.ContentType,
                         Bytes = run.InlineImage.Bytes,
                         Description = run.InlineImage.AltText,
-                        Title = run.InlineImage.Title,
+                        Title = run.InlineImage.AltTextTitle,
                         Width = run.InlineImage.Width?.ToPixels(),
                         Height = run.InlineImage.Height?.ToPixels(),
                         IsInline = run.InlineImage.IsInline,
@@ -488,8 +495,8 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             foreach (var tabStop in paragraph.TabStops) {
                 converted.AddTabStop(new GoogleDocsTabStop {
-                    Alignment = tabStop.Alignment,
-                    Leader = tabStop.Leader,
+                    Alignment = tabStop.Alignment.ToString(),
+                    Leader = tabStop.Leader.ToString(),
                     OffsetPoints = tabStop.Position.ToPoints(),
                 });
             }
@@ -500,11 +507,10 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static string MaterializeTabLeaders(string? text, IReadOnlyList<WordTabStopInfo> tabStops) {
             string value = text ?? string.Empty;
             if (value.IndexOf('\t') < 0 || tabStops == null || tabStops.Count == 0) return value;
-            WordTabStopInfo? leader = tabStops.FirstOrDefault(tab => !string.IsNullOrWhiteSpace(tab.Leader)
-                && !string.Equals(tab.Leader, "None", StringComparison.OrdinalIgnoreCase));
+            WordTabStopInfo? leader = tabStops.FirstOrDefault(tab => tab.Leader != WordTabLeader.None);
             if (leader == null) return value;
-            string fill = leader.Leader!.IndexOf("Hyphen", StringComparison.OrdinalIgnoreCase) >= 0 ? "----"
-                : leader.Leader.IndexOf("Underscore", StringComparison.OrdinalIgnoreCase) >= 0 ? "____"
+            string fill = leader.Leader == WordTabLeader.Hyphen ? "----"
+                : leader.Leader == WordTabLeader.Underscore ? "____"
                 : "....";
             return value.Replace("\t", fill + "\t");
         }
@@ -527,7 +533,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             return new GoogleDocsTableCellBorder {
-                Style = border.Style,
+                Style = border.Style?.ToString(),
                 ColorHex = border.Color?.ToRgbHex(),
                 Size = border.Size.HasValue ? checked((uint)Math.Round(border.Size.Value.ToPoints() * 8D, MidpointRounding.AwayFromZero)) : null,
             };
@@ -539,7 +545,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             return new GoogleDocsParagraphBorder {
-                Style = border.Style,
+                Style = border.Style?.ToString(),
                 ColorHex = border.Color?.ToRgbHex(),
                 Size = border.Size.HasValue ? checked((uint)Math.Round(border.Size.Value.ToPoints() * 8D, MidpointRounding.AwayFromZero)) : null,
                 Space = border.Space.HasValue ? checked((uint)Math.Round(border.Space.Value.ToPoints(), MidpointRounding.AwayFromZero)) : null,
@@ -612,7 +618,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         ColumnIndex = cell.ColumnIndex,
                         ColumnSpan = Math.Max(1, cell.ColumnSpan),
                         RowSpan = Math.Max(1, cell.RowSpan),
-                        ShadingFillColorHex = cell.ShadingFillColor?.ToRgbHex(),
+                        ShadingFillColorHex = cell.FillColor?.ToRgbHex(),
                         LeftBorder = ConvertBorder(cell.LeftBorder),
                         RightBorder = ConvertBorder(cell.RightBorder),
                         TopBorder = ConvertBorder(cell.TopBorder),

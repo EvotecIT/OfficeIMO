@@ -63,10 +63,10 @@ namespace OfficeIMO.Word.Html {
                 wordTable = section.AddTable(rows, cols, WordTableStyle.TableNormal);
             }
             // Source HTML supplies table styling and header semantics independently of Word authoring defaults.
-            wordTable.RepeatHeaderRowAtTheTopOfEachPage = false;
+            wordTable.RepeatHeaderRow = false;
             wordTable.ConditionalFormattingFirstRow = tableElem.Head?.Rows.Length > 0 ||
-                (tableElem.Rows.Length > 0 && tableElem.Rows[0].Cells.Any(sourceCell =>
-                    sourceCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)));
+                tableElem.Rows.FirstOrDefault()?.Cells.Any(sourceCell =>
+                    sourceCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)) == true;
             wordTable.SetLayoutSection(section);
             if (tableElem.ParentElement?.TagName.Equals("li", StringComparison.OrdinalIgnoreCase) == true) {
                 WrapListItemTableForRoundTrip(wordTable);
@@ -153,10 +153,10 @@ namespace OfficeIMO.Word.Html {
                         if (alignment.HasValue) {
                             // Cell alignment is inherited; a paragraph's own text-align wins.
                             foreach (var p in wordCell.Paragraphs) {
-                                if (!_ownAlignmentParagraphs.Contains(p.Node())) p.Alignment ??= alignment.Value;
+                                if (!_ownAlignmentParagraphs.Contains(p.Node())) p.Justification ??= alignment.Value;
                             }
                         } else if (htmlCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)) {
-                            foreach (var p in wordCell.Paragraphs) p.Alignment ??= WordParagraphAlignment.Center;
+                            foreach (var p in wordCell.Paragraphs) p.Alignment ??= OfficeAlignment.Center;
                         }
 
                         if (rowSpan > 1 || colSpan > 1) {
@@ -182,7 +182,7 @@ namespace OfficeIMO.Word.Html {
                 var headerStartIndex = rIndex;
                 HandleRows(tableElem.Head.Rows);
                 for (int headerIndex = headerStartIndex; headerIndex < rIndex; headerIndex++) {
-                    wordTable.Rows[headerIndex].RepeatHeaderRowAtTheTopOfEachPage = true;
+                    wordTable.Rows[headerIndex].RepeatHeaderRow = true;
                 }
             }
             foreach (var body in tableElem.Bodies) {

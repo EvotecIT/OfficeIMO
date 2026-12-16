@@ -14,21 +14,21 @@ public sealed partial class OdgPage {
             try {
                 if (shape.Layer is string layerName && layers.Find(layerName) is OdgLayer layer && !layer.IsVisible(forPrint)) continue;
                 // Invalid group transforms omit that subtree in the paint pass.
-                OdfDrawingTransform.Parse(shape.Transform);
+                OdfDrawingTransform.Parse(shape.NativeTransform);
                 if (shape.IsGroup) {
                     PrepareTextFrames(shape.Children, drawing, report, layers, forPrint, cancellationToken, fields, layoutMetrics);
                     continue;
                 }
                 if (!PrepareTextBoxLayout(shape)) continue;
-                OdfRect bounds = shape.Bounds;
-                double width = bounds.Width.ToPoints(), height = bounds.Height.ToPoints();
+                OdfPointBounds bounds = shape.ReadPointBounds();
+                double width = bounds.Width, height = bounds.Height;
                 var local = new OfficeDrawing(Math.Max(width, .001D), Math.Max(height, .001D));
                 CopyDrawingResources(drawing, local);
                 TextFrameProjection prepared = ProjectText(shape, local, report, width, height, fields,
                     cancellationToken: cancellationToken, layoutMetrics: layoutMetrics);
                 fields.PreparedTextFrames.Add(shape.Element, prepared);
-                fields.ProjectedFrameBounds.Add(shape.Element, new OdfRect(bounds.X, bounds.Y,
-                    OdfLength.Points(prepared.Width), OdfLength.Points(prepared.Height)));
+                fields.ProjectedFrameBounds.Add(shape.Element, new OdfPointBounds(bounds.Left, bounds.Top,
+                    prepared.Width, prepared.Height));
             } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or InvalidDataException or OverflowException or OfficeLimitExceededException) {
                 // The paint pass owns the geometry failure mapping. Cancellation
                 // and unexpected failures propagate without a partial result.

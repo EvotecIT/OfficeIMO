@@ -26,16 +26,16 @@ public class PowerPointContentWithoutSdkTests {
         (AddImages, presentation => {
             if (presentation.Slides.Count == 0) return string.Empty;
             PowerPointSlide slide = presentation.Slides[0];
-            PowerPointImage wide = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(40, 10)), OfficeIMO.OfficeImageFormat.Png,
+            PowerPointImage wide = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(40, 10)),
                 OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(100), OfficeLength.Points(100));
-            PowerPointImage square = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(10, 10)), OfficeIMO.OfficeImageFormat.Png);
-            PowerPointImage again = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(40, 10)), OfficeIMO.OfficeImageFormat.Png);
+            PowerPointImage square = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(10, 10)));
+            PowerPointImage again = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(40, 10)));
             return string.Join("|", new[] { wide, square, again }.Select(image => image.Name + ":" + image.Left.ToEmus() + "," + image.Top.ToEmus() + "," + image.Width.ToEmus() + "," + image.Height.ToEmus()));
         }),
         (AddImageToNewSlide, presentation => {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Caption");
-            return slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(10, 30)), OfficeIMO.OfficeImageFormat.Png).Name ?? string.Empty;
+            return slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(10, 30))).Name ?? string.Empty;
         }),
         ("read the tables", presentation => string.Join("|", presentation.Slides.SelectMany(slide => slide.Tables).Select(table =>
             table.RowCount + "x" + table.ColumnCount + ":" + string.Join(";", Enumerable.Range(0, table.RowCount)
@@ -43,7 +43,7 @@ public class PowerPointContentWithoutSdkTests {
         ("add a table with text", presentation => {
             if (presentation.Slides.Count == 0) return string.Empty;
             PowerPointSlide slide = presentation.Slides[0];
-            PowerPointTable table = slide.AddTable(3, 4, OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(503), OfficeLength.Points(121));
+            PowerPointTable table = slide.AddTable(3, 4, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(100), Width = OfficeLength.Points(503), Height = OfficeLength.Points(121) });
             for (int row = 0; row < 3; row++) {
                 for (int column = 0; column < 4; column++) table.GetCell(row, column).Text = row == 0 ? "Head " + column : "Cell " + row + "," + column + (column == 3 ? "\nsecond" : string.Empty);
             }

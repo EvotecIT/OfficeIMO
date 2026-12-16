@@ -83,7 +83,7 @@ public class PdfOfficeDocumentScalingBenchmarks {
         document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark header");
         document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark footer");
         for (int page = 1; page <= pages; page++) {
-            document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyle.Heading1);
             WordParagraph body = document.AddParagraph("Body text with ");
             body.AddText("bold").Bold();
             body.AddText(" and ");
@@ -100,18 +100,18 @@ public class PdfOfficeDocumentScalingBenchmarks {
                 }
             }
 
-            WordList numbered = document.AddListNumbered();
+            WordList numbered = document.AddList(WordListStyle.Numbered);
             for (int item = 1; item <= 5; item++) {
                 numbered.AddItem("Numbered item " + item.ToString(CultureInfo.InvariantCulture));
             }
 
-            WordList bullets = document.AddListBulleted();
+            WordList bullets = document.AddList(WordListStyle.Bulleted);
             bullets.AddItem("First bullet");
             bullets.AddItem("Second bullet");
 
             if (page % 3 == 0) {
                 using var imageStream = new MemoryStream(image, writable: false);
-                document.AddParagraph().AddImage(imageStream, "logo.png", global::OfficeIMO.OfficeLength.Pixels(240), global::OfficeIMO.OfficeLength.Pixels(60));
+                document.AddParagraph().AddImage(imageStream, global::OfficeIMO.OfficeLength.Pixels(240), global::OfficeIMO.OfficeLength.Pixels(60), new WordImageOptions { FileName = "logo.png" });
             }
 
             if (page % 10 == 5) {
@@ -148,7 +148,7 @@ public class PdfOfficeDocumentScalingBenchmarks {
                 global::OfficeIMO.OfficeLength.Points(540), global::OfficeIMO.OfficeLength.Points(70),
                 global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(60));
             using (var imageStream = new MemoryStream(image, writable: false)) {
-                slide.AddImage(imageStream, OfficeImageFormat.Png,
+                slide.AddImage(imageStream,
                     global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(150),
                     global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(50));
             }
@@ -162,8 +162,10 @@ public class PdfOfficeDocumentScalingBenchmarks {
                     }));
             } else {
                 PowerPointTable table = slide.AddTable(5, 3,
-                    global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(250),
-                    global::OfficeIMO.OfficeLength.Points(280), global::OfficeIMO.OfficeLength.Points(150));
+                    new PowerPointTableOptions {
+                        Left = OfficeLength.Points(400), Top = OfficeLength.Points(250),
+                        Width = OfficeLength.Points(280), Height = OfficeLength.Points(150)
+                    });
                 for (int row = 0; row < 5; row++) {
                     for (int column = 0; column < 3; column++) {
                         table.GetCell(row, column).Text = "r" + row.ToString(CultureInfo.InvariantCulture) +

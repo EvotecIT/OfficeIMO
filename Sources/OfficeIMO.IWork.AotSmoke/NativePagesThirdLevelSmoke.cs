@@ -20,7 +20,7 @@ internal static class NativePagesThirdLevelSmoke {
     }
 
     private static void VerifySavedWord(byte[] bytes, int[] expected) {
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Require(projection.Body.IsFormattingComplete && projection.Diagnostics.Count == 0
             && projection.SourceReferenceIssues.Count == 0 && projection.SourceDeclarationIssues.Count == 0,
             "Third-level source contains unqualified declarations.");

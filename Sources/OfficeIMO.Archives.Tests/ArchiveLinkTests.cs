@@ -26,7 +26,7 @@ public sealed class ArchiveLinkTests {
 #if NET6_0_OR_GREATER
         if (OperatingSystem.IsWindows()) return;
         var result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, UnixPermissions = ArchiveExtractionPermissions.All
+            Links = ArchiveExtractionLink.Create, UnixPermissions = ArchiveExtractionPermission.All
         });
         Assert.Equal(new[] { "bin/latest" }, result.Links);
         string link = Path.Combine(fixture.Destination, "bin", "latest");
@@ -49,7 +49,7 @@ public sealed class ArchiveLinkTests {
             ArchiveWriteEntry.File(original, new byte[] { 1 }),
             ArchiveWriteEntry.HardLink("copy.txt", original)
         });
-        var result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLinks.Create });
+        var result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLink.Create });
 
         Assert.Equal(new[] { "copy.txt" }, result.Links);
         File.WriteAllBytes(Path.Combine(fixture.Destination, original), new byte[] { 2 });
@@ -88,7 +88,7 @@ public sealed class ArchiveLinkTests {
             ArchiveWriteEntry.File("sub/file.txt", Encoding.ASCII.GetBytes("inside")),
             ArchiveWriteEntry.SymbolicLink("alias", "sub\\file.txt")
         });
-        ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLinks.Create });
+        ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLink.Create });
 
         string link = Path.Combine(fixture.Destination, "alias");
         Assert.Equal("sub/file.txt", new FileInfo(link).LinkTarget);
@@ -126,7 +126,7 @@ public sealed class ArchiveLinkTests {
             ArchiveWriteEntry.File("a.txt", new byte[] { 1 }),
             ArchiveWriteEntry.SymbolicLink("outside", "/etc/passwd")
         });
-        var result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLinks.Skip });
+        var result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { Links = ArchiveExtractionLink.Skip });
 
         Assert.Equal(new[] { "a.txt" }, result.Files.Select(file => file.RelativePath));
         Assert.Empty(result.Links);
@@ -149,7 +149,7 @@ public sealed class ArchiveLinkTests {
         });
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination,
-            new ArchiveExtractionOptions { Links = ArchiveExtractionLinks.Create }));
+            new ArchiveExtractionOptions { Links = ArchiveExtractionLink.Create }));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -167,7 +167,7 @@ public sealed class ArchiveLinkTests {
 
         // Skip keeps the existing a.txt, so b.txt could not link to the archived one; nothing is merged.
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, FileConflict = ArchiveExtractionOverwrite.Skip
+            Links = ArchiveExtractionLink.Create, FileConflict = ArchiveExtractionConflict.Skip
         }));
         Assert.Equal(new[] { "a.txt" }, Directory.GetFileSystemEntries(fixture.Destination).Select(Path.GetFileName));
     }
@@ -190,7 +190,7 @@ public sealed class ArchiveLinkTests {
         });
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, FileConflict = ArchiveExtractionOverwrite.Skip
+            Links = ArchiveExtractionLink.Create, FileConflict = ArchiveExtractionConflict.Skip
         }));
         Assert.False(File.Exists(Path.Combine(fixture.Destination, "new.txt")));
         Assert.Empty(Directory.GetFileSystemEntries(outside));
@@ -208,7 +208,7 @@ public sealed class ArchiveLinkTests {
         });
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, FileConflict = ArchiveExtractionOverwrite.Overwrite
+            Links = ArchiveExtractionLink.Create, FileConflict = ArchiveExtractionConflict.Overwrite
         }));
         Assert.False(File.Exists(Path.Combine(fixture.Destination, "new.txt")));
     }

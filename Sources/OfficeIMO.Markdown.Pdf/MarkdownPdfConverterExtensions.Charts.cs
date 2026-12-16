@@ -25,7 +25,7 @@ public static partial class MarkdownPdfConverterExtensions {
         MarkdownPdfFigureStyle figureStyle = visualTheme.FigureStyleSnapshot;
         PdfCore.PdfDrawingStyle drawingStyle = figureStyle.DrawingStyleSnapshot;
         drawingStyle.Decorative = false;
-        drawingStyle.AlternativeText = string.IsNullOrWhiteSpace(snapshot!.Title)
+        drawingStyle.AltText = string.IsNullOrWhiteSpace(snapshot!.Title)
             ? "Markdown chart"
             : "Markdown chart: " + snapshot.Title;
 

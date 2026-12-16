@@ -21,7 +21,8 @@ public sealed class MarkdownLifecycleWorkflowTests {
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.False(File.Exists(path), "Creating a live document must not publish a file.");
             using var document = Assert.IsType<MarkdownDocument>(Assert.Single(result).BaseObject);
-            document.H1("Live report").Paragraph("Saved explicitly");
+            document.AddHeading("Live report", 1);
+            document.AddParagraph("Saved explicitly");
             var options = new MarkdownSaveOptions { NewLine = "\n" };
             shell.Commands.Clear();
             shell.AddCommand("Save-OfficeMarkdown").AddParameter("Document", document)
@@ -34,7 +35,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
             using var reopened = MarkdownDocument.Load(path);
             Assert.Contains("Live report", reopened.ToMarkdown(), StringComparison.Ordinal);
             byte[] saved = File.ReadAllBytes(path);
-            document.Paragraph("Discard this edit");
+            document.AddParagraph("Discard this edit");
             shell.Commands.Clear();
             shell.AddCommand("Close-OfficeMarkdown").AddParameter("Document", document).Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
@@ -132,10 +133,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
             Assert.True(reader.DisallowFileUrls);
             reader.InputNormalization.NormalizeZeroWidthSpacingArtifacts = false;
             shell.Commands.Clear();
-            shell.AddCommand("Open-OfficeMarkdown").AddParameter("LoadOptions", new object[] { reader,
-                new System.Collections.Hashtable { ["InputNormalization"] = reader.InputNormalization },
-                new System.Collections.Hashtable { ["InputNormalization"] = new System.Collections.Hashtable {
-                    ["NormalizeZeroWidthSpacingArtifacts"] = true } } });
+            shell.AddCommand("Open-OfficeMarkdown").AddParameter("LoadOptions", reader);
             using var loaded = Assert.IsType<MarkdownDocument>(Assert.Single(shell.Invoke(new[] { new FileInfo(path) })).BaseObject);
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.Equal(path, loaded.FilePath);
@@ -149,7 +147,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
 
             shell.Commands.Clear();
             shell.AddCommand("Open-OfficeMarkdown").AddParameter("LiteralPath", path)
-                .AddParameter("LoadOptions", new object[] { reader, new System.Collections.Hashtable { ["MaxInputCharacters"] = 4 } });
+                .AddParameter("LoadOptions", new System.Collections.Hashtable { ["MaxInputCharacters"] = 4 });
             var failure = Record.Exception(() => shell.Invoke());
             Assert.True(failure != null || shell.HadErrors);
             Assert.Equal(256, reader.MaxInputCharacters);

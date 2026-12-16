@@ -13,7 +13,7 @@ internal enum OfficeRasterEncodingCheckpoint {
     PngColorSelectionBlock
 }
 
-public static partial class OfficeRasterImageEncoder {
+internal static partial class OfficeRasterImageEncoder {
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
     /// <remarks>
     /// The destination remains open after encoding. <see cref="OfficeRasterEncodingOptions.MaxEncodedBytes"/> is enforced as bytes are

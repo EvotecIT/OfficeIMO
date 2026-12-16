@@ -25,10 +25,10 @@ namespace OfficeIMO.Tests {
 
                 OfficeXmlTree tree = slide.PartRef.Root.Tree!;
                 int version = tree.Version;
-                Assert.Throws<OverflowException>(() => slide.DuplicateShape(original, offsetY: OfficeLength.Emus(long.MaxValue)));
+                Assert.Throws<OverflowException>(() => original.Duplicate(offsetY: OfficeLength.Emus(long.MaxValue)));
                 Assert.Equal(version, tree.Version);
 
-                PowerPointShape duplicate = slide.DuplicateShape(original, OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(600));
+                PowerPointShape duplicate = original.Duplicate(OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(600));
 
                 Assert.Equal(2, slide.Shapes.Count);
                 Assert.Equal(original.Width.ToEmus(), duplicate.Width.ToEmus());
@@ -54,11 +54,11 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
 
-                slide.BringForward(a);
+                a.BringForward();
 
                 Assert.Equal(new PowerPointShape[] { b, a, c }, slide.Shapes.ToArray());
 
-                slide.SendBackward(c);
+                c.SendBackward();
 
                 Assert.Equal(new PowerPointShape[] { b, c, a }, slide.Shapes.ToArray());
             } finally {
@@ -97,13 +97,13 @@ namespace OfficeIMO.Tests {
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
             switch (operation) {
-                case "forward": reopened.BringForward(reopened.Shapes[0]); break;
-                case "backward": reopened.SendBackward(reopened.Shapes[1]); break;
-                case "back": reopened.SendToBack(reopened.Shapes[2]); break;
-                case "front": reopened.BringToFront(reopened.Shapes[0]); break;
+                case "forward": reopened.Shapes[0].BringForward(); break;
+                case "backward": reopened.Shapes[1].SendBackward(); break;
+                case "back": reopened.Shapes[2].SendToBack(); break;
+                case "front": reopened.Shapes[0].BringToFront(); break;
                 case "sequence":
-                    reopened.BringForward(reopened.Shapes[0]);
-                    reopened.BringForward(reopened.Shapes[0]);
+                    reopened.Shapes[0].BringForward();
+                    reopened.Shapes[0].BringForward();
                     break;
             }
             byte[] output = loaded.ToBytes();
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests {
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
-            reopened.BringToFront(reopened.Shapes[0]);
+            reopened.Shapes[0].BringToFront();
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             var savedSlide = saved.PresentationPart!.SlideParts.Single().Slide;
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
-            reopened.DuplicateShape(Assert.Single(reopened.Shapes));
+            Assert.Single(reopened.Shapes).Duplicate();
             byte[] output = loaded.ToBytes();
 
             using var package = new ZipArchive(new MemoryStream(output, writable: false));
@@ -215,19 +215,18 @@ namespace OfficeIMO.Tests {
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
             PowerPointShape original = Assert.Single(reopened.Shapes);
-            PowerPointShape duplicate = reopened.DuplicateShape(original);
+            PowerPointShape duplicate = original.Duplicate();
             reopened.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(0),
                 OfficeLength.Points(10), OfficeLength.Points(10), "Added shape");
             PowerPointTextBox text = reopened.AddTextBox("Added text");
             reopened.AddConnector(OfficeLength.Points(0), OfficeLength.Points(0),
-                OfficeLength.Points(50), OfficeLength.Points(50), PowerPointConnectorKind.Straight);
+                OfficeLength.Points(50), OfficeLength.Points(50), new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Straight });
             reopened.AddImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
-            reopened.AddTable(1, 1, new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(20),
-                OfficeLength.Points(90), OfficeLength.Points(40)));
+            reopened.AddTable(1, 1, new PowerPointTableOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(20), Width = OfficeLength.Points(90), Height = OfficeLength.Points(40) });
             reopened.AddChart();
-            PowerPointSmartArt diagram = reopened.AddSmartArt(PowerPointSmartArtType.BasicProcess, new[] { "Original" });
-            diagram.SetNodeText(0, "Edited");
-            Assert.Equal("Edited", diagram.GetNodeText(0));
+            PowerPointSmartArt diagram = reopened.AddSmartArt(OfficeDiagramKind.Process, new[] { "Original" });
+            diagram.NodeTexts[0] = "Edited";
+            Assert.Equal("Edited", diagram.NodeTexts[0]);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             ShapeTree treeAfter = saved.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!;
@@ -260,7 +259,7 @@ namespace OfficeIMO.Tests {
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide reopened = Assert.Single(loaded.Slides);
             reopened.AddLinkedAudio(new Uri("https://example.org/extension-boundary.mp3"));
-            reopened.RemoveShape(reopened.Shapes[0]);
+            reopened.Shapes[0].Remove();
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
             var savedSlide = saved.PresentationPart!.SlideParts.Single().Slide;
@@ -283,7 +282,7 @@ namespace OfficeIMO.Tests {
                 slide.AddRectangle(OfficeIMO.OfficeLength.Emus(1500), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(1000));
 
                 PowerPointGroupShape group = slide.GroupShapes(slide.Shapes);
-                PowerPointGroupShape duplicate = Assert.IsType<PowerPointGroupShape>(slide.DuplicateShape(group, OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500)));
+                PowerPointGroupShape duplicate = Assert.IsType<PowerPointGroupShape>(group.Duplicate(OfficeIMO.OfficeLength.Emus(500), OfficeIMO.OfficeLength.Emus(500)));
 
                 Assert.NotEqual(group.Name, duplicate.Name);
                 presentation.Save();
@@ -322,7 +321,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(edited);
             PowerPointSlide slide = Assert.Single(reopened.Slides);
 
-            var copy = Assert.IsType<PowerPointGroupShape>(slide.DuplicateShape(Assert.Single(slide.Shapes)));
+            var copy = Assert.IsType<PowerPointGroupShape>(Assert.Single(slide.Shapes).Duplicate());
             PowerPointAutoShape next = slide.AddShape(OfficePresetShapeType.Rectangle);
 
             Assert.DoesNotContain(slide.GetGroupChildren(copy), member => member.Id == next.Id);
@@ -358,7 +357,7 @@ namespace OfficeIMO.Tests {
             using var document = PowerPointDocument.Load(edited);
             PowerPointSlide loaded = document.Slides.Single();
             PowerPointGroupShape original = Assert.IsType<PowerPointGroupShape>(Assert.Single(loaded.Shapes));
-            var duplicate = Assert.IsType<PowerPointGroupShape>(loaded.DuplicateShape(original, OfficeLength.Emus(10)));
+            var duplicate = Assert.IsType<PowerPointGroupShape>(original.Duplicate(OfficeLength.Emus(10)));
             byte[] saved = document.ToBytes();
 
             Assert.NotEqual(original.Id, duplicate.Id);
@@ -400,8 +399,8 @@ namespace OfficeIMO.Tests {
 
             using var document = PowerPointDocument.Load(edited);
             PowerPointSlide loaded = document.Slides.Single();
-            loaded.UngroupShape(Assert.IsType<PowerPointGroupShape>(Assert.Single(loaded.Shapes)));
-            loaded.DuplicateShape(loaded.GetShapeByName("Carried")!);
+            Assert.IsType<PowerPointGroupShape>(Assert.Single(loaded.Shapes)).Ungroup();
+            loaded.GetShape("Carried")!.Duplicate();
             byte[] saved = document.ToBytes();
 
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(new MemoryStream(saved));
@@ -421,7 +420,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             PowerPointShape original = Assert.Single(slide.Shapes);
 
-            PowerPointShape duplicate = slide.DuplicateShape(original, OfficeLength.Points(10));
+            PowerPointShape duplicate = original.Duplicate(OfficeLength.Points(10));
 
             Assert.NotEqual(original.Id, duplicate.Id);
             using var output = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
@@ -456,7 +455,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             PowerPointShape original = Assert.Single(slide.Shapes);
 
-            Assert.Throws<InvalidDataException>(() => slide.DuplicateShape(original));
+            Assert.Throws<InvalidDataException>(() => original.Duplicate());
 
             Assert.Same(original, Assert.Single(slide.Shapes));
         }
@@ -481,7 +480,7 @@ namespace OfficeIMO.Tests {
 
             using var presentation = PowerPointDocument.Load(fixture);
             PowerPointSlide slide = Assert.Single(presentation.Slides);
-            slide.DuplicateShape(Assert.Single(slide.Charts));
+            Assert.Single(slide.Charts).Duplicate();
             using var output = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
 
             var charts = output.GetRelationships(slide.PackagePartName).Where(link => link.Type == chartType).ToArray();
@@ -503,7 +502,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart original = slide.AddChart();
-                    PowerPointChart duplicate = Assert.IsType<PowerPointChart>(slide.DuplicateShape(original, OfficeIMO.OfficeLength.Emus(250000), OfficeIMO.OfficeLength.Emus(0)));
+                    PowerPointChart duplicate = Assert.IsType<PowerPointChart>(original.Duplicate(OfficeIMO.OfficeLength.Emus(250000), OfficeIMO.OfficeLength.Emus(0)));
 
                     duplicate.UpdateData(new PowerPointChartData(
                         new[] { "Jan", "Feb" },

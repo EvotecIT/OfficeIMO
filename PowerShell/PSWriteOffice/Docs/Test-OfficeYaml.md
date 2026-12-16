@@ -6,71 +6,54 @@ schema: 2.0.0
 ---
 # Test-OfficeYaml
 ## SYNOPSIS
-Tests whether YAML files or text load, without changing them.
+Tests whether YAML files or text load, without changing them, and returns a validation report for each input.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficeYaml [-Path] <string[]> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml [-Path] <string[]> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Quiet] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficeYaml -LiteralPath <string[]> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml -LiteralPath <string[]> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Quiet] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Test-OfficeYaml -Text <string> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml -Text <string> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Quiet] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns $true or $false for each input, as Test-Json does. Detailed returns a result with the error's
-diagnostic code, message, 1-based line and column, and the warnings the engine recorded while loading. Strict applies the
-specification's exact rules, and Untrusted the engine's limits for files from outside.
-
-JsonSchemaPath checks every document in the stream against the specified local JSON Schema. Use Detailed
-to inspect each document result. Use Schema to select how YAML resolves scalar types.
+The report's IsValid is true when the input loads and passes any JSON Schema check. Diagnostics holds the error that stopped the
+load and the warnings the engine recorded, each with Path, Line and Column in Details; JSON Schema findings also carry Document,
+InstancePath, SchemaPath and Keyword, and the per-document schema results are in NativeReports. -Quiet returns only $true or $false.
+-Strict applies the specification's exact rules, -Untrusted the engine's limits for files from outside, and -Schema selects how
+YAML resolves scalar types.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-if (-not (Test-OfficeYaml -Path ./values.yaml -Strict)) { throw 'values.yaml is not valid YAML.' }
+if (-not (Test-OfficeYaml -Path ./values.yaml -Strict -Quiet)) { throw 'values.yaml is not valid YAML.' }
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |
-                Where-Object { -not $_.IsValid } |
-                Select-Object -Property Path, Line, Column, Code, Message
+Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml |
+                ForEach-Object Diagnostics | Where-Object Severity -eq Error |
+                Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, Location, Code, Message
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-Test-OfficeYaml ./release.yaml -JsonSchemaPath ./release.schema.json -Detailed
+(Test-OfficeYaml ./release.yaml -JsonSchemaPath ./release.schema.json).NativeReports
 ```
 
 
 ## PARAMETERS
-
-### -Detailed
-Return a result with error positions, load warnings and schema findings instead of a Boolean.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -JsonSchemaPath
 A literal FileSystem path to a local JSON Schema file.
@@ -134,6 +117,22 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
+```
+
+### -Quiet
+Return only $true or $false for each input, as Test-Json does.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -Schema
@@ -209,8 +208,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
+- `OfficeIMO.OfficeValidationReport`
 - `System.Boolean`
-- `PSWriteOffice.Models.Yaml.OfficeYamlTestResult`: The outcome of Test-OfficeYaml -Detailed for one input.
 
 ## RELATED LINKS
 

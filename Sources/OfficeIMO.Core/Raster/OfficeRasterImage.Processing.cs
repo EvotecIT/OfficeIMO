@@ -1,0 +1,143 @@
+namespace OfficeIMO.Drawing;
+
+public sealed partial class OfficeRasterImage {
+    /// <summary>Returns a resized copy of the image.</summary>
+    /// <remarks>
+    /// Pass zero for one dimension to keep the aspect ratio. <see cref="OfficeRasterResizeOptions.Fit"/> decides how the image fills
+    /// the requested size: <see cref="OfficeImageFit.Stretch"/> (the default) returns exactly that size, <see cref="OfficeImageFit.Contain"/>
+    /// fits inside it without padding, and <see cref="OfficeImageFit.Cover"/> fills it and crops the overflow evenly. Working memory is
+    /// checked before pixels are allocated.
+    /// </remarks>
+    /// <param name="width">Target width in pixels, or zero to follow the height.</param>
+    /// <param name="height">Target height in pixels, or zero to follow the width.</param>
+    /// <param name="options">Fit, sampling filter and filtering color space.</param>
+    /// <param name="cancellationToken">Cancels planning and filtering.</param>
+    public OfficeRasterImage Resize(int width, int height, OfficeRasterResizeOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeRasterResizeOptions plan = OfficeRasterResizeOptions.ForSize(Width, Height, width, height, options);
+        return WithMetadata(OfficeRasterResampler.Resize(this, plan, cancellationToken));
+    }
+
+    /// <summary>Returns the pixels inside a rectangle that lies within the image.</summary>
+    /// <param name="x">Left edge in pixels.</param>
+    /// <param name="y">Top edge in pixels.</param>
+    /// <param name="width">Width in pixels.</param>
+    /// <param name="height">Height in pixels.</param>
+    /// <param name="cancellationToken">Cancels copying.</param>
+    public OfficeRasterImage Crop(int x, int y, int width, int height, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.Crop(this, x, y, width, height, cancellationToken));
+
+    /// <summary>Returns the image rotated clockwise, with the canvas enlarged to keep every pixel.</summary>
+    /// <remarks>Quarter turns move pixels exactly; other angles resample and fill uncovered corners with <paramref name="background"/>.</remarks>
+    /// <param name="degrees">Clockwise angle in degrees.</param>
+    /// <param name="background">Fill for uncovered corners; white when null.</param>
+    /// <param name="cancellationToken">Cancels the rotation.</param>
+    public OfficeRasterImage Rotate(double degrees, OfficeColor? background = null, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.Rotate(this, degrees, background, cancellationToken));
+
+    /// <summary>Returns the image mirrored horizontally, vertically, or both.</summary>
+    /// <param name="horizontal">Mirrors left to right.</param>
+    /// <param name="vertical">Mirrors top to bottom.</param>
+    /// <param name="cancellationToken">Cancels copying.</param>
+    public OfficeRasterImage Flip(bool horizontal, bool vertical, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.Flip(this, horizontal, vertical, cancellationToken));
+
+    /// <summary>Returns the image skewed along each axis, with the canvas enlarged to keep every pixel.</summary>
+    /// <param name="degreesX">Horizontal skew angle in degrees.</param>
+    /// <param name="degreesY">Vertical skew angle in degrees.</param>
+    /// <param name="background">Fill for uncovered areas; white when null.</param>
+    /// <param name="cancellationToken">Cancels the transform.</param>
+    public OfficeRasterImage Skew(double degreesX, double degreesY, OfficeColor? background = null, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.Skew(this, degreesX, degreesY, background, cancellationToken));
+
+    /// <summary>Returns the image mapped through an affine transform onto a canvas of the given size.</summary>
+    /// <remarks>Coordinates describe pixel edges. Sampling uses premultiplied alpha.</remarks>
+    /// <param name="sourceToDestination">Transform from this image's pixel space to the result's.</param>
+    /// <param name="width">Result width in pixels.</param>
+    /// <param name="height">Result height in pixels.</param>
+    /// <param name="background">Fill for pixels the source does not cover; white when null.</param>
+    /// <param name="cancellationToken">Cancels the transform.</param>
+    public OfficeRasterImage Transform(OfficeTransform sourceToDestination, int width, int height, OfficeColor? background = null,
+        CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterResampler.Transform(this, sourceToDestination, width, height, background, cancellationToken));
+
+    /// <summary>Returns the image turned and mirrored as an EXIF orientation describes.</summary>
+    /// <param name="orientation">Orientation of the stored pixels.</param>
+    /// <param name="cancellationToken">Cancels copying.</param>
+    public OfficeRasterImage Orient(OfficeImageOrientation orientation, CancellationToken cancellationToken = default) {
+        OfficeRasterImage result = WithMetadata(OfficeRasterTransforms.AutoOrient(this, (int)orientation, cancellationToken));
+        if (orientation != OfficeImageOrientation.Normal) result.Metadata?.RemoveExifValue(OfficeExifTag.Orientation);
+        return result;
+    }
+
+    /// <summary>Returns the image turned upright using the orientation recorded when it was loaded.</summary>
+    /// <remarks>
+    /// Loading already applies the EXIF orientation unless <see cref="OfficeRasterDecodeOptions.ApplyExifOrientation"/> is false, so this
+    /// returns an unchanged copy when the pixels are already upright or the image was not loaded from a file.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels copying.</param>
+    public OfficeRasterImage AutoOrient(CancellationToken cancellationToken = default) {
+        OfficeImageOrientation orientation = DecodeInfo is { OrientationNormalized: false } info ? info.SourceOrientation : OfficeImageOrientation.Normal;
+        return Orient(orientation, cancellationToken);
+    }
+
+    /// <summary>Returns the image with everything outside an antialiased ellipse made transparent.</summary>
+    /// <param name="x">Left edge of the ellipse bounds in pixels.</param>
+    /// <param name="y">Top edge of the ellipse bounds in pixels.</param>
+    /// <param name="width">Ellipse width in pixels.</param>
+    /// <param name="height">Ellipse height in pixels.</param>
+    /// <param name="cancellationToken">Cancels masking.</param>
+    public OfficeRasterImage MaskEllipse(double x, double y, double width, double height, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.MaskEllipse(this, x, y, width, height, cancellationToken));
+
+    /// <summary>Returns the image with everything outside an antialiased polygon made transparent.</summary>
+    /// <param name="points">Three or more vertices in pixels.</param>
+    /// <param name="cancellationToken">Cancels masking.</param>
+    public OfficeRasterImage MaskPolygon(IReadOnlyList<OfficePoint> points, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.MaskPolygon(this, points, cancellationToken));
+
+    /// <summary>Returns the image with its corners rounded to the given radius and made transparent outside it.</summary>
+    /// <param name="radius">Corner radius in pixels, limited to half the shorter side.</param>
+    /// <param name="cancellationToken">Cancels masking.</param>
+    public OfficeRasterImage MaskRoundedRectangle(double radius, CancellationToken cancellationToken = default) =>
+        WithMetadata(OfficeRasterTransforms.MaskRoundedRectangle(this, radius, cancellationToken));
+
+    /// <summary>Returns the image with a filter applied.</summary>
+    /// <param name="filter">Filter created with the <see cref="OfficeRasterFilter"/> methods.</param>
+    /// <param name="cancellationToken">Cancels filtering.</param>
+    public OfficeRasterImage Apply(OfficeRasterFilter filter, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(filter);
+        return WithMetadata(filter.Apply(this, cancellationToken));
+    }
+
+    /// <summary>Draws text, with any shadow and outline the options ask for, onto this image.</summary>
+    /// <remarks>
+    /// This image is changed. The rectangle places the measured text and gives its wrap width when wrapping is on; its height
+    /// does not drop lines, and glyphs are cut at its edges only when <see cref="OfficeRasterTextOptions.Clip"/> is on.
+    /// Cancellation can leave text partly drawn.
+    /// </remarks>
+    /// <param name="text">Text to draw.</param>
+    /// <param name="x">Left edge of the text rectangle in pixels.</param>
+    /// <param name="y">Top edge of the text rectangle in pixels.</param>
+    /// <param name="width">Rectangle width in pixels.</param>
+    /// <param name="height">Rectangle height in pixels.</param>
+    /// <param name="color">Text color.</param>
+    /// <param name="options">Font, layout and effects; 16-pixel default font when null.</param>
+    /// <param name="cancellationToken">Cancels layout and drawing.</param>
+    public void DrawText(string? text, double x, double y, double width, double height, OfficeColor color,
+        OfficeRasterTextOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeRasterText.Draw(this, text, x, y, width, height, color, options ?? new OfficeRasterTextOptions(), cancellationToken);
+
+    /// <summary>Measures text with the same fonts and layout <see cref="DrawText"/> uses.</summary>
+    /// <param name="text">Text to measure.</param>
+    /// <param name="options">Font and layout; 16-pixel default font when null.</param>
+    /// <param name="wrapWidth">Wrap width in pixels, required when <see cref="OfficeRasterTextOptions.Wrap"/> is on.</param>
+    /// <param name="cancellationToken">Cancels measurement.</param>
+    public static OfficeTextBlockLayout MeasureText(string? text, OfficeRasterTextOptions? options = null, double? wrapWidth = null,
+        CancellationToken cancellationToken = default) =>
+        OfficeRasterText.Measure(text, options ?? new OfficeRasterTextOptions(), wrapWidth, cancellationToken);
+
+    private OfficeRasterImage WithMetadata(OfficeRasterImage result) {
+        if (Metadata != null && !ReferenceEquals(result, this)) result.Metadata = Metadata.Clone();
+        return result;
+    }
+}

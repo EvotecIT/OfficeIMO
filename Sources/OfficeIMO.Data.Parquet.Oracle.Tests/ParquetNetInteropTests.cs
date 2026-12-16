@@ -25,7 +25,7 @@ public sealed class ParquetNetInteropTests {
             await group.WriteColumnAsync(new DataColumn(texts, labels));
         }
 
-        using (var actual = ParquetDocument.Open(oracleFile, new ParquetReadOptions { LeaveOpen = true })) {
+        using (var actual = ParquetFile.Open(oracleFile, leaveOpen: true)) {
             for (int i = 0; i < numbers.Length; i++) {
                 Assert.True(actual.Read());
                 Assert.Equal(numbers[i], actual.IsDBNull(0) ? (int?)null : actual.GetInt32(0));
@@ -35,7 +35,7 @@ public sealed class ParquetNetInteropTests {
         }
 
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, numbers.Length), new[] {
+        ParquetFile.Write(file, Enumerable.Range(0, numbers.Length), new[] {
             ParquetField.Primitive("id", ParquetType.Int32),
             ParquetField.Primitive("text", ParquetType.String)
         }, i => new object?[] { numbers[i], labels[i] }, new ParquetWriteOptions { Compression = codec });
@@ -80,7 +80,7 @@ public sealed class ParquetNetInteropTests {
         // Dictionaries are off so each pattern decides between delta and PLAIN, in one page and across many pages.
         foreach (int pageBytes in new[] { 16 * 1024 * 1024, 700 }) {
             using var file = new MemoryStream();
-            ParquetDocument.Write(file, Enumerable.Range(0, rows), schema, i => new object?[] { ints[i], longs[i] },
+            ParquetFile.Write(file, Enumerable.Range(0, rows), schema, i => new object?[] { ints[i], longs[i] },
                 new ParquetWriteOptions { MaxPageBytes = pageBytes, DictionaryEncoding = false });
 
             file.Position = 0;
@@ -94,7 +94,7 @@ public sealed class ParquetNetInteropTests {
             }
 
             file.Position = 0;
-            using var reader = ParquetDocument.Open(file, new ParquetReadOptions { LeaveOpen = true });
+            using var reader = ParquetFile.Open(file, leaveOpen: true);
             for (int i = 0; i < rows; i++) {
                 Assert.True(reader.Read());
                 Assert.Equal(ints[i], reader.IsDBNull(0) ? null : reader.GetInt32(0));
@@ -110,7 +110,7 @@ public sealed class ParquetNetInteropTests {
         DateTime[] days = Enumerable.Range(0, 400).Select(i => start.AddDays(i)).ToArray();
         DateTime[] stamps = Enumerable.Range(0, 400).Select(i => start.AddSeconds(i * 37.5)).ToArray();
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, days.Length), new[] {
+        ParquetFile.Write(file, Enumerable.Range(0, days.Length), new[] {
             ParquetField.Primitive("day", ParquetType.Date, false),
             ParquetField.Primitive("stamp", ParquetType.TimestampMicros, false, adjustedToUtc: true)
         }, i => new object?[] { days[i], stamps[i] }, new ParquetWriteOptions { DictionaryEncoding = false });
@@ -128,7 +128,7 @@ public sealed class ParquetNetInteropTests {
     [Fact]
     public async Task DeltaEncodingCanBeTurnedOffForPlainOnlyReaders() {
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, 500), new[] { ParquetField.Primitive("id", ParquetType.Int32, false) },
+        ParquetFile.Write(file, Enumerable.Range(0, 500), new[] { ParquetField.Primitive("id", ParquetType.Int32, false) },
             i => new object?[] { i }, new ParquetWriteOptions { DeltaEncoding = false, DictionaryEncoding = false });
         file.Position = 0;
         using var oracle = await global::Parquet.ParquetReader.CreateAsync(file);
@@ -148,7 +148,7 @@ public sealed class ParquetNetInteropTests {
             _ => "value " + (i % 5)
         }).ToArray();
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, labels.Length), new[] { ParquetField.Primitive("text", ParquetType.String) },
+        ParquetFile.Write(file, Enumerable.Range(0, labels.Length), new[] { ParquetField.Primitive("text", ParquetType.String) },
             i => new object?[] { labels[i] });
         file.Position = 0;
         using var oracle = await global::Parquet.ParquetReader.CreateAsync(file);

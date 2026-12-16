@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 maxResponseBytes: options.MaxImageBytes,
                                 cancellationToken: cancellationToken).ConfigureAwait(false);
                             using var image = new MemoryStream(bytes, writable: false);
-                            slide.BackgroundImage(image, DetectImageType(bytes));
+                            slide.SetBackgroundImageFromStream(image, DetectImageType(bytes));
                         } catch (Exception ex) when (!(ex is OperationCanceledException)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Warning,
@@ -138,7 +138,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                     action: TranslationAction.Skip);
                             }
                         } else if (element.Table != null && element.Table.Rows > 0 && element.Table.Columns > 0) {
-                            PowerPointTable table = slide.AddTable(element.Table.Rows,element.Table.Columns,global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(Math.Max(1, width)),global::OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
+                            PowerPointTable table = slide.AddTableAt(element.Table.Rows,element.Table.Columns,global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(Math.Max(1, width)),global::OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
                             ApplyTransform(table, geometry);
                             for (int row = 0; row < Math.Min(table.Rows.Count, element.Table.TableRows.Count); row++) {
                                 for (int column = 0; column < Math.Min(table.Rows[row].Cells.Count, element.Table.TableRows[row].TableCells.Count); column++) {
@@ -162,7 +162,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                     maxResponseBytes: options.MaxImageBytes,
                                     cancellationToken: cancellationToken).ConfigureAwait(false);
                                 using var image = new MemoryStream(bytes, writable: false);
-                                PowerPointImage picture = slide.AddImage(image, DetectImageType(bytes), OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(Math.Max(1, width)), OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
+                                PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(Math.Max(1, width)), OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
                                 ApplyTransform(picture, geometry);
                             } catch (Exception ex) when (!(ex is OperationCanceledException)) {
                                 report.Add(OfficeDiagnosticSeverity.Warning, "Images", "A native Google Slides image could not be downloaded; Drive-export import remains the broad fallback.", code: "SLIDES.IMPORT.IMAGE_FALLBACK", action: TranslationAction.Skip);
@@ -332,11 +332,11 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             if (background != null) {
                 if (string.Equals(background.PropertyState, "NOT_RENDERED", StringComparison.OrdinalIgnoreCase)) {
                     target.FillColor = OfficeColor.White;
-                    target.FillTransparency = 100;
+                    target.FillOpacity = 0D;
                 } else if (background.SolidFill?.Color?.RgbColor is GoogleSlidesApiRgbColor fillColor) {
                     target.FillColor = OfficeColor.Parse(ToHex(fillColor), OfficeColorSyntax.Hex);
                     if (background.SolidFill.Alpha.HasValue) {
-                        target.FillTransparency = ToTransparency(background.SolidFill.Alpha.Value);
+                        target.FillOpacity = Math.Max(0d, Math.Min(1d, background.SolidFill.Alpha.Value));
                     }
                 } else if (background.SolidFill != null) {
                     AddShapeStyleDiagnostic(report, objectId, "fill uses a theme color that cannot be resolved without its inherited color scheme");
@@ -346,19 +346,19 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             GoogleSlidesApiOutline? outline = source.ShapeProperties?.Outline;
             if (outline == null) return;
             if (string.Equals(outline.PropertyState, "NOT_RENDERED", StringComparison.OrdinalIgnoreCase)) {
-                target.OutlineColor = null;
-                target.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0);
+                target.StrokeColor = null;
+                target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
                 return;
             }
 
             GoogleSlidesApiSolidFill? outlineFill = outline.OutlineFill?.SolidFill;
             if (outlineFill?.Color?.RgbColor is GoogleSlidesApiRgbColor outlineColor) {
-                target.OutlineColor = OfficeColor.Parse(ToHex(outlineColor), OfficeColorSyntax.Hex);
+                target.StrokeColor = OfficeColor.Parse(ToHex(outlineColor), OfficeColorSyntax.Hex);
             } else if (outlineFill != null) {
                 AddShapeStyleDiagnostic(report, objectId, "outline uses a theme color that cannot be resolved without its inherited color scheme");
             }
             if (outline.Weight != null) {
-                target.OutlineWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0, ToPoints(outline.Weight)));
+                target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0, ToPoints(outline.Weight)));
             }
             if (outlineFill?.Alpha is double alpha && Math.Abs(alpha - 1d) > 0.0000001) {
                 AddShapeStyleDiagnostic(report, objectId, "outline transparency is not representable by the current PowerPoint shape API");
@@ -399,7 +399,6 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
         private static string ToHex(GoogleSlidesApiRgbColor color) => $"{ToByte(color.Red):X2}{ToByte(color.Green):X2}{ToByte(color.Blue):X2}";
         private static int ToByte(double component) => Math.Max(0, Math.Min(255, (int)Math.Round(component * 255d)));
-        private static int ToTransparency(double alpha) => (int)Math.Round((1d - Math.Max(0d, Math.Min(1d, alpha))) * 100d);
         private static bool TryMapShapeType(string? shapeType, out OfficePresetShapeType mapped) {
             switch (shapeType) {
                 case "RECTANGLE": mapped = OfficePresetShapeType.Rectangle; return true;

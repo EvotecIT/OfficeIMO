@@ -454,7 +454,7 @@ public sealed class EmailStoreMailboxConversionTests {
             new[] { typeof(Stream), typeof(bool), typeof(long), typeof(EmailStoreReaderOptions), typeof(IEmailStoreSessionBackend) },
             modifiers: null);
         Assert.NotNull(constructor);
-        return (EmailStoreSession)constructor!.Invoke(new object[] { Stream.Null, true, 0L, EmailStoreReaderOptions.Default, backend });
+        return (EmailStoreSession)constructor!.Invoke(new object[] { Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend });
     }
 
     /// <summary>

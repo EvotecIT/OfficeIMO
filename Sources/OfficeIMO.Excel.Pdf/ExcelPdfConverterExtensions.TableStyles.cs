@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel.Pdf {
                 : null;
             if (cellIcons != null) {
                 tableStyle.CellIcons = cellIcons;
-                tableStyle.CellPaddings = CreateIconCellPaddings(cellIcons, tableStyle.CellPaddings, tableStyle.CellPaddingLeft?.ToPoints() ?? tableStyle.CellPaddingX.ToPoints());
+                tableStyle.CellPaddings = CreateIconCellPaddings(cellIcons, tableStyle.CellPaddings, tableStyle.EffectiveCellPaddingLeft);
             }
 
             Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>? cellAlignments = CreateCellAlignments(styles, rowIndexes, columnOffset, exportedColumns);
@@ -75,11 +75,13 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             return new PdfCore.PdfTableStyle {
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3),
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(230, 238, 247),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121),
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
             };
         }
 
@@ -117,9 +119,8 @@ namespace OfficeIMO.Excel.Pdf {
                 .Select(height => (double?)Math.Max(1D, height * scale))
                 .ToList()) is { } lengths7041 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths7041, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
 
-            tableStyle.CellPaddingY *= scale;
-            tableStyle.CellPaddingTop = (ScaleOptional(tableStyle.CellPaddingTop?.ToPoints(), scale)) is { } points7243 ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(points7243) : null;
-            tableStyle.CellPaddingBottom = (ScaleOptional(tableStyle.CellPaddingBottom?.ToPoints(), scale)) is { } points7335 ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(points7335) : null;
+            tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(tableStyle.EffectiveCellPaddingTop * scale);
+            tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(tableStyle.EffectiveCellPaddingBottom * scale);
             double bodyFontSize = tableStyle.FontSize?.ToPoints() ?? defaultFontSize;
             tableStyle.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleFontSize(tableStyle.FontSize?.ToPoints(), defaultFontSize, scale));
             tableStyle.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(ScaleFontSize(tableStyle.HeaderFontSize?.ToPoints(), bodyFontSize, scale));
@@ -132,8 +133,8 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double CalculateFitToHeightMaxHeight(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
-            PdfCore.PdfPageSize pageSize = GetEffectivePageSize(options, pageSetup);
-            PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, pageSetup);
+            global::OfficeIMO.OfficePageSize pageSize = GetEffectivePageSize(options, pageSetup);
+            global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, pageSetup);
             double pageContentHeight = Math.Max(24D, pageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints());
             uint fitToHeight = pageSetup?.FitToHeight ?? 1U;
             return pageContentHeight * Math.Max(1U, fitToHeight);
@@ -156,7 +157,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static double GetDefaultApproximateRowHeight(PdfCore.PdfTableStyle tableStyle, double defaultFontSize) {
             double fontSize = tableStyle.FontSize?.ToPoints() ?? defaultFontSize;
             double lineHeight = tableStyle.LineHeight.HasValue ? fontSize * tableStyle.LineHeight.Value : fontSize * 1.4D;
-            return Math.Max(tableStyle.MinRowHeight.ToPoints(), lineHeight + tableStyle.CellPaddingY.ToPoints() * 2D);
+            return Math.Max(tableStyle.MinRowHeight.ToPoints(), lineHeight + tableStyle.EffectiveCellPaddingTop + tableStyle.EffectiveCellPaddingBottom);
         }
 
         private static double? ScaleOptional(double? value, double scale) {
@@ -172,14 +173,14 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double CalculateFitToWidthMaxWidth(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
-            PdfCore.PdfPageSize pageSize = GetEffectivePageSize(options, pageSetup);
-            PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, pageSetup);
+            global::OfficeIMO.OfficePageSize pageSize = GetEffectivePageSize(options, pageSetup);
+            global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, pageSetup);
             return Math.Max(24D, pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints());
         }
 
-        private static PdfCore.PdfPageSize GetEffectivePageSize(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
+        private static global::OfficeIMO.OfficePageSize GetEffectivePageSize(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
             if (options.PageSize.HasValue) {
-                PdfCore.PdfPageSize pageSize = options.PageSize.Value;
+                global::OfficeIMO.OfficePageSize pageSize = options.PageSize.Value;
                 if (pageSetup?.Orientation == OfficePageOrientation.Landscape) {
                     return pageSize.Landscape();
                 }
@@ -196,10 +197,10 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             OfficePageSize officePageSize = ExcelPageSetupGeometry.ResolvePageSize(pageSetup, OfficePageSizes.Letter);
-            return new PdfCore.PdfPageSize(officePageSize.Width,officePageSize.Height);
+            return new global::OfficeIMO.OfficePageSize(officePageSize.Width,officePageSize.Height);
         }
 
-        private static PdfCore.PdfPageMargins GetEffectiveMargins(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
+        private static global::OfficeIMO.OfficeInsets GetEffectiveMargins(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
             if (options.Margins.HasValue) {
                 return options.Margins.Value;
             }
@@ -209,14 +210,14 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             if (options.PdfOptions?.HasExplicitMargins == true) {
-                return options.PdfOptions.PageSetup.Margins.ToPdfPageMargins();
+                return options.PdfOptions.Margins;
             }
 
             return ExcelNormalMargins;
         }
 
         /// <summary>Excel's Normal margins: 0.7 in left and right, 0.75 in top and bottom.</summary>
-        private static readonly PdfCore.PdfPageMargins ExcelNormalMargins = new PdfCore.PdfPageMargins(OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D), OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D));
+        private static readonly global::OfficeIMO.OfficeInsets ExcelNormalMargins = new global::OfficeIMO.OfficeInsets(OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D), OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D));
 
         /// <summary>Excel's Normal header and footer margin, in inches.</summary>
         private const double ExcelNormalHeaderFooterMarginInches = 0.3D;
@@ -394,7 +395,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 for (int column = columnOffset; column < columns; column++) {
-                    global::OfficeIMO.OfficeAlignment? alignment = ToPdfHorizontalAlignment(styles[row, column]?.HorizontalAlignment);
+                    global::OfficeIMO.OfficeAlignment? alignment = ToPdfHorizontalAlignment(styles[row, column]?.HorizontalAlignmentToken);
                     if (alignment.HasValue) {
                         alignments ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
                         alignments[(localRow, column - columnOffset)] = alignment.Value;
@@ -420,7 +421,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 for (int column = columnOffset; column < columns; column++) {
-                    global::OfficeIMO.OfficeTextVerticalAlignment? alignment = ToPdfVerticalAlignment(styles[row, column]?.VerticalAlignment);
+                    global::OfficeIMO.OfficeTextVerticalAlignment? alignment = ToPdfVerticalAlignment(styles[row, column]?.VerticalAlignmentToken);
                     if (alignment.HasValue) {
                         alignments ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
                         alignments[(localRow, column - columnOffset)] = alignment.Value;

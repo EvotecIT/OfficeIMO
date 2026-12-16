@@ -59,7 +59,7 @@ public sealed class PdfCanvasTextBoxTruncationTests {
     private static PdfCreateOptions Options() => new() {
         BackgroundColor = null,
         EmbedDefaultFonts = false,
-        PageSetup = { Size = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(300)) }
+        PageSetup = { Size = new OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(300)) }
     };
 
     private static byte[] Render(string text, double height) => Render(new PdfTextRun(text), height).ToBytes();
@@ -74,8 +74,8 @@ public sealed class PdfCanvasTextBoxTruncationTests {
             new PdfCanvasTextBoxStyle {
                 Background = null,
                 BorderColor = null,
-                PaddingX = OfficeLength.Points(0),
-                PaddingY = OfficeLength.Points(0),
+                PaddingLeft = OfficeLength.Points(0), PaddingRight = OfficeLength.Points(0),
+                PaddingTop = OfficeLength.Points(0), PaddingBottom = OfficeLength.Points(0),
                 FontSize = fontSize is double size ? OfficeLength.Points(size) : null,
                 LineHeight = lineHeight is double leading ? OfficeLength.Points(leading) : null,
                 TruncateWrappedLines = true

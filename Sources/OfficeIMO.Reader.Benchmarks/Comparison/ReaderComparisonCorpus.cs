@@ -37,13 +37,13 @@ internal static class ReaderComparisonCorpus {
     private static ReaderComparisonCase CreateWord() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Evidence policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Evidence policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Policy portal: ")
-                .AddHyperlink("Open policy portal", new Uri("https://example.com/policy"), addStyle: true);
+                .AddHyperlink("Open policy portal", new Uri("https://example.com/policy"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
             document.AddParagraph("Footnote anchor")
-                .AddFootNote("Footnote retention marker");
+                .AddFootnote("Footnote retention marker");
             WordTable table = document.AddTable(2, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Control";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Status";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Retention marker";
@@ -113,7 +113,7 @@ internal static class ReaderComparisonCorpus {
             table.GetCell(1, 0).Text = "Presentation table marker";
             table.GetCell(1, 1).Text = "42";
             using var image = new MemoryStream(Convert.FromBase64String(TinyPngBase64));
-            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png);
+            slide.AddImage(image);
             slide.Notes.Text = "Presenter notes retention marker";
             PowerPointSlide nextSlide = presentation.AddSlide();
             nextSlide.AddTextBox("Second slide marker");
@@ -303,16 +303,16 @@ internal static class ReaderComparisonCorpus {
             Date = new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero)
         };
         message.Body.Text = "MSG body retention marker";
-        message.Recipients.Add(new EmailRecipient(
+        message.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader Recipient")));
-        message.Attachments.Add(new EmailAttachment {
+        message.AddAttachment(new EmailAttachment {
             FileName = "evidence.txt",
             ContentType = "text/plain",
             Content = Encoding.UTF8.GetBytes("MSG attachment retention marker"),
             Length = "MSG attachment retention marker".Length
         });
-        byte[] bytes = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.OutlookMsg);
+        byte[] bytes = message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 
         return Case("msg", "evidence-message.msg", bytes,
             Probe("subject", ReaderComparisonProbeKind.ContainsText, "MSG evidence subject"),

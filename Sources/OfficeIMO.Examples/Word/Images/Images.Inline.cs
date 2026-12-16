@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var file = System.IO.Path.Combine(imagePaths, "PrzemyslawKlysAndKulkozaurr.jpg");
                 var paragraph = document.AddParagraph();
-                var pargraphWithImage = paragraph.AddImage(file, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Przemek and Kulek on an image" });
+                var pargraphWithImage = paragraph.AddImage(file, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.InLineWithText, AltText = "Przemek and Kulek on an image" });
 
                 // Console.WriteLine("Image is inline: " + pargraphWithImage.Image.Rotation);
 
@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Word {
                 //pargraphWithImage.Image.Shape = ShapeTypeValues.Cloud;
                 //pargraphWithImage.Image.Description = "Other description";
 
-                var pargraphWithImage1 = paragraph.AddImage(file, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.BehindText, AltText = "Przemek and Kulek on an image" });
+                var pargraphWithImage1 = paragraph.AddImage(file, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.BehindText, AltText = "Przemek and Kulek on an image" });
 
                 //pargraphWithImage1.Image.WrapImage = WrapImageText.BehindText;
 

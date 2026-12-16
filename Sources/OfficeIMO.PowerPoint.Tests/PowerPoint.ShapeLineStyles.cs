@@ -17,9 +17,14 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape line = slide.AddLine(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), "ArrowLine");
-                    line.OutlineColor = OfficeColor.Parse("FF0000");
-                    line.OutlineDash = PowerPointLineDashStyle.Dash;
-                    line.LineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Stealth, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
+                    line.StrokeColor = OfficeColor.Parse("FF0000");
+                    line.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
+                    line.StartArrow = OfficeLineMarkerKind.Triangle;
+                    line.EndArrow = OfficeLineMarkerKind.Stealth;
+                    line.StartArrowWidth = OfficeLineMarkerSize.Medium;
+                    line.EndArrowWidth = OfficeLineMarkerSize.Medium;
+                    line.StartArrowLength = OfficeLineMarkerSize.Medium;
+                    line.EndArrowLength = OfficeLineMarkerSize.Medium;
                     presentation.Save();
                 }
 
@@ -53,7 +58,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape line = slide.AddLine(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), "JoinedArrowLine");
-                    line.OutlineColor = OfficeColor.Parse("156082");
+                    line.StrokeColor = OfficeColor.Parse("156082");
                     presentation.Save();
                 }
 
@@ -69,7 +74,9 @@ namespace OfficeIMO.Tests {
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointShape line = presentation.Slides[0].GetShape("JoinedArrowLine")!;
-                    line.LineEnds(null, OfficeLineMarkerKind.Triangle, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
+                    line.EndArrow = OfficeLineMarkerKind.Triangle;
+                    line.EndArrowWidth = OfficeLineMarkerSize.Medium;
+                    line.EndArrowLength = OfficeLineMarkerSize.Medium;
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
                 }
@@ -85,11 +92,11 @@ namespace OfficeIMO.Tests {
                     A.Outline outline = lineShape.ShapeProperties!.GetFirstChild<A.Outline>()!;
                     var children = outline.ChildElements.ToList();
                     int roundIndex = children.FindIndex(child => child is A.Round);
-                    int headIndex = children.FindIndex(child => child is A.HeadEnd);
+                    int tailIndex = children.FindIndex(child => child is A.TailEnd);
 
                     Assert.True(roundIndex >= 0);
-                    Assert.True(headIndex >= 0);
-                    Assert.True(roundIndex < headIndex);
+                    Assert.True(tailIndex >= 0);
+                    Assert.True(roundIndex < tailIndex);
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -106,9 +113,14 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape line = slide.AddLine(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), "ReverseStyledArrowLine");
 
-                    line.LineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Stealth, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
-                    line.OutlineColor = OfficeColor.Parse("156082");
-                    line.OutlineDash = PowerPointLineDashStyle.DashDot;
+                    line.StartArrow = OfficeLineMarkerKind.Triangle;
+                    line.EndArrow = OfficeLineMarkerKind.Stealth;
+                    line.StartArrowWidth = OfficeLineMarkerSize.Medium;
+                    line.EndArrowWidth = OfficeLineMarkerSize.Medium;
+                    line.StartArrowLength = OfficeLineMarkerSize.Medium;
+                    line.EndArrowLength = OfficeLineMarkerSize.Medium;
+                    line.StrokeColor = OfficeColor.Parse("156082");
+                    line.StrokeDashStyle = OfficeStrokeDashStyle.DashDot;
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
@@ -152,23 +164,23 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape noFillShape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            noFillShape.OutlineColor = OfficeColor.Parse("112233");
+            noFillShape.StrokeColor = OfficeColor.Parse("112233");
             Shape noFillMarkup = PowerPointPackageFixture.ReadShapeMarkup(noFillShape);
             A.Outline noFillOutline = noFillMarkup.ShapeProperties!.GetFirstChild<A.Outline>()!;
             noFillOutline.RemoveAllChildren<A.SolidFill>();
             noFillOutline.PrependChild(new A.NoFill());
 
             PowerPointPackageFixture.WriteShapeMarkup(noFillShape, noFillMarkup);
-            noFillShape.OutlineTransparency = 40;
+            noFillShape.StrokeOpacity = 0.6D;
             noFillOutline = PowerPointPackageFixture.ReadShapeMarkup(noFillShape).ShapeProperties!.GetFirstChild<A.Outline>()!;
 
             Assert.NotNull(noFillOutline.GetFirstChild<A.NoFill>());
             Assert.Null(noFillOutline.GetFirstChild<A.SolidFill>());
-            Assert.Null(noFillShape.OutlineTransparency);
+            Assert.Null(noFillShape.StrokeOpacity);
 
             PowerPointAutoShape gradientShape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(130), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            gradientShape.OutlineColor = OfficeColor.Parse("445566");
+            gradientShape.StrokeColor = OfficeColor.Parse("445566");
             Shape gradientMarkup = PowerPointPackageFixture.ReadShapeMarkup(gradientShape);
             A.Outline gradientOutline = gradientMarkup.ShapeProperties!.GetFirstChild<A.Outline>()!;
             gradientOutline.RemoveAllChildren<A.SolidFill>();
@@ -186,7 +198,7 @@ namespace OfficeIMO.Tests {
             gradientOutline.PrependChild(gradient);
 
             PowerPointPackageFixture.WriteShapeMarkup(gradientShape, gradientMarkup);
-            gradientShape.OutlineTransparency = 60;
+            gradientShape.StrokeOpacity = 0.4D;
             gradientOutline = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.Outline>()!;
 
             Assert.Null(gradientOutline.GetFirstChild<A.SolidFill>());
@@ -194,8 +206,8 @@ namespace OfficeIMO.Tests {
             Assert.All(gradient.Descendants<A.GradientStop>(), stop =>
                 Assert.Equal(40000, stop.Descendants<A.Alpha>()
                     .Single().Val!.Value));
-            Assert.Equal(60, gradientShape.OutlineTransparency);
-            gradientShape.OutlineTransparency = null;
+            Assert.Equal(0.4D, gradientShape.StrokeOpacity!.Value, 3);
+            gradientShape.StrokeOpacity = null;
             gradient = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.GradientFill>()!;
             Assert.DoesNotContain(gradient.Descendants<A.Alpha>(), _ => true);
             Assert.Empty(presentation.ValidateWithSchema());
@@ -228,8 +240,8 @@ namespace OfficeIMO.Tests {
             color.Append(new A.Alpha { Val = 65000 });
 
             PowerPointPackageFixture.WriteShapeMarkup(shape, nativeShape);
-            Assert.Equal(35, shape.OutlineTransparency);
-            shape.OutlineTransparency = null;
+            Assert.Equal(0.65D, shape.StrokeOpacity!.Value, 3);
+            shape.StrokeOpacity = null;
 
             nativeShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
             Assert.Null(nativeShape.ShapeStyle!.LineReference!.Descendants<A.Alpha>().SingleOrDefault());
@@ -251,12 +263,12 @@ namespace OfficeIMO.Tests {
                 noFillProperties.GetFirstChild<A.PresetGeometry>()!);
 
             PowerPointPackageFixture.WriteShapeMarkup(noFillShape, noFillMarkup);
-            noFillShape.FillTransparency = 40;
+            noFillShape.FillOpacity = 0.6D;
             noFillProperties = PowerPointPackageFixture.ReadShapeMarkup(noFillShape).ShapeProperties!;
 
             Assert.NotNull(noFillProperties.GetFirstChild<A.NoFill>());
             Assert.Null(noFillProperties.GetFirstChild<A.SolidFill>());
-            Assert.Null(noFillShape.FillTransparency);
+            Assert.Null(noFillShape.FillOpacity);
             noFillShape.FillColor = OfficeColor.Parse("445566");
             noFillProperties = PowerPointPackageFixture.ReadShapeMarkup(noFillShape).ShapeProperties!;
             Assert.Null(noFillProperties.GetFirstChild<A.NoFill>());
@@ -282,7 +294,7 @@ namespace OfficeIMO.Tests {
                 gradientProperties.GetFirstChild<A.PresetGeometry>()!);
 
             PowerPointPackageFixture.WriteShapeMarkup(gradientShape, gradientMarkup);
-            gradientShape.FillTransparency = 60;
+            gradientShape.FillOpacity = 0.4D;
             gradientProperties = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!;
 
             Assert.Null(gradientProperties.GetFirstChild<A.SolidFill>());
@@ -290,8 +302,8 @@ namespace OfficeIMO.Tests {
             Assert.All(gradient.Descendants<A.GradientStop>(), stop =>
                 Assert.Equal(40000, stop.Descendants<A.Alpha>()
                     .Single().Val!.Value));
-            Assert.Equal(60, gradientShape.FillTransparency);
-            gradientShape.FillTransparency = null;
+            Assert.Equal(0.4D, gradientShape.FillOpacity!.Value, 3);
+            gradientShape.FillOpacity = null;
             gradient = PowerPointPackageFixture.ReadShapeMarkup(gradientShape).ShapeProperties!.GetFirstChild<A.GradientFill>()!;
             Assert.DoesNotContain(gradient.Descendants<A.Alpha>(), _ => true);
             Assert.Empty(presentation.ValidateWithSchema());
@@ -322,7 +334,7 @@ namespace OfficeIMO.Tests {
                 properties.GetFirstChild<A.PresetGeometry>()!);
 
             PowerPointPackageFixture.WriteShapeMarkup(shape, native);
-            shape.FillTransparency = 35;
+            shape.FillOpacity = 0.65D;
             properties = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!;
 
             A.Blip blip = properties.GetFirstChild<A.BlipFill>()!.Blip!;
@@ -332,8 +344,8 @@ namespace OfficeIMO.Tests {
                 child => child.LocalName != "alphaModFix"
                     && child.LocalName.StartsWith("alpha",
                         StringComparison.Ordinal));
-            Assert.Equal(35, shape.FillTransparency);
-            shape.FillTransparency = null;
+            Assert.Equal(0.65D, shape.FillOpacity!.Value, 3);
+            shape.FillOpacity = null;
             Assert.Null(PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!.GetFirstChild<A.BlipFill>()!
                 .Blip!.GetFirstChild<A.AlphaModulationFixed>());
             Assert.Empty(presentation.ValidateWithSchema());
@@ -346,7 +358,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = presentation.AddSlide()
                 .AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
             shape.FillColor = OfficeColor.Parse("112233");
-            shape.OutlineColor = OfficeColor.Parse("445566");
+            shape.StrokeColor = OfficeColor.Parse("445566");
             Shape native = PowerPointPackageFixture.ReadShapeMarkup(shape);
             ShapeProperties properties = native.ShapeProperties!;
             A.RgbColorModelHex fillColor = properties
@@ -360,8 +372,8 @@ namespace OfficeIMO.Tests {
                 new A.AlphaModulation { Val = 50000 });
 
             PowerPointPackageFixture.WriteShapeMarkup(shape, native);
-            shape.FillTransparency = 20;
-            shape.OutlineTransparency = 30;
+            shape.FillOpacity = 0.8D;
+            shape.StrokeOpacity = 0.7D;
             properties = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!;
             fillColor = properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;
             outlineColor = properties.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;
@@ -378,8 +390,8 @@ namespace OfficeIMO.Tests {
                 child => child.LocalName != "alpha"
                     && child.LocalName.StartsWith("alpha",
                         StringComparison.Ordinal));
-            Assert.Equal(20, shape.FillTransparency);
-            Assert.Equal(30, shape.OutlineTransparency);
+            Assert.Equal(0.8D, shape.FillOpacity!.Value, 3);
+            Assert.Equal(0.7D, shape.StrokeOpacity!.Value, 3);
             Assert.Empty(presentation.ValidateWithSchema());
         }
 
@@ -397,7 +409,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointPackageFixture.WriteShapeMarkup(shape, native);
             Assert.Throws<NotSupportedException>(() =>
-                shape.FillTransparency = 35);
+                shape.FillOpacity = 0.65D);
 
             properties = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!;
             Assert.NotNull(properties.GetFirstChild<A.GroupFill>());

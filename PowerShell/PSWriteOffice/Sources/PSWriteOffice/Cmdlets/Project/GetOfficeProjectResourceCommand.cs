@@ -10,6 +10,12 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Returns project resources.</summary>
 ///   <code>$project | Get-OfficeProjectResource</code>
 /// </example>
+/// <example>
+///   <summary>Look up resources by UID.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
+/// Get-OfficeProjectResource -Document $project -Uid 1, 2 | Select-Object Uid, Name</code>
+///   <para>Returns only the resources with the given UIDs.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeProjectResource", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectResource))]
 public sealed class GetOfficeProjectResourceCommand : PSCmdlet {

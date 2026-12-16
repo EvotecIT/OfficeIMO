@@ -10,6 +10,16 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Flattens forms or annotations, or adds a searchable OCR text layer, writing a new PDF.</summary>
 /// <example><summary>Use the native OfficePdf command.</summary><code>Update-OfficePdf -Path .\Forms\Access-Request-Ada.pdf -OutputPath .\Forms\Access-Request-Ada-Final.pdf -FlattenForm</code></example>
+/// <example>
+///   <summary>Make scans searchable.</summary>
+///   <code>$ocr = New-OfficeOcrOptions -Language English, Polish
+/// $null = New-Item -Path .\Scans\Searchable -ItemType Directory -Force
+/// Get-ChildItem -Path .\Scans -Filter '*.pdf' | ForEach-Object {
+///     $output = Join-Path -Path .\Scans\Searchable -ChildPath $_.Name
+///     Update-OfficePdf -Path $_.FullName -OutputPath $output -Searchable -OcrOptions $ocr -PassThru
+/// }</code>
+///   <para>Adds an OCR text layer in English and Polish to each scanned PDF so the files can be searched and indexed.</para>
+/// </example>
 [Cmdlet("Update", "OfficePdf", DefaultParameterSetName = "Flatten", SupportsShouldProcess = true)]
 [OutputType(typeof(object))]
 public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
@@ -160,8 +170,8 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
                 document = recognized.Document;
                 result = recognized;
             } else {
-                if (FlattenForm) document = formOptions == null ? document.Forms.Flatten() : document.Forms.Flatten(formOptions);
-                if (FlattenAnnotation) document = document.FlattenVisualAnnotations();
+                if (FlattenForm) document.Forms.Flatten(formOptions);
+                if (FlattenAnnotation) document.FlattenVisualAnnotations();
                 result = document;
             }
             PdfCommandUtilities.EnsureDirectory(pair.Output);

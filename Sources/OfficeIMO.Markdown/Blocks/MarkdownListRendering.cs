@@ -117,7 +117,7 @@ internal static class MarkdownListRendering {
         var renderOptions = HtmlRenderContext.Options;
         bool needsInlineTaskMarker = renderOptions == null
             || renderOptions.DocumentOutput.DefaultStyles == OfficeHtmlStyleDelivery.None
-            || HtmlRenderer.GetEffectiveStyle(renderOptions) == MarkdownHtmlStyle.Plain;
+            || HtmlRenderer.GetEffectiveStyle(renderOptions) == OfficeHtmlStyle.Plain;
         int[]? scopeStartByLevel = maxLevel == 0 ? null : new int[maxLevel + 1];
         int currentLevel = 0;
         bool liOpen = false;

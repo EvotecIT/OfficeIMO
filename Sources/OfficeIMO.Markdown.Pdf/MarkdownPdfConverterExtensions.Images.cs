@@ -11,7 +11,7 @@ public static partial class MarkdownPdfConverterExtensions {
     private static void RenderImageBlock(PdfCore.PdfDocument pdf, ImageBlock image, MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme) {
         if (!TryReadImageBytes(image.Path, options, out byte[] bytes, out string sourceName, out string warningCode, out string warningMessage)) {
             AddWarning(options, warningCode, image.Path, warningMessage);
-            RenderImagePlaceholder(pdf, image.PlainAlt ?? image.Alt ?? image.Path, visualTheme);
+            RenderImagePlaceholder(pdf, image.PlainAltText ?? image.AltText ?? image.Path, visualTheme);
             return;
         }
 
@@ -21,10 +21,10 @@ public static partial class MarkdownPdfConverterExtensions {
             sourceName,
             image.Width?.ToPoints(),
             image.Height?.ToPoints(),
-            image.PlainAlt ?? image.Alt,
+            image.PlainAltText ?? image.AltText,
             image.Caption,
             NormalizeAbsoluteLink(image.LinkUrl),
-            image.LinkTitle ?? image.PlainAlt ?? image.Alt,
+            image.LinkTitle ?? image.PlainAltText ?? image.AltText,
             options,
             visualTheme);
     }
@@ -35,12 +35,12 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         if (inlines.Nodes[0] is ImageInline image) {
-            RenderInlineImageFigure(pdf, image.Src, image.PlainAlt.Length == 0 ? image.Alt : image.PlainAlt, image.Title, linkUrl: null, linkTitle: null, options, visualTheme);
+            RenderInlineImageFigure(pdf, image.Src, image.PlainAltText.Length == 0 ? image.AltText : image.PlainAltText, image.Title, linkUrl: null, linkTitle: null, options, visualTheme);
             return true;
         }
 
         if (inlines.Nodes[0] is ImageLinkInline imageLink) {
-            RenderInlineImageFigure(pdf, imageLink.ImageUrl, imageLink.PlainAlt.Length == 0 ? imageLink.Alt : imageLink.PlainAlt, imageLink.Title, imageLink.LinkUrl, imageLink.LinkTitle, options, visualTheme);
+            RenderInlineImageFigure(pdf, imageLink.ImageUrl, imageLink.PlainAltText.Length == 0 ? imageLink.AltText : imageLink.PlainAltText, imageLink.Title, imageLink.LinkUrl, imageLink.LinkTitle, options, visualTheme);
             return true;
         }
 
@@ -149,7 +149,7 @@ public static partial class MarkdownPdfConverterExtensions {
             drawing = FitSvgFigureToPageHeight(drawing, drawingStyle, pdf.Options);
         }
         drawingStyle.Decorative = string.IsNullOrWhiteSpace(altText);
-        if (!drawingStyle.Decorative) drawingStyle.AlternativeText = altText;
+        if (!drawingStyle.Decorative) drawingStyle.AltText = altText;
         pdf.Drawing(drawing, style: drawingStyle, linkUri: linkUri, linkContents: linkUri == null || string.IsNullOrWhiteSpace(linkContents) ? null : linkContents);
         RenderCaption(pdf, caption, figureStyle);
     }

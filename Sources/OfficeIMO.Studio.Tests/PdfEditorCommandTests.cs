@@ -202,7 +202,7 @@ public sealed class PdfEditorCommandTests {
     [InlineData(270)]
     public void AddImage_FillsTheDrawnRectangleOnRotatedPages(int rotation) {
         byte[] blank = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600D), global::OfficeIMO.OfficeLength.Points(800D)))).ToBytes();
-        byte[] rotated = PdfDocument.Load(new System.IO.MemoryStream(blank)).Pages.Rotate(rotation, OfficePageSelector.From(1)).ToBytes();
+        byte[] rotated = PdfDocument.Load(new System.IO.MemoryStream(blank)).Edited(copy => copy.Pages.Rotate(rotation, OfficePageSelector.From(1))).ToBytes();
 
         byte[] withImage = PdfEditorCommandExecutor.Apply(
             rotated,

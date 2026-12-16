@@ -39,9 +39,9 @@ namespace OfficeIMO.Word.Html {
             WordHtmlExportOptions options,
             bool processNotes,
             List<INode> nodes,
-            List<(int Number, WordFootNote Note)> footnotes,
+            List<(int Number, WordFootnote Note)> footnotes,
             Dictionary<long, int> footnoteMap,
-            List<(int Number, WordEndNote Note)> endnotes,
+            List<(int Number, WordEndnote Note)> endnotes,
             Dictionary<long, int> endnoteMap,
             NoteMarks noteMarks,
             OfficeXmlNode artifactElement, Func<OfficeXmlNode, bool>? visible) {
@@ -49,9 +49,9 @@ namespace OfficeIMO.Word.Html {
                 return false;
             }
 
-            WordFootNote? footnote = artifactElement.IsW("footnoteReference") && artifactElement.IsModelElement()
+            WordFootnote? footnote = artifactElement.IsW("footnoteReference") && artifactElement.IsModelElement()
                 ? run.FootNoteForReference(artifactElement)
-                : artifactElement.IsNone ? run.FootNote : null;
+                : artifactElement.IsNone ? run.Footnote : null;
             if (options.IncludeFootnotes && footnote != null) {
                 if (IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     return true;
@@ -80,9 +80,9 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            WordEndNote? endnote = artifactElement.IsW("endnoteReference") && artifactElement.IsModelElement()
+            WordEndnote? endnote = artifactElement.IsW("endnoteReference") && artifactElement.IsModelElement()
                 ? run.EndNoteForReference(artifactElement)
-                : artifactElement.IsNone ? run.EndNote : null;
+                : artifactElement.IsNone ? run.Endnote : null;
             if (options.IncludeEndnotes && endnote != null) {
                 if (IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     return true;
@@ -136,12 +136,12 @@ namespace OfficeIMO.Word.Html {
             }
 
             // An imported blockquote citation is stored as a cite-reference note and survives a save.
-            if (paragraph.IndentationBefore > OfficeLength.Zero && headingLevel == 0 && (HtmlSemanticMetadata.TryGetBlockquoteCite(paragraph, out _) ||
+            if (paragraph.IndentStart > OfficeLength.Zero && headingLevel == 0 && (HtmlSemanticMetadata.TryGetBlockquoteCite(paragraph, out _) ||
                 paragraph.GetRuns().Any(run => IsBlockquoteCiteReference(run.CharacterStyleId)))) {
                 return true;
             }
 
-            if (headingLevel > 0 || !(paragraph.IndentationBefore > OfficeLength.Zero) || paragraph.IndentationAfter > OfficeLength.Zero) {
+            if (headingLevel > 0 || !(paragraph.IndentStart > OfficeLength.Zero) || paragraph.IndentEnd > OfficeLength.Zero) {
                 return false;
             }
 
@@ -160,11 +160,11 @@ namespace OfficeIMO.Word.Html {
                     continue;
                 }
 
-                if (run.FootNote != null && TryGetNoteCitation(htmlDoc, options, run.FootNote.Paragraphs, out cite)) {
+                if (run.Footnote != null && TryGetNoteCitation(htmlDoc, options, run.Footnote.Paragraphs, out cite)) {
                     return true;
                 }
 
-                if (run.EndNote != null && TryGetNoteCitation(htmlDoc, options, run.EndNote.Paragraphs, out cite)) {
+                if (run.Endnote != null && TryGetNoteCitation(htmlDoc, options, run.Endnote.Paragraphs, out cite)) {
                     return true;
                 }
             }
@@ -195,8 +195,8 @@ namespace OfficeIMO.Word.Html {
 
         private static void DiscoverTransitiveNotes(
             IDocument htmlDoc,
-            List<(int Number, WordFootNote Note)> footnotes, Dictionary<long, int> footnoteMap,
-            List<(int Number, WordEndNote Note)> endnotes, Dictionary<long, int> endnoteMap,
+            List<(int Number, WordFootnote Note)> footnotes, Dictionary<long, int> footnoteMap,
+            List<(int Number, WordEndnote Note)> endnotes, Dictionary<long, int> endnoteMap,
             NoteMarks noteMarks, WordHtmlExportOptions options, CancellationToken cancellationToken) {
             int footIndex = 0, endIndex = 0;
             while (footIndex < footnotes.Count || endIndex < endnotes.Count) {
@@ -267,7 +267,7 @@ namespace OfficeIMO.Word.Html {
         private static void AppendFootnotes(
             IDocument htmlDoc,
             IElement body,
-            List<(int Number, WordFootNote Note)> footnotes,
+            List<(int Number, WordFootnote Note)> footnotes,
             NoteMarks noteMarks,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
@@ -305,7 +305,7 @@ namespace OfficeIMO.Word.Html {
         private static void AppendEndnotes(
             IDocument htmlDoc,
             IElement body,
-            List<(int Number, WordEndNote Note)> endnotes,
+            List<(int Number, WordEndnote Note)> endnotes,
             NoteMarks noteMarks,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {

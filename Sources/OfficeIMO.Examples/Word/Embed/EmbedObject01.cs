@@ -15,7 +15,7 @@ internal static partial class Embed {
             string excelFilePath = System.IO.Path.Combine(templateFolder, "SampleFileExcel.xlsx");
             var imageFilePath = System.IO.Path.Combine(templateFolder, "SampleExcelIcon.png");
 
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
 
             document.Save();
             if (openWord) document.OpenInApplication();

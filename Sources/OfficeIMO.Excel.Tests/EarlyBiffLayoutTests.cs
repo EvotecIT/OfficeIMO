@@ -207,7 +207,7 @@ public sealed class EarlyBiffLayoutTests {
         using ExcelDocument document = ExcelDocument.Load(source);
         ExcelSheet sheet = document.Sheets[0];
         int editedRow = edit is "Show" or "RowLayout" or "RowsLayout" or "RowLayoutClear" ? 3 : 2;
-        ExcelColumnWidth height = ExcelColumnWidth.Length(OfficeLength.Points(24));
+        OfficeLength height = OfficeLength.Points(24);
         switch (edit) {
             case "Height": sheet.RowHeight(editedRow, height); break;
             case "AutoFitRow": sheet.AutoFitRow(editedRow); break;
@@ -224,7 +224,7 @@ public sealed class EarlyBiffLayoutTests {
         destination.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(destination);
         ExcelSheet saved = reopened.Sheets[0];
-        Assert.Equal(OfficeLength.Zero, saved.DefaultRowHeight!.Value.ToLength(saved));
+        Assert.Equal(OfficeLength.Zero, saved.DefaultRowHeight!.Value);
         Assert.Equal(hiddenByDefault, saved.DefaultRowsHidden);
         Assert.Equal(42.25d, saved.Cell(1, 1).GetValue<double>());
         Assert.Equal(2d, saved.Cell(2, 1).GetValue<double>());
@@ -248,14 +248,14 @@ public sealed class EarlyBiffLayoutTests {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value(42.25d);
         Assert.Null(sheet.DefaultRowHeight);
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
+        sheet.RowHeight(1, OfficeLength.Points(24));
         sheet.RowHidden(1, false);
         using var destination = new MemoryStream();
         XDocument worksheet = SaveWorksheet(document, destination);
         destination.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(destination);
         ExcelSheet saved = reopened.Sheets[0];
-        Assert.Equal(OfficeLength.Points(15), saved.DefaultRowHeight!.Value.ToLength(saved));
+        Assert.Equal(OfficeLength.Points(15), saved.DefaultRowHeight!.Value);
         Assert.False(saved.DefaultRowsHidden);
         Assert.Equal(42.25d, saved.Cell(1, 1).GetValue<double>());
         Assert.Equal(15d, (double)worksheet.Root!.Element(Ns + "sheetFormatPr")!.Attribute("defaultRowHeight")!);
@@ -289,7 +289,7 @@ public sealed class EarlyBiffLayoutTests {
         destination.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(destination);
         ExcelSheet saved = reopened.Sheets[0];
-        Assert.Equal(OfficeLength.Points(height), saved.DefaultRowHeight!.Value.ToLength(saved));
+        Assert.Equal(OfficeLength.Points(height), saved.DefaultRowHeight!.Value);
         Assert.Equal(hidden, saved.DefaultRowsHidden);
         Assert.Equal(42.25d, saved.Cell(1, 1).GetValue<double>());
     }

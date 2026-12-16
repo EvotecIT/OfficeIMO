@@ -39,8 +39,8 @@ internal static class NativePagesMarkerIdentitySmoke {
                 "mixed-font" => NativePagesMixedFontListSmoke.Example(),
                 _ => NativePagesMixedSizeListSmoke.Example()
             };
-            var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
-            var before = IWorkSourceDocument.Load(original.ToBytes()).ReadPages().Body.Paragraphs.Where(p => p.Text.Length > 0).ToArray();
+            var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
+            var before = IWorkDocument.Load(original.ToBytes()).ReadPages().Body.Paragraphs.Where(p => p.Text.Length > 0).ToArray();
             var after = projection.Body.Paragraphs.Where(p => p.Text.Length > 0).ToArray();
             Require(projection.Body.IsFormattingComplete && projection.Diagnostics.Count == 0
                 && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0

@@ -32,7 +32,7 @@ public sealed partial class RtfDocument {
         Settings.HyphenateCaps = RetainMergeSetting(Settings.HyphenateCaps, from.HyphenateCaps, hasDestinationContent, nameof(Settings.HyphenateCaps), flattened);
         Settings.ConsecutiveHyphenLimit = RetainMergeSetting(Settings.ConsecutiveHyphenLimit, from.ConsecutiveHyphenLimit, hasDestinationContent, nameof(Settings.ConsecutiveHyphenLimit), flattened);
         Settings.HyphenationZoneTwips = RetainMergeSetting(Settings.HyphenationZoneTwips, from.HyphenationZoneTwips, hasDestinationContent, nameof(Settings.HyphenationZoneTwips), flattened);
-        Settings.FacingPages = RetainMergeSetting(Settings.FacingPages, from.FacingPages, hasDestinationContent, nameof(Settings.FacingPages), flattened);
+        Settings.DifferentOddAndEvenPages = RetainMergeSetting(Settings.DifferentOddAndEvenPages, from.DifferentOddAndEvenPages, hasDestinationContent, nameof(Settings.DifferentOddAndEvenPages), flattened);
         Settings.MirrorMargins = RetainMergeSetting(Settings.MirrorMargins, from.MirrorMargins, hasDestinationContent, nameof(Settings.MirrorMargins), flattened);
         Settings.FormProtection = RetainMergeSetting(Settings.FormProtection, from.FormProtection, hasDestinationContent, nameof(Settings.FormProtection), flattened);
         Settings.RevisionProtection = RetainMergeSetting(Settings.RevisionProtection, from.RevisionProtection, hasDestinationContent, nameof(Settings.RevisionProtection), flattened);

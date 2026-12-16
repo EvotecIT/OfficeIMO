@@ -53,9 +53,14 @@ internal sealed class InvoiceArguments {
         }
         if (result.Inputs.Count == 0 || !result.Batch && result.Inputs.Count != 1) throw new ArgumentException("Supply one input, or use batch for several inputs.");
         bool target = result.Options.ContainsKey("--release") || result.Options.ContainsKey("--syntax") || result.Options.ContainsKey("--profile");
-        if (target) result.Target = new InvoiceXmlOptions(ParseEnum<InvoiceSpecificationRelease>(result.Required("--release")),
-            ParseEnum<InvoiceSyntax>(result.Required("--syntax")), ParseEnum<InvoiceProfile>(result.Required("--profile")),
-            projection ? InvoiceProjectionPolicy.AllowProfileDefinedDataLoss : InvoiceProjectionPolicy.RejectDataLoss);
+        if (target) {
+            result.Target = new InvoiceXmlOptions {
+                Release = ParseEnum<InvoiceSpecificationRelease>(result.Required("--release")),
+                Syntax = ParseEnum<InvoiceSyntax>(result.Required("--syntax")), Profile = ParseEnum<InvoiceProfile>(result.Required("--profile")),
+                LossPolicy = projection ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
+            };
+            result.Target.Validate();
+        }
         else if (projection) throw new ArgumentException("Profile loss requires an explicit target.");
         bool hasEdits = result.Options.Keys.Any(k => k is "--number" or "--issue-date" or "--due-date" or "--buyer-reference" or "--payment-reference");
         if (result.Operation == OfficeInvoiceWorkflowOperation.EditSource) {

@@ -37,10 +37,10 @@ namespace OfficeIMO.Tests {
                 chart.Name = "Retained chart";
                 alias.Title("After save");
                 image.Name = "Retained image";
-                imageAlias.Title = "After save";
+                imageAlias.AltTextTitle = "After save";
                 Assert.Equal("After save", chart.Title);
-                Assert.Equal("After save", image.Title);
-                Assert.True(chart.TryGetData(out _));
+                Assert.Equal("After save", image.AltTextTitle);
+                Assert.True(chart.TryGetChartData(out _));
                 Assert.Equal("Renamed", chart.DataRange?.SheetName);
                 string final = Path.Combine(directory, "final.xlsx");
                 document.Save(final, options);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Retained chart", reopened["Renamed"].Charts.Single().Name);
                 Assert.Equal("After save", reopened["Renamed"].Charts.Single().Title);
                 Assert.Equal("Retained image", reopened["Renamed"].Images.Single().Name);
-                Assert.Equal("After save", reopened["Renamed"].Images.Single().Title);
+                Assert.Equal("After save", reopened["Renamed"].Images.Single().AltTextTitle);
             } finally {
                 Directory.Delete(directory, recursive: true);
             }
@@ -75,18 +75,18 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document["Report"];
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
                 chart.Title("Interrupted title");
-                image.Title = "Interrupted image";
+                image.AltTextTitle = "Interrupted image";
                 throw new InvalidOperationException("Abort transaction");
             }, 0, new ExcelMutationPlanOptions(), default));
             Assert.Equal("Before title", chart.Title);
-            Assert.Equal("Before image", image.Title);
+            Assert.Equal("Before image", image.AltTextTitle);
             chart.Title("After rollback");
-            image.Title = "After rollback";
+            image.AltTextTitle = "After rollback";
             using var result = new MemoryStream();
             document.Save(result);
             using var reopened = ExcelDocument.Load(result);
             Assert.Equal("After rollback", reopened["Report"].Charts.Single().Title);
-            Assert.Equal("After rollback", reopened["Report"].Images.Single().Title);
+            Assert.Equal("After rollback", reopened["Report"].Images.Single().AltTextTitle);
         }
 
         [Fact]
@@ -108,11 +108,11 @@ namespace OfficeIMO.Tests {
                 string path = Path.Combine(directory, "report.xlsx");
                 document.Save(path);
                 chart.Title("Retained after lookups");
-                image.Title = "Retained after lookups";
+                image.AltTextTitle = "Retained after lookups";
                 document.Save(path);
                 using var reopened = ExcelDocument.Load(path);
                 Assert.Equal("Retained after lookups", reopened["Report"].Charts.Single().Title);
-                Assert.Equal("Retained after lookups", reopened["Report"].Images.Single().Title);
+                Assert.Equal("Retained after lookups", reopened["Report"].Images.Single().AltTextTitle);
             } finally {
                 Directory.Delete(directory, recursive: true);
             }
@@ -135,10 +135,10 @@ namespace OfficeIMO.Tests {
             using var result = new MemoryStream();
             document.Save(result);
             Assert.Throws<InvalidOperationException>(() => chart.Name = "Stale chart");
-            Assert.Throws<InvalidOperationException>(() => image.Title = "Stale image");
+            Assert.Throws<InvalidOperationException>(() => image.AltTextTitle = "Stale image");
             using var reopened = ExcelDocument.Load(result);
             Assert.Equal("Before title", reopened["Report"].Charts.Single().Title);
-            Assert.Equal("Before image", reopened["Report"].Images.Single().Title);
+            Assert.Equal("Before image", reopened["Report"].Images.Single().AltTextTitle);
         }
 
         private static (ExcelChart Chart, ExcelImage Image) CreateRetainedDrawingWorkbook(ExcelDocument document) {
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
                 Width = OfficeIMO.OfficeLength.Pixels(20),
                 Height = OfficeIMO.OfficeLength.Pixels(20)
             });
-            image.Title = "Before image";
+            image.AltTextTitle = "Before image";
             return (chart, image);
         }
     }

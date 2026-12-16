@@ -202,7 +202,7 @@ internal sealed class PrintInput {
             foreach (XpsPage source in document.Pages) {
                 token.ThrowIfCancellationRequested();
                 OfficeDrawing drawing = source.ToDrawing(token);
-                OfficeLength width = OfficeLength.Pixels(source.Width), height = OfficeLength.Pixels(source.Height);
+                OfficeLength width = source.Width, height = source.Height;
                 builder.Page(page => page.Size(width, height).Margin(OfficeLength.Zero).Canvas(canvas => {
                     if (drawing.Elements.Count > 0) canvas.Drawing(drawing, OfficeLength.Zero, OfficeLength.Zero, width, height);
                 }));

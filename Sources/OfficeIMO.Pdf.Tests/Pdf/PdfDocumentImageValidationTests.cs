@@ -133,7 +133,7 @@ public class PdfDocumentImageValidationTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
@@ -164,7 +164,7 @@ public class PdfDocumentImageValidationTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
@@ -181,7 +181,7 @@ public class PdfDocumentImageValidationTests {
                                                 new PdfTableCellImage(jpeg, global::OfficeIMO.OfficeLength.Points(144), global::OfficeIMO.OfficeLength.Points(72), new PdfImageStyle { ScaleDownToFit = true })
                                             })
                                     }
-                                }, style: tableStyle))))))
+                                }, new PdfTableOptions { Style = tableStyle }))))))
             .ToBytes();
 
         string pdfContent = PdfTestContentText.ReadDecoded(bytes);
@@ -199,7 +199,7 @@ public class PdfDocumentImageValidationTests {
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(9),
             KeepWithNext = true,
             ScaleDownToFit = true,
-            RotationAngle = 12
+            Rotation = 12
         };
         var options = new PdfCreateOptions {
             DefaultImageStyle = style
@@ -212,13 +212,13 @@ public class PdfDocumentImageValidationTests {
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(2);
         style.KeepWithNext = false;
         style.ScaleDownToFit = false;
-        style.RotationAngle = 0;
+        style.Rotation = 0;
 
         PdfImageStyle readback = options.DefaultImageStyle!;
         readback.Alignment = OfficeAlignment.Left;
         readback.ClipPath = OfficeClipPath.Rectangle(2, 2);
         readback.ScaleDownToFit = false;
-        readback.RotationAngle = 3;
+        readback.Rotation = 3;
 
         PdfCreateOptions clone = options.Clone();
 
@@ -229,12 +229,12 @@ public class PdfDocumentImageValidationTests {
         Assert.Equal(9, options.DefaultImageStyle.SpacingAfter.ToPoints());
         Assert.True(options.DefaultImageStyle.KeepWithNext);
         Assert.True(options.DefaultImageStyle.ScaleDownToFit);
-        Assert.Equal(12, options.DefaultImageStyle.RotationAngle);
+        Assert.Equal(12, options.DefaultImageStyle.Rotation);
         Assert.Equal(OfficeAlignment.Center, clone.DefaultImageStyle!.Alignment);
         Assert.Equal(12, clone.DefaultImageStyle.ClipPath!.Width);
         Assert.True(clone.DefaultImageStyle.KeepWithNext);
         Assert.True(clone.DefaultImageStyle.ScaleDownToFit);
-        Assert.Equal(12, clone.DefaultImageStyle.RotationAngle);
+        Assert.Equal(12, clone.DefaultImageStyle.Rotation);
     }
 
     [Fact]
@@ -478,12 +478,12 @@ public class PdfDocumentImageValidationTests {
     public void WordPdfAdapterUsesCanonicalRasterPreparation() {
         using WordDocument document = WordDocument.Create();
         using var image = new MemoryStream(CreateMinimalGif());
-        document.AddParagraph().AddImage(image, "pixel.gif", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24));
+        document.AddParagraph().AddImage(image, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.gif" });
 
         byte[] pdf = (document.ToPdf()).ToBytes();
 
         PdfExtractedImage embedded = Assert.Single(PdfImageExtractor.ExtractImages(pdf));
-        Assert.Equal("image/png", embedded.MimeType);
+        Assert.Equal("image/png", embedded.ContentType);
     }
 
     [Fact]
@@ -491,7 +491,6 @@ public class PdfDocumentImageValidationTests {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Raster");
         sheet.AddImage(1, 1, CreateMinimalGif(), new OfficeIMO.Excel.ExcelImageOptions {
-            ContentType = "image/gif",
             Width = OfficeIMO.OfficeLength.Pixels(24),
             Height = OfficeIMO.OfficeLength.Pixels(24)
         });
@@ -499,7 +498,7 @@ public class PdfDocumentImageValidationTests {
         byte[] pdf = (workbook.ToPdf()).ToBytes();
 
         PdfExtractedImage embedded = Assert.Single(PdfImageExtractor.ExtractImages(pdf));
-        Assert.Equal("image/png", embedded.MimeType);
+        Assert.Equal("image/png", embedded.ContentType);
     }
 
     [Fact]
@@ -615,7 +614,7 @@ public class PdfDocumentImageValidationTests {
         byte[] jpeg = CreateMinimalJpeg(32, 16);
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(140)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(140)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }
         };
@@ -633,7 +632,7 @@ public class PdfDocumentImageValidationTests {
         byte[] jpeg = CreateMinimalJpeg(32, 16);
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }
         };
@@ -651,7 +650,7 @@ public class PdfDocumentImageValidationTests {
         byte[] jpeg = CreateMinimalJpeg(400, 200);
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }
         };
@@ -929,7 +928,7 @@ public class PdfDocumentImageValidationTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -965,7 +964,7 @@ public class PdfDocumentImageValidationTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
@@ -989,7 +988,7 @@ public class PdfDocumentImageValidationTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
@@ -1018,7 +1017,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(60, column =>
-                                column.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), clipPath: OfficeClipPath.RoundedRectangle(12, 12, 3)))))))
+                                column.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), new PdfImageStyle { ClipPath = OfficeClipPath.RoundedRectangle(12, 12, 3) }))))))
             .ToBytes();
 
         string pdfContent = PdfTestContentText.ReadDecoded(bytes);

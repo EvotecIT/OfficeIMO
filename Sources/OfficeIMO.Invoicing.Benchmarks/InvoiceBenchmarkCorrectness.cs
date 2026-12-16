@@ -25,7 +25,7 @@ internal static class InvoiceBenchmarkCorrectness {
 
     internal static void Read(InvoiceReadResult result, InvoiceBenchmarkCorpus corpus) {
         if (!result.HasCompleteMapping ||
-            !InvoiceSerializer.Write(result.Invoice, InvoiceBenchmarkCorpus.Contract).SequenceEqual(corpus.Xml))
+            !InvoiceSerializer.ToBytes(result.Invoice, InvoiceBenchmarkCorpus.Contract).SequenceEqual(corpus.Xml))
             throw new InvalidDataException("The XML workload did not preserve the equivalent invoice corpus.");
     }
 

@@ -4,7 +4,7 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>The iWork choices a tool call can make. Output, overwrite and size settings are separate tool parameters.</summary>
-public sealed class AgentIWorkOptions {
+internal sealed class AgentIWorkOptions {
     /// <summary>Whether conversion prefers editable content or requires one representation.</summary>
     [Description("Auto prefers editable content; EditableOnly and VisualOnly require that representation.")]
     public IWorkConversionMode Mode { get; set; } = IWorkConversionMode.Auto;

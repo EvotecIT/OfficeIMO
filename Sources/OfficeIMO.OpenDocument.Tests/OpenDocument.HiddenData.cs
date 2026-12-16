@@ -18,7 +18,7 @@ public sealed class OpenDocumentHiddenDataTests {
         source.Properties.LastModifiedBy = "Private Editor";
         source.Properties.SetCustomProperty("Client", "Private Client");
         OdtParagraph paragraph = source.AddParagraph("Body");
-        paragraph.AddImage(CreateTaggedPng(), "photo.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        paragraph.AddImage(CreateTaggedPng(), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "photo.png" });
         paragraph.Element.Add(new XElement(Office + "annotation", new XElement(Dc + "creator", "Private Reviewer"), new XElement(Text + "p", "Private remark")));
         source.AddTrackedParagraphInsertion("Inserted", "Private Reviser");
 

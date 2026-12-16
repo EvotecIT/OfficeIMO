@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Pdf {
             internal void RetainSuppressedSpacingAfter(double? declaredSpacingAfter) =>
                 _pendingSpacingAfter = declaredSpacingAfter;
 
-            public PdfCore.PdfPageSize PageSize => _inner.PageSize;
+            public global::OfficeIMO.OfficePageSize PageSize => _inner.PageSize;
 
             /// <summary>The trailing space after of the last block, while the next block can still collapse with it.</summary>
             internal double? PendingSpacingAfter => _pendingSpacingAfter;
@@ -109,7 +109,7 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfParagraphStyle? collapsedStyle = style;
                 if (style != null) {
                     collapsedStyle = style.Clone();
-                    collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.ToPoints()));
+                    collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()));
                 }
 
                 _inner.Paragraph(build, align, defaultColor, collapsedStyle);
@@ -142,7 +142,7 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfHeadingStyle? collapsedStyle = style;
                 if (style != null) {
                     collapsedStyle = style.Clone();
-                    collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.ToPoints()));
+                    collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()));
                 }
 
                 _inner.Heading(level, text, build, align, color, collapsedStyle);
@@ -208,7 +208,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 PdfCore.PdfListStyle collapsedStyle = style.Clone();
-                collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.ToPoints()));
+                collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()));
                 return collapsedStyle;
             }
 

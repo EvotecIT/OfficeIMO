@@ -30,7 +30,7 @@ public sealed class HtmlRenderRequestTests {
         int originalPages = OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(unchanged.ToBytes())).Pages.Count;
 
         using OfficeIMO.Pdf.PdfDocument changed = HtmlConversionDocument.Parse("<p>Body</p>").ToPdf();
-        changed.Meta(title: "Changed after conversion");
+        changed.UpdateProperties(new PdfDocumentProperties { Title = "Changed after conversion" });
         changed.Compose(compose => compose.Page(page => page.Content(content => content.Paragraph(text => text.AddText("Added")))));
 
         OfficeIMO.Pdf.PdfDocument saved = OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(changed.ToBytes()));
@@ -191,7 +191,7 @@ public sealed class HtmlRenderRequestTests {
         };
 
         byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(
-            HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
+            HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).Value.ToBytes();
 
         OfficeIMO.Pdf.PdfDocumentInfo info = OfficeIMO.Pdf.PdfInspector.Inspect(pdf);
         Assert.Equal(1, info.PageCount);
@@ -303,7 +303,7 @@ public sealed class HtmlRenderRequestTests {
 
         HtmlPdfRenderRequestResult result = source.RenderPdf(request);
         string retainedText = result.RenderResult.Document.Text;
-        string pdfText = OfficeIMO.Pdf.PdfReadDocument.Open(result.ToBytes()).ExtractText();
+        string pdfText = OfficeIMO.Pdf.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText();
 
         foreach (string marker in new[] { "First marker", "Second marker", "Third marker" }) {
             int baselineCount = CountOccurrences(continuous.Document.Text, marker);
@@ -423,12 +423,12 @@ public sealed class HtmlRenderRequestTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 
         byte[] print = source.RenderPdf(HtmlRenderRequest.Create(
-            HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
+            HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options)).Value.ToBytes();
         byte[] screenPaged = source.RenderPdf(HtmlRenderRequest.Create(
-            HtmlRenderIntentProfile.ScreenMediaPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
+            HtmlRenderIntentProfile.ScreenMediaPaged, HtmlRenderEncoder.Pdf, options)).Value.ToBytes();
         HtmlPdfRenderRequestResult snapshotResult = source.RenderPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options));
-        byte[] snapshotPaged = snapshotResult.ToBytes();
+        byte[] snapshotPaged = snapshotResult.Value.ToBytes();
 
         Assert.Equal(1, OfficeIMO.Pdf.PdfInspector.Inspect(print).PageCount);
         Assert.Equal(3, OfficeIMO.Pdf.PdfInspector.Inspect(screenPaged).PageCount);
@@ -462,7 +462,7 @@ public sealed class HtmlRenderRequestTests {
             HtmlRenderRequest request = HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options);
             exception = await Assert.ThrowsAsync<OfficeImageExportTimeoutException>(
-                async () => (await source.RenderPdfAsync(request)).ToBytes());
+                async () => (await source.RenderPdfAsync(request)).Value.ToBytes());
         } else {
             exception = Assert.Throws<OfficeImageExportTimeoutException>(() => (source.ToPdf(options)).ToBytes());
         }

@@ -8,12 +8,23 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a visually separated panel paragraph to a PDF document.</summary>
 /// <example>
 ///   <summary>Add a callout panel to a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfPanel.pdf {
 ///     Add-OfficePdfHeading -Text 'Executive summary'
 ///     Add-OfficePdfPanel -Text 'No critical incidents were detected in the current reporting window.' -Alignment Center
 /// }</code>
 ///   <para>Adds a highlighted panel paragraph to the generated PDF.</para>
+/// </example>
+/// <example>
+///   <summary>Summarize a decision.</summary>
+///   <code>New-OfficePdf -Path .\Reports\Mail-Migration-Decision.pdf {
+///     PdfHeading 'Mail migration'
+///     PdfPanel {
+///         PdfText 'Decision: ' -Bold
+///         PdfText 'migrate the remaining 1,200 mailboxes in two waves. Owner: Messaging team.'
+///     }
+///     PdfParagraph 'Wave 1 starts on 3 November; wave 2 follows after a one-week review.'
+/// }</code>
+///   <para>Uses styled runs inside a panel to call out the decision and its owner at the top of a report.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfPanel", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PdfDocument))]

@@ -33,6 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Removes every error bar of the first series.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartErrorBar", DefaultParameterSetName = "Index")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartErrorBarCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -101,13 +102,20 @@ public sealed class SetOfficeExcelChartErrorBarCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         OfficeChartErrorBarDirection? removeDirection = MyInvocation.BoundParameters.ContainsKey(nameof(Direction)) ? Direction : null;
-        if (Name != null) {
-            if (Remove) Chart.ClearSeriesErrorBars(Name, removeDirection, !CaseSensitive);
-            else Chart.SetSeriesErrorBars(Name, ValueType, Value, Type, Direction, PlusRange, MinusRange, !NoEndCap, LineColor, LineWidth, !CaseSensitive);
+        if (Remove) {
+            IReadOnlyList<OfficeChartErrorBars> kept = removeDirection == null ? Array.Empty<OfficeChartErrorBars>()
+                : (Name != null ? Chart.GetSeriesErrorBars(Name, !CaseSensitive) : Chart.GetSeriesErrorBars(Index - 1))
+                    .Where(bars => bars.Direction != removeDirection.Value).ToArray();
+            SetBars(null);
+            foreach (OfficeChartErrorBars bars in kept) SetBars(bars);
         } else {
-            if (Remove) Chart.ClearSeriesErrorBars(Index - 1, removeDirection);
-            else Chart.SetSeriesErrorBars(Index - 1, ValueType, Value, Type, Direction, PlusRange, MinusRange, !NoEndCap, LineColor, LineWidth);
+            SetBars(new OfficeChartErrorBars(ValueType, Value, Type, Direction, !NoEndCap, PlusRange, MinusRange, LineColor, LineWidth));
         }
         if (PassThru) WriteObject(Chart);
+    }
+
+    private void SetBars(OfficeChartErrorBars? bars) {
+        if (Name != null) Chart.SetSeriesErrorBars(Name, bars, !CaseSensitive);
+        else Chart.SetSeriesErrorBars(Index - 1, bars);
     }
 }

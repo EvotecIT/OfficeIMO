@@ -14,10 +14,10 @@ public static class OfficeDocumentReaderBuilderCsvExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddCsvHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderCsvOptions? csvOptions = null,
-        bool replaceExisting = true) {
+        ReaderCsvOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(csvOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options);
         return builder.AddHandler(registration, replaceExisting);
     }
 

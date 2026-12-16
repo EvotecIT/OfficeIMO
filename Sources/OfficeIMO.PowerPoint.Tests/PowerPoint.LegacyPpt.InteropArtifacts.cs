@@ -102,16 +102,16 @@ namespace OfficeIMO.Tests {
                 .Fill(OfficeColor.Parse("D9EAF7"))
                 .Stroke(OfficeColor.Parse("2563EB"), global::OfficeIMO.OfficeLength.Points(1.5D));
             using (var stream = new MemoryStream(image, writable: false)) {
-                PowerPointImage picture = first.AddImage(stream, OfficeImageFormat.Png,
-                    new PowerPointLayoutBox(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90)));
-                picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90));
+                PowerPointImage picture = first.AddImage(stream,
+                    new OfficeRect(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90)));
+                picture.Bounds = new OfficeRect(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90));
             }
             first.Notes.Text = "LibreOffice round-trip notes " + marker;
             first.Transition = PowerPointSlideTransition.Fade;
 
             PowerPointSlide second = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             second.AddTextBox("Second slide " + marker,                global::OfficeIMO.OfficeLength.Emus(900000),global::OfficeIMO.OfficeLength.Emus(900000),global::OfficeIMO.OfficeLength.Emus(4200000),global::OfficeIMO.OfficeLength.Emus(800000));
-            PowerPointTable table = second.AddTable(2,2,                global::OfficeIMO.OfficeLength.Emus(900000),global::OfficeIMO.OfficeLength.Emus(2200000),global::OfficeIMO.OfficeLength.Emus(5000000),global::OfficeIMO.OfficeLength.Emus(1500000));
+            PowerPointTable table = second.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(900000), Top = global::OfficeIMO.OfficeLength.Emus(2200000), Width = global::OfficeIMO.OfficeLength.Emus(5000000), Height = global::OfficeIMO.OfficeLength.Emus(1500000) });
             table.HeaderRow = true;
             table.GetCell(0, 0).Text = "Region";
             table.GetCell(0, 1).Text = "Revenue";
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(marker, table.GetCell(1, 0).Text);
             Assert.Equal("120", table.GetCell(1, 1).Text);
             Assert.Contains(marker,
-                presentation.Slides[0].GetSpeakerNotesText());
+                presentation.Slides[0].Notes.Text);
             Assert.True(presentation.Slides.Sum(slide =>
                 slide.Images.Count()) >= 1);
             PowerPointImage picture = Assert.Single(presentation.Slides[0].Images);
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape rectangle = Assert.Single(
                 presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>());
             Assert.Equal(OfficeColor.Parse("D9EAF7"), rectangle.FillColor);
-            Assert.Equal(OfficeColor.Parse("2563EB"), rectangle.OutlineColor);
+            Assert.Equal(OfficeColor.Parse("2563EB"), rectangle.StrokeColor);
             Assert.Equal(PowerPointSlideTransition.Fade,
                 presentation.Slides[0].Transition);
             var errors = presentation.ValidateWithSchema();

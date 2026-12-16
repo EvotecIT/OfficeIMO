@@ -25,16 +25,16 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph headerLogo = document.Sections[0].PageSetup.Header.AddParagraph("OfficeIMO");
-                headerLogo.Alignment = WordParagraphAlignment.Right;
+                headerLogo.Alignment = OfficeAlignment.Right;
                 headerLogo.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(24));
 
-                document.AddTableOfContent();
-                document.AddParagraph("Native Word PDF Visual Gate").Style(WordParagraphStyles.Heading1);
+                document.AddTableOfContents();
+                document.AddParagraph("Native Word PDF Visual Gate").Style(WordParagraphStyle.Heading1);
 
                 WordParagraph summary = document.AddParagraph("This document is generated as DOCX first, then rendered with the first-party OfficeIMO PDF engine.");
                 summary.FontSize(global::OfficeIMO.OfficeLength.Points(10));
 
-                document.AddParagraph("Native proof areas").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Native proof areas").Style(WordParagraphStyle.Heading2);
 
                 WordParagraph styled = document.AddParagraph();
                 styled.AddText("Scoped runs: ");
@@ -44,7 +44,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 styled.AddText(", and restored default text.");
 
                 WordParagraph panel = document.AddParagraph("Shaded paragraph with uniform Word borders mapped through the native PDF path.");
-                panel.ShadingFillColor = OfficeColor.Parse("e6f2ff");
+                panel.ParagraphFillColor = OfficeColor.Parse("e6f2ff");
                 panel.Borders.TopStyle = WordBorderStyle.Single;
                 panel.Borders.BottomStyle = WordBorderStyle.Single;
                 panel.Borders.LeftStyle = WordBorderStyle.Single;
@@ -70,7 +70,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 document.AddParagraph("Approved native checkbox").AddCheckBox(true, "Native Approved", "NativeApproved");
                 document.AddParagraph("Deferred native checkbox").AddCheckBox(false, "Native Deferred", "NativeDeferred");
 
-                document.AddParagraph("Native evidence table").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Native evidence table").Style(WordParagraphStyle.Heading2);
 
                 WordTable table = document.AddTable(4, 3);
                 table.Style = WordTableStyle.GridTable1LightAccent1;
@@ -87,7 +87,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[3].Cells[1].Paragraphs[0].Text = "Improving";
                 table.Rows[3].Cells[2].Paragraphs[0].Text = "cell checkbox";
                 table.Rows[3].Cells[2].Paragraphs[0].AddCheckBox(true, "Native Table Approved", "NativeTableApproved");
-                table.RepeatHeaderRowAtTheTopOfEachPage = true;
+                table.RepeatHeaderRow = true;
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -123,19 +123,19 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 section.HasColumnSeparator = true;
 
                 WordParagraph header = document.Sections[0].PageSetup.Header.AddParagraph();
-                header.Alignment = WordParagraphAlignment.Right;
+                header.Alignment = OfficeAlignment.Right;
                 header.AddText("Daily layout gate");
                 header.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(42), OfficeIMO.OfficeLength.Pixels(20));
                 document.Sections[0].PageSetup.Footer.AddParagraph("OfficeIMO native Word layout proof");
 
-                document.AddTableOfContent();
-                document.AddParagraph("Daily Word Layout Gate").Style(WordParagraphStyles.Heading1);
+                document.AddTableOfContents();
+                document.AddParagraph("Daily Word Layout Gate").Style(WordParagraphStyle.Heading1);
 
                 WordParagraph intro = document.AddParagraph("This Word-origin fixture combines margins, section columns, fonts, colors, links, images, lists, a TOC, and a table on one page.");
                 intro.FontSize(global::OfficeIMO.OfficeLength.Points(9));
 
                 WordParagraph leftHeading = document.AddParagraph("Column narrative");
-                leftHeading.Style(WordParagraphStyles.Heading2);
+                leftHeading.Style(WordParagraphStyle.Heading2);
                 leftHeading.Color(OfficeColor.Parse("#1f4e79"));
 
                 WordParagraph rich = document.AddParagraph();
@@ -146,11 +146,11 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 rich.AddText(", ");
                 rich.AddText("blue emphasis").FontSize(global::OfficeIMO.OfficeLength.Points(11)).Color = OfficeColor.Parse("1f4e79");
                 rich.AddText(", and ");
-                rich.AddHyperlink("external link", new Uri("https://evotec.xyz/native-daily-layout"), addStyle: true, tooltip: "Native daily layout link");
+                rich.AddHyperlink("external link", new Uri("https://evotec.xyz/native-daily-layout"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native daily layout link" });
                 rich.AddText(".");
 
                 WordParagraph shaded = document.AddParagraph("Shaded paragraph and side borders protect report-style callouts.");
-                shaded.ShadingFillColor = OfficeColor.Parse("e6f2ff");
+                shaded.ParagraphFillColor = OfficeColor.Parse("e6f2ff");
                 shaded.Borders.LeftStyle = WordBorderStyle.Single;
                 shaded.Borders.LeftColor = OfficeColor.Parse("1f4e79");
                 shaded.Borders.LeftSize = OfficeLength.Points(1.5);
@@ -173,7 +173,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 columnHandoff.AddText("Right column starts here.");
 
                 WordParagraph rightHeading = document.AddParagraph("Column evidence");
-                rightHeading.Style(WordParagraphStyles.Heading2);
+                rightHeading.Style(WordParagraphStyle.Heading2);
                 rightHeading.Color(OfficeColor.Parse("#2f6f3e"));
 
                 WordTable table = document.AddTable(4, 3);
@@ -188,7 +188,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[2].Cells[1].Paragraphs[0].Text = "Yes";
                 table.Rows[2].Cells[2].Paragraphs[0].Text = "separator";
                 table.Rows[3].Cells[0].Paragraphs[0].Text = "Links";
-                table.Rows[3].Cells[1].Paragraphs[0].AddHyperlink("Yes", new Uri("https://officeimo.net/"), addStyle: true, tooltip: "Native table link");
+                table.Rows[3].Cells[1].Paragraphs[0].AddHyperlink("Yes", new Uri("https://officeimo.net/"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native table link" });
                 table.Rows[3].Cells[2].Paragraphs[0].Text = "annotation";
 
                 WordParagraph closing = document.AddParagraph("Footer, header image, TOC link, section separator, and table borders should all survive the native PDF path.");
@@ -197,7 +197,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
+                    PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
                     PdfOptions = new PdfCreateOptions { CompressContentStreams = false }
                 });
             }
@@ -218,7 +218,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         try {
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph("Native table-cell picture control").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Native table-cell picture control").Style(WordParagraphStyle.Heading1);
                 document.AddParagraph("The logo below starts as a Word picture content control inside a table cell and renders through OfficeIMO.Pdf.");
 
                 WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
@@ -227,14 +227,14 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "Picture content control";
                 WordParagraph pictureCell = table.Rows[1].Cells[1].Paragraphs[0];
                 pictureCell.Text = "Table-cell logo";
-                pictureCell.Alignment = WordParagraphAlignment.Center;
+                pictureCell.Alignment = OfficeAlignment.Center;
                 pictureCell.AddPictureControl(logoPath, OfficeLength.Pixels(72), OfficeLength.Pixels(36), "Table Cell Logo", "TableCellLogo");
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(360)),
-                    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36))
+                    PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(360)),
+                    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36))
                 });
             }
 
@@ -255,27 +255,25 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(workbookPath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().Color(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
+                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
                 summary.Range("A1:B1").Merge();
                 summary.Cell(2, 1).Value("Metric").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(2, 2).Value("Value").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(2, 3).Value("Status").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(3, 1).Value("Revenue");
                 summary.Cell(3, 2).Value(12345.6).NumberFormat("\"$\"#,##0.00");
-                summary.Cell(3, 3).Value("On track").Color(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
+                summary.Cell(3, 3).Value("On track").FontColor(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
                 summary.Cell(4, 1).Value("Margin");
                 summary.Cell(4, 2).Value(0.257).NumberFormat("0.0%");
-                summary.SetHyperlink(4, 3, "https://officeimo.net/excel-pdf", display: "External Link");
+                summary.SetHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });
                 summary.Cell(5, 1).Value("Drilldown");
-                summary.SetInternalLink(5, 2, "Details!A1", display: "Open Details");
                 summary.Cell(6, 1).Value("Visual image");
                 summary.Cell(6, 3).Value("logo above grid");
                 summary.AddImage(6, 2, logoBytes, new OfficeIMO.Excel.ExcelImageOptions {
-                    ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(64),
                     Height = OfficeIMO.OfficeLength.Pixels(28),
                     Name = "Summary Logo",
-                    Description = "Summary visual proof"
+                    AltText = "Summary visual proof"
                 });
                 summary.Cell(8, 1).Value("HiddenRowValue");
                 summary.Cell(10, 1).Value("Month");
@@ -294,8 +292,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.ColumnWidth(1, ExcelColumnWidth.Characters(16));
                 summary.ColumnWidth(2, ExcelColumnWidth.Characters(18));
                 summary.ColumnWidth(3, ExcelColumnWidth.Characters(28));
-                summary.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-                summary.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+                summary.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
+                summary.RowHeight(6, OfficeIMO.OfficeLength.Points(32));
                 summary.ColumnHidden(4, true);
                 summary.Cell(2, 4).Value("HiddenColumnValue");
                 summary.RowHidden(8, true);
@@ -309,11 +307,12 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.PageSetup.Header.Right.Text = "Page &P of &N";
                 summary.PageSetup.Footer.Left.Text = "OfficeIMO Excel PDF";
                 summary.PageSetup.Footer.Right.Text = "Visual baseline";
-                summary.PageSetup.Header.Left.Image(logoBytes, "image/png", width: OfficeLength.Points(28), height: OfficeLength.Points(14));
+                summary.PageSetup.Header.Left.Image(logoBytes, width: OfficeLength.Points(28), height: OfficeLength.Points(14));
                 summary.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 summary.PageSetup.Margins(left: OfficeLength.Inches(0.35), right: OfficeLength.Inches(0.35), top: OfficeLength.Inches(0.55), bottom: OfficeLength.Inches(0.55));
 
                 ExcelSheet details = document.AddSheet("Details");
+                summary.SetInternalLink(5, 2, details, "A1", new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Open Details" });
                 details.Cell(1, 1).Value("Details Target").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E2F0D9"));
                 details.Cell(2, 1).Value("Owner");
                 details.Cell(2, 2).Value("OfficeIMO");
@@ -330,8 +329,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 document.SaveAsPdf(pdfPath, new ExcelPdfExportOptions {
                     IncludeSheetHeadings = true,
                     HeaderRowCount = 2,
-                    PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(792),OfficeIMO.OfficeLength.Points(612)),
-                    Margins = new OfficeIMO.Pdf.PdfPageMargins(OfficeIMO.OfficeLength.Inches(0.35),OfficeIMO.OfficeLength.Inches(0.55),OfficeIMO.OfficeLength.Inches(0.35),OfficeIMO.OfficeLength.Inches(0.55)),
+                    PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(792),OfficeIMO.OfficeLength.Points(612)),
+                    Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Inches(0.35),OfficeIMO.OfficeLength.Inches(0.55),OfficeIMO.OfficeLength.Inches(0.35),OfficeIMO.OfficeLength.Inches(0.55)),
                     PdfOptions = new PdfCreateOptions { CompressContentStreams = false }
                 });
             }

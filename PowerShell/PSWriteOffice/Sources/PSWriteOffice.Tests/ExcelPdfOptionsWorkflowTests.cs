@@ -23,7 +23,7 @@ public sealed class ExcelPdfOptionsWorkflowTests {
         shell.AddScript("New-OfficeExcelPdfOptions -Sheet @($live, 2) -PageSize A4 -WorksheetFeatures SheetVisibility, PrintAreas");
         var options = Assert.IsType<ExcelPdfExportOptions>(Assert.Single(shell.Invoke()).BaseObject);
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
-        Assert.Equal(PdfPageSizes.A4.Width, Assert.IsType<PdfPageSize>(options.PageSize).Width);
+        Assert.Equal(OfficePageSizes.A4.Width, Assert.IsType<OfficePageSize>(options.PageSize).Width);
         Assert.Equal(ExcelPdfWorksheetFeatures.SheetVisibility | ExcelPdfWorksheetFeatures.PrintAreas, options.WorksheetFeatures);
         Assert.NotNull(options.Sheets);
         Assert.Equal(2, options.Sheets.Count);

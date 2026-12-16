@@ -4,14 +4,14 @@ using OfficeIMO;
 #region Create
 using OfficeIMO.Pdf;
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+PdfDocument review = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
         .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
         .Table(new[] {
             new[] { "Task", "Owner", "Due" },
-            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
-    .Meta(title: "Service review", author: "Operations")
-    .Save("Service-review.pdf");
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })));
+review.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+review.Save("Service-review.pdf");
 #endregion
 
 PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").Paragraph("Backup schedule.")))
@@ -47,10 +47,10 @@ Console.WriteLine(result.ExtractMarkdown());
 // Append replaces MergeWith after the pinned published package, so its consumer run combines with the old name.
 #if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region Combine
-PdfDocument.Load("Service-review.pdf")
-    .Append("Appendix.pdf")
-    .Pages.Rotate(90, 2)
-    .Save("Review-pack.pdf");
+PdfDocument reviewPack = PdfDocument.Load("Service-review.pdf");
+reviewPack.Append("Appendix.pdf");
+reviewPack.Pages.Rotate(90, OfficePageSelector.From(2));
+reviewPack.Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
@@ -65,14 +65,24 @@ IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Spl
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
 #endif
 
+// Form edits change the loaded document after the pinned published package.
+#if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region FillForm
+PdfDocument application = PdfDocument.Load("Application.pdf");
+application.Forms.Fill(new Dictionary<string, string> {
+    ["Applicant.Name"] = "Adele Vance",
+    ["Approval.Status"] = "Approved"
+}, new PdfFormFillerOptions { Flatten = true });
+application.Save("Application-filled.pdf");
+#endregion
+#else
 PdfDocument.Load("Application.pdf")
     .Forms.FillAndFlatten(new Dictionary<string, string> {
         ["Applicant.Name"] = "Adele Vance",
         ["Approval.Status"] = "Approved"
     })
     .Save("Application-filled.pdf");
-#endregion
+#endif
 
 #region Protect
 PdfSecurityMutationResult protectedPdf = PdfDocument.Load("Service-review.pdf")
@@ -109,7 +119,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, new PdfTableOptions { Style = invoiceStyle })))
     .Save("Invoice-lines.pdf");
 #endregion
 #endif

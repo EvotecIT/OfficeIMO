@@ -6,108 +6,9 @@ namespace OfficeIMO.Excel.Reports {
     /// summaries. Each preset is built on the general chart, table and outline APIs of <see cref="ExcelSheet"/>.
     /// </summary>
     public static class ExcelReportExtensions {
-        /// <summary>
-        /// Adds a line chart with dashboard-friendly defaults for time-series revenue or volume trends.
-        /// </summary>
-        public static ExcelChart AddRevenueTrendChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "Revenue Trend",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(720);
-            height ??= OfficeLength.Pixels(320);
-            return sheet.AddChart(OfficeChartType.Line, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-        }
-
-        /// <summary>
-        /// Adds a doughnut chart with dashboard-friendly defaults for status, category, or allocation breakdowns.
-        /// </summary>
-        public static ExcelChart AddStatusBreakdownChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "Status Breakdown",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(520);
-            height ??= OfficeLength.Pixels(320);
-            return sheet.AddChart(OfficeChartType.Doughnut, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-        }
-
-        /// <summary>
-        /// Adds a horizontal bar chart with dashboard-friendly defaults for top-N rankings.
-        /// </summary>
-        public static ExcelChart AddTopNBarChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "Top Items",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
-            return sheet.AddChart(OfficeChartType.BarClustered, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-        }
-
-        /// <summary>
-        /// Adds a clustered column chart with dashboard-friendly defaults for variance comparisons.
-        /// </summary>
-        public static ExcelChart AddVarianceColumnChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "Variance",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
-            return sheet.AddChart(OfficeChartType.ColumnClustered, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-        }
-
-        /// <summary>
-        /// Adds a compact column chart with value callouts and dashboard-friendly defaults for KPI scorecards.
-        /// </summary>
-        public static ExcelChart AddKpiScorecardChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "KPI Scorecard",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(520);
-            height ??= OfficeLength.Pixels(300);
-            ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-            return ApplyKpiScorecardDefaults(chart);
-        }
-
-        /// <summary>
-        /// Adds a doughnut chart with category/percent labels for contribution and mix analysis.
-        /// </summary>
-        public static ExcelChart AddContributionChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "Contribution",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(520);
-            height ??= OfficeLength.Pixels(320);
-            ExcelChart chart = sheet.AddChart(OfficeChartType.Doughnut, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-            return ApplyContributionChartDefaults(chart);
-        }
-
-        /// <summary>
-        /// Adds a waterfall-style stacked column chart for variance bridges prepared with helper series.
-        /// </summary>
-        public static ExcelChart AddVarianceWaterfallChart(this ExcelSheet sheet, string dataRangeA1, int row, int column, string title = "Variance Bridge",
-            OfficeLength? width = null, OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) {
-            width ??= OfficeLength.Pixels(720);
-            height ??= OfficeLength.Pixels(360);
-            ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnStacked, dataRangeA1, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width.Value, Height = height.Value, HasHeaders = hasHeaders, Title = title, IncludeCachedData = includeCachedData });
-            return ApplyVarianceWaterfallDefaults(chart);
-        }
-
-        private static ExcelChart ApplyKpiScorecardDefaults(ExcelChart chart) {
-            return chart.HideLegend()
-                .SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("1F2937"))
-                .SetSeriesDataLabels(0, showValue: true, position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "#,##0")
-                .SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(10), bold: true, color: OfficeColor.Parse("1F2937"))
-                .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5))
-                .SetValueAxisNumberFormat("#,##0", sourceLinked: false);
-        }
-
-        private static ExcelChart ApplyContributionChartDefaults(ExcelChart chart) {
-            return chart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("1F2937"))
-                .Legend(OfficeChartLegendPosition.Right)
-                .SetSeriesDataLabels(0, showValue: false, showCategoryName: true, showPercent: true, position: OfficeChartDataLabelPosition.BestFit, numberFormat: "0%")
-                .SetSeriesDataLabelSeparator(0, "\n")
-                .SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("374151"));
-        }
-
-        private static ExcelChart ApplyVarianceWaterfallDefaults(ExcelChart chart) {
-            return chart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("1F2937"))
-                .Legend(OfficeChartLegendPosition.Bottom)
-                .SetSeriesDataLabels(0, showValue: true, position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "#,##0")
-                .SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("374151"))
-                .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5))
-                .SetValueAxisNumberFormat("#,##0", sourceLinked: false);
-        }
-
         /// <summary>Applies a dashboard preset's style, legend and data labels to an existing chart.</summary>
         /// <remarks>The chart's data, family and placement are kept. Style overrides use the same values as
-        /// <see cref="AddDashboardChart"/>.</remarks>
+        /// <see cref="AddDashboardChart"/>. Excel 2016 charts keep the look Excel gives them.</remarks>
         /// <param name="chart">Chart to restyle.</param>
         /// <param name="preset">The dashboard appearance preset.</param>
         /// <param name="styleId">Optional chart style override.</param>
@@ -118,7 +19,8 @@ namespace OfficeIMO.Excel.Reports {
             ArgumentNullException.ThrowIfNull(chart);
             if (!Enum.IsDefined(typeof(ExcelDashboardChartPreset), preset))
                 throw new ArgumentOutOfRangeException(nameof(preset));
-            ApplyDashboardAppearance(chart, preset, styleId, colorStyleId);
+            // Excel 2016 charts take their look from Excel's own chart style.
+            if (!chart.IsExcel2016Chart) ApplyDashboardAppearance(chart, preset, styleId, colorStyleId);
             return chart;
         }
 
@@ -155,19 +57,30 @@ namespace OfficeIMO.Excel.Reports {
             if (options.Column <= 0 || options.Column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(options.Column), "Chart column must be between 1 and the Excel column limit.");
             if (options.Width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(options.Width), "Chart width must be greater than zero.");
             if (options.Height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(options.Height), "Chart height must be greater than zero.");
-            if (string.IsNullOrWhiteSpace(options.Range) == string.IsNullOrWhiteSpace(options.TableName)) {
+            bool useTable = !string.IsNullOrWhiteSpace(options.TableName);
+            bool hasRange = !string.IsNullOrWhiteSpace(options.Range);
+            if (hasRange == useTable) {
                 throw new ArgumentException("Provide either Range or TableName.", nameof(options));
             }
 
             var preset = ResolveDashboardChartPreset(options.Preset);
             var chartType = options.ChartType ?? preset.ChartType;
-            OfficeLength width = options.Width ?? OfficeLength.Pixels(preset.WidthPixels);
-            OfficeLength height = options.Height ?? OfficeLength.Pixels(preset.HeightPixels);
+            var chartOptions = new OfficeIMO.Excel.ExcelChartOptions {
+                Row = options.Row,
+                Column = options.Column,
+                Width = options.Width ?? OfficeLength.Pixels(preset.WidthPixels),
+                Height = options.Height ?? OfficeLength.Pixels(preset.HeightPixels),
+                HasHeaders = useTable || options.HasHeaders,
+                Title = options.Title,
+                IncludeCachedData = options.IncludeCachedData,
+                ChartSheetName = options.ChartSheetName,
+                AltText = options.AltText,
+                AltTextTitle = options.AltTextTitle,
+                Decorative = options.Decorative,
+                IncludeDataSummary = options.IncludeDataSummary
+            };
 
-            ExcelChart chart = !string.IsNullOrWhiteSpace(options.TableName)
-                ? sheet.AddChart(chartType, options.TableName!, new OfficeIMO.Excel.ExcelChartOptions { Row = options.Row, Column = options.Column, Width = width, Height = height, Title = options.Title, IncludeCachedData = options.IncludeCachedData })
-                : sheet.AddChart(chartType, options.Range!, new OfficeIMO.Excel.ExcelChartOptions { Row = options.Row, Column = options.Column, Width = width, Height = height, HasHeaders = options.HasHeaders, Title = options.Title, IncludeCachedData = options.IncludeCachedData });
-
+            ExcelChart chart = sheet.AddChart(chartType, useTable ? options.TableName! : options.Range!, chartOptions);
             ApplyDashboardAppearance(chart, options.Preset, options.StyleId, options.ColorStyleId);
             return chart;
         }
@@ -175,7 +88,7 @@ namespace OfficeIMO.Excel.Reports {
         private static void ApplyDashboardAppearance(ExcelChart chart, ExcelDashboardChartPreset kind,
             int? styleId, int? colorStyleId) {
             var preset = ResolveDashboardChartPreset(kind);
-            chart.ApplyStylePreset(styleId ?? preset.StyleId, colorStyleId ?? preset.ColorStyleId);
+            chart.ApplyStylePreset(new ExcelChartStylePreset(styleId ?? preset.StyleId, colorStyleId ?? preset.ColorStyleId));
             if (preset.HideLegend) {
                 chart.HideLegend();
             } else {
@@ -183,19 +96,58 @@ namespace OfficeIMO.Excel.Reports {
             }
 
             if (preset.ShowDataLabels) {
-                chart.SetDataLabels(
+                chart.SetDataLabels(ExcelChart.ExplicitLabels(
                     showValue: preset.ShowDataLabelValues,
                     showCategoryName: preset.ShowDataLabelCategories,
-                    showSeriesName: false,
-                    showLegendKey: false,
                     showPercent: preset.ShowDataLabelPercent,
-                    position: preset.DataLabelPosition,
-                    numberFormat: null);
+                    position: preset.DataLabelPosition));
+            }
+
+            switch (kind) {
+                case ExcelDashboardChartPreset.KpiScorecard:
+                    ApplyKpiScorecardDefaults(chart);
+                    break;
+                case ExcelDashboardChartPreset.Contribution:
+                    ApplyContributionChartDefaults(chart);
+                    break;
+                case ExcelDashboardChartPreset.VarianceBridge:
+                    ApplyVarianceWaterfallDefaults(chart);
+                    break;
             }
 
             if (!string.IsNullOrWhiteSpace(chart.Title)) {
                 chart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true);
             }
+        }
+
+        private static void ApplyKpiScorecardDefaults(ExcelChart chart) {
+            chart.HideLegend()
+                .SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("1F2937"))
+                .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5))
+                .SetValueAxisNumberFormat("#,##0", sourceLinked: false);
+            OfficeChartDataLabelTemplate labels = ExcelChart.ExplicitLabels(position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "#,##0");
+            labels.FontSize = OfficeLength.Points(10);
+            labels.Bold = true;
+            labels.TextColor = OfficeColor.Parse("1F2937");
+            chart.SetSeriesDataLabels(0, labels);
+        }
+
+        private static void ApplyContributionChartDefaults(ExcelChart chart) {
+            OfficeChartDataLabelTemplate labels = ExcelChart.ExplicitLabels(showValue: false, showCategoryName: true, showPercent: true,
+                position: OfficeChartDataLabelPosition.BestFit, numberFormat: "0%");
+            labels.Separator = "\n";
+            labels.FontSize = OfficeLength.Points(9);
+            labels.TextColor = OfficeColor.Parse("374151");
+            chart.SetSeriesDataLabels(0, labels);
+        }
+
+        private static void ApplyVarianceWaterfallDefaults(ExcelChart chart) {
+            chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5))
+                .SetValueAxisNumberFormat("#,##0", sourceLinked: false);
+            OfficeChartDataLabelTemplate labels = ExcelChart.ExplicitLabels(position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "#,##0");
+            labels.FontSize = OfficeLength.Points(9);
+            labels.TextColor = OfficeColor.Parse("374151");
+            chart.SetSeriesDataLabels(0, labels);
         }
 
         private static ResolvedDashboardChartPreset ResolveDashboardChartPreset(ExcelDashboardChartPreset preset) {
@@ -242,6 +194,14 @@ namespace OfficeIMO.Excel.Reports {
                         showDataLabelCategories: false,
                         showDataLabelPercent: false,
                         dataLabelPosition: OfficeChartDataLabelPosition.OutsideEnd);
+                case ExcelDashboardChartPreset.StatusBreakdown:
+                    return DefaultLook(OfficeChartType.Doughnut, 520, 320);
+                case ExcelDashboardChartPreset.TopItems:
+                    return DefaultLook(OfficeChartType.BarClustered, 640, 360);
+                case ExcelDashboardChartPreset.KpiScorecard:
+                    return DefaultLook(OfficeChartType.ColumnClustered, 520, 300);
+                case ExcelDashboardChartPreset.VarianceBridge:
+                    return DefaultLook(OfficeChartType.ColumnStacked, 720, 360);
                 default:
                     return new ResolvedDashboardChartPreset(
                         OfficeChartType.ColumnClustered,
@@ -258,6 +218,11 @@ namespace OfficeIMO.Excel.Reports {
                         dataLabelPosition: null);
             }
         }
+
+        private static ResolvedDashboardChartPreset DefaultLook(OfficeChartType chartType, int widthPixels, int heightPixels) =>
+            new ResolvedDashboardChartPreset(chartType, widthPixels, heightPixels, styleId: 251, colorStyleId: 10,
+                OfficeChartLegendPosition.Bottom, hideLegend: false, showDataLabels: false, showDataLabelValues: false,
+                showDataLabelCategories: false, showDataLabelPercent: false, dataLabelPosition: null);
 
         private sealed class ResolvedDashboardChartPreset {
             internal ResolvedDashboardChartPreset(

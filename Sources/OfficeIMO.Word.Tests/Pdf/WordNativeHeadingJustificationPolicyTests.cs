@@ -12,20 +12,21 @@ namespace OfficeIMO.Tests;
 [Collection("WordTests")]
 public sealed class WordNativeHeadingJustificationPolicyTests {
     [Theory]
-    [InlineData(WordParagraphAlignment.HighKashida, false)]
-    [InlineData(WordParagraphAlignment.MediumKashida, false)]
-    [InlineData(WordParagraphAlignment.LowKashida, false)]
-    [InlineData(WordParagraphAlignment.ThaiDistribute, false)]
-    [InlineData(WordParagraphAlignment.HighKashida, true)]
-    [InlineData(WordParagraphAlignment.MediumKashida, true)]
-    [InlineData(WordParagraphAlignment.LowKashida, true)]
-    [InlineData(WordParagraphAlignment.ThaiDistribute, true)]
+    [InlineData(WordJustificationVariant.HighKashida, false)]
+    [InlineData(WordJustificationVariant.MediumKashida, false)]
+    [InlineData(WordJustificationVariant.LowKashida, false)]
+    [InlineData(WordJustificationVariant.ThaiDistribute, false)]
+    [InlineData(WordJustificationVariant.HighKashida, true)]
+    [InlineData(WordJustificationVariant.MediumKashida, true)]
+    [InlineData(WordJustificationVariant.LowKashida, true)]
+    [InlineData(WordJustificationVariant.ThaiDistribute, true)]
     public void SaveAsPdf_HeadingOutsideWordSpacingProfileRetainsItsAlignmentFallback(
-        WordParagraphAlignment alignment, bool inherited) {
+        WordJustificationVariant variant, bool inherited) {
+        WordParagraphAlignment alignment = WordTextFormattingMaps.ToWord(OfficeAlignment.Justify, variant);
         List<Letter> RenderFallback(bool leftControl) {
             using WordDocument document = WordDocument.Create();
             WordParagraph target = document.AddParagraph();
-            target.Style(inherited ? WordParagraphStyles.Heading3 : WordParagraphStyles.Heading1);
+            target.Style(inherited ? WordParagraphStyle.Heading3 : WordParagraphStyle.Heading1);
             target.Edit(p => p.RemoveAllChildren<W.Run>());
             WordParagraphAlignment authoredAlignment = leftControl ? WordParagraphAlignment.Left : alignment;
             if (inherited) {
@@ -41,11 +42,11 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
                         _ => throw new ArgumentOutOfRangeException(nameof(authoredAlignment))
                     } };
                 });
-                target.Alignment = null;
-                Assert.Null(target.Alignment);
+                target.Justification = null;
+                Assert.Null(target.Justification);
             } else {
-                target.Alignment = authoredAlignment;
-                Assert.Equal(authoredAlignment, target.Alignment);
+                target.Justification = authoredAlignment;
+                Assert.Equal(authoredAlignment, target.Justification);
             }
             target.Edit(p => p.Append(Run("Fallback heading words")));
             Assert.Empty(document.ValidateDocument());
@@ -53,8 +54,8 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
             string authoredStyles = WordPartXml.Styles(document).OuterXml;
             byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
-                Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+                PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
+                Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
                 PdfOptions = { FontFamily = "Helvetica" }
             }).ToBytes();
             Assert.Equal(authoredDocument, WordPartXml.Document(document).OuterXml);
@@ -100,7 +101,7 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
     private static List<List<Letter>> Render(bool heading, string scenario, bool left) {
         using WordDocument document = WordDocument.Create();
         WordParagraph target = document.AddParagraph();
-        if (heading) target.Style(WordParagraphStyles.Heading1);
+        if (heading) target.Style(WordParagraphStyle.Heading1);
         target.Edit(p => {
             p.RemoveAllChildren<W.Run>();
             p.ParagraphProperties ??= new W.ParagraphProperties();
@@ -118,8 +119,8 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
         string authored = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal(authored, WordPartXml.Document(document).OuterXml);

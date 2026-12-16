@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void Test_AddCaption_NumbersTablesPicturesAndEquations() {
             string filePath = Path.Combine(_directoryWithFiles, "Captions.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent figures = document.AddTableOfContent();
+                WordTableOfContents figures = document.AddTableOfContents();
                 WordTable table = document.AddTable(2, 2);
                 WordImage network = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 WordImage latency = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Table 1: Signals", "Figure 1: Network", "Figure 1: Latency", "Equation 1" }, CaptionTexts(document));
 
                 document.UpdateFields();
-                WordCaptionListRefreshReport list = figures.RefreshListOfFigures();
+                WordCaptionListRefreshReport list = figures.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = "Figure" });
 
                 Assert.Equal(new[] { "Figure 1: Network", "Figure 2: Latency" }, list.Entries.Select(entry => entry.Text).ToArray());
                 document.Save();
@@ -54,10 +54,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionsChapters.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordList chapters = document.AddList(WordListStyle.Headings111);
-                chapters.AddItem("Introduction").Style = WordParagraphStyles.Heading1;
+                chapters.AddItem("Introduction").Style = WordParagraphStyle.Heading1;
                 WordImage first = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 WordImage second = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
-                chapters.AddItem("Results").Style = WordParagraphStyles.Heading1;
+                chapters.AddItem("Results").Style = WordParagraphStyle.Heading1;
                 WordImage third = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
 
                 var options = new WordCaptionOptions { ChapterHeadingLevel = 1 };

@@ -5,7 +5,7 @@
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointAutoShapeFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
-    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointConnectionShapeFluent")]
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointConnectorFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointMediaFluent")]
@@ -23,7 +23,7 @@
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointDocumentFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
-    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointOleObjectFluent")]
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointEmbeddedObjectFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointParagraphFluent")]

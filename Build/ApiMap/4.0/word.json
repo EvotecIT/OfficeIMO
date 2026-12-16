@@ -38,7 +38,7 @@
         },
         {
           "old": "paragraph.SetStyle(...)",
-          "new": "paragraph.Style(WordParagraphStyles.Heading1)"
+          "new": "paragraph.Style(WordParagraphStyle.Heading1)"
         },
         {
           "old": "WordComment.SetResolved(...)",
@@ -46,7 +46,7 @@
         },
         {
           "old": "WordDocument.SetVbaProject(...)",
-          "new": "WordDocument.VbaProject(...)"
+          "new": "WordDocument.AddVbaProject(...)"
         }
       ]
     },
@@ -111,11 +111,11 @@
         "WordParagraph.AddChart",
         "WordChartOptions"
       ],
-      "replacement": "The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `Data(type, data)`: `AddPie`, `AddPie3D` and `AddDoughnut` append only to charts without workbook data.",
+      "replacement": "The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `ChartType`, and `AxisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `UpdateData(data)`.",
       "example": {
         "language": "csharp",
         "before": "WordChart chart = document.AddComboChart(\"Sales\");\nchart.AddCategories(new List<string> { \"Q1\", \"Q2\" });\nchart.AddBar(\"Revenue\", new List<int> { 10, 35 }, OfficeColor.Brown);\nchart.AddLine(\"Trend\", new List<int> { 12, 30 }, OfficeColor.Blue);",
-        "after": "var data = new OfficeChartData(new[] { \"Q1\", \"Q2\" }, new[] {\n    new OfficeSeries(\"Revenue\", new[] { 10d, 35d }, null, OfficeColor.Brown),\n    new OfficeSeries(\"Trend\", new[] { 12d, 30d }, null, OfficeColor.Blue, null, showMarkers: true, renderKind: OfficeChartType.Line)\n});\nWordChart chart = document.AddChart(OfficeChartType.Column, data, new WordChartOptions { Title = \"Sales\" });"
+        "after": "var data = new OfficeChartData(new[] { \"Q1\", \"Q2\" }, new[] {\n    new OfficeSeries(\"Revenue\", new[] { 10d, 35d }) { Color = OfficeColor.Brown },\n    new OfficeSeries(\"Trend\", new[] { 12d, 30d }) { Color = OfficeColor.Blue, ShowMarkers = true, ChartType = OfficeChartType.Line }\n});\nWordChart chart = document.AddChart(OfficeChartType.ColumnClustered, data, new WordChartOptions { Title = \"Sales\" });"
       }
     },
     {
@@ -385,7 +385,7 @@
       "id": "word-pdf-date-fields",
       "title": "Word PDF date fields",
       "action": "behavior",
-      "replacement": "`WordPdfExportOptions.DateTimeFieldUpdateOptions` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates."
+      "replacement": "`WordPdfExportOptions.DateTimeFields` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates."
     },
     {
       "id": "read-only-word-and-powerpoint-documents-read-seekable-streams-in-place",
@@ -933,7 +933,7 @@
       "new": [
         "WordParagraph.Alignment"
       ],
-      "replacement": "Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned."
+      "replacement": "Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. Styles and page numbers use `WordStyle.Alignment` and `WordPageNumber.Alignment`."
     },
     {
       "id": "word-paragraph-getliststyle",
@@ -981,7 +981,7 @@
     },
     {
       "id": "word-save-macros",
-      "title": "`ExtractMacros` and `SaveMacros` take an optional size limit",
+      "title": "Read and save the VBA project",
       "action": "merge",
       "old": [
         "WordDocument.ExtractMacros()",
@@ -990,14 +990,15 @@
         "WordDocument.SaveMacros(string, long)"
       ],
       "new": [
-        "WordDocument.ExtractMacros(long?)",
-        "WordDocument.SaveMacros(string, long?)"
+        "WordDocument.GetVbaProjectBytes",
+        "WordDocument.GetVbaProject",
+        "WordVbaProject.Save"
       ],
-      "replacement": "Each pair is one method with an optional `maxBytes`, matching Excel. Calls without a limit compile unchanged; a method group such as `document.ExtractMacros` needs a lambda.",
+      "replacement": "Use `document.GetVbaProjectBytes(maxBytes)` to read the project or `document.GetVbaProject()?.Save(path, maxBytes)` to save it. Both getters return null when no project is attached. Pass a positive byte limit to bound the read.",
       "example": {
         "language": "csharp",
         "before": "Func<byte[]> extract = document.ExtractMacros;",
-        "after": "Func<byte[]> extract = () => document.ExtractMacros();"
+        "after": "Func<byte[]?> extract = () => document.GetVbaProjectBytes();"
       }
     },
     {
@@ -1016,6 +1017,1381 @@
         "language": "csharp",
         "before": "WordReviewReport report = document.InspectReview(token, accepted, rejected);",
         "after": "WordReviewReport report = document.InspectReview([accepted, rejected], token);"
+      }
+    },
+    {
+      "id": "word-bookmark-links",
+      "title": "Word links to bookmarks use `AddBookmarkLink`",
+      "action": "rename",
+      "old": [
+        "AddHyperlink(string text, string anchor, bool addStyle, string tooltip, bool history)",
+        "AddHyperlink(string text, Uri uri, bool addStyle, string tooltip, bool history)",
+        "WordRange.AddHyperlink(string anchor)",
+        "WordHyperlink.AddHyperlink(paragraph, ...)",
+        "WordHyperlink.CreateFormattedHyperlink",
+        "WordList.AddLinkItem(text, destination, bool addStyle, int level)"
+      ],
+      "new": [
+        "AddBookmarkLink(string text, string bookmarkName, WordHyperlinkOptions? options)",
+        "AddHyperlink(string text, Uri uri, WordHyperlinkOptions? options)",
+        "WordRange.AddBookmarkLink(string bookmarkName)",
+        "WordHyperlinkOptions",
+        "WordHyperlink.InsertFormattedHyperlinkAfter",
+        "WordList.AddLinkItem(text, destination, int level, WordHyperlinkOptions? options)"
+      ],
+      "replacement": "`AddHyperlink` on documents, sections, headers, footers, paragraphs and ranges takes only a `Uri`, so a string target can no longer turn into a bookmark link by accident; ODF, PDF and Excel all read a string link target as an address. Links to a bookmark use `AddBookmarkLink(text, bookmarkName)`, as in PDF, and the fluent scopes have `BookmarkLink(...)`. The `addStyle`, `tooltip` and `history` arguments moved to `WordHyperlinkOptions` (`ApplyStyle`, `Tooltip`, `History`). The static `WordHyperlink.AddHyperlink(paragraph, text, ...)` overloads are gone (call the paragraph method); the overloads that turn existing runs into a link stay as `WordHyperlink.AddHyperlink(paragraph, runs, uri, options)` and `WordHyperlink.AddBookmarkLink(paragraph, runs, bookmarkName, options)`. `WordHyperlink.CreateFormattedHyperlink(reference, ...)` is `reference.InsertFormattedHyperlinkAfter(...)`.",
+      "renames": [
+        {
+          "old": "paragraph.AddHyperlink(\"See below\", \"Details\")",
+          "new": "paragraph.AddBookmarkLink(\"See below\", \"Details\")"
+        },
+        {
+          "old": "paragraph.AddHyperlink(text, uri, true, \"Tip\")",
+          "new": "paragraph.AddHyperlink(text, uri, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = \"Tip\" })"
+        },
+        {
+          "old": "range.AddHyperlink(\"Details\")",
+          "new": "range.AddBookmarkLink(\"Details\")"
+        },
+        {
+          "old": "WordHyperlink.CreateFormattedHyperlink(reference, text, uri)",
+          "new": "reference.InsertFormattedHyperlinkAfter(text, uri)"
+        }
+      ]
+    },
+    {
+      "id": "word-replace-all-one-entry",
+      "title": "Word replace has one entry point",
+      "action": "remove",
+      "old": [
+        "static WordDocument.ReplaceAll(IReadOnlyList<WordParagraph> paragraphs, string text, string replacement, OfficeTextSearchOptions? options)",
+        "StringExtensions.FindAndReplace",
+        "RtfDocument.FindAndReplace(string textToFind, string textToReplace, StringComparison comparison)"
+      ],
+      "new": [
+        "WordDocument.ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options)",
+        "RtfDocument.ReplaceAllWithWord(string text, string replacement, OfficeTextSearchOptions? options)"
+      ],
+      "replacement": "Replace text with `document.ReplaceAll(text, replacement, options)`, which covers the body, headers, footers, notes and tables; `OfficeTextSearchOptions` selects case, whole words and regular expressions. The static paragraph-list overload is gone. The global `StringExtensions` class that extended `System.String` is internal. The `OfficeIMO.Word.Rtf` workflow `rtf.FindAndReplace(find, replace, comparison)` is `rtf.ReplaceAllWithWord(text, replacement, options)`, named apart from the RTF model's own literal `ReplaceAll`; pass `new OfficeTextSearchOptions { MatchCase = true }` for a case-sensitive comparison.",
+      "renames": [
+        {
+          "old": "rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")",
+          "new": "rtf.ReplaceAllWithWord(\"Contoso Ltd.\", \"Contoso Europe\")"
+        }
+      ]
+    },
+    {
+      "id": "word-text-formatting-core-types",
+      "title": "Word text and paragraph formatting use the shared Office types",
+      "action": "change",
+      "old": [
+        "WordParagraph.Alignment : WordParagraphAlignment?",
+        "WordStyle.ParagraphAlignment",
+        "WordPageNumber.ParagraphAlignment",
+        "WordParagraph.Underline : WordUnderlineStyle?",
+        "WordUnderlineStyle",
+        "WordParagraph.VerticalTextAlignment",
+        "WordVerticalTextPosition",
+        "WordParagraph.CapsStyle",
+        "WordCapsStyle",
+        "WordParagraph.ThemeColor : WordThemeColor?",
+        "WordThemeColor",
+        "WordParagraphBorders.LeftThemeColor : WordThemeColor?",
+        "WordTheme.GetColor(WordThemeColor)",
+        "WordParagraph.LineSpacingBefore",
+        "WordParagraph.LineSpacingAfter",
+        "WordParagraph.IndentationBefore",
+        "WordParagraph.IndentationAfter",
+        "WordParagraph.IndentationFirstLine",
+        "WordParagraph.IndentationHanging",
+        "WordListLevel.IndentationLeft",
+        "WordListLevel.IndentationHanging",
+        "WordParagraph.Spacing",
+        "WordParagraph.BiDi",
+        "WordParagraph.ShadingFillColor",
+        "WordEffectiveFormatting.Caps",
+        "WordEffectiveFormatting.VerticalTextPosition",
+        "WordEffectiveFormatting.FirstLineIndentation",
+        "WordEffectiveFormatting.HangingIndentation",
+        "WordProcessorRun.Underline",
+        "WordProcessorRun.VerticalPosition",
+        "AddFormattedText(string, bool, bool, WordUnderlineStyle?)"
+      ],
+      "new": [
+        "Alignment : OfficeAlignment?",
+        "JustificationVariant : WordJustificationVariant?",
+        "Underline : bool",
+        "UnderlineStyle : OfficeTextDecorationStyle?",
+        "Baseline : OfficeTextBaseline?",
+        "Capitalization : OfficeCapitalization",
+        "ThemeColor : OfficeColorRole?",
+        "WordTheme.GetColor(OfficeColorRole)",
+        "SpacingBefore",
+        "SpacingAfter",
+        "IndentStart",
+        "IndentEnd",
+        "FirstLineIndent",
+        "WordListLevel.LeftIndent",
+        "HangingIndent",
+        "CharacterSpacing",
+        "RightToLeft",
+        "ParagraphFillColor"
+      ],
+      "replacement": "Paragraphs, styles, lists, content controls, page numbers, effective formatting and the legacy importer contracts use the shared Office types. `Alignment` is an `OfficeAlignment?` (`Both` is `Justify`); the kashida, Thai and numeric-tab variants are on `JustificationVariant`. `Underline` is a `bool` and `UnderlineStyle` picks the line (`OfficeTextDecorationStyle`). `Baseline` replaces `VerticalTextAlignment`, `Capitalization` replaces `CapsStyle`, and theme colours are `OfficeColorRole` values (`Text1` is `Text`, `Background1` is `Background`, `Text2` is `TextMuted`). Spacing and indentation follow the Core names: `SpacingBefore`/`SpacingAfter`, `IndentStart`/`IndentEnd`, `FirstLineIndent`, `HangingIndent` and `CharacterSpacing`; `BiDi` is `RightToLeft` and the paragraph `ShadingFillColor` is `ParagraphFillColor`.",
+      "renames": [
+        {
+          "old": "paragraph.Alignment = WordParagraphAlignment.Both",
+          "new": "paragraph.Alignment = OfficeAlignment.Justify"
+        },
+        {
+          "old": "paragraph.Underline = WordUnderlineStyle.Double",
+          "new": "paragraph.UnderlineStyle = OfficeTextDecorationStyle.Double"
+        },
+        {
+          "old": "paragraph.VerticalTextAlignment = WordVerticalTextPosition.Superscript",
+          "new": "paragraph.Baseline = OfficeTextBaseline.Superscript"
+        },
+        {
+          "old": "paragraph.CapsStyle = WordCapsStyle.SmallCaps",
+          "new": "paragraph.Capitalization = OfficeCapitalization.SmallCaps"
+        },
+        {
+          "old": "paragraph.ThemeColor = WordThemeColor.Accent1",
+          "new": "paragraph.ThemeColor = OfficeColorRole.Accent1"
+        },
+        {
+          "old": "paragraph.LineSpacingBefore",
+          "new": "paragraph.SpacingBefore"
+        },
+        {
+          "old": "paragraph.IndentationBefore",
+          "new": "paragraph.IndentStart"
+        },
+        {
+          "old": "paragraph.IndentationFirstLine",
+          "new": "paragraph.FirstLineIndent"
+        },
+        {
+          "old": "WordListLevel.IndentationLeft",
+          "new": "WordListLevel.LeftIndent"
+        },
+        {
+          "old": "WordListLevel.IndentationHanging",
+          "new": "WordListLevel.HangingIndent"
+        },
+        {
+          "old": "paragraph.Spacing",
+          "new": "paragraph.CharacterSpacing"
+        },
+        {
+          "old": "paragraph.BiDi",
+          "new": "paragraph.RightToLeft"
+        },
+        {
+          "old": "paragraph.ShadingFillColor",
+          "new": "paragraph.ParagraphFillColor"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.Alignment = WordParagraphAlignment.Both;\nparagraph.Underline = WordUnderlineStyle.Single;\nparagraph.LineSpacingAfter = OfficeLength.Points(6);",
+        "after": "paragraph.Alignment = OfficeAlignment.Justify;\nparagraph.UnderlineStyle = OfficeTextDecorationStyle.Single;\nparagraph.SpacingAfter = OfficeLength.Points(6);"
+      }
+    },
+    {
+      "id": "word-line-spacing-core",
+      "title": "Word line spacing uses `OfficeLineSpacing`",
+      "action": "merge",
+      "old": [
+        "WordLineSpacing",
+        "WordLineSpacingRule"
+      ],
+      "new": [
+        "OfficeLineSpacing",
+        "OfficeLineSpacingRule"
+      ],
+      "replacement": "`WordLineSpacing` is replaced by the shared `OfficeLineSpacing` value, with the same `Multiple`, `Exact` and `AtLeast` factories. The `Auto` rule is `OfficeLineSpacingRule.Multiple`.",
+      "renames": [
+        {
+          "old": "WordLineSpacing.Multiple(1.15)",
+          "new": "OfficeLineSpacing.Multiple(1.15)"
+        },
+        {
+          "old": "WordLineSpacingRule.Auto",
+          "new": "OfficeLineSpacingRule.Multiple"
+        }
+      ]
+    },
+    {
+      "id": "word-list-helpers",
+      "title": "`AddListBulleted` and `AddListNumbered` are removed",
+      "action": "remove",
+      "old": [
+        "WordDocument.AddListBulleted()",
+        "WordDocument.AddListNumbered()"
+      ],
+      "new": [
+        "WordDocument.AddList(WordListStyle)"
+      ],
+      "replacement": "Call `AddList(WordListStyle.Bulleted)` or `AddList(WordListStyle.Numbered)`.",
+      "example": {
+        "language": "csharp",
+        "before": "WordList list = document.AddListBulleted();",
+        "after": "WordList list = document.AddList(WordListStyle.Bulleted);"
+      }
+    },
+    {
+      "id": "word-paper-colors",
+      "title": "Paper style colours are `OfficeColor` values",
+      "action": "change",
+      "old": [
+        "WordPaperMetric(..., string? color)",
+        "WordPaperStyle.Ink : string",
+        "WordPaperStyle.Muted : string",
+        "WordPaperStyle.Accent : string",
+        "WordPaperStyle.Surface : string",
+        "WordPaperStyle.Border : string",
+        "WordPaperStyle.ApplyCellTone(WordTableCell, string, string?)"
+      ],
+      "new": [
+        "OfficeColor"
+      ],
+      "replacement": "`WordPaperStyle` palette properties, `WordPaperMetric` colours and `ApplyCellTone` take `OfficeColor` values instead of hex strings.",
+      "example": {
+        "language": "csharp",
+        "before": "paper.Accent = \"1F4E79\";",
+        "after": "paper.Accent = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);"
+      }
+    },
+    {
+      "id": "word-powershell-value-types",
+      "title": "Word formatting value enums are internal",
+      "action": "internalize",
+      "old": [
+        "WordParagraphAlignment",
+        "WordUnderlineStyle",
+        "WordCapsStyle",
+        "WordThemeColor",
+        "WordVerticalTextPosition"
+      ],
+      "new": [
+        "OfficeAlignment",
+        "OfficeTextDecorationStyle",
+        "OfficeCapitalization",
+        "OfficeColorRole",
+        "OfficeTextBaseline"
+      ],
+      "replacement": "The Word-specific copies of these value types are internal. Use the shared Office enums listed under Word text formatting; PSWriteOffice parameters take the same shared values."
+    },
+    {
+      "id": "word-comment-parameter-order",
+      "title": "Word comments take the text first and drop the static helpers",
+      "action": "change",
+      "old": [
+        "AddComment(string author, string initials, string comment)",
+        "WordComment.AddReply(string author, string initials, string text)",
+        "WordComment.Create(WordDocument, string, string, string)",
+        "WordComment.GetAllComments(WordDocument)",
+        "WordComment.DateTime",
+        "WordCommentInfo.DateTime"
+      ],
+      "new": [
+        "AddComment(string text, string author, string initials)",
+        "WordComment.AddReply(string text, string author, string initials)",
+        "WordParagraph.AddComment",
+        "WordDocument.Comments",
+        "WordComment.Created",
+        "WordCommentInfo.Created"
+      ],
+      "replacement": "`AddComment` and `AddReply` on paragraphs, tables and ranges take the comment text first, then the author and initials. Add comments through a paragraph, table or range and read them from `WordDocument.Comments`. The comment date is `Created`.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.AddComment(\"Ann\", \"AN\", \"Check this\");",
+        "after": "paragraph.AddComment(\"Check this\", \"Ann\", \"AN\");"
+      }
+    },
+    {
+      "id": "word-running-story-helpers",
+      "title": "Header and footer helpers on the document and section are removed",
+      "action": "remove",
+      "old": [
+        "WordDocument.GetHeaderForSection",
+        "WordDocument.GetFooterForSection",
+        "WordSection.AddHeaderParagraph",
+        "WordSection.AddFooterParagraph",
+        "static WordHeader.RemoveHeaders(WordDocument, ...)",
+        "static WordFooter.RemoveFooters(WordDocument, ...)"
+      ],
+      "new": [
+        "WordSection.PageSetup.GetHeader(OfficeHeaderFooterKind)",
+        "WordSection.PageSetup.GetFooter(OfficeHeaderFooterKind)",
+        "WordPageSetup.Header",
+        "WordPageSetup.Footer",
+        "WordDocument.RemoveHeaders(params OfficeHeaderFooterKind[])",
+        "WordDocument.RemoveFooters(params OfficeHeaderFooterKind[])"
+      ],
+      "replacement": "Read a section's header or footer with `section.PageSetup.GetHeader(kind)` or `GetFooter(kind)`, or create the default one through `section.PageSetup.Header` and `Footer`, and add paragraphs there. Remove headers and footers with `document.RemoveHeaders(...)` and `document.RemoveFooters(...)`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Sections[0].AddHeaderParagraph(\"Title\");\nWordHeader.RemoveHeaders(document);",
+        "after": "document.Sections[0].PageSetup.Header.AddParagraph(\"Title\");\ndocument.RemoveHeaders();"
+      }
+    },
+    {
+      "id": "word-table-of-contents-name",
+      "title": "`WordTableOfContent` is `WordTableOfContents` and refreshes with `Refresh`",
+      "action": "rename",
+      "old": [
+        "WordTableOfContent",
+        "WordDocument.AddTableOfContent",
+        "WordDocument.TableOfContent",
+        "WordTableOfContent.RefreshEntries()",
+        "WordTableOfContent.Update()",
+        "WordTableOfContent.Regenerate()",
+        "WordDocument.RegenerateTableOfContent()",
+        "WordDocument.RemoveTableOfContent()",
+        "WordTableOfContentRefreshReport",
+        "WordTableOfContentRefreshEntry"
+      ],
+      "new": [
+        "WordTableOfContents",
+        "WordDocument.AddTableOfContents",
+        "WordDocument.TableOfContents",
+        "WordTableOfContents.Refresh()",
+        "WordTableOfContents.Remove()",
+        "WordTableOfContentsRefreshReport",
+        "WordTableOfContentsRefreshEntry"
+      ],
+      "replacement": "Use `WordTableOfContents`. `Refresh()` rebuilds the entries and returns a report; it replaces `Update`, `Regenerate` and `RegenerateTableOfContent`. Remove the table with `document.TableOfContents?.Remove()`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.TableOfContent.Update();",
+        "after": "document.TableOfContents!.Refresh();"
+      }
+    },
+    {
+      "id": "word-refresh-index-options",
+      "title": "`RefreshIndex` takes one options object",
+      "action": "merge",
+      "old": [
+        "WordTableOfContent.RefreshIndex(string? title)",
+        "WordTableOfContent.RefreshIndex(string? title, string? entryType)",
+        "WordTableOfContent.RefreshIndex(string? title, string? entryType, string? bookmarkName)"
+      ],
+      "new": [
+        "WordTableOfContents.RefreshIndex(WordIndexRefreshOptions? options = null)"
+      ],
+      "replacement": "Pass `new WordIndexRefreshOptions { Title = ..., EntryType = ..., BookmarkName = ... }`. Without an entry type or bookmark the index keeps its existing field switches.",
+      "example": {
+        "language": "csharp",
+        "before": "toc.RefreshIndex(\"Index\", \"A\", \"Chapter1\");",
+        "after": "toc.RefreshIndex(new WordIndexRefreshOptions { Title = \"Index\", EntryType = \"A\", BookmarkName = \"Chapter1\" });"
+      }
+    },
+    {
+      "id": "word-section-duplicate-remove",
+      "title": "Sections are duplicated and removed on `WordSection`",
+      "action": "rename",
+      "old": [
+        "WordSection.CloneSection()",
+        "WordSection.RemoveSection()",
+        "WordDocument.CloneSection(int)",
+        "WordDocument.RemoveSection(int)"
+      ],
+      "new": [
+        "WordSection.Duplicate()",
+        "WordSection.Remove()"
+      ],
+      "replacement": "Call `Duplicate()` or `Remove()` on the section, for example `document.Sections[1].Remove()`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.RemoveSection(1);",
+        "after": "document.Sections[1].Remove();"
+      }
+    },
+    {
+      "id": "word-append-document-options",
+      "title": "`AppendDocument` has one overload with optional merge options",
+      "action": "merge",
+      "old": [
+        "WordDocument.AppendDocument(WordDocument)",
+        "WordDocument.AppendDocument(WordDocument, WordDocumentMergeOptions)"
+      ],
+      "new": [
+        "WordDocument.AppendDocument(WordDocument source, WordDocumentMergeOptions? options = null)"
+      ],
+      "replacement": "Call `AppendDocument(source)` or `AppendDocument(source, options)`; both now bind to the same method.",
+      "example": {
+        "language": "csharp",
+        "before": "target.AppendDocument(source, new WordDocumentMergeOptions());",
+        "after": "target.AppendDocument(source);"
+      }
+    },
+    {
+      "id": "word-part-constructors-internal",
+      "title": "Constructors of document-bound Word wrappers are internal",
+      "action": "internalize",
+      "old": [
+        "new WordApplicationProperties(WordDocument)",
+        "new WordBuiltinDocumentProperties(WordDocument)",
+        "new WordCompatibilitySettings(WordDocument)",
+        "new WordCoverPage(WordDocument, ...)",
+        "new WordCoverPageProperties(WordDocument)",
+        "new WordCustomProperties(WordDocument)",
+        "new WordDocumentStatistics(WordDocument)",
+        "new WordDocumentVariables(WordDocument)",
+        "new WordMargins(WordDocument, ...)",
+        "new WordPageNumber(WordDocument, ...)",
+        "new WordPageSizes(WordDocument, ...)",
+        "new WordTableOfContent(WordDocument, ...)",
+        "new WordChart(WordDocument, ...)"
+      ],
+      "new": [
+        "WordDocument.ApplicationProperties",
+        "WordDocument.Properties",
+        "WordDocument.CompatibilitySettings",
+        "WordDocument.AddCoverPage",
+        "WordDocument.CustomProperties",
+        "WordDocument.Statistics",
+        "WordDocument.DocumentVariables",
+        "WordPageSetup.Margins",
+        "WordHeader.AddPageNumber",
+        "WordSection.PageSetup",
+        "WordDocument.AddTableOfContents",
+        "WordDocument.AddChart"
+      ],
+      "replacement": "Read these objects from the document or section, or create them with the matching `Add...` method. They always belong to one document.",
+      "example": {
+        "language": "csharp",
+        "before": "var props = new WordCustomProperties(document);",
+        "after": "var props = document.CustomProperties;"
+      }
+    },
+    {
+      "id": "word-hyperlink-remove-default",
+      "title": "`WordHyperlink.Remove()` keeps the paragraph by default",
+      "action": "behavior",
+      "old": [
+        "WordHyperlink.Remove(bool includingParagraph = true)"
+      ],
+      "new": [
+        "WordHyperlink.Remove(bool includingParagraph = false)"
+      ],
+      "replacement": "`Remove()` now removes only the hyperlink. Pass `includingParagraph: true` to remove the paragraph too.",
+      "example": {
+        "language": "csharp",
+        "before": "hyperlink.Remove();",
+        "after": "hyperlink.Remove(includingParagraph: true);"
+      }
+    },
+    {
+      "id": "word-chart-type-parameter",
+      "title": "`AddChart` names its chart kind parameter `type`",
+      "action": "rename",
+      "old": [
+        "AddChart(..., OfficeChartType chartKind, ...)"
+      ],
+      "new": [
+        "AddChart(OfficeChartType type, OfficeChartData data, OfficeChartOptions? options = null)"
+      ],
+      "replacement": "Rename the named argument `chartKind:` to `type:`. Pass the chart type before its data.",
+      "example": {
+        "language": "csharp",
+        "before": "document.AddChart(data, chartKind: OfficeChartType.Line);",
+        "after": "document.AddChart(type: OfficeChartType.Line, data: data);"
+      }
+    },
+    {
+      "id": "word-chart-model",
+      "title": "Word charts use the shared chart data and editing members",
+      "action": "remove",
+      "old": [
+        "WordChart.AddBar",
+        "WordChart.AddLine",
+        "WordChart.AddArea",
+        "WordChart.AddPie",
+        "WordChart.AddDoughnut",
+        "WordChart.AddRadar",
+        "WordChart.AddScatter",
+        "WordChart.AddBar3D",
+        "WordChart.AddLine3D",
+        "WordChart.AddArea3D",
+        "WordChart.AddPie3D",
+        "WordChart.AddCategories",
+        "WordChart.AddLegend",
+        "WordChart.ApplyPalette",
+        "WordChart.WordChartPalette",
+        "WordChart.BarGrouping",
+        "WordChart.BarDirection",
+        "WordChartBarGrouping",
+        "WordChartBarDirection",
+        "WordChart.TrySetCategories",
+        "WordChart.TrySetSeriesName",
+        "WordChart.TrySetSeriesValues",
+        "WordChartFluent.Data",
+        "WordChartFluent.XAxisTitle",
+        "WordChartFluent.YAxisTitle",
+        "WordChartFluent.AxisTitleFormat",
+        "WordChartAxis",
+        "WordChartLegend",
+        "WordChartSeries",
+        "WordChart.SetSeriesColor(uint, OfficeColor)",
+        "WordChart.SetPieSliceColor(uint, OfficeColor)",
+        "WordChart.SetDataPointStyle(int, uint, OfficeChartPointStyle?)"
+      ],
+      "new": [
+        "WordDocument.AddChart",
+        "WordParagraph.AddChart",
+        "WordChart.UpdateData",
+        "WordChartFluent.Legend",
+        "WordChart.HideLegend",
+        "WordChartFluent.CategoryAxisTitle",
+        "WordChartFluent.ValueAxisTitle",
+        "WordChartFluent.CategoryAxisTitleTextStyle",
+        "WordChartFluent.ValueAxisTitleTextStyle",
+        "WordChart.SetSeriesColor(int, OfficeColor)",
+        "WordChart.SetPieSliceColor(int, OfficeColor)",
+        "WordChart.SetDataPointStyle(int, int, OfficeChartPointStyle?)",
+        "WordChartFluent.DataLabels",
+        "WordChart.SetSeriesDataLabels"
+      ],
+      "replacement": "A Word chart is created with all of its data by `AddChart(type, data, options)`, as in Excel and PowerPoint. The chart type carries the bar direction, grouping and 3-D shape (`BarStacked`, `ColumnStacked100`, `Column3DClustered`, `Pie3D`, ...), and series and slice colors go on `OfficeSeries.Color` and `PointColors`, so the per-kind `Add...` builders, `AddCategories`, `BarGrouping`, `BarDirection` and `ApplyPalette` are gone. `UpdateData(data)` replaces the categories and series of an existing or loaded chart and keeps its type, title and size; it replaces `TrySetCategories`, `TrySetSeriesName`, `TrySetSeriesValues` and `Data(type, data)`. The legend and axis titles use the PowerPoint names: `Legend(position)`, `HideLegend()`, `CategoryAxisTitle`, `ValueAxisTitle` and their `...TextStyle` methods. Series and point indexes are `int`, zero-based in plot order. Data labels are off on a new chart, as in Excel and PowerPoint; the old builders always added value labels. Turn them on with `chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true })` for the whole chart, or `SetSeriesDataLabels(series, template)` and `SetSeriesDataLabels(series, point, template)` for one series or point, by index or by name.",
+      "renames": [
+        {
+          "old": "chart.AddLegend(position)",
+          "new": "chart.Legend(position)"
+        },
+        {
+          "old": "chart.AddLegend(position).Remove()",
+          "new": "chart.HideLegend()"
+        },
+        {
+          "old": "chart.XAxisTitle(title)",
+          "new": "chart.CategoryAxisTitle(title)"
+        },
+        {
+          "old": "chart.YAxisTitle(title)",
+          "new": "chart.ValueAxisTitle(title)"
+        },
+        {
+          "old": "chart.AxisTitleFormat(font, size, color)",
+          "new": "chart.CategoryAxisTitleTextStyle(fontSize: size, color: color, fontFamily: font).ValueAxisTitleTextStyle(fontSize: size, color: color, fontFamily: font)"
+        },
+        {
+          "old": "chart.TrySetSeriesValues(0U, values)",
+          "new": "chart.UpdateData(data)"
+        },
+        {
+          "old": "chart.BarDirection = WordChartBarDirection.Bar",
+          "new": "document.AddChart(OfficeChartType.BarClustered, data)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "WordChart chart = document.AddChart(OfficeChartType.Pie, data);\nchart.AddLegend(OfficeChartLegendPosition.Right);\nchart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe);\nchart.TrySetSeriesValues(0U, new[] { 20d, 30d, 50d });",
+        "after": "var data = new OfficeChartData(new[] { \"A\", \"B\", \"C\" }, new[] {\n    new OfficeSeries(\"Share\", new[] { 10d, 30d, 60d }) { PointColors = new OfficeColor?[] { blue, orange, green } }\n});\nWordChart chart = document.AddChart(OfficeChartType.Pie, data).Legend(OfficeChartLegendPosition.Right);\nchart.UpdateData(new OfficeChartData(data.Categories, new[] { new OfficeSeries(\"Share\", new[] { 20d, 30d, 50d }) }));"
+      }
+    },
+    {
+      "id": "word-protect-unprotect",
+      "title": "Document protection uses `Protect`, `Unprotect` and `IsProtected`",
+      "action": "change",
+      "old": [
+        "WordSettings.ProtectionType { set; }",
+        "WordSettings.ProtectionPassword { set; }",
+        "WordSettings.RemoveProtection()"
+      ],
+      "new": [
+        "WordSettings.Protect(WordProtectionOptions? options = null)",
+        "WordSettings.Unprotect()",
+        "WordSettings.IsProtected"
+      ],
+      "replacement": "Call `document.Settings.Protect(new WordProtectionOptions { Type = ..., Password = ... })`. `ProtectionType` is read-only; `Unprotect()` removes the restriction and its password.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;\ndocument.Settings.ProtectionPassword = \"secret\";",
+        "after": "document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = \"secret\" });"
+      }
+    },
+    {
+      "id": "word-form-field-is-checked",
+      "title": "Legacy check box form fields expose `IsChecked`",
+      "action": "rename",
+      "old": [
+        "WordFormField.Checked"
+      ],
+      "new": [
+        "WordFormField.IsChecked"
+      ],
+      "replacement": "Read or set `IsChecked`, matching `WordCheckBox.IsChecked`.",
+      "example": {
+        "language": "csharp",
+        "before": "field.Checked = true;",
+        "after": "field.IsChecked = true;"
+      }
+    },
+    {
+      "id": "word-remove-check-box",
+      "title": "`WordParagraph.RemoveCheckBox` is removed",
+      "action": "remove",
+      "old": [
+        "WordParagraph.RemoveCheckBox()"
+      ],
+      "new": [
+        "WordCheckBox.Remove()"
+      ],
+      "replacement": "Call `paragraph.CheckBox?.Remove()`.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.RemoveCheckBox();",
+        "after": "paragraph.CheckBox?.Remove();"
+      }
+    },
+    {
+      "id": "word-get-content-control",
+      "title": "Content controls are found with `GetContentControl<T>`",
+      "action": "merge",
+      "old": [
+        "WordDocument.GetStructuredDocumentTagByTag/ByAlias",
+        "WordDocument.GetCheckBoxByTag/ByAlias",
+        "WordDocument.GetDatePickerByTag/ByAlias",
+        "WordDocument.GetDropDownListByTag/ByAlias",
+        "WordDocument.GetComboBoxByTag/ByAlias",
+        "WordDocument.GetPictureControlByTag/ByAlias",
+        "WordDocument.GetRepeatingSectionByTag/ByAlias"
+      ],
+      "new": [
+        "WordDocument.GetContentControl<T>(string tagOrAlias, WordContentControlFormKey key = TagThenAlias)"
+      ],
+      "replacement": "Pass the control type and choose whether to match the tag, the alias or both with `WordContentControlFormKey`.",
+      "example": {
+        "language": "csharp",
+        "before": "var box = document.GetCheckBoxByAlias(\"Agree\");",
+        "after": "var box = document.GetContentControl<WordCheckBox>(\"Agree\", WordContentControlFormKey.Alias);"
+      }
+    },
+    {
+      "id": "word-vba-project",
+      "title": "Word macros are handled as one VBA project",
+      "action": "rename",
+      "old": [
+        "WordDocument.HasMacros",
+        "WordDocument.AddMacro(...)",
+        "WordDocument.ExtractMacros(...)",
+        "WordDocument.SaveMacros(...)",
+        "WordDocument.Macros",
+        "WordDocument.RemoveMacro(string)",
+        "WordDocument.RemoveMacros()",
+        "WordMacro",
+        "WordMacroProject",
+        "WordDocument.InspectVbaProject(bool)",
+        "WordDocument.InspectVbaProject(bool, long)"
+      ],
+      "new": [
+        "WordDocument.HasVbaProject",
+        "WordDocument.AddVbaProject(...)",
+        "WordDocument.GetVbaProjectBytes(long maxBytes = 0)",
+        "WordDocument.RemoveVbaProject()",
+        "WordDocument.GetVbaProject()",
+        "WordVbaProject",
+        "WordVbaProject.Modules",
+        "WordVbaProject.RemoveModule(string name)",
+        "WordVbaProject.ToBytes(long maxBytes) / Save(path, long maxBytes)",
+        "WordDocument.ReadVbaProject",
+        "WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 0)"
+      ],
+      "replacement": "`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.",
+      "example": {
+        "language": "csharp",
+        "before": "if (document.HasMacros) document.SaveMacros(\"vbaProject.bin\");",
+        "after": "if (document.GetVbaProjectBytes() is { } bytes) File.WriteAllBytes(\"vbaProject.bin\", bytes);"
+      }
+    },
+    {
+      "id": "word-embedded-payloads",
+      "title": "Word embedded payloads use the shared inspection API",
+      "action": "merge",
+      "old": [
+        "WordDocument.GetEmbeddedPayloads(bool includeSha256)",
+        "WordDocument.ExtractEmbeddedPayload(string, long?)",
+        "WordDocument.SaveEmbeddedPayload(string, string, long?)"
+      ],
+      "new": [
+        "WordDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken)",
+        "WordDocument.OpenEmbeddedPayload(string id, long maxBytes, CancellationToken)"
+      ],
+      "replacement": "List payloads with `GetEmbeddedPayloads()` (set `IncludeSha256` on the options for digests) and read one with `OpenEmbeddedPayload`, copying the stream where you need it.",
+      "example": {
+        "language": "csharp",
+        "before": "byte[] data = document.ExtractEmbeddedPayload(id);",
+        "after": "using Stream payload = document.OpenEmbeddedPayload(id, maxBytes);"
+      }
+    },
+    {
+      "id": "word-image-async-results",
+      "title": "Word async image exports return the images with their report",
+      "action": "change",
+      "old": [
+        "Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this WordDocument, ...)",
+        "Task<OfficeImageExportResult> ToImageAsync(this WordDocument, ...)",
+        "Task ToImagesAsync(this WordDocument, OfficeImageExportAsyncConsumer, ...)",
+        "void ToImages(this WordDocument, OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(...)",
+        "Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(...)"
+      ],
+      "replacement": "Read `.Value` for the images and `.Report` for the fidelity report, as with PDF. The consumer-callback overloads are removed; `SaveAsImages` and `SaveAsImagesAsync` write pages one at a time without keeping them in memory.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = await document.ToImagesAsync(options);",
+        "after": "var images = (await document.ToImagesAsync(options)).Value;"
+      }
+    },
+    {
+      "id": "word-revisions-filter",
+      "title": "`AcceptRevisions` and `RejectRevisions` take an optional filter",
+      "action": "merge",
+      "old": [
+        "WordDocument.AcceptRevisions()",
+        "WordDocument.AcceptRevisions(string authorName)",
+        "WordDocument.AcceptRevisions(WordRevisionFilter)",
+        "WordDocument.RejectRevisions()",
+        "WordDocument.RejectRevisions(string authorName)",
+        "WordDocument.RejectRevisions(WordRevisionFilter)"
+      ],
+      "new": [
+        "WordDocument.AcceptRevisions(WordRevisionFilter? filter = null)",
+        "WordDocument.RejectRevisions(WordRevisionFilter? filter = null)"
+      ],
+      "replacement": "Both return a `WordRevisionOperationReport`. Pass `new WordRevisionFilter { Author = ... }` to limit the operation to one author.",
+      "example": {
+        "language": "csharp",
+        "before": "document.AcceptRevisions(\"Ann\");",
+        "after": "document.AcceptRevisions(new WordRevisionFilter { Author = \"Ann\" });"
+      }
+    },
+    {
+      "id": "word-style-collection-list",
+      "title": "`WordStyleCollection` is a read-only list",
+      "action": "readonly",
+      "old": [
+        "WordStyleCollection : IEnumerable<WordStyle>"
+      ],
+      "new": [
+        "WordStyleCollection : IReadOnlyList<WordStyle>"
+      ],
+      "replacement": "Styles can now be read by position as well as by identifier. Add and remove styles with the collection's `Add...` and `Remove` methods.",
+      "example": {
+        "language": "csharp",
+        "before": "WordStyle first = document.Styles.First();",
+        "after": "WordStyle first = document.Styles[0];"
+      }
+    },
+    {
+      "id": "word-add-page-number-options",
+      "title": "`AddPageNumber` takes one options object and returns `WordPageNumber`",
+      "action": "merge",
+      "old": [
+        "WordHeader.AddPageNumber(WordPageNumberStyle)",
+        "WordFooter.AddPageNumber(WordPageNumberStyle)",
+        "WordHeaderFooter.AddPageNumber(bool includeTotalPages, WordFieldFormat? format, string separator)",
+        "WordParagraph.AddPageNumber(bool includeTotalPages, WordFieldFormat? format, string separator)"
+      ],
+      "new": [
+        "WordHeaderFooter.AddPageNumber(WordPageNumberOptions? options = null)",
+        "WordParagraph.AddPageNumber(WordPageNumberOptions? options = null)"
+      ],
+      "replacement": "Set `Style` for a page-number gallery block in a header or footer, or `IncludeTotalPages`, `Format` and `Separator` for plain fields. Every overload returns a `WordPageNumber`; its `Paragraph` is the paragraph that holds the fields.",
+      "example": {
+        "language": "csharp",
+        "before": "footer.AddPageNumber(WordPageNumberStyle.PlainNumber);\nfooter.AddPageNumber(includeTotalPages: true);",
+        "after": "footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });\nfooter.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });"
+      }
+    },
+    {
+      "id": "word-shapes",
+      "title": "Word shapes use `OfficePresetShapeType` and `WordShapeOptions`",
+      "action": "merge",
+      "old": [
+        "AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height, OfficeColor? fillColor, OfficeColor? strokeColor, OfficeLength? strokeWeight, double arcSize)",
+        "AddShape(OfficeLength width, OfficeLength height, OfficeColor? fillColor)",
+        "AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height[, OfficeLength left, OfficeLength top])",
+        "WordShape.AddRectangle / AddEllipse / AddRoundedRectangle / AddLine / AddPolygon / AddDrawingShape / AddShape",
+        "WordShapeType",
+        "WordShapeGroupItem.ShapeType : WordShapeType",
+        "AddLine(..., OfficeLength? strokeWeight)",
+        "WordShape.AddPolygon(paragraph, points, string fillColor, string strokeColor)"
+      ],
+      "new": [
+        "AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options)",
+        "WordShapeOptions",
+        "AddPolygon(string points, OfficeColor? fillColor, OfficeColor? strokeColor)",
+        "AddLine(..., OfficeLength? strokeWidth)",
+        "WordShapeGroupItem.ShapeType : OfficePresetShapeType"
+      ],
+      "replacement": "Documents, sections, headers and paragraphs have one `AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options = null)`. It writes DrawingML by default; set `WordShapeOptions.Vml` for legacy VML (rectangle, ellipse, rounded rectangle and line only). Fill, outline, outline width, corner radius and position moved to `WordShapeOptions` (`FillColor`, `StrokeColor`, `StrokeWidth`, `ArcSize`, `Left`, `Top`). `AddShapeDrawing`, the type-less `AddShape`, the `WordShapeType` enum and the static `WordShape.Add*` factories are gone. `AddPolygon` takes `OfficeColor` values, and `AddLine` names its width argument `strokeWidth`.",
+      "renames": [
+        {
+          "old": "paragraph.AddShape(WordShapeType.Ellipse, OfficeLength.Points(100), OfficeLength.Points(50), fillColor, strokeColor)",
+          "new": "paragraph.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(100), OfficeLength.Points(50), new WordShapeOptions { FillColor = fillColor, StrokeColor = strokeColor, Vml = true })"
+        },
+        {
+          "old": "document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(50))",
+          "new": "document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(50))"
+        }
+      ]
+    },
+    {
+      "id": "word-text-boxes",
+      "title": "Word text boxes use `WordTextBoxOptions`",
+      "action": "merge",
+      "old": [
+        "AddTextBox(string text, WordTextWrapping wrapTextImage)",
+        "AddTextBoxVml(string text)",
+        "WordTextBox constructors",
+        "WordTextBox.Description",
+        "WordTextBox.HorizontalPositionRelativeFrom : WordHorizontalRelativePosition?"
+      ],
+      "new": [
+        "AddTextBox(string text, WordTextBoxOptions? options)",
+        "WordTextBoxOptions.Vml",
+        "WordTextBox.AltText",
+        "WordTextBox.HorizontalPositionRelativeFrom : WordHorizontalRelativePosition"
+      ],
+      "replacement": "`AddTextBox(text, options)` on documents, sections, headers and paragraphs takes `WordTextBoxOptions` with `Wrapping` (default square) and `Vml`; `AddTextBoxVml` is `AddTextBox(text, new WordTextBoxOptions { Vml = true })`. Text boxes are created only through `AddTextBox`, so the constructors are internal. `Description` is `AltText`, and the horizontal reference point reads `Page` when the document doesn't store one, as the vertical one already did.",
+      "renames": [
+        {
+          "old": "document.AddTextBox(\"Note\", WordTextWrapping.Square)",
+          "new": "document.AddTextBox(\"Note\")"
+        },
+        {
+          "old": "paragraph.AddTextBoxVml(\"Note\")",
+          "new": "paragraph.AddTextBox(\"Note\", new WordTextBoxOptions { Vml = true })"
+        }
+      ]
+    },
+    {
+      "id": "word-text-wrapping",
+      "title": "`WordImageTextWrapping` is `WordTextWrapping`",
+      "action": "rename",
+      "old": [
+        "WordImageTextWrapping",
+        "WordDrawingWrapKind",
+        "WordDrawingLayoutSnapshot.Wrap : WordDrawingWrapKind"
+      ],
+      "new": [
+        "WordTextWrapping",
+        "WordDrawingLayoutInfo.Wrap : WordTextWrapping?"
+      ],
+      "replacement": "Images, text boxes and shapes share one wrapping enum, `WordTextWrapping`. Layout snapshots report the same enum (null for a wrap Word can't express in it), so `WordDrawingWrapKind` is gone.",
+      "renames": [
+        {
+          "old": "WordImageTextWrapping.Square",
+          "new": "WordTextWrapping.Square"
+        }
+      ]
+    },
+    {
+      "id": "word-drawing-names",
+      "title": "Word drawing properties use the shared stroke, order and alt-text names",
+      "action": "rename",
+      "old": [
+        "WordShape.StrokeWeight",
+        "WordLine.StrokeWeight",
+        "WordLine.Color",
+        "WordShape.ZIndex",
+        "WordShape.Title",
+        "WordShape.Description",
+        "WordImage.Title",
+        "WordImageOptions.Title",
+        "WordInlineImageInfo.Title",
+        "WordImage.Shape"
+      ],
+      "new": [
+        "StrokeWidth",
+        "StrokeWidth",
+        "StrokeColor",
+        "ZOrder",
+        "AltTextTitle",
+        "AltText",
+        "WordImage.AltTextTitle",
+        "WordImageOptions.AltTextTitle",
+        "WordInlineImageInfo.AltTextTitle",
+        "WordImage.ShapeType"
+      ],
+      "replacement": "Outline width is `StrokeWidth` and outline colour `StrokeColor`, stacking order is `ZOrder`, the accessible title is `AltTextTitle` and the description `AltText`, matching the other formats. A picture's preset geometry is `ShapeType`.",
+      "renames": [
+        {
+          "old": "shape.StrokeWeight = OfficeLength.Points(2)",
+          "new": "shape.StrokeWidth = OfficeLength.Points(2)"
+        },
+        {
+          "old": "image.Title = \"Logo\"",
+          "new": "image.AltTextTitle = \"Logo\""
+        }
+      ]
+    },
+    {
+      "id": "word-smartart",
+      "title": "Word SmartArt takes `OfficeDiagramKind`",
+      "action": "change",
+      "old": [
+        "AddSmartArt(WordSmartArtType type)",
+        "WordSmartArtType",
+        "WordSmartArt.ReplaceTexts(params string[] texts)",
+        "WordSmartArt.ReplaceTexts(IEnumerable<string> texts, bool bold, bool italic, bool underline, OfficeColor? color, OfficeLength? fontSize)",
+        "WordSmartArt.ReplaceTexts(bool bold, bool italic, bool underline, OfficeColor? color, OfficeLength? fontSize, params string[] texts)",
+        "WordSmartArt.SetNodeText(int index, string text, bool bold, bool italic[, bool underline, OfficeColor? color, OfficeLength? fontSize])"
+      ],
+      "new": [
+        "AddSmartArt(OfficeDiagramKind kind)",
+        "WordSmartArt.ReplaceTexts(IEnumerable<string> texts, WordSmartArtTextOptions? options)",
+        "WordSmartArt.SetNodeText(int index, string text, WordSmartArtTextOptions? options)",
+        "WordSmartArtTextOptions"
+      ],
+      "replacement": "`AddSmartArt` takes the shared `OfficeDiagramKind` (`Process`, `Hierarchy`, `Cycle`, `PictureOrgChart`, `ContinuousBlockProcess`); other kinds throw `NotSupportedException`. `ReplaceTexts` takes one `IEnumerable<string>`, and node text formatting for it and `SetNodeText` moved to `WordSmartArtTextOptions`.",
+      "renames": [
+        {
+          "old": "document.AddSmartArt(WordSmartArtType.BasicProcess)",
+          "new": "document.AddSmartArt(OfficeDiagramKind.Process)"
+        },
+        {
+          "old": "smartArt.ReplaceTexts(\"A\", \"B\")",
+          "new": "smartArt.ReplaceTexts(new[] { \"A\", \"B\" })"
+        }
+      ]
+    },
+    {
+      "id": "word-add-image",
+      "title": "Word `AddImage` takes a path, stream or bytes with the file name on options",
+      "action": "change",
+      "old": [
+        "WordParagraph.AddImage(Stream stream, string fileName, OfficeLength? width, OfficeLength? height, WordImageOptions? options)",
+        "WordParagraph.AddImage(Uri uri, OfficeLength width, OfficeLength height, WordImageOptions? options)",
+        "WordDocument.AddImageAsync(Uri uri, OfficeLength? width, OfficeLength? height, WordImageOptions? options, OfficeRemoteLoadOptions? remoteImageOptions, CancellationToken)",
+        "WordImageOptions.FileName = \"image.png\"",
+        "WordImageOptions.MaximumWidth"
+      ],
+      "new": [
+        "AddImage(Stream stream, OfficeLength? width, OfficeLength? height, WordImageOptions? options)",
+        "AddImage(byte[] imageBytes, OfficeLength? width, OfficeLength? height, WordImageOptions? options)",
+        "WordParagraph.AddLinkedImage(Uri uri, OfficeLength width, OfficeLength height, WordImageOptions? options)",
+        "WordDocument.AddImageAsync(Uri uri, OfficeLength? width, OfficeLength? height, WordImageOptions? options, CancellationToken)",
+        "WordImageOptions.RemoteImageOptions",
+        "WordImageOptions.FileName : string?",
+        "WordImageOptions.MaxWidth",
+        "WordImageOptions.Decorative",
+        "WordImage.Decorative"
+      ],
+      "replacement": "Documents, sections, headers and paragraphs all have `AddImage(path | Stream | byte[], width, height, options)`. The image format is read from the content; set `WordImageOptions.FileName` only to choose the stored name or to force a format by extension. A picture that stays a link to an address is `AddLinkedImage(uri, width, height, options)`. The remote download limits for `AddImageAsync` moved to `WordImageOptions.RemoteImageOptions`, `MaximumWidth` is `MaxWidth`, and pictures gain `Decorative` alongside `AltText` and `AltTextTitle`.",
+      "renames": [
+        {
+          "old": "paragraph.AddImage(stream, \"logo.png\", OfficeLength.Points(100), OfficeLength.Points(50))",
+          "new": "paragraph.AddImage(stream, OfficeLength.Points(100), OfficeLength.Points(50))"
+        },
+        {
+          "old": "paragraph.AddImage(new Uri(\"https://example.com/a.png\"), width, height)",
+          "new": "paragraph.AddLinkedImage(new Uri(\"https://example.com/a.png\"), width, height)"
+        },
+        {
+          "old": "document.AddImageAsync(uri, width, height, options, remoteOptions)",
+          "new": "document.AddImageAsync(uri, width, height, new WordImageOptions { RemoteImageOptions = remoteOptions })"
+        }
+      ]
+    },
+    {
+      "id": "word-image-payload",
+      "title": "Word picture bytes come from each image's `ToBytes` and `OpenRead`",
+      "action": "remove",
+      "old": [
+        "WordDocument.GetImageBytes()",
+        "WordDocument.OpenImageStreams()",
+        "WordImage.Save(string path)",
+        "WordImage.Save(Stream stream)",
+        "WordImage.SaveAsync(...)",
+        "WordEmbeddedDocument.Save(...)",
+        "WordEmbeddedDocument.SaveAsync(...)",
+        "WordImage.ReplaceImage(Stream imageStream, string fileName) returning void",
+        "WordImage.ReplaceImage(string filePath) returning void"
+      ],
+      "new": [
+        "WordImage.ToBytes()",
+        "WordImage.OpenRead()",
+        "WordEmbeddedDocument.ToBytes()",
+        "WordEmbeddedDocument.OpenRead()",
+        "WordImage.ReplaceImage(string filePath | Stream | byte[]) returning WordImage"
+      ],
+      "replacement": "Extracted pictures and embedded documents expose their content through `ToBytes()` and `OpenRead()`; write those with the usual file or stream APIs. The document-wide `GetImageBytes()` and `OpenImageStreams()` are gone: loop over `document.Images` and skip linked ones (`IsExternal`). `ReplaceImage` takes a path, stream or bytes, reads the format from the content, and returns the picture.",
+      "renames": [
+        {
+          "old": "image.Save(path)",
+          "new": "File.WriteAllBytes(path, image.ToBytes())"
+        },
+        {
+          "old": "image.ReplaceImage(stream, \"new.png\")",
+          "new": "image.ReplaceImage(stream)"
+        },
+        {
+          "old": "document.GetImageBytes()",
+          "new": "document.Images.Where(image => !image.IsExternal).Select(image => image.ToBytes()).ToList()"
+        }
+      ]
+    },
+    {
+      "id": "word-image-crop",
+      "title": "Word picture crop is one `Crop` value",
+      "action": "merge",
+      "old": [
+        "WordImage.CropTop / CropBottom / CropLeft / CropRight (OfficeLength?)",
+        "WordImage.CropTopRatio / CropBottomRatio / CropLeftRatio / CropRightRatio (double?)",
+        "WordImage.Crop(OfficeLength? left, OfficeLength? top, OfficeLength? right, OfficeLength? bottom) fluent mutator"
+      ],
+      "new": [
+        "WordImage.Crop : OfficeImageSourceCrop"
+      ],
+      "replacement": "A picture's crop is the shared `OfficeImageSourceCrop`, the fractions of the original image cut from each edge, as in Excel and PowerPoint. The displayed frame keeps its size. Length-based crops that also resized the frame are gone; convert a length to a fraction of the picture's original size. `OfficeImageSourceCrop.None` removes the crop.",
+      "renames": [
+        {
+          "old": "image.CropLeftRatio = 0.1; image.CropRightRatio = 0.2;",
+          "new": "image.Crop = new OfficeImageSourceCrop(0.1, 0, 0.2, 0);"
+        }
+      ]
+    },
+    {
+      "id": "word-image-appearance",
+      "title": "Word picture opacity and rotation use the shared value types",
+      "action": "change",
+      "old": [
+        "WordImage.Transparency : int?",
+        "WordImage.FixedOpacity : int?",
+        "WordImage.Rotation : int?",
+        "WordWatermark.Rotation : int?",
+        "WordArtOptions.FontSize : int",
+        "WordImageShapeStyle"
+      ],
+      "new": [
+        "WordImage.Opacity : double?",
+        "WordImage.Rotation : double?",
+        "WordWatermark.Rotation : double?",
+        "WordArtOptions.FontSize : OfficeLength"
+      ],
+      "replacement": "Picture opacity is one `Opacity` from 0 (transparent) to 1 (opaque), like watermarks and the other formats; it replaces the 0-100 `Transparency` and `FixedOpacity` percentages. Rotations are `double` degrees, and the WordArt font size is an `OfficeLength`. The unused `WordImageShapeStyle` is gone.",
+      "renames": [
+        {
+          "old": "image.Transparency = 30",
+          "new": "image.Opacity = 0.7"
+        },
+        {
+          "old": "new WordArtOptions { FontSize = 36 }",
+          "new": "new WordArtOptions { FontSize = OfficeLength.Points(36) }"
+        }
+      ]
+    },
+    {
+      "id": "word-watermarks",
+      "title": "Word watermarks take `WordWatermarkOptions`",
+      "action": "change",
+      "old": [
+        "AddWatermark(WordWatermarkStyle watermarkStyle, string textOrFilePath, OfficeLength? horizontalOffset, OfficeLength? verticalOffset, double scale)",
+        "WordWatermarkStyle",
+        "WordWatermark constructors"
+      ],
+      "new": [
+        "AddWatermark(WordWatermarkOptions options)",
+        "WordWatermarkOptions"
+      ],
+      "replacement": "Sections and headers have `AddWatermark(WordWatermarkOptions options)`. Set exactly one source (`Text`, `ImagePath` or `ImageBytes`) and optionally `Width`, `Height`, `Scale`, `HorizontalOffset`, `VerticalOffset`, `Rotation`, `Opacity`, `Color`, `FontFamily` and `FontSize`. Watermarks are created only through `AddWatermark`, so the constructors are internal and `WordWatermarkStyle` is gone.",
+      "renames": [
+        {
+          "old": "section.AddWatermark(WordWatermarkStyle.Text, \"Draft\")",
+          "new": "section.AddWatermark(new WordWatermarkOptions { Text = \"Draft\" })"
+        },
+        {
+          "old": "header.AddWatermark(WordWatermarkStyle.Image, path)",
+          "new": "header.AddWatermark(new WordWatermarkOptions { ImagePath = path })"
+        }
+      ]
+    },
+    {
+      "id": "word-embedded-objects",
+      "title": "Word embedded objects, backgrounds and picture bullets have one entry point each",
+      "action": "internalize",
+      "old": [
+        "AddEmbeddedObject(string filePath, string imageFilePath, OfficeLength? width, OfficeLength? height)",
+        "WordEmbeddedObject constructors",
+        "WordEmbeddedDocument constructor",
+        "WordBackground constructors",
+        "WordList.AddPictureBulletList(document, ...)",
+        "WordDocument.AddPictureBulletList(Stream imageStream, string fileName)",
+        "WordBackground image fluent mutator (Stream, fileName)"
+      ],
+      "new": [
+        "AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions? options)",
+        "WordDocument.AddPictureBulletList(Stream imageStream)",
+        "WordBackground image fluent mutator (path | Stream | byte[])"
+      ],
+      "replacement": "`AddEmbeddedObject(filePath, options)` is the one way to embed an object; the preview image and size moved to `WordEmbeddedObjectOptions` (`IconPath`, `Width`, `Height`). Embedded objects, embedded documents and backgrounds are created through their `Add*` methods and `document.Background`, so their constructors are internal, and the static `WordList.AddPictureBulletList` is internal behind `WordDocument.AddPictureBulletList`. Picture bullets and background images read the image format from the content, so they no longer take a file name.",
+      "renames": [
+        {
+          "old": "paragraph.AddEmbeddedObject(file, icon, width, height)",
+          "new": "paragraph.AddEmbeddedObject(file, new WordEmbeddedObjectOptions { IconPath = icon, Width = width, Height = height })"
+        },
+        {
+          "old": "document.AddPictureBulletList(stream, \"bullet.png\")",
+          "new": "document.AddPictureBulletList(stream)"
+        }
+      ]
+    },
+    {
+      "id": "word-tables",
+      "title": "Word tables use plain names, boolean style flags and one way to add rows, columns and tables",
+      "action": "change",
+      "old": [
+        "WordTable.FirstRow / LastRow (row accessors)",
+        "WordTable.ConditionalFormattingFirstRow / LastRow / FirstColumn / LastColumn / NoHorizontalBand / NoVerticalBand (bool?)",
+        "WordTable.RepeatAsHeaderRowAtTheTopOfEachPage",
+        "WordTable.RepeatHeaderRowAtTheTopOfEachPage / WordTableRow.RepeatHeaderRowAtTheTopOfEachPage",
+        "WordTable.AllowRowToBreakAcrossPages / WordTableRow.AllowRowToBreakAcrossPages",
+        "WordTableRow.CellsCount",
+        "WordTable.GridColumnWidth",
+        "WordTable.CopyRow(row)",
+        "WordTable.MergeCells(rowIndex, columnIndex, rowSpan, colSpan, copyParagraphs) -> void",
+        "WordTable.AddRow(int cellsCount)",
+        "WordTable.Create(document, rows, columns, style)",
+        "WordDocument.AddTable(IEnumerable<string[]>) / AddTable(object?[,]) / AddTable(IEnumerable<object?>)",
+        "WordDocumentScope.Table(Action<WordTableBuilder>) / Table(IEnumerable<object?>), WordTableBuilder, WordTableRowBuilder",
+        "WordTableRow.GetCells(bool)",
+        "WordTable.SetCellText(row, column, text)",
+        "new WordTableRow(document, table)",
+        "WordTableCell.ShadingFillColor",
+        "WordTableCell.MarginTop / MarginBottom / MarginLeft / MarginRight"
+      ],
+      "new": [
+        "WordTable.Rows[0] / Rows[Rows.Count - 1]",
+        "WordTable.FirstRow / LastRow / FirstColumn / LastColumn / BandedRows / BandedColumns (bool)",
+        "WordTable.RepeatHeaderRow / WordTableRow.RepeatHeaderRow",
+        "WordTable.AllowRowBreakAcrossPages / WordTableRow.AllowRowBreakAcrossPages",
+        "WordTableRow.CellCount",
+        "WordTable.GridColumnWidths",
+        "WordTable.AddRowFromTemplate(row)",
+        "WordTable.MergeCells(row, column, rowSpan, columnSpan, keepContent) -> WordTableCell",
+        "WordTable.AddRow(int? index = null), WordTable.AddColumn(int? index = null)",
+        "WordDocument.AddTable(rows, columns, style)",
+        "WordDocument.AddTable(IEnumerable<IReadOnlyList<string>>) / AddTable<T>(IEnumerable<T>)",
+        "WordTableCell.FillColor",
+        "WordTableCell.PaddingTop / PaddingBottom / PaddingLeft / PaddingRight"
+      ],
+      "replacement": "Use `Rows[0]` for the first row. Table style flags are plain `bool` properties named after the Word options: `BandedRows` and `BandedColumns` are `true` when banding is on (the old `ConditionalFormattingNo*Band` values are inverted). `AddRow()` appends a row matching the table columns and `AddRow(index)` inserts one; `AddColumn` works the same way. `MergeCells` returns the anchor cell. Create tables with `AddTable(rows, columns)`, `AddTable<T>(items)` or `AddTable(rows of text)`; arrays of strings still bind to the text overload. Cell padding and fill use the shared names."
+    },
+    {
+      "id": "word-style-enums",
+      "title": "Word style enums use singular names",
+      "action": "rename",
+      "old": [
+        "WordParagraphStyles",
+        "WordCharacterStyles",
+        "WordParagraphStyle (static helper class with ToStringStyle/GetStyle)"
+      ],
+      "new": [
+        "WordParagraphStyle",
+        "WordCharacterStyle",
+        "(internal)"
+      ],
+      "replacement": "Use `WordParagraphStyle.Heading1` and `WordCharacterStyle` values; the conversion helpers are internal. Set a style by id with `StyleId` when you need a custom style.",
+      "renames": [
+        {
+          "old": "WordParagraphStyles",
+          "new": "WordParagraphStyle"
+        },
+        {
+          "old": "WordCharacterStyles",
+          "new": "WordCharacterStyle"
+        }
+      ]
+    },
+    {
+      "id": "word-note-properties",
+      "title": "Footnote and endnote numbering is set through the settings objects",
+      "action": "remove",
+      "old": [
+        "WordDocument.AddFootnoteProperties(numberingFormat, position, restartNumbering, startNumber)",
+        "WordDocument.AddEndnoteProperties(numberingFormat, position, restartNumbering, startNumber)",
+        "WordSection.AddFootnoteProperties(...)",
+        "WordSection.AddEndnoteProperties(...)"
+      ],
+      "new": [
+        "WordDocument.FootnoteSettings / EndnoteSettings",
+        "WordSection.FootnoteSettings / EndnoteSettings"
+      ],
+      "replacement": "Set `NumberingFormat`, `Position`, `NumberingRestart` and `StartNumber` on `FootnoteSettings` or `EndnoteSettings` of the document or a section."
+    },
+    {
+      "id": "word-legacy-input-limit",
+      "title": "WordLoadOptions.MaxLegacyInputBytes is a long",
+      "action": "change",
+      "old": [
+        "int WordLoadOptions.MaxLegacyInputBytes"
+      ],
+      "new": [
+        "long WordLoadOptions.MaxLegacyInputBytes"
+      ],
+      "replacement": "Assign a `long`; existing `int` values still convert implicitly."
+    },
+    {
+      "id": "word-accessibility-alt-text",
+      "title": "WordAccessibilityOptions.RequireAlternativeText is RequireAltText",
+      "action": "rename",
+      "old": [
+        "WordAccessibilityOptions.RequireAlternativeText"
+      ],
+      "new": [
+        "WordAccessibilityOptions.RequireAltText"
+      ],
+      "replacement": "Use `RequireAltText`, matching the `AltText` properties it checks.",
+      "renames": [
+        {
+          "old": "RequireAlternativeText",
+          "new": "RequireAltText"
+        }
+      ]
+    },
+    {
+      "id": "word-page-size",
+      "title": "Word page size types use plain names and the shared page sizes",
+      "action": "rename",
+      "old": [
+        "WordPageSizes (class)",
+        "WordPageSize (enum)",
+        "WordPageSizes.PageSize",
+        "WordPageSizeDefinition",
+        "WordPageSizes.A4 / Letter / ... / GetDefinition(WordPageSize)"
+      ],
+      "new": [
+        "WordPageSize (class)",
+        "WordPaperSize (enum)",
+        "WordPageSize.PaperSize",
+        "OfficePageSize",
+        "OfficePageSizes.A4 / Letter / ..."
+      ],
+      "replacement": "`PageSetup.Size` is a `WordPageSize`; set a preset with `PaperSize = WordPaperSize.A4`, or `Width` and `Height`. Read preset dimensions from `OfficePageSizes`, for example `OfficePageSizes.A4.Width`.",
+      "renames": [
+        {
+          "old": "WordPageSize",
+          "new": "WordPaperSize"
+        },
+        {
+          "old": "WordPageSizes",
+          "new": "WordPageSize"
+        },
+        {
+          "old": "PageSetup.Size.PageSize",
+          "new": "PageSetup.Size.PaperSize"
+        },
+        {
+          "old": "WordPageSizes.A4.Width",
+          "new": "OfficePageSizes.A4.Width"
+        }
+      ]
+    },
+    {
+      "id": "word-caption-lists",
+      "title": "Lists of figures and tables refresh through one RefreshCaptionList",
+      "action": "merge",
+      "old": [
+        "WordTableOfContents.RefreshListOfFigures()",
+        "WordTableOfContents.RefreshListOfTables()",
+        "WordTableOfContents.RefreshCaptionList(string sequenceIdentifier, string? title)"
+      ],
+      "new": [
+        "WordTableOfContents.RefreshCaptionList(WordCaptionListRefreshOptions? options = null)"
+      ],
+      "replacement": "Call `RefreshCaptionList()` to refresh the list for the sequence its field names, or pass `new WordCaptionListRefreshOptions { SequenceIdentifier = \"Table\", Title = \"Tables\" }`.",
+      "example": {
+        "language": "csharp",
+        "before": "list.RefreshListOfFigures();",
+        "after": "list.RefreshCaptionList(new WordCaptionListRefreshOptions { SequenceIdentifier = \"Figure\" });"
+      }
+    },
+    {
+      "id": "word-note-names",
+      "title": "Footnote and endnote members use the words footnote and endnote",
+      "action": "rename",
+      "old": [
+        "WordFootNote",
+        "WordEndNote",
+        "AddFootNote",
+        "AddEndNote",
+        "FootNotes",
+        "EndNotes",
+        "FootNote",
+        "EndNote",
+        "IsFootNote",
+        "IsEndNote",
+        "ParagraphsFootNotes",
+        "ParagraphsEndNotes"
+      ],
+      "new": [
+        "WordFootnote",
+        "WordEndnote",
+        "AddFootnote",
+        "AddEndnote",
+        "Footnotes",
+        "Endnotes",
+        "Footnote",
+        "Endnote",
+        "IsFootnote",
+        "IsEndnote",
+        "ParagraphsFootnotes",
+        "ParagraphsEndnotes"
+      ],
+      "replacement": "Rename `FootNote` to `Footnote` and `EndNote` to `Endnote` in type and member names, matching `FootnoteSettings` and `WordFootnotePosition`.",
+      "renames": [
+        {
+          "old": "FootNote",
+          "new": "Footnote"
+        },
+        {
+          "old": "EndNote",
+          "new": "Endnote"
+        }
+      ]
+    },
+    {
+      "id": "word-inspection-snapshot-types",
+      "title": "Word inspection snapshots use the live model's types and names",
+      "action": "change",
+      "old": [
+        "WordParagraphInfo.Alignment",
+        "WordParagraphInfo.IndentFirstLine",
+        "WordParagraphInfo.ShadingFillColor",
+        "WordRunInfo.HighlightColor",
+        "WordRunInfo.VerticalTextAlignment",
+        "WordRunInfo.CapsStyle",
+        "WordTableCellInfo.ShadingFillColor",
+        "WordTabStopInfo.Alignment",
+        "WordTabStopInfo.Leader",
+        "WordParagraphBorderInfo.Style",
+        "WordTableCellBorderInfo.Style"
+      ],
+      "new": [
+        "WordParagraphInfo.Alignment (OfficeAlignment?) and JustificationVariant (WordJustificationVariant?)",
+        "WordParagraphInfo.FirstLineIndent and HangingIndent (OfficeLength?)",
+        "WordParagraphInfo.ParagraphFillColor",
+        "WordRunInfo.Highlight (WordHighlightColor?)",
+        "WordRunInfo.Baseline (OfficeTextBaseline?)",
+        "WordRunInfo.Capitalization (OfficeCapitalization)",
+        "WordTableCellInfo.FillColor",
+        "WordTabStopInfo.Alignment (WordTabAlignment)",
+        "WordTabStopInfo.Leader (WordTabLeader)",
+        "WordParagraphBorderInfo.Style (WordBorderStyle?)",
+        "WordTableCellBorderInfo.Style (WordBorderStyle?)"
+      ],
+      "replacement": "The snapshot reads like the live `WordParagraph` and `WordTableCell`: compare enums instead of strings. A hanging indent is `HangingIndent` instead of a negative `IndentFirstLine`; `Capitalization` is `OfficeCapitalization.None` when no caps are applied.",
+      "example": {
+        "language": "csharp",
+        "before": "if (run.VerticalTextAlignment == \"Superscript\" && paragraph.Alignment == \"Center\") { }",
+        "after": "if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == OfficeAlignment.Center) { }"
       }
     }
   ]

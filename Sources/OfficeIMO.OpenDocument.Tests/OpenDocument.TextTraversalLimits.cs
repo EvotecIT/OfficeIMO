@@ -158,7 +158,7 @@ public sealed class OpenDocumentTextTraversalLimitsTests {
     }
 
     private static OdgShape CreateTextBox(OdgDocument document) {
-        var shape = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 8), string.Empty);
+        var shape = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 12, 8), string.Empty);
         shape.Element.Element(OdfNamespaces.Draw + "text-box")!.RemoveNodes();
         return shape;
     }

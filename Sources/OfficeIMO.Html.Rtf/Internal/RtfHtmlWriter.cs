@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 internal static partial class RtfHtmlWriter {
     internal static string Write(RtfDocument document, RtfHtmlExportOptions options) {
         RtfTableTraversalGuard.ValidateDocument(document);
+        document.BindColors();
         string newline = options.DocumentOutput.NewLine;
         var builder = new StringBuilder();
 
@@ -203,7 +204,7 @@ internal static partial class RtfHtmlWriter {
 
         AppendParagraphShadingStyle(builder, paragraph, document);
 
-        string? align = paragraph.Alignment == RtfTextAlignment.Left ? null : paragraph.Alignment.ToString().ToLowerInvariant();
+        string? align = paragraph.Alignment == OfficeAlignment.Left ? null : paragraph.Alignment.ToString().ToLowerInvariant();
         if (align != null) {
             builder.Append("text-align:");
             builder.Append(align);
@@ -424,9 +425,9 @@ internal static partial class RtfHtmlWriter {
         builder.Append("<img src=\"");
         builder.Append(EncodeAttribute(source));
         builder.Append('"');
-        if (!string.IsNullOrWhiteSpace(image.Description)) {
+        if (!string.IsNullOrWhiteSpace(image.AltText)) {
             builder.Append(" alt=\"");
-            builder.Append(EncodeAttribute(image.Description!));
+            builder.Append(EncodeAttribute(image.AltText!));
             builder.Append('"');
         }
 
@@ -536,12 +537,12 @@ internal static partial class RtfHtmlWriter {
         builder.Append(kind == RtfListKind.Decimal ? "</ol>" : "</ul>");
     }
 
-    private static bool TryGetImageMediaType(RtfImageFormat format, out string? mediaType) {
+    private static bool TryGetImageMediaType(OfficeImageFormat format, out string? mediaType) {
         switch (format) {
-            case RtfImageFormat.Png:
+            case OfficeImageFormat.Png:
                 mediaType = "image/png";
                 return true;
-            case RtfImageFormat.Jpeg:
+            case OfficeImageFormat.Jpeg:
                 mediaType = "image/jpeg";
                 return true;
             default:

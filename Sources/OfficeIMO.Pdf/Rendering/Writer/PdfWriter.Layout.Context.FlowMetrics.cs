@@ -65,14 +65,6 @@ internal static partial class PdfWriter {
                 throw new ArgumentException("Panel border width must be a non-negative finite value.");
             }
 
-            if (style.PaddingX.ToPoints() < 0 || double.IsNaN(style.PaddingX.ToPoints()) || double.IsInfinity(style.PaddingX.ToPoints())) {
-                throw new ArgumentException("Panel horizontal padding must be a non-negative finite value.");
-            }
-
-            if (style.PaddingY.ToPoints() < 0 || double.IsNaN(style.PaddingY.ToPoints()) || double.IsInfinity(style.PaddingY.ToPoints())) {
-                throw new ArgumentException("Panel vertical padding must be a non-negative finite value.");
-            }
-
             if (style.MaxWidth.HasValue && (style.MaxWidth.Value.ToPoints() <= 0 || double.IsNaN(style.MaxWidth.Value.ToPoints()) || double.IsInfinity(style.MaxWidth.Value.ToPoints()))) {
                 throw new ArgumentException("Panel maximum width must be a positive finite value.");
             }
@@ -85,7 +77,7 @@ internal static partial class PdfWriter {
                 throw new ArgumentException("Panel spacing after must be a non-negative finite value.");
             }
 
-            if (panelWidth - 2 * style.PaddingX.ToPoints() <= 0) {
+            if (panelWidth - style.HorizontalPadding <= 0) {
                 throw new ArgumentException("Panel horizontal padding must leave a positive text width.");
             }
         }
@@ -349,7 +341,7 @@ internal static partial class PdfWriter {
             double headingSize = GetHeadingFontSize(heading, headingStyle);
             double headingLeading = GetHeadingLeading(headingStyle, headingSize);
             double spacingBefore = y < GetCurrentFramePageStartY() - 0.001D || headingStyle?.ApplySpacingBeforeAtTop == true
-                ? (headingStyle?.SpacingBefore.ToPoints()) ?? 0D
+                ? (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D
                 : 0D;
             double spacingAfter = GetHeadingSpacingAfter(headingStyle, headingLeading);
             global::OfficeIMO.OfficeColor? headingColor = heading.Color ?? headingStyle?.Color;
@@ -497,7 +489,7 @@ internal static partial class PdfWriter {
                 }
 
                 var visual = MeasureWithContainerPaddingReservation(style, () =>
-                    MeasureFirstNestedVisual(container.Blocks, containerFrame.X + style.PaddingX.ToPoints(), contentWidth, fontSize,
+                    MeasureFirstNestedVisual(container.Blocks, containerFrame.X + style.LeftPadding, contentWidth, fontSize,
                         allowTableFragments, suppressParagraphSpacingBefore, closingSpace.Include(style)));
                 return (ResolveContainerSpacingBefore(style) + style.TopPadding + style.FragmentPaddingReservation +
                     style.FragmentBottomInset.ToPoints() + visual.Height, visual.Overflow);
@@ -540,7 +532,7 @@ internal static partial class PdfWriter {
                 double headingSize = GetHeadingFontSize(heading, headingStyle);
                 double headingLeading = GetHeadingLeading(headingStyle, headingSize);
                 double spacingBefore = y < GetCurrentFramePageStartY() - 0.001D || headingStyle?.ApplySpacingBeforeAtTop == true
-                    ? (headingStyle?.SpacingBefore.ToPoints()) ?? 0D
+                    ? (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D
                     : 0D;
                 if (closingSpace.RequiresFullAdvance || HasAnchoredPictures(headingStyle?.AnchoredCanvas) || HasPictureExclusions ||
                     headingStyle?.LineSpacing?.FontLineBoxMultiplier != null && headingStyle.LineSpacing.Rule == PdfLineSpacingRule.Multiple) {

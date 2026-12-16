@@ -40,7 +40,7 @@ public sealed class XpsDocumentTests {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
         string font = document.AddFont(Font);
         document.AddResource("Metadata/opaque.bin", new byte[] { 3, 7, 9 }, "application/octet-stream");
-        document.AddPage(320, 160).AddPath("M10,10 L310,10 310,150 10,150Z", "#FF0080FF").Page.AddText("{Hello XPS}", font, 24, 30, 80);
+        document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(320), global::OfficeIMO.OfficeLength.Pixels(160))).AddPath("M10,10 L310,10 310,150 10,150Z", OfficeColor.Parse("#0080FF")).Page.AddText("{Hello XPS}", font, OfficeLength.Pixels(24), OfficeLength.Pixels(30), OfficeLength.Pixels(80));
         Assert.Equal(document.ToBytes(), document.ToBytes());
         using var stream = new MemoryStream(document.ToBytes());
         var loaded = XpsDocument.Load(stream);
@@ -72,7 +72,7 @@ public sealed class XpsDocumentTests {
     [Fact]
     public void BoundsInputExpansionPagesAndXmlDepth() {
         var doc = XpsDocument.Create(); doc.AddPage(); doc.AddPage(); byte[] bytes = doc.ToBytes();
-        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxInputBytes = 20 } })).LimitName);
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { MaxInputBytes = 20 })).LimitName);
         Assert.Equal("MaxExpandedBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxExpandedBytes = 50 } })).LimitName);
         Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxPages = 1 } })).LimitName);
         Assert.Equal("MaxParts", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxParts = 1 } })).LimitName);
@@ -105,7 +105,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void ResolvesResourcesTransformsClipsGradientsAndLinks() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100); var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
         xml.Add(new XElement(ns + "FixedPage.Resources", new XElement(ns + "ResourceDictionary", new XElement(ns + "SolidColorBrush", new XAttribute(XName.Get("Key", "http://schemas.openxps.org/oxps/v1.0/resourcedictionary-key"), "blue"), new XAttribute("Color", "#800000FF")))));
         xml.Add(new XElement(ns + "Canvas", new XAttribute("RenderTransform", "1,0,0,1,10,20"), new XAttribute("Clip", "M0,0L50,0 50,50Z"),
             new XElement(ns + "Path", new XAttribute("Data", "M0,0L40,0 40,40Z"), new XAttribute("Fill", "{StaticResource blue}"), new XAttribute("FixedPage.NavigateUri", "https://example.com"))));
@@ -116,7 +116,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void GlyphIndicesOverrideUnicodeAndAdvancesRemainPositioned() {
-        var doc = XpsDocument.Create(); string font = doc.AddFont(Font, false); var page = doc.AddPage(200, 100).AddText("AB", font, 24, 10, 50).Page;
+        var doc = XpsDocument.Create(); string font = doc.AddFont(Font, false); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(100))).AddText("AB", font, OfficeLength.Pixels(24), OfficeLength.Pixels(10), OfficeLength.Pixels(50)).Page;
         var xml = page.GetMarkup(); var glyphs = xml.Elements().Single(); glyphs.SetAttributeValue("Indices", "36,100;37,100"); page.ReplaceMarkup(xml);
         string first = page.ToSvg().Svg;
         glyphs.SetAttributeValue("UnicodeString", "ZZ"); page.ReplaceMarkup(xml);
@@ -128,19 +128,31 @@ public sealed class XpsDocumentTests {
     [Theory]
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
-    public void ImagesRetainPlacementAndPixels(XpsFormat dialect) {
+    public void AddImageEmbedsEachSourceOnceAndPlacesIt(XpsFormat dialect) {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = dialect });
-        string image = doc.AddResource("Resources/test.png", OfficePngWriter.Encode(new OfficeRasterImage(4, 2, OfficeColor.SteelBlue)), "image/png");
-        var page = doc.AddPage(80, 60).AddImage(image, 10, 20, 40, 20).Page;
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(4, 2, OfficeColor.SteelBlue));
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(path, png);
+        try {
+            var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(80), global::OfficeIMO.OfficeLength.Pixels(60)));
+            OfficeLength Px(double value) => OfficeLength.Pixels(value);
+            page.AddImage(png, Px(0), Px(0), Px(40), Px(20));
+            using (var stream = new MemoryStream(png)) page.AddImage(stream, Px(40), Px(0), Px(40), Px(20));
+            page.AddImage(path, Px(0), Px(40), Px(40), Px(20));
+        } finally {
+            File.Delete(path);
+        }
         var loaded = XpsDocument.Load(doc.ToBytes());
+        Assert.Single(loaded.PartNames, name => loaded.GetPartBytes(name).AsSpan().SequenceEqual(png));
         Assert.True(OfficeRasterImageDecoder.TryDecode(loaded.Pages[0].ToImage().Bytes, out var raster));
-        Assert.NotNull(raster);
-        Assert.Equal(OfficeColor.SteelBlue, raster!.GetPixel(30, 30));
-        Assert.NotEqual(OfficeColor.SteelBlue, raster.GetPixel(5, 5));
+        Assert.Equal(OfficeColor.SteelBlue, raster!.GetPixel(20, 10));
+        Assert.Equal(OfficeColor.SteelBlue, raster.GetPixel(60, 10));
+        Assert.Equal(OfficeColor.SteelBlue, raster.GetPixel(20, 50));
+        Assert.NotEqual(OfficeColor.SteelBlue, raster.GetPixel(60, 50));
     }
     [Fact]
     public void ExternalResourceDictionaryUsesItsOwnBaseUri() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(80, 60); var ns = page.GetMarkup().Name.Namespace;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(80), global::OfficeIMO.OfficeLength.Pixels(60))); var ns = page.GetMarkup().Name.Namespace;
         string keyNs = "http://schemas.openxps.org/oxps/v1.0/resourcedictionary-key";
         doc.AddResource("Resources/Images/test.png", OfficePngWriter.Encode(new OfficeRasterImage(4, 2, OfficeColor.SteelBlue)), "image/png");
         var dictionary = new XElement(ns + "ResourceDictionary", new XElement(ns + "ImageBrush", new XAttribute(XName.Get("Key", keyNs), "image"),
@@ -164,7 +176,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void ClustersCanMapSeveralCodeUnitsToOneExplicitGlyph() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(150, 80).AddText("fi", doc.AddFont(Font), 24, 10, 40).Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(150), global::OfficeIMO.OfficeLength.Pixels(80))).AddText("fi", doc.AddFont(Font), OfficeLength.Pixels(24), OfficeLength.Pixels(10), OfficeLength.Pixels(40)).Page;
         var xml = page.GetMarkup(); xml.Elements().Single().SetAttributeValue("Indices", "(2:1)36,100"); page.ReplaceMarkup(xml);
         Assert.True(page.ToSvg().IsComplete);
         xml.Elements().Single().SetAttributeValue("Indices", "(3:1)36"); page.ReplaceMarkup(xml);
@@ -172,7 +184,7 @@ public sealed class XpsDocumentTests {
     }
     [Fact]
     public void GradientStopsAndOpacityUseNativeCoordinates() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 50); var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(50))); var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace;
         xml.Add(new XElement(ns + "Path", new XAttribute("Data", "M0,0H100V50H0Z"), new XElement(ns + "Path.Fill",
             new XElement(ns + "LinearGradientBrush", new XAttribute("StartPoint", "0,0"), new XAttribute("EndPoint", "100,0"), new XAttribute("MappingMode", "Absolute"),
                 new XElement(ns + "LinearGradientBrush.GradientStops", new XElement(ns + "GradientStop", new XAttribute("Offset", "0"), new XAttribute("Color", "#FFFF0000")), new XElement(ns + "GradientStop", new XAttribute("Offset", "1"), new XAttribute("Color", "#FF0000FF")))))));
@@ -186,16 +198,16 @@ public sealed class XpsDocumentTests {
     [InlineData("F 1")]
     [InlineData("F\t1")]
     public void PathFillRuleAllowsSpecificationWhitespace(string prefix) {
-        var page = XpsDocument.Create().AddPage(40, 40).AddPath(prefix + " M0,0 H30 V30 H0Z").Page;
+        var page = XpsDocument.Create().AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(40), global::OfficeIMO.OfficeLength.Pixels(40))).AddPath(prefix + " M0,0 H30 V30 H0Z").Page;
         Assert.Contains("fill-rule=\"nonzero\"", page.ToSvg().Svg);
     }
     [Fact]
     public void WhitespaceOnlyGlyphRunsDoNotBecomeFailedDrawingGeometry() {
-        var doc = XpsDocument.Create(); var page = doc.AddPage(100, 100).AddText(" ", doc.AddFont(Font), 16, 10, 30).Page;
+        var doc = XpsDocument.Create(); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddText(" ", doc.AddFont(Font), OfficeLength.Pixels(16), OfficeLength.Pixels(10), OfficeLength.Pixels(30)).Page;
         Assert.Equal(" ", page.ExtractText());
         Assert.NotNull(page.ToDrawing());
     }
-    private static byte[] Sample() { var d = XpsDocument.Create(); d.AddPage(100, 100).AddPath("M0,0L50,0 50,50Z"); return d.ToBytes(); }
+    private static byte[] Sample() { var d = XpsDocument.Create(); d.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M0,0L50,0 50,50Z"); return d.ToBytes(); }
     internal static byte[] Rewrite(byte[] bytes, string name, Func<byte[], byte[]> change) {
         using var output = new MemoryStream(); using (var zip = new ZipArchive(output, ZipArchiveMode.Create, true)) {
             using var input = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);

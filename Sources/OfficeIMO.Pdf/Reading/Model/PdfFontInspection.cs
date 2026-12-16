@@ -8,46 +8,46 @@ public sealed class PdfFontInspectionOptions {
     /// Parses bounded embedded OpenType and TrueType programs into
     /// <see cref="PdfFontInfo.EmbeddedOpenTypeInfo"/>. Default: true.
     /// </summary>
-    public bool InspectEmbeddedProgramMetadata { get; init; } = true;
+    public bool InspectEmbeddedProgramMetadata { get; set; } = true;
 
     /// <summary>
     /// Includes decoded embedded font program bytes in <see cref="PdfFontInfo.EmbeddedProgramBytes"/>.
     /// Disabled by default so inventory operations do not retain font programs unnecessarily.
     /// </summary>
-    public bool IncludeEmbeddedProgramBytes { get; init; }
+    public bool IncludeEmbeddedProgramBytes { get; set; }
 
     /// <summary>Maximum decoded bytes retained for one embedded font program. Default: 16 MiB.</summary>
-    public int MaxEmbeddedProgramBytes { get; init; } = 16 * 1024 * 1024;
+    public int MaxEmbeddedProgramBytes { get; set; } = 16 * 1024 * 1024;
 
     /// <summary>Maximum decoded bytes processed for one ToUnicode character map. Default: 4 MiB.</summary>
-    public int MaxToUnicodeBytes { get; init; } = 4 * 1024 * 1024;
+    public int MaxToUnicodeBytes { get; set; } = 4 * 1024 * 1024;
 
     /// <summary>Maximum aggregate decoded bytes processed across ToUnicode maps and embedded font programs. Default: 64 MiB.</summary>
-    public long MaxTotalDecodedFontBytes { get; init; } = 64L * 1024L * 1024L;
+    public long MaxTotalDecodedFontBytes { get; set; } = 64L * 1024L * 1024L;
 
     /// <summary>Maximum unique font dictionaries returned by one inspection. Default: 4,096.</summary>
-    public int MaxFonts { get; init; } = 4_096;
+    public int MaxFonts { get; set; } = 4_096;
 
     /// <summary>Maximum nested Form XObject resource depth. Default: 32.</summary>
-    public int MaxResourceDepth { get; init; } = 32;
+    public int MaxResourceDepth { get; set; } = 32;
 
     /// <summary>Maximum declared font references returned by one inspection. Default: 100,000.</summary>
-    public int MaxResourceReferences { get; init; } = 100_000;
+    public int MaxResourceReferences { get; set; } = 100_000;
 
     /// <summary>Maximum nested Form XObject resource-context traversals performed by one inspection. Default: 10,000.</summary>
-    public int MaxFormResourceTraversals { get; init; } = 10_000;
+    public int MaxFormResourceTraversals { get; set; } = 10_000;
 
     /// <summary>Maximum characters retained in one resource path. Default: 4,096.</summary>
-    public int MaxResourcePathCharacters { get; init; } = 4_096;
+    public int MaxResourcePathCharacters { get; set; } = 4_096;
 
     /// <summary>Maximum aggregate resource-path characters visited by one inspection. Default: 4 MiB.</summary>
-    public long MaxTotalResourcePathCharacters { get; init; } = 4L * 1024L * 1024L;
+    public long MaxTotalResourcePathCharacters { get; set; } = 4L * 1024L * 1024L;
 
     /// <summary>Maximum diagnostics retained by one inspection. Default: 10,000.</summary>
-    public int MaxDiagnostics { get; init; } = 10_000;
+    public int MaxDiagnostics { get; set; } = 10_000;
 
     internal static PdfFontInspectionOptions Resolve(PdfFontInspectionOptions? options) {
-        PdfFontInspectionOptions effective = options ?? new PdfFontInspectionOptions();
+        PdfFontInspectionOptions effective = options == null ? new PdfFontInspectionOptions() : (PdfFontInspectionOptions)options.MemberwiseClone();
         if (effective.MaxEmbeddedProgramBytes <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), effective.MaxEmbeddedProgramBytes, "Maximum embedded font program bytes must be positive.");
         }

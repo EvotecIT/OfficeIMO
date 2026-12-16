@@ -5,17 +5,6 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     // Represents a chart on a worksheet.
     public sealed partial class ExcelChart {
-        // Elements that follow c:dLbls in a series, in the order the insertion point is looked up.
-        private static readonly string[] SeriesChildrenAfterDataLabels = {
-            "trendline", "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth", "extLst"
-        };
-
-        // Elements that follow c:dLbls in a chart group, in the order the insertion point is looked up.
-        private static readonly string[] ChartChildrenAfterDataLabels = {
-            "gapWidth", "gapDepth", "overlap", "bubbleScale", "showNegBubbles", "sizeRepresents", "hiLowLines",
-            "upDownBars", "shape", "axId", "extLst"
-        };
-
         // The order c:dLbls children are written in; c:dLbl overrides come first, all of them.
         private static readonly string[] DataLabelsChildOrder = {
             "dLbl", "delete", "numFmt", "spPr", "txPr", "dLblPos", "showLegendKey", "showVal", "showCatName",
@@ -29,25 +18,32 @@ namespace OfficeIMO.Excel {
             "leaderLines", "extLst"
         };
 
-        private static void ApplyDataLabels(OfficeXmlNode chartElement, bool showLegendKey, bool showValue,
-            bool showCategoryName, bool showSeriesName, bool showPercent) {
-            ApplyDataLabels(chartElement, showLegendKey, showValue, showCategoryName, showSeriesName, showPercent,
-                null, null, null);
-        }
-
-        private static void ApplyDataLabels(OfficeXmlNode chartElement, bool? showLegendKey, bool? showValue,
-            bool? showCategoryName, bool? showSeriesName, bool? showPercent,
-            OfficeChartDataLabelPosition? position, string? numberFormat, bool? sourceLinked) {
-            OfficeXmlNode labels = EnsureDataLabels(chartElement);
-            ApplyDataLabelOverrides(labels, showLegendKey, showValue, showCategoryName, showSeriesName, showPercent,
-                showBubbleSize: null, position, numberFormat, sourceLinked);
-        }
-
         // DrawingML text is stored in hundredths of a point. Validate before attaching XML.
         private static int ToNativeFontSize(OfficeLength size) {
             int value = checked((int)decimal.Round(size.ToEmus() / 127m, 0, MidpointRounding.AwayFromZero));
             if (value <= 0) throw new ArgumentOutOfRangeException(nameof(size), "Font size must remain positive at DrawingML precision.");
             return value;
+        }
+
+        private static void ValidateTextStyle(OfficeLength? fontSize, OfficeColor? color, string? fontFamily) {
+            if (fontSize != null && fontSize.Value <= OfficeLength.Zero) {
+                throw new ArgumentOutOfRangeException(nameof(fontSize));
+            }
+            if (fontSize.HasValue) _ = ToNativeFontSize(fontSize.Value);
+            if (fontFamily != null && string.IsNullOrWhiteSpace(fontFamily)) {
+                throw new ArgumentException("Font name cannot be empty.", nameof(fontFamily));
+            }
+        }
+
+        private static void ValidateAreaStyle(OfficeColor? fillColor, OfficeColor? lineColor, OfficeLength? lineWidth,
+            bool noFill, bool noLine) {
+            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth));
+            if (noFill && fillColor != null) {
+                throw new ArgumentException("Cannot set both fill color and noFill.", nameof(noFill));
+            }
+            if (noLine && (lineColor != null || lineWidth != null)) {
+                throw new ArgumentException("Cannot set line color/width when noLine is true.", nameof(noLine));
+            }
         }
 
         private static void ApplyTextStyle(OfficeXmlNode runProps, OfficeLength? fontSize, bool? bold,
@@ -68,31 +64,6 @@ namespace OfficeIMO.Excel {
                 runProps.RemoveChildren(A, "latin");
                 runProps.Append(runProps.New(A, "latin").Attr("typeface", fontFamily));
             }
-        }
-
-        private static void ValidateDataLabelTextStyle(OfficeLength? fontSize, OfficeColor? color, string? fontFamily) {
-            if (fontSize != null && fontSize.Value <= OfficeLength.Zero) {
-                throw new ArgumentOutOfRangeException(nameof(fontSize));
-            }
-            if (fontSize.HasValue) _ = ToNativeFontSize(fontSize.Value);
-            if (fontFamily != null && string.IsNullOrWhiteSpace(fontFamily)) {
-                throw new ArgumentException("Font name cannot be empty.", nameof(fontFamily));
-            }
-        }
-
-        private static void ValidateDataLabelShapeStyle(OfficeColor? fillColor, OfficeColor? lineColor, OfficeLength? lineWidth,
-            bool noFill, bool noLine) {
-            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth));
-            if (noFill && fillColor != null) {
-                throw new ArgumentException("Cannot set both fill color and noFill.", nameof(noFill));
-            }
-            if (noLine && (lineColor != null || lineWidth != null)) {
-                throw new ArgumentException("Cannot set line color/width when noLine is true.", nameof(noLine));
-            }
-        }
-
-        private static void ValidateDataLabelLeaderLines(OfficeColor? lineColor, OfficeLength? lineWidth) {
-            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth));
         }
 
         private static void ValidateAxisGridlinesStyle(OfficeColor? lineColor, OfficeLength? lineWidth) {
@@ -264,50 +235,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static OfficeXmlNode EnsureDataLabels(OfficeXmlNode chartElement) {
-            OfficeXmlNode labels = chartElement.Child(C, "dLbls");
-            if (labels.Exists) {
-                return labels;
-            }
-
-            labels = NewDataLabels(chartElement);
-            OfficeXmlNode insertBefore = IsSeriesElement(chartElement)
-                ? FirstExistingChild(chartElement, SeriesChildrenAfterDataLabels)
-                : FirstExistingChild(chartElement, ChartChildrenAfterDataLabels);
-            return chartElement.InsertBefore(labels, insertBefore);
-        }
-
         private static void NormalizeDataLabelContainerOrder(OfficeXmlNode labels) {
             if (labels.Is(C, "dLbls")) {
                 NormalizeDataLabelsOrder(labels);
             } else if (labels.Is(C, "dLbl")) {
                 NormalizeDataLabelOrder(labels);
             }
-        }
-
-        private static void ApplyDataLabelTextStyle(OfficeXmlNode labels, OfficeLength? fontSize, bool? bold,
-            bool? italic, OfficeColor? color, string? fontFamily) {
-            ApplyTextStyle(EnsureTextPropertiesRunProperties(labels), fontSize, bold, italic, color, fontFamily);
-            NormalizeDataLabelContainerOrder(labels);
-        }
-
-        private static void ApplyDataLabelShapeStyle(OfficeXmlNode labels, OfficeColor? fillColor, OfficeColor? lineColor,
-            OfficeLength? lineWidth, bool noFill, bool noLine) {
-            OfficeXmlNode props = EnsureDataLabelShapeProperties(labels);
-            if (noFill) {
-                ApplyNoFill(props);
-            } else if (fillColor != null) {
-                ApplySolidFill(props, fillColor);
-            }
-
-            if (noLine) {
-                ApplyNoLine(props);
-            } else if (lineColor != null || lineWidth != null) {
-                OfficeColor? normalizedLine = lineColor != null ? lineColor : null;
-                ApplyOptionalLine(props, normalizedLine, lineWidth);
-            }
-
-            NormalizeDataLabelContainerOrder(labels);
         }
 
         private static void ApplyAreaStyle(OfficeXmlNode props, OfficeColor? fillColor, OfficeColor? lineColor,
@@ -324,22 +257,6 @@ namespace OfficeIMO.Excel {
                 OfficeColor? normalizedLine = lineColor != null ? lineColor : null;
                 ApplyOptionalLine(props, normalizedLine, lineWidth);
             }
-        }
-
-        private static void ApplyDataLabelLeaderLines(OfficeXmlNode labels, bool showLeaderLines, OfficeColor? lineColor,
-            OfficeLength? lineWidth) {
-            ReplaceChild(labels, labels.NewVal(C, "showLeaderLines", showLeaderLines));
-
-            if (lineColor != null || lineWidth != null) {
-                OfficeXmlNode leaderLines = labels.Child(C, "leaderLines");
-                if (leaderLines.IsNone) leaderLines = labels.Append(labels.New(C, "leaderLines"));
-                OfficeXmlNode props = leaderLines.Child(C, "spPr");
-                if (props.IsNone) props = leaderLines.Append(leaderLines.New(C, "spPr"));
-                OfficeColor? normalizedLine = lineColor != null ? lineColor : null;
-                ApplyOptionalLine(props, normalizedLine, lineWidth);
-            }
-
-            NormalizeDataLabelsOrder(labels);
         }
 
         private static void ApplyDataLabelOverrides(OfficeXmlNode label, bool? showLegendKey, bool? showValue,
@@ -384,19 +301,6 @@ namespace OfficeIMO.Excel {
             NormalizeDataLabelContainerOrder(label);
         }
 
-        private static void ApplyDataLabelSeparator(OfficeXmlNode label, string? separator) {
-            OfficeXmlNode existing = label.Child(C, "separator");
-            if (separator == null) {
-                if (existing.Exists) existing.Remove();
-                return;
-            }
-
-            if (existing.Exists) existing.Remove();
-            label.Append(label.NewText(C, "separator", separator));
-
-            NormalizeDataLabelContainerOrder(label);
-        }
-
         private static void ApplyDataLabelPosition(OfficeXmlNode labelContainer, OfficeXmlNode context, OfficeChartDataLabelPosition position) {
             if (TryNormalizeDataLabelPosition(context, position, out var normalizedPosition)) {
                 ReplaceChild(labelContainer, labelContainer.NewVal(C, "dLblPos", normalizedPosition.ToOpenXmlToken()));
@@ -432,84 +336,18 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
-            if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
-                throw new ArgumentException("Number format cannot be empty.", nameof(template.NumberFormat));
-            }
-
-            bool applyTextStyle = template.FontSize != null
-                || template.Bold != null
-                || template.Italic != null
-                || template.TextColor != null
-                || template.FontFamily != null;
-            bool applyShapeStyle = template.NoFill
-                || template.NoLine
-                || template.FillColor != null
-                || template.LineColor != null
-                || template.LineWidth != null;
-            bool applyLeaderLines = template.ShowLeaderLines != null
-                || template.LeaderLineColor != null
-                || template.LeaderLineWidth != null;
-
-            if (applyTextStyle) {
-                ValidateDataLabelTextStyle(template.FontSize, template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ValidateDataLabelShapeStyle(template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
-            }
-            if (applyLeaderLines) {
-                ValidateDataLabelLeaderLines(template.LeaderLineColor, template.LeaderLineWidth);
-            }
-
-            OfficeXmlNode labels = EnsureDataLabels(series);
-            ApplyDataLabelOverrides(labels, template.ShowLegendKey, template.ShowValue, template.ShowCategoryName,
-                template.ShowSeriesName, template.ShowPercent, template.ShowBubbleSize,
-                template.Position, template.NumberFormat, template.NumberFormat != null ? template.SourceLinked : (bool?)null);
-            if (template.Separator != null) {
-                ApplyDataLabelSeparator(labels, template.Separator);
-            }
-
-            if (applyTextStyle) {
-                ApplyDataLabelTextStyle(labels, template.FontSize, template.Bold, template.Italic,
-                    template.TextColor, template.FontFamily);
-            }
-            if (applyShapeStyle) {
-                ApplyDataLabelShapeStyle(labels, template.FillColor, template.LineColor, template.LineWidth,
-                    template.NoFill, template.NoLine);
-            }
-            if (applyLeaderLines) {
-                bool showLeaderLines = template.ShowLeaderLines ?? true;
-                ApplyDataLabelLeaderLines(labels, showLeaderLines, template.LeaderLineColor, template.LeaderLineWidth);
-            }
-        }
-
-        private static OfficeXmlNode EnsureDataLabel(OfficeXmlNode series, int pointIndex) {
-            OfficeXmlNode labels = EnsureDataLabels(series);
-            uint idx = (uint)pointIndex;
-            foreach (OfficeXmlNode item in labels.Children(C, "dLbl")) {
-                if (item.Child(C, "idx").UInt32Val() == idx) {
-                    return item;
-                }
-            }
-
-            return InsertDataLabel(labels, idx);
-        }
-
-        // A new c:dLbl override with its c:idx, after the existing overrides.
-        private static OfficeXmlNode InsertDataLabel(OfficeXmlNode labels, uint idx) {
-            OfficeXmlNode label = labels.New(C, "dLbl");
-            label.Append(label.NewVal(C, "idx", idx));
-
-            OfficeXmlNode insertBefore = OfficeXmlNode.None;
-            foreach (OfficeXmlNode child in labels.Children()) {
-                if (!child.Is(C, "dLbl")) {
-                    insertBefore = child;
-                    break;
-                }
-            }
-            return labels.InsertBefore(label, insertBefore);
-        }
+        // A template that sets every content flag, as the old positional data-label methods did.
+        internal static OfficeChartDataLabelTemplate ExplicitLabels(bool showValue = true, bool showCategoryName = false,
+            bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false,
+            OfficeChartDataLabelPosition? position = null, string? numberFormat = null) => new OfficeChartDataLabelTemplate {
+                ShowValue = showValue,
+                ShowCategoryName = showCategoryName,
+                ShowSeriesName = showSeriesName,
+                ShowLegendKey = showLegendKey,
+                ShowPercent = showPercent,
+                Position = position,
+                NumberFormat = numberFormat
+            };
 
         private static void NormalizeDataLabelsOrder(OfficeXmlNode labels) {
             ReorderChildren(labels, DataLabelsChildOrder, multipleIndex: 0);

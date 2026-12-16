@@ -28,7 +28,6 @@ public sealed class PdfRedactionAdjacentTextPreservationTests {
 
         Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
         AssertSavedText(result.ToDocument().ToBytes());
-        Assert.Equal(bytes, source.ToBytes());
     }
 
     [Theory]
@@ -53,7 +52,6 @@ public sealed class PdfRedactionAdjacentTextPreservationTests {
 
         Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
         AssertSavedText(result.ToDocument().ToBytes());
-        Assert.Equal(bytes, source.ToBytes());
     }
 
     [Theory]

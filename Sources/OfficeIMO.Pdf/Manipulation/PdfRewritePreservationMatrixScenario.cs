@@ -3,8 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes one executable row in a PDF rewrite-preservation proof matrix.
 /// </summary>
-[PowerForge.Fluent.Fluent]
-public sealed class PdfRewritePreservationMatrixScenario {
+internal sealed class PdfRewritePreservationMatrixScenario {
     private readonly List<string> _sourceFeatures = new List<string>();
     private readonly byte[] _sourcePdf;
 
@@ -47,8 +46,7 @@ public sealed class PdfRewritePreservationMatrixScenario {
     public IList<string> SourceFeatures => _sourceFeatures;
 
     /// <summary>Adds source feature labels and returns this scenario for fluent setup.</summary>
-    [PowerForge.Fluent.FluentMutator("SourceFeatures")]
-    internal PdfRewritePreservationMatrixScenario WithSourceFeatures(params string[] features) {
+    internal PdfRewritePreservationMatrixScenario AddSourceFeatures(params string[] features) {
         Guard.NotNull(features, nameof(features));
         for (int i = 0; i < features.Length; i++) {
             if (!string.IsNullOrWhiteSpace(features[i])) {

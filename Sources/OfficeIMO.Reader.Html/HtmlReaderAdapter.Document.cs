@@ -63,19 +63,9 @@ internal static partial class HtmlReaderAdapter {
         return BuildHtmlDocumentResult(html, source, readerOptions, htmlOptions, cancellationToken, true, out sourceNodeCount);
     }
 
-    /// <summary>Reads an HTML file into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(string htmlPath, ReaderOptions? readerOptions = null, ReaderHtmlOptions? htmlOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(htmlPath, readerOptions, htmlOptions, cancellationToken), indented);
-    }
-
-    /// <summary>Reads an HTML stream into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(Stream htmlStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderHtmlOptions? htmlOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(htmlStream, sourceName, readerOptions, htmlOptions, cancellationToken), indented);
-    }
-
     /// <summary>Reads an HTML string into the shared rich document JSON envelope.</summary>
     public static string ReadContentDocumentJson(string html, string sourceName = "document.html", ReaderOptions? readerOptions = null, ReaderHtmlOptions? htmlOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadContentDocument(html, sourceName, readerOptions, htmlOptions, cancellationToken), indented);
+        return OfficeDocumentReadResultJson.ToJson(ReadContentDocument(html, sourceName, readerOptions, htmlOptions, cancellationToken), indented);
     }
 
     private static OfficeDocumentReadResult BuildHtmlDocumentResult(string html, SourceMetadata source,
@@ -114,7 +104,7 @@ internal static partial class HtmlReaderAdapter {
             SourceId = source.SourceId,
             SourceHash = source.SourceHash,
             LastWriteUtc = source.LastWriteUtc,
-            LengthBytes = source.LengthBytes,
+            Length = source.Length,
             Title = FindHtmlMetadata(logical.Root, "title", null),
             Author = FindHtmlMetadata(logical.Root, "meta", "author"),
             Subject = FindHtmlMetadata(logical.Root, "meta", "description"),
@@ -311,7 +301,7 @@ internal static partial class HtmlReaderAdapter {
             FileName = extension == null ? null : OfficeDocumentAssetNaming.BuildFileName(id, extension),
             AltText = altText,
             Title = title,
-            LengthBytes = payload?.LongLength,
+            Length = payload?.LongLength,
             PayloadHash = payload == null ? null : ComputeHtmlHash(payload),
             PayloadBytes = payload,
             SourceObjectId = payload == null ? resolvedSource : "data-uri",

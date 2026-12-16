@@ -35,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
             if (presentation.OwnsLayoutTheme) {
                 presentation.ApplyLayoutTheme(mapped);
             } else {
-                presentation.SetThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
+                presentation.SetThemeColorsHexForAllMasters(new Dictionary<PowerPointThemeColor, string> {
                     [PowerPointThemeColor.Dark1] = mapped.Text,
                     [PowerPointThemeColor.Light1] = mapped.Background,
                     [PowerPointThemeColor.Dark2] = mapped.TextMuted,
@@ -171,7 +171,7 @@ namespace OfficeIMO.PowerPoint {
             List<PowerPointLogoItem> logoList = NormalizeLogoItems(logos);
             PowerPointLayoutSlide slide = Content(presentation, title, subtitle, resolved, PowerPointLayout.Logos);
             foreach (PowerPointLogoItem logo in logoList) {
-                slide.Blocks.Add(new PowerPointLayoutCard(logo.Name, logo.Subtitle, image: logo.ImagePath, color: PowerPointLayoutBlock.ParseColor(logo.AccentColor)));
+                slide.Blocks.Add(new PowerPointLayoutCard(logo.Name, logo.Subtitle, image: logo.ImagePath, color: logo.AccentColor));
             }
 
             slide.Takeaway = resolved.SupportingText;
@@ -230,7 +230,7 @@ namespace OfficeIMO.PowerPoint {
             } else {
                 slide = Content(presentation, title, subtitle, resolved, PowerPointLayout.Cards);
                 foreach (PowerPointCapabilitySection section in sectionList) {
-                    slide.Blocks.Add(new PowerPointLayoutCard(section.Heading, section.Body, section.Items, color: PowerPointLayoutBlock.ParseColor(section.AccentColor)));
+                    slide.Blocks.Add(new PowerPointLayoutCard(section.Heading, section.Body, section.Items, color: section.AccentColor));
                 }
             }
 
@@ -284,7 +284,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(content);
             PowerPointChartStorySlideOptions resolved = options ?? new PowerPointChartStorySlideOptions();
             var chart = new PowerPointLayoutChart(content.ChartKind, content.SharedData) {
-                AlternativeText = content.AlternativeText ?? content.DataSummary
+                AltText = content.AltText ?? content.DataSummary
             };
             PowerPointLayoutSlide slide;
             if (content.Insights.Count > 0) {
@@ -366,7 +366,7 @@ namespace OfficeIMO.PowerPoint {
             image.Validate();
             PowerPointScreenshotStorySlideOptions resolved = options ?? new PowerPointScreenshotStorySlideOptions();
             List<string> points = (narrative ?? Array.Empty<string>()).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
-            var picture = new PowerPointLayoutImage(image.Path, image.AlternativeText) { FocalX = image.FocalX, FocalY = image.FocalY };
+            var picture = new PowerPointLayoutImage(image.Path, image.AltText) { FocalX = image.FocalX, FocalY = image.FocalY };
             foreach (PowerPointImageAnnotation annotation in image.Annotations) {
                 picture.Annotations.Add((annotation.X, annotation.Y, string.IsNullOrWhiteSpace(annotation.Detail) ? annotation.Label : annotation.Label + " \u2013 " + annotation.Detail));
             }
@@ -414,10 +414,10 @@ namespace OfficeIMO.PowerPoint {
         // ------------------------------------------------------------------ mapping helpers
 
         private static PowerPointLayoutKpi Kpi(PowerPointMetric metric) =>
-            new(metric.Value, metric.Label, metric.Change, PowerPointLayoutBlock.ParseColor(metric.Color));
+            new(metric.Value, metric.Label, metric.Change, metric.Color);
 
         private static PowerPointLayoutCard Card(PowerPointCardContent card) =>
-            new(card.Title, card.Text, card.Items, card.ImagePath, PowerPointLayoutBlock.ParseColor(card.AccentColor));
+            new(card.Title, card.Text, card.Items, card.ImagePath, card.AccentColor);
 
         private static string? Source(string? provenance) =>
             string.IsNullOrWhiteSpace(provenance) ? null : "Source: " + provenance!.Trim();

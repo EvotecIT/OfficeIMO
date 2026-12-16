@@ -192,9 +192,9 @@ internal sealed class LegacyXlsEditableChart {
         }
         for (int index = 0; index < _series.Length; index++) {
             if (_series[index].Labels is not { } labels || !ShowsLabels(labels)) continue;
-            chart.SetSeriesDataLabels(index, showValue: labels.ShowValue,
+            chart.SetSeriesDataLabels(index, ExcelChart.ExplicitLabels(showValue: labels.ShowValue,
                 showCategoryName: labels.ShowLabel || labels.ShowLabelAndPercent, showSeriesName: labels.ShowSeriesName,
-                showPercent: labels.ShowPercent || labels.ShowLabelAndPercent);
+                showPercent: labels.ShowPercent || labels.ShowLabelAndPercent));
         }
         foreach (var entry in _axisTitles) {
             if (entry.Key.Item2 == 0) chart.SetCategoryAxisTitle(entry.Value, entry.Key.Item1);

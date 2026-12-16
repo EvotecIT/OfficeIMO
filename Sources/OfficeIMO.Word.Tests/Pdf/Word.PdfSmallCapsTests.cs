@@ -102,8 +102,8 @@ public sealed class WordPdfSmallCapsTests {
             "cell" => table!.Rows[0].Cells[0].Paragraphs[0],
             "header" => document.PageSetup.Header.AddParagraph(),
             "footer" => document.PageSetup.Footer.AddParagraph(),
-            "body-textbox" => document.AddParagraph().AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single(),
-            "header-textbox" => document.PageSetup.Header.AddParagraph().AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single(),
+            "body-textbox" => document.AddParagraph().AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single(),
+            "header-textbox" => document.PageSetup.Header.AddParagraph().AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single(),
             _ => document.AddParagraph()
         };
         WordParagraph run = paragraph.AddText("Aa");
@@ -144,7 +144,7 @@ public sealed class WordPdfSmallCapsTests {
     public void SmallCapsMeasuresReducedGlyphsBeforeWrappingMixedCaseWords() {
         using WordDocument document = CreateDocument();
         document.AddParagraph("MMMMmmmm Z").SmallCaps();
-        using var pdf = OpenPdf(document, new PdfPageSize(OfficeIMO.OfficeLength.Points(115),OfficeIMO.OfficeLength.Points(300)));
+        using var pdf = OpenPdf(document, new OfficePageSize(OfficeIMO.OfficeLength.Points(115),OfficeIMO.OfficeLength.Points(300)));
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();
         Assert.Equal("MMMMMMMMZ", string.Concat(letters.Select(letter => letter.Value)));
         Assert.All(letters.Take(8), letter => Assert.Equal(letters[0].StartBaseLine.Y, letter.StartBaseLine.Y, 3));
@@ -173,7 +173,7 @@ public sealed class WordPdfSmallCapsTests {
         using WordDocument document = CreateDocument();
         const string uri = "https://example.com/small-caps";
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.AddHyperlink("AaBb", new Uri(uri), tooltip: "Small caps reference").Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+        paragraph.AddHyperlink("AaBb", new Uri(uri), new WordHyperlinkOptions { Tooltip = "Small caps reference" }).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         byte[] bytes = document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal("AABB", pdf.GetPage(1).Text);
@@ -197,13 +197,13 @@ public sealed class WordPdfSmallCapsTests {
         return document;
     }
 
-    private static WordPdfExportOptions Options(PdfPageSize? pageSize = null) => new WordPdfExportOptions {
+    private static WordPdfExportOptions Options(OfficePageSize? pageSize = null) => new WordPdfExportOptions {
         IncludePageNumbers = false,
         PageSize = pageSize,
-        Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20)),
+        Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20)),
         PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 
-    private static PdfPigDocument OpenPdf(WordDocument document, PdfPageSize? pageSize = null) =>
+    private static PdfPigDocument OpenPdf(WordDocument document, OfficePageSize? pageSize = null) =>
         PdfPigDocument.Open(document.ToPdf(Options(pageSize)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 }

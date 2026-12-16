@@ -3,15 +3,15 @@ namespace OfficeIMO.IWork.Internal;
 internal sealed partial class IWorkKeynoteArchiveBuilder {
     private void AddDefaultStyles() {
         AddTextStyles(DefaultCharacterId, DefaultParagraphId, DefaultFrameId, "Arial", 32,
-            new IWorkColor(0, 0, 0, 255));
+            OfficeColor.FromRgba(0, 0, 0, 255));
         var list = P().Message(1, Style(ListId, "None")).UInt(10, 3);
         for (int index = 0; index < 9; index++) list.UInt(11, 0).Float(12, 0).Float(13, 0);
         Add(ListId, 2023, list);
         Add(TextPresetId, 2050, P().String(1, "officeimo-text").Reference(2, DefaultParagraphId).Reference(3, ListId));
-        AddBackground(BlankBackgroundId, new IWorkColor(255, 255, 255, 255));
+        AddBackground(BlankBackgroundId, OfficeColor.FromRgba(255, 255, 255, 255));
     }
 
-    private void AddBackground(ulong id, IWorkColor color) =>
+    private void AddBackground(ulong id, OfficeColor color) =>
         Add(id, 9, P().Message(1, Style(id, "OfficeIMO Slide")).Message(11, P().Message(1, P().Message(1, Color(color)))).UInt(10, 1));
 
     private void AddTheme() {

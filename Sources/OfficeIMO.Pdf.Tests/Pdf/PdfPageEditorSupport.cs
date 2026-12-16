@@ -9,21 +9,21 @@ public partial class PdfPageEditorTests {
 
     private static byte[] BuildThreePagePdf() {
         var doc = PdfDocument.Create()
-            .Meta(title: "Editor sample", author: "OfficeIMO");
+            .WithInfo(title: "Editor sample", author: "OfficeIMO");
 
         doc.Compose(compose => {
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page marker"))));
             });
 
             compose.Page(page => {
-                page.Size(new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)));
+                page.Size(new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)));
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page marker"))));
             });
 
             compose.Page(page => {
-                page.Size(new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)));
+                page.Size(new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)));
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Third page marker"))));
             });
         });

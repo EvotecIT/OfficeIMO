@@ -232,7 +232,7 @@ public sealed partial class EpubDocument {
     private static EpubLoadOptions CreateContentSafetyReadOptions(EpubLoadOptions? source, OfficeContentSafetyOptions safety) {
         source ??= new EpubLoadOptions();
         return new EpubLoadOptions {
-            MaxPackageBytes = Math.Min(source.MaxPackageBytes, safety.MaxInputBytes),
+            MaxInputBytes = Math.Min(source.MaxInputBytes, safety.MaxInputBytes),
             MaxArchiveEntries = Math.Min(source.MaxArchiveEntries, safety.MaxPackageEntries),
             MaxTotalUncompressedBytes = Math.Min(source.MaxTotalUncompressedBytes, safety.MaxExpandedPackageBytes),
             MaxPackageMetadataBytes = Math.Min(source.MaxPackageMetadataBytes, safety.MaxInputBytes),

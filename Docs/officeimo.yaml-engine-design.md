@@ -28,7 +28,7 @@ The C# rules and PowerShell rules in the [API design](officeimo.api-design.md) a
   await doc.SaveAsync(stream);
   ```
   - `YamlDocument` implements `IDisposable`, so `using` works as it does for every format.
-  - Options are `YamlLoadOptions` (with `UntrustedDefaults`), `YamlSaveOptions`, `YamlReaderOptions`, `YamlWriterOptions`, `YamlLintOptions` and `YamlFormatOptions`.
+  - Options are `YamlLoadOptions` (with `UntrustedDefaults`), `YamlSaveOptions`, `YamlReaderOptions`, `YamlWriterOptions`, and `YamlLintOptions`.
 - **Authoring:** one object model.
   - `Add*` and `Insert*` methods return the node they create.
   - Mutators that configure a node return that node, so calls chain naturally: `mapping.Add("image", "nginx").TrailingComment("pinned by CI")`.
@@ -48,7 +48,7 @@ PSWriteOffice's YAML commands are built on the same public API, with `Yaml` as t
 | `Get-OfficeYamlNode -Select` / `Set-OfficeYamlNode -Select -Value` / `Remove-OfficeYamlNode -Select` | Read and edit by path inside a live document. `-Select` uses the C# path grammar; `-Path` stays the file, as everywhere |
 | `Import-OfficeYaml -Path` / `Export-OfficeYaml -InputObject -Path` | Objects from and to files through the serializer, with the same parameters as the text commands |
 | `ConvertFrom-OfficeYaml` / `ConvertTo-OfficeYaml` | Text to objects and objects to text, following PowerShell's `ConvertFrom-Json`/`ConvertTo-Json` pattern: `-AsHashtable` (ordered), `-Depth`, `-NoEnumerate`, plus `-AllDocuments` for streams and `-Schema` (`Failsafe` keeps every scalar a string) |
-| `Test-OfficeYaml` | Validate without changing the file. Returns `$true`/`$false` like `Test-Json`; `-Detailed` returns the error code, 1-based line and column, and the load diagnostics |
+| `Test-OfficeYaml` | Validate without changing the file. Returns a validation report with the error code, 1-based line and column, and the load diagnostics; `-Quiet` returns `$true`/`$false` like `Test-Json` |
 | `Merge-OfficeDocument` | The shared cross-format command; for YAML (`.yaml` and `.yml`) it overlays files or a live document with the [merge](#merging) rules, and `-PassThruReport` writes one `OfficeEditReport` per overlay |
 
 Typical script:
@@ -216,7 +216,7 @@ baseDoc.Save("values.merged.yaml");
 - `YamlLinter` adds no parser of its own. Structure rules (indentation, `truthy`, `octal-values`, `key-duplicates`, `empty-values`, `quoted-strings`, `key-ordering`, `document-start`) read the loaded `YamlDocument` and its diagnostics. The comment rule reads the reader's comment events. Line rules read the text, and the reader's scalar ranges keep them out of scalar content: spaces before a line break inside a block scalar are reported, never removed.
 - Rule ids and defaults follow yamllint, so findings read the same in both tools. Defaults report what reads differently between tools (`yes`, `0755`, duplicate keys) or is plainly accidental (trailing spaces, mixed indentation); taste rules start off.
 - A fix is a text edit on the linted source, so it changes only its own lines, the lossless contract applied to linting. `Fix` loads the result again and compares documents, kinds, values, tags and anchors with the input before accepting it; quoting `yes` keeps a Core string a string, and rewriting `on` as `true` keeps a YAML 1.1 boolean a boolean.
-- `YamlFormatter` is `YamlSaveOptions.Reformat` with layout settings, not a second writer. The quote preference is the only addition to the emitter path: a quoted scalar takes the preferred quotes when they can write its value. Formatting is idempotent over the corpus and every valid yaml-test-suite case, with values, tags, anchors and comments unchanged, except comments inside flow collections, which the emitter writes on one line and drops; the tests check both with four layouts. A Unity document is refused, as `Reformat` refuses it, because Unity reads only the layout it writes; `YamlLinter.Fix` repairs those files in place.
+- Formatting is `YamlSaveOptions.Reformat` with layout settings (`QuoteStyle`, `FinalNewline` and the indents), not a second writer. The quote preference is the only addition to the emitter path: a quoted scalar takes the preferred quotes when they can write its value. Formatting is idempotent over the corpus and every valid yaml-test-suite case, with values, tags, anchors and comments unchanged, except comments inside flow collections, which the emitter writes on one line and drops; the tests check both with four layouts. A Unity document is refused, as `Reformat` refuses it, because Unity reads only the layout it writes; `YamlLinter.Fix` repairs those files in place.
 - Layout inference ignores explicit `?` keys and sequences with an anchor or tag on the key line when it votes for indentation, because the emitter indents those whatever the style; otherwise a formatted file would infer a different layout on the next pass.
 
 ### Schemas and versions

@@ -30,7 +30,7 @@ public sealed class WordChartThemeDefaultsTests {
                 PointColors = new OfficeColor?[] { OfficeColor.Green, null, null }
             };
         var updated = new OfficeChartData(original.Categories, new[] { series });
-        chart.Data(OfficeChartType.Line, updated);
+        chart.UpdateData(updated);
         using var stream = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(stream, false);
         C.Marker marker = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Marker>().Single();

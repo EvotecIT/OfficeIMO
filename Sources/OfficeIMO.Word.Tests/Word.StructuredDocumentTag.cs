@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var loaded = document.GetStructuredDocumentTagByTag("Tag1");
+                var loaded = document.GetContentControl<WordStructuredDocumentTag>("Tag1", WordContentControlFormKey.Tag);
                 Assert.NotNull(loaded);
                 Assert.Equal("Hello", loaded.Text);
 
@@ -65,13 +65,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var sdt = document.AddStructuredDocumentTag("Hello", "Alias100", "Tag100");
 
-                Assert.NotNull(document.GetStructuredDocumentTagByAlias("Alias100"));
+                Assert.NotNull(document.GetContentControl<WordStructuredDocumentTag>("Alias100", WordContentControlFormKey.Alias));
                 document.Save();
                 Assert.False(HasUnexpectedElements(document), "Document has unexpected elements. Order of elements matters!");
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var alias = document.GetStructuredDocumentTagByAlias("Alias100");
+                var alias = document.GetContentControl<WordStructuredDocumentTag>("Alias100", WordContentControlFormKey.Alias);
                 Assert.NotNull(alias);
                 alias.Text = "Updated";
                 document.Save();
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 var sdt1 = para1.AddStructuredDocumentTag("Styled", "AliasProps", "TagProps");
                 sdt1.Bold = true;
                 sdt1.Italic = true;
-                sdt1.Underline = WordUnderlineStyle.Single;
+                sdt1.UnderlineStyle = OfficeTextDecorationStyle.Single;
                 sdt1.FontFamily = "Calibri";
                 sdt1.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 sdt1.Color = OfficeColor.Parse("2F5597");
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 para2.AddStructuredDocumentTag("Fluent", "AliasFluent", "TagFluent")
                     .Bold()
                     .Italic()
-                    .Underline(WordUnderlineStyle.Single)
+                    .UnderlineStyle(OfficeTextDecorationStyle.Single)
                     .FontFamily("Calibri")
                     .FontSize(global::OfficeIMO.OfficeLength.Points(14))
                     .Color(OfficeColor.Parse("C00000"))
@@ -112,21 +112,21 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var props = document.GetStructuredDocumentTagByTag("TagProps");
+                var props = document.GetContentControl<WordStructuredDocumentTag>("TagProps", WordContentControlFormKey.Tag);
                 Assert.NotNull(props);
                 Assert.True(props!.Bold);
                 Assert.True(props.Italic);
-                Assert.Equal(WordUnderlineStyle.Single, props.Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, props.UnderlineStyle);
                 Assert.Equal(12, props.FontSize?.ToPoints());
                 Assert.Equal("Calibri", props.FontFamily);
                 Assert.Equal(OfficeColor.Parse("2F5597"), props.Color);
                 Assert.Equal(WordHighlightColor.Yellow, props.Highlight);
 
-                var fluent = document.GetStructuredDocumentTagByTag("TagFluent");
+                var fluent = document.GetContentControl<WordStructuredDocumentTag>("TagFluent", WordContentControlFormKey.Tag);
                 Assert.NotNull(fluent);
                 Assert.True(fluent!.Bold);
                 Assert.True(fluent.Italic);
-                Assert.Equal(WordUnderlineStyle.Single, fluent.Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, fluent.UnderlineStyle);
                 Assert.Equal(14, fluent.FontSize?.ToPoints());
                 Assert.Equal("Calibri", fluent.FontFamily);
                 Assert.Equal(OfficeColor.Parse("C00000"), fluent.Color);

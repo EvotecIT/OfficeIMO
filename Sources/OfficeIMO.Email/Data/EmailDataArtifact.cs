@@ -19,7 +19,7 @@ public static class EmailDataArtifact {
         if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
             throw new FileNotFoundException("The email-data artifact does not exist.", fullPath);
 
-        EmailDataOpenOptions effective = options ?? EmailDataOpenOptions.Default;
+        EmailDataOpenOptions effective = (options ?? EmailDataOpenOptions.Defaults).Validated();
         if (effective.ExpectedKind.HasValue)
             return OpenExpected(fullPath, effective.ExpectedKind.Value, effective, cancellationToken);
 

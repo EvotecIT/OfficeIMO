@@ -12,6 +12,14 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>($project | Invoke-OfficeProjectLeveling).Moves
 /// $project | Invoke-OfficeProjectLeveling -Apply</code>
 /// </example>
+/// <example>
+///   <summary>Level a plan without moving its finish.</summary>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp
+/// Invoke-OfficeProjectLeveling -Document $project -WithinAvailableSlack -Apply | Out-Null
+/// Save-OfficeProject -Document $project
+/// Close-OfficeProject -Document $project</code>
+///   <para>Uses only the available slack, then saves the file.</para>
+/// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeProjectLeveling", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectLevelingResult))]
 public sealed class InvokeOfficeProjectLevelingCommand : PSCmdlet {

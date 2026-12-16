@@ -45,7 +45,7 @@ public sealed class ReaderPdfModularTests {
             Assert.False(string.IsNullOrWhiteSpace(c.SourceHash));
             Assert.False(string.IsNullOrWhiteSpace(c.ChunkHash));
             Assert.True(c.TokenEstimate.HasValue && c.TokenEstimate.Value >= 1);
-            Assert.Equal(pdf.Length, c.SourceLengthBytes);
+            Assert.Equal(pdf.Length, c.SourceLength);
             Assert.Null(c.SourceLastWriteUtc);
             Assert.NotNull(c.Diagnostics);
             Assert.Equal("pdf", c.Diagnostics!.SourceKind);
@@ -108,7 +108,7 @@ public sealed class ReaderPdfModularTests {
         Assert.All(chunks, chunk => {
             Assert.Equal(ReaderInputKind.Pdf, chunk.Kind);
             Assert.Equal("bytes.pdf", chunk.Location.Path);
-            Assert.Equal(pdf.Length, chunk.SourceLengthBytes);
+            Assert.Equal(pdf.Length, chunk.SourceLength);
             Assert.False(string.IsNullOrWhiteSpace(chunk.SourceHash));
         });
 
@@ -118,15 +118,15 @@ public sealed class ReaderPdfModularTests {
             readerOptions: new ReaderOptions { MaxChars = 8_000 });
 
         Assert.Equal("bytes-result.pdf", result.Source.Path);
-        Assert.Equal(pdf.Length, result.Source.LengthBytes);
+        Assert.Equal(pdf.Length, result.Source.Length);
         Assert.Contains("Reader PDF page one", result.Markdown, StringComparison.Ordinal);
         Assert.Equal(2, result.Pages.Count);
         Assert.Equal(2, result.Chunks.Count);
 
-        string json = PdfReaderAdapter.ReadDocumentJson(
+        string json = PdfReaderAdapter.ReadDocument(
             pdf,
             sourceName: " bytes-json.pdf ",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 });
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
@@ -211,7 +211,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, result.SchemaVersion);
         Assert.Equal(ReaderInputKind.Pdf, result.Kind);
         Assert.Equal("readback.pdf", result.Source.Path);
-        Assert.Equal(pdf.Length, result.Source.LengthBytes);
+        Assert.Equal(pdf.Length, result.Source.Length);
         Assert.False(string.IsNullOrWhiteSpace(result.Source.SourceId));
         Assert.False(string.IsNullOrWhiteSpace(result.Source.SourceHash));
         Assert.Contains("officeimo.reader.pdf", result.CapabilitiesUsed);
@@ -292,10 +292,10 @@ public sealed class ReaderPdfModularTests {
         byte[] pdf = BuildTwoPagePdf();
         using var stream = new MemoryStream(pdf, writable: false);
 
-        string json = PdfReaderAdapter.ReadDocumentJson(
+        string json = PdfReaderAdapter.ReadDocument(
             stream,
             sourceName: " json.pdf ",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 });
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
@@ -318,10 +318,10 @@ public sealed class ReaderPdfModularTests {
         byte[] pdf = BuildOpenAndCatalogActionsPdf();
         using var stream = new MemoryStream(pdf, writable: false);
 
-        string json = PdfReaderAdapter.ReadDocumentJson(
+        string json = PdfReaderAdapter.ReadDocument(
             stream,
             sourceName: "open-catalog-actions.pdf",
-            readerOptions: new ReaderOptions { MaxChars = 8_000 });
+            readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToJson();
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement chunk = document.RootElement.GetProperty("chunks")[0];
@@ -695,12 +695,12 @@ public sealed class ReaderPdfModularTests {
 
     [Fact]
     public void DocumentReaderPdf_ReadPdfDocument_ExposesXmpMetadata() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions()
+        PdfDocument pdfWithInfo = PdfDocument.Create(new PdfCreateOptions()
                 .PdfAIdentification(3, "B")
                 .PdfUaIdentification()
-                .ElectronicInvoiceMetadata("EN 16931"))
-            .Meta(title: "Reader XMP readback", author: "OfficeIMO", subject: "Reader metadata", keywords: "delta, epsilon")
-            .Paragraph(p => p.AddText("Reader generated XMP readback."))
+                .ElectronicInvoiceMetadata("EN 16931"));
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Reader XMP readback", Author = "OfficeIMO", Subject = "Reader metadata", Keywords = "delta, epsilon" });
+        byte[] pdf = pdfWithInfo.Paragraph(p => p.AddText("Reader generated XMP readback."))
             .ToBytes();
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(
@@ -893,7 +893,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfDocument_ExposesFormWidgetMetadata() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(240)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(240)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1007,7 +1007,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal("2", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-count").Value);
         Assert.DoesNotContain(result.Metadata, metadata => metadata.Id == "pdf-attachment-associated-count");
         Assert.Equal(
-            attachmentInventory.Sum(attachment => (long)attachment.EncodedSizeBytes).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            attachmentInventory.Sum(attachment => (long)attachment.Length).ToString(System.Globalization.CultureInfo.InvariantCulture),
             Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-total-size-bytes").Value);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-relationship-data-count").Value);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-relationship-source-count").Value);
@@ -1026,7 +1026,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal(nameof(PdfAssociatedFileRelationship.Data), invoice.Attributes["relationship"]);
         Assert.Equal("Names/EmbeddedFiles", invoice.Attributes["source"]);
         Assert.Equal("false", invoice.Attributes["isAssociatedFile"]);
-        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "invoice.xml").EncodedSizeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice.Attributes["sizeBytes"]);
+        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "invoice.xml").Length.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice.Attributes["sizeBytes"]);
         Assert.Equal(invoice.Attributes["sizeBytes"], invoice.Attributes["encodedSizeBytes"]);
         Assert.Equal(invoiceXml.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice.Attributes["declaredSizeBytes"]);
         Assert.DoesNotContain("decodedSizeBytes", invoice.Attributes.Keys);
@@ -1037,7 +1037,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal("source.txt", source.Name);
         Assert.Equal("text/plain", source.Attributes["mimeType"]);
         Assert.Equal(nameof(PdfAssociatedFileRelationship.Source), source.Attributes["relationship"]);
-        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "source.txt").EncodedSizeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Attributes["sizeBytes"]);
+        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "source.txt").Length.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Attributes["sizeBytes"]);
         Assert.Equal(sourceBytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Attributes["declaredSizeBytes"]);
 
         using JsonDocument document = JsonDocument.Parse(result.ToJson());
@@ -1201,7 +1201,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfStream_ExposesDetectedTables() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1214,8 +1214,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1270,7 +1272,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfDocument_ExposesTablesOnResultAndPage() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1283,8 +1285,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1309,7 +1313,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfTables_ReturnsLogicalTablesOnly() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1321,8 +1325,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1370,7 +1376,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfStream_ExposesFormAndSourceDiagnostics() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(240)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(240)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1465,20 +1471,18 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfDocument_ExposesAcroFormXfaMetadataWithoutRenderingXfa() {
         byte[] pdf = BuildAcroFormXfaPdf();
 
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
-        Assert.NotNull(logical.AcroFormXfa);
-        Assert.True(logical.HasAcroFormXfa);
-        Assert.Equal("array", logical.AcroFormXfa!.ObjectKind);
-        Assert.Equal(2, logical.AcroFormXfa.PacketCount);
-        Assert.Equal(new[] { "template", "datasets" }, logical.AcroFormXfa.PacketNames);
-        Assert.Equal(2, logical.AcroFormXfa.StreamCount);
-        Assert.True(logical.AcroFormXfa.TotalPayloadBytes > 0);
-        Assert.True(logical.AcroFormXfa.HasTemplatePacket);
-        Assert.True(logical.AcroFormXfa.HasDatasetsPacket);
-
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
-        Assert.True(info.HasForms);
+        Assert.NotNull(info.AcroFormXfa);
         Assert.True(info.HasAcroFormXfa);
+        Assert.Equal("array", info.AcroFormXfa!.ObjectKind);
+        Assert.Equal(2, info.AcroFormXfa.PacketCount);
+        Assert.Equal(new[] { "template", "datasets" }, info.AcroFormXfa.PacketNames);
+        Assert.Equal(2, info.AcroFormXfa.StreamCount);
+        Assert.True(info.AcroFormXfa.TotalPayloadBytes > 0);
+        Assert.True(info.AcroFormXfa.HasTemplatePacket);
+        Assert.True(info.AcroFormXfa.HasDatasetsPacket);
+
+        Assert.True(info.HasForms);
         Assert.Equal(2, info.AcroFormXfa!.PacketCount);
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(
@@ -1533,7 +1537,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfStream_ExposesImageVisualGeometry() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(300)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(300)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1786,7 +1790,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfDocument_FlagsImageOnlyPagesAsOcrCandidates() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }
             })
@@ -1843,7 +1847,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ApplyOcrResults_EnrichesImageOnlyPagesWithoutRunningOcrInCore() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }
             })
@@ -1937,7 +1941,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfStream_DuplicatePageRangeTableSelectionsEmitUniqueAnchors() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1950,8 +1954,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1978,7 +1984,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfTableExports_DuplicatePageRangeTableSelectionsEmitUniqueIds() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -1991,8 +1997,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -2015,7 +2023,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfStream_TableRowCapsApplyAfterDetectedHeader() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -2027,8 +2035,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -2055,7 +2065,7 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfStream_ExposesHeaderlessKeyValueTables() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -2066,8 +2076,10 @@ public sealed class ReaderPdfModularTests {
                 PdfKeyValueRow.Text("Due", "2026-06-30")
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -2096,7 +2108,7 @@ public sealed class ReaderPdfModularTests {
         string longText = string.Join(" ", Enumerable.Repeat("Reader PDF split marker", 40));
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(620)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(620)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -2321,7 +2333,7 @@ public sealed class ReaderPdfModularTests {
     private static byte[] BuildTwoPagePdf() {
         return PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)

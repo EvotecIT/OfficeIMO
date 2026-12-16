@@ -18,7 +18,7 @@ public partial class Word {
         table.Edit(t => t.TableProperties!.TableStyle = null);
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((spacing) / 20D);
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
-        table.Rows[0].Cells[2].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
+        table.Rows[0].Cells[2].PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
         WordPdfExportOptions options = BorderFramePdfOptions();
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions {
             DefaultTableStyle = new OfficeIMO.Pdf.PdfTableStyle { CornerRadius = global::OfficeIMO.OfficeLength.Points(8D) }
@@ -65,8 +65,8 @@ public partial class Word {
         if (heightRule == 1) row.Height = global::OfficeIMO.OfficeLength.Points(120D);
         if (heightRule == 2) row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(120D);
         short margin = spacing == 0 ? (short)120 : (short)40;
-        row.Cells[reverse ? 0 : 1].MarginTop = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
-        row.Cells[reverse ? 1 : 0].MarginBottom = global::OfficeIMO.OfficeLength.Points(9D);
+        row.Cells[reverse ? 0 : 1].PaddingTop = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
+        row.Cells[reverse ? 1 : 0].PaddingBottom = global::OfficeIMO.OfficeLength.Points(9D);
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;

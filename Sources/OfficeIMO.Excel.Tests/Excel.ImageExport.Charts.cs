@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo before));
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30D));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45D)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(45D));
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo after));
 
             Assert.True(after.Width.ToPixels() > before.Width.ToPixels());
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("4"), new Xdr.ColumnOffset("0"), new Xdr.RowId("10"), new Xdr.RowOffset("0")));
             for (int row = 1; row <= 10; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(14D)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(14D));
             }
             ExcelChart chart = Assert.Single(sheet.Charts);
 
@@ -1011,15 +1011,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Body Text" });
             chart.LegendTextStyle(color: OfficeColor.Parse("0F766E"));
-            chart.DataLabels(
-                showLegendKey: false,
-                showValue: true,
-                showCategoryName: false,
-                showSeriesName: false,
-                showPercent: false,
-                position: OfficeChartDataLabelPosition.OutsideEnd,
-                numberFormat: "0");
-            chart.DataLabelTextStyle(color: OfficeColor.Parse("EA580C"));
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowLegendKey = false, ShowValue = true, ShowCategoryName = false, ShowSeriesName = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { TextColor = OfficeColor.Parse("EA580C") });
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 3D };
@@ -1073,16 +1066,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Label Boxes" });
-            chart.DataLabels(
-                showLegendKey: false,
-                showValue: true,
-                showCategoryName: false,
-                showSeriesName: false,
-                showPercent: false,
-                position: OfficeChartDataLabelPosition.OutsideEnd,
-                numberFormat: "0");
-            chart.DataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
-            chart.DataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowLegendKey = false, ShowValue = true, ShowCategoryName = false, ShowSeriesName = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { FillColor = OfficeColor.Parse("FDE68A"), LineColor = OfficeColor.Parse("B45309"), LineWidth = OfficeLength.Points(1.5D) });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { TextColor = OfficeColor.Parse("7C2D12"), Bold = true });
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 3D };
@@ -1242,15 +1228,8 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Text Sizes" });
             chart.Legend(OfficeChartLegendPosition.Right);
             chart.LegendTextStyle(fontSize: OfficeLength.Points(9D), color: OfficeColor.Parse("0F766E"));
-            chart.DataLabels(
-                showLegendKey: false,
-                showValue: true,
-                showCategoryName: false,
-                showSeriesName: false,
-                showPercent: false,
-                position: OfficeChartDataLabelPosition.OutsideEnd,
-                numberFormat: "0");
-            chart.DataLabelTextStyle(fontSize: OfficeLength.Points(11D), color: OfficeColor.Parse("0F766E"));
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowLegendKey = false, ShowValue = true, ShowCategoryName = false, ShowSeriesName = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { FontSize = OfficeLength.Points(11D), TextColor = OfficeColor.Parse("0F766E") });
             chart.CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(8D), color: OfficeColor.Parse("7C3AED"));
             chart.ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(8D), color: OfficeColor.Parse("7C3AED"));
             chart.CategoryAxisTitle("Month")
@@ -2147,15 +2126,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Text Conflict" });
             chart.LegendTextStyle(color: OfficeColor.Parse("0F766E"));
-            chart.DataLabels(
-                showLegendKey: false,
-                showValue: true,
-                showCategoryName: false,
-                showSeriesName: false,
-                showPercent: false,
-                position: OfficeChartDataLabelPosition.OutsideEnd,
-                numberFormat: "0");
-            chart.DataLabelTextStyle(color: OfficeColor.Parse("EA580C"));
+            chart.DataLabels(new OfficeChartDataLabelTemplate { ShowLegendKey = false, ShowValue = true, ShowCategoryName = false, ShowSeriesName = false, ShowPercent = false, Position = OfficeChartDataLabelPosition.OutsideEnd, NumberFormat = "0" });
+            chart.DataLabels(new OfficeChartDataLabelTemplate { TextColor = OfficeColor.Parse("EA580C") });
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 

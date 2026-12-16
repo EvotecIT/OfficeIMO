@@ -30,7 +30,7 @@ public sealed partial class IWorkBoundaryTests {
         });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+            IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxFormulaRenderingOperations = 1 })
                 .ReadNumbers());
         Assert.Equal("MaxFormulaRenderingOperations", exception.LimitName);
@@ -43,7 +43,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_presenter_note_pagination_uses_visual_fallback() {
         using MemoryStream package = CreateKeynotePackageWithStyledPresenterNote();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);

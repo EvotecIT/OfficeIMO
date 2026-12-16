@@ -269,7 +269,7 @@ internal static class WorkflowOutput {
         return text.ToString();
     }
 
-    private static string Points(OfficeIMO.Pdf.PdfPageSize size) =>
+    private static string Points(global::OfficeIMO.OfficePageSize size) =>
         size.Width.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " x " + size.Height.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " pt";
 
     internal static async Task WritePrintJobAsync(TextWriter output, PrintJobStatus status, bool json) {

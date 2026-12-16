@@ -14,7 +14,7 @@ public sealed class PowerPointFixedContentLayoutTests {
             OfficeLength.Points(60), OfficeLength.Points(140), OfficeLength.Points(420), OfficeLength.Points(200), "Fixed content");
         var plan = new PowerPointContentPlanSlide("Manual composition", Array.Empty<PowerPointLayoutBlock>(),
             openingTitle ? PowerPointLayout.Title : PowerPointLayout.Auto);
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#008C95", "fixed-content"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "fixed-content"));
         materialization.Complete(plan, options);
         using var bytes = new MemoryStream();
         document.Save(bytes);

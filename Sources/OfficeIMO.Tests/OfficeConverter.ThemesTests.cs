@@ -36,11 +36,11 @@ public sealed class OfficeConverterThemesTests {
         byte[] bytes = source.ToBytes();
         OfficeTheme theme = Theme();
         var settings = new OfficeConversionOptions { Theme = theme,
-            Word = new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } } };
+            WordPdf = new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } } };
         byte[] pdf = await Convert(bytes, OfficeDocumentFormat.Word, OfficeDocumentFormat.Pdf, settings);
         Assert.Equal(21D, PdfSize(pdf, "Native marker"), 2);
         byte[] faithful = await Convert(bytes, OfficeDocumentFormat.Word, OfficeDocumentFormat.Pdf,
-            new OfficeConversionOptions { Word = settings.Word });
+            new OfficeConversionOptions { WordPdf = settings.WordPdf });
         Assert.Equal(9D, PdfSize(faithful, "Native marker"), 2);
         string html = Encoding.UTF8.GetString(await Convert(bytes, OfficeDocumentFormat.Word, OfficeDocumentFormat.Html, settings));
         Assert.Contains("font-size:21", html, StringComparison.Ordinal);
@@ -73,15 +73,15 @@ public sealed class OfficeConverterThemesTests {
         var normal = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Normal");
         Assert.Equal("42", normal.StyleRunProperties!.FontSize!.Val!.Value);
-        settings.Markdown = new MarkdownPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None } };
+        settings.MarkdownPdf = new MarkdownPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None } };
         Assert.Equal(21D, PdfSize(await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Pdf, settings), "Markup marker"), 2);
-        settings.Markdown.Theme = MarkdownVisualTheme.FromOfficeTheme(theme.WithTypeScale(theme.TypeScale.With(body: OfficeLength.Points(12))));
+        settings.MarkdownPdf.Theme = MarkdownVisualTheme.FromOfficeTheme(theme.WithTypeScale(theme.TypeScale.With(body: OfficeLength.Points(12))));
         Assert.Equal(12D, PdfSize(await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Pdf, settings), "Markup marker"), 2);
         Assert.Null(settings.MarkdownWord);
         Assert.Null(settings.MarkdownHtml);
 
         byte[] authoredHtml = Encoding.UTF8.GetBytes("<h1 style=\"font-size:17pt\">Authored marker</h1><p>Common marker</p>");
-        settings.Html = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+        settings.HtmlPdf = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
         byte[] htmlPdf = await Convert(authoredHtml, OfficeDocumentFormat.Html, OfficeDocumentFormat.Pdf, settings);
         Assert.Equal(17D, PdfSize(htmlPdf, "Authored marker"), 1);
         Assert.Equal(21D, PdfSize(htmlPdf, "Common marker"), 1);

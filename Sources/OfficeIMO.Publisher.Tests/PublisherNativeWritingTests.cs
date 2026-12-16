@@ -22,7 +22,7 @@ public sealed class PublisherNativeWritingTests {
         PublisherTextStory story = Assert.Single(unchanged.TextStories);
         unchanged.ReplaceStoryParagraphs(story.Id, story.Paragraphs);
         PublisherTextFrame frame = Assert.Single(unchanged.Pages[0].TextFrames);
-        unchanged.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X), OfficeLength.Points(frame.Y), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
+        unchanged.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints), OfficeLength.Points(frame.YPoints), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
         unchanged.SetTextFrameLayout(frame.Id, frame.ColumnCount, OfficeLength.Points(frame.ColumnSpacing), frame.Padding, frame.VerticalAlignment);
         Assert.Equal(text, unchanged.PrepareNativeBytes(MaxBytes).CopyBytes());
     }
@@ -57,8 +57,8 @@ public sealed class PublisherNativeWritingTests {
         Assert.False(prepared.IsPrepared);
         Assert.Contains(prepared.Diagnostics, item => item.Location == OfficeOlePropertySetWriter.SummaryInformationStreamName
             && item.LossKind == OfficeConversionLossKind.Failure);
-        Assert.Equal((36D, 48D, 120D, 84D), (document.Pages[0].Shapes[0].X, document.Pages[0].Shapes[0].Y,
-            document.Pages[0].Shapes[0].Width, document.Pages[0].Shapes[0].Height));
+        Assert.Equal((36D, 48D, 120D, 84D), (document.Pages[0].Shapes[0].XPoints, document.Pages[0].Shapes[0].YPoints,
+            document.Pages[0].Shapes[0].WidthPoints, document.Pages[0].Shapes[0].HeightPoints));
     }
 
     [Fact]
@@ -95,8 +95,8 @@ public sealed class PublisherNativeWritingTests {
         PublisherShape shape = Assert.Single(reopened.Pages[0].Shapes);
         PublisherTextFrame frame = Assert.Single(reopened.Pages[0].TextFrames);
         Assert.Equal(original.Id, shape.Id);
-        Assert.Equal((36D, 48D, 120D, 84D), (shape.X, shape.Y, shape.Width, shape.Height));
-        Assert.Equal((shape.X, shape.Y, shape.Width, shape.Height), (frame.X, frame.Y, frame.Width, frame.Height));
+        Assert.Equal((36D, 48D, 120D, 84D), (shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints));
+        Assert.Equal((shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints), (frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints));
         Assert.Equal(OfficeColor.Blue, shape.CreateShape().FillColor);
         PublisherNativeShapeBinding saved = Artwork(after).Shapes.Single(item => item.Id == shape.Id).NativeBinding!;
         Assert.Equal(binding.Spid, saved.Spid); Assert.Equal(binding.BodyOffset, saved.BodyOffset); Assert.Equal(binding.BodyLength, saved.BodyLength);
@@ -111,15 +111,15 @@ public sealed class PublisherNativeWritingTests {
             .Concat(document.Pages[0].TextFrames).ToArray();
         Assert.Equal(4, originals.Length);
         foreach (PublisherTextFrame frame in originals)
-            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
+            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints + 6), OfficeLength.Points(frame.YPoints + 12), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
         PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         byte[] output = prepared.CopyBytes(); AssertPreservedStorage(source, output);
         PublisherDocument reopened = PublisherDocument.Load(output);
         var frames = reopened.MasterPages.Concat(reopened.Pages).SelectMany(page => page.TextFrames).ToDictionary(frame => frame.Id);
         foreach (PublisherTextFrame frame in originals) {
-            Assert.Equal(frame.X + 6, frames[frame.Id].X, 6); Assert.Equal(frame.Y + 12, frames[frame.Id].Y, 6);
-            Assert.Equal(frame.Width, frames[frame.Id].Width, 6); Assert.Equal(frame.Height, frames[frame.Id].Height, 6);
+            Assert.Equal(frame.XPoints + 6, frames[frame.Id].XPoints, 6); Assert.Equal(frame.YPoints + 12, frames[frame.Id].YPoints, 6);
+            Assert.Equal(frame.WidthPoints, frames[frame.Id].WidthPoints, 6); Assert.Equal(frame.HeightPoints, frames[frame.Id].HeightPoints, 6);
         }
         Assert.Equal(document.TextStories.Select(story => story.Text), reopened.TextStories.Select(story => story.Text));
     }
@@ -136,11 +136,11 @@ public sealed class PublisherNativeWritingTests {
         PublisherDocument reopened = PublisherDocument.Load(output);
         PublisherPicture current = reopened.Pages[0].Pictures.Single(picture => picture.Id == original.Id);
         PublisherPicture retained = reopened.Pages[0].Pictures.Single(picture => picture.Id == sibling.Id);
-        Assert.Equal((84D, 168D, 120D, 72D), (current.X, current.Y, current.Width, current.Height));
+        Assert.Equal((84D, 168D, 120D, 72D), (current.XPoints, current.YPoints, current.WidthPoints, current.HeightPoints));
         Assert.Equal(original.ImageId, current.ImageId); Assert.Equal(sibling.ImageId, retained.ImageId);
-        Assert.Equal((sibling.X, sibling.Y, sibling.Width, sibling.Height), (retained.X, retained.Y, retained.Width, retained.Height));
-        Assert.Equal(document.Images.Select(image => image.Id), reopened.Images.Select(image => image.Id));
-        foreach (PublisherImage image in document.Images) Assert.Equal(image.GetBytes(), reopened.Images.Single(item => item.Id == image.Id).GetBytes());
+        Assert.Equal((sibling.XPoints, sibling.YPoints, sibling.WidthPoints, sibling.HeightPoints), (retained.XPoints, retained.YPoints, retained.WidthPoints, retained.HeightPoints));
+        Assert.Equal(document.ImageAssets.Select(image => image.Id), reopened.ImageAssets.Select(image => image.Id));
+        foreach (PublisherImage image in document.ImageAssets) Assert.Equal(image.ToBytes(), reopened.ImageAssets.Single(item => item.Id == image.Id).ToBytes());
     }
 
     [Theory]
@@ -198,7 +198,7 @@ public sealed class PublisherNativeWritingTests {
     [InlineData("source-free")]
     public void Unsupported_current_mutation_families_refuse_output_instead_of_copying_the_unchanged_source(string mutation) {
         const string file = "NativeComparison/Text/native-text.pub";
-        PublisherDocument document = mutation == "source-free" ? PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792))
+        PublisherDocument document = mutation == "source-free" ? PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) })
             : PublisherDocument.Load(PublisherNativeTests.Fixture(file));
         PublisherPage page = document.Pages[0];
         switch (mutation) {
@@ -218,12 +218,12 @@ public sealed class PublisherNativeWritingTests {
             case "picture": document.AddImage(page.Id, PictureBytes(), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40), OfficeLength.Points(30)); break;
             case "table": document.AddTable(page.Id, OfficeLength.Points(40), OfficeLength.Points(300), new OfficeLength[] { OfficeLength.Points(60D) }, new OfficeLength[] { OfficeLength.Points(30D) }); break;
         }
-        var pages = document.Pages; var stories = document.TextStories; var images = document.Images;
+        var pages = document.Pages; var stories = document.TextStories; var images = document.ImageAssets;
         PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared); Assert.Equal(0, prepared.ByteLength); Assert.True(prepared.HasLoss);
         Assert.Contains(prepared.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure);
         Assert.Throws<NotSupportedException>(() => prepared.CopyBytes());
-        Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(images, document.Images);
+        Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(images, document.ImageAssets);
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed class PublisherNativeWritingTests {
         }, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops) });
         if (moveFrame) {
             PublisherTextFrame frame = document.Pages[0].TextFrames[0];
-            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
+            document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints + 6), OfficeLength.Points(frame.YPoints + 12), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
         }
         PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
@@ -310,10 +310,10 @@ public sealed class PublisherNativeWritingTests {
         OfficeRichTextRun actual = Assert.Single(Assert.Single(current.Paragraphs).Runs);
         Assert.Equal((run.FontFamily, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline),
             (actual.FontFamily, actual.FontSize, actual.Color, actual.Bold, actual.Italic, actual.Underline));
-        Assert.Equal(document.Pages[0].TextFrames[0].X, reopened.Pages[0].TextFrames[0].X);
-        Assert.Equal(document.Pages[0].TextFrames[0].Y, reopened.Pages[0].TextFrames[0].Y);
+        Assert.Equal(document.Pages[0].TextFrames[0].XPoints, reopened.Pages[0].TextFrames[0].XPoints);
+        Assert.Equal(document.Pages[0].TextFrames[0].YPoints, reopened.Pages[0].TextFrames[0].YPoints);
         if (moveFrame) {
-            Assert.Equal((78D, 84D), (reopened.Pages[0].TextFrames[0].X, reopened.Pages[0].TextFrames[0].Y));
+            Assert.Equal((78D, 84D), (reopened.Pages[0].TextFrames[0].XPoints, reopened.Pages[0].TextFrames[0].YPoints));
             Assert.Contains(prepared.Diagnostics, item => item.Code == "PUB_NATIVE_FIXED_PATCH_UNQUALIFIED");
         }
         byte[] q = Compound(output).Streams["Quill/QuillSub/CONTENTS"];

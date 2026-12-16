@@ -11,8 +11,8 @@ public sealed class PublisherTextWrapTests {
             "NativeComparison/WrapObjectOrderLargerColumns/native-wrapobjectorderlargercolumns.pub"));
         PublisherTextFrame frame = document.Pages[0].TextFrames.Single(f => f.Id == 293);
         Assert.Equal(2, frame.ColumnCount);
-        double width = (frame.Width - frame.Padding.Horizontal - frame.ColumnSpacing) / 2;
-        double right = frame.X + frame.Padding.Left + width + frame.ColumnSpacing;
+        double width = (frame.WidthPoints - frame.Padding.Horizontal - frame.ColumnSpacing) / 2;
+        double right = frame.XPoints + frame.Padding.Left + width + frame.ColumnSpacing;
         var regions = PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingRichText>()
             .Where(t => t.SourceElementIds?.Contains("publisher-object-293") == true).ToArray();
         var firstColumn = regions.Where(t => t.X < right && t.Y < 210 && t.Y + t.Height > 126).ToArray();
@@ -106,8 +106,8 @@ public sealed class PublisherTextWrapTests {
         OfficeDrawingRichText[] regions = PublisherNativeTests.Elements(page.CreateDrawing()).OfType<OfficeDrawingRichText>()
             .Where(item => item.SourceElementIds?.Contains("publisher-object-327") == true).ToArray();
         Assert.NotEmpty(regions);
-        Assert.True(frame.X < bounds.X + bounds.Width && frame.X + frame.Width > bounds.X);
-        Assert.True(frame.Y < bounds.Y + bounds.Height && frame.Y + frame.Height > bounds.Y);
+        Assert.True(frame.XPoints < bounds.X + bounds.Width && frame.XPoints + frame.WidthPoints > bounds.X);
+        Assert.True(frame.YPoints < bounds.Y + bounds.Height && frame.YPoints + frame.HeightPoints > bounds.Y);
         Assert.All(regions, region => Assert.False(region.X < bounds.X + bounds.Width - .001 && region.X + region.Width > bounds.X + .001
             && region.Y < bounds.Y + bounds.Height - .001 && region.Y + region.Height > bounds.Y + .001));
         Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == "PUB_TEXT_WRAP_APPROXIMATED"

@@ -21,7 +21,7 @@ public sealed class PdfRunSpacingTableSizingTests {
             new[] { PdfTableCell.RichTextCell(runs) }
         }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12D), ShrinkTextToFit = shrink, HeaderRowCount = 0,
-            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D)
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) }, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D)
         }).ToBytes();
         using var natural = PdfPigDocument.Open(Render(false));
         using var shrunk = PdfPigDocument.Open(Render(true));
@@ -51,7 +51,7 @@ public sealed class PdfRunSpacingTableSizingTests {
             new[] { PdfTableCell.RichTextCell(new[] { run }) }
         }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(30D), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(1D), ShrinkTextToFit = true,
-            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) }, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
         }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters;
@@ -101,7 +101,7 @@ public sealed class PdfRunSpacingTableSizingTests {
             new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Superscript("MMMMMMMMMM", fontSize: runSize) }) }
         }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12D), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(1D), ShrinkTextToFit = true,
-            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(cellWidth) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(cellWidth) }, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
         }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters;

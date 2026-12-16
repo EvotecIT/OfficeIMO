@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
         [InlineData("center", "display:block;margin:9.6px auto 9.6px")]
         public void Test_WordToHtml_SquareWrappedPictureFloatsToItsSide(string alignment, string style) {
             using WordDocument document = WordDocument.Create();
-            WordImage image = AddFloatingPicture(document, WordImageTextWrapping.Square);
+            WordImage image = AddFloatingPicture(document, WordTextWrapping.Square);
             AlignPicture(image, alignment);
 
             Assert.Equal(style, SinglePicture(document).GetAttribute("style"));
@@ -25,10 +25,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_OffsetPictureFloatsToTheSideOfThePageItSitsOn() {
             using WordDocument document = WordDocument.Create();
-            WordImage left = AddFloatingPicture(document, WordImageTextWrapping.Tight);
+            WordImage left = AddFloatingPicture(document, WordTextWrapping.Tight);
             left.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             left.HorizontalPositionOffset = OfficeIMO.OfficeLength.Inches(1);
-            WordImage right = AddFloatingPicture(document, WordImageTextWrapping.Tight);
+            WordImage right = AddFloatingPicture(document, WordTextWrapping.Tight);
             right.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             right.HorizontalPositionOffset = OfficeIMO.OfficeLength.Inches(6);
 
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TextOnOneSideOfAPictureFloatsItToTheOther() {
             using WordDocument document = WordDocument.Create();
-            WordImage image = AddFloatingPicture(document, WordImageTextWrapping.Square);
+            WordImage image = AddFloatingPicture(document, WordTextWrapping.Square);
             AlignPicture(image, "left");
             image.ImageDrawingNode.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "wrapSquare").SetAttribute("wrapText", "left");
 
@@ -55,17 +55,17 @@ namespace OfficeIMO.Tests {
         [InlineData("left", "display:block;margin:9.6px 0 9.6px")]
         public void Test_WordToHtml_TopAndBottomWrappedPictureHasALineOfItsOwn(string alignment, string style) {
             using WordDocument document = WordDocument.Create();
-            WordImage image = AddFloatingPicture(document, WordImageTextWrapping.TopAndBottom);
+            WordImage image = AddFloatingPicture(document, WordTextWrapping.TopAndBottom);
             AlignPicture(image, alignment);
 
             Assert.Equal(style, SinglePicture(document).GetAttribute("style"));
         }
 
         [Theory]
-        [InlineData(WordImageTextWrapping.InLineWithText)]
-        [InlineData(WordImageTextWrapping.BehindText)]
-        [InlineData(WordImageTextWrapping.InFrontOfText)]
-        public void Test_WordToHtml_InlineAndLayeredPicturesStayInTheTextFlow(WordImageTextWrapping wrapping) {
+        [InlineData(WordTextWrapping.InLineWithText)]
+        [InlineData(WordTextWrapping.BehindText)]
+        [InlineData(WordTextWrapping.InFrontOfText)]
+        public void Test_WordToHtml_InlineAndLayeredPicturesStayInTheTextFlow(WordTextWrapping wrapping) {
             using WordDocument document = WordDocument.Create();
             AddFloatingPicture(document, wrapping);
 
@@ -88,11 +88,11 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData("right", WordImageTextWrapping.Square)]
-        [InlineData("left", WordImageTextWrapping.Square)]
-        [InlineData("center", WordImageTextWrapping.TopAndBottom)]
-        [InlineData("right", WordImageTextWrapping.TopAndBottom)]
-        public void Test_WordToHtml_FloatingPictureRoundTripsItsWrappingAndDistances(string alignment, WordImageTextWrapping wrapping) {
+        [InlineData("right", WordTextWrapping.Square)]
+        [InlineData("left", WordTextWrapping.Square)]
+        [InlineData("center", WordTextWrapping.TopAndBottom)]
+        [InlineData("right", WordTextWrapping.TopAndBottom)]
+        public void Test_WordToHtml_FloatingPictureRoundTripsItsWrappingAndDistances(string alignment, WordTextWrapping wrapping) {
             using WordDocument document = WordDocument.Create();
             WordImage image = AddFloatingPicture(document, wrapping);
             AlignPicture(image, alignment);
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_WrapElementDistanceOverridesTheAnchors() {
             using WordDocument document = WordDocument.Create();
-            WordImage image = AddFloatingPicture(document, WordImageTextWrapping.Square);
+            WordImage image = AddFloatingPicture(document, WordTextWrapping.Square);
             AlignPicture(image, "left");
             image.ImageDrawingNode.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "wrapSquare").SetAttribute("distR", "381000");
 
@@ -152,9 +152,9 @@ namespace OfficeIMO.Tests {
 
         // A float or block layout from a stylesheet class makes the picture's margins its wrap distances too.
         [Theory]
-        [InlineData(".logo{display:block;margin:0 auto 10px}", WordImageTextWrapping.TopAndBottom, "distB", "95250")]
-        [InlineData(".logo{float:left;margin-right:10px}", WordImageTextWrapping.Square, "distR", "95250")]
-        public void Test_HtmlToWord_ClassWrappedPictureMarginsAreWrapDistancesUnderStrictCss(string rule, WordImageTextWrapping wrapping, string distance, string value) {
+        [InlineData(".logo{display:block;margin:0 auto 10px}", WordTextWrapping.TopAndBottom, "distB", "95250")]
+        [InlineData(".logo{float:left;margin-right:10px}", WordTextWrapping.Square, "distR", "95250")]
+        public void Test_HtmlToWord_ClassWrappedPictureMarginsAreWrapDistancesUnderStrictCss(string rule, WordTextWrapping wrapping, string distance, string value) {
             string html = "<style>" + rule + "</style><p><img class=\"logo\" width=\"48\" height=\"36\" src=\"data:image/png;base64," +
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\">Text</p>";
 
@@ -171,13 +171,12 @@ namespace OfficeIMO.Tests {
             "<p><img style=\"" + style + "\" width=\"48\" height=\"36\" src=\"data:image/png;base64," +
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\">Text</p>";
 
-        private static WordImage AddFloatingPicture(WordDocument document, WordImageTextWrapping wrapping) {
+        private static WordImage AddFloatingPicture(WordDocument document, WordTextWrapping wrapping) {
             byte[] pixels = Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
             using var stream = new MemoryStream(pixels);
             WordParagraph paragraph = document.AddParagraph("Text beside the picture.");
-            paragraph.AddImage(stream, "picture.png", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36),
-                options: new WordImageOptions { Wrapping = wrapping });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36), new WordImageOptions { FileName = "picture.png", Wrapping = wrapping });
             WordImage image = Assert.IsType<WordImage>(document.Images.Last());
             var anchor = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
             if (!anchor.IsNone) {

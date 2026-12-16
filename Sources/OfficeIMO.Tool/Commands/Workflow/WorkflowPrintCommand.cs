@@ -116,7 +116,7 @@ internal static class WorkflowPrintCommand {
             delivery.Duplex = duplex;
             delivery.PaperSourceId = paperSource;
             delivery.OutputFilePath = outputFile;
-            delivery.MaximumRasterDpi = dpi;
+            delivery.MaxRasterDpi = dpi;
             delivery.RasterizeGrayscale = rasterGrayscale;
             delivery.Finishings = finishings;
             delivery.Quality = quality;

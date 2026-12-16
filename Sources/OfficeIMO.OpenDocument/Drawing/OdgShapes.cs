@@ -23,29 +23,40 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
     /// <summary>Shape at a zero-based paint-order position.</summary>
     public OdgShape this[int index] => new OdgShape(_document, Elements.ElementAtOrDefault(index) ?? throw new ArgumentOutOfRangeException(nameof(index)));
     /// <summary>Adds a rectangle.</summary>
-    public OdgShape AddRectangle(OdfRect bounds, string? name = null) => AddBounded("rect", bounds, name);
+    public OdgShape AddRectangle(OfficeRect bounds, string? name = null) => AddBounded("rect", bounds, name);
     /// <summary>Adds an ellipse.</summary>
-    public OdgShape AddEllipse(OdfRect bounds, string? name = null) => AddBounded("ellipse", bounds, name);
+    public OdgShape AddEllipse(OfficeRect bounds, string? name = null) => AddBounded("ellipse", bounds, name);
     /// <summary>Adds a text frame.</summary>
-    public OdgShape AddTextBox(OdfRect bounds, string text, string? name = null) {
+    public OdgShape AddTextBox(OfficeRect bounds, string text, string? name = null) {
         var element = NewElement("frame", name); element.Add(new XElement(OdfNamespaces.Draw + "text-box"));
         OdfShape.ApplyBounds(element, bounds);
         OdgShape shape = Append(element); shape.Text = text; shape.FillColor = null; shape.StrokeColor = null; return shape;
     }
-    /// <summary>Adds an embedded image using the existing ODF image store.</summary>
-    public OdgShape AddImage(byte[] data, string fileName, OdfRect bounds, string? name = null) {
+    /// <summary>Adds an embedded image frame from a file. The format is detected from the content.</summary>
+    public OdgShape AddImage(string path, OfficeRect bounds, OdfImageOptions? options = null) {
+        string? fileName = options?.FileName;
+        byte[] data = OdfImageStore.ReadFile(path, ref fileName);
+        return AddImageCore(data, fileName, bounds, options);
+    }
+    /// <summary>Adds an embedded image frame from a stream. The format is detected from the content; the stream stays open.</summary>
+    public OdgShape AddImage(Stream stream, OfficeRect bounds, OdfImageOptions? options = null) =>
+        AddImageCore(OdfImageStore.ReadStream(stream), options?.FileName, bounds, options);
+    /// <summary>Adds an embedded image frame from bytes. The format is detected from the content; the bytes are copied.</summary>
+    public OdgShape AddImage(byte[] bytes, OfficeRect bounds, OdfImageOptions? options = null) =>
+        AddImageCore(bytes, options?.FileName, bounds, options);
+    private OdgShape AddImageCore(byte[] data, string? fileName, OfficeRect bounds, OdfImageOptions? options) {
         string path = OdfImageStore.Add(_document, data, fileName);
-        var element = NewElement("frame", name); OdfShape.ApplyBounds(element, bounds);
+        var element = NewElement("frame", options?.Name); OdfShape.ApplyBounds(element, bounds);
         element.Add(new XElement(OdfNamespaces.Draw + "image", new XAttribute(OdfNamespaces.XLink + "href", path),
             new XAttribute(OdfNamespaces.XLink + "type", "simple"), new XAttribute(OdfNamespaces.XLink + "show", "embed"), new XAttribute(OdfNamespaces.XLink + "actuate", "onLoad")));
         return Append(element);
     }
     /// <summary>Adds a line with absolute page coordinates.</summary>
-    public OdgShape AddLine(OdfLength x1, OdfLength y1, OdfLength x2, OdfLength y2, string? name = null) {
+    public OdgShape AddLine(OfficeLength x1, OfficeLength y1, OfficeLength x2, OfficeLength y2, string? name = null) {
         var element = NewElement("line", name);
-        element.SetAttributeValue(OdfNamespaces.Svg + "x1", x1); element.SetAttributeValue(OdfNamespaces.Svg + "y1", y1);
-        element.SetAttributeValue(OdfNamespaces.Svg + "x2", x2); element.SetAttributeValue(OdfNamespaces.Svg + "y2", y2);
-        OdgShape shape = Append(element); shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OdfLength.Points(1); return shape;
+        element.SetAttributeValue(OdfNamespaces.Svg + "x1", OdfLength.From(x1)); element.SetAttributeValue(OdfNamespaces.Svg + "y1", OdfLength.From(y1));
+        element.SetAttributeValue(OdfNamespaces.Svg + "x2", OdfLength.From(x2)); element.SetAttributeValue(OdfNamespaces.Svg + "y2", OdfLength.From(y2));
+        OdgShape shape = Append(element); shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OfficeLength.Points(1); return shape;
     }
     /// <summary>Adds a straight connector attached to two explicit glue points on this page or master.</summary>
     public OdgShape AddConnector(OdgGluePoint start, OdgGluePoint end, string? name = null) {
@@ -63,7 +74,7 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         try {
             shape.ConnectorKind = OdgConnectorKind.Line;
             shape.AttachStart(start); shape.AttachEnd(end);
-            shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OdfLength.Points(1);
+            shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OfficeLength.Points(1);
             return shape;
         } catch { element.Remove(); throw; }
     }
@@ -103,17 +114,21 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         foreach (Action detach in detachments) detach();
         removed.Remove(); _document.MarkPartDirty(PartPath);
     }
+    internal int IndexOf(XElement element) {
+        int index = Elements.ToList().IndexOf(element);
+        return index >= 0 ? index : throw new InvalidOperationException("The shape is not in this collection.");
+    }
     /// <summary>Changes a shape's paint-order position.</summary>
-    public void Move(int sourceIndex, int destinationIndex) {
+    public void Move(int index, int newIndex) {
         var elements = Elements.ToList();
-        ArgumentOutOfRangeException.ThrowIfNegative(sourceIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(sourceIndex, elements.Count);
-        ArgumentOutOfRangeException.ThrowIfNegative(destinationIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(destinationIndex, elements.Count);
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, elements.Count);
+        ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, elements.Count);
         bool indexed = elements.Any(element => element.Attribute(OdfNamespaces.Draw + "z-index") != null);
-        XElement element = elements[sourceIndex]; element.Remove(); elements.RemoveAt(sourceIndex);
-        if (destinationIndex == elements.Count) _parent.Add(element); else elements[destinationIndex].AddBeforeSelf(element);
-        elements.Insert(destinationIndex, element);
+        XElement element = elements[index]; element.Remove(); elements.RemoveAt(index);
+        if (newIndex == elements.Count) _parent.Add(element); else elements[newIndex].AddBeforeSelf(element);
+        elements.Insert(newIndex, element);
         if (indexed) UpdateIndices(elements);
         _document.MarkPartDirty(PartPath);
     }
@@ -136,8 +151,8 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         for (int index = 0; index < elements.Count; index++)
             elements[index].SetAttributeValue(OdfNamespaces.Draw + "z-index", _parent.Name == OdfNamespaces.Draw + "g" ? null : index.ToString(CultureInfo.InvariantCulture));
     }
-    private OdgShape AddBounded(string localName, OdfRect bounds, string? name) {
+    private OdgShape AddBounded(string localName, OfficeRect bounds, string? name) {
         var element = NewElement(localName, name); OdfShape.ApplyBounds(element, bounds);
-        OdgShape shape = Append(element); shape.FillColor = OdfColor.Parse("FFFFFF"); shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OdfLength.Points(1); return shape;
+        OdgShape shape = Append(element); shape.FillColor = OdfColor.Parse("FFFFFF"); shape.StrokeColor = OdfColor.Parse("000000"); shape.StrokeWidth = OfficeLength.Points(1); return shape;
     }
 }

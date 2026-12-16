@@ -126,7 +126,7 @@ public sealed class OpenDocumentTextAdmissionContractTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PresentationTableAdmissionPrecedesRepeatSumOverflow(bool cells) {
-        OdpPresentation document = (OdpPresentation)LoadTableDocument("odp");
+        OdpDocument document = (OdpDocument)LoadTableDocument("odp");
         XElement first = document.GetXml("content.xml").Descendants(OdfNamespaces.Table + (cells ? "table-cell" : "table-row")).Single();
         var excessive = new XElement(first);
         excessive.SetAttributeValue(OdfNamespaces.Table + (cells ? "number-columns-repeated" : "number-rows-repeated"), long.MaxValue);
@@ -149,11 +149,11 @@ public sealed class OpenDocumentTextAdmissionContractTests {
         } else if (family == "ods") {
             var document = OdsDocument.Create(); document.AddSheet("Data").Cell(0, 0).Text("seed"); source = document;
         } else if (family == "odp") {
-            var document = OdpPresentation.Create();
-            document.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 3), "seed"); source = document;
+            var document = OdpDocument.Create();
+            document.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 3), "seed"); source = document;
         } else {
             var document = OdgDocument.Create();
-            document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 3), "seed"); source = document;
+            document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 3), "seed"); source = document;
         }
         using var input = new MemoryStream(source.ToBytes());
         return OdfDocument.Load(input);
@@ -162,7 +162,7 @@ public sealed class OpenDocumentTextAdmissionContractTests {
     private static string ReadText(OdfDocument document) => document switch {
         OdtDocument text => text.Paragraphs[0].Text,
         OdsDocument spreadsheet => spreadsheet.Sheets[0].GetValue(0, 0).ToString(),
-        OdpPresentation presentation => presentation.Slides[0].Shapes[0].TextParagraphs[0].Text,
+        OdpDocument presentation => presentation.Slides[0].Shapes[0].TextParagraphs[0].Text,
         OdgDocument drawing => drawing.Pages[0].Shapes[0].Text,
         _ => throw new ArgumentOutOfRangeException(nameof(document))
     };
@@ -172,8 +172,8 @@ public sealed class OpenDocumentTextAdmissionContractTests {
         if (family == "odt") {
             var document = OdtDocument.Create(); document.AddTable(1, 1); source = document;
         } else {
-            var document = OdpPresentation.Create();
-            document.AddSlide().AddTable(OdfRect.FromCentimeters(1, 1, 5, 3), 1, 1); source = document;
+            var document = OdpDocument.Create();
+            document.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 5, 3), 1, 1); source = document;
         }
         using var input = new MemoryStream(source.ToBytes());
         return OdfDocument.Load(input);
@@ -181,7 +181,7 @@ public sealed class OpenDocumentTextAdmissionContractTests {
 
     private static int ReadTableCount(OdfDocument document, bool cells) {
         if (document is OdtDocument text) return cells ? text.Tables[0].Rows[0].Cells.Count : text.Tables[0].Rows.Count;
-        var table = ((OdpPresentation)document).Slides[0].Shapes.OfType<OdpTable>().Single();
+        var table = ((OdpDocument)document).Slides[0].Shapes.OfType<OdpTable>().Single();
         return cells ? table.Rows[0].Cells.Count : table.Rows.Count;
     }
 

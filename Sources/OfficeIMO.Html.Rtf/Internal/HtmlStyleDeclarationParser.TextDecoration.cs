@@ -5,7 +5,7 @@ internal static partial class HtmlStyleDeclarationParser {
         string normalized = " " + value.Replace('-', ' ') + " ";
         if (ContainsWord(normalized, "none")) {
             declaration.Underline = false;
-            declaration.UnderlineStyle = RtfUnderlineStyle.None;
+            declaration.UnderlineStyle = OfficeTextDecorationStyle.None;
             declaration.UnderlineColor = null;
             declaration.Strikethrough = false;
             declaration.DoubleStrikethrough = false;
@@ -21,10 +21,10 @@ internal static partial class HtmlStyleDeclarationParser {
         }
 
         foreach (string part in SplitTextDecorationParts(value)) {
-            RtfUnderlineStyle? style = ParseTextDecorationStyle(part);
+            OfficeTextDecorationStyle? style = ParseTextDecorationStyle(part);
             if (style.HasValue) {
                 declaration.UnderlineStyle = style;
-                if (style.Value == RtfUnderlineStyle.Double) {
+                if (style.Value == OfficeTextDecorationStyle.Double) {
                     declaration.DoubleStrikethrough = true;
                 }
 
@@ -52,72 +52,72 @@ internal static partial class HtmlStyleDeclarationParser {
     }
 
     private static void ApplyTextDecorationStyle(HtmlStyleDeclaration declaration, string value) {
-        RtfUnderlineStyle? style = ParseTextDecorationStyle(value);
+        OfficeTextDecorationStyle? style = ParseTextDecorationStyle(value);
         if (!style.HasValue) {
             return;
         }
 
         declaration.UnderlineStyle = style;
-        if (style.Value == RtfUnderlineStyle.Double) {
+        if (style.Value == OfficeTextDecorationStyle.Double) {
             declaration.DoubleStrikethrough = true;
         }
     }
 
-    private static RtfUnderlineStyle? ParseTextDecorationStyle(string value) {
+    private static OfficeTextDecorationStyle? ParseTextDecorationStyle(string value) {
         switch (value) {
             case "solid":
-                return RtfUnderlineStyle.Single;
+                return OfficeTextDecorationStyle.Single;
             case "double":
-                return RtfUnderlineStyle.Double;
+                return OfficeTextDecorationStyle.Double;
             case "dotted":
-                return RtfUnderlineStyle.Dotted;
+                return OfficeTextDecorationStyle.Dotted;
             case "dashed":
-                return RtfUnderlineStyle.Dash;
+                return OfficeTextDecorationStyle.Dashed;
             case "wavy":
-                return RtfUnderlineStyle.Wave;
+                return OfficeTextDecorationStyle.Wavy;
             default:
                 return null;
         }
     }
 
-    private static RtfUnderlineStyle? ParseRtfUnderlineStyle(string value) {
+    private static OfficeTextDecorationStyle? ParseRtfUnderlineStyle(string value) {
         switch (value) {
             case "none":
-                return RtfUnderlineStyle.None;
+                return OfficeTextDecorationStyle.None;
             case "single":
-                return RtfUnderlineStyle.Single;
+                return OfficeTextDecorationStyle.Single;
             case "words":
-                return RtfUnderlineStyle.Words;
+                return OfficeTextDecorationStyle.Words;
             case "double":
-                return RtfUnderlineStyle.Double;
+                return OfficeTextDecorationStyle.Double;
             case "dotted":
-                return RtfUnderlineStyle.Dotted;
+                return OfficeTextDecorationStyle.Dotted;
             case "dash":
-                return RtfUnderlineStyle.Dash;
+                return OfficeTextDecorationStyle.Dashed;
             case "dash-dot":
-                return RtfUnderlineStyle.DashDot;
+                return OfficeTextDecorationStyle.DotDash;
             case "dash-dot-dot":
-                return RtfUnderlineStyle.DashDotDot;
+                return OfficeTextDecorationStyle.DotDotDash;
             case "thick":
-                return RtfUnderlineStyle.Thick;
+                return OfficeTextDecorationStyle.Thick;
             case "thick-dotted":
-                return RtfUnderlineStyle.ThickDotted;
+                return OfficeTextDecorationStyle.DottedHeavy;
             case "thick-dash":
-                return RtfUnderlineStyle.ThickDash;
+                return OfficeTextDecorationStyle.DashedHeavy;
             case "thick-dash-dot":
-                return RtfUnderlineStyle.ThickDashDot;
+                return OfficeTextDecorationStyle.DotDashHeavy;
             case "thick-dash-dot-dot":
-                return RtfUnderlineStyle.ThickDashDotDot;
+                return OfficeTextDecorationStyle.DotDotDashHeavy;
             case "wave":
-                return RtfUnderlineStyle.Wave;
+                return OfficeTextDecorationStyle.Wavy;
             case "heavy-wave":
-                return RtfUnderlineStyle.HeavyWave;
+                return OfficeTextDecorationStyle.WavyHeavy;
             case "double-wave":
-                return RtfUnderlineStyle.DoubleWave;
+                return OfficeTextDecorationStyle.WavyDouble;
             case "long-dash":
-                return RtfUnderlineStyle.LongDash;
+                return OfficeTextDecorationStyle.DashedLong;
             case "thick-long-dash":
-                return RtfUnderlineStyle.ThickLongDash;
+                return OfficeTextDecorationStyle.DashedLongHeavy;
             default:
                 return null;
         }

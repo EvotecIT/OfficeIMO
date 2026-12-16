@@ -28,12 +28,7 @@ internal static class MhtmlComparisonCorpus {
                 resource.ContentLocation,
                 resource.FileName))
             .ToArray();
-        return new MhtmlDocument(
-            CreateHtml(scale),
-            resources,
-            ContentLocation(scale),
-            RootContentId(scale),
-            Subject(scale));
+        return MhtmlDocument.Create(CreateHtml(scale), new MhtmlCreateOptions { Resources = resources, ContentLocation = ContentLocation(scale), RootContentId = RootContentId(scale), Subject = Subject(scale) });
     }
 
     internal static MimeMessage CreateMimeMessage(MhtmlBenchmarkScale scale) {

@@ -10,18 +10,18 @@ public sealed class PdfRunningContentImageOwnershipTests {
     public void Table_cell_snapshots_share_owned_payloads_and_isolate_caller_mutation() {
         byte[] bytes = PdfPngTestImages.CreateRgbPng(2, 2);
         byte[] original = (byte[])bytes.Clone();
-        var style = new PdfImageStyle { RotationAngle = 90 };
+        var style = new PdfImageStyle { Rotation = 90 };
         var image = new PdfTableCellImage(bytes, global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(12), style);
         var first = new PdfTableCell("First", images: new[] { image });
         var second = new PdfTableCell("Second", images: new[] { image });
         bytes[0] = 0;
-        byte[] returned = first.Images[0].Data;
+        byte[] returned = first.Images[0].Bytes;
         returned[0] = 0;
-        style.RotationAngle = 0;
-        image.Style!.RotationAngle = 180;
-        Assert.Equal(original, first.Images[0].Data);
-        Assert.Equal(original, second.Images[0].Data);
-        Assert.Equal(90, first.Images[0].Style!.RotationAngle);
+        style.Rotation = 0;
+        image.Style!.Rotation = 180;
+        Assert.Equal(original, first.Images[0].Bytes);
+        Assert.Equal(original, second.Images[0].Bytes);
+        Assert.Equal(90, first.Images[0].Style!.Rotation);
         Assert.Same(first.Images[0].ToImageBlock(OfficeAlignment.Left).Data,
             second.Images[0].ToImageBlock(OfficeAlignment.Left).Data);
     }
@@ -32,7 +32,7 @@ public sealed class PdfRunningContentImageOwnershipTests {
     public void Dynamic_story_image_payloads_are_shared_across_pages_and_variants(bool footer) {
         byte[] bytes = PdfPngTestImages.CreateRgbPng(2, 2);
         var document = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         },
             PageContentMemoryLimitBytes = 0 });
@@ -41,7 +41,7 @@ public sealed class PdfRunningContentImageOwnershipTests {
             var cell = new PdfTableCell($"{context.PageNumber}/{context.DocumentPages}",
                 images: new[] { new PdfTableCellImage((byte[])bytes.Clone(), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(12)) });
             var style = PdfTableStyles.Minimal(); style.HeaderRowCount = 0;
-            content.Table(new[] { new[] { cell } }, style: style);
+            content.Table(new[] { new[] { cell } }, new PdfTableOptions { Style = style });
         };
         if (footer) document.Footer(builder => builder.Content(Compose, global::OfficeIMO.OfficeLength.Points(18)).FirstPageContent(Compose, global::OfficeIMO.OfficeLength.Points(18)).EvenPagesContent(Compose, global::OfficeIMO.OfficeLength.Points(18)));
         else document.Header(builder => builder.Content(Compose, global::OfficeIMO.OfficeLength.Points(18)).FirstPageContent(Compose, global::OfficeIMO.OfficeLength.Points(18)).EvenPagesContent(Compose, global::OfficeIMO.OfficeLength.Points(18)));

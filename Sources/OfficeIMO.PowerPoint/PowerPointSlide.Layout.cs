@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Retrieves layout placeholder bounds by type and optional index.
         /// </summary>
-        public PowerPointLayoutBox? GetLayoutPlaceholderBounds(PowerPointPlaceholderType placeholderType, uint? index = null) {
+        public OfficeRect? GetLayoutPlaceholderBounds(PowerPointPlaceholderType placeholderType, uint? index = null) {
             PowerPointLayoutPlaceholderInfo? placeholder = GetLayoutPlaceholder(placeholderType, index);
             return placeholder?.Bounds;
         }

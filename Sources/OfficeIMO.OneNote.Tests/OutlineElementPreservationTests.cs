@@ -7,7 +7,7 @@ public sealed class OutlineElementPreservationTests {
     public void PreservesNonParagraphWrapperMetadataAndNestedContent() {
         var image = new OneNoteImage {
             FileName = "pixel.png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         };
         var nested = new OneNoteParagraph();
         nested.Runs.Add(new OneNoteTextRun { Text = "nested" });
@@ -15,7 +15,7 @@ public sealed class OutlineElementPreservationTests {
         page.DirectContent.Add(image);
         page.DirectContent.Add(nested);
         var section = new OneNoteSection { Name = "Wrappers" };
-        section.Pages.Add(page);
+        section.AddPage(page);
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         OneNoteWriteObjectSpace pageSpace = graph.ObjectSpaces[1];

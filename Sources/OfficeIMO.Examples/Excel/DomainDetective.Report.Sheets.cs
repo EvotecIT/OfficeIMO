@@ -120,7 +120,7 @@ namespace OfficeIMO.Examples.Excel
             if (idx != null)
             {
                 idx.PageSetup.Header.Right.Text = "Page &P of &N";
-                await idx.PageSetup.Header.Left.SetImageFromUrlAsync(logoUrl, width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                await idx.PageSetup.Header.Left.SetImageAsync(new Uri(logoUrl), width: OfficeLength.Points(96), height: OfficeLength.Points(32));
             }
 
             var errors = doc.ValidateDocument();

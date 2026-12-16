@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Custom Lists 2.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("This is 1st list");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 // create list with bulleted style
                 // we could have used CustomStyle, but we are using Bulleted to show removal of levels
@@ -26,22 +26,22 @@ namespace OfficeIMO.Examples.Word {
                 var levels = wordList1.Numbering.Levels;
                 if (levels.Count > 0) {
                     Console.WriteLine(levels[0].LevelIndex);
-                    Console.WriteLine(checked((int)(levels[0].IndentationHanging.ToTwips())));
-                    Console.WriteLine(checked((int)(levels[0].IndentationLeft.ToTwips())));
-                    Console.WriteLine(levels[0].IndentationLeft.ToCentimeters());
+                    Console.WriteLine(checked((int)(levels[0].HangingIndent.ToTwips())));
+                    Console.WriteLine(checked((int)(levels[0].LeftIndent.ToTwips())));
+                    Console.WriteLine(levels[0].LeftIndent.ToCentimeters());
                 }
                 if (levels.Count > 1) {
                     Console.WriteLine(levels[1].LevelIndex);
-                    Console.WriteLine(levels[1].IndentationLeft.ToCentimeters());
+                    Console.WriteLine(levels[1].LeftIndent.ToCentimeters());
                     Console.WriteLine(levels[1].LevelJustification);
                     Console.WriteLine(levels[1].StartNumberingValue);
                 }
                 if (levels.Count > 2) {
                     Console.WriteLine(levels[2].LevelIndex);
-                    Console.WriteLine(levels[2].IndentationLeft.ToCentimeters());
+                    Console.WriteLine(levels[2].LeftIndent.ToCentimeters());
                 }
                 if (levels.Count > 3) {
-                    Console.WriteLine(levels[3].IndentationLeft.ToCentimeters());
+                    Console.WriteLine(levels[3].LeftIndent.ToCentimeters());
                 }
 
                 Console.WriteLine("Current levels count: " + wordList1.Numbering.Levels.Count);

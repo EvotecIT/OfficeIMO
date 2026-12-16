@@ -978,3 +978,5 @@ static OfficeIMO.Access.AccessSelect.All(OfficeIMO.Access.AccessTable! table) ->
 static OfficeIMO.Access.AccessTotals.GroupBy(OfficeIMO.Access.AccessColumn! field) -> OfficeIMO.Access.AccessTotals!
 ~override OfficeIMO.Access.AccessBounds.Equals(object obj) -> bool
 ~override OfficeIMO.Access.AccessBounds.ToString() -> string
+static OfficeIMO.Access.AccessDocument.IsLocked(string! path) -> bool
+OfficeIMO.Access.AccessLoadOptions.Clone() -> OfficeIMO.Access.AccessLoadOptions!

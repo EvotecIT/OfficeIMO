@@ -41,13 +41,6 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Removes the checkbox from the paragraph.
-        /// </summary>
-        public void RemoveCheckBox() {
-            this.CheckBox?.Remove();
-        }
-
-        /// <summary>
         /// Sets the checked state of the paragraph's checkbox.
         /// </summary>
         /// <param name="value">New checked state.</param>

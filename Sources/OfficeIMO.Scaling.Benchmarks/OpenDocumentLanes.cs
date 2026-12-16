@@ -75,16 +75,16 @@ internal sealed class OdpBuildLane : ScalingLane {
     public override string Unit => "slide";
 
     public override object? Run() {
-        var presentation = OdpPresentation.Create();
+        var presentation = OdpDocument.Create();
         for (int i = 0; i < Units; i++) {
-            presentation.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 2), $"Slide {i}");
+            presentation.AddSlide().AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(10), OfficeLength.Centimeters(2)), $"Slide {i}");
         }
 
         return presentation.ToBytes();
     }
 
     public override void Validate(object? result) =>
-        Require(OdpPresentation.Load(new MemoryStream((byte[])result!)).Slides.Count == Units, "slide count");
+        Require(OdpDocument.Load(new MemoryStream((byte[])result!)).Slides.Count == Units, "slide count");
 
     internal static byte[] Build(int units) {
         var lane = new OdpBuildLane();
@@ -98,6 +98,6 @@ internal sealed class OdpReadLane : ScalingLane {
     public override string Name => "Odp.Read";
     public override string Unit => "slide";
     protected override void Prepare(int units) => _bytes = OdpBuildLane.Build(units);
-    public override object? Run() => OdpPresentation.Load(new MemoryStream(_bytes, writable: false)).Slides.Count;
+    public override object? Run() => OdpDocument.Load(new MemoryStream(_bytes, writable: false)).Slides.Count;
     public override void Validate(object? result) => Require((int)result! == Units, "slide count");
 }

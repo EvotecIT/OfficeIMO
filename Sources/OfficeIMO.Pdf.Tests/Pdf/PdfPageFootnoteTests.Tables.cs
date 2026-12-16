@@ -8,14 +8,14 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void SplitTableRowReservesTheNoteOnlyOnItsActualReferencePage() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         var note = document.Content.DefineFootnote(body => {
             body.Paragraph("TableNoteFirst", style: Style());
             body.Paragraph("TableNoteLast", style: Style());
         });
         document.Content.Table(new[] { new[] { new PdfTableCell(TableReferenceLines(42, 26, "LateReference", note)) } },
-            style: FootnoteTableStyle());
+            new PdfTableOptions { Style = FootnoteTableStyle() });
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -40,7 +40,7 @@ public partial class PdfPageFootnoteTests {
         document.Content.Table(new[] {
             new[] { new PdfTableCell(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(first) }) },
             new[] { new PdfTableCell(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(second) }) }
-        }, style: FootnoteTableStyle());
+        }, new PdfTableOptions { Style = FootnoteTableStyle() });
 
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(bytes);
@@ -55,7 +55,7 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void KeptTableAdmitsBothReferencesBeforeGreedilyExpandingItsFirstNote() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         var first = document.Content.DefineFootnote(body => {
             for (int index = 0; index < 20; index++) body.Paragraph("LongTableNote" + index.ToString("00"), style: Style());
@@ -66,7 +66,7 @@ public partial class PdfPageFootnoteTests {
         document.Content.Table(new[] {
             new[] { new PdfTableCell(new[] { PdfTextRun.Create("KeptFirst\n"), PdfTextRun.Create("FirstReference").WithFootnoteReference(first) }) },
             new[] { new PdfTableCell(new[] { PdfTextRun.Create("KeptSecond\n"), PdfTextRun.Create("SecondReference").WithFootnoteReference(second) }) }
-        }, style: style);
+        }, new PdfTableOptions { Style = style });
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -83,7 +83,7 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void MergedTableCellSchedulesItsLateReferenceFromTheAdmittedSpanFragment() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         var note = document.Content.DefineFootnote(body => {
             body.Paragraph("MergedNoteFirst", style: Style());
@@ -92,7 +92,7 @@ public partial class PdfPageFootnoteTests {
         document.Content.Table(new[] {
             new[] { new PdfTableCell(TableReferenceLines(42, 26, "MergedReference", note), rowSpan: 2), new PdfTableCell("NeighbourFirst") },
             new[] { new PdfTableCell("NeighbourLast") }
-        }, style: FootnoteTableStyle());
+        }, new PdfTableOptions { Style = FootnoteTableStyle() });
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var referencePage = Assert.Single(pdf.GetPages(), page => page.Text.Contains("MergedReference"));
@@ -115,14 +115,14 @@ public partial class PdfPageFootnoteTests {
         }));
         document.Content.Table(new[] { new[] {
             new PdfTableCell(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) })
-        } }, style: FootnoteTableStyle());
+        } }, new PdfTableOptions { Style = FootnoteTableStyle() });
 
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
 
     private static PdfTableStyle FootnoteTableStyle() => new() {
         HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(8), LineHeight = 1.25D,
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), MinRowHeight = global::OfficeIMO.OfficeLength.Points(0),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), MinRowHeight = global::OfficeIMO.OfficeLength.Points(0),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0)
     };
 

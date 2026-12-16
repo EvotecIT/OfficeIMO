@@ -7,7 +7,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows.IWork;
 
 public static partial class IWorkWorkflow {
-    private static OfficeWorkflowConversionEvidence SaveNumbersPdf(IWorkSourceDocument source,
+    private static OfficeWorkflowConversionEvidence SaveNumbersPdf(IWorkDocument source,
         IWorkConversionOptions conversion, ExcelPdfExportOptions options, Stream output, CancellationToken token) {
         using NumbersExcelConversion editable = source.ToExcelPdfSource(conversion);
         editable.Report.RequireCompleteEditableReconstruction();
@@ -21,7 +21,7 @@ public static partial class IWorkWorkflow {
             IWorkTable table = sheet.Tables[tableIndex - 1];
             if (table.CellPaddings.Any()) paddedTables.Add(mapping.DestinationName, table);
             if (sheet.Tables.Count < 2 || sheet.TextBoxes.Count != 0
-                || table.Geometry is not { RotationDegrees: 0 } geometry
+                || table.Geometry is not { Rotation: 0 } geometry
                 || table.HiddenRows.Count != 0 || table.HiddenColumns.Count != 0) continue;
             if (!gridsBySheet.TryGetValue(mapping.SourceSheetIndex, out List<WorksheetCanvasGrid>? grids)) {
                 grids = new List<WorksheetCanvasGrid>(sheet.Tables.Count);
@@ -74,7 +74,7 @@ public static partial class IWorkWorkflow {
                 : null;
     }
 
-    private static void RequireQualifiedNumbersPdfCharts(IWorkSourceDocument source, NumbersExcelConversion editable,
+    private static void RequireQualifiedNumbersPdfCharts(IWorkDocument source, NumbersExcelConversion editable,
         CancellationToken token) {
         var report = new PdfConversionReport();
         const string message = "Numbers chart appearance and placement are not qualified for complete PDF conversion.";

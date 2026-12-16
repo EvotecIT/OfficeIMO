@@ -16,10 +16,10 @@ public sealed class XpsTiffUnsigned16Tests {
             string[] fields = row.Split(',');
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source.tif", File.ReadAllBytes(Path.Combine(Corpus, fields[0])), "image/tiff");
-            document.AddPage(57, 39).AddImage(source, 0, 0, 57, 39);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(57), global::OfficeIMO.OfficeLength.Pixels(39))).PlaceImageResource(source, 0, 0, 57, 39);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];
             if (fields[3] == "5" && fields[5] == "0") {
-                Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(true).Diagnostics);
+                Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
                 Assert.Throws<NotSupportedException>(() => page.ToDrawing());
                 continue;
             }

@@ -28,7 +28,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(4, 1).Value("West");
         sheet.Cell(4, 2).Value(140.00);
         sheet.Cell(5, 2).Formula("SUM(B2:B4)");
-        sheet.SetComment(2, 2, "Reviewed with finance", "OfficeIMO");
+        sheet.AddComment(2, 2, "Reviewed with finance", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Revenue Trend" });
         sheet.AddImage(7, 1, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(48),
@@ -36,7 +36,7 @@ public partial class HtmlOfficeAdapters {
             OffsetX = OfficeIMO.OfficeLength.Pixels(9),
             OffsetY = OfficeIMO.OfficeLength.Pixels(11),
             Name = "Status Logo",
-            Description = "Inline status marker"
+            AltText = "Inline status marker"
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -86,13 +86,13 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(2, 2).Value(12);
         sheet.Cell(3, 1).Value("Done");
         sheet.Cell(3, 2).Value(18);
-        sheet.SetComment(2, 2, "Visual comment proof", "OfficeIMO");
+        sheet.AddComment(2, 2, "Visual comment proof", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(150), Title = "Visual Chart" });
         sheet.AddImage(3, 3, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(36),
             Height = OfficeIMO.OfficeLength.Pixels(36),
             Name = "Visual Logo",
-            Description = "Visual image marker"
+            AltText = "Visual image marker"
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -143,13 +143,13 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(3, 1).Value("South");
         sheet.Cell(3, 2).Value(57);
         sheet.Cell(4, 2).Formula("SUM(B2:B3)");
-        sheet.SetComment(2, 2, "Gallery comment", "OfficeIMO");
+        sheet.AddComment(2, 2, "Gallery comment", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(150), Title = "Gallery Chart" });
         sheet.AddImage(6, 1, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(36),
             Height = OfficeIMO.OfficeLength.Pixels(36),
             Name = "Gallery Logo",
-            Description = "Gallery image"
+            AltText = "Gallery image"
         });
 
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.HtmlOfficeAdapters", Guid.NewGuid().ToString("N"));
@@ -219,7 +219,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(4, 1).Value("West");
         sheet.Cell(4, 2).Value(140.00);
         sheet.Cell(5, 2).Formula("SUM(B2:B4)");
-        sheet.SetComment(2, 2, "Reviewed with finance", "OfficeIMO");
+        sheet.AddComment(2, 2, "Reviewed with finance", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Revenue Trend" });
         sheet.AddImage(7, 1, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(48),
@@ -227,7 +227,7 @@ public partial class HtmlOfficeAdapters {
             OffsetX = OfficeIMO.OfficeLength.Pixels(9),
             OffsetY = OfficeIMO.OfficeLength.Pixels(11),
             Name = "Status Logo",
-            Description = "Inline status marker"
+            AltText = "Inline status marker"
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -304,9 +304,9 @@ public partial class HtmlOfficeAdapters {
             Width = OfficeIMO.OfficeLength.Pixels(52),
             Height = OfficeIMO.OfficeLength.Pixels(48),
             Name = "Layer image",
-            Description = "Absolute layer"
+            AltText = "Absolute layer"
         });
-        image.Rotation(17.5).Flip(horizontal: true, vertical: true).CropRatio(0.125D, 0.25D, 0.0625D, 0.1875D);
+        image.Rotation(17.5).HorizontalFlip(true).VerticalFlip(true).Crop(new OfficeIMO.OfficeImageSourceCrop(0.125D, 0.25D, 0.0625D, 0.1875D));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables
@@ -332,13 +332,13 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal(44, y.ToPixels());
         Assert.Equal(52, width.ToPixels());
         Assert.Equal(48, height.ToPixels());
-        Assert.Equal(17.5D, importedImage.RotationDegrees, 3);
-        Assert.True(importedImage.FlipHorizontal);
-        Assert.True(importedImage.FlipVertical);
-        Assert.Equal(0.125D, importedImage.CropLeftRatio, 3);
-        Assert.Equal(0.25D, importedImage.CropTopRatio, 3);
-        Assert.Equal(0.0625D, importedImage.CropRightRatio, 3);
-        Assert.Equal(0.1875D, importedImage.CropBottomRatio, 3);
+        Assert.Equal(17.5D, importedImage.Rotation, 3);
+        Assert.True(importedImage.HorizontalFlip);
+        Assert.True(importedImage.VerticalFlip);
+        Assert.Equal(0.125D, importedImage.Crop.Left, 3);
+        Assert.Equal(0.25D, importedImage.Crop.Top, 3);
+        Assert.Equal(0.0625D, importedImage.Crop.Right, 3);
+        Assert.Equal(0.1875D, importedImage.Crop.Bottom, 3);
         Assert.True(importedChart.DrawingOrder < importedImage.DrawingOrder);
     }
 
@@ -351,7 +351,7 @@ public partial class HtmlOfficeAdapters {
             Width = OfficeIMO.OfficeLength.Pixels(40),
             Height = OfficeIMO.OfficeLength.Pixels(30)
         })
-            .CropRatio(0.1D, 0D, 0.1D, 0D);
+            .Crop(new OfficeIMO.OfficeImageSourceCrop(0.1D, 0D, 0.1D, 0D));
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
@@ -364,8 +364,8 @@ public partial class HtmlOfficeAdapters {
         using ExcelDocument imported = result.Value;
         ExcelImage image = Assert.Single(imported.Sheets.Single().Images);
 
-        Assert.Equal(0D, image.CropLeftRatio);
-        Assert.Equal(0D, image.CropRightRatio);
+        Assert.Equal(0D, image.Crop.Left);
+        Assert.Equal(0D, image.Crop.Right);
         Assert.Contains(result.Report.Diagnostics,
             diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.SemanticValueInvalid);
     }
@@ -382,9 +382,9 @@ public partial class HtmlOfficeAdapters {
             EndOffsetX = OfficeIMO.OfficeLength.Pixels(9),
             EndOffsetY = OfficeIMO.OfficeLength.Pixels(10),
             Name = "Range image",
-            Description = "Two-cell anchor"
+            AltText = "Two-cell anchor"
         });
-        image.Rotation(12.5D).Flip(horizontal: true, vertical: false);
+        image.Rotation(12.5D).HorizontalFlip(true).VerticalFlip(false);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables
@@ -411,8 +411,8 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal(5, importedImage.ToColumnIndex);
         Assert.Equal(9, importedImage.ToOffsetX.ToPixels());
         Assert.Equal(10, importedImage.ToOffsetY.ToPixels());
-        Assert.Equal(12.5D, importedImage.RotationDegrees, 3);
-        Assert.True(importedImage.FlipHorizontal);
+        Assert.Equal(12.5D, importedImage.Rotation, 3);
+        Assert.True(importedImage.HorizontalFlip);
     }
 
     [Fact]
@@ -420,7 +420,7 @@ public partial class HtmlOfficeAdapters {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("SameCellAnchor");
         sheet.Cell(1, 1).Value("Seed");
-        sheet.AddImage("B2:B2", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions { ContentType = "image/png", Name = "Same-cell image", Description = "Same-cell anchor" })
+        sheet.AddImage("B2:B2", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions { ContentType = "image/png", Name = "Same-cell image", AltText = "Same-cell anchor" })
             .TwoCellEndingMarker(2, 2, OfficeIMO.OfficeLength.Pixels(3), OfficeIMO.OfficeLength.Pixels(4));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -451,7 +451,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(2, 3).Value("Amount");
         sheet.Cell(3, 2).Value("North");
         sheet.Cell(3, 3).Value(123);
-        sheet.SetComment(3, 3, "Aligned comment", "OfficeIMO");
+        sheet.AddComment(3, 3, "Aligned comment", "OfficeIMO");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables
@@ -703,31 +703,31 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(1, 2).Value("Amount");
         sheet.Cell(2, 1).Value("Visible");
         sheet.Cell(2, 2).Formula("1+1");
-        sheet.SetComment(2, 1, "Visible comment", "OfficeIMO");
+        sheet.AddComment(2, 1, "Visible comment", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Visible Chart" });
         sheet.AddImage(2, 3, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(24),
             Height = OfficeIMO.OfficeLength.Pixels(24),
             Name = "Visible Image",
-            Description = "Visible image"
+            AltText = "Visible image"
         });
         sheet.Cell(4, 1).Value("Truncated");
         sheet.Cell(4, 2).Formula("99+1");
         sheet.Cell(5, 1).Value("Also truncated");
         sheet.Cell(5, 2).Value(25);
-        sheet.SetComment(4, 1, "Truncated comment", "OfficeIMO");
+        sheet.AddComment(4, 1, "Truncated comment", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A4:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 4, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Truncated Chart" });
         sheet.AddImage(4, 3, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(24),
             Height = OfficeIMO.OfficeLength.Pixels(24),
             Name = "Truncated Image",
-            Description = "Truncated image"
+            AltText = "Truncated image"
         });
         sheet.AddImage(OfficeIMO.OfficeLength.Pixels(0), OfficeIMO.OfficeLength.Pixels(2000), OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(24),
             Height = OfficeIMO.OfficeLength.Pixels(24),
             Name = "Truncated Absolute Image",
-            Description = "Truncated absolute image"
+            AltText = "Truncated absolute image"
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -1217,7 +1217,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddTextBox("HTML end to end");
         slide.Notes.Text = "Presenter reminder";
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(140), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
+            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(140), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
             picture.Name = "Architecture badge";
             picture.AltText = "Reusable renderer badge";
         }
@@ -1254,7 +1254,7 @@ public partial class HtmlOfficeAdapters {
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("Positioned",global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(96),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
+            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
             picture.AltText = "Positioned image";
         }
 
@@ -1287,7 +1287,7 @@ public partial class HtmlOfficeAdapters {
         PowerPointTextBox hidden = slide.AddTextBox("Hidden briefing");
         hidden.Hidden = true;
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage hiddenPicture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(72));
+            PowerPointImage hiddenPicture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(72));
             hiddenPicture.Name = "Hidden image marker";
             hiddenPicture.Hidden = true;
         }
@@ -1382,11 +1382,11 @@ public partial class HtmlOfficeAdapters {
         slide.AddTextBox("Positioned proof",global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(96),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         slide.Notes.Text = "Gallery notes";
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
+            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
             picture.AltText = "Gallery picture";
         }
 
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(280), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(80) });
         table.GetCell(0, 0).Text = "Milestone";
         table.GetCell(0, 1).Text = "State";
         table.GetCell(1, 0).Text = "HTML";
@@ -1463,12 +1463,12 @@ public partial class HtmlOfficeAdapters {
         slide.AddTextBox("HTML end to end",global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(96),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         slide.Notes.Text = "Presenter reminder";
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
+            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
             picture.Name = "Architecture badge";
             picture.AltText = "Reusable renderer badge";
         }
 
-        PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(280), Width = global::OfficeIMO.OfficeLength.Points(220), Height = global::OfficeIMO.OfficeLength.Points(80) });
         table.GetCell(0, 0).Text = "Milestone";
         table.GetCell(0, 1).Text = "State";
         table.GetCell(1, 0).Text = "HTML";
@@ -1537,7 +1537,7 @@ public partial class HtmlOfficeAdapters {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         using (var image = new MemoryStream(OnePixelPng)) {
-            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(-18), OfficeIMO.OfficeLength.Points(-12), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
+            slide.AddImage(image, OfficeIMO.OfficeLength.Points(-18), OfficeIMO.OfficeLength.Points(-12), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72));
         }
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
@@ -1558,16 +1558,16 @@ public partial class HtmlOfficeAdapters {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(72));
+            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(72));
             // Exercise a deliberately stretched source frame rather than the contain default.
-            picture.Size(OfficeLength.Points(120), OfficeLength.Points(72));
+            picture.Resize(OfficeLength.Points(120), OfficeLength.Points(72));
             picture.Position(OfficeLength.Points(80), OfficeLength.Points(90));
             picture.Name = "Transformed picture";
             picture.AltText = "Transformed alt";
             picture.Rotation = 23.5D;
             picture.HorizontalFlip = true;
             picture.VerticalFlip = true;
-            picture.Crop(10D, 20D, 5D, 15D);
+            picture.CropPercent(10D, 20D, 5D, 15D);
         }
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
@@ -1590,10 +1590,10 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal(23.5D, importedPicture.Rotation!.Value, 3);
         Assert.True(importedPicture.HorizontalFlip);
         Assert.True(importedPicture.VerticalFlip);
-        Assert.Equal(0.1D, importedPicture.CropLeftRatio, 3);
-        Assert.Equal(0.2D, importedPicture.CropTopRatio, 3);
-        Assert.Equal(0.05D, importedPicture.CropRightRatio, 3);
-        Assert.Equal(0.15D, importedPicture.CropBottomRatio, 3);
+        Assert.Equal(0.1D, importedPicture.Crop.Left, 3);
+        Assert.Equal(0.2D, importedPicture.Crop.Top, 3);
+        Assert.Equal(0.05D, importedPicture.Crop.Right, 3);
+        Assert.Equal(0.15D, importedPicture.Crop.Bottom, 3);
     }
 
     [Fact]
@@ -1601,8 +1601,8 @@ public partial class HtmlOfficeAdapters {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         using (var image = new MemoryStream(OnePixelPng)) {
-            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(60))
-                .Crop(10D, 0D, 10D, 0D);
+            slide.AddImage(image, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(60))
+                .CropPercent(10D, 0D, 10D, 0D);
         }
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
@@ -1616,8 +1616,8 @@ public partial class HtmlOfficeAdapters {
         using PowerPointDocument imported = result.Value;
         PowerPointImage picture = Assert.Single(imported.Slides[0].Images);
 
-        Assert.Equal(0D, picture.CropLeftRatio);
-        Assert.Equal(0D, picture.CropRightRatio);
+        Assert.Equal(0D, picture.Crop.Left);
+        Assert.Equal(0D, picture.Crop.Right);
         Assert.Contains(result.Report.Diagnostics,
             diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.SemanticValueInvalid);
     }
@@ -1635,7 +1635,7 @@ public partial class HtmlOfficeAdapters {
         chart.HorizontalFlip = true;
         chart.VerticalFlip = true;
         using (var image = new MemoryStream(OnePixelPng)) {
-            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(64));
+            PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(64));
             picture.Name = "Top picture";
         }
 
@@ -1666,7 +1666,7 @@ public partial class HtmlOfficeAdapters {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         using (var image = new MemoryStream(OnePixelPng)) {
-            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(60));
+            slide.AddImage(image, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(60));
         }
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report });
@@ -1915,7 +1915,7 @@ public partial class HtmlOfficeAdapters {
 
     [Fact]
     public void PowerPointHtml_LoadPreservesNonPngImageMediaTypes() {
-        string image = Convert.ToBase64String(OnePixelPng);
+        string image = Convert.ToBase64String(OfficeTiffCodec.Encode(new OfficeRasterImage(1, 1, OfficeColor.White)));
         string html = $"""
             <main>
               <section class="officeimo-slide">

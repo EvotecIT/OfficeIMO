@@ -11,29 +11,20 @@ public sealed class PdfHeaderFooterImage {
     private readonly OfficeIMO.Drawing.OfficeDrawing? _svgDrawing;
     private readonly PdfImageStyle _style;
 
-    /// <summary>Creates a meaningful header/footer image with alternate text.</summary>
-    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? alternativeText)
-        : this(data, width, height, OfficeAlignment.Left, OfficeImageFit.Stretch, alternativeText) {
-    }
-
     /// <summary>Creates a header/footer image.</summary>
-    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment = OfficeAlignment.Left, OfficeImageFit fit = OfficeImageFit.Stretch, string? alternativeText = null)
-        : this(data, width, height, alignment, new PdfImageStyle { Fit = fit, AltText = alternativeText }) {
-    }
-
-    /// <summary>Creates a header/footer image with source crop, rotation, mirrors and alternate text from a reusable style.</summary>
-    /// <remarks>The style is copied; the explicit alignment controls the image's position in its running-story group.</remarks>
-    public PdfHeaderFooterImage(byte[] data, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment alignment, PdfImageStyle style) {
-        Guard.NotNullOrEmpty(data, nameof(data));
-        Guard.NotNull(style, nameof(style));
+    /// <param name="bytes">Supported image bytes.</param>
+    /// <param name="width">Image box width.</param>
+    /// <param name="height">Image box height.</param>
+    /// <param name="style">Optional image style: alignment in the running-story group, fit, crop, rotation, mirrors and alternative text. The style is copied.</param>
+    public PdfHeaderFooterImage(byte[] bytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null) {
+        Guard.NotNullOrEmpty(bytes, nameof(bytes));
         Guard.Positive(width.ToPoints(), nameof(width));
         Guard.Positive(height.ToPoints(), nameof(height));
-        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "PDF header/footer image");
-        _style = style.Clone();
-        _style.Alignment = alignment;
+        _style = style?.Clone() ?? new PdfImageStyle();
+        OfficeAlignment alignment = _style.Alignment;
         PdfDocument.ValidateImageStyleForBox(_style, width.ToPoints(), height.ToPoints(), nameof(style));
 
-        PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageKeepingSvg(data);
+        PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageKeepingSvg(bytes);
         PdfDocument.ValidateImageFitDimensions(prepared.Info, _style.Fit, nameof(style));
 
         _data = prepared.Data;
@@ -44,11 +35,11 @@ public sealed class PdfHeaderFooterImage {
         Alignment = alignment;
         Fit = _style.Fit;
         Info = prepared.Info;
-        AlternativeText = _style.AltText;
+        AltText = _style.AltText;
     }
 
     /// <summary>Image payload.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     /// <summary>Requested image box width in PDF points.</summary>
     public global::OfficeIMO.OfficeLength Width { get; }
@@ -66,7 +57,7 @@ public sealed class PdfHeaderFooterImage {
     public OfficeImageInfo Info { get; }
 
     /// <summary>Optional alternate text for meaningful header/footer images.</summary>
-    public string? AlternativeText { get; }
+    public string? AltText { get; }
 
     private PdfHeaderFooterImage(PdfHeaderFooterImage source) {
         _data = (byte[])source._data.Clone();
@@ -78,7 +69,7 @@ public sealed class PdfHeaderFooterImage {
         Alignment = source.Alignment;
         Fit = source.Fit;
         Info = source.Info;
-        AlternativeText = source.AlternativeText;
+        AltText = source.AltText;
         RestsOnHeaderBaseline = source.RestsOnHeaderBaseline;
     }
 

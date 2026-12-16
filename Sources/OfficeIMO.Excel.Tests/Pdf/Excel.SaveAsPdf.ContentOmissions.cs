@@ -13,7 +13,7 @@ public partial class Excel {
     [Fact]
     public void SaveAsPdf_ReportsCellsWithNotesAndThreadedCommentsAsOmittedOnce() {
         using var document = CreateOmissionProbeWorkbook(sheet => {
-            sheet.SetComment(1, 1, "Legacy note");
+            sheet.AddComment(1, 1, "Legacy note");
             sheet.AddThreadedComment("B1", "Thread");
             sheet.AddThreadedComment("B1", "Second thread on the same cell");
         });
@@ -123,7 +123,7 @@ public partial class Excel {
 
     [Fact]
     public void SaveAsPdf_ReportsUnexportedNativeChartsAsOmitted() {
-        using var document = CreateOmissionProbeWorkbook(sheet => sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
+        using var document = CreateOmissionProbeWorkbook(sheet => sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }),
             new ExcelChartOptions { Row = 3, Column = 3, Title = "Funnel" }));
 
         OfficeConversionReport report = ConvertOmissionProbe(document);

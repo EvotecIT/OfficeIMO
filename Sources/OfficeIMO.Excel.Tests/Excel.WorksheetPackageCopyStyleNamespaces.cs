@@ -61,7 +61,7 @@ public partial class Excel {
 
         using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }))
         using (var target = ExcelDocument.Load(targetPath)) {
-            target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+            target.ImportSheet(source.GetSheet("Data"), "Imported", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                 CopyMode = ExcelWorksheetCopyMode.Package
             });
             target.Save();

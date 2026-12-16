@@ -19,7 +19,7 @@ internal static class OneNoteLabelContainer {
     internal static Stream? TryUnwrap(Stream stream, OneNoteLoadOptions options, out string? labelInfo) {
         labelInfo = null;
         if (!stream.CanRead || !stream.CanSeek || !StartsWithCompoundSignature(stream)) return null;
-        if (options.MaxInputBytes.HasValue && stream.Length - stream.Position > options.MaxInputBytes.Value) {
+        if (stream.Length - stream.Position > options.MaxInputBytes) {
             throw OneNoteInput.Limit("ONENOTE_INPUT_LIMIT", nameof(OneNoteLoadOptions.MaxInputBytes), options.MaxInputBytes, "OneNote input exceeds MaxInputBytes.");
         }
         long start = stream.Position;

@@ -11,7 +11,7 @@ Delete one row by primary key in an open database. Save the document explicitly.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Remove-OfficeAccessRow -Key <int> [-Table <AccessTable>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficeAccessRow -Key <int> [-Table <AccessTable>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -24,6 +24,13 @@ Delete one row by primary key in an open database. Save the document explicitly.
 $table | Remove-OfficeAccessRow -Key 12
 ```
 
+
+### EXAMPLE 2
+```powershell
+$table | Remove-OfficeAccessRow -Key 42 -PassThru
+```
+
+Removes a row identified by its integer primary key.
 
 ## PARAMETERS
 

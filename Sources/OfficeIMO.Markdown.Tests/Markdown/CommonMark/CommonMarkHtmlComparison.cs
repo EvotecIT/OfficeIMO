@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests.MarkdownSuite;
 internal static class CommonMarkHtmlComparison {
     public static MarkdownHtmlExportOptions CreatePlainHtmlOptions() {
         var options = new MarkdownHtmlExportOptions {
-            Style = MarkdownHtmlStyle.Plain,
+            Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };

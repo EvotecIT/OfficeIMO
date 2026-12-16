@@ -35,6 +35,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Appends one row per completed deployment to the Deployments table of a workbook kept open for the whole run.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelTableRow", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelTable))]
 public sealed class AddOfficeExcelTableRowCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
@@ -43,7 +44,6 @@ public sealed class AddOfficeExcelTableRowCommand : PSCmdlet {
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter(ParameterSetName = "Default")]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector? Sheet { get; set; }
 
     /// <summary>Native Excel table used to resolve the source range or header.</summary>
@@ -69,7 +69,7 @@ public sealed class AddOfficeExcelTableRowCommand : PSCmdlet {
             var document = ExcelCommandTargets.Document(Document);
             string name = Convert.ToString(target)!;
             var sheets = Sheet == null ? document.Sheets : new[] { Sheet.Resolve(document.Sheets, s => s.Name) };
-            var matches = sheets.Where(s => s.GetTableRange(name) != null).ToArray();
+            var matches = sheets.Where(s => ExcelHostHelpers.TryGetTableRange(s, name) != null).ToArray();
             if (matches.Length != 1) throw new PSArgumentException("Table must identify one existing table; use Sheet to narrow it.");
             table = matches[0].Table(name);
         }

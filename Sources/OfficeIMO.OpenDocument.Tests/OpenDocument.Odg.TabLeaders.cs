@@ -27,10 +27,10 @@ public sealed class OpenDocumentOdgTabLeaderTests {
     [InlineData(true)]
     public void TypedLeadersSurviveAllAlignmentRoundTripsAndProjectionLeavesSourceUntouched(bool flat) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var paragraph = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Leaders").AddParagraph("A\tB\tC\t123,45");
-        var original = new OdfTabStop(OdfLength.Points(40));
-        paragraph.TabStops(new[] { original.WithLeader("."), new OdfTabStop(OdfLength.Points(90), "center").WithLeader("-"),
-            new OdfTabStop(OdfLength.Points(140), "right").WithLeader("_"), new OdfTabStop(OdfLength.Points(200), "char", ",").WithLeader(".") });
+        var paragraph = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8), "Leaders").AddParagraph("A\tB\tC\t123,45");
+        var original = new OdfTabStop(OfficeLength.Points(40));
+        paragraph.TabStops(new[] { original.WithLeader("."), new OdfTabStop(OfficeLength.Points(90), "center").WithLeader("-"),
+            new OdfTabStop(OfficeLength.Points(140), "right").WithLeader("_"), new OdfTabStop(OfficeLength.Points(200), "char", ",").WithLeader(".") });
         Assert.Null(original.LeaderText);
         using var stream = new MemoryStream(); if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream); stream.Position = 0;
         var reopened = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
@@ -52,8 +52,8 @@ public sealed class OpenDocumentOdgTabLeaderTests {
     [InlineData("..", false, false)]
     [InlineData(".", true, false)]
     public void TextTakesPrecedenceOverLinePatternsAndUnsupportedTextRetainsSpacing(string leader, bool separateStyle, bool supported) {
-        var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8), "Leader").AddParagraph("A\tB");
-        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(50)) });
+        var document = OdgDocument.Create(); var paragraph = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8), "Leader").AddParagraph("A\tB");
+        paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(50)) });
         var stop = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         stop.SetAttributeValue(OdfNamespaces.Style + "leader-text", leader);
         stop.SetAttributeValue(OdfNamespaces.Style + "leader-style", "wave");

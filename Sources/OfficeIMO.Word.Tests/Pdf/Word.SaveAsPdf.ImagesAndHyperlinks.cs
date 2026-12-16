@@ -22,7 +22,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
             document.Save();
             document.SaveAsPdf(pdfPath);
         }
@@ -34,11 +34,11 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordImageTextWrapping.InLineWithText, false)]
-    [InlineData(WordImageTextWrapping.InLineWithText, true)]
-    [InlineData(WordImageTextWrapping.Square, false)]
-    [InlineData(WordImageTextWrapping.Square, true)]
-    public void WordToPdf_RetainsImageOnlyCellHyperlink(WordImageTextWrapping wrapping, bool drawingClick) {
+    [InlineData(WordTextWrapping.InLineWithText, false)]
+    [InlineData(WordTextWrapping.InLineWithText, true)]
+    [InlineData(WordTextWrapping.Square, false)]
+    [InlineData(WordTextWrapping.Square, true)]
+    public void WordToPdf_RetainsImageOnlyCellHyperlink(WordTextWrapping wrapping, bool drawingClick) {
         const string target = "https://example.test/status-picture";
         const string altText = "Red status picture";
         using var source = new MemoryStream();
@@ -47,8 +47,8 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Status";
             using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(16, 12, OfficeColor.Red)));
             WordImage picture = table.Rows[1].Cells[0].Paragraphs[0].AddImage(
-                image, "status.png", OfficeLength.Points(32), OfficeLength.Points(24),
-                new WordImageOptions {
+                image, OfficeLength.Points(32), OfficeLength.Points(24), new WordImageOptions {
+                    FileName = "status.png",
                     Wrapping = wrapping,
                     AltText = altText,
                     Hyperlink = drawingClick ? null : new Uri(target)
@@ -88,22 +88,22 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph left = document.AddParagraph();
-            left.Alignment = WordParagraphAlignment.Left;
+            left.Alignment = OfficeAlignment.Left;
             left.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             WordParagraph center = document.AddParagraph();
-            center.Alignment = WordParagraphAlignment.Center;
+            center.Alignment = OfficeAlignment.Center;
             center.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             WordParagraph right = document.AddParagraph();
-            right.Alignment = WordParagraphAlignment.Right;
+            right.Alignment = OfficeAlignment.Right;
             right.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(260)),
-                Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(260)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30))
             });
         }
 
@@ -206,7 +206,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Logo content control:");
             WordParagraph picture = document.AddParagraph();
-            picture.Alignment = WordParagraphAlignment.Center;
+            picture.Alignment = OfficeAlignment.Center;
             picture.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48), "Logo", "LogoTag");
 
             document.Save();
@@ -253,7 +253,7 @@ public partial class Word {
         string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph cellParagraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
-            WordTextBox textBox = cellParagraph.AddTextBox("Image box", WordImageTextWrapping.Square);
+            WordTextBox textBox = cellParagraph.AddTextBox("Image box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             Assert.Single(textBox.Paragraphs).AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24));
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
@@ -302,7 +302,7 @@ public partial class Word {
             table.ColumnWidth = new[] { 7200 }.ToList().Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
             WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "Logo content control in a table";
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48), "Cell Logo", "CellLogo");
 
             document.Save();

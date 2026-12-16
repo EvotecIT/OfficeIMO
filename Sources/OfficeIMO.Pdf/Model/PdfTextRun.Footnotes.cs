@@ -17,9 +17,9 @@ public sealed partial class PdfTextRun {
             if (character is '\r' or '\n' or '\t')
                 throw new ArgumentException("A footnote reference must be an ordinary text run without layout controls.", nameof(definition));
         }
-        var copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike,
+        var copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strikethrough,
             FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment,
-            BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
+            BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         copy.FootnoteReference = definition;
         return copy;
     }

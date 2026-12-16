@@ -144,14 +144,14 @@ public sealed class ReaderWebTests {
     }
 
     [Fact]
-    public async Task WebReader_UsesTheRichPipelineForMarkdownConvenience() {
+    public async Task WebReader_ReturnsMarkdownFromTheRichPipeline() {
         var handler = new DelegateHttpHandler((request, cancellationToken) =>
             Task.FromResult(TextResponse("# Remote note\n\nBody", "text/markdown")));
         using var httpClient = new HttpClient(handler);
         OfficeDocumentWebReader webReader = OfficeIMO.Reader.Tests.ReaderTestReaders.All.CreateWebReader(httpClient);
 
-        string markdown = await webReader.ToMarkdownAsync(
-            new Uri("https://example.test/note.md"));
+        string? markdown = (await webReader.ReadDocumentAsync(
+            new Uri("https://example.test/note.md"))).Markdown;
 
         Assert.Contains("# Remote note", markdown, StringComparison.Ordinal);
     }

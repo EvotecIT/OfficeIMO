@@ -17,7 +17,7 @@ public sealed class ImportedMobiWorkflowTests {
             ConversionRouteId = "ebook-mobi-pdf",
             InputPath = source,
             OutputPath = output,
-            ConversionOptions = new OfficeConversionOptions { Html = html }
+            ConversionOptions = new OfficeConversionOptions { HtmlPdf = html }
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -41,7 +41,7 @@ public sealed class ImportedMobiWorkflowTests {
 
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, output, new OfficeConversionOptions {
-                RouteId = "ebook-mobi-pdf", Html = html, FileConflict = OfficeFileConflictPolicy.Replace
+                RouteId = "ebook-mobi-pdf", HtmlPdf = html, FileConflict = OfficeFileConflictPolicy.Replace
             }));
 
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "MOBI_MARKUP_APPROXIMATED" && item.Location == "mbp:pagebreak");
@@ -59,7 +59,7 @@ public sealed class ImportedMobiWorkflowTests {
         string output = Path.Combine(directory.Path, "book.azw3");
         const string text = "The canal is open.";
         if (extension == ".epub") {
-            var book = OfficeIMO.Epub.EpubPublication.Create("Canal");
+            var book = OfficeIMO.Epub.EpubPublication.Create(new OfficeIMO.Epub.EpubPublicationCreateOptions { Title = "Canal" });
             book.AddChapter("one", "EPUB/one.xhtml", "Read first", "<p>" + text + "</p>");
             book.Save(source);
         } else if (extension == ".docx") {

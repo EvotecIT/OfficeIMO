@@ -11,11 +11,11 @@ Adds a QR code or barcode to a slide.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Add-OfficePowerPointBarcode [-Text] <string> [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-PassThru] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AlternativeText <string>] [<CommonParameters>]
+Add-OfficePowerPointBarcode [-Text] <string> [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-PassThru] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AltText <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Inside PowerPointSlide without coordinates or a size, the code flows through the slide layout and keeps its proportions. X, Y, Width, Height or Slide place it at a fixed position instead. The code is an SVG picture with a PNG fallback; OfficeIMO's PDF conversion places it at print resolution. The alternative text defaults to the symbology and the encoded text.
+Inside PowerPointSlide without coordinates or a size, the code flows through the slide layout and keeps its proportions. Left, Top, Width, Height or Slide place it at a fixed position instead. The code is an SVG picture with a PNG fallback; OfficeIMO's PDF conversion places it at print resolution. The alternative text defaults to the symbology and the encoded text.
 
 ## EXAMPLES
 
@@ -29,13 +29,13 @@ PowerPointSlide -Title 'Thank you' {
 
 ### EXAMPLE 2
 ```powershell
-PowerPointBarcode 'https://evotec.xyz' -Slide 3 -X 22cm -Y 15cm -Width 2.5cm -PassThru
+PowerPointBarcode 'https://evotec.xyz' -Slide 3 -Left 22cm -Top 15cm -Width 2.5cm -PassThru
 ```
 
 
 ## PARAMETERS
 
-### -AlternativeText
+### -AltText
 Accessible description; defaults to the symbology and the encoded text.
 
 ```yaml
@@ -101,6 +101,22 @@ Accept wildcard characters: False
 
 ### -Height
 Height of the whole symbol including human-readable text; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Left position; numbers mean points.
 
 ```yaml
 Type: OfficeLength
@@ -195,6 +211,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Top position; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Type
 Symbology; QR code by default. Any CodeGlyphX format, such as Code128, Ean, UpcA, DataMatrix or Pdf417.
 
@@ -213,38 +245,6 @@ Accept wildcard characters: False
 
 ### -Width
 Width of the whole symbol including its quiet zone; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Left position; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Top position; numbers mean points.
 
 ```yaml
 Type: OfficeLength

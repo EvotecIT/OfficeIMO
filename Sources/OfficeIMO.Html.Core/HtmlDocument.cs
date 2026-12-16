@@ -5,8 +5,8 @@ public sealed partial class HtmlDocument : HtmlNode {
     private int _nextNodeId;
     private readonly Dictionary<int, HtmlNode> _nodes = new Dictionary<int, HtmlNode>();
 
-    /// <summary>Creates an empty mutable document for a parser or programmatic authoring.</summary>
-    public HtmlDocument(IHtmlDomServices services, string providerId, HtmlDocumentMode mode = HtmlDocumentMode.Standards) : base(null, 0, HtmlNodeKind.Document) {
+    /// <summary>Creates an empty mutable document for a parser. Callers get documents from <c>HtmlConversionDocument.Parse(text).Document</c>.</summary>
+    internal HtmlDocument(IHtmlDomServices services, string providerId, HtmlDocumentMode mode = HtmlDocumentMode.Standards) : base(null, 0, HtmlNodeKind.Document) {
         Services = services ?? throw new ArgumentNullException(nameof(services));
         ProviderId = providerId ?? throw new ArgumentNullException(nameof(providerId));
         if (!Enum.IsDefined(typeof(HtmlDocumentMode), mode)) throw new ArgumentOutOfRangeException(nameof(mode));

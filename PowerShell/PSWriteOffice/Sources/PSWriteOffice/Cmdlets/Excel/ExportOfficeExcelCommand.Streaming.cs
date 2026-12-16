@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Excel;
+using PSWriteOffice.Services.Excel;
 using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Excel;
@@ -14,7 +15,6 @@ public sealed partial class ExportOfficeExcelCommand {
     private ExcelIncrementalTableWriter? _streamRows;
     private PowerShellObjectNormalizerOptions? _streamNormalizer;
     private ExcelColumnFormatPlan? _streamFormats;
-    private HashSet<string>? _streamExcluded;
     private readonly HashSet<string> _streamHeaders = new(StringComparer.OrdinalIgnoreCase);
     private string? _streamPath;
     private bool _streamDeclined;
@@ -32,9 +32,6 @@ public sealed partial class ExportOfficeExcelCommand {
         _ = StartColumn;
         _streamFormats = BuildColumnFormatPlan();
         _streamNormalizer = CreateNormalizerOptions();
-        _streamExcluded = ExcludeProperty == null ? null : new HashSet<string>(
-            ExcludeProperty.Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()),
-            StringComparer.OrdinalIgnoreCase);
         _streamDeclined = !ShouldProcess(_streamPath, File.Exists(_streamPath) ? "Overwrite Excel workbook" : "Write new Excel workbook");
     }
 
@@ -52,7 +49,7 @@ public sealed partial class ExportOfficeExcelCommand {
         var options = new ExcelWriterOptions {
             Address = Address ?? "A1", Title = Title, CreateTable = !NoTable, IncludeHeaders = !NoHeader,
             TableName = dataSet ? null : TableName ?? inferredTableName,
-            TableStyle = NoTableStyle ? ExcelTableStyle.None : TableStyle,
+            TableStyle = NoStyle ? ExcelTableStyle.None : TableStyle,
             IncludeAutoFilter = !NoAutoFilter, AutoFit = !NoAutoFit, BoldHeaders = !NoHeader,
             FreezeHeader = !NoFreeze && !NoHeader, FreezeFirstColumn = FreezeFirstColumn,
             ShowFirstColumn = ShowFirstColumn, ShowLastColumn = ShowLastColumn,
@@ -98,7 +95,7 @@ public sealed partial class ExportOfficeExcelCommand {
         } else if (value is IDataReader reader) {
             EnsureStreamingRows("ReaderData");
             _streamHasInput = true;
-            string[] headers = ExcelSheet.BuildReaderHeaders(reader);
+            string[] headers = ExcelHostHelpers.ReaderHeaders(reader);
             DeclareStreamingColumns(headers);
             while (reader.Read()) {
                 _streamCancellation.Token.ThrowIfCancellationRequested();
@@ -129,7 +126,8 @@ public sealed partial class ExportOfficeExcelCommand {
     }
 
     private void DeclareStreamingColumns(IEnumerable<string> headers) {
-        string[] columns = headers.Where(header => _streamExcluded?.Contains(header) != true).ToArray();
+        string[] all = headers.ToArray();
+        string[] columns = SelectColumns(all).Select(index => all[index]).ToArray();
         _streamRows!.DeclareColumns(columns);
         _streamHeaders.UnionWith(columns);
     }
@@ -141,8 +139,8 @@ public sealed partial class ExportOfficeExcelCommand {
     }
 
     private void WriteStreamingRow(string[] columns, object?[] values) {
-        if (_streamExcluded is { Count: > 0 }) {
-            int[] selected = Enumerable.Range(0, columns.Length).Where(index => !_streamExcluded.Contains(columns[index])).ToArray();
+        if (SelectsColumns) {
+            int[] selected = SelectColumns(columns);
             values = selected.Select(index => values[index]).ToArray();
             columns = selected.Select(index => columns[index]).ToArray();
         }

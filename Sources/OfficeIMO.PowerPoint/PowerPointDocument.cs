@@ -123,19 +123,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces literal text on every slide.
+        ///     Replaces text on every slide; options can select regular-expression matching.
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
-        /// <param name="options">Comparison settings and scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
+        /// <param name="options">Comparison settings. Use <see cref="PowerPointTextSearchOptions"/> to change the table and notes scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>Matches in textboxes and tables can span adjacent runs within one paragraph. See <see cref="PowerPointSlide.ReplaceAll"/> for scope and formatting.</remarks>
-        public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
+        public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             ThrowIfDisposed();
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
-            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
 
-            if (TryReplaceAllInPackage(text, replacement, options, out int count)) return count;
+            // The package fast path matches literal text only.
+            int count = 0;
+            if (!OfficeTextSearch.IsRegularExpression(options) && TryReplaceAllInPackage(text, replacement, options, out count)) return count;
             foreach (PowerPointSlide slide in Slides) {
                 count += slide.ReplaceAll(text, replacement, options);
             }

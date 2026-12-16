@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Word {
                 document.SetDocumentVariable("ClientMatter", "2026-0417");
                 document.AddHeading("Settlement summary", 1);
                 document.AddParagraph("Both parties accept the revised schedule.")
-                    .AddComment("Jane Doe", "JD", "Confirm the dates with finance first.");
+                    .AddComment("Confirm the dates with finance first.", "Jane Doe", "JD");
                 document.AddTable(3, 2).Rows[0].Cells[0].Paragraphs[0].Text = "Milestone";
                 document.Save();
             }

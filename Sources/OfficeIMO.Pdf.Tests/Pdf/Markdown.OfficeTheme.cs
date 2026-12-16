@@ -46,7 +46,7 @@ public partial class MarkdownPdfTests {
         Assert.Equal(19D, deep.Letters[0].PointSize, 2);
         Assert.Contains("Bold", words.Single(word => word.Text == "bold").Letters[0].FontName, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Oblique", words.Single(word => word.Text == "italic").Letters[0].FontName, StringComparison.OrdinalIgnoreCase);
-        var outline = Assert.Single(PdfCore.PdfInspector.Inspect(bytes).Outlines);
+        var outline = Assert.Single(PdfCore.PdfInspector.Inspect(bytes).Bookmarks);
         Assert.Equal("Deep bold", Assert.Single(outline.Children).Title);
         using var logical = PdfCore.PdfDocument.Load(bytes);
         Assert.Single(logical.Read().GetLinksByUri("https://example.test/"));
@@ -60,7 +60,7 @@ public partial class MarkdownPdfTests {
         editedPalette.TableHeaderBackground = OfficeColor.Blue;
         customized.Palette = editedPalette;
         customized.Table = new MarkdownTableVisualStyle { CellPaddingX = OfficeLength.Points(13), CellPaddingY = OfficeLength.Points(8),
-            BorderWidth = native.TableStyle.BorderWidth, EmphasizeHeader = false, UseRowStripes = false };
+            BorderWidth = native.TableStyle.BorderWidth, EmphasizeHeader = false, BandedRows = false };
         options.Theme = customized;
         using PdfCore.PdfDocument edited = source.ToPdf(options);
         byte[] editedBytes = edited.ToBytes();

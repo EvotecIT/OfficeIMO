@@ -196,7 +196,11 @@ public sealed class StudioAnnotationSelectionTests {
         Directory.CreateDirectory(root);
         try {
             string path = Path.Combine(root, "annotations.pdf");
-            PdfDocument.Load(new System.IO.MemoryStream(CreateSource())).Pages.SetCropBox(20, 30, 580, 770, 1).Pages.Rotate(rotation, 1).Save(path);
+            using (PdfDocument source = PdfDocument.Load(new System.IO.MemoryStream(CreateSource()))) {
+                source.Pages.SetCropBox(20, 30, 580, 770, OfficePageSelector.From(1));
+                source.Pages.Rotate(rotation, OfficePageSelector.From(1));
+                source.Save(path);
+            }
             using var workspace = await PdfWorkspace.OpenAsync(path, CancellationToken.None, new PdfWorkspaceRecoveryStore(Path.Combine(root, "recovery")));
             var before = workspace.DocumentInfo!.Annotations.Take(2).ToArray();
             var page = workspace.CreateDocumentSnapshot().Read(new PdfLoadOptions { Profile = PdfReadProfile.Fast }).Pages[0];
@@ -227,7 +231,7 @@ public sealed class StudioAnnotationSelectionTests {
         // Keep body text away from the group drag's horizontal snap guides.
         var document = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)).Content(content =>
             content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Annotation selection workspace"),
-                style: new PdfParagraphStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(360) })))));
+                style: new PdfParagraphStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(360) })))));
         document = document.Annotations.Add(new PdfAnnotationCreateOptions { Subtype = "Square", Name = "square", Contents = "Review box",
             Rectangle = new[] { 60D, 600D, 140D, 660D }, Color = new[] { 0.9D, 0.2D, 0.2D }, GenerateAppearance = true }).ToDocument();
         document = document.Annotations.Add(new PdfAnnotationCreateOptions { Subtype = "Circle", Name = "circle", Contents = "Review circle",

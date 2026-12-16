@@ -25,6 +25,15 @@ $database | Close-OfficeAccess
 ```
 
 
+### EXAMPLE 2
+```powershell
+$database = Open-OfficeAccess -Path .\Data\Sales.accdb
+Get-OfficeAccessTable -Document $database
+Close-OfficeAccess -Document $database
+```
+
+Lists the tables of a database and releases it.
+
 ## PARAMETERS
 
 ### -Document
@@ -52,7 +61,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

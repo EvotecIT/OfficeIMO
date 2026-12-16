@@ -359,7 +359,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         List<PdfUnderstandingSemanticElement>[] elements,
         PdfUnderstandingWorkBudget budget) {
         var titles = new HashSet<string>(StringComparer.Ordinal);
-        foreach (PdfOutlineItem outline in FlattenOutlines(document.Outlines)) {
+        foreach (PdfBookmarkItem outline in FlattenOutlines(document.Bookmarks)) {
             budget.Consume();
             if (!string.IsNullOrWhiteSpace(outline.Title)) titles.Add(NormalizeTitle(outline.Title));
         }

@@ -49,6 +49,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO" />
     <InternalsVisibleTo Include="OfficeIMO.Email.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Email.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Mhtml" />

@@ -110,16 +110,16 @@ internal static partial class HtmlPdfRenderedConverter {
                     underline: visual.Font.IsUnderline,
                     color: (visual.Color.A == 0 ? (global::OfficeIMO.OfficeColor?)null : visual.Color),
                     italic: part.Italic,
-                    strike: visual.Font.IsStrikethrough,
+                    strikethrough: visual.Font.IsStrikethrough,
                     fontSize: global::OfficeIMO.OfficeLength.Points(visual.Font.Size * PointsPerCssPixel),
                     standardFont: part.StandardFont,
                     linkUri: link,
                     linkContents: link == null ? null : runText,
                     linkDestinationName: linkDestination,
                     fontFamily: part.Family,
-                    baseline: MapTextBaseline(visual.Baseline),
+                    baseline: visual.Baseline,
                     underlineStyle: visual.UnderlineStyle,
-                    strikeStyle: visual.StrikethroughStyle,
+                    strikethroughStyle: visual.StrikethroughStyle,
                     decorationColor: (visual.DecorationColor.A == 0 ? (global::OfficeIMO.OfficeColor?)null : visual.DecorationColor))
                     .WithFeatureSettings(visual.FeatureSettings)
                     .WithPaintedGlyphPreservation(visual.PreservesPaintedGlyphs);

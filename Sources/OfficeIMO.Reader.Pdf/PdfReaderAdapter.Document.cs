@@ -3,37 +3,6 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Reader.Pdf;
 
 internal static partial class PdfReaderAdapter {
-    /// <summary>
-    /// Reads a PDF file and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(string pdfPath, ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(pdfPath, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
-
-    /// <summary>
-    /// Reads a PDF stream and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(Stream pdfStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(pdfStream, sourceName, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
-
-    /// <summary>
-    /// Reads PDF bytes and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(byte[] pdfBytes, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(pdfBytes, sourceName, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
-
-    /// <summary>
-    /// Converts an already loaded logical PDF model into the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(PdfDocumentReadResult document, string sourceName = "document.pdf", ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(document, sourceName, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
 
     /// <summary>
     /// Reads a PDF file and returns logical tables in source order.
@@ -192,7 +161,7 @@ internal static partial class PdfReaderAdapter {
                 SourceId = source.SourceId,
                 SourceHash = source.SourceHash,
                 LastWriteUtc = source.LastWriteUtc,
-                LengthBytes = source.LengthBytes,
+                Length = source.Length,
                 Title = document.Metadata.Title,
                 Author = document.Metadata.Author,
                 Subject = document.Metadata.Subject,
@@ -341,12 +310,12 @@ internal static partial class PdfReaderAdapter {
                 yield return new OfficeDocumentAsset {
                     Id = assetId,
                     Kind = "image",
-                    MediaType = image.MimeType,
+                    MediaType = image.ContentType,
                     Extension = image.SourceImage.FileExtension,
                     FileName = OfficeDocumentAssetNaming.BuildFileName(assetId, image.SourceImage.FileExtension),
                     Width = image.Width,
                     Height = image.Height,
-                    LengthBytes = image.SourceImage.Bytes.LongLength,
+                    Length = image.SourceImage.Bytes.LongLength,
                     PayloadHash = ComputeSha256Hex(image.SourceImage.Bytes),
                     PayloadBytes = image.SourceImage.Bytes,
                     SourceObjectId = imageObjectId,
@@ -438,20 +407,20 @@ internal static partial class PdfReaderAdapter {
     private static IReadOnlyList<OfficeDocumentMetadataEntry> BuildDocumentMetadata(PdfDocumentReadResult document, SourceMetadata source, PdfDocumentPreflight? preflight, IReadOnlyList<PdfLogicalPage>? selectedPages, IReadOnlyList<ReaderTable> tables, IReadOnlyList<OfficeDocumentOcrCandidate> ocrCandidates, ReaderPdfOptions pdfOptions, bool textAndMetadata = false) {
         var entries = new List<OfficeDocumentMetadataEntry>();
         HashSet<int>? selectedPageNumbers = BuildSelectedPageNumberSet(selectedPages);
-        AddMetadata(entries, "pdf-catalog-page-mode", "pdf.catalog", "PageMode", document.CatalogPageMode);
-        AddMetadata(entries, "pdf-catalog-page-layout", "pdf.catalog", "PageLayout", document.CatalogPageLayout);
-        AddMetadata(entries, "pdf-catalog-version", "pdf.catalog", "Version", document.CatalogVersion);
-        AddMetadata(entries, "pdf-catalog-language", "pdf.catalog", "Language", document.CatalogLanguage);
-        AddCountMetadata(entries, "pdf-outline-count", "pdf.outline", "Count", CountOutlines(document.Outlines, selectedPageNumbers));
-        AddCountMetadata(entries, "pdf-named-destination-count", "pdf.destination", "Count", CountNamedDestinations(document.NamedDestinations, selectedPageNumbers));
-        AddAttachmentMetadata(entries, document.Attachments);
-        AddOutputIntentMetadata(entries, document.OutputIntents);
-        AddOptionalContentMetadata(entries, document.OptionalContent);
-        AddTaggedContentMetadata(entries, document.TaggedContent);
-        AddXmpMetadata(entries, document.XmpMetadata);
-        AddSecurityMetadata(entries, document.Security);
-        AddCountMetadata(entries, "pdf-catalog-action-count", "pdf.catalog.action", "Count", document.CatalogActions.Count);
-        AddCountMetadata(entries, "pdf-form-field-count", "pdf.form", "Count", CountFormFields(document.FormFields, selectedPageNumbers));
+        AddMetadata(entries, "pdf-catalog-page-mode", "pdf.catalog", "PageMode", document.Catalog.CatalogPageMode);
+        AddMetadata(entries, "pdf-catalog-page-layout", "pdf.catalog", "PageLayout", document.Catalog.CatalogPageLayout);
+        AddMetadata(entries, "pdf-catalog-version", "pdf.catalog", "Version", document.Catalog.CatalogVersion);
+        AddMetadata(entries, "pdf-catalog-language", "pdf.catalog", "Language", document.Catalog.CatalogLanguage);
+        AddCountMetadata(entries, "pdf-outline-count", "pdf.outline", "Count", CountOutlines(document.Catalog.Bookmarks, selectedPageNumbers));
+        AddCountMetadata(entries, "pdf-named-destination-count", "pdf.destination", "Count", CountNamedDestinations(document.Catalog.NamedDestinations, selectedPageNumbers));
+        AddAttachmentMetadata(entries, document.Catalog.Attachments);
+        AddOutputIntentMetadata(entries, document.Catalog.OutputIntents);
+        AddOptionalContentMetadata(entries, document.Catalog.OptionalContent);
+        AddTaggedContentMetadata(entries, document.Catalog.TaggedContent);
+        AddXmpMetadata(entries, document.Catalog.XmpMetadata);
+        AddSecurityMetadata(entries, document.Catalog.Security);
+        AddCountMetadata(entries, "pdf-catalog-action-count", "pdf.catalog.action", "Count", document.Catalog.CatalogActions.Count);
+        AddCountMetadata(entries, "pdf-form-field-count", "pdf.form", "Count", CountFormFields(document.Catalog.FormFields, selectedPageNumbers));
         if (!textAndMetadata) AddImageGeometryMetadata(entries, selectedPages ?? document.Pages);
         if (!textAndMetadata) AddTableQualityMetadata(entries, tables);
         if (!textAndMetadata && pdfOptions.IncludeParagraphContinuationMetadata) {
@@ -462,31 +431,31 @@ internal static partial class PdfReaderAdapter {
         AddAnnotationMetadata(entries, source, selectedPages ?? document.Pages);
         if (!textAndMetadata) AddFormWidgetMetadata(entries, selectedPages ?? document.Pages);
         AddActionMetadata(entries, document, selectedPages ?? document.Pages);
-        AddMetadata(entries, "pdf-acroform-need-appearances", "pdf.form", "NeedAppearances", ToMetadataText(document.AcroFormNeedAppearances), "boolean");
-        AddMetadata(entries, "pdf-acroform-signature-flags", "pdf.form", "SignatureFlags", ToMetadataText(document.AcroFormSignatureFlags), "number");
-        AddAcroFormXfaMetadata(entries, document.AcroFormXfa);
+        AddMetadata(entries, "pdf-acroform-need-appearances", "pdf.form", "NeedAppearances", ToMetadataText(document.Catalog.AcroFormNeedAppearances), "boolean");
+        AddMetadata(entries, "pdf-acroform-signature-flags", "pdf.form", "SignatureFlags", ToMetadataText(document.Catalog.AcroFormSignatureFlags), "number");
+        AddAcroFormXfaMetadata(entries, document.Catalog.AcroFormXfa);
         entries.AddRange(BuildPdfPreflightMetadata(preflight));
 
-        if (document.OpenAction != null && IsSelectedPage(document.OpenAction.PageNumber, selectedPageNumbers)) {
+        if (document.Catalog.OpenAction != null && IsSelectedPage(document.Catalog.OpenAction.PageNumber, selectedPageNumbers)) {
             entries.Add(new OfficeDocumentMetadataEntry {
                 Id = "pdf-open-action",
                 Category = "pdf.catalog.openAction",
-                Name = document.OpenAction.ActionType,
-                Value = document.OpenAction.PageNumber?.ToString(CultureInfo.InvariantCulture),
+                Name = document.Catalog.OpenAction.ActionType,
+                Value = document.Catalog.OpenAction.PageNumber?.ToString(CultureInfo.InvariantCulture),
                 ValueType = "object",
-                Location = BuildMetadataLocation(source, document.OpenAction.PageNumber, "open-action", "pdf-open-action"),
+                Location = BuildMetadataLocation(source, document.Catalog.OpenAction.PageNumber, "open-action", "pdf-open-action"),
                 Attributes = BuildDestinationAttributes(
-                    document.OpenAction.PageNumber,
-                    document.OpenAction.DestinationTop,
-                    document.OpenAction.DestinationMode,
-                    document.OpenAction.DestinationLeft,
-                    document.OpenAction.DestinationBottom,
-                    document.OpenAction.DestinationRight)
+                    document.Catalog.OpenAction.PageNumber,
+                    document.Catalog.OpenAction.DestinationTop,
+                    document.Catalog.OpenAction.DestinationMode,
+                    document.Catalog.OpenAction.DestinationLeft,
+                    document.Catalog.OpenAction.DestinationBottom,
+                    document.Catalog.OpenAction.DestinationRight)
             });
         }
 
-        if (document.ViewerPreferences != null) {
-            foreach (KeyValuePair<string, string> preference in document.ViewerPreferences.Values.OrderBy(item => item.Key, StringComparer.Ordinal)) {
+        if (document.Catalog.ViewerPreferences != null) {
+            foreach (KeyValuePair<string, string> preference in document.Catalog.ViewerPreferences.Values.OrderBy(item => item.Key, StringComparer.Ordinal)) {
                 entries.Add(new OfficeDocumentMetadataEntry {
                     Id = "pdf-viewer-preference-" + entries.Count.ToString("D4", CultureInfo.InvariantCulture),
                     Category = "pdf.viewerPreference",
@@ -497,10 +466,10 @@ internal static partial class PdfReaderAdapter {
             }
         }
 
-        AddOutlineMetadata(entries, source, document.Outlines, selectedPageNumbers);
+        AddOutlineMetadata(entries, source, document.Catalog.Bookmarks, selectedPageNumbers);
 
-        for (int i = 0; i < document.NamedDestinations.Count; i++) {
-            PdfNamedDestination destination = document.NamedDestinations[i];
+        for (int i = 0; i < document.Catalog.NamedDestinations.Count; i++) {
+            PdfNamedDestination destination = document.Catalog.NamedDestinations[i];
             if (!IsSelectedPage(destination.PageNumber, selectedPageNumbers)) {
                 continue;
             }
@@ -522,8 +491,8 @@ internal static partial class PdfReaderAdapter {
             });
         }
 
-        for (int i = 0; i < document.CatalogActions.Count; i++) {
-            PdfCatalogAction action = document.CatalogActions[i];
+        for (int i = 0; i < document.Catalog.CatalogActions.Count; i++) {
+            PdfCatalogAction action = document.Catalog.CatalogActions[i];
             var attributes = new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["actionType"] = action.ActionType,
                 ["source"] = action.Source
@@ -545,9 +514,9 @@ internal static partial class PdfReaderAdapter {
         return entries.Count == 0 ? Array.Empty<OfficeDocumentMetadataEntry>() : entries.AsReadOnly();
     }
 
-    private static void AddOutlineMetadata(List<OfficeDocumentMetadataEntry> entries, SourceMetadata source, IReadOnlyList<PdfOutlineItem> outlines, HashSet<int>? selectedPageNumbers) {
+    private static void AddOutlineMetadata(List<OfficeDocumentMetadataEntry> entries, SourceMetadata source, IReadOnlyList<PdfBookmarkItem> outlines, HashSet<int>? selectedPageNumbers) {
         for (int i = 0; i < outlines.Count; i++) {
-            PdfOutlineItem outline = outlines[i];
+            PdfBookmarkItem outline = outlines[i];
             if (IsSelectedPage(outline.PageNumber, selectedPageNumbers)) {
                 string id = "pdf-outline-" + entries.Count.ToString("D4", CultureInfo.InvariantCulture);
                 var attributes = BuildDestinationAttributes(
@@ -669,7 +638,7 @@ internal static partial class PdfReaderAdapter {
         return count;
     }
 
-    private static int CountOutlines(IReadOnlyList<PdfOutlineItem> outlines, HashSet<int>? selectedPageNumbers = null) {
+    private static int CountOutlines(IReadOnlyList<PdfBookmarkItem> outlines, HashSet<int>? selectedPageNumbers = null) {
         int count = 0;
         for (int i = 0; i < outlines.Count; i++) {
             if (IsSelectedPage(outlines[i].PageNumber, selectedPageNumbers)) {

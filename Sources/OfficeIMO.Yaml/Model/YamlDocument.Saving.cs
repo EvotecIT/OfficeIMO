@@ -213,7 +213,7 @@ public sealed partial class YamlDocument {
         if (options?.Reformat == true) {
             YamlWriterOptions layout = options.ResolveLayout(WriterOptions);
             layout.Validate();
-            List<YamlTextSegment> reformatted = Reformat(layout, options.QuoteStyle);
+            List<YamlTextSegment> reformatted = Reformat(layout, options.QuoteStyle, options.FinalNewline);
             if (options.LossPolicy == OfficeLossPolicy.Fail || saved != null) {
                 saved ??= new OfficeSaveReport("YAML");
                 AddLostComments(reformatted, saved);
@@ -229,7 +229,7 @@ public sealed partial class YamlDocument {
         return new YamlSaveWalk(this).Run();
     }
 
-    private List<YamlTextSegment> Reformat(YamlWriterOptions options, YamlStyle quoteStyle) {
+    private List<YamlTextSegment> Reformat(YamlWriterOptions options, YamlStyle quoteStyle, bool finalNewline = true) {
         if (Dialect == YamlDialect.Unity) {
             throw new NotSupportedException("A Unity file cannot be reformatted: Unity reads only its own layout. Save it without YamlSaveOptions.Reformat to keep that layout and change only edited lines.");
         }
@@ -239,7 +239,15 @@ public sealed partial class YamlDocument {
         if (_parts.Count > 0) emitter.Finish();
         emitter.Release();
         string output = text.ToString();
+        if (!finalNewline) output = TrimFinalBreak(output);
         return new List<YamlTextSegment>(1) { new YamlTextSegment(output, 0, output.Length) };
+    }
+
+    /// <summary>Leaves out the final line break unless a block scalar at the end keeps it in its value.</summary>
+    private static string TrimFinalBreak(string text) {
+        string trimmed = YamlModelWriter.TrimFinalBreak(text);
+        if (trimmed.Length == text.Length) return text;
+        return YamlValueEquivalence.SameValues(text, trimmed, null) ? trimmed : text;
     }
 
     /// <summary>Blocks a reformat that writes fewer comments than a save that keeps the layout would.</summary>

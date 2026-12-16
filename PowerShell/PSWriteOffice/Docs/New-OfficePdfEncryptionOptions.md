@@ -26,6 +26,17 @@ Protect-OfficeDocument -Path ./Report.pdf -Encrypt -Password $password -Options 
 ```
 
 
+### EXAMPLE 2
+```powershell
+$openPassword = Read-Host -Prompt 'Open password' -AsSecureString
+$ownerPassword = Read-Host -Prompt 'Permissions password' -AsSecureString
+$pdf = New-OfficePdfEncryptionOptions -NoMetadataEncryption
+Get-ChildItem -Path .\Board -Filter *.pdf |
+    Protect-OfficeDocument -Encrypt -Password $openPassword -Restriction Copy, Modify -RestrictionPassword $ownerPassword -Options $pdf
+```
+
+Encrypts every board pack, withholds copying and editing, and leaves the metadata readable so the document index still shows titles and authors.
+
 ## PARAMETERS
 
 ### -Algorithm

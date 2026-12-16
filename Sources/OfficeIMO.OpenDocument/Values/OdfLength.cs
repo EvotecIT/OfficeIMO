@@ -1,7 +1,8 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Preserves an ODF length's invariant lexical representation.</summary>
-public readonly struct OdfLength : IEquatable<OdfLength> {
+/// <remarks>Public members take <see cref="OfficeLength"/>; this type keeps authored units for round trips.</remarks>
+internal readonly struct OdfLength : IEquatable<OdfLength> {
     private readonly string? _value;
 
     private OdfLength(string value) {
@@ -20,6 +21,52 @@ public readonly struct OdfLength : IEquatable<OdfLength> {
     public static OdfLength Inches(double value) => new OdfLength(value.ToString("0.###", CultureInfo.InvariantCulture) + "in");
     /// <summary>Creates a point length.</summary>
     public static OdfLength Points(double value) => new OdfLength(value.ToString("0.###", CultureInfo.InvariantCulture) + "pt");
+
+    /// <summary>Formats a shared length with the shortest exact unit: centimeters, then points, then inches.</summary>
+    public static OdfLength From(OfficeLength length) {
+        long emus = length.ToEmus();
+        decimal points = emus / 12700m;
+        if (points == decimal.Round(points, 3)) return new OdfLength(points.ToString("0.###", CultureInfo.InvariantCulture) + "pt");
+        decimal centimeters = emus / 360000m;
+        if (centimeters == decimal.Round(centimeters, 3)) return new OdfLength(centimeters.ToString("0.###", CultureInfo.InvariantCulture) + "cm");
+        decimal inches = emus / 914400m;
+        if (inches == decimal.Round(inches, 4)) return new OdfLength(inches.ToString("0.####", CultureInfo.InvariantCulture) + "in");
+        return new OdfLength(decimal.Round(centimeters, 6).ToString("0.######", CultureInfo.InvariantCulture) + "cm");
+    }
+
+    /// <summary>Formats a shared length for an attribute, or null.</summary>
+    public static string? Format(OfficeLength? length) => length.HasValue ? From(length.Value).ToString() : null;
+
+    /// <summary>Writes a shared length as an ODF length.</summary>
+    public static implicit operator OdfLength(OfficeLength length) => From(length);
+
+    /// <summary>Converts an absolute ODF length to a shared length.</summary>
+    /// <exception cref="FormatException">The value is relative, such as a percentage.</exception>
+    public OfficeLength ToOfficeLength() {
+        if (TryToOfficeLength(out OfficeLength length)) return length;
+        throw new FormatException($"ODF length '{ToString()}' is not an absolute length.");
+    }
+
+    /// <summary>Converts an absolute ODF length to a shared length without throwing for relative values.</summary>
+    public bool TryToOfficeLength(out OfficeLength length) {
+        string lexical = ToString().Trim();
+        if (lexical.EndsWith("pc", StringComparison.OrdinalIgnoreCase)) {
+            if (TryToPoints(out double picaPoints)) { length = OfficeLength.Points(picaPoints); return true; }
+            length = default;
+            return false;
+        }
+        if (lexical.Length > 0 && char.IsLetter(lexical[lexical.Length - 1]) && OfficeLength.TryParse(lexical, out length)) return true;
+        length = default;
+        return false;
+    }
+
+    /// <summary>Returns the shared length, or null when the value is missing or relative.</summary>
+    public static OfficeLength? ToOfficeLength(OdfLength? value) =>
+        value.HasValue && value.Value.TryToOfficeLength(out OfficeLength length) ? length : null;
+
+    /// <summary>Parses an attribute value as a shared length, or null when it is missing or relative.</summary>
+    public static OfficeLength? ParseOfficeLength(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : ToOfficeLength(Parse(value!));
 
     /// <summary>Converts this absolute ODF length to points.</summary>
     public double ToPoints() {

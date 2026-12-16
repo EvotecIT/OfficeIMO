@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterImageDecoder {
+internal static partial class OfficeRasterImageDecoder {
     // Static PNG consumers use IDAT, which may be separate from every APNG frame.
     // Keep the public selected-frame contract unchanged and share its container,
     // resource and cancellation checks before decoding the default image.

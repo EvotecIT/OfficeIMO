@@ -31,6 +31,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelComment", DefaultParameterSetName = "Note")]
 [Alias("ExcelComment")]
+[OutputType(typeof(ExcelThreadedCommentResult), typeof(PSObject))]
 public sealed class AddOfficeExcelCommentCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]
@@ -89,8 +90,8 @@ public sealed class AddOfficeExcelCommentCommand : PSCmdlet {
             var comment = sheet.AddThreadedComment(new ExcelThreadedCommentOptions { Address = Address, Text = Text, Author = author, ParentId = ParentId, Id = Id, Date = Date, Done = Done });
             if (PassThru) WriteObject(comment);
         } else {
-            var (row, column) = ExcelHostExtensions.ResolveCellAddress(null, null, Address);
-            sheet.SetComment(row, column, Text, author, Initials);
+            var (row, column) = ExcelHostHelpers.ParseCellAddress(Address);
+            sheet.AddComment(row, column, Text, author, Initials);
             if (PassThru) WriteObject(ExcelCommentRecordService.CreateRecord(sheet.FindComments(new ExcelCommentFilter { A1Range = Address }).Single(), sheet.Name, sheet.Document.FilePath));
         }
     }

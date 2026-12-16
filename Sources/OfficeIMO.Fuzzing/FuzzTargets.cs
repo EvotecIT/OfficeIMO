@@ -94,7 +94,7 @@ internal static class FuzzTargets {
     }
 
     private static void OpenEmailStore(byte[] bytes) {
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "fuzz.pst");
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = "fuzz.pst" });
         int read = 0;
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
             try {

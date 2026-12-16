@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioConnector connector = Assert.Single(loaded.Pages[0].Connectors);
-            Assert.Equal(ConnectorKind.Straight, connector.Kind);
+            Assert.Equal(ConnectorKind.Straight, connector.RoutingKind);
         }
 
         [Fact]
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioConnector connector = Assert.Single(loaded.Pages[0].Connectors);
-            Assert.Equal(ConnectorKind.RightAngle, connector.Kind);
+            Assert.Equal(ConnectorKind.RightAngle, connector.RoutingKind);
         }
 
         [Fact]
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioConnector connector = Assert.Single(loaded.Pages[0].Connectors);
-            Assert.Equal(ConnectorKind.Curved, connector.Kind);
+            Assert.Equal(ConnectorKind.Curved, connector.RoutingKind);
         }
 
         [Fact]
@@ -406,8 +406,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = loaded.Pages[0];
             VisioShape start = page.Shapes[0];
 
-            page.Shapes.RemoveAt(0);
-            page.Shapes.Add(start);
+            page.ShapeList.RemoveAt(0);
+            page.ShapeList.Add(start);
 
             string expectedOrder = "Shape:Connector|" + string.Join("|", page.Shapes.Select(shape => $"Shape:{shape.NameU}"));
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -1208,7 +1208,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             loaded.UseMastersByDefault = true;
-            loaded.Pages[0].Shapes.Insert(0, new VisioShape("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Diamond") { NameU = "Diamond" });
+            loaded.Pages[0].ShapeList.Insert(0, new VisioShape("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Diamond") { NameU = "Diamond" });
 
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             loaded.Save(savedPath);
@@ -1297,7 +1297,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle") { NameU = "Rectangle" });
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle") { NameU = "Rectangle" });
             document.Save();
 
             RewritePage(filePath, pageDoc => {
@@ -1319,9 +1319,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector(start, end) { Kind = kind });
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector(start, end) { RoutingKind = kind });
             document.Save();
             return filePath;
         }
@@ -1330,7 +1330,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Shape"));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Shape"));
             document.Save();
             return filePath;
         }
@@ -1340,7 +1340,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             document.PackageTheme = new VisioPackageTheme { Name = "Office Theme" };
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), string.Empty));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), string.Empty));
             document.Save();
             return filePath;
         }
@@ -1350,7 +1350,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle") { NameU = "Rectangle" });
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle") { NameU = "Rectangle" });
             document.Save();
             return filePath;
         }

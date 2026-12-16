@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO Studio"
+  ],
+  "description": "Studio shows errors from commands and start screen tools in the current window."
+}

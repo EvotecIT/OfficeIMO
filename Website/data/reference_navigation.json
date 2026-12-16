@@ -523,7 +523,7 @@
         {
           "does": "Set title and author",
           "powershell": [
-            "Set-OfficePdfMetadata"
+            "Set-OfficePdfDocumentProperty"
           ],
           "dotnet": []
         }
@@ -1215,7 +1215,7 @@
         {
           "does": "Add shapes",
           "powershell": [
-            "Add-OfficeVisioRectangle"
+            "Add-OfficeVisioShape"
           ],
           "dotnet": []
         },
@@ -1410,7 +1410,7 @@
       "packages": [
         "OfficeIMO.Email",
         "OfficeIMO.Email.Html",
-        "OfficeIMO.Email.Image"
+        "OfficeIMO.Email.Pdf"
       ],
       "entryTypes": []
     },

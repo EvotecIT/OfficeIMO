@@ -24,6 +24,9 @@ namespace OfficeIMO.Word {
 
     /// <summary>Controls access, persistence, and package behavior when loading a Word document.</summary>
     public sealed partial class WordLoadOptions : DocumentLoadOptions {
+        /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
+        public WordLoadOptions Clone() => Snapshot();
+
         internal WordLoadOptions Snapshot() {
             var copy = (WordLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();

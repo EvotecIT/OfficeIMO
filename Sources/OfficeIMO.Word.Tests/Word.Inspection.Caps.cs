@@ -31,7 +31,7 @@ public partial class Word {
         paragraph.AddText("ForceCaps").EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = true }));
         WordHyperlink link = paragraph.AddHyperlink("Linked", new Uri("https://example.com/caps"));
         link.Runs.Single().EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = false }, new SmallCaps()));
-        paragraph.AddFootNote("Note");
+        paragraph.AddFootnote("Note");
         document.AddParagraph("Default");
         string before = SourceXml();
 
@@ -41,14 +41,14 @@ public partial class Word {
         Assert.Equal(2, snapshots.Length);
         Assert.Equal(new[] { "Inherited", "Reset", "Character", "Direct", "Implicit", "ForceCaps", "Linked", "" },
             snapshots[0].Runs.Select(run => run.Text));
-        Assert.Equal(new string?[] { nameof(WordCapsStyle.SmallCaps), null, nameof(WordCapsStyle.Caps), null,
-            nameof(WordCapsStyle.Caps), nameof(WordCapsStyle.Caps), nameof(WordCapsStyle.SmallCaps),
-            nameof(WordCapsStyle.SmallCaps) }, snapshots[0].Runs.Select(run => run.CapsStyle));
+        Assert.Equal(new OfficeCapitalization[] { OfficeCapitalization.SmallCaps, OfficeCapitalization.None, OfficeCapitalization.AllCaps, OfficeCapitalization.None,
+            OfficeCapitalization.AllCaps, OfficeCapitalization.AllCaps, OfficeCapitalization.SmallCaps,
+            OfficeCapitalization.SmallCaps }, snapshots[0].Runs.Select(run => run.Capitalization));
         Assert.True(snapshots[0].Runs[6].IsHyperlink);
         Assert.Equal("https://example.com/caps", snapshots[0].Runs[6].HyperlinkUri);
         WordFootnoteInfo note = Assert.Single(snapshots[0].Runs, run => run.Footnote != null).Footnote!;
-        Assert.Equal(nameof(WordCapsStyle.Caps), Assert.Single(Assert.Single(note.Paragraphs).Runs, run => run.Text == "Note").CapsStyle);
-        Assert.Equal(nameof(WordCapsStyle.Caps), Assert.Single(snapshots[1].Runs).CapsStyle);
+        Assert.Equal(OfficeCapitalization.AllCaps, Assert.Single(Assert.Single(note.Paragraphs).Runs, run => run.Text == "Note").Capitalization);
+        Assert.Equal(OfficeCapitalization.AllCaps, Assert.Single(snapshots[1].Runs).Capitalization);
         Assert.Equal(before, SourceXml());
 
         WordPartXml.EditStyles(document, styles => {
@@ -60,9 +60,9 @@ public partial class Word {
         WordParagraphInfo[] refreshed = Assert.Single(document.Inspect(includeImageBytes: false).Sections)
             .Elements.OfType<WordParagraphInfo>().ToArray();
 
-        Assert.Equal(new string?[] { nameof(WordCapsStyle.Caps), nameof(WordCapsStyle.Caps), null, null,
-            nameof(WordCapsStyle.Caps), nameof(WordCapsStyle.Caps), nameof(WordCapsStyle.SmallCaps),
-            nameof(WordCapsStyle.Caps) }, refreshed[0].Runs.Select(run => run.CapsStyle));
+        Assert.Equal(new OfficeCapitalization[] { OfficeCapitalization.AllCaps, OfficeCapitalization.AllCaps, OfficeCapitalization.None, OfficeCapitalization.None,
+            OfficeCapitalization.AllCaps, OfficeCapitalization.AllCaps, OfficeCapitalization.SmallCaps,
+            OfficeCapitalization.AllCaps }, refreshed[0].Runs.Select(run => run.Capitalization));
         Assert.Equal(edited, SourceXml());
 
         string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml

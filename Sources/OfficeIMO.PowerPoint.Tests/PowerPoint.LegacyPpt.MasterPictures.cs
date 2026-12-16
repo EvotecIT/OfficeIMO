@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             OfficeXmlNode drawing = PowerPointShape.NonVisualDrawingElement(masterTable, create: false);
             drawing.SetAttribute("id", "100");
             drawing.SetAttribute("name", "Merged master table");
-            slide.RemoveShape(sourceTable);
+            sourceTable.Remove();
             var masterPart = MainMaster(presentation);
             masterPart.Root.Child(p, "cSld").Child(p, "spTree").Append(masterTable);
             masterPart.MarkEdited();
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(input);
             Assert.All(reopened.Slides, slide => Assert.Equal(imageBytes,
-                Assert.Single(slide.Images).GetImageBytes()));
+                Assert.Single(slide.Images).ToBytes()));
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
             int layoutIndex = seed.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
             PowerPointSlide slide = seed.AddSlide(0, layoutIndex);
             using var image = new MemoryStream(imageBytes, writable: false);
-            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png,
+            slide.AddImage(image,
                 OfficeLength.Emus(450000L), OfficeLength.Emus(300000L), OfficeLength.Emus(800000L), OfficeLength.Emus(600000L));
 
             using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => {
@@ -425,7 +425,7 @@ namespace OfficeIMO.Tests {
             bool expectedHidden = false) {
             PowerPointImage picture = Assert.IsType<PowerPointImage>(
                 Assert.Single(shapes, shape => shape is PowerPointImage));
-            Assert.Equal(imageBytes, picture.GetImageBytes());
+            Assert.Equal(imageBytes, picture.ToBytes());
             Assert.Equal(expectedHidden, picture.Hidden);
             var markup = new P.Picture(System.Text.Encoding.UTF8.GetString(picture.XmlElement.OuterXml()));
             A.PictureLocks locks = Assert.IsType<A.PictureLocks>(

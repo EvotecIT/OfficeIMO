@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 3,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(9000));
+                PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(9000) });
 
                 table.RowHeightsEvenly();
 
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 3,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(9000));
+                PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(9000) });
 
                 Assert.Equal(3000, (table.GetRowHeight(0)).ToEmus());
                 Assert.Equal(3000, (table.GetRowHeight(1)).ToEmus());
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 2,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(9000));
+                PowerPointTable table = slide.AddTable(2, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(9000) });
 
                 table.RowHeightsByRatio(1, 2);
 
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 1,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
+                PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(2000) });
 
                 table.ColumnWidth(0,global::OfficeIMO.OfficeLength.Points(72));
                 table.RowHeight(0,global::OfficeIMO.OfficeLength.Centimeters(1.0));
@@ -89,13 +89,13 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 2,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(3000));
+                PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(3000) });
 
-                table.CellAlignment(PowerPointTextAlignment.Center, OfficeTextVerticalAlignment.Center,
+                table.CellAlignment(OfficeAlignment.Center, OfficeTextVerticalAlignment.Center,
                     startRow: 0, endRow: 0, startColumn: 0, endColumn: 1);
 
-                Assert.Equal(PowerPointTextAlignment.Center, table.GetCell(0, 0).HorizontalAlignment);
-                Assert.Equal(PowerPointTextAlignment.Center, table.GetCell(0, 1).HorizontalAlignment);
+                Assert.Equal(OfficeAlignment.Center, table.GetCell(0, 0).HorizontalAlignment);
+                Assert.Equal(OfficeAlignment.Center, table.GetCell(0, 1).HorizontalAlignment);
                 Assert.Null(table.GetCell(1, 0).HorizontalAlignment);
             } finally {
                 if (File.Exists(filePath)) {
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 1,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
+                PowerPointTable table = slide.AddTable(1, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(2000) });
 
                 table.CellPadding(global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5));
 
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 PowerPointSlide slide = presentation.AddSlide();
-                PowerPointTable table = slide.AddTable(rows: 1,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
+                PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(2000) });
 
                 table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), width: global::OfficeIMO.OfficeLength.Points(1));
 
@@ -150,10 +150,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    PowerPointTable table = slide.AddTable(rows: 1,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
+                    PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Emus(0), Top = global::OfficeIMO.OfficeLength.Emus(0), Width = global::OfficeIMO.OfficeLength.Emus(4000), Height = global::OfficeIMO.OfficeLength.Emus(2000) });
 
                     table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), width: global::OfficeIMO.OfficeLength.Points(1),
-                        dash: PowerPointLineDashStyle.Dash);
+                        dash: OfficeStrokeDashStyle.Dash);
                     presentation.Save();
                 }
 

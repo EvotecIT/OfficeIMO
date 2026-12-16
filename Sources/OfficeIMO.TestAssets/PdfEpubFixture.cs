@@ -8,9 +8,9 @@ internal static class PdfEpubFixture {
         document.Content.Paragraph(p => p.AddText("Native opening paragraph."))
             .Paragraph(p => p.AddBookmarkLink("See the scanned page", "scan"))
             .PageBreak().Bookmark("scan")
-            .Canvas(canvas => canvas.Image(scan, Pt(65), Pt(10), Pt(110), Pt(160), alternativeText: "Scanned page"));
+            .Canvas(canvas => canvas.Image(scan, Pt(65), Pt(10), Pt(110), Pt(160), altText: "Scanned page"));
         if (secondScan)
-            document.Content.PageBreak().Canvas(canvas => canvas.Image(scan, Pt(65), Pt(10), Pt(110), Pt(160), alternativeText: "Second scanned page"));
+            document.Content.PageBreak().Canvas(canvas => canvas.Image(scan, Pt(65), Pt(10), Pt(110), Pt(160), altText: "Second scanned page"));
         return document.ToBytes();
     }
 
@@ -37,11 +37,15 @@ internal static class PdfEpubFixture {
         return document.ToBytes();
     }
 
-    private static PdfDocument NewDocument(int width, int height) => PdfDocument.Create(new PdfCreateOptions {
-        PageSetup = { Size = new PdfPageSize(Pt(width), Pt(height)) },
-        CreateOutlineFromHeadings = false,
-        DefaultFont = PdfStandardFont.Helvetica
-    }).Meta(title: "Field guide");
+    private static PdfDocument NewDocument(int width, int height) {
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = { Size = new OfficePageSize(Pt(width), Pt(height)) },
+            CreateOutlineFromHeadings = false,
+            DefaultFont = PdfStandardFont.Helvetica
+        });
+        document.UpdateProperties(new PdfDocumentProperties { Title = "Field guide" });
+        return document;
+    }
 
     private static void RunningContent(PdfPageCanvas canvas, int page) {
         Text(canvas, "COAST SURVEY BULLETIN", 14, 8);

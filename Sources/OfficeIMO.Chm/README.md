@@ -36,7 +36,7 @@ Topics follow contents order, then unlisted HTML topics in ordinal path order. C
 
 | Package | Entry point | Result |
 | --- | --- | --- |
-| `OfficeIMO.Chm` | `ToHtmlDocument()` | Linked canonical HTML book; the fidelity report goes to `OnReport` |
+| `OfficeIMO.Chm` | `ToHtmlConversionDocument()` | Linked canonical HTML book; the fidelity report goes to `OnReport` |
 | [OfficeIMO.Chm.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Chm.Markdown/README.md) | `ToMarkdown()`, `SaveAsMarkdown()` | Linked Markdown book and fidelity report |
 | [OfficeIMO.Chm.Epub](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Chm.Epub/README.md) | `ToEpub()`, `SaveAsEpub()` | Reflowable EPUB with contents and embedded resources |
 | [OfficeIMO.Chm.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Chm.Pdf/README.md) | `ToPdf()` / `SaveAsPdf()` | Independently rendered topic pages and combined fidelity evidence |
@@ -44,7 +44,7 @@ Topics follow contents order, then unlisted HTML topics in ordinal path order. C
 
 ```csharp
 ChmConversionReport? report = null;
-OfficeIMO.Html.HtmlConversionDocument htmlBook = book.ToHtmlDocument(new ChmConversionOptions {
+OfficeIMO.Html.HtmlConversionDocument htmlBook = book.ToHtmlConversionDocument(new ChmConversionOptions {
     TopicPaths = new[] { "/introduction.html", "/installation.html" },
     MaxOutputBytes = 32L * 1024 * 1024,
     OnReport = finished => report = (ChmConversionReport)finished
@@ -61,7 +61,7 @@ Default read limits are 128 MiB input, 256 MiB expanded LZX data, 32 MiB per ent
 
 Linked books retain each topic's language, reading direction, and inert container attributes. The first selected topic supplies the book's primary language; the help-book locale supplies a language when the topic has no declaration. EPUB callers can override the publication language with `EpubManuscriptOptions.Language`.
 
-`ChmTopic.ToHtmlDocument()` exposes the existing inert HTML model. `ConfigureRenderOptions(options, topic.Path)` supplies a virtual `chm://archive/` base and an archive-only resource resolver. It replaces an existing resolver; remote images, fonts, stylesheets, and files are never loaded by CHM conversion.
+`ChmTopic.ToHtmlConversionDocument()` exposes the existing inert HTML model. `ConfigureRenderOptions(options, topic.Path)` supplies a virtual `chm://archive/` base and an archive-only resource resolver. It replaces an existing resolver; remote images, fonts, stylesheets, and files are never loaded by CHM conversion.
 
 The package references `OfficeIMO.Core` and `OfficeIMO.Html`. LZX decoding is shared with OneNote in Core; HTML parsing and charset services retain their existing provider boundary. There is no CHMLib, Windows API, external executable, or new third-party codec dependency in the product.
 

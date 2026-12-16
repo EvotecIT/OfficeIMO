@@ -9,9 +9,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates paragraph style, spacing, indentation, and pagination hints.</summary>
 /// <example>
 ///   <summary>Style a paragraph in a Word DSL.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext</code>
 ///   <para>Applies a heading style and keeps it with the next paragraph.</para>
+/// </example>
+/// <example>
+///   <summary>Indent every note in a document.</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
+/// Get-OfficeWordParagraph -Document $doc -Pattern '^Note:' |
+///     Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Finds paragraphs that start with Note: and indents and spaces them consistently.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordParagraph", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
@@ -23,7 +31,7 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
 
     /// <summary>Paragraph style to apply.</summary>
     [Parameter]
-    public WordParagraphStyles? Style { get; set; }
+    public WordParagraphStyle? Style { get; set; }
 
     /// <summary>Paragraph style id to apply.</summary>
     [Parameter]
@@ -67,7 +75,7 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
 
     /// <summary>Line spacing calculation rule.</summary>
     [Parameter]
-    public WordLineSpacingRule? LineSpacingRule { get; set; }
+    public OfficeLineSpacingRule? LineSpacingRule { get; set; }
 
     /// <summary>Start the paragraph on a new page.</summary>
     [Parameter]
@@ -106,36 +114,36 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
             throw new PSInvalidOperationException("Provide a Word paragraph or run this command inside a Word paragraph DSL scope.");
         }
 
-        WordParagraphAlignment? alignment = Alignment switch {
+        OfficeAlignment? alignment = Alignment switch {
             null => null,
-            OfficeAlignment.Left => WordParagraphAlignment.Left,
-            OfficeAlignment.Start => WordParagraphAlignment.Start,
-            OfficeAlignment.Right => WordParagraphAlignment.Right,
-            OfficeAlignment.End => WordParagraphAlignment.End,
-            OfficeAlignment.Center => WordParagraphAlignment.Center,
-            OfficeAlignment.Justify => WordParagraphAlignment.Both,
-            OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
+            OfficeAlignment.Left => OfficeAlignment.Left,
+            OfficeAlignment.Start => OfficeAlignment.Start,
+            OfficeAlignment.Right => OfficeAlignment.Right,
+            OfficeAlignment.End => OfficeAlignment.End,
+            OfficeAlignment.Center => OfficeAlignment.Center,
+            OfficeAlignment.Justify => OfficeAlignment.Justify,
+            OfficeAlignment.Distribute => OfficeAlignment.Distribute,
             _ => throw new PSArgumentException("Alignment must be a horizontal paragraph alignment.")
         };
         bool spacingBound = IsBound(nameof(LineSpacing)) || LineSpacingRule.HasValue;
-        WordLineSpacing? spacing = paragraph.LineSpacing;
+        OfficeLineSpacing? spacing = paragraph.LineSpacing;
         if (IsBound(nameof(LineSpacing))) {
             if (!LineSpacing.HasValue) {
                 if (LineSpacingRule.HasValue) throw new PSArgumentException("Provide a line height with LineSpacingRule.");
                 spacing = null;
             } else {
-                WordLineSpacingRule rule = LineSpacingRule ?? (spacing?.Rule == WordLineSpacingRule.AtLeast ? WordLineSpacingRule.AtLeast : WordLineSpacingRule.Exact);
+                OfficeLineSpacingRule rule = LineSpacingRule ?? (spacing?.Rule == OfficeLineSpacingRule.AtLeast ? OfficeLineSpacingRule.AtLeast : OfficeLineSpacingRule.Exact);
                 spacing = rule switch {
-                    WordLineSpacingRule.Exact => WordLineSpacing.Exact(LineSpacing.Value),
-                    WordLineSpacingRule.AtLeast => WordLineSpacing.AtLeast(LineSpacing.Value),
+                    OfficeLineSpacingRule.Exact => OfficeLineSpacing.Exact(LineSpacing.Value),
+                    OfficeLineSpacingRule.AtLeast => OfficeLineSpacing.AtLeast(LineSpacing.Value),
                     _ => throw new PSArgumentException("LineSpacing is a physical height; select Exact or AtLeast instead of Auto.")
                 };
             }
         } else if (LineSpacingRule.HasValue) {
             spacing = LineSpacingRule.Value switch {
-                WordLineSpacingRule.Auto when spacing?.MultipleValue is double multiple => WordLineSpacing.Multiple(multiple),
-                WordLineSpacingRule.Exact when spacing?.Height is OfficeLength height => WordLineSpacing.Exact(height),
-                WordLineSpacingRule.AtLeast when spacing?.Height is OfficeLength minimum => WordLineSpacing.AtLeast(minimum),
+                OfficeLineSpacingRule.Multiple when spacing?.MultipleValue is double multiple => OfficeLineSpacing.Multiple(multiple),
+                OfficeLineSpacingRule.Exact when spacing?.Height is OfficeLength height => OfficeLineSpacing.Exact(height),
+                OfficeLineSpacingRule.AtLeast when spacing?.Height is OfficeLength minimum => OfficeLineSpacing.AtLeast(minimum),
                 _ => throw new PSArgumentException("Provide LineSpacing when changing between a line multiple and a physical height.")
             };
         }
@@ -144,19 +152,19 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
         if (!string.IsNullOrWhiteSpace(StyleId)) paragraph.StyleId(StyleId!);
         if (Alignment.HasValue) paragraph.Alignment = alignment;
         if (CharacterAlignment.HasValue) paragraph.VerticalCharacterAlignmentOnLine = CharacterAlignment.Value;
-        if (IsBound(nameof(IndentationBefore)) && IndentationBefore.HasValue) paragraph.IndentationBefore = IndentationBefore.Value;
-        if (IsBound(nameof(IndentationAfter)) && IndentationAfter.HasValue) paragraph.IndentationAfter = IndentationAfter.Value;
-        if (IsBound(nameof(IndentationFirstLine)) && IndentationFirstLine.HasValue) paragraph.IndentationFirstLine = IndentationFirstLine.Value;
-        if (IsBound(nameof(IndentationHanging)) && IndentationHanging.HasValue) paragraph.IndentationHanging = IndentationHanging.Value;
+        if (IsBound(nameof(IndentationBefore)) && IndentationBefore.HasValue) paragraph.IndentStart = IndentationBefore.Value;
+        if (IsBound(nameof(IndentationAfter)) && IndentationAfter.HasValue) paragraph.IndentEnd = IndentationAfter.Value;
+        if (IsBound(nameof(IndentationFirstLine)) && IndentationFirstLine.HasValue) paragraph.FirstLineIndent = IndentationFirstLine.Value;
+        if (IsBound(nameof(IndentationHanging)) && IndentationHanging.HasValue) paragraph.HangingIndent = IndentationHanging.Value;
         if (spacingBound) paragraph.LineSpacing = spacing;
-        if (IsBound(nameof(SpacingBefore)) && SpacingBefore.HasValue) paragraph.LineSpacingBefore = SpacingBefore.Value;
-        if (IsBound(nameof(SpacingAfter)) && SpacingAfter.HasValue) paragraph.LineSpacingAfter = SpacingAfter.Value;
+        if (IsBound(nameof(SpacingBefore)) && SpacingBefore.HasValue) paragraph.SpacingBefore = SpacingBefore.Value;
+        if (IsBound(nameof(SpacingAfter)) && SpacingAfter.HasValue) paragraph.SpacingAfter = SpacingAfter.Value;
         if (BoundSwitch(nameof(PageBreakBefore)) is bool pagebreakbefore) paragraph.PageBreakBefore = pagebreakbefore;
         if (BoundSwitch(nameof(KeepWithNext)) is bool keepwithnext) paragraph.KeepWithNext = keepwithnext;
         if (BoundSwitch(nameof(KeepLinesTogether)) is bool keeplinestogether) paragraph.KeepLinesTogether = keeplinestogether;
         if (BoundSwitch(nameof(AvoidWidowAndOrphan)) is bool avoidwidowandorphan) paragraph.AvoidWidowAndOrphan = avoidwidowandorphan;
         if (TextDirection.HasValue) paragraph.TextDirection = TextDirection.Value;
-        if (BoundSwitch(nameof(BiDi)) is bool bidi) paragraph.BiDi = bidi;
+        if (BoundSwitch(nameof(BiDi)) is bool bidi) paragraph.RightToLeft = bidi;
 
         if (PassThru.IsPresent)
         {

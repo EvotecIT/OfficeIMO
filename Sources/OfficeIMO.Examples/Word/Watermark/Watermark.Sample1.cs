@@ -31,7 +31,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine(document.Sections[0].PageSetup.Margins.Type);
 
                 Console.WriteLine("----");
-                var watermark = section0Header.AddWatermark(WordWatermarkStyle.Text, "Watermark");
+                var watermark = section0Header.AddWatermark(new WordWatermarkOptions { Text = "Watermark" });
                 watermark.Color = Color.Red;
 
                 Console.WriteLine(watermark.Color);
@@ -69,7 +69,7 @@ namespace OfficeIMO.Examples.Word {
 
                 Console.WriteLine("----");
                 section1.AddParagraph("Test");
-                section1Header.AddWatermark(WordWatermarkStyle.Text, "Draft");
+                section1Header.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
                 Console.WriteLine(checked((uint)(document.Sections[0].PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
                 Console.WriteLine(checked((uint)(document.Sections[0].PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));

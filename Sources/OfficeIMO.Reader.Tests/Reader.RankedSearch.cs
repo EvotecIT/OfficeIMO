@@ -12,10 +12,10 @@ public sealed class ReaderRankedSearchTests {
     private static OfficeDocumentReadResult WordReport() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Travel policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Travel policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Employees book travel through the portal. Revenue targets do not change travel rules.");
             document.AddParagraph("Meals are reimbursed up to the daily limit.");
-            document.AddParagraph("Quarterly revenue").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Quarterly revenue").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Revenue grew in every region. Subscription revenue and services revenue both rose.");
             document.AddParagraph("The north region reported record bookings.");
             document.Save();

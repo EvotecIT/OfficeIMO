@@ -34,7 +34,7 @@ public sealed class PrintDeliveryOptions {
     /// <summary>New local file a Windows file printer, such as Microsoft Print to PDF, writes. Other printers do not accept one.</summary>
     public string? OutputFilePath { get; set; }
     /// <summary>Highest resolution, from 72 through 600 DPI, used when sheets are sent as raster images. Defaults to 300.</summary>
-    public double MaximumRasterDpi { get; set; } = 300;
+    public double MaxRasterDpi { get; set; } = 300;
     /// <summary>Sends grayscale jobs to IPP printers and CUPS queues as gray raster sheets, so the printout matches the preview pixel for pixel.</summary>
     /// <remarks>By default a printer that takes PDF and converts it to monochrome itself receives the vector PDF, which is much faster and keeps text
     /// sharp, but its light fills and gray tones can differ from the preview.</remarks>
@@ -72,7 +72,7 @@ public sealed class PrintDeliveryOptions {
             throw new ArgumentException("The document name is invalid. Use null for the document's file name.", nameof(DocumentName));
         if (Copies is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(Copies));
         if (!OfficeRuntimeCompatibility.IsDefined(Duplex)) throw new ArgumentOutOfRangeException(nameof(Duplex));
-        if (!OfficeRuntimeCompatibility.IsFinite(MaximumRasterDpi) || MaximumRasterDpi is < 72 or > 600) throw new ArgumentOutOfRangeException(nameof(MaximumRasterDpi));
+        if (!OfficeRuntimeCompatibility.IsFinite(MaxRasterDpi) || MaxRasterDpi is < 72 or > 600) throw new ArgumentOutOfRangeException(nameof(MaxRasterDpi));
         if (PaperSourceId is not null && (string.IsNullOrWhiteSpace(PaperSourceId) || PaperSourceId.Length > 256 || PaperSourceId.Any(char.IsControl)))
             throw new ArgumentException("The paper-source identifier is invalid.", nameof(PaperSourceId));
         if (MediaTypeId is not null && (string.IsNullOrWhiteSpace(MediaTypeId) || MediaTypeId.Length > 255 || MediaTypeId.Any(char.IsControl)))

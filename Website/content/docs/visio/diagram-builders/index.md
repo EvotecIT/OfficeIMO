@@ -26,6 +26,7 @@ Region, actor, and service positions are grid cells (column, row).
 
 <!-- docs-picture: visio-architecture architecture.vsdx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
@@ -35,9 +36,9 @@ document.ArchitectureDiagram("Ordering platform", diagram => diagram
     .Title()
     .Legend()
     .Theme(VisioStyleTheme.Technical())
-    .PageSize(11, 6)
-    .ComponentSize(1.5, 0.9)
-    .Spacing(0.9, 0.7)
+    .PageSize(OfficeLength.Inches(11), OfficeLength.Inches(6))
+    .ComponentSize(OfficeLength.Inches(1.5), OfficeLength.Inches(0.9))
+    .Spacing(OfficeLength.Inches(0.9), OfficeLength.Inches(0.7))
     .Region("vnet", "Virtual Network", 1, 0, 3, 2)
     .Actor("users", "Customers", 0, 1)
     .Service("gateway", "Web shop", 1, 1)
@@ -64,6 +65,7 @@ document.Save();
 
 <!-- docs-picture: visio-flowchart approval.vsdx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
@@ -77,7 +79,7 @@ document.Flowchart("Approval", flow => flow
     .End("done", "Done")
     .Branch("approved", "No", "review"));
 
-document.Pages[0].FitToContent(0.7, 0.55);
+document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
 document.Save();
 ```
 

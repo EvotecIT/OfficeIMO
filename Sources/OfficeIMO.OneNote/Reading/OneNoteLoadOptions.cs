@@ -5,6 +5,9 @@ namespace OfficeIMO.OneNote;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OneNoteLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Default maximum input size: 512 MiB.</summary>
     public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
 
@@ -50,11 +53,11 @@ public sealed class OneNoteLoadOptions {
     /// <summary>Maximum nesting depth of compound MS-FSSHTTPB stream objects.</summary>
     public static int DefaultMaxStreamObjectDepth => 256;
 
-    /// <summary>
-    /// Maximum input size when the source length is available. Set to <see langword="null"/>
-    /// only when the caller deliberately accepts unbounded source sizes.
-    /// </summary>
-    public long? MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+    /// <summary>Default maximum nested section-group depth.</summary>
+    public const int DefaultMaxSectionGroupDepth = 32;
+
+    /// <summary>Maximum input size when the source length is available.</summary>
+    public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
 
     /// <summary>Maximum file-node-list fragments followed while resolving a revision store.</summary>
     public int MaxFileNodeListFragments { get; set; } = DefaultMaxFileNodeListFragments;
@@ -130,13 +133,47 @@ public sealed class OneNoteLoadOptions {
     /// </summary>
     public Func<string, bool>? ExternalFilePathFilter { get; set; }
 
+    /// <summary>
+    /// File name of a notebook loaded from a stream, such as <c>Team.onepkg</c>. It names the notebook and its diagnostics;
+    /// null uses <c>notebook.onepkg</c> for a package and <c>Open Notebook.onetoc2</c> for a table of contents.
+    /// </summary>
+    public string? SourceName { get; set; }
+
+    /// <summary>Loads each notebook section's pages and assets instead of returning table-of-contents metadata only.</summary>
+    public bool LoadSectionContent { get; set; } = true;
+
+    /// <summary>
+    /// Continues loading other notebook sections when one section is corrupt, encrypted, or uses an
+    /// unsupported legacy variant. The failed section remains in the hierarchy and a diagnostic is emitted.
+    /// </summary>
+    public bool ContinueOnSectionError { get; set; } = true;
+
+    /// <summary>Recursively loads nested section-group table-of-contents files.</summary>
+    public bool RecurseSectionGroups { get; set; } = true;
+
+    /// <summary>Includes the special <c>OneNote_RecycleBin</c> section group.</summary>
+    public bool IncludeRecycleBin { get; set; }
+
+    /// <summary>Maximum nested section-group depth.</summary>
+    public int MaxSectionGroupDepth { get; set; } = DefaultMaxSectionGroupDepth;
+
+    /// <summary>Maximum total number of table-of-contents entries across the notebook.</summary>
+    public int MaxNotebookEntries { get; set; } = 10000;
+
+    /// <summary>Maximum number of files stored in a <c>.onepkg</c> cabinet.</summary>
+    public int MaxPackageEntries { get; set; } = 10000;
+
+    /// <summary>Maximum total bytes after expanding a <c>.onepkg</c> cabinet.</summary>
+    public long MaxPackageExpandedBytes { get; set; } = 1024L * 1024L * 1024L;
+
+    /// <summary>Maximum expanded size of one <c>.onepkg</c> entry.</summary>
+    public long MaxPackageEntryBytes { get; set; } = DefaultMaxInputBytes;
+
     /// <summary>Resolves an external file-data name such as <c>{guid}.onebin</c>; set by package and round-trip readers.</summary>
     internal Func<string, OneNoteBinaryPayload?>? ExternalFileResolver { get; set; }
 
     internal void Validate() {
-        if (MaxInputBytes.HasValue && MaxInputBytes.Value < 1) {
-            throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), "MaxInputBytes must be greater than zero when specified.");
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxInputBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxFileNodeListFragments, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxFileNodes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxTransactionLogFragments, 1);

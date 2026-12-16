@@ -20,7 +20,7 @@ public sealed class McpOutputSchemaTests {
             string accdb = File("inventory.accdb"), message = File("message.eml"), bindings = File("sales.json");
             using (var document = WordDocument.Create(docx)) {
                 document.Properties.Author = "Author";
-                document.AddParagraph("Quarterly report").AddComment("Reviewer", "RV", "Check this");
+                document.AddParagraph("Quarterly report").AddComment("Check this", "Reviewer", "RV");
                 document.AddParagraph().AddText("Needs an image description");
                 document.Save();
             }
@@ -42,12 +42,16 @@ public sealed class McpOutputSchemaTests {
             }
             string report = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc");
             string notes = Path.Combine(AppContext.BaseDirectory, "Fixtures", "OneNote", "testOneNoteEmbeddedWordDoc.one");
+            string locked = File("locked.pdf");
+            const string PasswordVariable = "OFFICEIMO_SCHEMA_TEST_PDF_PASSWORD";
+            Environment.SetEnvironmentVariable(PasswordVariable, "synthetic-owner");
+            await System.IO.File.WriteAllBytesAsync(locked, PdfDocument.Load(System.IO.File.ReadAllBytes(pdf)).Security
+                .Encrypt(new("synthetic-reader") { OwnerPassword = "synthetic-owner" }).Pdf);
             var service = new OfficeImoAgentService(new AgentPathPolicy([root, AppContext.BaseDirectory]),
-                pdfOcrCatalog: new OcrEngineCatalog().Register(new WordProvider()));
+                pdfOcrCatalog: new OcrEngineCatalog().Register(new WordProvider()), pdfPasswordEnvironmentVariables: [PasswordVariable]);
             var tools = new OfficeImoMcpTools(service);
             string hit = (await service.SearchAsync(docx, "Quarterly")).Results[0].Id;
             string sourceId = (await service.InspectAsync(docx)).SourceId;
-            string first = (await service.InspectAsync(pdf)).SourceId, second = (await service.InspectAsync(revised)).SourceId;
 
             var outputs = new List<(string Tool, CallToolResult Result)> {
                 ("officeimo_inspect", await tools.InspectAsync(docx)),
@@ -55,7 +59,7 @@ public sealed class McpOutputSchemaTests {
                 ("officeimo_search", await tools.SearchAsync(docx, "Quarterly")),
                 ("officeimo_search_email", await tools.SearchEmailAsync(root, "needle")),
                 ("officeimo_fetch", await tools.FetchAsync(sourceId, hit)),
-                ("officeimo_capabilities", tools.Capabilities(".docx", "convert")),
+                ("officeimo_list_capabilities", tools.Capabilities(".docx", "convert")),
                 ("officeimo_convert", await tools.ConvertAsync(docx, File("report.pdf"))),
                 ("officeimo_convert", await tools.ConvertAsync(docx, File("report.md"))),
                 ("officeimo_convert", await tools.ConvertAsync(File("data.yaml"), File("data.json"))),
@@ -68,17 +72,22 @@ public sealed class McpOutputSchemaTests {
                 ("officeimo_extract_onenote_files", await tools.ExtractOneNoteFilesAsync(notes, File("onenote"))),
                 ("officeimo_inspect_report", await tools.InspectReportAsync(report)),
                 ("officeimo_export_report", await tools.ExportReportAsync(report, File("sales.pdf"), bindings)),
-                ("officeimo_pdf", await tools.PdfAsync(pdf, File("extracted.pdf"), "extract", "last,1")),
-                ("officeimo_pdf_assemble", await tools.AssemblePdfAsync([pdf, scan], File("assembled.pdf"))),
-                ("officeimo_pdf_compare", await tools.ComparePdfAsync(first, second, File("compared.html"))),
-                ("officeimo_pdf_convert_to_pdfa", await tools.ConvertToPdfAAsync(attached, File("archive.pdf"))),
-                ("officeimo_pdf_export_pages", await tools.ExportPdfPagesAsync(pdf, File("pages"), pages: "1", dpi: 72)),
-                ("officeimo_pdf_extract_assets", await tools.ExtractPdfAssetsAsync(pdf, File("assets"))),
-                ("officeimo_pdf_ocr", await tools.SearchablePdfAsync(scan, File("searchable.pdf"), "words", dpi: 72)),
-                ("officeimo_pdf_ocr_providers", tools.PdfOcrProviders()),
-                ("officeimo_pdf_print_plan", await tools.PdfPrintPlanAsync(pdf)),
-                ("officeimo_pdf_redline", await tools.RedlinePdfAsync(first, second, File("redline.pdf"))),
-                ("officeimo_pdf_split", await tools.SplitPdfAsync(pdf, File("parts")))
+                ("officeimo_extract_pdf_pages", await tools.ExtractPdfPagesAsync(pdf, File("extracted.pdf"), "last,1")),
+                ("officeimo_decrypt_pdf", await tools.DecryptPdfAsync(locked, File("decrypted.pdf"), PasswordVariable)),
+                ("officeimo_optimize_pdf", await tools.OptimizePdfAsync(pdf, File("optimized.pdf"))),
+                ("officeimo_sanitize_pdf", await tools.SanitizePdfAsync(pdf, File("sanitized.pdf"))),
+                ("officeimo_flatten_pdf", await tools.FlattenPdfAsync(pdf, File("flattened.pdf"), acknowledgeRasterOutput: true, pages: "1", dpi: 72)),
+                ("officeimo_export_images", await tools.ExportImagesAsync(pdf, File("images"), pages: "1", scale: 0.5)),
+                ("officeimo_assemble_pdf", await tools.AssemblePdfAsync([pdf, scan], File("assembled.pdf"))),
+                ("officeimo_compare_pdf", await tools.ComparePdfAsync(pdf, revised, File("compared.html"))),
+                ("officeimo_convert_pdf_to_pdfa", await tools.ConvertToPdfAAsync(attached, File("archive.pdf"))),
+                ("officeimo_export_pdf_pages", await tools.ExportPdfPagesAsync(pdf, File("pages"), pages: "1", dpi: 72)),
+                ("officeimo_extract_pdf_assets", await tools.ExtractPdfAssetsAsync(pdf, File("assets"))),
+                ("officeimo_ocr_pdf", await tools.SearchablePdfAsync(scan, File("searchable.pdf"), "words", dpi: 72)),
+                ("officeimo_list_pdf_ocr_providers", tools.PdfOcrProviders()),
+                ("officeimo_plan_pdf_print", await tools.PdfPrintPlanAsync(pdf)),
+                ("officeimo_redline_pdf", await tools.RedlinePdfAsync(pdf, revised, File("redline.pdf"))),
+                ("officeimo_split_pdf", await tools.SplitPdfAsync(pdf, File("parts")))
             };
 
             Dictionary<string, JsonElement> schemas = PublishedSchemas(tools);

@@ -70,7 +70,7 @@ public sealed class EpubMergeNestedSelectorContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Nested selectors", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Nested selectors", Language = "en" });
         foreach (string id in new[] { "one", "two" }) book.AddChapter(id, "EPUB/" + id + ".xhtml", id,
             "<section class='chapter'><h1 id='heading'>" + id + "</h1></section>");
         return book;

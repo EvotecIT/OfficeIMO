@@ -11,13 +11,11 @@ namespace PSWriteOffice.Cmdlets.Csv;
 /// <para>Use <c>ConvertTo-OfficeCsv</c> when the destination should be CSV text in the pipeline.</para>
 /// <example>
 ///   <summary>Export objects to a CSV file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$data | Export-OfficeCsv -Path .\export.csv</code>
 ///   <para>Streams PowerShell objects into a CSV file.</para>
 /// </example>
 /// <example>
 ///   <summary>Export with culture list separator.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$data | Export-OfficeCsv -Path .\export.csv -UseCulture -Culture pl-PL</code>
 ///   <para>Uses the selected culture list separator as the delimiter.</para>
 /// </example>
@@ -40,19 +38,17 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     private bool _skipOutput;
     private bool _wroteOutput;
 
-    /// <summary>Objects to export into CSV rows, or a CsvDocument to export (alias Document).</summary>
+    /// <summary>Objects to export into CSV rows, or a CsvDocument to export.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetInputObjectPathDelimiter)]
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetInputObjectPathCulture)]
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetInputObjectLiteralPathDelimiter)]
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetInputObjectLiteralPathCulture)]
-    [Alias("Document")]
     [AllowNull, AllowEmptyString, AllowEmptyCollection]
     public object? InputObject { get; set; }
 
     /// <summary>Destination CSV path.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetInputObjectPathDelimiter)]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetInputObjectPathCulture)]
-    [Alias("FilePath", "OutputPath", "OutPath")]
     public string? Path { get; set; }
 
     /// <summary>Literal destination CSV path. Wildcards are not expanded.</summary>
@@ -88,9 +84,9 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     [OfficeEncodingTransformation]
     public Encoding? Encoding { get; set; }
 
-    /// <summary>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</summary>
+    /// <summary>Write the encoding's replacement character for a character the encoding cannot represent, unless the encoding itself is set up to throw. Without it such a character stops the export.</summary>
     [Parameter]
-    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
+    public SwitchParameter AllowLoss { get; set; }
 
     /// <summary>Compression used when writing the CSV file.</summary>
     [Parameter]
@@ -158,7 +154,6 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
 
     /// <summary>Do not overwrite an existing CSV file.</summary>
     [Parameter]
-    [Alias("NoOverwrite")]
     public SwitchParameter NoClobber { get; set; }
 
     /// <summary>Allow overwriting read-only files and appending rows with missing existing columns.</summary>
@@ -489,7 +484,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             IncludeHeader = includeHeader ?? !NoHeader.IsPresent,
             Culture = Culture ?? CultureInfo.InvariantCulture,
             Encoding = Encoding,
-            LossPolicy = LossPolicy,
+            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
             CompressionType = CompressionType,
             CompressionLevel = CompressionLevel,
             FormulaInjectionPolicy = FormulaInjectionPolicy,

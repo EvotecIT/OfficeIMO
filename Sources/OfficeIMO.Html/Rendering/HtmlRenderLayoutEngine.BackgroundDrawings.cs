@@ -35,7 +35,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             area.Width,
             area.Height,
             visuals.Count,
-            alternativeText: null,
+            altText: null,
             linkUri: null,
             source: visualSourceDescription));
     }
@@ -65,7 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             tileWidth,
             tileHeight,
             0,
-            alternativeText: null,
+            altText: null,
             linkUri: null,
             source: visualSourceDescription);
         visuals.Add(new HtmlRenderClipGroup(

@@ -83,7 +83,7 @@ namespace OfficeIMO.Pdf.Word {
 
                     if (!pageEmitted) {
                         provisionalPageBreak?.Remove();
-                        provisionalSection?.RemoveSection();
+                        provisionalSection?.Remove();
                     }
                     emittedContent |= pageEmitted;
                     continue;
@@ -147,7 +147,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
                 if (!pageEmitted) {
                     provisionalPageBreak?.Remove();
-                    provisionalSection?.RemoveSection();
+                    provisionalSection?.Remove();
                 }
                 emittedContent |= pageEmitted;
             }
@@ -607,8 +607,8 @@ namespace OfficeIMO.Pdf.Word {
                 PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
                 string page = link.PageNumber.ToString(CultureInfo.InvariantCulture);
                 WordParagraph hyperlink = target.IsUri
-                    ? paragraph.AddHyperlink(segment.Text, target.Uri!, addStyle: true, tooltip: "Imported PDF link from page " + page).Paragraph
-                    : paragraph.AddHyperlink(segment.Text, target.Anchor!, addStyle: true, tooltip: "Imported PDF internal link from page " + page).Paragraph;
+                    ? paragraph.AddHyperlink(segment.Text, target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + page }).Paragraph
+                    : paragraph.AddBookmarkLink(segment.Text, target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + page }).Paragraph;
                 if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
                 if (segment.IsBold) hyperlink.Bold();
                 if (segment.IsItalic) hyperlink.Italic();
@@ -755,9 +755,9 @@ namespace OfficeIMO.Pdf.Word {
             ApplySourceParagraphSpacing(paragraph, options);
             WordParagraph hyperlink;
             if (target.IsUri) {
-                hyperlink = paragraph.AddHyperlink(text, target.Uri!, addStyle: true, tooltip: "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture)).Paragraph;
+                hyperlink = paragraph.AddHyperlink(text, target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
             } else {
-                hyperlink = paragraph.AddHyperlink(text, target.Anchor!, addStyle: true, tooltip: "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture)).Paragraph;
+                hyperlink = paragraph.AddBookmarkLink(text, target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
             }
             if (fontSizePoints > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(BoundEditableFontSize(fontSizePoints.Value));
             ReportReconstructedLink(link, target, text, options);
@@ -821,26 +821,26 @@ namespace OfficeIMO.Pdf.Word {
                 : fontSize;
         }
 
-        private static WordParagraphStyles MapHeadingStyle(int level) {
+        private static WordParagraphStyle MapHeadingStyle(int level) {
             switch (Math.Max(1, Math.Min(9, level))) {
                 case 1:
-                    return WordParagraphStyles.Heading1;
+                    return WordParagraphStyle.Heading1;
                 case 2:
-                    return WordParagraphStyles.Heading2;
+                    return WordParagraphStyle.Heading2;
                 case 3:
-                    return WordParagraphStyles.Heading3;
+                    return WordParagraphStyle.Heading3;
                 case 4:
-                    return WordParagraphStyles.Heading4;
+                    return WordParagraphStyle.Heading4;
                 case 5:
-                    return WordParagraphStyles.Heading5;
+                    return WordParagraphStyle.Heading5;
                 case 6:
-                    return WordParagraphStyles.Heading6;
+                    return WordParagraphStyle.Heading6;
                 case 7:
-                    return WordParagraphStyles.Heading7;
+                    return WordParagraphStyle.Heading7;
                 case 8:
-                    return WordParagraphStyles.Heading8;
+                    return WordParagraphStyle.Heading8;
                 default:
-                    return WordParagraphStyles.Heading9;
+                    return WordParagraphStyle.Heading9;
             }
         }
 
@@ -864,8 +864,8 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static void ApplyCompactSpacing(WordParagraph paragraph) {
-            paragraph.LineSpacingBefore = OfficeLength.Zero;
-            paragraph.LineSpacingAfter = OfficeLength.Zero;
+            paragraph.SpacingBefore = OfficeLength.Zero;
+            paragraph.SpacingAfter = OfficeLength.Zero;
         }
 
         private static void AddTable(
@@ -916,7 +916,7 @@ namespace OfficeIMO.Pdf.Word {
         private static void AddTableSeparator(WordDocument document) {
             WordParagraph separator = document.AddParagraph();
             ApplyCompactSpacing(separator);
-            separator.LineSpacingAfter = OfficeLength.Points(6D);
+            separator.SpacingAfter = OfficeLength.Points(6D);
         }
 
         private static bool HasHeaderRow(PdfCore.PdfLogicalTableData data) {
@@ -933,7 +933,7 @@ namespace OfficeIMO.Pdf.Word {
             PdfWordExportOptions options,
             double typographyScale) {
             IReadOnlyList<WordTableRow> rows = table.Rows;
-            table.RepeatHeaderRowAtTheTopOfEachPage = headerRowIncluded && options.RepeatHeaderRows;
+            table.RepeatHeaderRow = headerRowIncluded && options.RepeatHeaderRows;
             int rowOffset = headerRowIncluded ? 1 : 0;
 
             IReadOnlyList<IReadOnlyList<PdfCore.PdfLogicalTableCellStyle?>>? styles = sourceTable.CellStyles;
@@ -1078,7 +1078,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
                 if (style != null) ApplyCellStyle(cells[columnIndex], paragraph, style);
                 if (alignNumericColumns && data.IsNumericColumn(columnIndex)) {
-                    paragraph.Alignment = WordParagraphAlignment.Right;
+                    paragraph.Alignment = OfficeAlignment.Right;
                 }
             }
         }

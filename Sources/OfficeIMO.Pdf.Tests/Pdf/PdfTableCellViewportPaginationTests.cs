@@ -10,11 +10,11 @@ public sealed partial class PdfTableCellViewportTests {
     [InlineData("column")]
     public void Overlapping_viewport_spans_move_as_one_visible_group(string mode) {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         } };
         var style = PdfTableStyles.Minimal();
-        style.HeaderRowCount = 0; style.FontSize = global::OfficeIMO.OfficeLength.Points(10); style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.HeaderRowCount = 0; style.FontSize = global::OfficeIMO.OfficeLength.Points(10); style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0); style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(80) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40) };
@@ -26,8 +26,8 @@ public sealed partial class PdfTableCellViewportTests {
         };
         using PdfPigDocument pdf = PdfPigDocument.Open(PdfDocument.Create(options).Compose(document => document.Page(page => page.Content(content => {
             content.Item(item => item.Paragraph(paragraph => paragraph.AddText("BeforeTable")).Spacer(global::OfficeIMO.OfficeLength.Points(30)));
-            if (mode == "flow") content.Item(item => item.Table(rows, style: style));
-            else content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)));
+            if (mode == "flow") content.Item(item => item.Table(rows, new PdfTableOptions { Style = style }));
+            else content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style })));
         }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain("Row1", pdf.GetPage(1).Text);
@@ -72,7 +72,7 @@ public sealed partial class PdfTableCellViewportTests {
 
     private static byte[] RenderViewportSpan(string mode, double rowHeight, double prefixHeight, bool repeatHeader) {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         },
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) };
@@ -82,7 +82,8 @@ public sealed partial class PdfTableCellViewportTests {
         style.FontSize = global::OfficeIMO.OfficeLength.Points(10); style.LineHeight = 1.2;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80) };
         style.FixedRowHeights = (repeatHeader ? new List<double?> { 20, rowHeight, rowHeight } : new List<double?> { rowHeight, rowHeight }) is { } lengths5090 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths5090, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
         style.VerticalAlignments = new List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Bottom, OfficeTextVerticalAlignment.Top };
         var cell = new PdfTableCell("BottomFragment", rowSpan: 2)
@@ -93,8 +94,8 @@ public sealed partial class PdfTableCellViewportTests {
         rows.Add(new[] { new PdfTableCell("Row2") });
         return PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Content(content => {
             if (prefixHeight > 0) content.Item(item => item.Paragraph(paragraph => paragraph.AddText("BeforeTable")).Spacer(global::OfficeIMO.OfficeLength.Points(prefixHeight)));
-            if (mode == "flow") content.Item(item => item.Table(rows, style: style));
-            else content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)));
+            if (mode == "flow") content.Item(item => item.Table(rows, new PdfTableOptions { Style = style }));
+            else content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style })));
         }))).ToBytes();
     }
 }

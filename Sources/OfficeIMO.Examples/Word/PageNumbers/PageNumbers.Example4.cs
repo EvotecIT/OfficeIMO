@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with PageNumbers4.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var para = document.PageSetup.Header.AddParagraph();
-                para.Alignment = WordParagraphAlignment.Center;
+                para.Alignment = OfficeAlignment.Center;
                 para.AddPageNumber();
 
                 document.Save();

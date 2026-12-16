@@ -25,6 +25,17 @@ $book | Add-OfficeEpubResource -Path ./cover.png -Id cover -MediaType image/png
 ```
 
 
+### EXAMPLE 2
+```powershell
+New-OfficeEpub -Path .\Out\Brand-Guide.epub -Title 'Brand guide' {
+    EpubResource -Path .\Book\styles\book.css -Id css -MediaType text/css -ContainerPath 'Styles/book.css'
+    EpubResource -Path .\Book\fonts\Inter.woff2 -Id inter -MediaType font/woff2 -ContainerPath 'Fonts/Inter.woff2'
+    EpubChapter 'Typography' -Markdown (Get-Content -Path .\Book\typography.md -Raw)
+}
+```
+
+Adds the house stylesheet and font so chapters can reference them.
+
 ## PARAMETERS
 
 ### -ContainerPath

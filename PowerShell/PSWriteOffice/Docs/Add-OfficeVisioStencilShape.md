@@ -11,12 +11,12 @@ Adds a stencil shape to the current Visio page.
 ## SYNTAX
 ### Catalog (Default)
 ```powershell
-Add-OfficeVisioStencilShape [-Stencil] <string> [[-Text] <string>] [-Page <VisioPage>] [-Catalog <Object>] [-Key <string>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-NameU <string>] [-FillColor <OfficeColor>] [-LineColor <OfficeColor>] [-LineWeight <OfficeLength>] [-LinePattern <Int32>] [-FillPattern <Int32>] [-Angle <Double>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficeVisioStencilShape [-Stencil] <string> [[-Text] <string>] [-Catalog <Object>] [-Page <VisioPage>] [-Key <string>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-NameU <string>] [-FillColor <OfficeColor>] [-FillPattern <Int32>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-StrokeDashStyle <OfficeStrokeDashStyle>] [-Rotation <Double>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ### BuiltIn
 ```powershell
-Add-OfficeVisioStencilShape [-Stencil] <string> [[-Text] <string>] -BuiltIn <OfficeVisioBuiltInStencilCatalog> [-Page <VisioPage>] [-Key <string>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-NameU <string>] [-FillColor <OfficeColor>] [-LineColor <OfficeColor>] [-LineWeight <OfficeLength>] [-LinePattern <Int32>] [-FillPattern <Int32>] [-Angle <Double>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficeVisioStencilShape [-Stencil] <string> [[-Text] <string>] -BuiltIn <OfficeVisioBuiltInStencilCatalog> [-Page <VisioPage>] [-Key <string>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-NameU <string>] [-FillColor <OfficeColor>] [-FillPattern <Int32>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-StrokeDashStyle <OfficeStrokeDashStyle>] [-Rotation <Double>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,13 +26,29 @@ Adds a stencil shape to the current Visio page.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
+New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
-    VisioStencil -Catalog Flow -Stencil process -Key intake -Text 'Intake' -X 1.5 -Y 4
+    VisioStencilShape -Catalog Flow -Stencil process -Key intake -Text 'Intake' -Left 1in -Top 1in
 }
 ```
 
 Registers a built-in catalog and places a stencil shape on the active page.
+
+### EXAMPLE 2
+```powershell
+New-OfficeVisio -Path .\Diagrams\Ticket-Triage.vsdx -UseMastersByDefault {
+    Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
+    VisioStencilShape 'flow.start-end' -Key new -Text 'Ticket raised' -Left 0.5in -Top 2in
+    VisioStencilShape 'flow.decision' -Key p1 -Text 'Priority 1?' -Left 3.25in -Top 2in
+    VisioStencilShape 'flow.process' -Key page -Text 'Page on-call' -Left 6in -Top 2in
+    VisioStencilShape 'flow.process' -Key queue -Text 'Add to queue' -Left 3.25in -Top 4.25in
+    VisioConnector -From new -To p1
+    VisioConnector -From p1 -To page -Label 'Yes'
+    VisioConnector -From p1 -To queue -Label 'No'
+}
+```
+
+Registers the flowchart catalog as the default, then places stencil shapes by ID.
 
 ## PARAMETERS
 
@@ -44,22 +60,6 @@ Type: OfficeAlignment
 Parameter Sets: Catalog, BuiltIn
 Aliases: None
 Possible values: Left, Center, Right, Justify, Start, End, Distribute
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Angle
-Shape angle in degrees.
-
-```yaml
-Type: Double
-Parameter Sets: Catalog, BuiltIn
-Aliases: None
-Possible values:
 
 Required: False
 Position: named
@@ -133,7 +133,7 @@ Accept wildcard characters: False
 ```
 
 ### -FillColor
-Fill color name or hex value.
+Fill color or semantic role resolved through the default Office theme.
 
 ```yaml
 Type: OfficeColor
@@ -149,7 +149,7 @@ Accept wildcard characters: False
 ```
 
 ### -FillPattern
-Native Visio fill-pattern index: 0 has no fill, 1 is solid, and 2 through 40 select built-in patterns.
+Native fill pattern: 0 has no fill, 1 is solid, and 2 through 40 select built-in patterns.
 
 ```yaml
 Type: Int32
@@ -181,7 +181,7 @@ Accept wildcard characters: False
 ```
 
 ### -Height
-Optional shape height. Omit to use the stencil default height.
+Shape height. A number means points.
 
 ```yaml
 Type: OfficeLength
@@ -213,7 +213,7 @@ Accept wildcard characters: False
 ```
 
 ### -Key
-DSL key used by connector commands.
+Key used by connector and layout commands within the block.
 
 ```yaml
 Type: String
@@ -228,40 +228,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -LineColor
-Line color name or hex value.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Catalog, BuiltIn
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LinePattern
-Native Visio line-pattern index: 0 hides the line, 1 is solid, and 2 through 23 select built-in patterns.
-
-```yaml
-Type: Int32
-Parameter Sets: Catalog, BuiltIn
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LineWeight
-Line weight.
+### -Left
+Distance from the page's left edge to the shape's left edge. A number means points.
 
 ```yaml
 Type: OfficeLength
@@ -277,7 +245,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Optional shape name.
+Optional shape name; otherwise Key is used.
 
 ```yaml
 Type: String
@@ -309,7 +277,7 @@ Accept wildcard characters: False
 ```
 
 ### -Page
-Target page. Optional inside VisioPage or OfficeVisio.
+Target page; the current page is used inside a Visio content block.
 
 ```yaml
 Type: VisioPage
@@ -329,6 +297,22 @@ Emit the object created or changed by the command.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Catalog, BuiltIn
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Rotation
+Clockwise rotation in degrees.
+
+```yaml
+Type: Double
 Parameter Sets: Catalog, BuiltIn
 Aliases: None
 Possible values:
@@ -388,6 +372,54 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -StrokeColor
+Outline color or semantic role resolved through the default Office theme.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Catalog, BuiltIn
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeDashStyle
+Outline dash style.
+
+```yaml
+Type: OfficeStrokeDashStyle
+Parameter Sets: Catalog, BuiltIn
+Aliases: None
+Possible values: Solid, Dash, Dot, DashDot, DashDotDot, LongDash, LongDashDot, LongDashDotDot, SystemDash, SystemDot, SystemDashDot, SystemDashDotDot
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeWidth
+Outline width. A number means points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Catalog, BuiltIn
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Text
 Text placed inside the shape. Omit to use the stencil display name.
 
@@ -399,6 +431,22 @@ Possible values:
 
 Required: False
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Top
+Distance from the page's top edge to the shape's top edge. A number means points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Catalog, BuiltIn
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -421,39 +469,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Optional shape width. Omit to use the stencil default width.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Catalog, BuiltIn
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-X coordinate of the stencil shape center.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Catalog, BuiltIn
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Y coordinate of the stencil shape center.
+Shape width. A number means points.
 
 ```yaml
 Type: OfficeLength

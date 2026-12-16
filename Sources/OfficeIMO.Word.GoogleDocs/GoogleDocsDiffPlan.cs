@@ -168,7 +168,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         foreach (WordTableCellInfo cell in row.Cells) {
                             string cellPath = GoogleWorkspaceCheckpointFormat.Format($"{path}/cell/{row.RowIndex}:{cell.ColumnIndex}");
                             string paragraphs = string.Join("\n", cell.Paragraphs.Select(ParagraphFingerprint));
-                            result[cellPath] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{cell.ColumnSpan}|{cell.RowSpan}|{cell.ShadingFillColor?.ToRgbHex()}|{TableCellBorderFingerprint(cell.LeftBorder)}|{TableCellBorderFingerprint(cell.RightBorder)}|{TableCellBorderFingerprint(cell.TopBorder)}|{TableCellBorderFingerprint(cell.BottomBorder)}|{paragraphs}"));
+                            result[cellPath] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{cell.ColumnSpan}|{cell.RowSpan}|{cell.FillColor?.ToRgbHex()}|{TableCellBorderFingerprint(cell.LeftBorder)}|{TableCellBorderFingerprint(cell.RightBorder)}|{TableCellBorderFingerprint(cell.TopBorder)}|{TableCellBorderFingerprint(cell.BottomBorder)}|{paragraphs}"));
                         }
                     }
                 }
@@ -206,15 +206,15 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static string ParagraphFingerprint(WordParagraphInfo paragraph) {
             string runs = string.Join("~", paragraph.Runs.Select(RunFingerprint));
             string tabs = string.Join("~", paragraph.TabStops.Select(tab => GoogleWorkspaceCheckpointFormat.Format($"{tab.Alignment}|{tab.Leader}|{tab.Position.ToPoints()}")));
-            return GoogleWorkspaceCheckpointFormat.Format($"{paragraph.Text}|{paragraph.StyleId}|{paragraph.StyleName}|{paragraph.Alignment}|{paragraph.IsListItem}|{paragraph.IsOrderedList}|{paragraph.ListLevel}|{paragraph.ListStyleName}|{paragraph.IndentStart?.ToPoints()}|{paragraph.IndentEnd?.ToPoints()}|{paragraph.IndentFirstLine?.ToPoints()}|{paragraph.SpaceAbove?.ToPoints()}|{paragraph.SpaceBelow?.ToPoints()}|{paragraph.LineSpacingValue}|{paragraph.LineSpacingRule}|{paragraph.ShadingFillColor?.ToRgbHex()}|{ParagraphBorderFingerprint(paragraph.LeftBorder)}|{ParagraphBorderFingerprint(paragraph.RightBorder)}|{ParagraphBorderFingerprint(paragraph.TopBorder)}|{ParagraphBorderFingerprint(paragraph.BottomBorder)}|{paragraph.IsRightToLeft}|{paragraph.KeepWithNext}|{paragraph.KeepLinesTogether}|{paragraph.AvoidWidowAndOrphan}|{paragraph.PageBreakBefore}|{paragraph.BookmarkName}|{paragraph.BookmarkId}|{tabs}|{runs}");
+            return GoogleWorkspaceCheckpointFormat.Format($"{paragraph.Text}|{paragraph.StyleId}|{paragraph.StyleName}|{paragraph.Alignment}|{paragraph.IsListItem}|{paragraph.IsOrderedList}|{paragraph.ListLevel}|{paragraph.ListStyleName}|{paragraph.IndentStart?.ToPoints()}|{paragraph.IndentEnd?.ToPoints()}|{paragraph.FirstLineIndent?.ToPoints()}|{paragraph.HangingIndent?.ToPoints()}|{paragraph.SpaceAbove?.ToPoints()}|{paragraph.SpaceBelow?.ToPoints()}|{paragraph.LineSpacingValue}|{paragraph.LineSpacingRule}|{paragraph.ParagraphFillColor?.ToRgbHex()}|{ParagraphBorderFingerprint(paragraph.LeftBorder)}|{ParagraphBorderFingerprint(paragraph.RightBorder)}|{ParagraphBorderFingerprint(paragraph.TopBorder)}|{ParagraphBorderFingerprint(paragraph.BottomBorder)}|{paragraph.IsRightToLeft}|{paragraph.KeepWithNext}|{paragraph.KeepLinesTogether}|{paragraph.AvoidWidowAndOrphan}|{paragraph.PageBreakBefore}|{paragraph.BookmarkName}|{paragraph.BookmarkId}|{tabs}|{runs}");
         }
 
         private static string RunFingerprint(WordRunInfo run) =>
-            GoogleWorkspaceCheckpointFormat.Format($"{run.Text}|{run.Bold}|{run.Italic}|{run.Underline}|{run.Strikethrough}|{run.FontFamily}|{(run.FontSize is OfficeLength size ? checked((int)size.ToPoints()) : (int?)null)}|{run.Color?.ToRgbHex()}|{run.HighlightColor}|{run.VerticalTextAlignment}|{run.CapsStyle}|{run.HyperlinkUri}|{run.HyperlinkAnchor}|{InlineImageFingerprint(run.InlineImage)}");
+            GoogleWorkspaceCheckpointFormat.Format($"{run.Text}|{run.Bold}|{run.Italic}|{run.Underline}|{run.Strikethrough}|{run.FontFamily}|{(run.FontSize is OfficeLength size ? checked((int)size.ToPoints()) : (int?)null)}|{run.Color?.ToRgbHex()}|{run.Highlight}|{run.Baseline}|{run.Capitalization}|{run.HyperlinkUri}|{run.HyperlinkAnchor}|{InlineImageFingerprint(run.InlineImage)}");
 
         private static string InlineImageFingerprint(WordInlineImageInfo? image) => image == null
             ? string.Empty
-            : GoogleWorkspaceCheckpointFormat.Format($"{image.FileName}|{image.ContentType}|{Hash(image.Bytes ?? Array.Empty<byte>())}|{image.AltText}|{image.Title}|{image.Width?.ToPixels()}|{image.Height?.ToPixels()}|{image.IsInline}|{image.WrapText}");
+            : GoogleWorkspaceCheckpointFormat.Format($"{image.FileName}|{image.ContentType}|{Hash(image.Bytes ?? Array.Empty<byte>())}|{image.AltText}|{image.AltTextTitle}|{image.Width?.ToPixels()}|{image.Height?.ToPixels()}|{image.IsInline}|{image.WrapText}");
 
         private static string CommentFingerprint(CommentThreadEntry entry) =>
             $"{entry.Comment.Author}|{entry.Comment.Initials}|{entry.Comment.Text}|{entry.IsResolved}";

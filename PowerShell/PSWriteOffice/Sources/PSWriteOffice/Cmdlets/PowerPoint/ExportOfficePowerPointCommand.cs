@@ -15,6 +15,22 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Present regional revenue with a chart.</summary>
 /// <code>$sales | Export-OfficePowerPoint -Path ./Sales.pptx -Title 'Regional sales' -Property Region,Revenue -Category Region -Value Revenue -Theme Boardroom -PassThru</code>
 /// </example>
+/// <example>
+///   <summary>Present regional sales with a chart.</summary>
+///   <code>$export = @{
+///     Path       = '.\Reports\Q3-Sales.pptx'
+///     Title      = 'Q3 sales by region'
+///     Subtitle   = 'Revenue and margin, July to September'
+///     Property   = 'Region', 'Revenue', 'Margin', 'Deals'
+///     Category   = 'Region'
+///     Value      = 'Revenue'
+///     ChartType  = 'Column'
+///     ChartTitle = 'Revenue (USD k)'
+///     Theme      = 'Boardroom'
+/// }
+/// Import-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Sheet 'By region' | Export-OfficePowerPoint @export -Show</code>
+///   <para>Reads a worksheet and exports a themed deck with a cover, a revenue chart slide and table slides that repeat the header when they split.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficePowerPoint", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(FileInfo))]
 public sealed class ExportOfficePowerPointCommand : OfficeCmdlet {
@@ -117,7 +133,7 @@ public sealed class ExportOfficePowerPointCommand : OfficeCmdlet {
             using var document = PowerPointObjectExport.CreateDocument(Theme,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Accent)) ? Accent : (OfficeColor?)null);
             var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(
-                document.GetThemeColor(PowerPointThemeColor.Accent1) ?? "2563EB", "object-export"));
+                document.GetThemeColor(OfficeColorRole.Accent1) ?? OfficeColor.Parse("2563EB"), "object-export"));
             options.ApplyTheme = false;
             document.Compose(plan, options);
             if (!ShouldProcess(path, "Export PowerPoint presentation")) return;

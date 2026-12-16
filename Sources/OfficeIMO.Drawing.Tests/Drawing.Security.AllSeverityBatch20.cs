@@ -5,38 +5,22 @@ namespace OfficeIMO.Tests;
 
 public sealed class DrawingAllSeverityBatch20SecurityTests {
     [Fact]
-    public void LegacyDrawingEntryPointsRetainExactBinarySignatures() {
-        Assert.NotNull(typeof(OfficeImagePatternLayout).GetConstructor(new[] {
-            typeof(OfficeImagePlacement),
-            typeof(OfficeImagePlacement),
-            typeof(bool),
-            typeof(bool)
-        }));
-        Assert.NotNull(typeof(OfficeRichTextLine).GetConstructor(new[] {
-            typeof(IReadOnlyList<OfficeRichTextSegment>)
-        }));
-        Assert.NotNull(typeof(OfficeDrawingText).GetConstructor(new[] {
-            typeof(string),
-            typeof(double),
-            typeof(double),
-            typeof(double),
-            typeof(double),
-            typeof(OfficeFontInfo),
-            typeof(OfficeColor?),
-            typeof(OfficeAlignment),
-            typeof(double?)
-        }));
-        Assert.NotNull(typeof(OfficeDrawing).GetMethod(nameof(OfficeDrawing.AddText), new[] {
-            typeof(string),
-            typeof(double),
-            typeof(double),
-            typeof(double),
-            typeof(double),
-            typeof(OfficeFontInfo),
-            typeof(OfficeColor?),
-            typeof(OfficeAlignment),
-            typeof(double?)
-        }));
+    public void DrawingDefaultsMatchExplicitTextAndTileGeometry() {
+        var area = new OfficeImagePlacement(0D, 0D, 100D, 100D);
+        var tile = new OfficeImagePlacement(0D, 0D, 20D, 10D);
+        var pattern = new OfficeImagePatternLayout(area, tile, true, true);
+        Assert.Equal(20D, pattern.HorizontalStep);
+        Assert.Equal(10D, pattern.VerticalStep);
+
+        var line = new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>());
+        Assert.Equal(0D, line.OffsetX);
+        var box = new OfficeDrawingText("text", 0D, 0D, 80D, 20D, null, null, OfficeAlignment.Left, null);
+        var drawing = new OfficeDrawing(100D, 40D);
+        drawing.AddText("text", 0D, 0D, 80D, 20D, null, null, OfficeAlignment.Left, null);
+        var text = Assert.IsType<OfficeDrawingText>(Assert.Single(drawing.Elements));
+        Assert.Equal(OfficeTextVerticalAlignment.Top, box.VerticalAlignment);
+        Assert.Equal(box.VerticalAlignment, text.VerticalAlignment);
+        Assert.Equal(0D, text.RotationDegrees);
     }
 
     [Fact]

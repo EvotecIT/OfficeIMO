@@ -8,11 +8,22 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Typically used inside <c>WordFooter</c> to render “Page X of Y”.</para>
 /// <example>
 ///   <summary>Footer page numbering.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordFooter { Add-OfficeWordPageNumber -IncludeTotal }</code>
 ///   <para>Outputs “Page # of #” in the footer.</para>
 /// </example>
+/// <example>
+///   <summary>Show Page N of M after a label.</summary>
+///   <code>New-OfficeWord -Path .\Reports\Northwind-Status.docx {
+///     WordFooter {
+///         WordText 'Northwind migration · Page '
+///         WordPageNumber -IncludeTotal
+///     }
+///     WordHeading 'Northwind migration status'
+/// }</code>
+///   <para>Appends the page and total-page fields to the footer text so the whole line stays together.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordPageNumber", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordPageNumber))]
 [Alias("WordPageNumber") ]
 public sealed class AddOfficeWordPageNumberCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Include “of N” when true.</summary>
@@ -35,7 +46,7 @@ public sealed class AddOfficeWordPageNumberCommand : PSWriteOffice.Cmdlets.Offic
             throw new InvalidOperationException("WordPageNumber must be called within WordHeader or WordFooter.");
         }
 
-        target.AddPageNumber(IncludeTotal.IsPresent, Format, Separator);
-        WritePassThru(target);
+        var pageNumber = target.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = IncludeTotal.IsPresent, Format = Format, Separator = Separator });
+        WritePassThru(pageNumber);
     }
 }

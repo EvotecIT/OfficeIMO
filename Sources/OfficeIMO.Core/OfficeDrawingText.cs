@@ -5,52 +5,6 @@ namespace OfficeIMO.Drawing;
 /// Coordinates use the drawing's local top-left coordinate space.
 /// </summary>
 public sealed class OfficeDrawingText : OfficeDrawingElement {
-    /// <summary>Creates an unrotated positioned drawing text box using the original public contract.</summary>
-    public OfficeDrawingText(
-        string text,
-        double x,
-        double y,
-        double width,
-        double height,
-        OfficeFontInfo? font,
-        OfficeColor? color,
-        OfficeAlignment alignment,
-        double? lineHeight)
-        : this(
-            text,
-            x,
-            y,
-            width,
-            height,
-            font,
-            color,
-            alignment,
-            lineHeight,
-            OfficeTextVerticalAlignment.Top,
-            0D,
-            null,
-            null,
-            false,
-            false,
-            false,
-            false,
-            false,
-            null,
-            null,
-            OfficeTextDecorationStyle.None,
-            OfficeTextDecorationStyle.None,
-            OfficeTextBaseline.Normal) {
-    }
-
-    /// <summary>
-    /// Creates a positioned drawing text box.
-    /// </summary>
-#pragma warning disable RS0026, RS0027 // Existing overload family; the vertical alignment type moved to the OfficeIMO namespace for 4.0.
-    public OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null)
-#pragma warning restore RS0026, RS0027
-        : this(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, OfficeTextOverflowBehavior.Ellipsis, null, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal) {
-    }
-
     /// <summary>Creates a positioned drawing text box with typed decoration and baseline styling.</summary>
     public OfficeDrawingText(
         string text,
@@ -58,24 +12,24 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
         double y,
         double width,
         double height,
-        OfficeFontInfo? font,
-        OfficeColor? color,
-        OfficeAlignment alignment,
-        double? lineHeight,
-        OfficeTextVerticalAlignment verticalAlignment,
-        double rotationDegrees,
-        double? rotationCenterX,
-        double? rotationCenterY,
-        bool wrapText,
-        bool shrinkToFit,
-        bool stackedText,
-        bool flipHorizontal,
-        bool flipVertical,
-        OfficeTextPadding? padding,
-        OfficeTextParagraphIndent? paragraphIndent,
-        OfficeTextDecorationStyle underlineStyle,
-        OfficeTextDecorationStyle strikethroughStyle,
-        OfficeTextBaseline baseline)
+        OfficeFontInfo? font = null,
+        OfficeColor? color = null,
+        OfficeAlignment alignment = OfficeAlignment.Left,
+        double? lineHeight = null,
+        OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
+        double rotationDegrees = 0D,
+        double? rotationCenterX = null,
+        double? rotationCenterY = null,
+        bool wrapText = false,
+        bool shrinkToFit = false,
+        bool stackedText = false,
+        bool flipHorizontal = false,
+        bool flipVertical = false,
+        OfficeTextPadding? padding = null,
+        OfficeTextParagraphIndent? paragraphIndent = null,
+        OfficeTextDecorationStyle underlineStyle = OfficeTextDecorationStyle.None,
+        OfficeTextDecorationStyle strikethroughStyle = OfficeTextDecorationStyle.None,
+        OfficeTextBaseline baseline = OfficeTextBaseline.Normal)
         : this(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, OfficeTextOverflowBehavior.Ellipsis, null, underlineStyle, strikethroughStyle, baseline) {
     }
 

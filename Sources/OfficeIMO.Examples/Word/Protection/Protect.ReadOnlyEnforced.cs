@@ -9,13 +9,12 @@ internal static partial class Protect {
         string filePath = System.IO.Path.Combine(folderPath, "Basic Document with enforced read-only protection.docx");
         using (WordDocument document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("This document is protected: password required to edit");
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraph.Color = OfficeIMO.OfficeColor.Red;
             paragraph.AddText(" - Password is 'Test123'");
 
             // This is the only way to enforce editing restrictions in modern Word
-            document.Settings.ProtectionPassword = "Test123";
-            document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = "Test123" });
 
             document.Save();
 

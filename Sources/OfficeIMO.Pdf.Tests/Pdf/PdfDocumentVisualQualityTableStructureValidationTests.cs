@@ -306,7 +306,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         new[] { PdfTableCell.Merge("HeaderBody", rowSpan: 2), PdfTableCell.TextCell("H1") },
                                         new[] { PdfTableCell.TextCell("B1") },
                                         new[] { PdfTableCell.TextCell("B2"), PdfTableCell.TextCell("B3") }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table cell row span cannot cross the table header boundary.", exception.Message, StringComparison.Ordinal);
@@ -329,7 +329,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         new[] { PdfTableCell.TextCell("B0"), PdfTableCell.TextCell("B1") },
                                         new[] { PdfTableCell.Merge("BodyFooter", rowSpan: 2), PdfTableCell.TextCell("B2") },
                                         new[] { PdfTableCell.TextCell("F1") }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table cell row span cannot cross the table footer boundary.", exception.Message, StringComparison.Ordinal);
@@ -402,7 +402,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "B1", "B2" },
                                         new[] { "B3", "B4" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table footer row count cannot exceed the table row count.", exception.Message, StringComparison.Ordinal);
@@ -424,7 +424,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "H1", "H2" },
                                         new[] { "B1", "B2" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table header and footer row counts cannot exceed the table row count.", exception.Message, StringComparison.Ordinal);

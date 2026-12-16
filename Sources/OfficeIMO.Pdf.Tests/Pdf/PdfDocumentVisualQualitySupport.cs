@@ -12,8 +12,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTableCellSpacingProbe(PdfCreateOptions options, double cellSpacing, bool useRowColumnFlow) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(1);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(1);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(cellSpacing);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90) };
 
@@ -28,7 +30,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -40,8 +42,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTablePaddingProbe(PdfCreateOptions options, bool useRowColumnFlow, bool useSidePadding) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(90) };
         if (useSidePadding) {
             style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(18);
@@ -60,7 +64,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -72,8 +76,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTablePerCellPaddingProbe(PdfCreateOptions options, bool useRowColumnFlow, bool useCellPadding) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(110) };
         if (useCellPadding) {
             style.CellPaddings = new Dictionary<(int Row, int Column), PdfCellPadding> {
@@ -96,7 +102,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -108,8 +114,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTablePerCellAlignmentProbe(PdfCreateOptions options, bool useRowColumnFlow, bool useCellAlignment) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(72);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(130) };
         if (useCellAlignment) {
@@ -131,7 +139,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -157,7 +165,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -196,7 +204,7 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateCompressionProbe(bool compressContentStreams) {
         PdfDocument doc = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(1200)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(1200)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(42), Right = global::OfficeIMO.OfficeLength.Points(42), Top = global::OfficeIMO.OfficeLength.Points(42), Bottom = global::OfficeIMO.OfficeLength.Points(42) }
             },
             CompressContentStreams = compressContentStreams
@@ -247,7 +255,7 @@ public partial class PdfDocumentVisualQualityTests {
     private static string RenderTableStyleContent(PdfTableStyle style) {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
@@ -392,7 +400,7 @@ public partial class PdfDocumentVisualQualityTests {
                 doc.Numbered(new[] { "ListTopMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
                 break;
             case "panel":
-                doc.PanelParagraph(p => p.AddText("PanelTopMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), PaddingX = global::OfficeIMO.OfficeLength.Points(4), PaddingY = global::OfficeIMO.OfficeLength.Points(4) });
+                doc.PanelParagraph(p => p.AddText("PanelTopMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4))});
                 break;
             case "horizontal-rule":
                 doc.HR(style: new PdfHorizontalRuleStyle { Thickness = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
@@ -441,7 +449,7 @@ public partial class PdfDocumentVisualQualityTests {
                 column.NumberedList(new[] { "ColumnListMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
                 break;
             case "panel":
-                column.PanelParagraph(p => p.AddText("ColumnPanelMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), PaddingX = global::OfficeIMO.OfficeLength.Points(4), PaddingY = global::OfficeIMO.OfficeLength.Points(4) });
+                column.PanelParagraph(p => p.AddText("ColumnPanelMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4))});
                 break;
             case "horizontal-rule":
                 column.HorizontalRule(style: new PdfHorizontalRuleStyle { Thickness = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
@@ -467,7 +475,7 @@ public partial class PdfDocumentVisualQualityTests {
     private static PdfCreateOptions CreateFlowSpacingProbeOptions() {
         return new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = PdfStandardFont.Helvetica,

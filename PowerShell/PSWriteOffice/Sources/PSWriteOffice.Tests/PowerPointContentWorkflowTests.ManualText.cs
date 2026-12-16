@@ -14,7 +14,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
         shell.AddScript("""
-            $slide | PowerPointTextBox -Name 'Manual status' -X 2cm -Y 3cm -Width 12cm -Height 4cm -PassThru {
+            $slide | PowerPointTextBox -Name 'Manual status' -Left 2cm -Top 3cm -Width 12cm -Height 4cm -PassThru {
                 PowerPointParagraph {
                     PowerPointText 'Ready ' -Bold -Color '#112233'
                     PowerPointText 'now' -Italic
@@ -58,7 +58,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
         string content = command == "PowerPointList" ? "PowerPointListItem { PowerPointText 'Partial' }" : "PowerPointText 'Partial'";
-        shell.AddScript("$slide | " + command + " -X 1cm -Y 2cm -Width 3cm -Height 1cm -ErrorAction Stop { " + content + "; throw 'manual-content-failed' }");
+        shell.AddScript("$slide | " + command + " -Left 1cm -Top 2cm -Width 3cm -Height 1cm -ErrorAction Stop { " + content + "; throw 'manual-content-failed' }");
         Exception? error = Record.Exception(() => shell.Invoke());
         Assert.True(error != null || shell.HadErrors);
         Assert.Contains("manual-content-failed", error?.ToString() + Errors(shell));
@@ -83,9 +83,9 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript("""
             New-OfficePowerPoint -Path $target -Theme Modern {
                 PowerPointSlide -Title 'Manual and flowing content' {
-                    PowerPointTextBox 'Left' -Column 1 -Span 6 -Y 5cm -Height 1cm -Name Left
-                    PowerPointTextBox 'Right' -Column 7 -Span 6 -Y 5cm -Height 1cm -Name Right
-                    PowerPointShape -Type Ellipse -Name Signal -Column 1 -Span 6 -X 2cm -Width 2cm -Y 7cm -Height 2cm -FillColor '#112233' -OutlineColor '#445566' -OutlineWidth 0.5mm
+                    PowerPointTextBox 'Left' -Column 1 -Span 6 -Top 5cm -Height 1cm -Name Left
+                    PowerPointTextBox 'Right' -Column 7 -Span 6 -Top 5cm -Height 1cm -Name Right
+                    PowerPointShape -Type Ellipse -Name Signal -Column 1 -Span 6 -Left 2cm -Width 2cm -Top 7cm -Height 2cm -FillColor '#112233' -StrokeColor '#445566' -StrokeWidth 0.5mm
                     PowerPointCard 'Flowing' -Text 'Semantic content remains editable'
                 }
             }
@@ -109,11 +109,11 @@ public sealed partial class PowerPointContentWorkflowTests {
         var signal = Assert.IsType<PowerPointAutoShape>(Assert.Single(slide.Shapes, shape => shape.Name == "Signal"));
         Assert.Equal(OfficeIMO.Drawing.OfficePresetShapeType.Ellipse, signal.ShapeType);
         Assert.Equal(OfficeIMO.OfficeColor.Parse("112233"), signal.FillColor);
-        Assert.Equal(OfficeIMO.OfficeColor.Parse("445566"), signal.OutlineColor);
+        Assert.Equal(OfficeIMO.OfficeColor.Parse("445566"), signal.StrokeColor);
         Assert.Equal(720000L, signal.Left.ToEmus());
         Assert.Equal(720000L, signal.Width.ToEmus());
         Assert.Equal(2520000L, signal.Top.ToEmus());
-        Assert.Equal(18000L, signal.OutlineWidth!.Value.ToEmus());
+        Assert.Equal(18000L, signal.StrokeWidth!.Value.ToEmus());
     }
 
     [Fact]
@@ -126,8 +126,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript("""
             $columns = Get-OfficePowerPointLayoutBox -Document $deck -Columns 2 -Margin 1.5cm -Gutter 1cm
             PowerPointSlide -Document $deck -Title 'Status' {
-                PowerPointTextBox 'Healthy' -X $columns[0].Left -Y $columns[0].Top -Width $columns[0].Width -Height 40
-                PowerPointTextBox 'Full grid' -Column 1 -Y 8cm -Name FullGrid
+                PowerPointTextBox 'Healthy' -Left $columns[0].Left -Top $columns[0].Top -Width $columns[0].Width -Height 40
+                PowerPointTextBox 'Full grid' -Column 1 -Top 8cm -Name FullGrid
             }
             """);
         shell.Invoke();

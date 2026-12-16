@@ -79,10 +79,10 @@ internal static partial class ComicReader {
         string title = Text(metadata, "Title") ?? Path.GetFileNameWithoutExtension(sourceName);
         string language = Text(metadata, "LanguageISO") ?? "und";
         EpubPublication book;
-        try { book = EpubPublication.Create(title, language); }
+        try { book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = title, Language = language }); }
         catch (ArgumentException) when (language != "und") {
             diagnostics.Add(Loss(format + "_LANGUAGE", "The invalid ComicInfo language was replaced with an undetermined language.", language));
-            book = EpubPublication.Create(title, "und");
+            book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = title, Language = "und" });
         }
         ApplyMetadata(book, metadata, format, diagnostics);
         book.RenditionLayout(EpubRenditionLayout.PrePaginated);

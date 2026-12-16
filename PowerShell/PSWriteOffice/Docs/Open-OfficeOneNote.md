@@ -11,12 +11,12 @@ Reads an offline OneNote section, notebook hierarchy, or packaged notebook.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeOneNote [-Path] <string> [-LoadOptions <Object[]>] [<CommonParameters>]
+Open-OfficeOneNote [-Path] <string> [-LoadOptions <OneNoteLoadOptions>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeOneNote -LiteralPath <string> [-LoadOptions <Object[]>] [<CommonParameters>]
+Open-OfficeOneNote -LiteralPath <string> [-LoadOptions <OneNoteLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,10 +26,19 @@ Reads an offline OneNote section, notebook hierarchy, or packaged notebook.
 
 ### EXAMPLE 1
 ```powershell
-PS> $section = Open-OfficeOneNote -Path .\Operations.one
+$section = Open-OfficeOneNote -Path .\Operations.one
 $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc
 ```
 
+
+### EXAMPLE 2
+```powershell
+$section = Open-OfficeOneNote -Path .\Notebooks\Operations.one
+$section.Pages | Where-Object LastModifiedUtc -gt (Get-Date).ToUniversalTime().AddDays(-7) | Select-Object Title, LastModifiedUtc
+Convert-OfficeDocument -Path .\Notebooks\Operations.one -To Markdown -OutputPath .\Notebooks\Operations.md
+```
+
+Lists the pages edited in the last week, then exports the section to Markdown.
 
 ## PARAMETERS
 
@@ -50,10 +59,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Bounded section and revision-store read options.
+Load options, or a hashtable of their properties: input, object and asset limits and validation.
 
 ```yaml
-Type: Object[]
+Type: OneNoteLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

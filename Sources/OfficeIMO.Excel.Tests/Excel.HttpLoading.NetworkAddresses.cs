@@ -16,12 +16,12 @@ namespace OfficeIMO.Tests {
 
             NotSupportedException refused = await Assert.ThrowsAsync<NotSupportedException>(() =>
                 ExcelDocumentReader.OpenAsync(uri, httpOptions: new ExcelLoadOptions { SchemePolicy = ExcelUriSchemePolicy.HttpAndHttps }));
-            Assert.Contains(nameof(ExcelLoadOptions.AllowPrivateNetworkAddresses), refused.Message, StringComparison.Ordinal);
+            Assert.Contains(nameof(OfficeRemoteLoadOptions.AllowPrivateNetworkAddresses), refused.Message, StringComparison.Ordinal);
             Assert.Equal(0, server.RequestCount);
 
             using var reader = await ExcelDocumentReader.OpenAsync(uri, httpOptions: new ExcelLoadOptions {
                 SchemePolicy = ExcelUriSchemePolicy.HttpAndHttps,
-                AllowPrivateNetworkAddresses = true
+                Remote = { AllowPrivateNetworkAddresses = true }
             });
             Assert.Equal(new[] { "Remote" }, reader.GetSheetNames());
             Assert.Equal(1, server.RequestCount);

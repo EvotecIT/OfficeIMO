@@ -62,7 +62,7 @@ namespace OfficeIMO.Word {
                 return new WordCoverPage(document, sdtBlock);
             } else if (gallery == "Table of Contents") {
                 // Reading the elements must not change the document: only an explicit update queues a rebuild.
-                return WordTableOfContent.WrapGalleryControl(document, sdtBlock) ?? (WordElement)new WordStructuredDocumentTag(document, sdtBlock, isBlock: true);
+                return WordTableOfContents.WrapGalleryControl(document, sdtBlock) ?? (WordElement)new WordStructuredDocumentTag(document, sdtBlock, isBlock: true);
             }
 
             if (WordWatermark.IsWatermarkBlock(sdtBlock)) return new WordWatermark(document, sdtBlock);
@@ -505,14 +505,14 @@ namespace OfficeIMO.Word {
                         additionalElements.Add(wordParagraph.Break!);
                     } else if (wordParagraph.IsChart) {
                         additionalElements.Add(wordParagraph.Chart!);
-                    } else if (wordParagraph.IsEndNote) {
-                        additionalElements.Add(wordParagraph.EndNote!);
+                    } else if (wordParagraph.IsEndnote) {
+                        additionalElements.Add(wordParagraph.Endnote!);
                     } else if (wordParagraph.IsEquation) {
                         additionalElements.Add(wordParagraph.Equation!);
                     } else if (wordParagraph.IsField) {
                         additionalElements.Add(wordParagraph.Field!);
-                    } else if (wordParagraph.IsFootNote) {
-                        additionalElements.Add(wordParagraph.FootNote!);
+                    } else if (wordParagraph.IsFootnote) {
+                        additionalElements.Add(wordParagraph.Footnote!);
                     } else if (wordParagraph.IsImage) {
                         additionalElements.Add(wordParagraph.Image!);
                     } else if (wordParagraph.IsListItem) {

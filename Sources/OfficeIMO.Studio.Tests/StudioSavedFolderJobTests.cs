@@ -113,7 +113,7 @@ public sealed class StudioSavedFolderJobTests {
                 MaxXmlCharactersInPart = 4096, OutputProfile = OfficeConversionProfile.Lightweight,
                 FileConflict = OfficeFileConflictPolicy.Rename,
                 ConversionOptions = new OfficeConversionOptions {
-                CompressPdfOutput = true,                PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 5 }
+                CompressPdfOutput = true,                PlainTextPdf = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 5 }
             }
             };
             original.Name = "Monthly documents";
@@ -136,8 +136,8 @@ public sealed class StudioSavedFolderJobTests {
             Assert.Equal(original.MaxInputBytes, actual.MaxInputBytes); Assert.Equal(original.MaxOutputBytes, actual.MaxOutputBytes);
             Assert.Equal(original.MaxXmlCharactersInPart, actual.MaxXmlCharactersInPart);
             Assert.Equal(original.OutputProfile, actual.OutputProfile); Assert.Equal(original.FileConflict, actual.FileConflict);
-            Assert.True(actual.ConversionOptions.CompressPdfOutput); Assert.Equal("utf-8", actual.ConversionOptions.PlainText!.EncodingName);
-            Assert.Equal(5, actual.ConversionOptions.PlainText.TabSize);
+            Assert.True(actual.ConversionOptions.CompressPdfOutput); Assert.Equal("utf-8", actual.ConversionOptions.PlainTextPdf!.EncodingName);
+            Assert.Equal(5, actual.ConversionOptions.PlainTextPdf.TabSize);
             Assert.False(Directory.Exists(output));
             return true;
         }, CancellationToken.None);

@@ -136,7 +136,7 @@ try {
         'OfficeIMO.Html.Rtf' = @('OfficeIMO.Core', 'OfficeIMO.Html', 'OfficeIMO.Rtf')
         'OfficeIMO.Email.Html' = @('OfficeIMO.Email', 'OfficeIMO.Html', 'OfficeIMO.Html.Rtf')
         'OfficeIMO.Mhtml' = @('OfficeIMO.Core', 'OfficeIMO.Email', 'OfficeIMO.Html')
-        'OfficeIMO.Email.Image' = @('OfficeIMO.Core', 'OfficeIMO.Email', 'OfficeIMO.Email.Html', 'OfficeIMO.Html')
+        'OfficeIMO.Email.Pdf' = @('OfficeIMO.Core', 'OfficeIMO.Email', 'OfficeIMO.Email.Html', 'OfficeIMO.Html')
         'OfficeIMO.Mhtml.Pdf' = @('OfficeIMO.Core', 'OfficeIMO.Html.Pdf', 'OfficeIMO.Mhtml', 'OfficeIMO.Pdf')
         'OfficeIMO.Reader.Html' = @('OfficeIMO.Html', 'OfficeIMO.Markdown.Html', 'OfficeIMO.Reader.Core')
         'OfficeIMO.Reader.Email' = @('OfficeIMO.Email', 'OfficeIMO.Email.Html', 'OfficeIMO.Mhtml', 'OfficeIMO.Reader.Core', 'OfficeIMO.Reader.Html')

@@ -12,15 +12,15 @@ public partial class PdfInspectorTests {
         Assert.True(report.CanRead);
         Assert.True(report.CanRewrite);
         Assert.True(report.Probe.HasCatalogViewSettings);
-        Assert.False(report.Probe.HasOutlines);
+        Assert.False(report.Probe.HasBookmarks);
         Assert.NotNull(report.DocumentInfo);
         Assert.True(report.DocumentInfo!.HasCatalogViewSettings);
-        Assert.False(report.DocumentInfo.HasOutlines);
+        Assert.False(report.DocumentInfo.HasBookmarks);
         Assert.Equal("FullScreen", report.DocumentInfo.CatalogPageMode);
         Assert.Equal("TwoColumnLeft", report.DocumentInfo.CatalogPageLayout);
         Assert.Null(report.DocumentInfo.CatalogVersion);
         Assert.Null(report.DocumentInfo.CatalogLanguage);
-        Assert.Empty(report.DocumentInfo.Outlines);
+        Assert.Empty(report.DocumentInfo.Bookmarks);
         Assert.Empty(report.ReadBlockers);
         Assert.Empty(report.Diagnostics);
         Assert.Empty(report.RewriteBlockers);

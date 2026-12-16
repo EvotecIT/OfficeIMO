@@ -40,7 +40,7 @@ public sealed class PdfRunSpacingTests {
     [Fact]
     public void ParagraphContinuation_PreservesSpacingOnEveryPage() {
         PdfCreateOptions options = Options();
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(180D), global::OfficeIMO.OfficeLength.Points(120D));
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(180D), global::OfficeIMO.OfficeLength.Points(120D));
         options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(20D);
         PdfTextRun run = new PdfTextRun(string.Join("\n", Enumerable.Repeat("ABCD", 20)), fontSize: global::OfficeIMO.OfficeLength.Points(12D))
             .WithHorizontalTextScaling(50D).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));

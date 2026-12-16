@@ -22,10 +22,10 @@ namespace OfficeIMO.Visio.Diagrams {
         private void AssignPreservedCoordinates() {
             foreach (NodeItem node in _nodes) {
                 var placement = node.Placement ?? throw new InvalidOperationException("Node '" + node.Id + "' requires explicit bounds when preserving layout.");
-                node.PinX = placement.PinX; node.PinY = placement.PinY;
+                node.PinX = placement.PinXInches; node.PinY = placement.PinYInches;
                 if (_fitPageToGraph) {
-                    _pageWidth = Math.Max(_pageWidth, placement.PinX + placement.Width / 2 + _rightMargin);
-                    _pageHeight = Math.Max(_pageHeight, placement.PinY + placement.Height / 2 + _topMargin);
+                    _pageWidth = Math.Max(_pageWidth, placement.PinXInches + placement.WidthInches / 2 + _rightMargin);
+                    _pageHeight = Math.Max(_pageHeight, placement.PinYInches + placement.HeightInches / 2 + _topMargin);
                 }
             }
             if (_fitPageToGraph) foreach (ZoneItem zone in _zones) {
@@ -36,17 +36,17 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         private void ApplyPreservedRoute(VisioConnector connector, VisioGraphRoute route) {
-            connector.Kind = ConnectorKind.Straight;
+            connector.RoutingKind = ConnectorKind.Straight;
             connector.RerouteBehavior = VisioConnectorRerouteBehavior.Never;
-            var first = route.Points[0];
-            var last = route.Points[route.Points.Count - 1];
+            var first = route.PointsInches[0];
+            var last = route.PointsInches[route.PointsInches.Count - 1];
             if (connector.From == null || connector.To == null)
                 throw new InvalidOperationException("Graph routes require attached endpoints.");
             connector.FromConnectionPoint = AddRouteEndpoint(connector.From, first.X, first.Y);
             connector.ToConnectionPoint = AddRouteEndpoint(connector.To, last.X, last.Y);
             connector.Waypoints.Clear();
-            for (int i = 1; i < route.Points.Count - 1; i++) {
-                var point = route.Points[i];
+            for (int i = 1; i < route.PointsInches.Count - 1; i++) {
+                var point = route.PointsInches[i];
                 connector.Waypoints.Add(new VisioConnectorWaypoint(point.X.ToInches(_unit), point.Y.ToInches(_unit)));
             }
         }
@@ -67,8 +67,8 @@ namespace OfficeIMO.Visio.Diagrams {
             for (long dx = -1; dx <= 1; dx++) for (long dy = -1; dy <= 1; dy++) {
                 if (!buckets.TryGetValue((bucket.X + dx, bucket.Y + dy), out var points)) continue;
                 foreach (VisioConnectionPoint point in points) {
-                    if (Math.Abs(point.X - localX) < RouteEndpointTolerance &&
-                        Math.Abs(point.Y - localY) < RouteEndpointTolerance) return point;
+                    if (Math.Abs(point.XInches - localX) < RouteEndpointTolerance &&
+                        Math.Abs(point.YInches - localY) < RouteEndpointTolerance) return point;
                 }
             }
             var created = new VisioConnectionPoint(localX, localY, 0, 0);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Visio.Diagrams {
 
         private static void AddIndexedPoint(Dictionary<(long X, long Y), List<VisioConnectionPoint>> buckets,
             VisioConnectionPoint point) {
-            var bucket = RouteEndpointBucket(point.X, point.Y);
+            var bucket = RouteEndpointBucket(point.XInches, point.YInches);
             if (!buckets.TryGetValue(bucket, out var points)) buckets.Add(bucket, points = new List<VisioConnectionPoint>());
             points.Add(point);
         }

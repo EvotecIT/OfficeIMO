@@ -24,10 +24,10 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Lists the tables of every workbook in the Reports folder with where they live, to plan which ones a dashboard should read.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelTable", DefaultParameterSetName = "Document")]
+[OutputType(typeof(ExcelTableInfo))]
 public sealed class GetOfficeExcelTableCommand : AsyncPSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Optional table name filter.</summary>
@@ -37,7 +37,6 @@ public sealed class GetOfficeExcelTableCommand : AsyncPSCmdlet {
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector? Sheet { get; set; }
 
     /// <summary>Literal workbook paths, including FileInfo.FullName and provider PSPath.</summary>

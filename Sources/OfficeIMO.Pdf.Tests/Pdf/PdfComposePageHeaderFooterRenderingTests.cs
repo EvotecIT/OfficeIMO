@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void PdfDocumentCreate_SnapshotsInputOptionsBeforeRendering() {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests.Pdf {
             var doc = PdfDocument.Create(options)
                 .Paragraph(p => p.AddText("Options snapshot"));
 
-            options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(792));
+            options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(792));
             options.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(30);
             options.DefaultFont = PdfStandardFont.Courier;
 
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void DocumentHeaderFooter_ApplyToTopLevelFlowAndComposePagesCanOverride() {
             var doc = PdfDocument.Create()
-                .Margin(PdfPageMargins.Narrow)
+                .Margin(OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Inches(0.5)))
                 .Header(header => header.Alignment(OfficeAlignment.Left).Text("Document header {page}/{pages}"))
                 .Footer(footer => footer.Alignment(OfficeAlignment.Center).Text(text => text.Text("Document footer ").CurrentPage().Text("/").TotalPages()))
                 .Paragraph(p => p.AddText("Top flow first."))
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void HeaderFooterText_RendersLineBreaksOnSeparateLines() {
             var doc = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(320)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(320)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(50), Right = global::OfficeIMO.OfficeLength.Points(50), Top = global::OfficeIMO.OfficeLength.Points(60), Bottom = global::OfficeIMO.OfficeLength.Points(60) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -514,7 +514,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) },
                     Header = { Offset = global::OfficeIMO.OfficeLength.Points(40), FontSize = global::OfficeIMO.OfficeLength.Points(12) },
                     Footer = { Offset = global::OfficeIMO.OfficeLength.Points(40), FontSize = global::OfficeIMO.OfficeLength.Points(12) }
@@ -556,7 +556,7 @@ namespace OfficeIMO.Tests.Pdf {
             var backgroundReport = new PdfConversionReport();
             var backgroundOptions = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(10), Bottom = global::OfficeIMO.OfficeLength.Points(40) },
                     Header = { Offset = global::OfficeIMO.OfficeLength.Points(1), FontSize = global::OfficeIMO.OfficeLength.Points(12) }
                 }
@@ -573,7 +573,7 @@ namespace OfficeIMO.Tests.Pdf {
             var underlineReport = new PdfConversionReport();
             var underlineOptions = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(1) },
                     Footer = { Offset = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(1) }
                 }
@@ -706,14 +706,14 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] png = CreateMinimalRgbPng();
             var doc = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
                     },
                     DefaultFont = PdfStandardFont.Helvetica,
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
                 })
-                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), OfficeAlignment.Left).Text("HeaderImageText"))
-                .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), OfficeAlignment.Center))
+                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), new PdfImageStyle { Alignment = OfficeAlignment.Left }).Text("HeaderImageText"))
+                .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Header footer image body"));
 
             byte[] bytes = doc.ToBytes();
@@ -733,14 +733,14 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] png = CreateMinimalRgbPng();
             var doc = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) },
                         Header = { FontSize = global::OfficeIMO.OfficeLength.Points(9) }
                     }
                 })
                 .Header(header => header
                     .Zones(null, "Centered header", null)
-                    .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), OfficeAlignment.Center))
+                    .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Body"));
 
             byte[] bytes = doc.ToBytes();
@@ -772,7 +772,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(80), Right = global::OfficeIMO.OfficeLength.Points(80), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 },
                 DefaultFont = PdfStandardFont.Helvetica,
@@ -780,7 +780,7 @@ namespace OfficeIMO.Tests.Pdf {
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
-                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
+                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Footer(footer => footer.Shape(footerShape, OfficeAlignment.Right))
                 .Paragraph(paragraph => paragraph.AddText("Header footer visual overflow body"))
                 .ToBytes();
@@ -810,7 +810,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -844,7 +844,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -870,7 +870,7 @@ namespace OfficeIMO.Tests.Pdf {
             var options = new PdfCreateOptions {
                 CompressContentStreams = false,
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -901,7 +901,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(1), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -935,7 +935,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -965,7 +965,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -991,13 +991,13 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(80), Right = global::OfficeIMO.OfficeLength.Points(80), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
-                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
+                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Physical page clipping diagnostic body"))
                 .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
@@ -1015,13 +1015,13 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(80), Right = global::OfficeIMO.OfficeLength.Points(80), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
-                .Header(header => header.Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), OfficeAlignment.Center, OfficeImageFit.Contain))
+                .Header(header => header.Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { Alignment = OfficeAlignment.Center, Fit = OfficeImageFit.Contain }))
                 .Paragraph(paragraph => paragraph.AddText("Contained header image body"))
                 .ToBytes();
 
@@ -1037,7 +1037,7 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(80), Right = global::OfficeIMO.OfficeLength.Points(80), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
@@ -1045,7 +1045,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header
                     .Zones("H", null, null)
-                    .Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), OfficeAlignment.Left, OfficeImageFit.Contain))
+                    .Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { Alignment = OfficeAlignment.Left, Fit = OfficeImageFit.Contain }))
                 .Paragraph(paragraph => paragraph.AddText("Contained zoned header image body"))
                 .ToBytes();
 
@@ -1060,15 +1060,15 @@ namespace OfficeIMO.Tests.Pdf {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(50), Bottom = global::OfficeIMO.OfficeLength.Points(50) }
                 }
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header
-                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Left)
-                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
+                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Left })
+                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Visual-only header overlap body"))
                 .ToBytes();
 
@@ -1094,7 +1094,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             var doc = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
                     },
                     DefaultFont = PdfStandardFont.Helvetica,

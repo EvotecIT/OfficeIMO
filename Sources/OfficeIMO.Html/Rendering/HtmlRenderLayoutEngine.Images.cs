@@ -357,7 +357,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ResourceUrlPolicy = _options.GetResourceUrlPolicy().Clone(),
             Limits = limits,
             IncludeNormalizedHtml = false,
-            UseBodyContentsOnly = true
+            BodyContentsOnly = true
         };
         HtmlConversionDocument nestedDocument = HtmlConversionDocument.Parse(source, conversionOptions);
         HtmlRenderOptions nestedOptions = _options.Clone();

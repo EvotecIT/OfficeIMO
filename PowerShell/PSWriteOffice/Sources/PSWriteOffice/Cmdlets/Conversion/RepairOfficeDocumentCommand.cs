@@ -3,13 +3,24 @@ using System.Security;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using PSWriteOffice.Foundation;
-using PSWriteOffice.Models;
 
 namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Runs native workbook repairs in place, into a copy, or on a caller-owned model.</summary>
+/// <para>With -PassThru, each repaired workbook returns its ExcelWorkbookRepairReport: the actions taken and the diagnostics before
+/// and after.</para>
+/// <example><summary>Repair a workbook into a copy and list what changed.</summary>
+/// <code>$report = Repair-OfficeDocument -Path .\Reports\Broken.xlsx -OutputPath .\Reports\Repaired.xlsx -PassThru
+/// $report.Actions | Format-Table Category, SheetName, Message</code></example>
+/// <example>
+///   <summary>Test a folder and repair only what fails.</summary>
+///   <code>Get-ChildItem -Path .\Inbox -Filter *.xlsx |
+///     Where-Object { -not (Test-OfficeDocument -LiteralPath $_.FullName -Quiet) } |
+///     Repair-OfficeDocument -PassThru</code>
+///   <para>Validates every workbook in the inbox, repairs the failing ones in place and returns their repair reports.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Repair, "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(OfficeRepairReport))]
+[OutputType(typeof(ExcelWorkbookRepairReport))]
 public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
     private readonly List<(object? Document, string? Path)> _inputs = new();
     /// <summary>Input paths; supports wildcards.</summary>
@@ -30,7 +41,7 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
     /// <summary>Password used to open an encrypted file.</summary>
     [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "LiteralPath"), OfficePasswordTransformation]
     public SecureString? Password { get; set; }
-    /// <summary>Emit native repair findings and publication details.</summary>
+    /// <summary>Returns the native repair report for each workbook.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -53,22 +64,22 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
         foreach (var input in _inputs) {
             if (input.Document != null) {
                 if (input.Document is not ExcelDocument live) throw new PSNotSupportedException("Native automatic repair currently supports Excel workbooks.");
-                Repair(live, null, OutputPath == null ? null : ResolveOutputPath(OutputPath), options);
+                Repair(live, OutputPath == null ? null : ResolveOutputPath(OutputPath), options);
                 continue;
             }
             string path = input.Path!;
-            if (!ExcelFormatCatalog.TryGetByExtension(System.IO.Path.GetExtension(path), out _)) throw new PSNotSupportedException("Native automatic repair currently supports Excel workbooks.");
+            if (OfficeConverter.GetFormat(path) != OfficeDocumentFormat.Excel) throw new PSNotSupportedException("Native automatic repair currently supports Excel workbooks.");
             string output = OutputPath == null ? path : ResolveOutputPath(OutputPath);
             if (!ShouldProcess(output, "Repair document and save")) continue;
             using var workbook = ExcelDocument.Load(path, new ExcelLoadOptions {
                 AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit,
                 AllowBinaryProjection = false, Password = Password.ToPlainText()
             });
-            Repair(workbook, path, output, options, approved: true);
+            Repair(workbook, output, options, approved: true);
         }
     }
 
-    private void Repair(ExcelDocument workbook, string? input, string? output, ExcelWorkbookRepairOptions options, bool approved = false) {
+    private void Repair(ExcelDocument workbook, string? output, ExcelWorkbookRepairOptions options, bool approved = false) {
         if (workbook.AccessMode != DocumentAccessMode.ReadWrite) throw new PSArgumentException("Repair requires an editable workbook.");
         if (workbook.InspectSignatures().HasSignatures) throw new PSInvalidOperationException("Native safe-save policy blocks repair of signed workbooks.");
         if (!approved && !ShouldProcess(output ?? workbook.FilePath ?? "Live workbook", "Repair document")) return;
@@ -79,7 +90,7 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
             bytes.Position = 0;
             OfficeOutput.Write(output, target => bytes.CopyTo(target), noClobber: false);
         }
-        if (PassThru) WriteObject(new OfficeRepairReport(report, input, output));
+        if (PassThru) WriteObject(report);
     }
 
     private ExcelWorkbookRepairOptions CaptureOptions() {

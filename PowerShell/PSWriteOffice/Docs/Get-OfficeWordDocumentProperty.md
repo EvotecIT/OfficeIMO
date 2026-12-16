@@ -31,21 +31,22 @@ Gets built-in and custom document properties.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordDocumentProperty -Name @('Name')
+Get-OfficeWordDocumentProperty -Path .\Reports\Q3-Status.docx
 ```
 
+Returns the built-in and custom properties of the document.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordDocumentProperty -LiteralPath @('C:\Path')
+foreach ($file in Get-ChildItem -Path .\Reports\Q3 -Filter *.docx) {
+                $status = Get-OfficeWordDocumentProperty -LiteralPath $file.FullName -Name ReleaseStatus -Custom
+                if ($status.Value -ne 'Approved') {
+                    [pscustomobject]@{ Report = $file.Name; Status = $status.Value }
+                }
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordDocumentProperty -Path @('C:\Path')
-```
-
+Reads the custom ReleaseStatus property of every report to find the ones not yet approved.
 
 ## PARAMETERS
 

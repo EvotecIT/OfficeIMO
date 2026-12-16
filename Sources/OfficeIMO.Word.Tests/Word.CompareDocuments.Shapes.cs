@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -107,11 +108,11 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "Compare.Shape.AnchorPolicy.Source.docx");
             string targetPath = Path.Combine(_directoryWithFiles, "Compare.Shape.AnchorPolicy.Target.docx");
             using (WordDocument source = WordDocument.Create(sourcePath)) {
-                WordShape.AddDrawingShapeAnchored(source.AddParagraph(), WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(24));
+                WordShape.AddDrawingShape(source.AddParagraph(), OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(24));
                 source.Save();
             }
             using (WordDocument target = WordDocument.Create(targetPath)) {
-                WordShape shape = WordShape.AddDrawingShapeAnchored(target.AddParagraph(), WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(24));
+                WordShape shape = WordShape.AddDrawingShape(target.AddParagraph(), OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(24));
                 var anchor = shape.ShapeDrawingNode.Child(WordXml.Wp, "anchor");
                 anchor.SetAttribute("relativeHeight", "77");
                 anchor.SetAttribute("behindDoc", "1");
@@ -133,14 +134,14 @@ namespace OfficeIMO.Tests {
 
         private static void CreateShapeComparisonPair(string sourcePath, string targetPath) {
             using (WordDocument source = WordDocument.Create(sourcePath)) {
-                source.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
+                source.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
                 source.Save();
             }
             using (WordDocument target = WordDocument.Create(targetPath)) {
-                target.AddParagraph().AddShapeDrawing(WordShapeType.Ellipse, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
+                target.AddParagraph().AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
                 target.AddParagraph().AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)),
-                    new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(48), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30))
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)),
+                    new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(48), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30))
                 });
                 target.Save();
             }
@@ -149,8 +150,8 @@ namespace OfficeIMO.Tests {
         private static void CreateIdenticalShapeGroupDocument(string path) {
             using WordDocument document = WordDocument.Create(path);
             document.AddParagraph().AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)),
-                new WordShapeGroupItem(WordShapeType.Chevron, OfficeLength.Points(48), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30))
+                new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)),
+                new WordShapeGroupItem(OfficePresetShapeType.Chevron, OfficeLength.Points(48), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30))
             });
             document.Save();
         }

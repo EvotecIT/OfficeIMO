@@ -35,7 +35,7 @@ sales.Columns.Add("Amount", typeof(decimal));
 sales.Rows.Add("North", 10m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
+report.WithData(new ReportData(sales)).SaveAsPdf("RegionalSales.pdf");
 ```
 
 `RdlReportLoadOptions.UntrustedDefaults` lowers the size limit for reports you don't control.
@@ -56,7 +56,7 @@ var data = new ReportData(sales);
 foreach (var parameter in report.Parameters.Where(parameter => !parameter.IsOptional)) {
     data.Parameters.Set(parameter.Name, parameter.ValueType == typeof(string) ? "North" : Activator.CreateInstance(parameter.ValueType));
 }
-report.SaveAsPdf("RegionalSales.pdf", data);
+report.WithData(data).SaveAsPdf("RegionalSales.pdf");
 ```
 
 A default or a list of allowed values that comes from a query can't be read, because no query runs. Supply the value; it isn't checked against the missing list. A parameter that only feeds a query is optional, since you supply the rows.

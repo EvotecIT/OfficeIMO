@@ -13,7 +13,7 @@ public sealed class IWorkNumbersWritingTests {
         byte[] bytes = Example().ToBytes();
         Assert.Equal(File.ReadAllBytes(Fixture("numbers-created-scalar-calculation-v14.5.numbers")), bytes);
         Assert.Equal(bytes, Example().ToBytes());
-        IWorkNumbersProjection projection = IWorkSourceDocument.Load(bytes).ReadNumbers();
+        IWorkNumbersProjection projection = IWorkDocument.Load(bytes).ReadNumbers();
         VerifyTables(projection, 12.5);
         IWorkTable table = projection.Sheets[0].Tables[0];
         Assert.Equal(40, table.Geometry!.LeftPoints); Assert.Equal(80, table.Geometry.TopPoints);
@@ -21,8 +21,8 @@ public sealed class IWorkNumbersWritingTests {
         Assert.Equal(36, table.RowHeightPoints[4]); Assert.Equal(130, table.ColumnWidthPoints[4]);
         Assert.Equal("Arial", table.GetParagraphStyle(4, 4)!.TextStyle.FontName);
         Assert.Equal(14, table.GetParagraphStyle(4, 4)!.TextStyle.FontSizePoints);
-        Assert.Equal("003366", table.GetParagraphStyle(4, 4)!.TextStyle.Color!.RgbHex);
-        Assert.Equal("FFFFFF", table.GetFill(4, 4)!.Color!.RgbHex);
+        Assert.Equal("003366", table.GetParagraphStyle(4, 4)!.TextStyle.Color!.Value.ToRgbHex());
+        Assert.Equal("FFFFFF", table.GetFill(4, 4)!.Color!.Value.ToRgbHex());
         Assert.Equal(4, table.GetPadding(4, 4)!.BottomPoints);
         Assert.Equal(OfficeTextVerticalAlignment.Top, table.GetVerticalAlignment(4, 4));
         Assert.False(table.AutoResizeRows);
@@ -32,8 +32,8 @@ public sealed class IWorkNumbersWritingTests {
     [Fact]
     public void Native_edited_source_retains_all_tables_and_matches_Apple_saved_Excel_typed_values() {
         string path = Fixture("numbers-created-edited-v14.5.numbers");
-        VerifyTables(IWorkSourceDocument.Load(path).ReadNumbers(), 20.75);
-        using var conversion = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
+        VerifyTables(IWorkDocument.Load(path).ReadNumbers(), 20.75);
+        using var conversion = IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(conversion.Report);
         conversion.Report.RequireCompleteEditableReconstruction();
         Assert.Contains(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_WORKSHEET_LAYOUT_APPROXIMATED"
@@ -78,7 +78,7 @@ public sealed class IWorkNumbersWritingTests {
         Assert.Throws<ArgumentException>(() => sheet.AddTable(data, "bad\nname"));
         Assert.Equal(before, document.ToBytes());
         document.AddSheet("Second").AddTable(data, "Values"); // Names are unique within their own sheet.
-        Assert.Equal(2, IWorkSourceDocument.Load(document.ToBytes()).ReadNumbers().Sheets.Count);
+        Assert.Equal(2, IWorkDocument.Load(document.ToBytes()).ReadNumbers().Sheets.Count);
     }
 
     [Theory]
@@ -117,7 +117,7 @@ public sealed class IWorkNumbersWritingTests {
         document.AddSheet("S😀").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "x😀"), "T");
         Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTextCharacters = 6 }));
         Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTableCells = 5 }));
-        var table = IWorkSourceDocument.Load(document.ToBytes(new() { MaxTextCharacters = 7, MaxTableCells = 6 }))
+        var table = IWorkDocument.Load(document.ToBytes(new() { MaxTextCharacters = 7, MaxTableCells = 6 }))
             .ReadNumbers().Sheets[0].Tables[0];
         Assert.Equal("x😀", Assert.Single(table.Cells).Value);
         Assert.Equal(2, table.RowCount); Assert.Equal(3, table.ColumnCount);
@@ -153,7 +153,7 @@ public sealed class IWorkNumbersWritingTests {
         var sheet = document.AddSheet("valid");
         Assert.Throws<InvalidOperationException>(() => document.ToBytes());
         Assert.Throws<ArgumentNullException>(() => sheet.AddTable(null!));
-        Assert.Throws<ArgumentException>(() => sheet.AddTable(IWorkTableData.Create(1, 1), color: "invalid"));
+        Assert.Throws<ArgumentException>(() => sheet.AddTable(IWorkTableData.Create(1, 1), color: OfficeColor.Accent1));
         Assert.Empty(sheet.Tables);
         sheet.AddTable(IWorkTableData.Create(1, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxSheets = 0 }));
@@ -170,7 +170,7 @@ public sealed class IWorkNumbersWritingTests {
             .SetText(3, 1, "Negative").SetNumber(3, 2, -0.125).SetBoolean(3, 3, false).SetText(3, 4, "=literal")
             .SetText(4, 1, "Line1\nLine2").SetNumber(4, 2, 12345.6789).SetBoolean(4, 3, true);
         var first = document.AddSheet("Budget");
-        first.AddTable(data, "Data", OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(130), OfficeLength.Points(36), "Arial", OfficeLength.Points(14), "003366");
+        first.AddTable(data, "Data", OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(130), OfficeLength.Points(36), "Arial", OfficeLength.Points(14), OfficeColor.Parse("003366"));
         first.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Totals").SetNumber(1, 2, 99).SetBoolean(2, 1, false),
             "Totals", OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(130), OfficeLength.Points(36));
         document.AddSheet("Empty grid").AddTable(IWorkTableData.Create(2, 3), "Empty", OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(28));

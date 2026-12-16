@@ -35,6 +35,13 @@ Find-OfficeEntity -Path ./contract.docx -Kind NationalId
 ```
 
 
+### EXAMPLE 2
+```powershell
+$text | Find-OfficeEntity -Entity Email -IncludeValue
+```
+
+Include matched values in the result.
+
 ## PARAMETERS
 
 ### -Entity

@@ -372,26 +372,26 @@ internal static partial class HtmlStyleDeclarationParser {
         }
     }
 
-    private static RtfTextAlignment? ParseTextAlign(string value) {
+    private static OfficeAlignment? ParseTextAlign(string value) {
         switch (value) {
             case "left":
             case "start":
             case "-webkit-left":
             case "-moz-left":
-                return RtfTextAlignment.Left;
+                return OfficeAlignment.Left;
             case "center":
             case "-webkit-center":
             case "-moz-center":
-                return RtfTextAlignment.Center;
+                return OfficeAlignment.Center;
             case "right":
             case "end":
             case "-webkit-right":
             case "-moz-right":
-                return RtfTextAlignment.Right;
+                return OfficeAlignment.Right;
             case "justify":
             // RTF justifies every line except the last.
             case "justify-all":
-                return RtfTextAlignment.Justify;
+                return OfficeAlignment.Justify;
             default:
                 return null;
         }

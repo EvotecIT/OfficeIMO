@@ -51,9 +51,9 @@ public class PdfTextCaseTests {
     }
 
     [Theory]
-    [InlineData(PdfTextBaseline.Superscript)]
-    [InlineData(PdfTextBaseline.Subscript)]
-    public void UnderlinedScriptSpaceUsesTheSourceRunBaseline(PdfTextBaseline baseline) {
+    [InlineData(OfficeTextBaseline.Superscript)]
+    [InlineData(OfficeTextBaseline.Subscript)]
+    public void UnderlinedScriptSpaceUsesTheSourceRunBaseline(OfficeTextBaseline baseline) {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Paragraph(paragraph => paragraph.AddRuns(new[] {
                 new PdfTextRun("Elite ", underlineStyle: OfficeTextDecorationStyle.Single, baseline: baseline, fontSize: global::OfficeIMO.OfficeLength.Points(18)),
@@ -143,10 +143,10 @@ public class PdfTextCaseTests {
     public void WithTextCasePreservesImmutableRunFormatting() {
         PdfTextRun source = new("Styled", bold: true,
             color: global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153), italic: true,
-            fontSize: global::OfficeIMO.OfficeLength.Points(14), baseline: PdfTextBaseline.Superscript,
+            fontSize: global::OfficeIMO.OfficeLength.Points(14), baseline: OfficeTextBaseline.Superscript,
             backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(240, 240, 240), fontFamily: "Aptos",
             underlineStyle: OfficeTextDecorationStyle.Dashed,
-            strikeStyle: OfficeTextDecorationStyle.Double,
+            strikethroughStyle: OfficeTextDecorationStyle.Double,
             decorationColor: global::OfficeIMO.OfficeColor.FromRgb(200, 10, 20));
 
         PdfTextRun actual = source.WithTextCase(OfficeTextCase.ToggleCase);
@@ -155,14 +155,14 @@ public class PdfTextCaseTests {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.True(actual.Underline);
-        Assert.True(actual.Strike);
-        Assert.Equal(PdfTextBaseline.Superscript, actual.Baseline);
+        Assert.True(actual.Strikethrough);
+        Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
         Assert.Equal(14D, (actual.FontSize?.ToPoints()));
         Assert.Equal("Aptos", actual.FontFamily);
         Assert.Equal(source.Color, actual.Color);
         Assert.Equal(source.BackgroundColor, actual.BackgroundColor);
         Assert.Equal(OfficeTextDecorationStyle.Dashed, actual.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
         Assert.Equal(source.DecorationColor, actual.DecorationColor);
     }
 
@@ -172,7 +172,7 @@ public class PdfTextCaseTests {
             "Decorated",
             color: global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30),
             underlineStyle: OfficeTextDecorationStyle.Dashed,
-            strikeStyle: OfficeTextDecorationStyle.Double,
+            strikethroughStyle: OfficeTextDecorationStyle.Double,
             decorationColor: global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0));
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
@@ -194,7 +194,7 @@ public class PdfTextCaseTests {
             underlineStyle: (OfficeTextDecorationStyle)99));
         Assert.Throws<System.ArgumentOutOfRangeException>(() => new PdfTextRun(
             "Invalid",
-            strikeStyle: (OfficeTextDecorationStyle)99));
+            strikethroughStyle: (OfficeTextDecorationStyle)99));
     }
 
     [Fact]

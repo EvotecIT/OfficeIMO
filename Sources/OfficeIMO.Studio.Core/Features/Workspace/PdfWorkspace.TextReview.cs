@@ -24,20 +24,20 @@ internal sealed partial class PdfWorkspace {
     internal Task<IReadOnlyList<PdfTextMatch>> FindReplacementMatchesAsync(string text, bool matchCase,
         bool wholeWords, CancellationToken token) {
         PdfDocument snapshot = CreateDocumentSnapshot();
-        return RunCancellableCpuWorkAsync(() => snapshot.Text.Find(text,
+        return RunCancellableCpuWorkAsync(() => snapshot.TextEditor.Find(text,
             new PdfTextSearchOptions { MatchCase = matchCase, WholeWords = wholeWords }), token);
     }
 
     internal Task<PreparedTextEdit> PreviewSelectedTextAsync(PdfEditorSelection selection, string replacement,
         PdfTextEditOptions options, CancellationToken token) => PrepareTextEditAsync(document => {
             PdfTextMatch match = ResolveTextMatch(document, selection);
-            return document.Text.Replace(match, replacement, options);
+            return document.TextEditor.Replace(match, replacement, options);
         }, [selection.PageNumber], token);
 
     internal Task<PreparedTextEdit> PreviewTextReplacementsAsync(string find, string replacement, bool matchCase,
         bool wholeWords, IReadOnlyCollection<int> indexes, PdfTextEditOptions options, int[] pages, CancellationToken token) {
         int[] selection = indexes.ToArray();
-        return PrepareTextEditAsync(document => document.Text.ReplaceSelected(find, replacement, selection,
+        return PrepareTextEditAsync(document => document.TextEditor.ReplaceSelected(find, replacement, selection,
             new PdfTextSearchOptions { MatchCase = matchCase, WholeWords = wholeWords }, options), pages, token);
     }
 

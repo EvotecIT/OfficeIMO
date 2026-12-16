@@ -59,7 +59,7 @@ namespace OfficeIMO.Examples.Word {
                 //// add a table
                 var table = document.AddTable(3, 3);
 
-                table.AddRow(2);
+                table.AddRow();
 
                 //// add a list to a table and attach it to a first paragraph
                 var listInsideTable = table.Rows[0].Cells[0].Paragraphs[0].AddList(WordListStyle.Bulleted);

@@ -165,10 +165,10 @@ public sealed class BookWorkbenchTests {
         Assert.Equal("Broken", book.BookTitle);
         using var valid = new BookWorkbenchViewModel(() => new Dialogs(), storage, null, () => Task.FromResult(UnsavedChangesDecision.Discard));
         await valid.NewBookCommand.ExecuteAsync(null);
-        byte[] before = valid.Project!.ToEpubBytes();
+        byte[] before = valid.Project!.ToBytes();
         valid.ChapterBody = "<body xmlns='http://www.w3.org/1999/xhtml'><script>bad()</script></body>";
         await valid.ApplyEditsCommand.ExecuteAsync(null);
-        Assert.Equal(before, valid.Project.ToEpubBytes()); Assert.True(valid.IsDirty);
+        Assert.Equal(before, valid.Project.ToBytes()); Assert.True(valid.IsDirty);
     }
 
     [Fact]

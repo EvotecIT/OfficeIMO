@@ -9,6 +9,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Inspect the source folder count, destination and checkpoint paths.</summary>
 /// <code>Get-OfficeEmailMigrationPlan -LiteralPath './Archive[2026].pst' -OutputDirectory ./Migrated</code>
 /// </example>
+/// <example>
+///   <summary>Inspect an interrupted migration.</summary>
+///   <code>Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -AllowLoss -CheckpointInterval 32 -Resume</code>
+///   <para>Checks the plan with the same options used to create the checkpoint.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeEmailMigrationPlan", DefaultParameterSetName = "Path")]
 [OutputType(typeof(EmailStoreMailboxMigrationPlan))]
 public sealed class GetOfficeEmailMigrationPlanCommand : OfficeEmailMigrationSourceCmdlet {

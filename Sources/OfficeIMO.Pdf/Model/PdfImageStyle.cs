@@ -10,10 +10,10 @@ public sealed class PdfImageStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private OfficeImageFit _fit = OfficeImageFit.Stretch;
     private OfficeClipPath? _clipPath;
-    private PdfImageSourceCrop? _sourceCrop;
+    private OfficeImageSourceCrop _crop;
     private global::OfficeIMO.OfficeLength _spacingBefore;
     private global::OfficeIMO.OfficeLength _spacingAfter;
-    private double _rotationAngle;
+    private double _rotation;
     private string? _alternativeText;
 
     /// <summary>Image alignment within the current content frame.</summary>
@@ -40,10 +40,16 @@ public sealed class PdfImageStyle {
         set => _clipPath = value?.Clone();
     }
 
-    /// <summary>Optional source crop applied before fitting the image into the target box.</summary>
-    public PdfImageSourceCrop? SourceCrop {
-        get => _sourceCrop?.Clone();
-        set => _sourceCrop = value?.Clone();
+    /// <summary>Source crop, as fractions of the original image edges, applied before fitting the image into the target box. The default crops nothing.</summary>
+    public OfficeImageSourceCrop Crop {
+        get => _crop;
+        set {
+            if (!value.HasVisibleSourceArea) {
+                throw new System.ArgumentOutOfRangeException(nameof(Crop), "Image source crop must leave a visible source area.");
+            }
+
+            _crop = value;
+        }
     }
 
     /// <summary>Vertical space before the image in the surrounding document flow, in points.</summary>
@@ -70,15 +76,15 @@ public sealed class PdfImageStyle {
     /// <summary>When true, oversized flow images are proportionally reduced to fit the current page or column frame.</summary>
     public bool ScaleDownToFit { get; set; }
 
-    /// <summary>Clockwise image rotation angle in degrees.</summary>
-    public double RotationAngle {
-        get => _rotationAngle;
+    /// <summary>Clockwise image rotation in degrees.</summary>
+    public double Rotation {
+        get => _rotation;
         set {
             if (double.IsNaN(value) || double.IsInfinity(value)) {
-                throw new System.ArgumentOutOfRangeException(nameof(RotationAngle), "PDF image rotation angle must be finite.");
+                throw new System.ArgumentOutOfRangeException(nameof(Rotation), "PDF image rotation must be finite.");
             }
 
-            _rotationAngle = value;
+            _rotation = value;
         }
     }
 
@@ -106,12 +112,12 @@ public sealed class PdfImageStyle {
             Alignment = Alignment,
             Fit = Fit,
             ClipPath = _clipPath,
-            SourceCrop = _sourceCrop,
+            Crop = _crop,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepWithNext = KeepWithNext,
             ScaleDownToFit = ScaleDownToFit,
-            RotationAngle = RotationAngle,
+            Rotation = Rotation,
             HorizontalFlip = HorizontalFlip,
             VerticalFlip = VerticalFlip,
             AltText = AltText

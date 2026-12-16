@@ -72,7 +72,7 @@ public class OfficePageSelectorTests {
 
         IReadOnlyList<string> selectedText = PdfDocument.Load(source).Reader.TextByPage(reverseWithoutFourth);
         PdfDocument extracted = PdfDocument.Load(source).Pages.Extract(reverseWithoutFourth);
-        PdfDocument deleted = PdfDocument.Load(source).Pages.Delete(OfficePageSelector.Parse("odd"));
+        PdfDocument deleted = PdfDocument.Load(source).Edited(copy => copy.Pages.Remove(OfficePageSelector.Parse("odd")));
         PdfOperationResult<PdfDocument> reordered = PdfDocument.Load(source).Pages.ReorderResult(OfficePageSelector.Parse("last..1"));
 
         Assert.Equal(new[] { "Page 6", "Page 5", "Page 3", "Page 2" }, selectedText.Select(static text => text.Trim()));

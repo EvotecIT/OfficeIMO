@@ -206,7 +206,8 @@ public sealed class ReaderChunk {
     /// <summary>
     /// Optional source length in bytes when available.
     /// </summary>
-    public long? SourceLengthBytes { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("sourceLengthBytes")]
+    public long? SourceLength { get; set; }
 
     /// <summary>
     /// Estimated token count (best-effort heuristic) for prompt budgeting.

@@ -7,7 +7,15 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// <summary>Streams native or modeled table rows as PowerShell objects.</summary>
 /// <example>
 ///   <summary>Streams native or modeled table rows as PowerShell objects.</summary>
-///   <code>$database | Get-OfficeAccessRow -TableName Contacts | Export-Csv ./contacts.csv -NoTypeInformation</code>
+///   <code>$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation</code>
+/// </example>
+/// <example>
+///   <summary>Sample a large table.</summary>
+///   <code>$database = Open-OfficeAccess -Path .\Data\Sales.accdb
+/// Get-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |
+///     Sort-Object Total -Descending |
+///     Select-Object -First 10 OrderId, CustomerId, Total</code>
+///   <para>Reads the first 1000 orders and shows the biggest ones.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeAccessRow", DefaultParameterSetName = "Document")]
 [OutputType(typeof(PSObject))]
@@ -16,13 +24,11 @@ public sealed class GetOfficeAccessRowCommand : OfficeCmdlet {
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Document")]
     public AccessDocument? Document { get; set; }
 
-    /// <summary>Table name.</summary>
+    /// <summary>Table to read: its name, or the table itself, for example from Get-OfficeAccessTable.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Document")]
-    public string TableName { get; set; } = string.Empty;
-
-    /// <summary>Table to read, for example from Get-OfficeAccessTable.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Table")]
-    public AccessTable Table { get; set; } = null!;
+    [ValidateNotNull]
+    public object Table { get; set; } = null!;
 
     /// <summary>Maximum rows emitted; a partial result produces a warning.</summary>
     [Parameter]
@@ -31,7 +37,11 @@ public sealed class GetOfficeAccessRowCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        AccessTable table = ParameterSetName == "Table" ? Table : ResolveDocument(Document).Tables[TableName];
+        AccessTable table = OfficeArgumentValue.Unwrap(Table) switch {
+            AccessTable supplied => supplied,
+            string name => ResolveDocument(Document).Tables[name],
+            _ => throw new PSArgumentException("Table accepts an AccessTable or a table name.", nameof(Table))
+        };
         using var reader = table.OpenDataReader();
         long count = 0;
         while (count < MaxRows && reader.Read()) {

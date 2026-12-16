@@ -37,9 +37,11 @@ public partial class ExcelSheet {
 
     /// <summary>Adds an editable native table from a data table, preserving its typed cell values.</summary>
     /// <remarks>Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
-    [PowerForge.Fluent.FluentScope]
-    public ExcelTable AddTable(DataTable data, OfficeTableOptions? options = null, int row = 1, int column = 1) {
+    #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+    public ExcelTable AddTable(DataTable data, OfficeTableOptions? options = null, int row = 1, int column = 1, CancellationToken cancellationToken = default) {
+    #pragma warning restore RS0026, RS0027
         ArgumentNullException.ThrowIfNull(data);
+        cancellationToken.ThrowIfCancellationRequested();
         ValidateTypedTableOrigin(row, column);
         ValidateTypedTableOptions(options);
         bool headers = options?.IncludeHeaders ?? true;
@@ -52,7 +54,7 @@ public partial class ExcelSheet {
         if (data.Columns.Count > ExcelA1.MaxColumns - column + 1)
             throw new ArgumentException("The data table is empty or exceeds the native worksheet bounds.", nameof(data));
         InsertDataTable(data, row, column, headers, (options as ExcelTableOptions)?.ExecutionMode,
-            (options as ExcelTableOptions)?.CancellationToken ?? default);
+            cancellationToken);
         string range = ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(row + count - 1, column + data.Columns.Count - 1);
         var table = new ExcelTable(this, AddTableAndGetName(range, headers, options?.Name ?? data.TableName,
             (options as ExcelTableOptions)?.Style ?? ExcelTableStyle.TableStyleMedium2,

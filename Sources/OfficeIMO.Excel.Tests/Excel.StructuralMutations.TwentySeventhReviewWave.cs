@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralInsertion_RejectsVmlNoteEndpointsAtWorksheetLimits() {
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Columns").SetComment(1, 2, "Keep", author: "Tester");
+                created.AddSheet("Columns").AddComment(1, 2, "Keep", author: "Tester");
                 using var document = EditSheetPartAndLoad(created, "Columns", part =>
                     SetCommentVmlAnchor(Assert.Single(part.VmlDrawingParts), "16382, 15, 0, 2, 16383, 15, 3, 4"));
                 ExcelSheet sheet = document["Columns"];
@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Rows").SetComment(1, 2, "Keep", author: "Tester");
+                created.AddSheet("Rows").AddComment(1, 2, "Keep", author: "Tester");
                 using var document = EditSheetPartAndLoad(created, "Rows", part =>
                     SetCommentVmlAnchor(Assert.Single(part.VmlDrawingParts), $"1, 15, {ExcelA1.MaxRows - 2}, 2, 4, 15, {ExcelA1.MaxRows - 1}, 4"));
                 ExcelSheet sheet = document["Rows"];
@@ -113,12 +113,12 @@ namespace OfficeIMO.Tests {
                 var invalid = new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { value }) });
-                Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, invalid));
+                Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Funnel, invalid));
             }
-            Assert.Empty(sheet.ModernCharts);
+            Assert.Empty(sheet.Charts);
             Assert.Single(document.Sheets);
 
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
             ExcelChartDataRange originalRange = chart.DataRange!;

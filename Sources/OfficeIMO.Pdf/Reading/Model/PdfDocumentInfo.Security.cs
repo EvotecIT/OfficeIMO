@@ -5,11 +5,5 @@ public sealed partial class PdfDocumentInfo {
     public PdfDocumentSecurityInfo Security { get; }
 
     /// <summary>True when the document exposes encryption, signature, permission, or incremental-update markers.</summary>
-    public bool HasSecurityState =>
-        Security.HasEncryption ||
-        Security.HasSignatures ||
-        Security.HasReadableEncryptionSettings ||
-        Security.HasIncrementalUpdates ||
-        Security.HasDocMDPPermissions ||
-        Security.HasUsageRights;
+    public bool HasSecurityState => Security.HasAnyState;
 }

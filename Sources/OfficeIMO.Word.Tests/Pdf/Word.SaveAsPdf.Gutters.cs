@@ -26,7 +26,7 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_ExplicitMarginOverrideReplacesTheAuthoredGutter() {
-        var options = new WordPdfExportOptions { IncludePageNumbers = false, Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)) };
+        var options = new WordPdfExportOptions { IncludePageNumbers = false, Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)) };
         var baseline = RenderGutterMarkers(false, false, WordFileFormat.Docx, 0, options);
         var gutter = RenderGutterMarkers(true, true, WordFileFormat.Docx, 400, options);
         Assert.Equal(baseline, gutter);
@@ -35,7 +35,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_TopGutterLeavesBodySpaceWhenHeadersExpand() {
         using WordDocument document = WordDocument.Create();
-        document.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+        document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
         document.Sections[0].PageSetup.Margins.Gutter = global::OfficeIMO.OfficeLength.Points(72D);
         document.Settings.GutterAtTop = true;
         _ = document.PageSetup.Header;
@@ -61,8 +61,8 @@ public partial class Word {
         foreach (string marker in new[] { "LeftMarker", "RightMarker" }) {
             var paragraph = document.AddParagraph(marker);
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            if (marker == "RightMarker") paragraph.Alignment = WordParagraphAlignment.Right;
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            if (marker == "RightMarker") paragraph.Alignment = OfficeAlignment.Right;
         }
         using var source = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(source);

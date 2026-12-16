@@ -5,16 +5,6 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfDocumentViewingTests {
-    [Fact]
-    public void DefaultLoadOptionsRemainSourceCompatibleWithViewingInspection() {
-        var document = PdfDocument.Load(PdfDocument.Create().Paragraph(p => p.AddText("Viewing contract")).ToBytes());
-        Assert.NotNull(document.InspectForViewing(default).LogicalContent);
-        Assert.NotNull(document.InspectForViewing(default, default).LogicalContent);
-        Func<PdfLoadOptions?, CancellationToken, PdfDocumentViewInfo> inspect = document.InspectForViewing;
-        Assert.NotNull(inspect(default, default).LogicalContent);
-        Assert.Null(document.InspectGeometryForViewing(default, default).LogicalContent);
-    }
-
     [Theory]
     [InlineData(PdfStandardPermissions.None)]
     [InlineData(PdfStandardPermissions.Accessibility)]
@@ -24,19 +14,14 @@ public sealed class PdfDocumentViewingTests {
         var restricted = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "reader" });
         PdfDocumentViewInfo view = restricted.InspectForViewing();
         Assert.Equal(PdfPasswordAuthenticationRole.User, view.Security.PasswordAuthenticationRole);
-        Assert.False(view.CanExtractContent); Assert.Null(view.LogicalContent);
+        Assert.False(view.CanExtractContent);
         Assert.Equal(permissions.HasFlag(PdfStandardPermissions.Accessibility), view.CanExtractText);
         Assert.Single(view.Pages); Assert.Empty(view.Pages[0].Annotations); Assert.Empty(view.Pages[0].FormWidgets);
         Assert.Empty(view.Pages[0].LinkAnnotations); Assert.Empty(view.Pages[0].PageActions);
         var owner = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "owner" });
         PdfDocumentViewInfo authorized = owner.InspectForViewing();
-        Assert.True(authorized.CanExtractContent); Assert.NotNull(authorized.LogicalContent);
-        PdfDocumentViewInfo geometry = owner.InspectGeometryForViewing();
-        Assert.True(geometry.CanExtractContent); Assert.Null(geometry.LogicalContent);
-        Assert.Equal(authorized.PageCount, geometry.PageCount);
-        Assert.Equal(authorized.Pages[0].Width, geometry.Pages[0].Width);
-        Assert.False(restricted.InspectGeometryForViewing().CanExtractContent);
-        Assert.Equal("Private metadata", authorized.LogicalContent.Metadata.Title);
+        Assert.True(authorized.CanExtractContent);
+        Assert.Equal("Private metadata", owner.Inspect().Metadata.Title);
         Assert.Equal(authorized.Pages[0].Width, view.Pages[0].Width);
         PdfPageRenderResult raster = restricted.Render.Page(1);
         Assert.True(raster.Succeeded); Assert.Equal(global::OfficeIMO.OfficeImageExportFormat.Png, raster.Format);
@@ -98,11 +83,16 @@ public sealed class PdfDocumentViewingTests {
         byte[] encrypted = PdfDocument.Load(source).Security.Encrypt(new PdfStandardEncryptionOptions("reader") {
             OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
         }).Pdf;
-        var owner = PdfDocument.Load(encrypted, new PdfLoadOptions { Password = "owner" }).InspectForViewing();
-        Assert.NotNull(owner.LogicalContent); Assert.NotEmpty(owner.LogicalContent.Attachments);
-        Assert.NotEmpty(owner.LogicalContent.NamedDestinations); Assert.NotEmpty(owner.Pages[0].LinkAnnotations);
-        var user = PdfDocument.Load(encrypted, new PdfLoadOptions { Password = "reader" }).InspectForViewing();
-        Assert.Null(user.LogicalContent); Assert.Equal(owner.PageCount, user.PageCount);
+        var ownerDocument = PdfDocument.Load(encrypted, new PdfLoadOptions { Password = "owner" });
+        var owner = ownerDocument.InspectForViewing();
+        Assert.True(owner.CanExtractContent);
+        PdfDocumentInfo ownerInfo = ownerDocument.Inspect();
+        Assert.NotEmpty(ownerInfo.Attachments);
+        Assert.NotEmpty(ownerInfo.NamedDestinations); Assert.NotEmpty(ownerInfo.Pages[0].LinkAnnotations);
+        var userDocument = PdfDocument.Load(encrypted, new PdfLoadOptions { Password = "reader" });
+        var user = userDocument.InspectForViewing();
+        Assert.False(user.CanExtractContent); Assert.Equal(owner.PageCount, user.PageCount);
+        Assert.Throws<PdfPermissionDeniedException>(() => userDocument.Inspect());
         Assert.All(user.Pages, page => { Assert.Empty(page.LinkAnnotations); Assert.Empty(page.Annotations); Assert.Empty(page.FormWidgets); });
     }
 
@@ -152,7 +142,7 @@ public sealed class PdfDocumentViewingTests {
     private static byte[] CreatePdf(PdfStandardPermissions permissions) =>
         PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
             OwnerPassword = "owner", AllowedPermissions = permissions
-        })).Meta(title: "Private metadata")
+        })).WithInfo(title: "Private metadata")
           .Paragraph(paragraph => paragraph.AddText("Visible content with restricted extraction"))
           .Canvas(canvas => canvas.Image(PdfPngTestImages.CreateRgbPng(30, 90, 180), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(40D))).ToBytes();
 }

@@ -22,9 +22,9 @@ public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWrite
     /// <summary>Native save settings, or a hashtable of native option properties.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
     public MarkdownSaveOptions? SaveOptions { get; set; }
-    /// <summary>Friendly Markdown writer profile.</summary>
+    /// <summary>Writer profile: OfficeIMO, CommonMark, GitHubFlavoredMarkdown or Portable. Use -ImageRenderingMode Html for HTML images.</summary>
     [Parameter]
-    public OfficeMarkdownWriteProfile? WriteProfile { get; set; }
+    public MarkdownOutputProfile? WriteProfile { get; set; }
     /// <summary>Controls Markdown image serialization.</summary>
     [Parameter]
     public MarkdownImageRenderingMode? ImageRenderingMode { get; set; }
@@ -47,7 +47,7 @@ public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWrite
             return;
         }
         MarkdownSaveOptions options = MarkdownOptionUtilities.BuildWriteOptions(this) ?? new MarkdownSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         destination = ResolveOutputPath(destination!);
         SaveDocument(destination, "Save Markdown document", () => Document.Save(destination, options));
     }

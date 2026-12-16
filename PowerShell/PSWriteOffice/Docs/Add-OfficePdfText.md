@@ -11,12 +11,12 @@ Adds one styled run inside a PDF paragraph or running header/footer, or a standa
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficePdfText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficePdfText [-Text] <string> -Document <PdfDocument> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficePdfText [-Text] <string> -Document <PdfDocument> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,6 +29,23 @@ Adds one styled run inside a PDF paragraph or running header/footer, or a standa
 PdfParagraph { PdfText 'Review ' -Italic; PdfText 'complete' -Bold -Color Success }
 ```
 
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Reports\Release-Notes-4.2.pdf {
+    PdfHeading 'Release 4.2'
+    PdfParagraph {
+        PdfText 'Support ends on '
+        PdfText '30 June 2026' -Strikethrough
+        PdfText ' 31 December 2026' -Bold
+        PdfText '. See the '
+        PdfText 'lifecycle policy' -Link 'https://example.com/lifecycle'
+        PdfText ' for details.'
+    }
+}
+```
+
+Writes a sentence from several runs inside a paragraph, with an external link and struck-through superseded text.
 
 ## PARAMETERS
 
@@ -68,7 +85,7 @@ Accept wildcard characters: False
 Run baseline.
 
 ```yaml
-Type: PdfTextBaseline
+Type: OfficeTextBaseline
 Parameter Sets: Context, Document
 Aliases: None
 Possible values: Normal, Superscript, Subscript

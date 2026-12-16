@@ -92,11 +92,11 @@ public class RtfParsedParagraphStateTests {
     }
 
     [Theory]
-    [InlineData(@"\sl-360\slmult0", -360, false, WordLineSpacingRule.Exact)]
-    [InlineData(@"\sl360\slmult0", 360, false, WordLineSpacingRule.AtLeast)]
-    [InlineData(@"\sl360\slmult1", 360, true, WordLineSpacingRule.Auto)]
+    [InlineData(@"\sl-360\slmult0", -360, false, OfficeLineSpacingRule.Exact)]
+    [InlineData(@"\sl360\slmult0", 360, false, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(@"\sl360\slmult1", 360, true, OfficeLineSpacingRule.Multiple)]
     public void Parsed_Direct_Line_And_Tab_Controls_Override_Style_Declarations(
-        string controls, int line, bool multiple, WordLineSpacingRule rule) {
+        string controls, int line, bool multiple, OfficeLineSpacingRule rule) {
         RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi" + Styles + @"\pard\s1" + controls +
             @"\tqdec\tlhyph\tx2880 Direct\tab 12.5\par}");
         RtfParagraph paragraph = Assert.Single(source.Paragraphs);
@@ -113,8 +113,8 @@ public class RtfParsedParagraphStateTests {
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
         Paragraph persisted = Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>());
-        LineSpacingRuleValues wordRule = rule == WordLineSpacingRule.Exact ? LineSpacingRuleValues.Exact
-            : rule == WordLineSpacingRule.AtLeast ? LineSpacingRuleValues.AtLeast : LineSpacingRuleValues.Auto;
+        LineSpacingRuleValues wordRule = rule == OfficeLineSpacingRule.Exact ? LineSpacingRuleValues.Exact
+            : rule == OfficeLineSpacingRule.AtLeast ? LineSpacingRuleValues.AtLeast : LineSpacingRuleValues.Auto;
         AssertWordSpacing(persisted, "360", wordRule);
         TabStop[] tabs = Assert.IsType<Tabs>(persisted.ParagraphProperties?.Tabs).Elements<TabStop>().ToArray();
         Assert.Equal(2, tabs.Length);

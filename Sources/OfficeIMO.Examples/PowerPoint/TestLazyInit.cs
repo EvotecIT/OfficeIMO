@@ -14,10 +14,10 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 Console.WriteLine($"  Initial slides: {presentation.Slides.Count} (expected: 0)");
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-                PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+                OfficeRect titleBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-                PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                    OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
 
                 PowerPointSlide intro = presentation.AddSlide();
@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 introBox.AddBullet("Create slides in memory");
                 introBox.AddBullet("Save to persist content");
                 introBox.AddBullet("Reopen and append later");
-                introBox.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+                introBox.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
                 PowerPointSlide step1 = presentation.AddSlide();
                 step1.AddTitle("Step 1: Create",titleBox);
@@ -42,10 +42,10 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             // Reopen and append more content
             using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
-                PowerPointLayoutBox titleBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Centimeters(marginCm));
+                OfficeRect titleBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(titleHeightCm));
-                PowerPointLayoutBox bodyBox = new OfficeIMO.PowerPoint.PowerPointLayoutBox(
+                OfficeRect bodyBox = new OfficeIMO.OfficeRect(
                     OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + titleHeightCm + bodyGapCm),                    OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),                    OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - titleHeightCm - bodyGapCm));
                 Console.WriteLine($"  Reopened slides: {presentation.Slides.Count} (expected: 2)");
 
@@ -55,7 +55,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     "Added a third slide after reopening the file.",                    bodyBox);
                 step2Box.AddBullet($"Total slides now: {presentation.Slides.Count}");
                 step2Box.AddBullet("Changes are persisted on Save()");
-                step2Box.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+                step2Box.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
                 step2.Notes.Text = "Demonstrates lazy initialization and persistence.";
 
                 presentation.Save();

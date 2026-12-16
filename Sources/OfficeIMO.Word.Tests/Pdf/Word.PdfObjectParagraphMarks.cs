@@ -136,7 +136,7 @@ public partial class Word {
             section.RemoveAllChildren<W.Columns>();
             section.Append(new W.Columns { ColumnCount = 2, EqualWidth = true, Space = "720" });
         });
-        WordShape shape = document.AddParagraph().AddShape(OfficeLength.Points(48), OfficeLength.Points(36), OfficeColor.Parse("#00A060"));
+        WordShape shape = document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(48), OfficeLength.Points(36), new WordShapeOptions { FillColor = OfficeColor.Parse("#00A060"), Vml = true });
         shape.Hidden = true;
         shape.Height = OfficeLength.Emus(long.MaxValue);
 
@@ -176,14 +176,14 @@ public partial class Word {
             });
         }
         var first = document.AddParagraph("A");
-        if (!wide) first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(610D);
+        if (!wide) first.SpacingAfter = global::OfficeIMO.OfficeLength.Points(610D);
         var p = document.AddParagraph();
         p.Edit(xml => xml.ParagraphProperties = wide
             ? new W.ParagraphProperties(new W.SpacingBetweenLines { Line = "1600", LineRule = W.LineSpacingRuleValues.AtLeast })
             : new W.ParagraphProperties(new W.KeepNext()));
         using var image = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png));
-        p.AddImage(image, "boundary.png", OfficeIMO.OfficeLength.Pixels(wide ? 1000D * 96D / 72D : 64D), OfficeIMO.OfficeLength.Pixels(wide ? 100D * 96D / 72D : 32D));
+        p.AddImage(image, OfficeIMO.OfficeLength.Pixels(wide ? 1000D * 96D / 72D : 64D), OfficeIMO.OfficeLength.Pixels(wide ? 100D * 96D / 72D : 32D), new OfficeIMO.Word.WordImageOptions { FileName = "boundary.png" });
         document.AddParagraph("B");
         return document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
     }
@@ -193,11 +193,11 @@ public partial class Word {
         Action<UglyToad.PdfPig.Content.Page>? inspect = null) {
         using WordDocument document = WordDocument.Create();
         SetObjectMarkNormalStyle(document);
-        document.AddParagraph("A").LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
+        document.AddParagraph("A").SpacingAfter = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
         if (kind != "none") {
             void AddBlank() {
                 WordParagraph blank = document.AddParagraph();
-                if (spacedBlank) { blank.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D); blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D); }
+                if (spacedBlank) { blank.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20D); blank.SpacingAfter = global::OfficeIMO.OfficeLength.Points(20D); }
             }
             if (blankBefore) AddBlank();
             WordParagraph p = document.AddParagraph();
@@ -210,8 +210,8 @@ public partial class Word {
                     }));
                     p.StyleId("ObjectSpacing");
                 } else {
-                    p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D);
-                    p.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
+                    p.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20D);
+                    p.SpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
                 }
             }
             if (minimumHeight > 0D) {
@@ -232,19 +232,19 @@ public partial class Word {
             }
             if (kind.StartsWith("group", StringComparison.Ordinal)) {
                 p.AddShapeGroup(new[] {
-                    new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36)) { FillColor = OfficeColor.Parse("00A060") },
-                    new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36)) { FillColor = OfficeColor.Parse("00A060") }
+                    new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36)) { FillColor = OfficeColor.Parse("00A060") },
+                    new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36)) { FillColor = OfficeColor.Parse("00A060") }
                 });
             } else if (kind.StartsWith("shape-inline", StringComparison.Ordinal)) {
-                WordShape shape = WordShape.AddDrawingShape(p, WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(48), OfficeIMO.OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36));
+                WordShape shape = WordShape.AddDrawingShape(p, OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(48), OfficeIMO.OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36));
                 shape.FillColor = OfficeColor.Parse("00A060");
             } else if (kind.StartsWith("shape", StringComparison.Ordinal) || kind == "hidden-shape") {
-                WordShape shape = p.AddShape(OfficeIMO.OfficeLength.Points(48), OfficeIMO.OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36), OfficeIMO.OfficeColor.Parse("#00A060"));
+                WordShape shape = p.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(48), OfficeIMO.OfficeLength.Points(kind.EndsWith("short", StringComparison.Ordinal) ? 6 : 36), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#00A060"), Vml = true });
                 if (kind == "hidden-shape") shape.Hidden = true;
             } else {
                 using var image = new MemoryStream(OfficeRasterImageEncoder.Encode(
                     new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png));
-                WordImage inserted = p.AddImage(image, "mark.png", OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(kind == "image-short" ? 8 : 32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = kind == "anchored-image" ? WordImageTextWrapping.InFrontOfText : WordImageTextWrapping.InLineWithText });
+                WordImage inserted = p.AddImage(image, OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(kind == "image-short" ? 8 : 32), new OfficeIMO.Word.WordImageOptions { FileName = "mark.png", Wrapping = kind == "anchored-image" ? WordTextWrapping.InFrontOfText : WordTextWrapping.InLineWithText });
                 if (kind == "anchored-image") {
                     inserted.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                     inserted.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -253,7 +253,7 @@ public partial class Word {
                 }
                 if (mixedAnchor) {
                     image.Position = 0;
-                    WordImage anchored = p.AddImage(image, "anchor.png", OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+                    WordImage anchored = p.AddImage(image, OfficeIMO.OfficeLength.Pixels(64), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
                     anchored.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                     anchored.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
                     anchored.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(140 * 12700);
@@ -262,7 +262,7 @@ public partial class Word {
             }
             if (followingBlank) AddBlank();
         }
-        document.AddParagraph("B").LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
+        document.AddParagraph("B").SpacingBefore = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }

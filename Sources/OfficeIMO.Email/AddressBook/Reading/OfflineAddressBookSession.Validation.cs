@@ -9,7 +9,7 @@ public sealed partial class OfflineAddressBookSession {
         IProgress<OfflineAddressBookValidationProgress>? progress = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        OfflineAddressBookValidationOptions effective = options ?? new OfflineAddressBookValidationOptions();
+        OfflineAddressBookValidationOptions effective = (options ?? new OfflineAddressBookValidationOptions()).Validated();
         OabAddressListSource[] selectedSources = SelectSources(effective.AddressListId).ToArray();
         var results = new List<OfflineAddressBookValidationResult>(selectedSources.Length);
         long totalBytesHashed = 0;

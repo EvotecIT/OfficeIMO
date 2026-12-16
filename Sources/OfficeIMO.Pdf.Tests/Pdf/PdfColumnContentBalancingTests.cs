@@ -16,7 +16,7 @@ public class PdfColumnContentBalancingTests {
                 .Select(index => new PdfListItem(prefix + index.ToString("D3"))), style: ListStyle());
             else content.Table(Enumerable.Range(1, count).Select(index => new[] {
                 new PdfTableCell(prefix + index.ToString("D3"))
-            }), style: TableStyle());
+            }), new PdfTableOptions { Style = TableStyle() });
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true })
             .Paragraph(p => p.AddText("AfterColumns"), style: ParagraphStyle()).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -74,7 +74,7 @@ public class PdfColumnContentBalancingTests {
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(12);
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(
             new[] { new[] { new PdfTableCell("Header") } }.Concat(Enumerable.Range(1, bodyRows)
-                .Select(index => new[] { new PdfTableCell("Table" + index.ToString("D3")) })), style: style),
+                .Select(index => new[] { new PdfTableCell("Table" + index.ToString("D3")) })), new PdfTableOptions { Style = style }),
             new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true })
             .Paragraph(p => p.AddText("AfterColumns"), style: ParagraphStyle()).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -104,7 +104,7 @@ public class PdfColumnContentBalancingTests {
                 content.NumberedList(Enumerable.Range(1, 5).Select(index => new PdfListItem("Kept" + index)), style: style);
             } else {
                 var style = TableStyle(); style.KeepTogether = true;
-                content.Table(Enumerable.Range(1, 5).Select(index => new[] { new PdfTableCell("Kept" + index) }), style: style);
+                content.Table(Enumerable.Range(1, 5).Select(index => new[] { new PdfTableCell("Kept" + index) }), new PdfTableOptions { Style = style });
             }
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true }).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -122,7 +122,7 @@ public class PdfColumnContentBalancingTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(400)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(400)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
     };
@@ -136,7 +136,7 @@ public class PdfColumnContentBalancingTests {
     };
 
     private static PdfTableStyle TableStyle() => new() {
-        HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D,
+        HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
         MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0
     };

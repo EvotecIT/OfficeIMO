@@ -70,7 +70,7 @@ public static class HtmlPdfAccessibilityValidator {
         cancellationToken.ThrowIfCancellationRequested();
         int missingNames = rendered.RenderResult.Document.SourceImagesMissingNames
             ?? throw new InvalidOperationException("The render result does not retain source accessibility evidence.");
-        HtmlPdfAccessibilityValidationResult artifactResult = Validate(rendered.ToBytes(cancellationToken));
+        HtmlPdfAccessibilityValidationResult artifactResult = Validate(rendered.Output.ToBytes(cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         var issues = new List<HtmlPdfAccessibilityIssue>(artifactResult.Issues);
         AddMissingSourceLanguage(issues, rendered.RenderResult.Document.Metadata.Language);

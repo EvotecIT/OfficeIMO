@@ -64,8 +64,8 @@ public partial class Word {
         Assert.Equal(new[] { "Uppercase paragraph", "Lowercase paragraph", "00FF00", "FFFF00" }, new[] {
             upperStyle.StyleName!.Val!.Value,
             lowerStyle.StyleName!.Val!.Value,
-            restored.Tables[0].Rows[0].Cells[0].ShadingFillColor?.ToRgbHex(),
-            restored.Tables[1].Rows[0].Cells[0].ShadingFillColor?.ToRgbHex()
+            restored.Tables[0].Rows[0].Cells[0].FillColor?.ToRgbHex(),
+            restored.Tables[1].Rows[0].Cells[0].FillColor?.ToRgbHex()
         });
         Assert.Equal(upper.StyleId, lowerStyle.BasedOn!.Val!.Value);
         Assert.NotNull(upperStyle.StyleRunProperties!.Bold);

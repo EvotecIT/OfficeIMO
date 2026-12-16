@@ -8,12 +8,12 @@ namespace OfficeIMO.Tests.Rtf;
 
 public class RtfWordParagraphSpacingTests {
     [Theory]
-    [InlineData(360, false, WordLineSpacingRule.AtLeast)]
-    [InlineData(-360, false, WordLineSpacingRule.Exact)]
-    [InlineData(360, true, WordLineSpacingRule.Auto)]
-    [InlineData(360, null, WordLineSpacingRule.AtLeast)]
-    [InlineData(-360, null, WordLineSpacingRule.Exact)]
-    public void Rtf_To_Word_Persists_Signed_Line_Spacing_And_Units(int line, bool? multiple, WordLineSpacingRule rule) {
+    [InlineData(360, false, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(-360, false, OfficeLineSpacingRule.Exact)]
+    [InlineData(360, true, OfficeLineSpacingRule.Multiple)]
+    [InlineData(360, null, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(-360, null, OfficeLineSpacingRule.Exact)]
+    public void Rtf_To_Word_Persists_Signed_Line_Spacing_And_Units(int line, bool? multiple, OfficeLineSpacingRule rule) {
         RtfDocument source = RtfDocument.Create();
         RtfParagraph spacing = source.AddParagraph("Spacing");
         spacing.LineSpacingTwips = line;
@@ -27,15 +27,15 @@ public class RtfWordParagraphSpacingTests {
     }
 
     [Theory]
-    [InlineData(WordLineSpacingRule.AtLeast, 360, false)]
-    [InlineData(WordLineSpacingRule.Exact, -360, false)]
-    [InlineData(WordLineSpacingRule.Auto, 360, true)]
+    [InlineData(OfficeLineSpacingRule.AtLeast, 360, false)]
+    [InlineData(OfficeLineSpacingRule.Exact, -360, false)]
+    [InlineData(OfficeLineSpacingRule.Multiple, 360, true)]
     [InlineData(null, 360, true)]
     public void Word_To_Rtf_Persists_Line_Spacing_Rule_In_Sign_And_Multiple(
-        WordLineSpacingRule? rule, int expectedLine, bool expectedMultiple) {
+        OfficeLineSpacingRule? rule, int expectedLine, bool expectedMultiple) {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Spacing");
-        paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D) };
+        paragraph.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D) };
 
         if (!rule.HasValue) {
             paragraph.NativeLineSpacingRule = null;
@@ -50,15 +50,15 @@ public class RtfWordParagraphSpacingTests {
         Assert.Equal(expectedMultiple, mapped.LineSpacingMultiple);
         using WordDocument roundTrip = parsed.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(roundTrip.ToBytes()));
-        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), 360, rule ?? WordLineSpacingRule.Auto);
+        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), 360, rule ?? OfficeLineSpacingRule.Multiple);
     }
 
     [Theory]
-    [InlineData(360, false, WordLineSpacingRule.AtLeast)]
-    [InlineData(-360, false, WordLineSpacingRule.Exact)]
-    [InlineData(480, true, WordLineSpacingRule.Auto)]
+    [InlineData(360, false, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(-360, false, OfficeLineSpacingRule.Exact)]
+    [InlineData(480, true, OfficeLineSpacingRule.Multiple)]
     public void Word_Rtf_Styles_Preserve_Signed_Spacing_And_BasedOn_Inheritance(
-        int line, bool multiple, WordLineSpacingRule rule) {
+        int line, bool multiple, OfficeLineSpacingRule rule) {
         RtfDocument source = RtfDocument.Create();
         RtfStyle parent = source.AddStyle(7, "Spacing parent");
         parent.LineSpacingTwips = line;
@@ -151,7 +151,7 @@ public class RtfWordParagraphSpacingTests {
         Assert.False(Assert.Single(mapped.Paragraphs).LineSpacingMultiple);
         using WordDocument returned = mapped.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(returned.ToBytes()));
-        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), 360, WordLineSpacingRule.Exact);
+        AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), 360, OfficeLineSpacingRule.Exact);
     }
 
     [Fact]
@@ -186,13 +186,13 @@ public class RtfWordParagraphSpacingTests {
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
         var main = WordPackageXml.OpenSaved(reopened).MainDocumentPart!;
         Document mainDocument = Assert.IsType<Document>(main.Document);
-        AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Body"), 360, WordLineSpacingRule.AtLeast);
-        AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Cell"), 360, WordLineSpacingRule.Exact);
-        AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Nested"), 480, WordLineSpacingRule.Auto);
-        AssertSpacing(Assert.Single(main.HeaderParts.SelectMany(part => Assert.IsType<Header>(part.Header).Descendants<Paragraph>()), item => item.InnerText == "Header"), 360, WordLineSpacingRule.AtLeast);
-        AssertSpacing(Assert.Single(main.FooterParts.SelectMany(part => Assert.IsType<Footer>(part.Footer).Descendants<Paragraph>()), item => item.InnerText == "Footer"), 360, WordLineSpacingRule.Exact);
-        AssertSpacing(Assert.Single(main.FootnotesPart!.Footnotes!.Descendants<Paragraph>(), item => item.InnerText == "Footnote"), 360, WordLineSpacingRule.AtLeast);
-        AssertSpacing(Assert.Single(main.EndnotesPart!.Endnotes!.Descendants<Paragraph>(), item => item.InnerText == "Endnote"), 360, WordLineSpacingRule.Exact);
+        AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Body"), 360, OfficeLineSpacingRule.AtLeast);
+        AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Cell"), 360, OfficeLineSpacingRule.Exact);
+        AssertSpacing(Assert.Single(mainDocument.Descendants<Paragraph>(), item => item.InnerText == "Nested"), 480, OfficeLineSpacingRule.Multiple);
+        AssertSpacing(Assert.Single(main.HeaderParts.SelectMany(part => Assert.IsType<Header>(part.Header).Descendants<Paragraph>()), item => item.InnerText == "Header"), 360, OfficeLineSpacingRule.AtLeast);
+        AssertSpacing(Assert.Single(main.FooterParts.SelectMany(part => Assert.IsType<Footer>(part.Footer).Descendants<Paragraph>()), item => item.InnerText == "Footer"), 360, OfficeLineSpacingRule.Exact);
+        AssertSpacing(Assert.Single(main.FootnotesPart!.Footnotes!.Descendants<Paragraph>(), item => item.InnerText == "Footnote"), 360, OfficeLineSpacingRule.AtLeast);
+        AssertSpacing(Assert.Single(main.EndnotesPart!.Endnotes!.Descendants<Paragraph>(), item => item.InnerText == "Endnote"), 360, OfficeLineSpacingRule.Exact);
 
         RtfDocument returned = RtfDocument.Parse(reopened.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
         RtfTable returnedTable = Assert.Single(returned.Blocks.OfType<RtfTable>());
@@ -213,13 +213,13 @@ public class RtfWordParagraphSpacingTests {
         Assert.Equal(multiple, paragraph.LineSpacingMultiple);
     }
 
-    private static void AssertSpacing(Paragraph paragraph, int line, WordLineSpacingRule rule) =>
+    private static void AssertSpacing(Paragraph paragraph, int line, OfficeLineSpacingRule rule) =>
         AssertSpacing(Assert.IsType<SpacingBetweenLines>(paragraph.ParagraphProperties?.SpacingBetweenLines), line, rule);
 
-    private static void AssertSpacing(SpacingBetweenLines spacing, int line, WordLineSpacingRule rule) {
+    private static void AssertSpacing(SpacingBetweenLines spacing, int line, OfficeLineSpacingRule rule) {
         Assert.Equal(line.ToString(System.Globalization.CultureInfo.InvariantCulture), spacing.Line?.Value);
-        LineSpacingRuleValues expectedRule = rule == WordLineSpacingRule.Auto ? LineSpacingRuleValues.Auto
-            : rule == WordLineSpacingRule.Exact ? LineSpacingRuleValues.Exact : LineSpacingRuleValues.AtLeast;
+        LineSpacingRuleValues expectedRule = rule == OfficeLineSpacingRule.Multiple ? LineSpacingRuleValues.Auto
+            : rule == OfficeLineSpacingRule.Exact ? LineSpacingRuleValues.Exact : LineSpacingRuleValues.AtLeast;
         Assert.Equal(expectedRule, spacing.LineRule?.Value);
     }
 }

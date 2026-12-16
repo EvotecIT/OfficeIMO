@@ -12,9 +12,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(1000));
 
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(100),OfficeIMO.OfficeLength.Emus(200),OfficeIMO.OfficeLength.Emus(8000),OfficeIMO.OfficeLength.Emus(3000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(100),OfficeIMO.OfficeLength.Emus(200),OfficeIMO.OfficeLength.Emus(8000),OfficeIMO.OfficeLength.Emus(3000));
                 slide.StackShapes(slide.Shapes, PowerPointShapeStackDirection.Horizontal, bounds,
-                    spacing: OfficeIMO.OfficeLength.Emus(300), PowerPointShapeAlignment.Bottom);
+                    new PowerPointShapeStackOptions { Spacing = OfficeIMO.OfficeLength.Emus(300), Alignment = PowerPointShapeAlignment.Bottom });
 
                 Assert.Equal(100, a.Left.ToEmus());
                 Assert.Equal(100 + 1000 + 300, b.Left.ToEmus());
@@ -36,9 +36,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(600));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(800));
 
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(200),OfficeIMO.OfficeLength.Emus(300),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(4000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(200),OfficeIMO.OfficeLength.Emus(300),OfficeIMO.OfficeLength.Emus(6000),OfficeIMO.OfficeLength.Emus(4000));
                 slide.StackShapes(slide.Shapes, PowerPointShapeStackDirection.Vertical, bounds,
-                    spacing: OfficeIMO.OfficeLength.Emus(250), PowerPointShapeAlignment.Center);
+                    new PowerPointShapeStackOptions { Spacing = OfficeIMO.OfficeLength.Emus(250), Alignment = PowerPointShapeAlignment.Center });
 
                 Assert.Equal(300, a.Top.ToEmus());
                 Assert.Equal(300 + 600 + 250, b.Top.ToEmus());
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void StackShapesToSlideContent_UsesMargin() {
+        public void StackShapes_ContentBoxUsesMargin() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
@@ -61,10 +61,10 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(900));
                 long margin = global::OfficeIMO.OfficeLength.Centimeters(1).ToEmus();
 
-                slide.StackShapesToSlideContent(slide.Shapes, PowerPointShapeStackDirection.Vertical,
-                    spacing: OfficeIMO.OfficeLength.Emus(200), margin: OfficeIMO.OfficeLength.Emus(margin));
+                slide.StackShapes(slide.Shapes, PowerPointShapeStackDirection.Vertical,
+                    slide.GetContentBox(OfficeIMO.OfficeLength.Emus(margin)), new PowerPointShapeStackOptions { Spacing = OfficeIMO.OfficeLength.Emus(200) });
 
-                PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
+                OfficeRect content = presentation.SlideSize.GetContentBox(OfficeIMO.OfficeLength.Emus(margin));
                 Assert.Equal(content.Top.ToEmus(), a.Top.ToEmus());
                 Assert.Equal(content.Top.ToEmus() + a.Height.ToEmus() + 200, b.Top.ToEmus());
                 Assert.Equal(content.Left.ToEmus(), a.Left.ToEmus());
@@ -85,9 +85,9 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(500));
 
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(8000),OfficeIMO.OfficeLength.Emus(2000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(8000),OfficeIMO.OfficeLength.Emus(2000));
                 slide.StackShapes(slide.Shapes, PowerPointShapeStackDirection.Horizontal, bounds,
-                    spacing: OfficeIMO.OfficeLength.Emus(500), PowerPointShapeStackJustify.Center);
+                    new PowerPointShapeStackOptions { Spacing = OfficeIMO.OfficeLength.Emus(500), Justify = PowerPointShapeStackJustify.Center });
 
                 long totalWidth = a.Width.ToEmus() + b.Width.ToEmus() + 500;
                 long expectedLeft = (bounds.Width.ToEmus() - totalWidth) / 2;
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2500), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape c = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(2500), OfficeIMO.OfficeLength.Emus(500));
 
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(8000),OfficeIMO.OfficeLength.Emus(2000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(8000),OfficeIMO.OfficeLength.Emus(2000));
                 slide.StackShapes(slide.Shapes, PowerPointShapeStackDirection.Horizontal, bounds,
                     new PowerPointShapeStackOptions {
                         Spacing = OfficeIMO.OfficeLength.Emus(1000),
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape a = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(500));
                 PowerPointAutoShape b = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(500));
 
-                var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(5000),OfficeIMO.OfficeLength.Emus(2000));
+                var bounds = new OfficeRect(OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(0),OfficeIMO.OfficeLength.Emus(5000),OfficeIMO.OfficeLength.Emus(2000));
                 slide.StackShapes(slide.Shapes, PowerPointShapeStackDirection.Horizontal, bounds,
                     new PowerPointShapeStackOptions {
                         Spacing = OfficeIMO.OfficeLength.Emus(1000),
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(500));
             PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(200),
                 OfficeIMO.OfficeLength.Emus(3000), OfficeIMO.OfficeLength.Emus(500));
-            var bounds = new PowerPointLayoutBox(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
+            var bounds = new OfficeRect(OfficeIMO.OfficeLength.Zero, OfficeIMO.OfficeLength.Zero,
                 OfficeIMO.OfficeLength.Emus(5000), OfficeIMO.OfficeLength.Emus(2000));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => slide.StackShapes(slide.Shapes,

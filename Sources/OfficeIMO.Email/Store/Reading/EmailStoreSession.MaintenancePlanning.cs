@@ -10,12 +10,17 @@ public sealed partial class EmailStoreSession {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
         ThrowIfDisposed();
         string fingerprint = GetDurableSourceFingerprint(cancellationToken);
-        var validation = Validate(new EmailStoreValidationOptions(
-            mode: EmailStoreValidationMode.Summaries, maxItems: maxItems,
-            includeAssociatedItems: true, includeOrphanedItems: true,
-            verifyStructuralIntegrity: true), cancellationToken);
-        var recovery = DiscoverRecoverableItems(new EmailStoreRecoveryOptions(
-            maxItemsScanned: maxItems, maxRecoveredItems: maxItems), cancellationToken);
+        var validation = Validate(new EmailStoreValidationOptions {
+            Mode = EmailStoreValidationMode.Summaries,
+            MaxItems = maxItems,
+            IncludeAssociatedItems = true,
+            IncludeOrphanedItems = true,
+            VerifyStructuralIntegrity = true
+        }, cancellationToken);
+        var recovery = DiscoverRecoverableItems(new EmailStoreRecoveryOptions {
+            MaxItemsScanned = maxItems,
+            MaxRecoveredItems = maxItems
+        }, cancellationToken);
         var recommendations = new List<EmailStoreMaintenanceRecommendation>();
         if (recovery.RecoveredItems.Count > 0) {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(

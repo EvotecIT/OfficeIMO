@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
         public void Test_PdfExportDrawsStoredTocWithPageReferencesSplitAcrossRuns() {
             using WordDocument document = CreateTwoLevelChapters();
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
-            document.TableOfContent!.Edit(block => {
+            document.TableOfContents!.Edit(block => {
                 foreach (FieldCode code in block.Descendants<FieldCode>().Where(code => code.Text.Contains("PAGEREF")).ToList()) {
                     string text = code.Text;
                     int split = text.IndexOf("REF", StringComparison.Ordinal);
@@ -56,11 +56,11 @@ namespace OfficeIMO.Tests {
         public void Test_PdfExportLeavesARegeneratedTocUnchanged() {
             using WordDocument document = CreateTwoLevelChapters();
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
-            string before = document.TableOfContent!.Xml().OuterXml;
+            string before = document.TableOfContents!.Xml().OuterXml;
 
             Assert.Equal(11D, LevelTwoIndent(document), 1);
             Assert.False(document.Settings.UpdateFieldsOnOpen);
-            Assert.Equal(before, document.TableOfContent!.Xml().OuterXml);
+            Assert.Equal(before, document.TableOfContents!.Xml().OuterXml);
         }
 
         [Fact]
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             const string family = "OfficeIMO Toc Entry";
             using WordDocument document = CreateTwoLevelChapters();
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
-            document.TableOfContent!.Edit(block => {
+            document.TableOfContents!.Edit(block => {
                 foreach (Hyperlink link in block.Descendants<Hyperlink>()) {
                     foreach (Run run in link.Elements<Run>()) {
                         (run.RunProperties ??= new RunProperties()).RunFonts = new RunFonts { Ascii = family, HighAnsi = family };
@@ -87,11 +87,11 @@ namespace OfficeIMO.Tests {
 
         private static WordDocument CreateTwoLevelChapters() {
             WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             document.AddPageBreak();
             for (int index = 1; index <= 4; index++) {
-                document.AddParagraph("Chapter " + index).Style = WordParagraphStyles.Heading1;
-                document.AddParagraph("Section " + index).Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Chapter " + index).Style = WordParagraphStyle.Heading1;
+                document.AddParagraph("Section " + index).Style = WordParagraphStyle.Heading2;
             }
             return document;
         }

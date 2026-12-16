@@ -5,7 +5,7 @@ public sealed class NotebookOrderingWriterTests {
     public void ReadWritePreservesInterleavedSectionAndGroupOrder() {
         var entries = new[] {
             new OneNoteTocWriteEntry(Guid.NewGuid(), "Group A", 0, null),
-            new OneNoteTocWriteEntry(Guid.NewGuid(), "Middle.one", 1, 0xFF123456U),
+            new OneNoteTocWriteEntry(Guid.NewGuid(), "Middle.one", 1, OfficeColor.FromRgb(0x12, 0x34, 0x56)),
             new OneNoteTocWriteEntry(Guid.NewGuid(), "Group C", 2, null)
         };
         OneNoteWriteGraph sourceGraph = new OneNoteWriteGraphBuilder().BuildTableOfContents(
@@ -16,12 +16,12 @@ public sealed class NotebookOrderingWriterTests {
             null,
             true);
         byte[] source = OneNoteRevisionStoreWriter.Write(sourceGraph);
-        OneNoteNotebook loaded = OneNoteNotebookReader.Read(new MemoryStream(source));
+        OneNoteNotebook loaded = OneNoteNotebook.Load(new MemoryStream(source));
 
         byte[] rewritten = OneNoteTableOfContentsWriter.Write(
             loaded,
             new OneNoteSaveOptions { PreserveUnknownData = false });
-        OneNoteTocData result = OneNoteTocMapper.Map(OneNoteRevisionStoreReader.Read(new MemoryStream(rewritten)));
+        OneNoteTocData result = OneNoteTocMapper.Map(OneNoteRevisionStore.Load(new MemoryStream(rewritten)));
 
         Assert.Equal(
             new[] { "Group A", "Middle.one", "Group C" },

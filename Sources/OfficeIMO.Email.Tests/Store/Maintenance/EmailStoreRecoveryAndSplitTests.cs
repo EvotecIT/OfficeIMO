@@ -51,11 +51,12 @@ public sealed class EmailStoreRecoveryAndSplitTests {
                 sorts: new[] { EmailStoreFields.Subject.Ascending() },
                 maxItemsScanned: 20,
                 pageSize: 20);
-            var options = new EmailStorePstSplitOptions(
-                query,
-                maxEstimatedBytesPerPart: 1,
-                lossPolicy: OfficeLossPolicy.Fail,
-                includeSearchFolders: false);
+            var options = new EmailStorePstSplitOptions {
+                Query = query,
+                MaxEstimatedBytesPerPart = 1,
+                LossPolicy = OfficeLossPolicy.Fail,
+                IncludeSearchFolders = false
+            };
 
             EmailStorePstSplitPlan plan = session.PlanPstSplit(
                 Path.Combine(root, "selected.pst"), options);
@@ -96,7 +97,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             CreateSourcePst(source);
             using EmailStoreSession session = EmailStoreSession.Open(source);
             EmailStorePstSplitPlan plan = session.PlanPstSplit(Path.Combine(root, "locked.pst"),
-                new EmailStorePstSplitOptions(maxEstimatedBytesPerPart: 1, fileConflict: OfficeFileConflictPolicy.Replace));
+                new EmailStorePstSplitOptions { MaxEstimatedBytesPerPart = 1, FileConflict = OfficeFileConflictPolicy.Replace });
             Assert.True(plan.Parts.Count > 1);
             foreach (EmailStorePstSplitPlanPart part in plan.Parts) {
                 File.WriteAllText(part.DestinationPath, Path.GetFileName(part.DestinationPath));
@@ -126,10 +127,11 @@ public sealed class EmailStoreRecoveryAndSplitTests {
 
             EmailStorePstSplitPlan plan = session.PlanPstSplit(
                 Path.Combine(root, "without-search.pst"),
-                new EmailStorePstSplitOptions(
-                    maxEstimatedBytesPerPart: 1,
-                    maxParts: 1,
-                    includeSearchFolders: false));
+                new EmailStorePstSplitOptions {
+                    MaxEstimatedBytesPerPart = 1,
+                    MaxParts = 1,
+                    IncludeSearchFolders = false
+                });
 
             Assert.True(plan.IsExecutable);
             Assert.Equal(1, plan.MatchedItems);
@@ -142,7 +144,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
 
             EmailStorePstSplitPlan inclusivePlan = session.PlanPstSplit(
                 Path.Combine(root, "with-search.pst"),
-                new EmailStorePstSplitOptions(includeSearchFolders: true));
+                new EmailStorePstSplitOptions { IncludeSearchFolders = true });
             Assert.True(inclusivePlan.IsExecutable);
             Assert.Equal(2, inclusivePlan.MatchedItems);
             Assert.Equal(2, inclusivePlan.SelectedItems);
@@ -168,7 +170,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
                 pageSize: 2);
             EmailStorePstSplitPlan plan = session.PlanPstSplit(
                 Path.Combine(root, "bounded.pst"),
-                new EmailStorePstSplitOptions(query, maxEstimatedBytesPerPart: 1, maxParts: 1));
+                new EmailStorePstSplitOptions { Query = query, MaxEstimatedBytesPerPart = 1, MaxParts = 1 });
 
             Assert.False(plan.IsExecutable);
             Assert.True(plan.ScanLimitReached);
@@ -240,7 +242,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             modifiers: null);
         Assert.NotNull(constructor);
         return (EmailStoreSession)constructor!.Invoke(new object[] {
-            Stream.Null, true, 0L, EmailStoreReaderOptions.Default, backend
+            Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
 

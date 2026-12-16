@@ -60,16 +60,18 @@ public sealed class SaveReopenContractTests {
         ["VCard"] = saved => new[] { VCardDocument.Load(saved).ToVCard() },
         ["Epub"] = saved => EpubDocument.Load(saved).Chapters.Select(chapter => chapter.Text),
         ["Excel"] = saved => Use(ExcelDocument.Load(saved, new ExcelLoadOptions { Password = saved.Password }), workbook => new[] { workbook.Sheets[0].TryGetCellText(1, 1, out string text) ? text : null }),
-        ["Keynote"] = saved => IWorkSourceDocument.Load(saved).ReadKeynote().Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Content.PlainText),
-        ["Numbers"] = saved => IWorkSourceDocument.Load(saved).ReadNumbers().Sheets[0].Tables[0].Cells.Select(cell => cell.Value?.ToString()),
-        ["Pages"] = saved => IWorkSourceDocument.Load(saved).ReadPages().Body.Paragraphs.Select(paragraph => paragraph.Text),
+        ["Keynote"] = saved => IWorkDocument.Load(saved).ReadKeynote().Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Content.PlainText),
+        ["Numbers"] = saved => IWorkDocument.Load(saved).ReadNumbers().Sheets[0].Tables[0].Cells.Select(cell => cell.Value?.ToString()),
+        ["Pages"] = saved => IWorkDocument.Load(saved).ReadPages().Body.Paragraphs.Select(paragraph => paragraph.Text),
+        ["Invoice"] = saved => new[] { OfficeIMO.Invoicing.InvoiceSourceDocument.Load(saved).Number },
         ["Jupyter"] = saved => JupyterDocument.Load(saved).Cells.Select(cell => cell.Source),
         ["Latex"] = saved => new[] { LatexDocument.Load(saved).ToLatex() },
         ["Markdown"] = saved => new[] { MarkdownDocument.Load(saved).ToMarkdown() },
         ["Mhtml"] = saved => new[] { MhtmlDocument.Load(saved).Html },
         ["OneNote"] = saved => OneNoteSection.Load(saved).Pages.Select(page => page.Title),
+        ["OneNoteNotebook"] = saved => OneNoteNotebook.Load(saved).Sections.SelectMany(section => section.Pages).Select(page => page.Title),
         ["Odg"] = saved => Use(OdgDocument.Load(saved), drawing => drawing.Pages.Select(page => page.Name)),
-        ["Odp"] = saved => Use(OdpPresentation.Load(saved), deck => deck.Slides.SelectMany(slide => slide.Shapes).SelectMany(shape => shape.TextParagraphs).Select(paragraph => paragraph.Text)),
+        ["Odp"] = saved => Use(OdpDocument.Load(saved), deck => deck.Slides.SelectMany(slide => slide.Shapes).SelectMany(shape => shape.TextParagraphs).Select(paragraph => paragraph.Text)),
         ["Ods"] = saved => Use(OdsDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), workbook => new[] { workbook.Sheets[0].Cell(0, 0).Value.ToString() }),
         ["Odt"] = saved => Use(OdtDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
         ["Opml"] = saved => OpmlDocument.Load(saved).Outlines.Select(outline => outline.Text),
@@ -121,7 +123,7 @@ public sealed class SaveReopenContractTests {
                 (arguments[0], arguments[1], arguments[^1]) = (document, stream, CancellationToken.None);
                 if (method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, arguments, null) is Task task) await task;
             } finally { (document as IDisposable)?.Dispose(); }
-            if (OfficeRasterImageDecoder.TryDecode(stream.ToArray(), out OfficeRasterImage? image)) {
+            if (OfficeRasterImage.TryLoad(stream.ToArray(), out OfficeRasterImage? image)) {
                 Assert.True(image!.GetPixels().Distinct().Skip(1).Any(), $"{name} {conversion} painted nothing");
                 continue;
             }

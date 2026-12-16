@@ -24,7 +24,7 @@ public class AdvancedDocumentTests {
         document.AddCoverPage(WordCoverPageTemplate.IonDark);
 
         // lets add Table of Content (1 of 2)
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1);
 
         // lets add page break
         document.AddPageBreak();
@@ -45,7 +45,7 @@ public class AdvancedDocumentTests {
         table.Rows[3].Cells[3].Paragraphs[0].Text = "Different cell";
 
         document.AddParagraph("As you can see adding a table with some style, and adding content to it ").Bold()
-            .Underline(WordUnderlineStyle.Dotted).AddText("is not really complicated").Color(Color.OrangeRed);
+            .UnderlineStyle(OfficeTextDecorationStyle.Dotted).AddText("is not really complicated").Color(Color.OrangeRed);
 
         wordListToc.AddItem("How to add a list to document?");
 
@@ -60,14 +60,14 @@ public class AdvancedDocumentTests {
         list.AddItem("Second element of list", 1);
 
         var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"),
-            true, "URL with tooltip").Paragraph;
+            new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "URL with tooltip" }).Paragraph;
         // you can also change the hyperlink text, uri later on using properties
         paragraphWithHyperlink.Hyperlink!.Uri = new Uri("https://evotec.xyz/hub");
-        paragraphWithHyperlink.Alignment = WordParagraphAlignment.Center;
+        paragraphWithHyperlink.Alignment = OfficeAlignment.Center;
 
         list.AddItem("3rd element of list, but added after hyperlink", 0);
         list.AddItem("4th element with hyperlink ")
-            .AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), addStyle: true);
+            .AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), new WordHyperlinkOptions { ApplyStyle = true });
 
         document.AddParagraph();
 
@@ -79,7 +79,7 @@ public class AdvancedDocumentTests {
 
         var section = document.AddSection();
         section.PageSetup.Orientation = OfficePageOrientation.Landscape;
-        section.PageSetup.Size.PageSize = WordPageSize.A4;
+        section.PageSetup.Size.PaperSize = WordPaperSize.A4;
 
         wordListToc.AddItem("Adding headers / footers");
 
@@ -88,7 +88,7 @@ public class AdvancedDocumentTests {
 
         var section1 = document.AddSection();
         section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
-        section1.PageSetup.Size.PageSize = WordPageSize.A5;
+        section1.PageSetup.Size.PaperSize = WordPaperSize.A5;
 
         wordListToc.AddItem("Adding custom properties and page numbers to document");
 
@@ -97,10 +97,10 @@ public class AdvancedDocumentTests {
         document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
         // add page numbers
-        document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
         // add watermark
-        document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+        document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
         await Verifier.Verify(document);
     }

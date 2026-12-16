@@ -21,7 +21,7 @@ public partial class Excel {
         sheet.AddManualColumnPageBreak(firstBreak); sheet.AddManualColumnPageBreak(6);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(500)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(500)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.DoesNotContain("Column4", pdf.GetPage(1).Text);
@@ -59,7 +59,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("DefaultBottom"); sheet.Cell(1, 2).Value("ExplicitTop");
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(40D)));
+        sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(40D));
         sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Top);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions { HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
@@ -77,12 +77,12 @@ public partial class Excel {
         for (int row = 1; row <= 80; row++) {
             sheet.Cell(row, 1).Value("Row" + row.ToString("D3") + (multiline ? "\nDetail" + row.ToString("D3") : ""));
             sheet.Cell(row, 1).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20D)));
+            sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(20D));
         }
         sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 2;
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         string text = string.Join(" ", pdf.GetPages().Select(page => page.Text));
@@ -98,7 +98,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("Merged title");
         sheet.Range("A1:B1").Merge();
-        sheet.Cell(1, 1).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).Color(global::OfficeIMO.OfficeColor.Parse("112233"));
+        sheet.Cell(1, 1).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).FontColor(global::OfficeIMO.OfficeColor.Parse("112233"));
         sheet.Cell(1, 3).Value("First page"); sheet.Cell(1, 5).Value("Second page");
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(20));
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 2);
@@ -131,12 +131,12 @@ public partial class Excel {
         sheet.Cell(1, 1).Value("TopLeft"); sheet.Cell(1, 3).Value("TopRight");
         sheet.Cell(3, 1).Value("BottomLeft"); sheet.Cell(3, 3).Value("BottomRight");
         for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(20));
-        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(30));
         sheet.PageSetup.PageOrder = order; sheet.PageSetup.FitToWidth = fit ? 2U : null; sheet.PageSetup.FitToHeight = fit ? 2U : null;
         sheet.PageSetup.PrintArea = "A1:D4";
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(275),OfficeIMO.OfficeLength.Points(105)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(275),OfficeIMO.OfficeLength.Points(105)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(4, pdf.NumberOfPages);
@@ -167,7 +167,7 @@ public partial class Excel {
 
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
-            PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(500)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(500)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(2, pdf.NumberOfPages);
@@ -179,7 +179,8 @@ public partial class Excel {
         Assert.DoesNotContain("First value", pdf.GetPage(2).Text, StringComparison.Ordinal);
         Assert.Contains("Back to row label", pdf.GetPage(2).Text, StringComparison.Ordinal);
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
-        PdfCore.PdfNamedDestination target = Assert.Single(logical.NamedDestinations, item => item.Name.EndsWith("-a2", StringComparison.Ordinal));
+        PdfCore.PdfDocumentInfo logicalInfo = PdfCore.PdfDocument.Load(bytes).Inspect();
+        PdfCore.PdfNamedDestination target = Assert.Single(logicalInfo.NamedDestinations, item => item.Name.EndsWith("-a2", StringComparison.Ordinal));
         Assert.Equal(1, target.PageNumber);
         Assert.Single(logical.GetLinksByDestinationName(target.Name));
         Assert.True(document.InspectFeatures().Can(ExcelPreflightCapability.ExportPdfReport));

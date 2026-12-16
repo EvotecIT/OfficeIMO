@@ -420,7 +420,7 @@ public sealed class StudioFormsJourneyTests {
             if (!string.IsNullOrWhiteSpace(evidence)) {
                 Directory.CreateDirectory(evidence);
                 File.Copy(source, Path.Combine(evidence, "form-source.pdf"), overwrite: true);
-                File.WriteAllBytes(Path.Combine(evidence, "form-flattened.pdf"), PdfDocument.Load(source).Forms.Flatten("Account.Code").ToBytes());
+                File.WriteAllBytes(Path.Combine(evidence, "form-flattened.pdf"), PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten(new[] { "Account.Code" })).ToBytes());
             }
             var window = new MainWindow(services) { Width = width, Height = height };
             try {
@@ -572,11 +572,12 @@ public sealed class StudioFormsJourneyTests {
     [InlineData(PdfFormFieldCreationKind.Choice)]
     [InlineData(PdfFormFieldCreationKind.RadioButtonGroup)]
     public void UnselectedFieldDoesNotInventAValue(PdfFormFieldCreationKind kind) {
-        var document = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300))))
-            .Forms.Edit(edit => edit.Create(new() {
+        var document = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300))));
+        document.Forms.Edit(edit => edit.Create(new() {
                 Name = "Decision", Kind = kind, ChoiceOptions = ["Accept", "Decline"],
                 X = 20, Y = 30, Width = 180, Height = 50
-            })).ToDocument().Forms.Fill(new Dictionary<string, string> { ["Decision"] = "" });
+            }));
+        document.Forms.Fill(new Dictionary<string, string> { ["Decision"] = "" });
         var model = new PdfFormFieldViewModel(Assert.Single(document.Inspect().FormFields));
         Assert.Null(model.SelectedChoice);
         Assert.All(model.Choices, choice => Assert.False(choice.IsSelected));

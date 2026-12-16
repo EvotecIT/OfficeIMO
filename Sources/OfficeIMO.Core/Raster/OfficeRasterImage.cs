@@ -1,11 +1,21 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>
-/// Dependency-free RGBA raster image buffer.
+/// A raster image: load it, process it and save it in one place.
 /// </summary>
-/// <remarks>Pixels use tightly packed, top-to-bottom, straight-alpha RGBA bytes. The mutable image is not thread-safe.
-/// Pixel writes outside the canvas are clipped; pixel reads require in-bounds coordinates.</remarks>
-public sealed class OfficeRasterImage {
+/// <remarks>
+/// <para>Load with <see cref="Load(string, OfficeRasterDecodeOptions, CancellationToken)"/> (or a stream or bytes),
+/// process with <see cref="Resize(int, int, OfficeRasterResizeOptions, CancellationToken)"/>, <see cref="Crop"/>, <see cref="Rotate"/>,
+/// <see cref="Flip"/>, <see cref="AutoOrient"/> and <see cref="Apply"/>, and write with
+/// <see cref="Save(string, OfficeRasterEncodingOptions, CancellationToken)"/> or <see cref="ToBytes"/>. Use
+/// <see cref="OfficeRasterFrames"/> for every frame of an animation or every page of a multi-page file.</para>
+/// <para>Processing methods return a new image and leave this one unchanged. Drawing methods (<see cref="SetPixel"/>,
+/// <see cref="BlendPixel"/>, <see cref="Fill"/>, <see cref="DrawText(string, double, double, double, double, OfficeColor, OfficeRasterTextOptions, CancellationToken)"/>) and
+/// <see cref="GetPixelRow"/> change this image.</para>
+/// <para>Pixels are stored in <see cref="PixelFormat"/>: tightly packed, top-to-bottom, straight-alpha RGBA bytes. The image is not thread-safe.
+/// Pixel writes outside the canvas are clipped; pixel reads require in-bounds coordinates.</para>
+/// </remarks>
+public sealed partial class OfficeRasterImage {
     private readonly byte[] _pixels;
 
     internal byte[] PixelBuffer => _pixels;
@@ -37,9 +47,39 @@ public sealed class OfficeRasterImage {
     /// <summary>Image height in pixels.</summary>
     public int Height { get; }
 
-    /// <summary>Source format, frame, loss, and orientation evidence when the image came from <see cref="OfficeRasterImageDecoder"/>; otherwise null.</summary>
-    /// <remarks>Copies made with <see cref="Clone"/> do not carry it.</remarks>
+    /// <summary>Layout of the stored pixels.</summary>
+    /// <remarks>Images are <see cref="OfficePixelFormat.Rgba32"/>. Code that reads rows or copies pixels should check this value.</remarks>
+    public OfficePixelFormat PixelFormat => OfficePixelFormat.Rgba32;
+
+    /// <summary>Bytes in one pixel row, with no padding between rows.</summary>
+    public int RowLength => Width * 4;
+
+    /// <summary>Source format, frame, loss, and orientation evidence when the image was loaded; otherwise null.</summary>
+    /// <remarks>Copies made with <see cref="Clone"/> and the results of processing methods do not carry it.</remarks>
     public OfficeRasterDecodeInfo? DecodeInfo { get; internal set; }
+
+    /// <summary>EXIF, XMP, IPTC and ICC profiles and resolution read from the loaded file, or null.</summary>
+    /// <remarks>
+    /// Loading fills this when the source carries readable metadata that fits the remaining memory budget. When loading applied the EXIF orientation to the pixels,
+    /// the orientation tag is removed here. Processing methods copy it to their result. Saving writes it only when
+    /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is set, for example to this value.
+    /// </remarks>
+    public OfficeImageMetadata? Metadata { get; set; }
+
+    /// <summary>Copies every pixel row, in <see cref="PixelFormat"/> layout, into <paramref name="destination"/>.</summary>
+    /// <param name="destination">Buffer of at least <see cref="RowLength"/> times <see cref="Height"/> bytes.</param>
+    public void CopyPixels(Span<byte> destination) {
+        if (destination.Length < _pixels.Length) throw new ArgumentException("The destination is smaller than the image pixels.", nameof(destination));
+        _pixels.AsSpan().CopyTo(destination);
+    }
+
+    /// <summary>Returns one pixel row, in <see cref="PixelFormat"/> layout, without copying it.</summary>
+    /// <remarks>Writing to the returned span changes this image.</remarks>
+    /// <param name="y">Zero-based row index.</param>
+    public Span<byte> GetPixelRow(int y) {
+        if ((uint)y >= (uint)Height) throw new ArgumentOutOfRangeException(nameof(y));
+        return _pixels.AsSpan(y * RowLength, RowLength);
+    }
 
     /// <summary>Returns an independent copy of the tightly packed RGBA pixels.</summary>
     /// <remarks>The source and snapshot must fit the managed image working-set limit, as for <see cref="Clone"/>.</remarks>

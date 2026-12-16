@@ -24,12 +24,12 @@ namespace OfficeIMO.PowerPoint {
                 double maxFontSize = richRuns.Count == 0
                     ? ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily).Size * fontScale
                     : richRuns.Max(run => run.FontSize.ToPoints());
-                double lineHeight = paragraph.LineSpacing.HasValue
+                double lineHeight = paragraph.ExactLineSpacing.HasValue
                     ? ResolveParagraphLineHeight(paragraph, maxFontSize, mapping)
-                    : Math.Max(1D, maxFontSize * Math.Max(0.01D, (paragraph.LineSpacingMultiplier ?? 1.2D) - lineSpaceReduction));
+                    : Math.Max(1D, maxFontSize * Math.Max(0.01D, (paragraph.LineSpacingMultiple ?? 1.2D) - lineSpaceReduction));
                 double height, paintedHeight, measuredWidth;
                 bool clipped;
-                if (!wrap || paragraph.LineSpacing.HasValue) {
+                if (!wrap || paragraph.ExactLineSpacing.HasValue) {
                     if (richRuns.Count == 0) {
                         OfficeFontInfo font = ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily);
                         richRuns.Add(new OfficeRichTextRun(string.Empty, OfficeLength.Points(font.Size * fontScale),
@@ -119,12 +119,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static double ResolveParagraphLineHeight(PowerPointParagraph paragraph, double fontSize, PowerPointShapeBoundsMapping mapping) {
-            if (paragraph.LineSpacing.HasValue) {
-                return Math.Max(1D, mapping.MapVerticalLength(paragraph.LineSpacing.Value.ToPoints()));
+            if (paragraph.ExactLineSpacing.HasValue) {
+                return Math.Max(1D, mapping.MapVerticalLength(paragraph.ExactLineSpacing.Value.ToPoints()));
             }
 
-            if (paragraph.LineSpacingMultiplier.HasValue) {
-                return Math.Max(1D, fontSize * paragraph.LineSpacingMultiplier.Value);
+            if (paragraph.LineSpacingMultiple.HasValue) {
+                return Math.Max(1D, fontSize * paragraph.LineSpacingMultiple.Value);
             }
 
             return Math.Max(1D, fontSize * 1.2D);
@@ -278,7 +278,7 @@ namespace OfficeIMO.PowerPoint {
                     Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D)),
                     measuredWidth,
                     clipped,
-                    paragraph.LineSpacing.HasValue);
+                    paragraph.ExactLineSpacing.HasValue);
 
             internal static PowerPointParagraphDrawing FromRichText(
                 PowerPointParagraph paragraph,
@@ -303,7 +303,7 @@ namespace OfficeIMO.PowerPoint {
                     Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D)),
                     measuredWidth,
                     clipped,
-                    paragraph.LineSpacing.HasValue);
+                    paragraph.ExactLineSpacing.HasValue);
         }
     }
 }

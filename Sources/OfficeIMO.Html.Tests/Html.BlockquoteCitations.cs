@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("First", doc.Paragraphs[0].Text);
             Assert.Contains(doc.Paragraphs, p => p.Text == "Second");
-            var footNotes = doc.FootNotes;
+            var footNotes = doc.Footnotes;
             Assert.NotNull(footNotes);
             Assert.Single(footNotes!);
             Assert.Contains(footNotes![0].Paragraphs!, p => p.Hyperlink?.Uri == new Uri("https://example.com"));
@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             string html = "<blockquote cite=\"file:///C:/temp/doc.txt\"><p>Quoted</p></blockquote>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            var footNotes = doc.FootNotes;
+            var footNotes = doc.Footnotes;
             Assert.NotNull(footNotes);
             var note = Assert.Single(footNotes!);
             Assert.DoesNotContain(note.Paragraphs!, p => p.Hyperlink?.Uri?.Scheme == Uri.UriSchemeFile);
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             string html = "<blockquote cite=\"//example.com/source\"><p>Quoted</p></blockquote>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            var footNotes = doc.FootNotes;
+            var footNotes = doc.Footnotes;
             Assert.NotNull(footNotes);
             var note = Assert.Single(footNotes!);
             Assert.Contains(note.Paragraphs!, p => p.Hyperlink?.Uri == new Uri("https://example.com/source"));

@@ -7,19 +7,19 @@ namespace OfficeIMO.Word {
         /// Returns the corresponding paragraph style for the specified heading level.
         /// </summary>
         /// <param name="level">Heading level starting at 1.</param>
-        /// <returns>The matching <see cref="WordParagraphStyles"/> value.</returns>
-        public static WordParagraphStyles GetHeadingStyleForLevel(int level) {
+        /// <returns>The matching <see cref="WordParagraphStyle"/> value.</returns>
+        public static WordParagraphStyle GetHeadingStyleForLevel(int level) {
             return level switch {
-                1 => WordParagraphStyles.Heading1,
-                2 => WordParagraphStyles.Heading2,
-                3 => WordParagraphStyles.Heading3,
-                4 => WordParagraphStyles.Heading4,
-                5 => WordParagraphStyles.Heading5,
-                6 => WordParagraphStyles.Heading6,
-                7 => WordParagraphStyles.Heading7,
-                8 => WordParagraphStyles.Heading8,
-                9 => WordParagraphStyles.Heading9,
-                _ => WordParagraphStyles.Heading1,
+                1 => WordParagraphStyle.Heading1,
+                2 => WordParagraphStyle.Heading2,
+                3 => WordParagraphStyle.Heading3,
+                4 => WordParagraphStyle.Heading4,
+                5 => WordParagraphStyle.Heading5,
+                6 => WordParagraphStyle.Heading6,
+                7 => WordParagraphStyle.Heading7,
+                8 => WordParagraphStyle.Heading8,
+                9 => WordParagraphStyle.Heading9,
+                _ => WordParagraphStyle.Heading1,
             };
         }
 
@@ -28,17 +28,17 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">Paragraph style to evaluate.</param>
         /// <returns>The heading level or 0 when the style is not a heading.</returns>
-        public static int GetLevelForHeadingStyle(WordParagraphStyles style) {
+        public static int GetLevelForHeadingStyle(WordParagraphStyle style) {
             return style switch {
-                WordParagraphStyles.Heading1 => 1,
-                WordParagraphStyles.Heading2 => 2,
-                WordParagraphStyles.Heading3 => 3,
-                WordParagraphStyles.Heading4 => 4,
-                WordParagraphStyles.Heading5 => 5,
-                WordParagraphStyles.Heading6 => 6,
-                WordParagraphStyles.Heading7 => 7,
-                WordParagraphStyles.Heading8 => 8,
-                WordParagraphStyles.Heading9 => 9,
+                WordParagraphStyle.Heading1 => 1,
+                WordParagraphStyle.Heading2 => 2,
+                WordParagraphStyle.Heading3 => 3,
+                WordParagraphStyle.Heading4 => 4,
+                WordParagraphStyle.Heading5 => 5,
+                WordParagraphStyle.Heading6 => 6,
+                WordParagraphStyle.Heading7 => 7,
+                WordParagraphStyle.Heading8 => 8,
+                WordParagraphStyle.Heading9 => 9,
                 _ => 0,
             };
         }

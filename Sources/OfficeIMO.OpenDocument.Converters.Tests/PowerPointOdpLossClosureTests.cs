@@ -98,9 +98,9 @@ public sealed class PowerPointOdpLossClosureTests {
 
     [Fact]
     public void UnusedSolidOdpMasterBackgroundIsReported() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         slide.MasterPageName = null;
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
@@ -113,9 +113,9 @@ public sealed class PowerPointOdpLossClosureTests {
 
     [Fact]
     public void MalformedUnusedOdpMasterColorRemainsReportedWithoutThrowing() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#336699");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
         slide.MasterPageName = null;
         var styles = source.Package.GetXml("styles.xml");
         styles.Descendants(OdfNamespaces.Style + "drawing-page-properties").Single()
@@ -130,9 +130,9 @@ public sealed class PowerPointOdpLossClosureTests {
 
     [Fact]
     public void SolidOdpFillWithTransparencyGradientIsReported() {
-        OdpPresentation source = OdpPresentation.Create();
-        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfRect.FromCentimeters(1, 1, 3, 2));
-        rectangle.FillColor = OdfColor.Parse("#336699");
+        OdpDocument source = OdpDocument.Create();
+        OdpRectangle rectangle = source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 3, 2));
+        rectangle.FillColor = OfficeColor.Parse("#336699");
         string styleName = (string)rectangle.Element.Attribute(OdfNamespaces.Draw + "style-name")!;
         var style = source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Style + "style")
             .Single(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == styleName);
@@ -153,7 +153,7 @@ public sealed class PowerPointOdpLossClosureTests {
     }
 
     private static void AssertPowerPointLoss(PowerPointDocument source, string feature) {
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.ForFeature(feature), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(

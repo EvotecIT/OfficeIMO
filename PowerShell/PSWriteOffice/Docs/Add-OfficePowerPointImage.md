@@ -11,12 +11,12 @@ Adds a native picture from a local image, SVG or reusable visual, using the slid
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Add-OfficePowerPointImage [-Path] <string> [-AlternativeText <string>] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-FocalPoint <PowerPointFocalPoint>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
+Add-OfficePowerPointImage [-Path] <string> [-AltText <string>] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-FocalPoint <PowerPointFocalPoint>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
 ```
 
 ### Visual
 ```powershell
-Add-OfficePowerPointImage -InputObject <Object> [-AlternativeText <string>] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-FocalPoint <PowerPointFocalPoint>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
+Add-OfficePowerPointImage -InputObject <Object> [-AltText <string>] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-FocalPoint <PowerPointFocalPoint>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,20 +27,20 @@ Coordinates use points or unit suffixes. Explicit coordinates, dimensions, grid 
 ### EXAMPLE 1
 ```powershell
 PowerPointSlide -Title 'Evidence' {
-    PowerPointImage -Path ./evidence.png -Column 2 -Span 5 -Y 3cm -Height 5cm -AlternativeText 'Deployment health'
+    PowerPointImage -Path ./evidence.png -Column 2 -Span 5 -Top 3cm -Height 5cm -AltText 'Deployment health'
 }
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$visual | PowerPointImage -Slide $slide -X 36 -Y 54 -PassThru
+$visual | PowerPointImage -Slide $slide -Left 36 -Top 54 -PassThru
 ```
 
 
 ## PARAMETERS
 
-### -AlternativeText
+### -AltText
 Accessible description for the visual or placed image.
 
 ```yaml
@@ -133,6 +133,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -Left
+Left position; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Path, Visual
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -271,7 +287,7 @@ SVG fidelity policy used by OfficeIMO.ChartForgeX.
 Type: OfficeVisualSvgPolicy
 Parameter Sets: Visual
 Aliases: None
-Possible values: PreserveVector, RasterizeWhenNeeded, RequireVector
+Possible values: PreserveVector, RasterizeWhenNeeded
 
 Required: False
 Position: named
@@ -296,40 +312,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Top position; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Path, Visual
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Width
 Optional output width; numbers mean points and unit suffixes are accepted.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Path, Visual
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Left position; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Path, Visual
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Top position; numbers mean points.
 
 ```yaml
 Type: OfficeLength

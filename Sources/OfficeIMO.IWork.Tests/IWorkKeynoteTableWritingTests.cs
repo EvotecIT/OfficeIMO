@@ -7,7 +7,7 @@ public sealed class IWorkKeynoteTableWritingTests {
     public void Created_tables_link_to_Keynotes_table_theme_presets() {
         var document = IWorkKeynoteDocument.Create();
         document.AddSlide().AddTable(IWorkTableData.Create(1, 1), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(document.ToBytes());
+        IWorkDocument source = IWorkDocument.Load(document.ToBytes());
         var theme = source.Index.Message(source.Records.Single(record => record.MessageType == 10));
         var properties = OfficeIMO.IWork.Internal.IWorkObjectIndex.TryGetMessage(theme, 1, out _)!;
         Assert.False(properties.HasField(120)); // Chart presets cannot activate Keynote's table style gallery.
@@ -31,7 +31,7 @@ public sealed class IWorkKeynoteTableWritingTests {
     public void Numeric_creation_uses_Apple_decimal_storage_without_changing_the_double(double value) {
         var document = IWorkKeynoteDocument.Create();
         document.AddSlide().AddTable(IWorkTableData.Create(1, 1).SetNumber(1, 1, value), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(document.ToBytes());
+        IWorkDocument source = IWorkDocument.Load(document.ToBytes());
         var table = Assert.Single(source.ReadKeynote().Slides[0].Tables);
         Assert.Equal(value, Assert.Single(table.Cells).Value);
         var tile = source.Index.Message(source.Records.Single(record => record.MessageType == 6002));
@@ -48,10 +48,10 @@ public sealed class IWorkKeynoteTableWritingTests {
         var data = IWorkTableData.Create(3, 3).SetText(1, 1, "A😀B\r\nZażółć")
             .SetText(1, 2, "=SUM(A1:A2)").SetText(1, 3, "")
             .SetNumber(2, 1, -1234.5).SetBoolean(2, 2, true).SetBoolean(2, 3, false);
-        slide.AddTable(data, OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), "003366");
+        slide.AddTable(data, OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), OfficeColor.Parse("003366"));
         slide.AddText("FRONT", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100));
         byte[] package = document.ToBytes(); Assert.Equal(package, document.ToBytes());
-        IWorkKeynoteProjection deck = IWorkSourceDocument.Load(package).ReadKeynote();
+        IWorkKeynoteProjection deck = IWorkDocument.Load(package).ReadKeynote();
         Assert.Empty(deck.SourceDeclarationIssues); Assert.Empty(deck.SourceReferenceIssues);
         IWorkTable table = Assert.Single(deck.Slides[0].Tables);
         Assert.Equal(3, table.RowCount); Assert.Equal(3, table.ColumnCount);
@@ -63,10 +63,10 @@ public sealed class IWorkKeynoteTableWritingTests {
         Assert.Equal(IWorkCellKind.Text, Cell(1, 2).Kind); Assert.Equal("", Cell(1, 3).Value);
         Assert.Equal(-1234.5, Cell(2, 1).Value); Assert.Equal(true, Cell(2, 2).Value); Assert.Equal(false, Cell(2, 3).Value);
         Assert.DoesNotContain(table.Cells, cell => cell.Row == 3 && cell.Column == 3);
-        Assert.Equal("FFFFFF", table.GetFill(3, 3)!.Color!.RgbHex);
+        Assert.Equal("FFFFFF", table.GetFill(3, 3)!.Color!.Value.ToRgbHex());
         Assert.Equal("Arial", table.GetParagraphStyle(2, 2)!.TextStyle.FontName);
         Assert.Equal(24, table.GetParagraphStyle(2, 2)!.TextStyle.FontSizePoints);
-        using var conversion = IWorkSourceDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+        using var conversion = IWorkDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         conversion.Report.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); conversion.Value.Save(output); output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
@@ -137,9 +137,9 @@ public sealed class IWorkKeynoteTableWritingTests {
 
     [Fact]
     public void Maximum_scalar_tile_retains_last_coordinates_and_empty_positions() {
-        var document = IWorkKeynoteDocument.Create(OfficeLength.Points(4000), OfficeLength.Points(4000));
+        var document = IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions { Width = OfficeLength.Points(4000), Height = OfficeLength.Points(4000) });
         document.AddSlide().AddTable(IWorkTableData.Create(256, 256).SetNumber(256, 256, 123.5), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(4000), OfficeLength.Points(4000));
-        var table = Assert.Single(IWorkSourceDocument.Load(document.ToBytes()).ReadKeynote().Slides[0].Tables);
+        var table = Assert.Single(IWorkDocument.Load(document.ToBytes()).ReadKeynote().Slides[0].Tables);
         Assert.Equal(256, table.RowCount); Assert.Equal(256, table.ColumnCount);
         IWorkTableCell last = Assert.Single(table.Cells);
         Assert.Equal(256, last.Row); Assert.Equal(256, last.Column); Assert.Equal(123.5, last.Value);

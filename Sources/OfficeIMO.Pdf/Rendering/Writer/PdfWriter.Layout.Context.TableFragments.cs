@@ -237,7 +237,7 @@ internal static partial class PdfWriter {
             TableSpanFlow spans = plan.Start.Spans.CloneCursor();
             double left = ResolveTableX(table.Alignment, style, (originX ?? currentOpts.MarginLeft.ToPoints()) + frameX, frameWidth, geometry.Width);
             int? parent = structureParent ?? (noteContext ? RegisterStructureContainer("Note") : null);
-            int? structure = RegisterStructureContainer("Table", parent, alternativeText: style.AlternativeText);
+            int? structure = RegisterStructureContainer("Table", parent, alternativeText: style.AltText);
             StringBuilder? paired = null;
             top -= plan.Before;
             var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;

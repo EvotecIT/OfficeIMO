@@ -19,6 +19,7 @@ internal static partial class RtfDocumentWriter {
     private static string Write(RtfDocument document, RtfSaveOptions options, RtfConversionReport? report,
         bool semanticBaseline, int maximumCharacters, CancellationToken cancellationToken) {
         RtfTableTraversalGuard.ValidateDocument(document);
+        document.BindColors();
         // The comparison string keeps the authored \uc setting in the header, but
         // does not need fallback bytes to detect semantic edits.
         int unicodeSkipCount = semanticBaseline ? 0 : GetUnicodeSkipCount(document.Settings);
@@ -177,7 +178,7 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalToggle(builder, @"\hyphcaps", settings.HyphenateCaps);
         AppendOptionalTwips(builder, @"\hyphconsec", settings.ConsecutiveHyphenLimit);
         AppendOptionalTwips(builder, @"\hyphhotz", settings.HyphenationZoneTwips);
-        AppendOptionalToggle(builder, @"\facingp", settings.FacingPages);
+        AppendOptionalToggle(builder, @"\facingp", settings.DifferentOddAndEvenPages);
         AppendOptionalToggle(builder, @"\margmirror", settings.MirrorMargins);
         AppendOptionalToggle(builder, @"\formprot", settings.FormProtection);
         AppendOptionalToggle(builder, @"\revprot", settings.RevisionProtection);
@@ -392,9 +393,11 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphBorder(builder, @"\brdrb", paragraph.BottomBorder);
         WriteParagraphBorder(builder, @"\brdrr", paragraph.RightBorder);
         if (paragraph.DirectAlignment.HasValue || !styleId.HasValue) builder.Append(paragraph.Alignment switch {
-            RtfTextAlignment.Center => @"\qc",
-            RtfTextAlignment.Right => @"\qr",
-            RtfTextAlignment.Justify => @"\qj",
+            OfficeAlignment.Center => @"\qc",
+            OfficeAlignment.Right => @"\qr",
+            OfficeAlignment.End => @"\qr",
+            OfficeAlignment.Justify => @"\qj",
+            OfficeAlignment.Distribute => @"\qd",
             _ => @"\ql"
         });
         builder.Append(' ');
@@ -488,11 +491,11 @@ internal static partial class RtfDocumentWriter {
     private static void WriteImage(StringBuilder builder, RtfImage image, RtfWriteContext context) {
         builder.Append(@"{\pict");
         builder.Append(image.Format switch {
-            RtfImageFormat.Png => @"\pngblip",
-            RtfImageFormat.Jpeg => @"\jpegblip",
-            RtfImageFormat.Dib => @"\dibitmap0",
-            RtfImageFormat.Wmf => @"\wmetafile8",
-            RtfImageFormat.Emf => @"\emfblip",
+            OfficeImageFormat.Png => @"\pngblip",
+            OfficeImageFormat.Jpeg => @"\jpegblip",
+            OfficeImageFormat.Dib => @"\dibitmap0",
+            OfficeImageFormat.Wmf => @"\wmetafile8",
+            OfficeImageFormat.Emf => @"\emfblip",
             _ => @"\bliptag0"
         });
 

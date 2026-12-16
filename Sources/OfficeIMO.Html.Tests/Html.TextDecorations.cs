@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             Assert.True(delRun.Strikethrough);
 
             var insRun = runs.First(r => r.Text == "insert");
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Single, insRun.Underline);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Single, insRun.UnderlineStyle);
 
             var markRun = runs.First(r => r.Text == "mark");
             Assert.Equal(OfficeIMO.Word.WordHighlightColor.Yellow, markRun.Highlight);

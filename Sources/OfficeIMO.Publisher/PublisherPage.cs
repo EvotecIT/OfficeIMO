@@ -9,7 +9,7 @@ public sealed class PublisherPage {
         IReadOnlyList<PublisherTextFrame> textFrames, IReadOnlyList<PublisherTable> tables, IReadOnlyList<PublisherPicture> pictures,
         IReadOnlyList<PublisherShape> shapes, IReadOnlyList<uint> objectIds, bool hasNativeOrigin = true, PublisherMasterPageSide? masterSide = null) {
         Id = id; Name = name; MasterPageId = masterPageId; _drawing = drawing;
-        Width = width; Height = height;
+        WidthPoints = width; HeightPoints = height;
         HasNativeOrigin = hasNativeOrigin;
         MasterSide = masterSide;
         TextFrames = Array.AsReadOnly(textFrames.ToArray());
@@ -40,8 +40,10 @@ public sealed class PublisherPage {
     public IReadOnlyList<PublisherShape> Shapes { get; }
     /// <summary>Owned object identifiers in back-to-front drawing order. Text-capable artwork appears once even when it also has a text-frame view. Applied master objects remain on the master page.</summary>
     public IReadOnlyList<uint> ObjectIds { get; }
-    /// <summary>Page width in points.</summary>
-    public double Width { get; }
-    /// <summary>Page height in points.</summary>
-    public double Height { get; }
+    internal double WidthPoints { get; }
+    /// <summary>Page width.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Page height.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
 }

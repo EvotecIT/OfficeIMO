@@ -360,7 +360,7 @@ claim conformance without passing external validator evidence.
             if (exactArtifact != null) {
                 await standardOutput.WriteAsync(exactArtifact.AsMemory(), cancellationToken).ConfigureAwait(false);
             } else {
-                await standardOutput.WriteAsync(conversion.ToBytes(cancellationToken), cancellationToken).ConfigureAwait(false);
+                await standardOutput.WriteAsync(conversion.Value.ToBytes(cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
             }
             return;
         }
@@ -376,7 +376,7 @@ claim conformance without passing external validator evidence.
             if (exactArtifact != null) {
                 await File.WriteAllBytesAsync(temporaryPath, exactArtifact, cancellationToken).ConfigureAwait(false);
             } else {
-                await File.WriteAllBytesAsync(temporaryPath, conversion.ToBytes(cancellationToken), cancellationToken).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(temporaryPath, conversion.Value.ToBytes(cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
             }
             File.Move(temporaryPath, fullPath, force);
         } finally {

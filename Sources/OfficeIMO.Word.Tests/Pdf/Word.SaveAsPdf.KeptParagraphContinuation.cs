@@ -52,15 +52,15 @@ public partial class Word {
         if (numbered) {
             WordList list = document.AddCustomList();
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-            list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(12D);
-            list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(12D);
+            list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(12D);
+            list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(12D);
             paragraph = list.AddItem(text);
         } else {
             paragraph = document.AddParagraph(text);
         }
         ConfigurePartialColumnParagraph(paragraph);
         paragraph.KeepLinesTogetherOverride = true;
-        if (decoration == "shading") paragraph.ShadingFillColor = OfficeColor.Parse("00FFFF");
+        if (decoration == "shading") paragraph.ParagraphFillColor = OfficeColor.Parse("00FFFF");
         if (decoration == "border") {
             paragraph.Borders.TopStyle = paragraph.Borders.BottomStyle =
                 paragraph.Borders.LeftStyle = paragraph.Borders.RightStyle = WordBorderStyle.Single;
@@ -70,7 +70,7 @@ public partial class Word {
         }
         ConfigurePartialColumnParagraph(document.AddParagraph("After"));
         var options = CellPaginationOptions();
-        options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 6 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(input);
@@ -115,8 +115,8 @@ public partial class Word {
         document.Sections[0].ColumnsSpace = global::OfficeIMO.OfficeLength.Points(20);
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(12D);
-        list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(12D);
+        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(12D);
+        list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(12D);
         foreach (int item in Enumerable.Range(0, 2)) {
             WordParagraph paragraph = list.AddItem($"Marker{item * 2 + 1:D3}\nMarker{item * 2 + 2:D3}");
             ConfigurePartialColumnParagraph(paragraph);
@@ -124,7 +124,7 @@ public partial class Word {
         }
         ConfigurePartialColumnParagraph(document.AddParagraph("After"));
         var options = CellPaginationOptions();
-        options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 6 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(input);
@@ -171,7 +171,7 @@ public partial class Word {
         ConfigurePartialColumnParagraph(paragraph);
         paragraph.KeepLinesTogetherOverride = keepTogether;
         paragraph.AvoidWidowAndOrphanOverride = widowControl;
-        if (decoration == "shading") paragraph.ShadingFillColor = OfficeColor.Parse("00FFFF");
+        if (decoration == "shading") paragraph.ParagraphFillColor = OfficeColor.Parse("00FFFF");
         if (decoration == "border") {
             paragraph.Borders.TopStyle = paragraph.Borders.BottomStyle =
                 paragraph.Borders.LeftStyle = paragraph.Borders.RightStyle = WordBorderStyle.Single;
@@ -181,7 +181,7 @@ public partial class Word {
         }
         ConfigurePartialColumnParagraph(document.AddParagraph("After"));
         var options = CellPaginationOptions();
-        options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(101));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(101));
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 6 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(input);

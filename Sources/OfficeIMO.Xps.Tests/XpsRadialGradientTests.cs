@@ -92,7 +92,7 @@ public sealed class XpsRadialGradientTests {
     }
 
     internal static XpsDocument Create(XpsFormat format, string matrix, bool alpha, string spread = "Pad") {
-        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(200, 160);
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(160)));
         var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
         xml.Add(new XElement(ns + "Path", new XAttribute("Data", "M0,0H200V160H0Z"),
             new XElement(ns + "Path.Fill", new XElement(ns + "RadialGradientBrush", new XAttribute("MappingMode", "Absolute"), new XAttribute("Center", "100,80"), new XAttribute("GradientOrigin", "100,80"),

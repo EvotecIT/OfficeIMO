@@ -73,7 +73,7 @@ public sealed class RtfPdfNamedFontTests {
             new PdfCore.PdfEmbeddedFontFamily(familyName, font));
         string resourceName = caller.EmbeddedFonts[slot].FontName!.Replace(" ", string.Empty).Replace(",", string.Empty);
         var embeddedBefore = caller.EmbeddedFonts.ToDictionary(entry => entry.Key,
-            entry => new { entry.Value.FontName, Data = entry.Value.Data.ToArray() });
+            entry => new { entry.Value.FontName, Bytes = entry.Value.Bytes.ToArray() });
         byte[] sourceBefore = document.ToBytes();
 
         byte[] bytes = document.ConvertToPdfWithEvidence(ConvertOptions(caller)).ToBytes();
@@ -98,7 +98,7 @@ public sealed class RtfPdfNamedFontTests {
         Assert.Equal(embeddedBefore.Keys.OrderBy(key => key), caller.EmbeddedFonts.Keys.OrderBy(key => key));
         foreach (var entry in embeddedBefore) {
             Assert.Equal(entry.Value.FontName, caller.EmbeddedFonts[entry.Key].FontName);
-            Assert.Equal(entry.Value.Data, caller.EmbeddedFonts[entry.Key].Data);
+            Assert.Equal(entry.Value.Bytes, caller.EmbeddedFonts[entry.Key].Bytes);
         }
     }
 

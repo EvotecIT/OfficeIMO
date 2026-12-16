@@ -420,7 +420,7 @@ public static partial class OfficeMarkupParser {
                     Source = GetAttribute(attributes, "source") ?? GetAttribute(attributes, "range")
                 };
                 foreach (var row in ParseDelimitedRows(body)) {
-                    chart.Data.Add(row);
+                    chart.AddDataRow(row);
                 }
 
                 block = chart;

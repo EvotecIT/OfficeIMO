@@ -26,12 +26,21 @@ Reads supported iWork packages, including the qualified iWork '09 XML profile, i
 
 ### EXAMPLE 1
 ```powershell
-PS> $source = Open-OfficeIWork -Path .\Quarterly.numbers
+$source = Open-OfficeIWork -Path .\Quarterly.numbers
 $source | Select-Object Kind, ContainerKind, BuildVersions
 $source.ReadNumbers().Sheets | Select-Object Name
 ```
 
 Returns OfficeIMO's bounded, loss-aware source model.
+
+### EXAMPLE 2
+```powershell
+$source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
+$source.ReadNumbers().Sheets | Select-Object Name
+Convert-OfficeDocument -Path .\Finance\Quarterly.numbers -To Excel -OutputPath .\Finance\Quarterly.xlsx
+```
+
+Shows the sheet names of a Numbers file, then converts it to .xlsx.
 
 ## PARAMETERS
 
@@ -108,7 +117,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.IWork.IWorkSourceDocument`
+- `OfficeIMO.IWork.IWorkDocument`
 
 ## RELATED LINKS
 

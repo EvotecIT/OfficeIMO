@@ -23,7 +23,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
             InvoicePdfLineColumn.Quantity, InvoicePdfLineColumn.Unit, InvoicePdfLineColumn.NetPrice, InvoicePdfLineColumn.Vat, InvoicePdfLineColumn.NetAmount }) layout.LineColumns.Add(column);
         var snapshot = PdfInvoiceDocument.Create(invoice, Contract(), layout);
         layout.LineColumns.Clear(); // A deferred render uses its captured column settings.
-        var options = Options(); options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(842), global::OfficeIMO.OfficeLength.Points(595));
+        var options = Options(); options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(842), global::OfficeIMO.OfficeLength.Points(595));
         byte[] pdf = snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = options }).ToBytes();
         WriteEvidence(modern ? "presentation-modern" : "presentation-classic", pdf);
         string text = PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText();
@@ -88,7 +88,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
         foreach (var column in new[] { InvoicePdfLineColumn.Item, InvoicePdfLineColumn.Period, InvoicePdfLineColumn.SellerItem,
             InvoicePdfLineColumn.BuyerItem, InvoicePdfLineColumn.StandardItem, InvoicePdfLineColumn.AccountingReference, priceColumn,
             InvoicePdfLineColumn.NetAmount }) layout.LineColumns.Add(column);
-        var options = Options(); options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(1191), global::OfficeIMO.OfficeLength.Points(842));
+        var options = Options(); options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(1191), global::OfficeIMO.OfficeLength.Points(842));
         string text = PdfDocument.Load(new System.IO.MemoryStream(PdfInvoiceDocument.Create(invoice, Contract(), layout).ToPdf(new InvoicePdfExportOptions { PdfOptions = options }).ToBytes())).ExtractUnwrappedText();
         foreach (string value in new[] { "SELLERKEY", "BUYERKEY", "1234567890128", "project-cost", "2026-08-31", "2026-09-10", price }) Assert.Contains(value, text);
         Assert.Equal(1, text.Split(new[] { "SELLERKEY" }, StringSplitOptions.None).Length - 1);
@@ -112,7 +112,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
         Assert.Contains("999 AUTHORED-MEANS-MARKER", text);
     }
 
-    private static InvoiceXmlOptions Contract() => new(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931);
+    private static InvoiceXmlOptions Contract() => new() { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
     private static PdfCreateOptions Options() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         return new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Source Serif").EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Source Serif");

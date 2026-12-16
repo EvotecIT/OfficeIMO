@@ -20,7 +20,7 @@ namespace OfficeIMO.GoogleWorkspace {
     /// <summary>
     /// Export failure that preserves the translation report collected before the operation failed.
     /// </summary>
-    public sealed class GoogleWorkspaceExportException : Exception {
+    public sealed class GoogleWorkspaceExportException : InvalidOperationException {
         /// <summary>Creates an export failure with its structured category and accumulated translation report.</summary>
         /// <param name="message">Human-readable failure description.</param>
         /// <param name="failureKind">High-level failure category.</param>

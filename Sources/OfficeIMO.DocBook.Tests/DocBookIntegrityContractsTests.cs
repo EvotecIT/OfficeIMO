@@ -23,7 +23,7 @@ public sealed class DocBookIntegrityContractsTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedBodyAddedAfterSectionsIsInsertedBeforeSubdivisions(DocBookProfile profile) {
-        var document = DocBookDocument.CreateArticle(profile);
+        var document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         document.Title = "Guide";
         var first = document.AddSection("First");
         first.AddSection("Nested").AddParagraph("Child");

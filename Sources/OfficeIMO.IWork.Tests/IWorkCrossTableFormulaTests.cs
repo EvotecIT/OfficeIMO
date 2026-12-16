@@ -45,7 +45,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] node = Message(VarintField(1, 67), BytesField(40, range), BytesField(28, Array.Empty<byte>()));
         byte[] pair = BytesField(3, BytesField(2, BytesField(1, BytesField(1, node))));
         using MemoryStream package = MergeTestPackage(kind, MergeTestOwner(pair));
-        var projection = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind);
+        var projection = ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind);
         Assert.Empty(projection.Item1.MergedRanges);
         Assert.Equal(42d, Assert.Single(projection.Item1.Cells).Value);
         package.Position = 0;
@@ -95,7 +95,7 @@ public sealed class IWorkCrossTableFormulaCorpusTests {
         using var manifest = JsonDocument.Parse(File.ReadAllText(Fixture("json")));
         string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Fixture("numbers")))).ToLowerInvariant();
         Assert.Equal(manifest.RootElement.GetProperty("sourceSha256").GetString(), hash);
-        var source = IWorkSourceDocument.Load(Fixture("numbers"));
+        var source = IWorkDocument.Load(Fixture("numbers"));
         IWorkNumbersProjection projection = source.ReadNumbers();
         foreach (JsonElement expected in manifest.RootElement.GetProperty("cases").EnumerateArray()) {
             IWorkTable table = Assert.Single(Assert.Single(projection.Sheets,
@@ -114,7 +114,7 @@ public sealed class IWorkCrossTableFormulaCorpusTests {
     [Fact]
     public void Saved_cross_table_formulas_use_actual_worksheet_names_and_preserve_caches() {
         using var manifest = JsonDocument.Parse(File.ReadAllText(Fixture("json")));
-        using var converted = IWorkSourceDocument.Load(Fixture("numbers"), IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
+        using var converted = IWorkDocument.Load(Fixture("numbers"), IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         Assert.False(converted.IsVisualFallback);
         Assert.ThrowsAny<OfficeConversionException>(() => converted.Report.ThrowIfLoss());
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;

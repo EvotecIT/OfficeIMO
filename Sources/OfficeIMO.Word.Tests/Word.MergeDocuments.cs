@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph("Image paragraph").AddImage(imagePath, width: OfficeIMO.OfficeLength.Pixels(64), height: OfficeIMO.OfficeLength.Pixels(64));
             doc.AddHyperlink("OpenAI", hyperlinkUri);
             doc.AddParagraph("Embedded object");
-            doc.AddEmbeddedObject(excelFilePath, iconPath);
+            doc.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = iconPath });
             doc.Save();
         }
 

@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Embeds an image file, SVG or reusable visual in a Word paragraph.</summary>
 /// <para>Numbers mean points; unit suffixes such as 4cm are accepted. A prepared visual is reused without changing its payload or metadata. One dimension preserves proportions; two dimensions set the displayed frame.</para>
 /// <example><summary>Insert a local logo.</summary>
-/// <code>WordParagraph { WordImage -Path ./logo.png -Width 4cm -Description 'Contoso' }</code></example>
+/// <code>WordParagraph { WordImage -Path ./logo.png -Width 4cm -AltText 'Contoso' }</code></example>
 /// <example><summary>Place a reusable visual in an existing paragraph.</summary>
 /// <code>$visual | WordImage -Paragraph $paragraph -Width 12cm -Title 'Availability' -PassThru</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordImage", DefaultParameterSetName = "Path")]
@@ -34,17 +34,17 @@ public sealed class AddOfficeWordImageCommand : OfficeVisualCommandBase {
 
     /// <summary>Text wrapping around the embedded image.</summary>
     [Parameter]
-    public WordImageTextWrapping Wrap { get; set; } = WordImageTextWrapping.InLineWithText;
+    public WordTextWrapping Wrap { get; set; } = WordTextWrapping.InLineWithText;
 
     /// <summary>Accessible image description; omitted visual descriptions are retained.</summary>
     [Parameter]
-    public string? Description { get; set; }
+    public string? AltText { get; set; }
 
     /// <inheritdoc />
-    protected override string? VisualAlternativeText => Description;
+    protected override string? VisualAlternativeText => AltText;
 
     /// <inheritdoc />
-    protected override string AlternativeTextParameterName => nameof(Description);
+    protected override string AlternativeTextParameterName => nameof(AltText);
 
     /// <summary>Return the native editable WordImage.</summary>
     [Parameter]
@@ -62,10 +62,10 @@ public sealed class AddOfficeWordImageCommand : OfficeVisualCommandBase {
         }
         WordParagraph paragraph = Paragraph ?? ResolveParagraph();
         WordImage image = visual == null
-            ? paragraph.AddImage(path!, Width, Height, new WordImageOptions { Wrapping = Wrap, AltText = Description ?? string.Empty, Title = Title })
+            ? paragraph.AddImage(path!, Width, Height, new WordImageOptions { Wrapping = Wrap, AltText = AltText ?? string.Empty, AltTextTitle = Title })
             : paragraph.AddVisualArtifact(visual, Wrap);
-        if (Description != null) image.AltText = Description;
-        if (Title != null) image.Title = Title;
+        if (AltText != null) image.AltText = AltText;
+        if (Title != null) image.AltTextTitle = Title;
         if (PassThru) WriteObject(image);
     }
 

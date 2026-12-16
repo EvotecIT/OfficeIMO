@@ -42,7 +42,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] rows = Message(wrongWire ? VarintField(5, 999) : BytesField(5, new byte[] { 0x80 }),
             BytesField(5, TileTestRow(1)));
         using MemoryStream package = TableDependencyPackage(kind, Message(), rows: 2, tilePayload: rows);
-        (IWorkTable table, _) = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind);
+        (IWorkTable table, _) = ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind);
         IWorkTableCell cell = Assert.Single(table.Cells);
         Assert.Equal(2, cell.Row);
         Assert.Equal(42d, cell.Value);
@@ -61,7 +61,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Recovered_tile_row_survives_partial_destination_save_and_reopen(IWorkDocumentKind kind) {
         using MemoryStream package = TableDependencyPackage(kind, Message(), rows: 2,
             tilePayload: Message(BytesField(5, new byte[] { 0x80 }), BytesField(5, TileTestRow(1))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
@@ -157,7 +157,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = TableDependencyPackage(kind, Message(), rows: 2,
             tilePayload: Message(BytesField(5, new byte[] { 0x80 }), BytesField(5, new byte[] { 0x80 })));
         var options = new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 };
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind, options);
+        IWorkDocument source = IWorkDocument.Load(package, kind, options);
         options.MaxSourceDeclarationIssues = 10;
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, kind));
         Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
@@ -175,7 +175,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] fields = Message(Enumerable.Range(0, 9).Select(_ => VarintField(1, 0)).ToArray());
         using MemoryStream package = TableDependencyPackage(kind, Message(),
             tilePayload: nested ? BytesField(5, fields) : fields);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
         Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
@@ -184,7 +184,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Reused_tile_evidence_reports_each_physical_path_once() {
         using MemoryStream package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(),
             repeatModel: true, tilePayload: BytesField(5, InvalidTileTestRow("wideFlag")));
-        IWorkNumbersProjection projection = IWorkSourceDocument.Load(package,
+        IWorkNumbersProjection projection = IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers();
         Assert.Equal(2, Assert.Single(projection.Sheets).Tables.Count);
         AssertTileDeclaration(Assert.Single(projection.SourceDeclarationIssues), "5[1]", 1,
@@ -252,7 +252,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Duplicate_row_index_retains_the_first_cell_and_reports_the_later_entry() {
         using MemoryStream package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), rows: 2,
             tilePayload: Message(BytesField(5, TileTestRow(0)), BytesField(5, TileTestRow(0))));
-        IWorkNumbersProjection projection = IWorkSourceDocument.Load(package).ReadNumbers();
+        IWorkNumbersProjection projection = IWorkDocument.Load(package).ReadNumbers();
         Assert.Single(Assert.Single(Assert.Single(projection.Sheets).Tables).Cells);
         AssertTileDeclaration(Assert.Single(projection.SourceDeclarationIssues), "5[2]", 1,
             IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata);

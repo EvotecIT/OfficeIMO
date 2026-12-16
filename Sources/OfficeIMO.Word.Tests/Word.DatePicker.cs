@@ -14,9 +14,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("DPTag", dp.Tag);
                 Assert.Equal("DP", dp.Alias);
 
-                var picker = document.GetDatePickerByTag("DPTag");
+                var picker = document.GetContentControl<WordDatePicker>("DPTag", WordContentControlFormKey.Tag);
                 Assert.NotNull(picker);
-                Assert.Equal("DP", document.GetDatePickerByAlias("DP")?.Alias);
+                Assert.Equal("DP", document.GetContentControl<WordDatePicker>("DP", WordContentControlFormKey.Alias)?.Alias);
                 picker!.Date = DateTime.Today.AddDays(1);
                 Assert.Equal(DateTime.Today.AddDays(1).Date, document.DatePickers[0].Date?.Date);
                 document.DatePickers[0].Remove();

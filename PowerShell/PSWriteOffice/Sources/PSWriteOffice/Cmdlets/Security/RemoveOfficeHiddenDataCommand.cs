@@ -17,23 +17,20 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// are always refused.</para>
 /// <example>
 ///   <summary>Write Proposal.cleaned.docx with the default categories removed.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Remove-OfficeHiddenData -Path .\Proposal.docx</code>
 /// </example>
 /// <example>
 ///   <summary>Clean a folder into a share folder, also removing Content Credentials and AI labels.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHiddenDataOptions -Kind Default, Provenance
 /// Get-ChildItem .\Outgoing -File | Remove-OfficeHiddenData -OutputDirectory .\Share -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Accept tracked changes, and keep an earlier cleaned copy if one exists.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHiddenDataOptions -TrackedChanges AcceptAll
 /// Remove-OfficeHiddenData -Path .\Contract.docx -OutputPath .\Contract-final.docx -Options $options -NoClobber</code>
 /// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeHiddenData", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(OfficeHiddenDataFileReport))]
+[OutputType(typeof(OfficeHiddenDataReport))]
 public sealed class RemoveOfficeHiddenDataCommand : OfficeCmdlet {
     private readonly List<string> _inputs = new();
 
@@ -110,12 +107,10 @@ public sealed class RemoveOfficeHiddenDataCommand : OfficeCmdlet {
             }
             if (!ShouldProcess(output, "Write a copy of '" + input + "' without hidden data")) continue;
             try {
-                OfficeHiddenDataResult result = OfficeDocument.RemoveHiddenData(File.ReadAllBytes(input), input, Options, policy);
                 string? parent = System.IO.Path.GetDirectoryName(output);
                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
-                byte[] cleaned = result.ToArray();
-                OfficeOutput.WriteNew(output, stream => stream.Write(cleaned, 0, cleaned.Length), !NoClobber);
-                WriteObject(new OfficeHiddenDataFileReport(result.Report, input, output));
+                WriteObject(OfficeDocument.RemoveHiddenData(input, output, Options, policy,
+                    NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace));
             } catch (Exception error) when (error is not (ActionPreferenceStopException or PipelineStoppedException)) {
                 ItemError(error, "hidden-data-removal-failed", input);
             }

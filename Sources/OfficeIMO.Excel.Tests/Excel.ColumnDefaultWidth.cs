@@ -93,7 +93,7 @@ public partial class Excel {
         original.Cell(1, 1).Value("Value");
         original.GroupColumns(2, 3);
 
-        ExcelSheet copy = document.CopyWorksheet(original, "Copy");
+        ExcelSheet copy = document.DuplicateSheet(original, "Copy");
         copy.DefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
         Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>()

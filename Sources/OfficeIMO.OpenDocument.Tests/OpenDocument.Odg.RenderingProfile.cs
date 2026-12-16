@@ -29,7 +29,7 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         Configure(page.MasterShapes.AddTextBox(Bounds(), OdfTextFittingTestFonts.Body, "Master"));
         var group = page.Shapes.AddGroup("Nested");
         var child = group.Children.AddTextBox(Bounds(), OdfTextFittingTestFonts.Body, "Child");
-        Configure(child); child.Transform = "rotate(0.1)";
+        Configure(child); child.NativeTransform = "rotate(0.1)";
         var fonts = new OfficeFontFaceCollection().Add(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(false));
         var provider = new RecordingProvider();
         var profile = new OfficeRenderingProfile("snapshot", fonts, provider, "en-US");
@@ -87,10 +87,10 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         Configure(document.AddPage().Shapes.AddTextBox(Bounds(), OdfTextFittingTestFonts.Body, "Body"));
         return document;
     }
-    private static OdfRect Bounds() => new OdfRect(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(40), OdfLength.Points(20));
+    private static OfficeRect Bounds() => new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(20));
     private static void Configure(OdgShape shape) {
-        shape.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
-        shape.WrapText = true; shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
+        shape.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
+        shape.WrapText = true; shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
     }
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
 }

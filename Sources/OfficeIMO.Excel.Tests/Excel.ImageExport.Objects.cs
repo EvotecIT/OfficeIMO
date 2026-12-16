@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("InvisibleShape");
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
                 sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
-                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(24));
                 sheet.Cell(1, 1).Value("Visible through shape");
                 document.Save();
             }
@@ -70,8 +70,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Objects");
             sheet.Cell(1, 1).Value("Name");
             sheet.Cell(2, 2).Value("Reviewed");
-            sheet.SetComment("B2", "Needs design review", "Reviewer");
-            sheet.SetComment("C3", "Outside export", "Reviewer");
+            sheet.AddComment("B2", "Needs design review", "Reviewer");
+            sheet.AddComment("C3", "Outside export", "Reviewer");
 
             ExcelRange range = sheet.Range("A1:B2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("CommentBody");
             sheet.Cell(1, 1).Value("Name");
             sheet.Cell(2, 2).Value("Reviewed");
-            sheet.SetCommentRichText("B2", new[] {
+            sheet.AddComment("B2", new[] {
                 new ExcelRichTextRun("Needs ") { Color = global::OfficeIMO.OfficeColor.Parse("C00000"), Bold = true },
                 new ExcelRichTextRun("design review") { Italic = true, Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB") },
                 new ExcelRichTextRun(" before this range is sent to leadership.")
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("CommentBreaks");
                 sheet.Cell(2, 2).Value("Reviewed");
-                sheet.SetCommentRichText("B2", new[] {
+                sheet.AddComment("B2", new[] {
                     new ExcelRichTextRun("Line one"),
                     new ExcelRichTextRun("line two") { Bold = true }
                 }, "Reviewer");
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests {
             }
 
             for (int row = 1; row <= 8; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(28));
             }
 
             sheet.Cell(4, 1).Value("Month");
@@ -236,7 +236,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(6, 1).Value("Feb");
             sheet.Cell(6, 2).Value(180);
             sheet.Cell(2, 4).Value("Review");
-            sheet.SetComment("D2", "This note should avoid the chart when rendered.", "Reviewer");
+            sheet.AddComment("D2", "This note should avoid the chart when rendered.", "Reviewer");
             sheet.AddChart(OfficeChartType.ColumnClustered, "A4:B6", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(120), Title = "Trend" });
 
             var options = new ExcelImageExportOptions {
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document["AbsoluteShape"];
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
                 sheet.ColumnWidth(2, ExcelColumnWidth.Characters(8));
-                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(24));
                 sheet.Cell(1, 2).Value("Shape area");
                 document.Save(filePath);
             }

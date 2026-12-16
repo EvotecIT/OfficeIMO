@@ -39,11 +39,16 @@ namespace OfficeIMO.Excel {
         /// <summary>Renders this chart on its own on a worker thread, without the worksheet around it.</summary>
         /// <param name="options">Image format, size and rendering settings; a null <see cref="OfficeChartImageExportOptions.Width"/> or <see cref="OfficeChartImageExportOptions.Height"/> uses the chart's anchor size.</param>
         /// <param name="cancellationToken">Token used to cancel rendering.</param>
-        /// <returns>The encoded image, its size and the rendering diagnostics.</returns>
+        /// <returns>The encoded image with its rendering diagnostics, and the conversion report. The report is returned in the result rather than passed to the options callback.</returns>
         /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
-        public Task<OfficeImageExportResult> ToImageAsync(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeImageReportDelivery.ImageAsync(options, "Excel", () =>
-                RunDetached(options, snapshot => ToImage(snapshot, cancellationToken), cancellationToken));
+        public Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(OfficeChartImageExportOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            RunDetached(options, snapshot => {
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                OfficeImageExportResult image = OfficeChartImageExporter.ToImage(CreateImageSource(), snapshot, cancellationToken);
+                return new OfficeConversionResult<OfficeImageExportResult>(image,
+                    OfficeImageExportEvidence.CreateReport("Excel", image, timer.Elapsed));
+            }, cancellationToken);
 
         /// <summary>Renders this chart on a worker thread and writes the image to a file.</summary>
         /// <param name="path">Destination file path.</param>
@@ -80,8 +85,10 @@ namespace OfficeIMO.Excel {
         public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) {
             snapshot = null!;
             if (!TryGetSnapshot(out ExcelChartInfo info)) return false;
+            // The renderer path sizes snapshots in pixels; the public snapshot reports the anchor in points.
             if (!ExcelRangeImageRenderer.TryCreateOfficeChartSnapshot(info,
-                ExcelImageExportLimits.ExtentPixels(info.Width), ExcelImageExportLimits.ExtentPixels(info.Height),
+                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Width)).ToPoints(),
+                OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Height)).ToPoints(),
                 null, _sheetName, out OfficeChartSnapshot? created) || created == null) return false;
             snapshot = created;
             return true;

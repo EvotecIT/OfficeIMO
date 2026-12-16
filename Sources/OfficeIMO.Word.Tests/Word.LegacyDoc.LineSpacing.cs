@@ -6,19 +6,19 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(WordLineSpacingRule.Auto, 276)]
-    [InlineData(WordLineSpacingRule.Exact, 320)]
-    [InlineData(WordLineSpacingRule.AtLeast, 360)]
-    [InlineData(WordLineSpacingRule.Auto, 0)]
-    [InlineData(WordLineSpacingRule.AtLeast, 0)]
-    public void LegacyDoc_LineSpacingRuleSurvivesNativeSave(WordLineSpacingRule rule, int value) {
+    [InlineData(OfficeLineSpacingRule.Multiple, 276)]
+    [InlineData(OfficeLineSpacingRule.Exact, 320)]
+    [InlineData(OfficeLineSpacingRule.AtLeast, 360)]
+    [InlineData(OfficeLineSpacingRule.Multiple, 0)]
+    [InlineData(OfficeLineSpacingRule.AtLeast, 0)]
+    public void LegacyDoc_LineSpacingRuleSurvivesNativeSave(OfficeLineSpacingRule rule, int value) {
         using WordDocument source = WordDocument.Create();
         var first = source.AddParagraph("First");
-        first.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((value) / 240D) };
-        first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
+        first.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((value) / 240D) };
+        first.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
         var second = source.AddParagraph("Second");
-        second.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((value) / 240D) };
-        second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
+        second.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((value) / 240D) };
+        second.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         byte[] document = ReadCompoundStream(bytes, "WordDocument");
         byte[] table = ReadCompoundStream(bytes, "1Table");
@@ -34,8 +34,8 @@ public partial class Word {
         Assert.Equal(2, paragraphs.Length);
         Assert.All(paragraphs, p => {
             Assert.Equal(value, p.NativeLineSpacingValue);
-            Assert.Equal(rule, p.NativeLineSpacingRule);
-            Assert.Equal(160, checked((int?)(p.LineSpacingAfter?.ToTwips())));
+            Assert.Equal(rule.ToOpenXmlToken(), p.NativeLineSpacingRule?.ToOpenXmlToken());
+            Assert.Equal(160, checked((int?)(p.SpacingAfter?.ToTwips())));
         });
     }
 
@@ -51,7 +51,7 @@ public partial class Word {
             paragraph = source.PageSetup.Header.AddParagraph("Header");
         }
         if (location is "body" or "header") {
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(0) * 635)));
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(0) * 635)));
         } else {
             WordPartXml.EditStyles(source, styles => {
                 Style style;

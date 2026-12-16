@@ -15,11 +15,11 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
             VisioConnector connector = new(start, end);
             Assert.True(int.TryParse(connector.Id, out _));
-            page.Connectors.Add(connector);
+            page.ConnectorList.Add(connector);
             document.Save();
 
             using Package package = Package.Open(filePath, FileMode.Open, FileAccess.Read);

@@ -21,7 +21,7 @@ public sealed class PageRenderTests {
         Assert.Equal(expected.GetPixels(), result.Image.GetPixels());
         Assert.Equal(page.Dpi, result.Dpi);
         OfficeImageExportResult encoded = page.ToImage(new DjVuImageExportOptions { Scale = page.Dpi / 96D });
-        Assert.True(OfficeRasterImageDecoder.TryDecode(encoded.Bytes, out var decoded));
+        Assert.True(OfficeRasterImage.TryLoad(encoded.Bytes, out var decoded));
         Assert.Equal(expected.GetPixels(), decoded!.GetPixels());
         // PNG stores an integer number of pixels per metre (one unit is 0.0254 DPI).
         Assert.InRange(encoded.DpiX, page.Dpi - .0127D, page.Dpi + .0127D);

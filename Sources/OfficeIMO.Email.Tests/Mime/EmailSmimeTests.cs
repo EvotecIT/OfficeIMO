@@ -128,7 +128,7 @@ public sealed class EmailSmimeTests {
             MessageClass = "IPM.Note.SMIME.MultipartSigned",
             Subject = "Outlook clear signed"
         };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "SMIME.p7m",
             ContentType = "multipart/signed",
             Content = protectedEntity,
@@ -403,7 +403,7 @@ public sealed class EmailSmimeTests {
             Date = new DateTimeOffset(2026, 8, 19, 10, 0, 0, TimeSpan.Zero),
             MessageId = "officeimo-smime@example.test"
         };
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test")));
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test")));
         document.Body.Text = body;
         return document;
     }

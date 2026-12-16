@@ -26,7 +26,7 @@ Adds a Markdown callout block.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\ReleaseNotes.md {
+New-OfficeMarkdown -Path .\ReleaseNotes.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release notes'
     Add-OfficeMarkdownCallout -Kind 'note' -Title 'Validation' -Text 'Artifacts were generated from deterministic example data.'
     Add-OfficeMarkdownCallout -Kind 'warning' -Title 'Manual step' -Text 'Open the workbook in desktop Excel before publishing pivots.'
@@ -34,6 +34,22 @@ PS> New-OfficeMarkdown -Path .\ReleaseNotes.md {
 ```
 
 Appends callout blocks while composing a Markdown report.
+
+### EXAMPLE 2
+```powershell
+$expiring = Get-ChildItem -Path Cert:\LocalMachine\My | Where-Object NotAfter -lt (Get-Date).AddDays(30)
+New-OfficeMarkdown -Path .\Reports\Certificates.md -Force {
+    MarkdownHeading 'Certificate review'
+    if ($expiring) {
+        MarkdownCallout -Kind WARNING -Title 'Renew soon' -Text "$(@($expiring).Count) certificates expire within 30 days."
+        MarkdownTable -InputObject ($expiring | Select-Object Subject, NotAfter, Thumbprint)
+    } else {
+        MarkdownCallout -Kind TIP -Title 'All clear' -Text 'No certificate expires in the next 30 days.'
+    }
+}
+```
+
+Adds a warning and a table when certificates expire within 30 days, otherwise a tip.
 
 ## PARAMETERS
 
@@ -70,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the callout.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -126,7 +142,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

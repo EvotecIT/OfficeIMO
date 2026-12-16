@@ -9,7 +9,8 @@ public sealed partial class EmailStoreSession {
     public EmailStoreReminderQueue GetReminders(EmailStoreReminderQueryOptions? options = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        EmailStoreReminderQueryOptions effective = options ?? new EmailStoreReminderQueryOptions();
+        EmailStoreReminderQueryOptions effective = (options ?? new EmailStoreReminderQueryOptions()).Validated();
+        DateTimeOffset asOf = (effective.AsOf ?? DateTimeOffset.UtcNow).ToUniversalTime();
         IReadOnlyList<EmailStoreFolderInfo> scopedFolders = ResolveReminderFolders(effective);
         HashSet<EmailStoreFolderId> excluded = effective.IncludeExcludedFolders
             ? new HashSet<EmailStoreFolderId>()
@@ -20,17 +21,21 @@ public sealed partial class EmailStoreSession {
         bool complete = true;
         int scanned = 0;
         bool stopped = false;
-        var readOptions = new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            effective.MaxDecodedPropertyBytesPerItem);
+        var readOptions = new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem
+        };
 
         foreach (EmailStoreFolderInfo folder in scopedFolders.Where(folder => !excluded.Contains(folder.Key))) {
             int remaining = effective.MaxItemsScanned - scanned;
             int enumerationLimit = remaining == int.MaxValue ? int.MaxValue : remaining + 1;
-            var enumeration = new EmailStoreEnumerationOptions(
-                folder.Id, includeDescendants: false,
-                includeAssociatedItems: false, includeOrphanedItems: false,
-                maxItems: enumerationLimit);
+            var enumeration = new EmailStoreEnumerationOptions {
+                FolderId = folder.Id,
+                IncludeDescendants = false,
+                IncludeAssociatedItems = false,
+                IncludeOrphanedItems = false,
+                MaxItems = enumerationLimit
+            };
             foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (scanned >= effective.MaxItemsScanned) {
@@ -54,7 +59,7 @@ public sealed partial class EmailStoreSession {
                         ? EmailStoreReminderState.Disabled
                         : !signal.HasValue
                             ? EmailStoreReminderState.ActiveWithoutSignalTime
-                            : signal.Value <= effective.AsOf
+                            : signal.Value <= asOf
                                 ? EmailStoreReminderState.Overdue
                                 : EmailStoreReminderState.Pending;
                     if (rows.Count >= effective.MaxResults) {
@@ -87,7 +92,7 @@ public sealed partial class EmailStoreSession {
             .ThenBy(row => row.Reference.FolderId, StringComparer.Ordinal)
             .ThenBy(row => row.Reference.Id, StringComparer.Ordinal)
             .ToArray();
-        return new EmailStoreReminderQueue(sorted, diagnostics.AsReadOnly(), effective.AsOf,
+        return new EmailStoreReminderQueue(sorted, diagnostics.AsReadOnly(), asOf,
             scanned, excluded.Count, complete);
     }
 

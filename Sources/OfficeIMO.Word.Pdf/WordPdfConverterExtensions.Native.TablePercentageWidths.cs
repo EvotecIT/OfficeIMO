@@ -60,7 +60,7 @@ public static partial class WordPdfConverterExtensions {
         NativeStyleLookupCache? styles = GetNativeStyleLookupCache(table.Document);
         string? styleId = styles?.ResolveTableStyleId(GetNativeTableStyleId(table));
         if (styleId != null && styles!.TableStyles.ContainsKey(styleId)) return;
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(GetNativeTableCellHorizontalMargin(style, 0,
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(GetNativeTableCellHorizontalMargin(style, 0,
             GetNativeTableRowStartColumn(layout, 0), right: false));
     }
 

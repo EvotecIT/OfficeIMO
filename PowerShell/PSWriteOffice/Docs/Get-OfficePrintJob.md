@@ -21,14 +21,14 @@ States are the same for every transport: Pending, Held, Processing, Stopped, Can
 
 ### EXAMPLE 1
 ```powershell
-PS> $receipt = Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer'
+$receipt = Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer'
 $receipt | Get-OfficePrintJob -Wait -TimeoutSeconds 120
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'
+Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'
 ```
 
 

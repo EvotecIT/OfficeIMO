@@ -143,7 +143,7 @@ public class PowerPointUnchangedSaveTests {
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Equal(new[] { "First", "Second", "Second" }, reopened.Slides.Select(slide => Assert.Single(slide.TextBoxes).Text));
         Assert.True(reopened.Slides[1].Hidden);
-        Assert.Equal("Notes", reopened.Slides[1].GetSpeakerNotesText());
+        Assert.Equal("Notes", reopened.Slides[1].Notes.Text);
         Assert.Equal(0, CountValidationErrors(saved));
     }
 

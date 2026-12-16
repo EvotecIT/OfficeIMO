@@ -11,11 +11,11 @@ public class VisioMasterInstancesTests {
     public void GeneratedMasterChildLinksSurviveLaterInsertionAndReordering() {
         var document = VisioDocument.Create();
         var root = new VisioShape("root", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "");
-        root.Children.Add(new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "original"));
+        root.ChildList.Add(new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "original"));
         var master = document.RegisterMaster("Strings", root);
-        var instance = document.AddPage("Page").AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)));
+        var instance = document.AddPage("Page").AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)));
         string assigned = instance.Children[0].MasterShapeId!;
-        root.Children.Insert(0, new VisioShape(assigned, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
+        root.ChildList.Insert(0, new VisioShape(assigned, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
         foreach (var loaded in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
             var child = loaded.Pages[0].Shapes[0].Children[0];
             Assert.Equal(assigned, child.MasterShapeId);
@@ -50,7 +50,7 @@ public class VisioMasterInstancesTests {
         var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
         var page = document.AddPage("Symbols");
         var master = document.GetMaster("Equivalent");
-        var symbol = page.AddShape("symbol", master, OfficeLength.Inches(3), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2));
+        var symbol = page.AddShapeAtPin("symbol", master, OfficeLength.Inches(3), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2));
         Assert.Equal(master.Shape.Text, symbol.Text);
         Assert.Contains("=", page.ToSvgText());
         foreach (string? empty in new string?[] { "", null }) {
@@ -67,8 +67,8 @@ public class VisioMasterInstancesTests {
         var document = VisioDocument.Create();
         var page = document.AddPage("Pins");
         var master = document.RegisterMaster("Box", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), ""));
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
-        page.AddShape("master", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
+        page.AddShapeAtPin("master", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
         foreach (var shape in page.Shapes) { shape.LocPinX = OfficeLength.Inches(0); shape.LocPinY = OfficeLength.Inches(0); }
         foreach (bool deltasOnly in new[] { true, false }) {
             document.WriteMasterDeltasOnly = deltasOnly;
@@ -84,7 +84,7 @@ public class VisioMasterInstancesTests {
     public void ImportIntoDocumentWithExistingFontsKeepsBothFontFamilies(bool guardedFont) {
         var stencil = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         var root = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "");
-        root.Children.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Imported") { TextStyle = new VisioTextStyle { FontFamily = "Consolas", FontSize = OfficeLength.Points(12) } });
+        root.ChildList.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Imported") { TextStyle = new VisioTextStyle { FontFamily = "Consolas", FontSize = OfficeLength.Points(12) } });
         stencil.RegisterMaster("Group", root);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
         try {
@@ -102,18 +102,18 @@ public class VisioMasterInstancesTests {
                 xml.Save(output);
             }
             var document = VisioDocument.Create(); var page = document.AddPage("Page");
-            page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Existing").TextStyle = new VisioTextStyle { FontFamily = "Arial", FontSize = OfficeLength.Points(12) };
+            page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Existing").TextStyle = new VisioTextStyle { FontFamily = "Arial", FontSize = OfficeLength.Points(12) };
             _ = document.ToBytes();
             document.ImportStencilMasters(path);
             var importedFont = document.GetMaster("Group").RawMasterContentXml!.Descendants().Single(cell => (string?)cell.Attribute("N") == "Font");
             string importedId = (string)importedFont.Attribute("V")!;
             Assert.Equal("1", importedId);
             Assert.Equal(guardedFont ? "GUARD(FONT(\"Consolas\"))" : "FONT(\"Consolas\")", (string?)importedFont.Attribute("F"));
-            var instance = page.AddShape("group", "Group", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
+            var instance = page.AddShapeAtPin("group", "Group", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
             Assert.Equal("Consolas", instance.Children[0].TextStyle!.FontFamily);
             var loaded = VisioDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal("Arial", loaded.Pages[0].Shapes[0].TextStyle!.FontFamily);
-            Assert.Equal("Consolas", loaded.Pages[0].FindShapeById("group")!.Children[0].TextStyle!.FontFamily);
+            Assert.Equal("Consolas", loaded.Pages[0].GetShape("group")!.Children[0].TextStyle!.FontFamily);
             Assert.Equal("Consolas", loaded.GetMaster("Group").Shape.Children[0].TextStyle!.FontFamily);
         } finally { File.Delete(path); }
     }
@@ -152,8 +152,8 @@ public class VisioMasterInstancesTests {
         }
         var page = document.AddPage("Instances", OfficeLength.Inches(12), OfficeLength.Inches(10));
         var master = document.GetMaster("Atom");
-        var first = page.AddShape("first", master, OfficeLength.Inches(3), OfficeLength.Inches(6), master.Shape.Width * 2, master.Shape.Height * 2);
-        var second = page.AddShape("second", "Atom", OfficeLength.Inches(8), OfficeLength.Inches(6), master.Shape.Width, master.Shape.Height);
+        var first = page.AddShapeAtPin("first", master, OfficeLength.Inches(3), OfficeLength.Inches(6), master.Shape.Width * 2, master.Shape.Height * 2);
+        var second = page.AddShapeAtPin("second", "Atom", OfficeLength.Inches(8), OfficeLength.Inches(6), master.Shape.Width, master.Shape.Height);
         Assert.Equal(2, first.Children.Count);
         Assert.Equal("Group", first.Type);
         Assert.Equal(master.Shape.Children[0].Width.ToInches() * 2, first.Children[0].Width.ToInches(), 8);
@@ -171,7 +171,7 @@ public class VisioMasterInstancesTests {
             VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
         }) {
             var savedPage = loaded.Pages.Single(p => p.Name == "Instances");
-            var instance = savedPage.FindShapeById("first")!;
+            var instance = savedPage.GetShape("first")!;
             Assert.Equal(2, instance.Children.Count);
             Assert.Equal("Edited relation", instance.Children[0].Text);
             Assert.Equal("approved", instance.Children[0].GetUserCellValue("Review"));
@@ -194,14 +194,14 @@ public class VisioMasterInstancesTests {
         var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
         var page = document.AddPage("Scaled");
         var master = document.GetMaster("Atom");
-        var instance = page.AddShape("scaled", master, OfficeLength.Inches(4), OfficeLength.Inches(4), master.Shape.Width * 3, master.Shape.Height * 2);
+        var instance = page.AddShapeAtPin("scaled", master, OfficeLength.Inches(4), OfficeLength.Inches(4), master.Shape.Width * 3, master.Shape.Height * 2);
         var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         XNamespace ns = xml.Root!.Name.Namespace;
         var group = xml.Descendants(ns + "Page").Single(p => (string?)p.Attribute("Name") == "Scaled").Element(ns + "Shapes")!.Elements(ns + "Shape").Single();
         var line = group.Element(ns + "Shapes")!.Elements(ns + "Shape").First().Element(ns + "Geom")!.Elements(ns + "LineTo").First();
         Assert.Equal(instance.Children[0].Width.ToInches(), (double)line.Element(ns + "X")!, 8);
         var warning = document.GetMaster("Warning sign");
-        page.AddShape("warning", warning, OfficeLength.Inches(5), OfficeLength.Inches(5), warning.Shape.Width * 2, warning.Shape.Height * 3);
+        page.AddShapeAtPin("warning", warning, OfficeLength.Inches(5), OfficeLength.Inches(5), warning.Shape.Width * 2, warning.Shape.Height * 3);
         Assert.Equal(2, page.Shapes.Count);
         Assert.Equal("scaled", page.Shapes[0].Id);
         xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
@@ -215,12 +215,12 @@ public class VisioMasterInstancesTests {
         var child = new VisioShape("8", OfficeLength.Inches(1), OfficeLength.Inches(.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "child");
         child.SetUserCell("WidthCopy", "4", formula: "Sheet.7!Width");
         child.SetUserCell("Literal", "Sheet.7!Width", formula: "\"Sheet.7!Width\"");
-        child.Children.Add(new VisioShape("9", OfficeLength.Inches(.5), OfficeLength.Inches(.25), OfficeLength.Inches(1), OfficeLength.Inches(.5), "nested"));
-        blueprint.Children.Add(child);
+        child.ChildList.Add(new VisioShape("9", OfficeLength.Inches(.5), OfficeLength.Inches(.25), OfficeLength.Inches(1), OfficeLength.Inches(.5), "nested"));
+        blueprint.ChildList.Add(child);
         var master = document.RegisterMaster("Nested", blueprint);
         var page = document.AddPage("Page");
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "existing");
-        var first = page.AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "existing");
+        var first = page.AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
         Assert.Single(first.Children);
         Assert.Equal(4, first.Children[0].Width.ToInches());
         Assert.Equal(2, first.Children[0].PinX.ToInches());
@@ -231,9 +231,9 @@ public class VisioMasterInstancesTests {
         string nativeId = (string)root.Attribute("ID")!;
         Assert.Equal("Sheet." + nativeId + "!Width", (string?)root.Descendants(ns + "User").Single(r => (string?)r.Attribute("NameU") == "WidthCopy").Element(ns + "Value")!.Attribute("F"));
         Assert.Equal("\"Sheet.7!Width\"", (string?)root.Descendants(ns + "User").Single(r => (string?)r.Attribute("NameU") == "Literal").Element(ns + "Value")!.Attribute("F"));
-        page.Shapes.Insert(0, new VisioShape(nativeId, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "new"));
+        page.ShapeList.Insert(0, new VisioShape(nativeId, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "new"));
         var loaded = VisioDocument.Load(new MemoryStream(document.ToBytes()));
-        var instance = loaded.Pages[0].FindShapeById("instance")!;
+        var instance = loaded.Pages[0].GetShape("instance")!;
         Assert.Equal(nativeId, instance.PersistedId);
         Assert.Equal("Sheet." + nativeId + "!Width", instance.Children[0].UserCells.Single(r => r.Name == "WidthCopy").Formula);
         Assert.Single(loaded.Masters.Single().Shape.Children);

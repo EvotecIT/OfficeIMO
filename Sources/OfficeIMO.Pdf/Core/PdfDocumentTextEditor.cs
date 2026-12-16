@@ -83,6 +83,7 @@ public sealed class PdfDocumentTextEditor {
             return mutation.Bytes;
         }, readOptions, operationName: "Text");
         if (mutation is null) throw new InvalidOperationException("PDF text edit did not produce a mutation result.");
-        return new PdfTextEditResult(document, mutation.AffectedCount, mutation.Warnings);
+        _document.Adopt(document);
+        return new PdfTextEditResult(_document, mutation.AffectedCount, mutation.Warnings);
     }
 }

@@ -8,6 +8,14 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// <example><summary>Inspect credentials without scanning text.</summary>
 /// <code>$policy = New-OfficeDocumentProvenanceOptions -NoTextIntegrity -VerificationTimeoutSeconds 60
 /// Get-OfficeDocumentProvenance -Path ./Press/*.png -Options $policy</code></example>
+/// <example>
+///   <summary>Verify incoming press material against a trust list.</summary>
+///   <code>$provenance = New-OfficeDocumentProvenanceOptions -TrustAnchorsPath .\Trust\anchors.pem -AllowedListPath .\Trust\allowed.pem -VerificationTimeoutSeconds 60
+/// Get-ChildItem -Path .\Press\Incoming -Include *.jpg, *.png, *.pdf -Recurse |
+///     Get-OfficeDocumentProvenance -C2paToolPath /usr/local/bin/c2patool -Options $provenance |
+///     Where-Object { -not $_.HasVerifiedContentCredential }</code>
+///   <para>Checks content credentials against the newsroom trust anchors and lists the files without a verified credential.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeDocumentProvenanceOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeProvenanceAssessmentOptions))]
 public sealed class NewOfficeDocumentProvenanceOptionsCommand : PSCmdlet {

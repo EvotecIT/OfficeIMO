@@ -27,7 +27,7 @@ internal sealed class EpubChapterResources {
             BaseUri = baseUri,
             UrlPolicy = options.UrlPolicy.Clone(),
             ResourceUrlPolicy = options.GetResourceUrlPolicy().Clone(),
-            UseBodyContentsOnly = false
+            BodyContentsOnly = false
         };
         if (maximumHtmlNodes.HasValue) documentOptions.Limits.MaxHtmlNodes = maximumHtmlNodes;
         if (string.IsNullOrWhiteSpace(chapter.Html))

@@ -153,7 +153,7 @@ public partial class WordRtfConverterTests {
         byte[] png = CreateOnePixelPng();
         using WordDocument word = WordDocument.Create();
         using (var stream = new MemoryStream(png)) {
-            word.AddParagraph().AddImage(stream, "pixel.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Pixel image" });
+            word.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png", Wrapping = WordTextWrapping.InLineWithText, AltText = "Pixel image" });
         }
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -162,13 +162,13 @@ public partial class WordRtfConverterTests {
         RtfDocument roundTripRtf = roundTrip.ToRtf();
 
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(rtfDocument.Blocks));
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(png, image.Data);
         Assert.Equal(1, image.SourceWidth);
         Assert.Equal(1, image.SourceHeight);
         Assert.Equal(480, image.DesiredWidthTwips);
         Assert.Equal(240, image.DesiredHeightTwips);
-        Assert.Equal("Pixel image", image.Description);
+        Assert.Equal("Pixel image", image.AltText);
         Assert.Contains(@"{\pict\pngblip\picw1\pich1\picwgoal480\pichgoal240", rtf, StringComparison.Ordinal);
         Assert.Contains("89504e470d0a1a0a", rtf, StringComparison.Ordinal);
 
@@ -189,7 +189,7 @@ public partial class WordRtfConverterTests {
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Before ");
         using (var stream = new MemoryStream(png)) {
-            paragraph.AddImage(stream, "pixel.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(12), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Inline pixel" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png", Wrapping = WordTextWrapping.InLineWithText, AltText = "Inline pixel" });
         }
 
         paragraph.AddText(" after");
@@ -204,13 +204,13 @@ public partial class WordRtfConverterTests {
             inline => Assert.Equal("Before ", Assert.IsType<RtfRun>(inline).Text),
             inline => {
                 RtfImage image = Assert.IsType<RtfImage>(inline);
-                Assert.Equal(RtfImageFormat.Png, image.Format);
+                Assert.Equal(OfficeImageFormat.Png, image.Format);
                 Assert.Equal(png, image.Data);
                 Assert.Equal(1, image.SourceWidth);
                 Assert.Equal(1, image.SourceHeight);
                 Assert.Equal(360, image.DesiredWidthTwips);
                 Assert.Equal(180, image.DesiredHeightTwips);
-                Assert.Equal("Inline pixel", image.Description);
+                Assert.Equal("Inline pixel", image.AltText);
             },
             inline => Assert.Equal(" after", Assert.IsType<RtfRun>(inline).Text));
         Assert.Contains(@"{\pict\pngblip\picw1\pich1\picwgoal360\pichgoal180", rtf, StringComparison.Ordinal);
@@ -231,20 +231,20 @@ public partial class WordRtfConverterTests {
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Before ");
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "first.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "First image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "first.png", AltText = "First image" });
         }
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "second.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Second image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "second.png", AltText = "Second image" });
         }
-        paragraph.AddImage(new Uri("https://example.test/external.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "External image" });
+        paragraph.AddLinkedImage(new Uri("https://example.test/external.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "External image" });
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
         RtfParagraph converted = Assert.Single(conversion.Value.Paragraphs);
         Assert.Collection(
             converted.Inlines,
             inline => Assert.Equal("Before ", Assert.IsType<RtfRun>(inline).Text),
-            inline => Assert.Equal("First image", Assert.IsType<RtfImage>(inline).Description),
-            inline => Assert.Equal("Second image", Assert.IsType<RtfImage>(inline).Description));
+            inline => Assert.Equal("First image", Assert.IsType<RtfImage>(inline).AltText),
+            inline => Assert.Equal("Second image", Assert.IsType<RtfImage>(inline).AltText));
         RtfConversionDiagnostic omitted = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImagesOmitted");
@@ -258,18 +258,18 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "first.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "First image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "first.png", AltText = "First image" });
         }
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "second.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Second image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "second.png", AltText = "Second image" });
         }
 
         RtfDocument converted = word.ToRtf();
 
         Assert.Collection(
             converted.Blocks,
-            block => Assert.Equal("First image", Assert.IsType<RtfImage>(block).Description),
-            block => Assert.Equal("Second image", Assert.IsType<RtfImage>(block).Description));
+            block => Assert.Equal("First image", Assert.IsType<RtfImage>(block).AltText),
+            block => Assert.Equal("Second image", Assert.IsType<RtfImage>(block).AltText));
     }
 
     [Fact]
@@ -278,9 +278,9 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "embedded.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Embedded image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "embedded.png", AltText = "Embedded image" });
         }
-        paragraph.AddImage(new Uri("https://example.test/external.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "External image" });
+        paragraph.AddLinkedImage(new Uri("https://example.test/external.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "External image" });
 
         paragraph.EditRun(runXml => {
             Run run = runXml;
@@ -294,7 +294,7 @@ public partial class WordRtfConverterTests {
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
-        Assert.Equal("Embedded image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).Description);
+        Assert.Equal("Embedded image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).AltText);
         RtfConversionDiagnostic omitted = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImagesOmitted");
@@ -308,9 +308,9 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "embedded.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Fallback image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "embedded.png", AltText = "Fallback image" });
         }
-        paragraph.AddImage(new Uri("https://example.test/fallback.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Fallback external image" });
+        paragraph.AddLinkedImage(new Uri("https://example.test/fallback.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Fallback external image" });
 
         paragraph.EditRun(runXml => {
             Run run = runXml;
@@ -326,7 +326,7 @@ public partial class WordRtfConverterTests {
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
-        Assert.Equal("Fallback image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).Description);
+        Assert.Equal("Fallback image", Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks)).AltText);
         RtfConversionDiagnostic omitted = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImagesOmitted");
@@ -337,7 +337,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_Word_Bridge_Normalizes_Raw_Dib_To_Png() {
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Dib, CreateOnePixelDib());
+        rtf.AddImage(CreateOnePixelDib(), options: new RtfImageOptions { Format = OfficeImageFormat.Dib });
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
@@ -357,7 +357,7 @@ public partial class WordRtfConverterTests {
         png[idatOffset + 8 + length - 1] ^= 0x01;
         WriteRtfTestPngChunkCrc(png, idatOffset, length);
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Png, png);
+        rtf.AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
@@ -377,7 +377,7 @@ public partial class WordRtfConverterTests {
             0xFF, 0xD9
         };
         RtfDocument rtf = RtfDocument.Create();
-        rtf.AddImage(RtfImageFormat.Jpeg, markerOnlyJpeg);
+        rtf.AddImage(markerOnlyJpeg, options: new RtfImageOptions { Format = OfficeImageFormat.Jpeg });
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
@@ -393,13 +393,13 @@ public partial class WordRtfConverterTests {
         byte[] bmp = CreateOnePixelBmp();
         using WordDocument word = WordDocument.Create();
         using (var stream = new MemoryStream(bmp, writable: false)) {
-            word.AddParagraph().AddImage(stream, "pixel.bmp", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            word.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.bmp" });
         }
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks));
 
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(OfficeImageFormat.Png, OfficeImageReader.Identify(image.Data).Format);
         Assert.Contains(conversion.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "WordRtfImagesNormalized" &&
@@ -412,13 +412,13 @@ public partial class WordRtfConverterTests {
         Assert.True(OfficeImageReader.TryValidateContent(gif, "animated.gif", out _));
         using WordDocument word = WordDocument.Create();
         using (var stream = new MemoryStream(gif, writable: false)) {
-            word.AddParagraph().AddImage(stream, "animated.gif", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            word.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "animated.gif" });
         }
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
         RtfImage image = Assert.IsType<RtfImage>(Assert.Single(conversion.Value.Blocks));
 
-        Assert.Equal(RtfImageFormat.Png, image.Format);
+        Assert.Equal(OfficeImageFormat.Png, image.Format);
         RtfConversionDiagnostic flattened = Assert.Single(
             conversion.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfImageAnimationFlattened");
@@ -433,10 +433,10 @@ public partial class WordRtfConverterTests {
         byte[] bmp = CreateOnePixelBmp();
         using WordDocument word = WordDocument.Create();
         using (var stream = new MemoryStream(png, writable: false)) {
-            word.AddParagraph().AddImage(stream, "png-content.jpg", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            word.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "png-content.jpg" });
         }
         using (var stream = new MemoryStream(bmp, writable: false)) {
-            word.AddParagraph().AddImage(stream, "bmp-content.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            word.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "bmp-content.png" });
         }
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
@@ -450,10 +450,10 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Image_Diagnostics_Include_Footnote_And_Endnote_Stories() {
         using WordDocument word = WordDocument.Create();
-        WordParagraph footnoteReference = word.AddParagraph("Footnote anchor").AddFootNote("Footnote body").Paragraph;
-        WordParagraph endnoteReference = word.AddParagraph("Endnote anchor").AddEndNote("Endnote body").Paragraph;
-        footnoteReference.FootNote!.Paragraphs![1].AddImage(new Uri("https://example.test/footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
-        endnoteReference.EndNote!.Paragraphs![1].AddImage(new Uri("https://example.test/endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        WordParagraph footnoteReference = word.AddParagraph("Footnote anchor").AddFootnote("Footnote body").Paragraph;
+        WordParagraph endnoteReference = word.AddParagraph("Endnote anchor").AddEndnote("Endnote body").Paragraph;
+        footnoteReference.Footnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        endnoteReference.Endnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
@@ -470,7 +470,7 @@ public partial class WordRtfConverterTests {
         word.Sections[0].PageSetup.Header.AddParagraph("First section header");
         WordSection laterSection = word.AddSection(WordSectionBreakType.NextPage);
         WordHeader laterHeader = laterSection.PageSetup.Header;
-        laterHeader.AddParagraph().AddImage(new Uri("https://example.test/later-section-header.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        laterHeader.AddParagraph().AddLinkedImage(new Uri("https://example.test/later-section-header.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
@@ -490,7 +490,7 @@ public partial class WordRtfConverterTests {
             .Rows[0]
             .Cells[0];
         using (var stream = new MemoryStream(png, writable: false)) {
-            cell.Paragraphs[0].AddImage(stream, "header-table.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            cell.Paragraphs[0].AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "header-table.png" });
         }
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
@@ -506,7 +506,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Image_Diagnostics_Include_Hyperlink_Image_Runs() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        WordParagraph image = paragraph.AddImage(new Uri("https://example.test/hyperlink.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
+        WordParagraph image = paragraph.AddLinkedImage(new Uri("https://example.test/hyperlink.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
         paragraph.Edit(xml => {
             Run imageRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
             imageRun.Remove();
@@ -526,7 +526,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Image_Diagnostics_Include_Deleted_And_MoveFrom_Image_Runs() {
         using WordDocument word = WordDocument.Create();
         WordParagraph deletedParagraph = word.AddParagraph();
-        WordParagraph deletedImage = deletedParagraph.AddImage(new Uri("https://example.test/deleted.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
+        WordParagraph deletedImage = deletedParagraph.AddLinkedImage(new Uri("https://example.test/deleted.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
         deletedParagraph.Edit(xml => {
             Run deletedRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
             deletedRun.Remove();
@@ -534,7 +534,7 @@ public partial class WordRtfConverterTests {
         });
 
         WordParagraph movedParagraph = word.AddParagraph();
-        WordParagraph movedImage = movedParagraph.AddImage(new Uri("https://example.test/moved.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
+        WordParagraph movedImage = movedParagraph.AddLinkedImage(new Uri("https://example.test/moved.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
         movedParagraph.Edit(xml => {
             Run movedRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
             movedRun.Remove();
@@ -556,7 +556,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "deleted.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "deleted.png" });
         }
         using WordDocument edited = WordPackageXml.EditSavedAndLoad(word, package => {
             DocumentFormat.OpenXml.Packaging.MainDocumentPart mainPart = package.MainDocumentPart!;
@@ -585,7 +585,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph linkedParagraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            linkedParagraph.AddImage(stream, "deleted.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            linkedParagraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "deleted.png" });
         }
         linkedParagraph.Edit(xml => {
             Run deletedRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
@@ -596,7 +596,7 @@ public partial class WordRtfConverterTests {
 
         WordParagraph controlParagraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            controlParagraph.AddImage(stream, "moved.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            controlParagraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "moved.png" });
         }
         controlParagraph.Edit(xml => {
             Run movedRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
@@ -609,7 +609,7 @@ public partial class WordRtfConverterTests {
 
         WordParagraph topLevelParagraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            topLevelParagraph.AddImage(stream, "top-level-deleted.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            topLevelParagraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "top-level-deleted.png" });
         }
         topLevelParagraph.Edit(xml => {
             Run topLevelDeletedRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
@@ -630,9 +630,9 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Image_Diagnostics_Include_Comment_Stories() {
         using WordDocument word = WordDocument.Create();
-        word.AddParagraph("target").AddComment("Reviewer", "RV", "comment");
+        word.AddParagraph("target").AddComment("comment", "Reviewer", "RV");
         WordComment comment = Assert.Single(word.Comments);
-        comment.Paragraphs[0].AddImage(new Uri("https://example.test/comment.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        comment.Paragraphs[0].AddLinkedImage(new Uri("https://example.test/comment.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
@@ -647,9 +647,9 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Image_Diagnostics_Ignore_Unreferenced_Comment_Stories() {
         using WordDocument word = WordDocument.Create();
         WordParagraph target = word.AddParagraph("target");
-        target.AddComment("Reviewer", "RV", "orphaned comment");
+        target.AddComment("orphaned comment", "Reviewer", "RV");
         WordComment comment = Assert.Single(word.Comments);
-        comment.Paragraphs[0].AddImage(new Uri("https://example.test/orphaned-comment.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        comment.Paragraphs[0].AddLinkedImage(new Uri("https://example.test/orphaned-comment.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
         target.Edit(paragraphXml => {
             foreach (CommentRangeStart marker in paragraphXml.Descendants<CommentRangeStart>().ToList()) marker.Remove();
             foreach (CommentRangeEnd marker in paragraphXml.Descendants<CommentRangeEnd>().ToList()) marker.Remove();
@@ -666,7 +666,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Element_Diagnostics_Ignore_Unreferenced_Comment_Stories() {
         using WordDocument word = WordDocument.Create();
         WordParagraph target = word.AddParagraph("target");
-        target.AddComment("Reviewer", "RV", "orphaned comment");
+        target.AddComment("orphaned comment", "Reviewer", "RV");
         WordComment comment = Assert.Single(word.Comments);
         comment.Paragraphs[0].AddStructuredDocumentTag("unsupported orphan control");
         target.Edit(paragraphXml => {
@@ -684,10 +684,10 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Image_Diagnostics_Ignore_Unreferenced_Note_Stories() {
         using WordDocument word = WordDocument.Create();
-        WordParagraph footnoteAnchor = word.AddParagraph("footnote").AddFootNote("orphaned footnote").Paragraph;
-        WordParagraph endnoteAnchor = word.AddParagraph("endnote").AddEndNote("orphaned endnote").Paragraph;
-        footnoteAnchor.FootNote!.Paragraphs![1].AddImage(new Uri("https://example.test/orphaned-footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
-        endnoteAnchor.EndNote!.Paragraphs![1].AddImage(new Uri("https://example.test/orphaned-endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        WordParagraph footnoteAnchor = word.AddParagraph("footnote").AddFootnote("orphaned footnote").Paragraph;
+        WordParagraph endnoteAnchor = word.AddParagraph("endnote").AddEndnote("orphaned endnote").Paragraph;
+        footnoteAnchor.Footnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/orphaned-footnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        endnoteAnchor.Endnote!.Paragraphs![1].AddLinkedImage(new Uri("https://example.test/orphaned-endnote.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
         WordPartXml.EditBody(word, body => {
             foreach (FootnoteReference marker in body.Descendants<FootnoteReference>().ToList()) marker.Remove();
             foreach (EndnoteReference marker in body.Descendants<EndnoteReference>().ToList()) marker.Remove();
@@ -705,7 +705,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph linkedParagraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            linkedParagraph.AddImage(stream, "linked-field.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            linkedParagraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "linked-field.png" });
         }
         linkedParagraph.Edit(xml => {
             Run linkedRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
@@ -716,7 +716,7 @@ public partial class WordRtfConverterTests {
 
         WordParagraph controlledParagraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            controlledParagraph.AddImage(stream, "controlled-field.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+            controlledParagraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "controlled-field.png" });
         }
         controlledParagraph.Edit(xml => {
             Run controlledRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
@@ -743,7 +743,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         paragraph.Edit(xml => xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })));
-        WordParagraph image = paragraph.AddImage(new Uri("https://example.test/field-instruction.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
+        WordParagraph image = paragraph.AddLinkedImage(new Uri("https://example.test/field-instruction.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16)).Paragraph;
         paragraph.Edit(xml => {
             Run imageRun = xml.Elements<Run>().Last(run => run.Descendants<WordDrawing>().Any());
             imageRun.Remove();
@@ -773,7 +773,7 @@ public partial class WordRtfConverterTests {
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" REF target ")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate })));
-        paragraph.AddImage(new Uri("https://example.test/unterminated-field.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
+        paragraph.AddLinkedImage(new Uri("https://example.test/unterminated-field.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
@@ -794,7 +794,7 @@ public partial class WordRtfConverterTests {
         RtfDocument rtf = RtfDocument.Create();
         RtfRun reference = rtf.AddParagraph().AddText("note");
         var note = new RtfNote(RtfNoteKind.Footnote);
-        note.AddParagraph().AddImage(RtfImageFormat.Png, png);
+        note.AddParagraph().AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
         reference.Note = note;
 
         RtfConversionResult<WordDocument> conversion = rtf.ConvertToWordWithEvidence();
@@ -894,8 +894,8 @@ public partial class WordRtfConverterTests {
         WordTable table = word.AddTable(2, 3);
         table.Alignment = WordTableAlignment.Center;
         table.Width = WordTableWidth.Percent((4250) / 50d);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[0].AllowRowToBreakAcrossPages = false;
+        table.Rows[0].RepeatHeaderRow = true;
+        table.Rows[0].AllowRowBreakAcrossPages = false;
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(32D);
         table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Restart;
         table.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
@@ -907,7 +907,7 @@ public partial class WordRtfConverterTests {
         table.Rows[0].Cells[0].WrapText = false;
         table.Rows[0].Cells[0].FitText = true;
         table.Rows[1].Cells[2].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
-        table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("E6F2FF");
+        table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("E6F2FF");
         table.Rows[0].Cells[0].ShadingPattern = WordShadingPattern.Percent37;
         table.Rows[0].Cells[0].Edit(cell => cell.TableCellProperties!.Shading!.Color = "00AA55");
         if (themeBacked) {
@@ -924,10 +924,10 @@ public partial class WordRtfConverterTests {
                 shading.ThemeColor = ThemeColorValues.Accent2;
             });
         }
-        table.Rows[0].Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
-        table.Rows[0].Cells[0].MarginLeft = global::OfficeIMO.OfficeLength.Points(9D);
-        table.Rows[0].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Points(12D);
-        table.Rows[0].Cells[0].MarginRight = global::OfficeIMO.OfficeLength.Points(15D);
+        table.Rows[0].Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
+        table.Rows[0].Cells[0].PaddingLeft = global::OfficeIMO.OfficeLength.Points(9D);
+        table.Rows[0].Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Points(12D);
+        table.Rows[0].Cells[0].PaddingRight = global::OfficeIMO.OfficeLength.Points(15D);
         table.Rows[0].Cells[0].Borders.TopStyle = WordBorderStyle.Single;
         table.Rows[0].Cells[0].Borders.TopSize = global::OfficeIMO.OfficeLength.Points(1.5);
         table.Rows[0].Cells[0].Borders.TopColor = OfficeColor.Parse("4472C4");
@@ -1013,8 +1013,8 @@ public partial class WordRtfConverterTests {
         Assert.Equal(WordTableAlignment.Center, roundTripTable.Alignment);
         Assert.Equal(WordTableWidthKind.Percent, roundTripTable.Width?.Kind);
         Assert.Equal(4250, roundTripTable.Width?.ToNativeValue());
-        Assert.True(roundTripTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.False(roundTripTable.Rows[0].AllowRowToBreakAcrossPages);
+        Assert.True(roundTripTable.Rows[0].RepeatHeaderRow);
+        Assert.False(roundTripTable.Rows[0].AllowRowBreakAcrossPages);
         Assert.Equal(640, checked((int?)(roundTripTable.Rows[0].Height?.ToTwips())));
         Assert.Equal(WordCellMerge.Restart, roundTripTable.Rows[0].Cells[0].HorizontalMerge);
         Assert.Equal(WordCellMerge.Continue, roundTripTable.Rows[0].Cells[1].HorizontalMerge);
@@ -1027,13 +1027,13 @@ public partial class WordRtfConverterTests {
         Assert.False(roundTripTable.Rows[0].Cells[0].WrapText);
         Assert.True(roundTripTable.Rows[0].Cells[0].FitText);
         Assert.Equal(OfficeTextVerticalAlignment.Bottom, roundTripTable.Rows[1].Cells[2].VerticalAlignment);
-        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripTable.Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripTable.Rows[0].Cells[0].FillColor);
         Assert.Equal("00AA55", roundTripTable.Rows[0].Cells[0].Xml().TableCellProperties?.Shading?.Color?.Value);
         Assert.Equal(WordShadingPattern.Percent37, roundTripTable.Rows[0].Cells[0].ShadingPattern);
-        Assert.Equal((short?)120, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginTop?.ToTwips())));
-        Assert.Equal((short?)180, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginLeft?.ToTwips())));
-        Assert.Equal((short?)240, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginBottom?.ToTwips())));
-        Assert.Equal((short?)300, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginRight?.ToTwips())));
+        Assert.Equal((short?)120, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingTop?.ToTwips())));
+        Assert.Equal((short?)180, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
+        Assert.Equal((short?)240, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
+        Assert.Equal((short?)300, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingRight?.ToTwips())));
         Assert.Equal(WordBorderStyle.Single, roundTripTable.Rows[0].Cells[0].Borders.TopStyle);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.5), roundTripTable.Rows[0].Cells[0].Borders.TopSize);
         Assert.Equal(OfficeColor.Parse("4472C4"), roundTripTable.Rows[0].Cells[0].Borders.TopColor);

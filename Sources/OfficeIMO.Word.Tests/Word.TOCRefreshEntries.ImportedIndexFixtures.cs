@@ -23,8 +23,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(footnote.Descendants<Text>(), text => text.Text.Contains("Footnote topic", StringComparison.Ordinal));
                 Assert.Contains(endnote.Descendants<Text>(), text => text.Text.Contains("Endnote topic", StringComparison.Ordinal));
 
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-                WordIndexRefreshReport report = index.RefreshIndex("Imported Related-Part Index");
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
+                WordIndexRefreshReport report = index.RefreshIndex(new WordIndexRefreshOptions { Title = "Imported Related-Part Index" });
 
                 Assert.Equal(5, report.EntryCount);
                 Assert.Equal(0, report.SkippedEntryCount);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
                 Assert.Contains("Imported Related-Part Index", indexText);

@@ -111,9 +111,8 @@ namespace OfficeIMO.Pdf.Excel {
                     Name = requestedTableName,
                     Style = options.TableStyle,
                     IncludeAutoFilter = options.IncludeAutoFilter,
-                    AutoFit = false,
-                    CancellationToken = options.CancellationToken
-                }, row: 1, column: 1).Range!;
+                    AutoFit = false
+                }, row: 1, column: 1, cancellationToken: options.CancellationToken).Range!;
                 ApplyTypedColumnFormats(
                     sheet,
                     dataTable,

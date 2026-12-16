@@ -11,7 +11,7 @@ Creates ODS to Excel conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeOdsExcelOptions [-LossPolicy <OfficeLossPolicy>] [-IncludeBasicStyles] [-MaxCells <Int64>] [-MaxRows <Int32>] [-MaxColumns <Int32>] [<CommonParameters>]
+New-OfficeOdsExcelOptions [-FailOnLoss] [-IncludeBasicStyles] [-MaxCells <Int64>] [-MaxRows <Int32>] [-MaxColumns <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,15 +21,23 @@ Creates ODS to Excel conversion settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+$options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $options
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficeOdsExcelOptions -MaxRows 200000 -MaxColumns 200
+Convert-OfficeDocument -Path .\Archive\Ledger.ods -OutputPath .\Finance\Ledger.xlsx -Options $options
+```
+
+Limits the rows and columns read from each ODS file.
+
 ## PARAMETERS
 
-### -IncludeBasicStyles
-Copy common font, fill, and number-format styles.
+### -FailOnLoss
+Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.
 
 ```yaml
 Type: SwitchParameter
@@ -44,14 +52,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -LossPolicy
-Whether conversion loss is reported or rejected.
+### -IncludeBasicStyles
+Copy common font, fill, and number-format styles.
 
 ```yaml
-Type: OfficeLossPolicy
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
-Possible values: Report, Fail
+Possible values:
 
 Required: False
 Position: named

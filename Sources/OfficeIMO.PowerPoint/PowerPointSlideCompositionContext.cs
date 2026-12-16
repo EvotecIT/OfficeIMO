@@ -36,17 +36,17 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static PowerPointLayoutBox ToBox(PowerPointLayoutRect rect) =>
-            new PowerPointLayoutBox(OfficeLength.Points(rect.X), OfficeLength.Points(rect.Y), OfficeLength.Points(rect.Width), OfficeLength.Points(rect.Height));
+        private static OfficeRect ToBox(PowerPointLayoutRect rect) =>
+            new OfficeRect(OfficeLength.Points(rect.X), OfficeLength.Points(rect.Y), OfficeLength.Points(rect.Width), OfficeLength.Points(rect.Height));
 
-        private static PowerPointLayoutRect ToRect(PowerPointLayoutBox box) =>
+        private static PowerPointLayoutRect ToRect(OfficeRect box) =>
             new(box.Left.ToPoints(), box.Top.ToPoints(), box.Width.ToPoints(), box.Height.ToPoints());
 
         /// <summary>
         ///     Returns the editable content area below the title and above the footer. With the default arguments this
         ///     is the layout grid's content zone; explicit arguments describe a custom area in centimetres.
         /// </summary>
-        public PowerPointLayoutBox ContentArea(OfficeLength? top = null, OfficeLength? bottomMargin = null,
+        public OfficeRect ContentArea(OfficeLength? top = null, OfficeLength? bottomMargin = null,
             OfficeLength? horizontalMargin = null) {
             OfficeLength resolvedTop = top ?? OfficeLength.Centimeters(DefaultTopCm);
             OfficeLength resolvedBottom = bottomMargin ?? OfficeLength.Centimeters(DefaultBottomMarginCm);
@@ -61,23 +61,23 @@ namespace OfficeIMO.PowerPoint {
             if (height <= OfficeLength.Zero || width <= OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(top), "Content area does not fit on the slide.");
             }
-            return new PowerPointLayoutBox(resolvedHorizontal, resolvedTop, width, height);
+            return new OfficeRect(resolvedHorizontal, resolvedTop, width, height);
         }
 
         /// <summary>Returns columns inside the default content area. The default gutter is 0.65 cm.</summary>
-        public PowerPointLayoutBox[] ContentColumns(int columnCount, OfficeLength? gutter = null,
+        public OfficeRect[] ContentColumns(int columnCount, OfficeLength? gutter = null,
             OfficeLength? top = null, OfficeLength? bottomMargin = null, OfficeLength? horizontalMargin = null) =>
             ContentArea(top, bottomMargin, horizontalMargin)
                 .SplitColumns(columnCount, gutter ?? OfficeLength.Centimeters(0.65));
 
         /// <summary>Returns rows inside the default content area. The default gutter is 0.55 cm.</summary>
-        public PowerPointLayoutBox[] ContentRows(int rowCount, OfficeLength? gutter = null,
+        public OfficeRect[] ContentRows(int rowCount, OfficeLength? gutter = null,
             OfficeLength? top = null, OfficeLength? bottomMargin = null, OfficeLength? horizontalMargin = null) =>
             ContentArea(top, bottomMargin, horizontalMargin)
                 .SplitRows(rowCount, gutter ?? OfficeLength.Centimeters(0.55));
 
         /// <summary>Returns a grid inside the default content area. Both default gutters are 0.55 cm.</summary>
-        public PowerPointLayoutBox[,] ContentGrid(int rowCount, int columnCount, OfficeLength? rowGutter = null,
+        public OfficeRect[,] ContentGrid(int rowCount, int columnCount, OfficeLength? rowGutter = null,
             OfficeLength? columnGutter = null, OfficeLength? top = null, OfficeLength? bottomMargin = null,
             OfficeLength? horizontalMargin = null) =>
             ContentArea(top, bottomMargin, horizontalMargin).SplitGrid(rowCount, columnCount,
@@ -96,25 +96,25 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Adds the deck's standard slide header: accent mark, eyebrow, title and subtitle.</summary>
         public IReadOnlyList<PowerPointShape> AddTitle(string title, string? subtitle = null) {
             return CaptureAddedShapes(() => {
-            ArgumentNullException.ThrowIfNull(title);
-            var slide = new PowerPointLayoutSlide { Title = title, Subtitle = subtitle, Eyebrow = _options.Eyebrow };
-            if (!string.IsNullOrWhiteSpace(_context.Deck.CurrentSection)) slide.Eyebrow = null;
-            _header = PowerPointLayoutEngine.RenderHeader(_context, _writer, slide);
-                    });
+                ArgumentNullException.ThrowIfNull(title);
+                var slide = new PowerPointLayoutSlide { Title = title, Subtitle = subtitle, Eyebrow = _options.Eyebrow };
+                if (!string.IsNullOrWhiteSpace(_context.Deck.CurrentSection)) slide.Eyebrow = null;
+                _header = PowerPointLayoutEngine.RenderHeader(_context, _writer, slide);
+            });
         }
 
         /// <summary>
         ///     Adds a text block at the requested bounds in the body font. Sizes below the theme's small-body minimum
         ///     are raised to it so text stays readable.
         /// </summary>
-        public PowerPointTextBox AddTextBlock(string text, PowerPointLayoutBox bounds, OfficeLength? fontSize = null,
-            bool bold = false, string? color = null) {
+        public PowerPointTextBox AddTextBlock(string text, OfficeRect bounds, OfficeLength? fontSize = null,
+            bool bold = false, OfficeColor? color = null) {
             ArgumentNullException.ThrowIfNull(text);
             if (fontSize.HasValue && fontSize.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize));
             PowerPointTextStyleSpec style = _context.Style(PowerPointTextRole.BodySmall);
             double size = Math.Max(style.Minimum, (fontSize ?? OfficeLength.Points(12)).ToPoints());
             PowerPointLayoutParagraph paragraph = _context.Paragraph(text, PowerPointTextRole.BodySmall,
-                _context.ResolveColor(PowerPointLayoutBlock.ParseColor(color)) ?? _context.Theme.Text, size, bold: bold);
+                _context.ResolveColor(color) ?? _context.Theme.Text, size, bold: bold);
             return _writer.Text("Text Block", ToRect(bounds), paragraph);
         }
 
@@ -123,121 +123,95 @@ namespace OfficeIMO.PowerPoint {
             AddCardGrid(cards, ToBox(Zone), options);
 
         /// <summary>Adds the Cards composition inside a caller-selected region.</summary>
-        public IReadOnlyList<PowerPointShape> AddCardGrid(IEnumerable<PowerPointCardContent> cards, PowerPointLayoutBox bounds,
+#pragma warning disable RS0026, RS0027 // The overloads take different first arguments, so no call is ambiguous.
+        public IReadOnlyList<PowerPointShape> AddCardGrid(IEnumerable<PowerPointCardContent> cards, OfficeRect bounds,
+#pragma warning restore RS0026, RS0027
             PowerPointCardGridSlideOptions? options = null) {
             return CaptureAddedShapes(() => {
-            List<PowerPointCardContent> list = PowerPointDesignExtensions.NormalizeCards(cards);
-            var slide = new PowerPointLayoutSlide();
-            foreach (PowerPointCardContent card in list) {
-                slide.Blocks.Add(new PowerPointLayoutCard(card.Title, card.Text, card.Items, card.ImagePath, PowerPointLayoutBlock.ParseColor(card.AccentColor)));
-            }
+                List<PowerPointCardContent> list = PowerPointDesignExtensions.NormalizeCards(cards);
+                var slide = new PowerPointLayoutSlide();
+                foreach (PowerPointCardContent card in list) {
+                    slide.Blocks.Add(new PowerPointLayoutCard(card.Title, card.Text, card.Items, card.ImagePath, card.AccentColor));
+                }
 
-            PowerPointLayoutEngine.DrawCards(_context, _writer, slide, ToRect(bounds), full: false, maxColumns: options?.MaxColumns);
-                    });
+                PowerPointLayoutEngine.DrawCards(_context, _writer, slide, ToRect(bounds), full: false, maxColumns: options?.MaxColumns);
+            });
         }
 
-        /// <summary>Adds the Process composition in the content area.</summary>
-        public IReadOnlyList<PowerPointShape> AddProcessTimeline(IEnumerable<PowerPointProcessStep> steps, PowerPointProcessSlideOptions? options = null) =>
-            AddProcessTimeline(steps, ToBox(Zone), options);
-
-        /// <summary>Adds the Process composition inside a caller-selected region.</summary>
-        public IReadOnlyList<PowerPointShape> AddProcessTimeline(IEnumerable<PowerPointProcessStep> steps, PowerPointLayoutBox bounds,
-            PowerPointProcessSlideOptions? options = null) {
+        /// <summary>Adds the process timeline to the specified bounds or the slide content area.</summary>
+        public IReadOnlyList<PowerPointShape> AddProcessTimeline(IEnumerable<PowerPointProcessStep> steps, OfficeRect? bounds = null) {
             return CaptureAddedShapes(() => {
-            List<PowerPointProcessStep> list = PowerPointDesignExtensions.NormalizeSteps(steps);
-            var slide = new PowerPointLayoutSlide();
-            foreach (PowerPointProcessStep step in list) slide.Blocks.Add(new PowerPointLayoutStep(step.Title, step.Body, step.Number));
-            PowerPointLayoutEngine.DrawProcess(_context, _writer, slide, ToRect(bounds), full: false);
-                    });
+                List<PowerPointProcessStep> list = PowerPointDesignExtensions.NormalizeSteps(steps);
+                var slide = new PowerPointLayoutSlide();
+                foreach (PowerPointProcessStep step in list) slide.Blocks.Add(new PowerPointLayoutStep(step.Title, step.Body, step.Number));
+                PowerPointLayoutEngine.DrawProcess(_context, _writer, slide, bounds.HasValue ? ToRect(bounds.Value) : Zone, full: false);
+            });
         }
 
         /// <summary>Adds KPI tiles inside explicit bounds.</summary>
-        public IReadOnlyList<PowerPointShape> AddMetricStrip(IEnumerable<PowerPointMetric> metrics, PowerPointLayoutBox bounds) {
+        public IReadOnlyList<PowerPointShape> AddMetricStrip(IEnumerable<PowerPointMetric> metrics, OfficeRect bounds) {
             return CaptureAddedShapes(() => {
-            AddMetricStrip(metrics, bounds, PowerPointMetricStripVariant.Auto);
-                    });
+                ArgumentNullException.ThrowIfNull(metrics);
+                var slide = new PowerPointLayoutSlide();
+                foreach (PowerPointMetric metric in metrics.Where(m => m != null)) {
+                    slide.Blocks.Add(new PowerPointLayoutKpi(metric.Value, metric.Label, metric.Change, metric.Color));
+                }
+
+                if (slide.Blocks.Count == 0) return;
+                PowerPointLayoutEngine.DrawKpi(_context, _writer, slide, ToRect(bounds), full: false);
+            });
         }
 
-        /// <summary>Adds KPI tiles inside explicit bounds. The theme layouts draw one tile design; the variant is kept for compatibility.</summary>
-        public IReadOnlyList<PowerPointShape> AddMetricStrip(IEnumerable<PowerPointMetric> metrics, PowerPointLayoutBox bounds,
-            PowerPointMetricStripVariant variant) {
+        /// <summary>Adds a contained image or, without one, a surface placeholder inside explicit bounds.</summary>
+        public IReadOnlyList<PowerPointShape> AddVisualFrame(OfficeRect bounds, string? imagePath = null) {
             return CaptureAddedShapes(() => {
-            ArgumentNullException.ThrowIfNull(metrics);
-            var slide = new PowerPointLayoutSlide();
-            foreach (PowerPointMetric metric in metrics.Where(m => m != null)) {
-                slide.Blocks.Add(new PowerPointLayoutKpi(metric.Value, metric.Label, metric.Change, PowerPointLayoutBlock.ParseColor(metric.Color)));
-            }
+                PowerPointLayoutRect rect = ToRect(bounds);
+                if (!string.IsNullOrWhiteSpace(imagePath) && System.IO.File.Exists(imagePath)) {
+                    PowerPointLayoutEngine.RenderImage(_context, _writer, new PowerPointLayoutImage(imagePath!, null), rect, cover: false);
+                    return;
+                }
 
-            if (slide.Blocks.Count == 0) return;
-            PowerPointLayoutEngine.DrawKpi(_context, _writer, slide, ToRect(bounds), full: false);
-                    });
-        }
-
-        /// <summary>Adds an image (contained) or, without one, a surface placeholder inside explicit bounds.</summary>
-        public IReadOnlyList<PowerPointShape> AddVisualFrame(PowerPointLayoutBox bounds, string? imagePath = null) {
-            return CaptureAddedShapes(() => {
-            AddVisualFrame(bounds, imagePath, PowerPointVisualFrameVariant.Auto);
-                    });
-        }
-
-        /// <summary>Adds a surface placeholder inside explicit bounds.</summary>
-        public IReadOnlyList<PowerPointShape> AddVisualFrame(PowerPointLayoutBox bounds, PowerPointVisualFrameVariant variant) {
-            return CaptureAddedShapes(() => {
-            AddVisualFrame(bounds, null, variant);
-                    });
-        }
-
-        /// <summary>Adds an image (contained) or, without one, a surface placeholder inside explicit bounds.</summary>
-        public IReadOnlyList<PowerPointShape> AddVisualFrame(PowerPointLayoutBox bounds, string? imagePath, PowerPointVisualFrameVariant variant) {
-            return CaptureAddedShapes(() => {
-            PowerPointLayoutRect rect = ToRect(bounds);
-            if (!string.IsNullOrWhiteSpace(imagePath) && System.IO.File.Exists(imagePath)) {
-                PowerPointLayoutEngine.RenderImage(_context, _writer, new PowerPointLayoutImage(imagePath!, null), rect, cover: false);
-                return;
-            }
-
-            _writer.Rect("Visual Placeholder", rect, _context.Theme.Surface, outline: _context.Theme.Hairline, outlineWidth: 1D);
-                    });
+                _writer.Rect("Visual Placeholder", rect, _context.Theme.Surface, outline: _context.Theme.Hairline, outlineWidth: 1D);
+            });
         }
 
         /// <summary>Adds a callout: a surface panel with an accent rule and lede text.</summary>
-        public IReadOnlyList<PowerPointShape> AddCalloutBand(string text, PowerPointLayoutBox bounds, string? accentColor = null) {
+        public IReadOnlyList<PowerPointShape> AddCalloutBand(string text, OfficeRect bounds, OfficeColor? accentColor = null) {
             return CaptureAddedShapes(() => {
-            ArgumentNullException.ThrowIfNull(text);
-            PowerPointLayoutRect rect = ToRect(bounds);
-            _writer.Rect("Callout Panel", rect, _context.Theme.Surface);
-            _writer.Rect("Callout Rule", new PowerPointLayoutRect(rect.X, rect.Y, 3D, rect.Height), _context.ResolveColor(PowerPointLayoutBlock.ParseColor(accentColor)) ?? _context.Theme.Accent1);
-            PowerPointTextStyleSpec lede = _context.Style(PowerPointTextRole.Lede);
-            PowerPointLayoutRect inner = rect.Inset(20D, 12D, 16D, 12D);
-            double size = lede.Size;
-            while (size - 1D >= lede.Minimum - 2D && _context.Height(text, lede, inner.Width, size) > inner.Height) size -= 1D;
-            _writer.Text("Callout", inner, _context.Paragraph(text, PowerPointTextRole.Lede, size: size), anchor: "ctr");
-                    });
+                ArgumentNullException.ThrowIfNull(text);
+                PowerPointLayoutRect rect = ToRect(bounds);
+                _writer.Rect("Callout Panel", rect, _context.Theme.Surface);
+                _writer.Rect("Callout Rule", new PowerPointLayoutRect(rect.X, rect.Y, 3D, rect.Height), _context.ResolveColor(accentColor) ?? _context.Theme.Accent1);
+                PowerPointTextStyleSpec lede = _context.Style(PowerPointTextRole.Lede);
+                PowerPointLayoutRect inner = rect.Inset(20D, 12D, 16D, 12D);
+                double size = lede.Size;
+                while (size - 1D >= lede.Minimum - 2D && _context.Height(text, lede, inner.Width, size) > inner.Height) size -= 1D;
+                _writer.Text("Callout", inner, _context.Paragraph(text, PowerPointTextRole.Lede, size: size), anchor: "ctr");
+            });
         }
 
         /// <summary>Adds the Logos composition inside a caller-selected region.</summary>
-        public IReadOnlyList<PowerPointShape> AddLogoWall(IEnumerable<PowerPointLogoItem> logos, PowerPointLayoutBox bounds,
-            PowerPointLogoWallSlideOptions? options = null) {
+        public IReadOnlyList<PowerPointShape> AddLogoWall(IEnumerable<PowerPointLogoItem> logos, OfficeRect bounds) {
             return CaptureAddedShapes(() => {
-            IReadOnlyList<PowerPointLogoItem> list = PowerPointDesignExtensions.NormalizeLogoItems(logos);
-            var slide = new PowerPointLayoutSlide();
-            foreach (PowerPointLogoItem logo in list) slide.Blocks.Add(new PowerPointLayoutCard(logo.Name, logo.Subtitle, image: logo.ImagePath, color: PowerPointLayoutBlock.ParseColor(logo.AccentColor)));
-            PowerPointLayoutEngine.DrawLogos(_context, _writer, slide, ToRect(bounds), full: false);
-                    });
+                IReadOnlyList<PowerPointLogoItem> list = PowerPointDesignExtensions.NormalizeLogoItems(logos);
+                var slide = new PowerPointLayoutSlide();
+                foreach (PowerPointLogoItem logo in list) slide.Blocks.Add(new PowerPointLayoutCard(logo.Name, logo.Subtitle, image: logo.ImagePath, color: logo.AccentColor));
+                PowerPointLayoutEngine.DrawLogos(_context, _writer, slide, ToRect(bounds), full: false);
+            });
         }
 
         /// <summary>Adds the Coverage composition (map with numbered pins and the location list) inside explicit bounds.</summary>
-        public IReadOnlyList<PowerPointShape> AddCoverageMap(IEnumerable<PowerPointCoverageLocation> locations, PowerPointLayoutBox bounds,
+        public IReadOnlyList<PowerPointShape> AddCoverageMap(IEnumerable<PowerPointCoverageLocation> locations, OfficeRect bounds,
             PowerPointCoverageSlideOptions? options = null) {
             return CaptureAddedShapes(() => {
-            IReadOnlyList<PowerPointCoverageLocation> list = PowerPointDesignExtensions.NormalizeLocations(locations);
-            var slide = new PowerPointLayoutSlide { MapLabel = options?.MapLabel };
-            foreach (PowerPointCoverageLocation location in list) {
-                slide.Blocks.Add(new PowerPointLayoutLocation(location.Name, location.X, location.Y, location.Detail));
-            }
+                IReadOnlyList<PowerPointCoverageLocation> list = PowerPointDesignExtensions.NormalizeLocations(locations);
+                var slide = new PowerPointLayoutSlide { MapLabel = options?.MapLabel };
+                foreach (PowerPointCoverageLocation location in list) {
+                    slide.Blocks.Add(new PowerPointLayoutLocation(location.Name, location.X, location.Y, location.Detail));
+                }
 
-            PowerPointLayoutEngine.DrawCoverage(_context, _writer, slide, ToRect(bounds), full: false);
-                    });
+                PowerPointLayoutEngine.DrawCoverage(_context, _writer, slide, ToRect(bounds), full: false);
+            });
         }
         /// <summary>Returns the attached shapes appended by one composite authoring operation.</summary>
         private IReadOnlyList<PowerPointShape> CaptureAddedShapes(Action add) {

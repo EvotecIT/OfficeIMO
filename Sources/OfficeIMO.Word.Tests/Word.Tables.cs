@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Lists.Count == 0, "List count matches");
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 WordTable wordTable = document.AddTable(3, 4);
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
@@ -25,21 +25,21 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
 
                 Assert.Equal(WordTableStyle.TableGrid, wordTable.Style);
-                Assert.False(wordTable.RepeatHeaderRowAtTheTopOfEachPage);
+                Assert.False(wordTable.RepeatHeaderRow);
 
                 foreach (var row in wordTable.Rows.Skip(1)) {
-                    Assert.True(row.RepeatHeaderRowAtTheTopOfEachPage == false);
+                    Assert.True(row.RepeatHeaderRow == false);
                 }
 
-                wordTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage = false;
-                Assert.True(wordTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage == false);
+                wordTable.Rows[1].RepeatHeaderRow = false;
+                Assert.True(wordTable.Rows[1].RepeatHeaderRow == false);
 
-                wordTable.RepeatHeaderRowAtTheTopOfEachPage = true;
+                wordTable.RepeatHeaderRow = true;
 
-                Assert.True(wordTable.RepeatHeaderRowAtTheTopOfEachPage == true);
+                Assert.True(wordTable.RepeatHeaderRow == true);
 
                 foreach (var row in wordTable.Rows.Skip(1)) {
-                    Assert.True(row.RepeatHeaderRowAtTheTopOfEachPage == false);
+                    Assert.True(row.RepeatHeaderRow == false);
                 }
 
                 Assert.True(wordTable.Rows.Count == 3);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(wordTable.Rows.Count == 5);
 
-                Assert.True(wordTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage == true);
+                Assert.True(wordTable.Rows[0].RepeatHeaderRow == true);
 
                 Assert.True(wordTable.Rows[2].Cells[0].Paragraphs[0].Text == "Test 3", "Text in table matches. Actual text: " + wordTable.Rows[2].Cells[0].Paragraphs[0].Text);
                 Assert.True(wordTable.Paragraphs.Count == 16, "Number of paragraphs during creation in table is wrong. Current: " + wordTable.Paragraphs.Count);
@@ -88,12 +88,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable2.RowCount == 6);
                 Assert.True(wordTable2.Rows[4].Cells[0].Paragraphs[0].Text == "");
                 wordTable2.Rows[4].Cells[0].Paragraphs[0].Text = "Test 5";
-                Assert.True(wordTable2.Rows[3].CellsCount == 5);
-                Assert.True(wordTable2.Rows[4].CellsCount == 5);
+                Assert.True(wordTable2.Rows[3].CellCount == 5);
+                Assert.True(wordTable2.Rows[4].CellCount == 5);
 
                 wordTable2.Rows[4].Cells[4].Remove();
-                Assert.True(wordTable2.Rows[4].CellsCount == 4);
-                Assert.True(wordTable2.Rows[5].CellsCount == 5);
+                Assert.True(wordTable2.Rows[4].CellCount == 4);
+                Assert.True(wordTable2.Rows[5].CellCount == 5);
                 Assert.True(wordTable2.Paragraphs.Count == 29, "Number of paragraphs during creation in table is wrong. Current: " + wordTable2.Paragraphs.Count);
 
                 wordTable2.Rows[2].Cells[2].Paragraphs[0].Text = "Test 3";
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Lists.Count == 0, "List count matches");
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 WordTable wordTable = document.AddTable(1, 4);
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
@@ -224,12 +224,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable2.RowCount == 6);
                 Assert.True(wordTable2.Rows[4].Cells[0].Paragraphs[0].Text == "");
                 wordTable2.Rows[4].Cells[0].Paragraphs[0].Text = "Test 5";
-                Assert.True(wordTable2.Rows[3].CellsCount == 5);
-                Assert.True(wordTable2.Rows[4].CellsCount == 5);
+                Assert.True(wordTable2.Rows[3].CellCount == 5);
+                Assert.True(wordTable2.Rows[4].CellCount == 5);
 
                 wordTable2.Rows[4].Cells[4].Remove();
-                Assert.True(wordTable2.Rows[4].CellsCount == 4);
-                Assert.True(wordTable2.Rows[5].CellsCount == 5);
+                Assert.True(wordTable2.Rows[4].CellCount == 4);
+                Assert.True(wordTable2.Rows[5].CellCount == 5);
                 Assert.True(wordTable2.Paragraphs.Count == 29, "Number of paragraphs during creation in table is wrong. Current: " + wordTable2.Paragraphs.Count);
 
                 wordTable2.Rows[2].Cells[2].Paragraphs[0].Text = "Test 3";
@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
                 var listOfTablesStyles = (WordTableStyle[])Enum.GetValues(typeof(WordTableStyle));
                 foreach (var tableStyle in listOfTablesStyles) {
                     var paragraph = document.AddParagraph(tableStyle.ToString());
-                    paragraph.Alignment = WordParagraphAlignment.Center;
+                    paragraph.Alignment = OfficeAlignment.Center;
 
                     WordTable wordTable = document.AddTable(4, 4, tableStyle);
                     wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
@@ -381,7 +381,7 @@ namespace OfficeIMO.Tests {
 
                 var wordTable3 = document.Tables[styleCount + 2];
                 Assert.True(wordTable3.RowCount == 7);
-                Assert.True(wordTable3.Rows[0].CellsCount == 6);
+                Assert.True(wordTable3.Rows[0].CellCount == 6);
 
                 document.Save();
             }
@@ -452,7 +452,7 @@ namespace OfficeIMO.Tests {
 
                 // After save, horizontal merges are normalized to gridSpan and continued cells are removed,
                 // but the merged content remains in the restart cell.
-                Assert.True(row.CellsCount >= 2);
+                Assert.True(row.CellCount >= 2);
                 Assert.True(row.Cells[1].Paragraphs.Count == 3);
                 Assert.True(row.Cells[1].Paragraphs[0].Text == "Some test 1");
                 Assert.True(row.Cells[1].Paragraphs[1].Text == "Some test 2");
@@ -622,14 +622,14 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(4, table.RowCount);
                 foreach (var row in table.Rows) {
-                    Assert.Equal(2, row.CellsCount);
+                    Assert.Equal(2, row.CellCount);
                 }
 
                 table.Rows[0].Cells[0].SplitVertically(2);
 
                 Assert.Equal(4, table.RowCount);
                 foreach (var row in table.Rows) {
-                    Assert.Equal(2, row.CellsCount);
+                    Assert.Equal(2, row.CellCount);
                 }
 
                 document.Save();
@@ -640,7 +640,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(4, table.RowCount);
                 foreach (var row in table.Rows) {
-                    Assert.Equal(2, row.CellsCount);
+                    Assert.Equal(2, row.CellCount);
                 }
                 Assert.False(table.Rows[0].Cells[0].HasVerticalMerge);
                 Assert.False(table.Rows[1].Cells[0].HasVerticalMerge);
@@ -660,7 +660,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, table.RowCount);
                 foreach (var row in table.Rows) {
-                    Assert.Equal(4, row.CellsCount);
+                    Assert.Equal(4, row.CellCount);
                 }
 
                 Assert.True(table.Rows[0].Cells[1].HasHorizontalMerge);
@@ -670,7 +670,7 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[1].SplitHorizontally(2);
 
                 foreach (var row in table.Rows) {
-                    Assert.Equal(4, row.CellsCount);
+                    Assert.Equal(4, row.CellCount);
                 }
 
                 Assert.False(table.Rows[0].Cells[1].HasHorizontalMerge);
@@ -685,7 +685,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, table.RowCount);
                 foreach (var row in table.Rows) {
-                    Assert.Equal(4, row.CellsCount);
+                    Assert.Equal(4, row.CellCount);
                 }
                 Assert.False(table.Rows[0].Cells[1].HasHorizontalMerge);
                 Assert.False(table.Rows[0].Cells[2].HasHorizontalMerge);
@@ -768,25 +768,25 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
                 wordTable.Rows[3].Cells[0].Paragraphs[0].Text = "Test 4";
 
-                wordTable.FirstRow.FirstCell.Paragraphs[0].AddComment("Adam Kłys", "AK", "Test comment for paragraph within a Table");
+                wordTable.Rows[0].FirstCell.Paragraphs[0].AddComment("Test comment for paragraph within a Table", "Adam Kłys", "AK");
 
-                Assert.True(wordTable.FirstRow.FirstCell.ShadingFillColor == null);
+                Assert.True(wordTable.Rows[0].FirstCell.FillColor == null);
 
-                wordTable.FirstRow.FirstCell.ShadingFillColor = Color.Blue;
+                wordTable.Rows[0].FirstCell.FillColor = Color.Blue;
 
-                //Assert.True(wordTable.FirstRow.FirstCell.Paragraphs[0].Comments.Count == 1);
-                Assert.True(wordTable.FirstRow.FirstCell.ShadingFillColor == Color.Blue);
+                //Assert.True(wordTable.Rows[0].FirstCell.Paragraphs[0].Comments.Count == 1);
+                Assert.True(wordTable.Rows[0].FirstCell.FillColor == Color.Blue);
 
 
-                wordTable.Rows[1].FirstCell.ShadingFillColor = Color.Red;
+                wordTable.Rows[1].FirstCell.FillColor = Color.Red;
 
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == Color.Red);
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == Color.Red);
 
-                Assert.True(wordTable.LastRow.FirstCell.ShadingPattern == null);
+                Assert.True(wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern == null);
 
-                wordTable.LastRow.FirstCell.ShadingPattern = WordShadingPattern.Percent20;
+                wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern = WordShadingPattern.Percent20;
 
-                Assert.True(wordTable.LastRow.FirstCell.ShadingPattern == WordShadingPattern.Percent20);
+                Assert.True(wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern == WordShadingPattern.Percent20);
 
                 document.Save();
             }
@@ -795,20 +795,20 @@ namespace OfficeIMO.Tests {
 
                 var wordTable = document.Tables[0];
 
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == Color.Red);
-                Assert.True(wordTable.LastRow.FirstCell.ShadingPattern == WordShadingPattern.Percent20);
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == Color.Red);
+                Assert.True(wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern == WordShadingPattern.Percent20);
 
-                wordTable.Rows[1].FirstCell.ShadingFillColor = OfficeColor.Parse("#0000FF");
+                wordTable.Rows[1].FirstCell.FillColor = OfficeColor.Parse("#0000FF");
 
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == Color.Blue);
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == OfficeColor.Parse("0000FF"));
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == Color.Blue);
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == OfficeColor.Parse("0000FF"));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithTablesAndOptions.docx"))) {
 
-                Assert.True(document.Tables[0].Rows[1].FirstCell.ShadingFillColor == Color.Blue);
-                Assert.True(document.Tables[0].Rows[1].FirstCell.ShadingFillColor == OfficeColor.Parse("0000FF"));
+                Assert.True(document.Tables[0].Rows[1].FirstCell.FillColor == Color.Blue);
+                Assert.True(document.Tables[0].Rows[1].FirstCell.FillColor == OfficeColor.Parse("0000FF"));
 
                 document.Save();
             }
@@ -891,7 +891,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(wordTable1.Rows[1].Cells.Count == 4);
                 Assert.True(wordTable1.Rows[2].Cells.Count == 5);
-                Assert.True(wordTable1.Rows[1].CellsCount == 4);
+                Assert.True(wordTable1.Rows[1].CellCount == 4);
                 Assert.True(wordTable1.Rows[2].Cells[4].Paragraphs[0].Text == "This cell is outside a bit");
                 Assert.True(wordTable1.Rows[2].Cells[4].TextDirection == WordTextDirection.TopToBottomLeftToRightRotated);
 
@@ -965,7 +965,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(wordTable1.Rows[1].Cells.Count == 4);
                 Assert.True(wordTable1.Rows[2].Cells.Count == 5);
-                Assert.True(wordTable1.Rows[1].CellsCount == 4);
+                Assert.True(wordTable1.Rows[1].CellCount == 4);
                 Assert.True(wordTable1.Rows[2].Cells[4].Paragraphs[0].Text == "This cell is outside a bit");
                 Assert.True(wordTable1.Rows[2].Cells[4].TextDirection == WordTextDirection.TopToBottomLeftToRightRotated);
 
@@ -1332,7 +1332,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Lists.Count == 0, "List count matches");
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 WordTable wordTable = document.AddTable(3, 4);
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
@@ -1405,14 +1405,14 @@ namespace OfficeIMO.Tests {
 
                 var newRow = wordTable.Rows[1];
 
-                wordTable.CopyRow(newRow);
+                wordTable.AddRowFromTemplate(newRow);
 
                 Assert.True(document.Tables[0].Rows.Count == 4);
                 Assert.True(document.Tables[0].Rows[3].Cells[0].Paragraphs[0].Text == "Test 2.1");
                 Assert.True(document.Tables[0].Rows[3].Cells[1].Paragraphs[0].Text == "Test 2.2");
                 Assert.True(document.Tables[0].Rows[3].Cells[2].Paragraphs[0].Text == "Test 2.3");
 
-                wordTable.AddRow(4);
+                wordTable.AddRow();
 
                 Assert.True(document.Tables[0].Rows.Count == 5);
 
@@ -1569,7 +1569,7 @@ namespace OfficeIMO.Tests {
             var primaryParagraph = table.Rows[0].Cells[0].Paragraphs[0];
             primaryParagraph.AddStructuredDocumentTag("Control", "Alias", "Tag");
 
-            var copiedRow = table.CopyRow(table.Rows[0]);
+            var copiedRow = table.AddRowFromTemplate(table.Rows[0]);
             Assert.NotSame(table.Rows[0], copiedRow);
 
             var anchorParagraph = document.AddParagraph("Anchor");

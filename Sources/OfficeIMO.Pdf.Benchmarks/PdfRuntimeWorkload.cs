@@ -35,10 +35,10 @@ public sealed partial class PdfRuntimeWorkload {
         TargetPage = (pages + 1) / 2;
         _source = PdfRuntimeCorpus.Create(pages, PdfObjectSerializationMode.Buffered, _textOnly).ToBytes();
         SourceSha256 = Convert.ToHexString(SHA256.HashData(_source));
-        PdfTextMatch match = PdfDocument.Load(_source).Text.Find(PdfRuntimeCorpus.Target(TargetPage),
+        PdfTextMatch match = PdfDocument.Load(_source).TextEditor.Find(PdfRuntimeCorpus.Target(TargetPage),
             new PdfTextSearchOptions { MatchCase = true }).Single();
         _region = new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height);
-        _expectedAffectedSpans = PdfDocument.Load(_source).Text.Inspect(_region).Spans.Count;
+        _expectedAffectedSpans = PdfDocument.Load(_source).TextEditor.Inspect(_region).Spans.Count;
     }
 
     /// <summary>Input page count, including pages not touched by a region edit.</summary>
@@ -116,11 +116,11 @@ public sealed partial class PdfRuntimeWorkload {
                 Render(global::OfficeIMO.OfficeImageExportFormat.Png, Math.Min(Pages, 4));
                 break;
             case "ReplaceRegion":
-                _edit = PdfDocument.Load(_source).Text.Replace(_region, PdfRuntimeCorpus.Replacement(TargetPage));
+                _edit = PdfDocument.Load(_source).TextEditor.Replace(_region, PdfRuntimeCorpus.Replacement(TargetPage));
                 _output = _edit.Document.ToBytes();
                 break;
             case "MoveRegion":
-                _edit = PdfDocument.Load(_source).Text.Move(_region, 8D, 0D);
+                _edit = PdfDocument.Load(_source).TextEditor.Move(_region, 8D, 0D);
                 _output = _edit.Document.ToBytes();
                 break;
             default:

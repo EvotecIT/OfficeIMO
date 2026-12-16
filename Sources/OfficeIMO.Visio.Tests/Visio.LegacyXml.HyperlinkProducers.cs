@@ -32,7 +32,7 @@ public sealed class VisioLegacyHyperlinkProducerTests {
         XElement sourceRow = original.Descendants(original.Root!.Name.Namespace + "Hyperlink").Single();
         var document = VisioLegacyRoutes.LoadXml(Fixture).Value;
         VisioPage source = document.Pages[0];
-        VisioPage copy = document.DuplicatePage(source, "Hyperlink copy");
+        VisioPage copy = document.DuplicatePage(source, new VisioPageDuplicationOptions { Name = "Hyperlink copy" });
         VisioShape copiedShape = copy.Shapes.Single(s => s.Hyperlinks.Count != 0);
         VisioHyperlink edited = copiedShape.Hyperlinks.Single();
         edited.Address = "https://example.org/edited";

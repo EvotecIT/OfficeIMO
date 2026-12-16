@@ -18,7 +18,7 @@ public sealed class OfficeDocumentWordStatisticsTests {
                 var chart = source.AddChart(OfficeChartType.BarClustered,
                     new OfficeChartData(new[] { "Category" }, new[] { new OfficeSeries("Series", new double[] { 1 }) { Color = OfficeColor.Blue } }),
                     new OfficeChartOptions { Title = "Statistics chart" });
-                source.AddShape(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
+                source.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10), new WordShapeOptions { Vml = true });
                 source.AddList(WordListStyle.Numbered).AddItem("List evidence");
                 source.Save(path);
             }

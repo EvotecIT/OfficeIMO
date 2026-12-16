@@ -14,7 +14,7 @@ public partial class Word {
         framed.AddBookmark("FrameTarget");
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
         document.AddParagraph("Body text beside the frame.");
-        document.AddParagraph(string.Empty).AddHyperlink("GOTOFRAME", "FrameTarget");
+        document.AddParagraph(string.Empty).AddBookmarkLink("GOTOFRAME", "FrameTarget");
 
         using PdfPigDocument pdf = RenderFramePdf(document);
         var page = pdf.GetPage(1);
@@ -76,13 +76,13 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         WordParagraph framed;
         if (content == "chart") {
-            WordChart chart = document.AddEmptyChart("Frame chart");
-            chart.AddCategories(new[] { "A", "B" }.ToList());
-            chart.AddBar("Values", new[] { 2, 3 }, OfficeIMO.OfficeColor.Parse("276749"));
+            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+                new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 2D, 3D }) { Color = OfficeIMO.OfficeColor.Parse("276749") } }),
+                new WordChartOptions { Title = "Frame chart" });
             framed = document.Paragraphs.Last(paragraph => paragraph.Chart != null);
         } else {
             framed = document.AddParagraph("FRAMED");
-            if (content == "shading") framed.ShadingFillColor = OfficeIMO.OfficeColor.Parse("E6F2FF");
+            if (content == "shading") framed.ParagraphFillColor = OfficeIMO.OfficeColor.Parse("E6F2FF");
             else {
                 framed.Borders.BottomStyle = WordBorderStyle.Single;
                 framed.Borders.BottomColor = OfficeIMO.OfficeColor.Parse("FF0000");
@@ -123,7 +123,7 @@ public partial class Word {
         // framed paragraph resolves its list marker from.
         using WordDocument document = CreateFrameDocument();
         WordParagraph boxed = document.AddParagraph("BOXHOST");
-        boxed.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+        boxed.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         AddFrameParagraph(boxed, "around", "text", "margin", x: 1, width: 2880);
         WordList list = document.AddList(WordListStyle.LowerLetterWithDot);
         WordParagraph item = list.AddItem("FRAMEDITEM");
@@ -140,7 +140,7 @@ public partial class Word {
     public void SaveAsPdf_FloatingFrameWithPageFootnotesStillExports() {
         using WordDocument document = CreateFrameDocument();
         AddFrameParagraph(document.AddParagraph("FRAMED"), "around", "text", "margin", x: 1, width: 2880);
-        document.AddParagraph("Body with a note.").AddFootNote("NOTETEXT");
+        document.AddParagraph("Body with a note.").AddFootnote("NOTETEXT");
 
         using PdfPigDocument pdf = RenderFramePdf(document);
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
@@ -152,7 +152,7 @@ public partial class Word {
     public void SaveAsPdf_FramedHeadingKeepsItsOutlineEntry() {
         using WordDocument document = CreateFrameDocument();
         WordParagraph heading = document.AddParagraph("FRAMEDHEADING");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         AddFrameParagraph(heading, "around", "text", "margin", x: 1, width: 2880);
         document.AddParagraph("Body text.");
 
@@ -189,14 +189,14 @@ public partial class Word {
                     new DocumentFormat.OpenXml.Math.Text("x")))));
                 break;
             case "textbox":
-                framed.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+                framed.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 break;
             case "floating-picture":
                 framed.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32),
-                    OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                    OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordTextWrapping.Square });
                 break;
             case "footnote":
-                framed.AddFootNote("NOTE");
+                framed.AddFootnote("NOTE");
                 break;
             case "page-field":
                 framed.AddField(WordFieldType.Page);
@@ -350,14 +350,14 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         document.Sections[0].PageSetup.Margins.FooterDistance = OfficeIMO.OfficeLength.Points(18D);
         WordParagraph framed = document.PageSetup.Footer.AddParagraph("TALLFRAME");
-        framed.LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+        framed.SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, y: 1, width: 2880);
         document.PageSetup.Footer.Edit(document, footer => {
             var frame = footer.Descendants<DocumentFormat.OpenXml.Wordprocessing.FrameProperties>().Single();
             frame.Height = 800U;
             frame.HeightType = DocumentFormat.OpenXml.Wordprocessing.HeightRuleValues.Exact;
         });
-        document.PageSetup.Footer.AddParagraph("FOOTANCHOR").LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+        document.PageSetup.Footer.AddParagraph("FOOTANCHOR").SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
         document.AddParagraph("Body.");
         double alone = MeasureFooterAnchorWithoutFrame();
 
@@ -371,7 +371,7 @@ public partial class Word {
         double MeasureFooterAnchorWithoutFrame() {
             using WordDocument plain = CreateFrameDocument();
             plain.Sections[0].PageSetup.Margins.FooterDistance = OfficeIMO.OfficeLength.Points(18D);
-            plain.PageSetup.Footer.AddParagraph("FOOTANCHOR").LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+            plain.PageSetup.Footer.AddParagraph("FOOTANCHOR").SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
             plain.AddParagraph("Body.");
             using PdfPigDocument plainPdf = RenderFramePdf(plain);
             return FindFrameWord(plainPdf, "FOOTANCHOR").Letters[0].StartBaseLine.Y;

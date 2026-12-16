@@ -30,10 +30,10 @@ public sealed class ColumnWriterTests {
     public void WritesTheSameFileAsTheRowWriterAndCopiesReadColumns(bool useDictionary) {
         var options = new ParquetWriteOptions { RowsPerGroup = 300, DictionaryEncoding = useDictionary };
         using var rowFile = new MemoryStream();
-        ParquetDocument.Write(rowFile, Enumerable.Range(0, 717), Schema, Row, options);
+        Assert.Equal(717, ParquetFile.Write(rowFile, Enumerable.Range(0, 717), Schema, Row, options).ItemsWritten);
 
         using var columnFile = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(columnFile, Schema, options)) {
+        using (var writer = ParquetFile.CreateColumns(columnFile, Schema, options)) {
             int start = 0;
             foreach (int count in new[] { 300, 300, 117 }) {
                 var rows = Enumerable.Range(start, count).Select(Row).ToArray();
@@ -50,14 +50,15 @@ public sealed class ColumnWriterTests {
                 start += count;
             }
             Assert.Equal(3, writer.RowGroupCount);
+            Assert.Equal(717, writer.Complete().ItemsWritten);
         }
         Assert.Equal(rowFile.ToArray(), columnFile.ToArray());
 
         // Columns read back as typed arrays write the same file again.
         columnFile.Position = 0;
         using var copy = new MemoryStream();
-        using (var source = ParquetDocument.OpenColumns(columnFile, new ParquetReadOptions { LeaveOpen = true }))
-        using (var writer = ParquetDocument.CreateColumns(copy, source.Schema, options)) {
+        using (var source = ParquetFile.OpenColumns(columnFile, leaveOpen: true))
+        using (var writer = ParquetFile.CreateColumns(copy, source.Schema, options)) {
             for (int g = 0; g < source.RowGroupCount; g++) {
                 writer.WriteColumn(source.ReadColumn<long>(g, 0));
                 writer.WriteColumn(source.ReadColumn<int>(g, 1));
@@ -82,7 +83,7 @@ public sealed class ColumnWriterTests {
             ParquetField.List("tags", ParquetField.Primitive("element", ParquetType.String))
         };
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema)) {
+        using (var writer = ParquetFile.CreateColumns(file, schema)) {
             Assert.Throws<InvalidCastException>(() => writer.WriteColumn(new[] { 1, 2, 3 }));
             Assert.Throws<ArgumentException>(() => writer.WriteColumn(new[] { 1L, 2L, 3L }, new[] { true, false, true }));
             writer.WriteColumn(new[] { 1L, 2L, 3L });
@@ -94,7 +95,7 @@ public sealed class ColumnWriterTests {
         // The last group was left unfinished, so no footer was written.
         Assert.True(file.Length > 4);
         file.Position = 0;
-        Assert.ThrowsAny<Exception>(() => ParquetDocument.Open(file));
+        Assert.ThrowsAny<Exception>(() => ParquetFile.Open(file));
     }
 
     [Fact]
@@ -104,15 +105,15 @@ public sealed class ColumnWriterTests {
         const int rows = 50_000;
 
         using var defaults = new MemoryStream();
-        ParquetDocument.Write(defaults, Enumerable.Range(0, rows), schema, Item);
+        ParquetFile.Write(defaults, Enumerable.Range(0, rows), schema, Item);
         defaults.Position = 0;
-        using (var reader = ParquetDocument.OpenColumns(defaults))
+        using (var reader = ParquetFile.OpenColumns(defaults))
             Assert.Equal(new long[] { rows }, reader.RowGroupRowCounts);
 
         using var sized = new MemoryStream();
-        ParquetDocument.Write(sized, Enumerable.Range(0, rows), schema, Item, new ParquetWriteOptions { RowGroupBytes = 128 * 1024 });
+        ParquetFile.Write(sized, Enumerable.Range(0, rows), schema, Item, new ParquetWriteOptions { RowGroupBytes = 128 * 1024 });
         sized.Position = 0;
-        using var columns = ParquetDocument.OpenColumns(sized);
+        using var columns = ParquetFile.OpenColumns(sized);
         long[] counts = columns.RowGroupRowCounts.ToArray();
         Assert.True(counts.Length > 1);
         Assert.Equal(rows, counts.Sum());
@@ -122,11 +123,11 @@ public sealed class ColumnWriterTests {
         for (int g = 0; g < counts.Length; g++) {
             var ids = columns.ReadColumn<long>(g, 0).Values.ToArray();
             var labels = columns.ReadColumn<string>(g, 1).Values.ToArray();
-            Assert.Equal(Enumerable.Range((int)row, ids.Length).Select(i => (long)i), ids);
-            long bytes = labels.Sum(label => 14L + label.Length);
+            Assert.Equal(Enumerable.Range((int)row, ids.Length).Select(i => (long)i), ids!);
+            long bytes = labels.Sum(label => 14L + label!.Length);
             if (g < counts.Length - 1) {
                 Assert.True(bytes >= 128 * 1024, $"Group {g} closed at {bytes} bytes.");
-                Assert.True(bytes - 14 - labels[labels.Length - 1].Length < 128 * 1024, $"Group {g} closed one row late.");
+                Assert.True(bytes - 14 - labels[labels.Length - 1]!.Length < 128 * 1024, $"Group {g} closed one row late.");
             }
             row += ids.Length;
         }

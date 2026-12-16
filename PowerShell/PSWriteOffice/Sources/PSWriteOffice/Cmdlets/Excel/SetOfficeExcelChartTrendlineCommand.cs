@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Fits a trendline to monthly storage use, projects it three months forward and shows the R-squared value on the chart.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartTrendline", DefaultParameterSetName = "Index")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartTrendlineCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -99,8 +100,12 @@ public sealed class SetOfficeExcelChartTrendlineCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (Name != null) Chart.SetSeriesTrendline(Name, Type, Order, Period, Forward, Backward, Intercept, DisplayEquation, DisplayRSquared, LineColor, LineWidth, !CaseSensitive);
-        else Chart.SetSeriesTrendline(Index - 1, Type, Order, Period, Forward, Backward, Intercept, DisplayEquation, DisplayRSquared, LineColor, LineWidth);
+        var trendline = new OfficeChartTrendline(Type, Order, Period, DisplayEquation, DisplayRSquared, LineColor, LineWidth, Intercept) {
+            Forward = Forward ?? 0D,
+            Backward = Backward ?? 0D
+        };
+        if (Name != null) Chart.SetSeriesTrendline(Name, trendline, !CaseSensitive);
+        else Chart.SetSeriesTrendline(Index - 1, trendline);
         if (PassThru) WriteObject(Chart);
     }
 

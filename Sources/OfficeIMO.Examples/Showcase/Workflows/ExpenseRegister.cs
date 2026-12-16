@@ -19,7 +19,7 @@ internal static class ExpenseRegister {
         ExcelSheet sheet = document.AddSheet("Expenses");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("September expense register").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("Pick a category and status from the list in each cell. The total follows the table.");
 
         ExcelTable table = sheet.AddTable(expenses, [

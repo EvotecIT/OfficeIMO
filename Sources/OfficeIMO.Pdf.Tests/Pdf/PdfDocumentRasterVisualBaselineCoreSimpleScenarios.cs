@@ -22,7 +22,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf hello-world - page {page}/{pages}", Alignment = OfficeAlignment.Center, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Hello World", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Hello World", author: "OfficeIMO")
             .H1("OfficeIMO.Pdf Hello World", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("This deterministic smoke page protects basic headings, paragraphs, metadata, and footer rendering."))
             .Paragraph(p => p.AddText("It is intentionally small so visual regressions in the simplest document path are easy to spot."))
@@ -37,14 +37,14 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf core layout - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Core Layout", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Core Layout", author: "OfficeIMO")
             .H1("Core Layout Baseline", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("This page mixes ");
                 p.AddText("rich text").Bold();
                 p.AddText(", colors, list flow, a panel, a horizontal rule, and a wrapped table.");
             },
-                style: new PdfParagraphStyle { LineHeight = 1.5, LeftIndent = global::OfficeIMO.OfficeLength.Points(6), RightIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7) })
+                style: new PdfParagraphStyle { LineHeight = 1.5, IndentStart = global::OfficeIMO.OfficeLength.Points(6), IndentEnd = global::OfficeIMO.OfficeLength.Points(18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7) })
             .Bullets(new[] {
                 "Natural proportional text spacing",
                 "Stable vertical rhythm",
@@ -60,9 +60,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                },
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))},
                 color: global::OfficeIMO.OfficeColor.FromRgb(35, 88, 65))
             .HR(thickness: 1, color: global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120), spacingBefore: 8, spacingAfter: 8)
             .Table(new[] {
@@ -93,7 +91,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf examples - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Lists and Tables", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Lists and Tables", author: "OfficeIMO")
             .H1("Lists and Tables", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("A compact report sample for list rhythm, numeric alignment, footer rows, and wrapped table notes."))
             .Bullets(new[] {
@@ -129,7 +127,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 },
                 DefaultTableStyle = PdfTableStyles.Light()
             })
-            .Meta(title: "OfficeIMO.Pdf Default Styles", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Default Styles", author: "OfficeIMO")
             .H1("Default Styles", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("This sample uses document-level defaults for text color, headers, footers, and the light table preset."))
             .PanelParagraph(
@@ -137,9 +135,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .Table(rows)
             .ToBytes();
     }
@@ -154,7 +150,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(8), Format = "OfficeIMO.Pdf examples - page {page}/{pages}", Alignment = OfficeAlignment.Right, Show = true }
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO")
             .H1("Styled Runs", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
             .PanelParagraph(
@@ -165,9 +161,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .Paragraph(p => {
                 p.AddText("You can mix ");
                 p.AddText("bold ").Bold();
@@ -214,7 +208,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(4)
                 }
             })
-            .Meta(title: "OfficeIMO.Pdf Tabs and Leaders", author: "OfficeIMO")
+            .WithInfo(title: "OfficeIMO.Pdf Tabs and Leaders", author: "OfficeIMO")
             .H1("Tabs and Leaders", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => p.AddText("A compact visual gate for Word-like paragraph tabs, leader styles, and structured readback rhythm."))
             .HR(style: new PdfHorizontalRuleStyle {
@@ -242,8 +236,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7)),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(10),
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
                 })

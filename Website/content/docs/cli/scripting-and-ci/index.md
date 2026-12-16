@@ -40,7 +40,7 @@ elseif ($LASTEXITCODE -ne 0) { throw "officeimo failed with exit code $LASTEXITC
 
 | Command | Standard output |
 |---|---|
-| `read`, `extract`, `reader read` without `--output` | The extracted Markdown or JSON |
+| `read`, `reader read` without `--output` | The extracted Markdown or JSON |
 | `convert` | The output path |
 | `inspect`, `agent *`, `pdf *`, `hidden-data`, `provenance`, `invoice`, `workflow compare`, `workflow optimize-images`, `workflow export-pages`, `workflow assemble`, `workflow print-plan`, `workflow printers`, `workflow print`, `workflow print-job` | One JSON result (text with `--format text` where offered) |
 | `workflow batch`, `workflow job run` | The batch report as JSON, or NDJSON with `--format ndjson` |
@@ -66,7 +66,7 @@ Commands refuse to replace an existing file or folder, so rerunning a script can
 
 | Command | To replace existing output |
 |---|---|
-| `convert`, `read`, `extract`, `reader read`, `reader folder`, `agent convert`, `tabular convert`, `html`, `pdf`, `hidden-data remove`, `provenance remove`, `workflow export-pages`, `assemble`, `compare`, `optimize-images` | `--force` |
+| `convert`, `read`, `reader read`, `reader folder`, `agent convert`, `tabular convert`, `html`, `pdf`, `hidden-data remove`, `provenance remove`, `workflow export-pages`, `assemble`, `compare`, `optimize-images` | `--force` |
 | `workflow batch` | `--conflict replace`, or `--conflict rename` to keep both |
 | `invoice` | Not possible; choose a new path |
 | `workflow job run --report`, `--save-job` | Not possible; choose a new path |

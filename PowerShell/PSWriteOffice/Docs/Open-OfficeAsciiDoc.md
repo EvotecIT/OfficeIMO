@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Open-OfficeAsciiDoc
 ## SYNOPSIS
-Parses an AsciiDoc file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
+Parses AsciiDoc files or source text into OfficeIMO's document model, with parser diagnostics on Diagnostics; a content block on a file saves it when the block ends.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeAsciiDoc [-Path] <string> [-LoadOptions <AsciiDocLoadOptions>] [<CommonParameters>]
+Open-OfficeAsciiDoc [-Path] <string[]> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <AsciiDocLoadOptions>] [-SaveOptions <AsciiDocSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeAsciiDoc -LiteralPath <string> [-LoadOptions <AsciiDocLoadOptions>] [<CommonParameters>]
+Open-OfficeAsciiDoc [[-Content] <scriptblock>] -LiteralPath <string[]> [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <AsciiDocLoadOptions>] [-SaveOptions <AsciiDocSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeAsciiDoc -Text <string> [-LoadOptions <AsciiDocLoadOptions>] [<CommonParameters>]
+Open-OfficeAsciiDoc -Text <string> [-LoadOptions <AsciiDocLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,29 +31,57 @@ Parses an AsciiDoc file or source string into OfficeIMO's native document model.
 
 ### EXAMPLE 1
 ```powershell
-Open-OfficeAsciiDoc -Path 'C:\Path'
+$document = Open-OfficeAsciiDoc -Path ./guide.adoc
+$document.Blocks | Where-Object { $_.GetType().Name -eq 'AsciiDocHeading' }
+$document | Close-OfficeAsciiDoc
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Open-OfficeAsciiDoc -LiteralPath 'C:\Path'
-```
-
-
-### EXAMPLE 3
-```powershell
-Open-OfficeAsciiDoc -Text 'Value'
+Open-OfficeAsciiDoc -Path ./guide.adoc { AsciiDocParagraph 'Reviewed.' }
 ```
 
 
 ## PARAMETERS
 
-### -LiteralPath
-Exact input path without wildcard expansion.
+### -AllowLoss
+Accept content the editing block's save reports as lost.
 
 ```yaml
-Type: String
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Content
+An optional editing block for a file; the file is saved when it ends. Omission returns the live document.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LiteralPath
+Literal AsciiDoc files; accepts FileInfo.FullName and provider PSPath from the pipeline.
+
+```yaml
+Type: String[]
 Parameter Sets: LiteralPath
 Aliases: PSPath, FullName
 Possible values:
@@ -66,7 +94,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Optional parser settings.
+Load options, or a hashtable of their properties: parser settings, limits and encoding.
 
 ```yaml
 Type: AsciiDocLoadOptions
@@ -81,11 +109,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Path
-Path to an AsciiDoc file.
+### -PassThru
+Return the saved file after a completed editing block.
 
 ```yaml
-Type: String
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Path
+AsciiDoc files, with FileSystem wildcard expansion.
+
+```yaml
+Type: String[]
 Parameter Sets: Path
 Aliases: None
 Possible values:
@@ -94,11 +138,43 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
+```
+
+### -SaveOptions
+Save options for the editing block, or a hashtable of their properties.
+
+```yaml
+Type: AsciiDocSaveOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Show
+Open the saved file after a completed editing block.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -Text
-AsciiDoc source text.
+AsciiDoc source text. The document has no file, so it opens without a content block.
 
 ```yaml
 Type: String
@@ -123,6 +199,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.AsciiDoc.AsciiDocDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

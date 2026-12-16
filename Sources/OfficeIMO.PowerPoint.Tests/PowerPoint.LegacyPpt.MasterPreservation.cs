@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8));
             textBox.TextVerticalAlignment =
                 OfficeTextVerticalAlignment.Bottom;
-            textBox.TextDirection = PowerPointTextDirection.Vertical;
+            textBox.TextDirection = OfficeDrawingTextDirection.Vertical;
             textBox.TextAutoFit = PowerPointTextAutoFit.None;
             textBox.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody")
                 .Child(OfficeXmlNamespaces.DrawingML, "bodyPr").SetAttribute("wrap", "none");
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(8D, reopenedText.TextMarginBottom?.ToPoints());
             Assert.Equal(OfficeTextVerticalAlignment.Bottom,
                 reopenedText.TextVerticalAlignment);
-            Assert.Equal(PowerPointTextDirection.Vertical,
+            Assert.Equal(OfficeDrawingTextDirection.Vertical,
                 reopenedText.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.None,
                 reopenedText.TextAutoFit);
@@ -313,7 +313,7 @@ namespace OfficeIMO.Tests {
                     HandoutMasterPart handoutPart = CreateHandoutMaster(package);
                     handoutPart.HandoutMaster!.CommonSlideData!.ShapeTree!.Append(
                         CreateNotesMasterShape(2U, "Handout marker",
-                            new PowerPointLayoutBox(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
+                            new OfficeRect(OfficeIMO.OfficeLength.Emus(300000),OfficeIMO.OfficeLength.Emus(400000),OfficeIMO.OfficeLength.Emus(500000),OfficeIMO.OfficeLength.Emus(500000)),
                             placeholder: null, text: null,
                             shapeType: A.ShapeTypeValues.Ellipse));
                 });
@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(savedPart.Slide!.CommonSlideData!
                     .Background));
             Assert.Equal(imageBytes,
-                reopenedTitleSlide.GetBackground().ImageBytes);
+                reopenedTitleSlide.GetBackground().ToBytes());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -465,8 +465,7 @@ namespace OfficeIMO.Tests {
             const int p = OfficeXmlNamespaces.PresentationML;
             Assert.True(titleSlide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             using (var image = new MemoryStream(imageBytes, writable: false)) {
-                titleSlide.BackgroundImage(image,
-                    OfficeIMO.OfficeImageFormat.Png);
+                titleSlide.BackgroundImage(image);
             }
 
             PptWritePreflightReport preflight = imported
@@ -503,7 +502,7 @@ namespace OfficeIMO.Tests {
                     .CommonSlideData!.Background!.BackgroundProperties!
                     .GetFirstChild<A.BlipFill>()));
             Assert.Equal(imageBytes,
-                reopenedTitleSlide.GetBackground().ImageBytes);
+                reopenedTitleSlide.GetBackground().ToBytes());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -546,12 +545,12 @@ namespace OfficeIMO.Tests {
         private static byte[] CreateBinaryWithEditableTitleMaster() {
             using PowerPointDocument target = PowerPointDocument.Create();
             target.ClearThemeTextDefaults();
-            target.ThemeColor(PowerPointThemeColor.Accent1, "102030");
+            target.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("102030"));
             target.AddSlide();
 
             using PowerPointDocument source = PowerPointDocument.Create();
             source.ClearThemeTextDefaults();
-            source.ThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("A0B0C0"));
             source.AddSlide();
             using var input = PowerPointPackageFixture.LoadEdited(source, package => {
                 SlideMasterPart sourceMaster = package.PresentationPart!.SlideMasterParts.Single();

@@ -15,19 +15,18 @@ public static class PowerPointVisualPlacementExtensions {
         OfficeLength top = default) {
         ArgumentNullException.ThrowIfNull(slide);
         ArgumentNullException.ThrowIfNull(conversion);
-        using var stream = new MemoryStream(conversion.GetPlacementBytes(), writable: false);
+        using var stream = new MemoryStream(conversion.PlacementBytes, writable: false);
         PowerPointImage picture = slide.AddImage(
             stream,
-            conversion.PlacementFormat == OfficeVisualMediaFormat.Svg ? OfficeImageFormat.Svg : OfficeImageFormat.Png,
             left,
             top,
             conversion.Width,
             conversion.Height);
-        if (conversion.IsDecorative) {
+        if (conversion.Decorative) {
             picture.Decorative = true;
         } else {
-            picture.Title = ResolveTitle(conversion);
-            picture.AltText = conversion.AlternativeText;
+            picture.AltTextTitle = conversion.AltTextTitle;
+            picture.AltText = conversion.AltText;
         }
         return picture;
     }
@@ -40,12 +39,12 @@ public static class PowerPointVisualPlacementExtensions {
 
     /// <summary>Inserts a visual proportionally inside a slide layout box.</summary>
     public static PowerPointImage AddVisualArtifact(this PowerPointSlide slide, VisualArtifact artifact,
-        PowerPointLayoutBox box, OfficeVisualConversionOptions? options = null) =>
+        OfficeRect box, OfficeVisualConversionOptions? options = null) =>
         Place(artifact, options, conversion => slide.AddVisualArtifact(conversion, box, options?.Fit ?? OfficeImageFit.Contain));
 
     /// <summary>Places a reusable conversion inside a slide layout box without rendering it again.</summary>
     public static PowerPointImage AddVisualArtifact(this PowerPointSlide slide, OfficeVisualConversionResult conversion,
-        PowerPointLayoutBox box, OfficeImageFit fit = OfficeImageFit.Contain) {
+        OfficeRect box, OfficeImageFit fit = OfficeImageFit.Contain) {
         ArgumentNullException.ThrowIfNull(slide);
         ArgumentNullException.ThrowIfNull(conversion);
         var fitted = conversion.WithSize(box.Width, box.Height, fit);

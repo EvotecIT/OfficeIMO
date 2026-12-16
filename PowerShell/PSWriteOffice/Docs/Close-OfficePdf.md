@@ -25,6 +25,20 @@ $pdf | Close-OfficePdf
 ```
 
 
+### EXAMPLE 2
+```powershell
+$pdf = Open-OfficePdf -Path .\Requests\Access-Request-4711.pdf
+try {
+    Get-OfficePdfFormField -Document $pdf |
+        Select-Object Name, Value |
+        Export-Csv -Path .\Requests\Access-Request-4711.csv -NoTypeInformation
+} finally {
+    Close-OfficePdf -Document $pdf
+}
+```
+
+Opens a submitted form, exports its values for a ticket system and always releases the file, even if reading fails.
+
 ## PARAMETERS
 
 ### -Document
@@ -52,7 +66,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     // Three rows of four double accumulators per output column; each row costs eight RGBA pixels per column.
     private const long StreamingAreaAccumulatorPixelsPerColumn = 24L;
 

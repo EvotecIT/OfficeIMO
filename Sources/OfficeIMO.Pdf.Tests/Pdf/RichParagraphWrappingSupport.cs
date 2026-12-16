@@ -129,10 +129,10 @@ namespace OfficeIMO.Tests.Pdf {
             return (PdfTabLeaderStyle)prop!.GetValue(seg)!;
         }
 
-        private static PdfTextBaseline ExtractBaseline(object seg) {
+        private static OfficeTextBaseline ExtractBaseline(object seg) {
             var prop = seg.GetType().GetProperty("Baseline");
             Assert.NotNull(prop);
-            return (PdfTextBaseline)prop!.GetValue(seg)!;
+            return (OfficeTextBaseline)prop!.GetValue(seg)!;
         }
     }
 }

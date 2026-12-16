@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
-                ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, CreateModernChartData(1),
+                ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, CreateModernChartData(1),
                     new ExcelChartOptions { Row = 2, Column = 2 });
                 int maximumStartRow = chart.DataRange!.StartRow;
                 for (int count = 2; count <= 40; count++) {
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using (var loaded = ExcelDocument.Load(stream)) {
-                ExcelModernChart chart = Assert.Single(loaded["Dashboard"].ModernCharts);
+                ExcelChart chart = Assert.Single(loaded["Dashboard"].Charts);
                 Assert.True(chart.DataRange!.HasHeaderRow);
                 chart.UpdateData(CreateModernChartData(41));
                 ExcelSheet dataSheet = loaded[chart.DataRange.SheetName];

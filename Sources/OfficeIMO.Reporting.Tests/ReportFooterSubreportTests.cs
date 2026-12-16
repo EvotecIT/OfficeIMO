@@ -56,9 +56,9 @@ public sealed class ReportFooterSubreportTests {
         Assert.Equal(2, workbook.Sheets.Count);
         var sheet = workbook.Sheets[1];
         Assert.Equal("30: Linked detail", sheet.Cell(3, 3).GetValue<string>());
-        Assert.Equal("EEEEEE", sheet.Cell(2, 2).GetStyle().FillColorHex);
-        Assert.Null(sheet.Cell(3, 1).GetStyle().FillColorHex);
-        Assert.Null(sheet.Cell(3, 5).GetStyle().FillColorHex);
+        Assert.Equal("EEEEEE", sheet.Cell(2, 2).GetStyle().FillColor?.ToRgbHex());
+        Assert.Null(sheet.Cell(3, 1).GetStyle().FillColor?.ToRgbHex());
+        Assert.Null(sheet.Cell(3, 5).GetStyle().FillColor?.ToRgbHex());
         Assert.Equal(1, calls);
     }
 

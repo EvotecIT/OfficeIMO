@@ -14,42 +14,59 @@ namespace OfficeIMO.Visio.ChartForgeX;
 /// <summary>Projects CFX semantic artifacts into native editable OfficeIMO.Visio diagrams.</summary>
 public static partial class OfficeVisioVisualConversionExtensions {
     /// <summary>Projects a typed CFX artifact into a native editable Visio document.</summary>
-    public static OfficeVisioVisualConversionResult ToOfficeVisio(
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the projection lost fidelity.</exception>
+    public static OfficeVisioVisualConversionResult ToVisio(
         this VisualArtifact artifact,
         OfficeVisioVisualOptions? options = null,
-        VisualArtifactRenderOptions? renderOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(artifact);
         cancellationToken.ThrowIfCancellationRequested();
-        return artifact.ToInterchangeEnvelope(renderOptions).ToOfficeVisio(options, cancellationToken);
+        options = OfficeVisioVisualOptions.Snapshot(options);
+        return CreateDocumentProjection(artifact.ToInterchangeEnvelope(options.RenderOptions), options, cancellationToken);
     }
 
     /// <summary>Projects a validated CFX semantic envelope into a native editable Visio document.</summary>
-    public static OfficeVisioVisualConversionResult ToOfficeVisio(
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the projection lost fidelity.</exception>
+    public static OfficeVisioVisualConversionResult ToVisio(
         this VisualArtifactInterchangeEnvelope envelope,
         OfficeVisioVisualOptions? options = null,
         CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(envelope);
         cancellationToken.ThrowIfCancellationRequested();
-        return CreateDocumentProjection(envelope, options, enforceFidelity: true);
+        return CreateDocumentProjection(envelope, OfficeVisioVisualOptions.Snapshot(options), cancellationToken);
     }
 
+    /// <summary>Parses CFX interchange JSON bytes and projects them into a native editable Visio document.</summary>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the projection lost fidelity.</exception>
+    public static OfficeVisioVisualConversionResult ToVisio(
+        this byte[] interchangeJson,
+        OfficeVisioVisualOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(interchangeJson);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OfficeVisioVisualOptions.Snapshot(options);
+        return CreateDocumentProjection(VisualArtifactInterchangeEnvelope.FromUtf8Json(interchangeJson), options, cancellationToken);
+    }
+
+    // The options are a validated snapshot.
     private static OfficeVisioVisualConversionResult CreateDocumentProjection(
-        VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions? options, bool enforceFidelity) {
-        ArgumentNullException.ThrowIfNull(envelope);
+        VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options, CancellationToken cancellationToken) {
         envelope.Validate();
         VisualArtifactInterchangeEnvelope validated = envelope;
-        options ??= new OfficeVisioVisualOptions();
 
         if (options.LayoutMode == OfficeVisioVisualLayoutMode.Preserve && validated.Family != VisualArtifactInterchangeFamily.Topology)
             throw new NotSupportedException("Preserve layout is supported only for topology envelopes.");
 
+        cancellationToken.ThrowIfCancellationRequested();
         VisioDocument document = VisioDocument.Create();
         document.Properties.Title = HasTitle(validated) ? CombineLabel(validated.Title, validated.Subtitle) : null;
-        return ProjectPage(validated, document, options, enforceFidelity);
+        OfficeVisioVisualConversionResult result = ProjectPage(validated, document, options);
+        options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1));
+        return result;
     }
 
     private static OfficeVisioVisualConversionResult ProjectPage(VisualArtifactInterchangeEnvelope validated,
-        VisioDocument document, OfficeVisioVisualOptions options, bool enforceFidelity = true) {
+        VisioDocument document, OfficeVisioVisualOptions options) {
         if (options.LayoutMode == OfficeVisioVisualLayoutMode.Preserve && validated.Family != VisualArtifactInterchangeFamily.Topology)
             throw new NotSupportedException("Preserve layout is supported only for topology envelopes.");
         var report = new OfficeVisioVisualConversionReport {
@@ -82,19 +99,9 @@ public static partial class OfficeVisioVisualConversionExtensions {
                     "Keep the separately rendered SVG as the flat fallback or add a semantic adapter for this artifact family.");
         }
 
-        if (enforceFidelity) EnforceFidelity(report, options);
+        EnforceFidelity(report, options);
         VisioPage page = document.Pages[document.Pages.Count - 1];
         return new OfficeVisioVisualConversionResult(validated, document, page, report);
-    }
-
-    /// <summary>Parses CFX interchange JSON bytes and projects them into a native editable Visio document.</summary>
-    public static OfficeVisioVisualConversionResult ToOfficeVisio(
-        this byte[] interchangeJson,
-        OfficeVisioVisualOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(interchangeJson);
-        cancellationToken.ThrowIfCancellationRequested();
-        return VisualArtifactInterchangeEnvelope.FromUtf8Json(interchangeJson).ToOfficeVisio(options, cancellationToken);
     }
 
     private static void BuildGraph(
@@ -138,7 +145,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         document.GraphDiagram(options.PageName, builder => {
             builder.Theme(ResolveNativeTheme(envelope, options, report));
             if (preserve) {
-                builder.PageSize(envelope.Width!.Value / options.PixelsPerInch, envelope.Height!.Value / options.PixelsPerInch).PreserveLayout().FitPageToGraph(false);
+                builder.PageSize(OfficeLength.Inches(envelope.Width!.Value / options.Dpi), OfficeLength.Inches(envelope.Height!.Value / options.Dpi)).PreserveLayout().FitPageToGraph(false);
                 ConfigurePreservedTitle(builder, envelope, options, edges, groups, report);
             } else ConfigureGraph(builder, envelope, options, report, flow);
             builder.Import(nodes, edges, groups);
@@ -164,7 +171,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualConversionReport report,
         bool flow) {
         (double width, double height) = ResolvePageSize(envelope, options);
-        builder.PageSize(width, height).FitPageToGraph();
+        builder.PageSize(OfficeLength.Inches(width), OfficeLength.Inches(height)).FitPageToGraph();
         builder.Layout(MapLayout(envelope, flow, report));
         builder.Direction(MapDirection(envelope, flow, report));
         if (envelope.Nodes.Any(node => node.X.HasValue || node.Y.HasValue || node.Width.HasValue || node.Height.HasValue) ||
@@ -186,7 +193,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             Kind = MapNodeKind(node, flow, report),
             HyperlinkAddress = options.IncludeHyperlinks ? node.Href : null,
             HyperlinkDescription = options.IncludeHyperlinks ? node.Tooltip : null,
-            LineColor = MapNativeColor(node.Color, "Node", node.Id, report),
+            StrokeColor = MapNativeColor(node.Color, "Node", node.Id, report),
             FillColor = MapNativeColor(node.BackgroundColor, "Node background", node.Id, report)
         };
         if (options.IncludeShapeData) {
@@ -221,8 +228,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
             Label = CombineEdgeLabel(edge),
             HyperlinkAddress = options.IncludeHyperlinks ? edge.Href : null,
             HyperlinkDescription = options.IncludeHyperlinks ? edge.Tooltip : null,
-            LineStyle = MapGraphLineStyle(edge.Topology?.LineStyle),
-            LineColor = MapNativeColor(edge.Color, "Edge", edge.Id, report)
+            StrokeDashStyle = MapGraphLineStyle(edge.Topology?.LineStyle),
+            StrokeColor = MapNativeColor(edge.Color, "Edge", edge.Id, report)
         };
         ApplyGraphEdgeDirection(record, flow ? edge.Flow!.Direction : edge.Topology!.Direction);
         bool hasExplicitPortAttachment = !string.IsNullOrWhiteSpace(edge.SourcePortId) ||
@@ -288,7 +295,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var record = new VisioGraphClusterRecord(group.Id, CombineLabel(group.Label, group.Subtitle), nodeIds) {
                 HyperlinkAddress = options.IncludeHyperlinks ? group.Href : null,
                 HyperlinkDescription = options.IncludeHyperlinks ? group.Tooltip : null,
-                LineColor = MapNativeColor(group.Color, "Group", group.Id, report)
+                StrokeColor = MapNativeColor(group.Color, "Group", group.Id, report)
             };
             if (options.IncludeShapeData) {
                 AddCommonShapeData(record.ShapeData, group.Kind, group.Status, null, group.Extensions, report, "group '" + group.Id + "'");
@@ -323,7 +330,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         ReportSequenceIdMappings(participants, messages, envelope.Annotations, ids, report);
 
         document.SequenceDiagram(options.PageName, builder => {
-            builder.PageSize(width, height);
+            builder.PageSize(OfficeLength.Inches(width), OfficeLength.Inches(height));
             if (ids.TitleId != null) {
                 builder.Title(CombineLabel(envelope.Title, envelope.Subtitle), ids.TitleId);
             }
@@ -351,7 +358,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             page.Height = OfficeLength.Inches(Math.Max(page.Height.ToInches(), height));
             page.CenterContent();
         } else {
-            page.FitToContent(0.5D);
+            page.FitToContent(OfficeLength.Inches(0.5D));
         }
 
         if (envelope.Extensions.Count > 0) {
@@ -473,15 +480,15 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
     private static (double Width, double Height) ResolvePageSize(VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options) {
         if (!options.UseNaturalPageSize) return (1D, 1D);
-        double width = envelope.Width.HasValue ? envelope.Width.Value / options.PixelsPerInch : 11D;
-        double height = envelope.Height.HasValue ? envelope.Height.Value / options.PixelsPerInch : 8.5D;
+        double width = envelope.Width.HasValue ? envelope.Width.Value / options.Dpi : 11D;
+        double height = envelope.Height.HasValue ? envelope.Height.Value / options.Dpi : 8.5D;
         return (width, height);
     }
 
     private static (double Width, double Height) ResolveSequenceLayoutPageSize(VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options) {
         if (!options.UseNaturalPageSize) return (1D, 1D);
-        double width = envelope.Width.HasValue ? envelope.Width.Value / options.PixelsPerInch : 11D;
-        double height = envelope.Height.HasValue ? envelope.Height.Value / options.PixelsPerInch : 8.5D;
+        double width = envelope.Width.HasValue ? envelope.Width.Value / options.Dpi : 11D;
+        double height = envelope.Height.HasValue ? envelope.Height.Value / options.Dpi : 8.5D;
         return (width, height);
     }
 
@@ -611,8 +618,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
     private static void ApplyGraphEdgeDirection(VisioGraphEdgeRecord record, VisualLinkDirection direction) {
         record.Directed = direction != VisualLinkDirection.None;
-        record.BeginArrow = direction is VisualLinkDirection.Backward or VisualLinkDirection.Bidirectional ? EndArrow.Triangle : EndArrow.None;
-        record.EndArrow = direction is VisualLinkDirection.Forward or VisualLinkDirection.Bidirectional ? EndArrow.Triangle : EndArrow.None;
+        record.StartArrow = direction is VisualLinkDirection.Backward or VisualLinkDirection.Bidirectional ? OfficeLineMarkerKind.Triangle : OfficeLineMarkerKind.None;
+        record.EndArrow = direction is VisualLinkDirection.Forward or VisualLinkDirection.Bidirectional ? OfficeLineMarkerKind.Triangle : OfficeLineMarkerKind.None;
     }
 
     private static string UniqueTitleId(VisualArtifactInterchangeEnvelope envelope) {

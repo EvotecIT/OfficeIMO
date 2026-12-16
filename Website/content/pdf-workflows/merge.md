@@ -39,10 +39,10 @@ using OfficeIMO.Pdf;
 PdfDocument first = PdfDocument.Load("cover.pdf");
 PdfDocument second = PdfDocument.Load("report.pdf");
 
-PdfMergeResult result = first.Append(new[] { second }, new PdfMergeOptions());
-
-File.WriteAllBytes("combined.pdf", result.ToBytes());
-Console.WriteLine($"Pages: {result.Report.OutputPageCount}");
+first.Append(second, new PdfMergeOptions {
+    OnReport = report => Console.WriteLine($"Pages: {report.OutputPageCount}")
+});
+first.Save("combined.pdf");
 ```
 
 `PdfMergeOptions` controls how the application handles incoming metadata, destinations, forms, attachments, encryption, and signature-related evidence. Keep the report when those choices affect compliance or downstream review.

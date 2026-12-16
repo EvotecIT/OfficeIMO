@@ -65,11 +65,11 @@ public class RtfHtmlCharacterFormatTests {
 
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         RtfRun wave = paragraph.Runs.Single(run => run.Text == "Wave");
-        Assert.Equal(RtfUnderlineStyle.Wave, wave.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, wave.UnderlineStyle);
         Assert.Equal(1, wave.UnderlineColorIndex);
 
         RtfRun plain = paragraph.Runs.Single(run => run.Text == " Plain");
-        Assert.Equal(RtfUnderlineStyle.None, plain.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, plain.UnderlineStyle);
         Assert.Null(plain.UnderlineColorIndex);
         Assert.False(plain.DoubleStrikethrough);
 
@@ -78,7 +78,7 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Contains(@"\ulc1", rtf, StringComparison.Ordinal);
 
         RtfRun roundTripWave = RtfDocument.Parse(rtf).Paragraphs[0].Runs.Single(run => run.Text == "Wave");
-        Assert.Equal(RtfUnderlineStyle.Wave, roundTripWave.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, roundTripWave.UnderlineStyle);
         Assert.Equal(1, roundTripWave.UnderlineColorIndex);
     }
 
@@ -87,7 +87,7 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         int dark = document.AddColor(12, 34, 56);
         document.AddParagraph().AddText("Flag")
-            .Underline(RtfUnderlineStyle.ThickDashDotDot)
+            .Underline(OfficeTextDecorationStyle.DotDotDashHeavy)
             .UnderlineColor(dark);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
@@ -95,7 +95,7 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Equal("<p><span style=\"text-decoration-line:underline;text-decoration-style:dashed;--officeimo-rtf-underline-style:thick-dash-dot-dot;text-decoration-color:#0C2238;\">Flag</span></p>", html);
 
         RtfRun roundTripFlagged = HtmlConversionDocument.Parse(html).ToRtf().Paragraphs[0].Runs.Single(run => run.Text == "Flag");
-        Assert.Equal(RtfUnderlineStyle.ThickDashDotDot, roundTripFlagged.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.DotDotDashHeavy, roundTripFlagged.UnderlineStyle);
         Assert.Equal(1, roundTripFlagged.UnderlineColorIndex);
     }
 

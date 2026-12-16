@@ -38,52 +38,6 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Extract image from Word Document and save it to file
-        /// </summary>
-        /// <param name="path"></param>
-        public void Save(string path) {
-            if (ResolveImagePart() == null) {
-                throw new InvalidOperationException("Image is linked externally and cannot be saved.");
-            }
-
-            if (File.Exists(path) && new FileInfo(path).IsReadOnly) {
-                throw new IOException($"Failed to save to '{path}'. The file is read-only.");
-            }
-
-            var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
-            if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory)) {
-                var dirInfo = new DirectoryInfo(directory);
-                if (dirInfo.Attributes.HasFlag(FileAttributes.ReadOnly)) {
-                    throw new IOException($"Failed to save to '{path}'. The directory is read-only.");
-                }
-            }
-
-            try {
-                OfficeFileCommit.WriteAllBytes(path, ToBytes());
-            } catch (UnauthorizedAccessException ex) {
-                throw new IOException($"Failed to save to '{path}'. Access denied or path is read-only.", ex);
-            }
-        }
-
-        /// <summary>Saves the image to a caller-owned stream.</summary>
-        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
-
-        /// <summary>Saves the image to a file asynchronously.</summary>
-        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            using Stream source = OpenRead();
-            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
-            await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>Saves the image to a caller-owned stream asynchronously.</summary>
-        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
-            using Stream source = OpenRead();
-            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
-            await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>
         /// Retrieves the image data as a stream without loading the entire image into memory.
         /// </summary>
         /// <returns>A <see cref="Stream"/> for reading the image bytes.</returns>
@@ -123,6 +77,37 @@ namespace OfficeIMO.Word {
         public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
             ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
 
+        /// <summary>Saves the image to a file.</summary>
+        /// <param name="path">Target file path.</param>
+        public void Save(string path) {
+            if (ResolveImagePart() == null) {
+                throw new InvalidOperationException("Image is linked externally and cannot be saved.");
+            }
+            try {
+                OfficeFileCommit.WriteAllBytes(path, ToBytes());
+            } catch (UnauthorizedAccessException ex) {
+                throw new IOException($"Failed to save to '{path}'. Access denied or path is read-only.", ex);
+            }
+        }
+
+        /// <summary>Saves the image to a caller-owned stream.</summary>
+        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
+
+        /// <summary>Saves the image to a file asynchronously.</summary>
+        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using Stream source = OpenRead();
+            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+            await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Saves the image to a caller-owned stream asynchronously.</summary>
+        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
+            using Stream source = OpenRead();
+            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+            await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+        }
+
         /// <summary>
         /// Remove image from a Word Document
         /// </summary>
@@ -151,7 +136,7 @@ namespace OfficeIMO.Word {
 
         private void AddImage(WordDocument document, WordParagraph paragraph, Stream imageStream, string fileName,
             double? width, double? height, OfficePresetShapeType shape, WordImageCompressionQuality compressionQuality,
-            string description, WordImageTextWrapping wrapImage) {
+            string description, WordTextWrapping wrapImage) {
             _document = document;
             _sourceParagraph = paragraph;
             (WordImageLocation location, string? svgRelationshipId) = Helpers.UseSeekableImageStream(imageStream, stream => {
@@ -301,7 +286,7 @@ namespace OfficeIMO.Word {
             return new MemoryStream(pngBytes, writable: false);
         }
 
-        private void AddExternalImage(WordDocument document, WordParagraph paragraph, Uri uri, double width, double height, OfficePresetShapeType shape, WordImageCompressionQuality compressionQuality, string description, WordImageTextWrapping wrapImage, bool allowFileUri = false) {
+        private void AddExternalImage(WordDocument document, WordParagraph paragraph, Uri uri, double width, double height, OfficePresetShapeType shape, WordImageCompressionQuality compressionQuality, string description, WordTextWrapping wrapImage, bool allowFileUri = false) {
             ArgumentNullException.ThrowIfNull(uri);
             if (!uri.IsAbsoluteUri ||
                 (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&

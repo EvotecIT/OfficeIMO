@@ -32,7 +32,7 @@ public sealed partial class PdfDocument {
             throw new System.ArgumentException(objectName + " spacing after must be a non-negative finite value.", nameof(style));
         }
 
-        if (style.Decorative && !string.IsNullOrWhiteSpace(style.AlternativeText)) {
+        if (style.Decorative && !string.IsNullOrWhiteSpace(style.AltText)) {
             throw new System.ArgumentException(objectName + " style cannot be both decorative and alternate-text bearing.", nameof(style));
         }
     }

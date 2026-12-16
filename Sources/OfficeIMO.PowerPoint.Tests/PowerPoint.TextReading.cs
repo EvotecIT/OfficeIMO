@@ -21,7 +21,8 @@ public sealed class PowerPointTextReadingTests {
             paragraph = box.Paragraphs[0];
             box.AddParagraph("Last");
         }
-        paragraph.AddLineBreak().AddField("2", "slidenum").AddText(" tail");
+        paragraph.AddLineBreak().AddField("slidenum", "2");
+        paragraph.AddText(" tail");
         Assert.Equal("First" + Environment.NewLine + "2 tail", paragraph.Text);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         string actual = tableCell ? Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Text : Assert.Single(saved.Slides[0].TextBoxes).Text;

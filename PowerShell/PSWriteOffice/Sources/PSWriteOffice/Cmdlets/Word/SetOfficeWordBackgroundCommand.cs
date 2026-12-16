@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Sets the background for a Word document.</summary>
 /// <example>
 ///   <summary>Apply a solid background color while composing a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\BrandedReport.docx {
 ///     Set-OfficeWordBackground -Color '#f4f7fb'
 ///     Add-OfficeWordParagraph -Text 'Executive summary'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Apply an image background to an existing document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Draft.docx
 /// $doc | Set-OfficeWordBackground -ImagePath .\Assets\Background.png -Width 600px -Height 800px -PassThru |
 ///     Save-OfficeWord -Path .\Draft-Branded.docx</code>
@@ -75,7 +73,7 @@ public sealed class SetOfficeWordBackgroundCommand : PSCmdlet
         }
         else
         {
-            document.Background.Color(OfficeColor.Parse(WordRunColor.Resolve(Color, document).ToRgbHex(), OfficeColorSyntax.Hex));
+            document.Background.Color(Color);
         }
 
         if (PassThru.IsPresent)

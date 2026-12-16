@@ -2,11 +2,23 @@ using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
+using PSWriteOffice.Services.Pdf;
 using PSWriteOffice.Services.Comparison;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates native PDF comparison settings and independent bounded policies for both inputs.</summary>
+/// <example>
+///   <summary>Allow small rendering differences.</summary>
+///   <code>$options = New-OfficePdfVisualComparisonOptions -ChannelTolerance 2 -AllowedDifferenceRatio 0.001</code>
+///   <para>Creates options that tolerate antialiasing noise when comparing pages.</para>
+/// </example>
+/// <example>
+///   <summary>Check a regenerated report against the approved one.</summary>
+///   <code>$options = New-OfficePdfVisualComparisonOptions -Scale 2 -ChannelTolerance 2 -AllowedDifferenceRatio 0.001 -MaxPages 10
+/// Compare-OfficeDocument -ReferencePath .\Approved\Q3-Sales.pdf -DifferencePath .\Reports\Q3-Sales.pdf -Visual -Options $options</code>
+///   <para>Compares the first 10 pages visually at double scale with a small tolerance and writes the comparison report for review.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfVisualComparisonOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficePdfVisualComparisonOptions))]
 public sealed class NewOfficePdfVisualComparisonOptionsCommand : OfficeCmdlet {
@@ -52,9 +64,9 @@ public sealed class NewOfficePdfVisualComparisonOptionsCommand : OfficeCmdlet {
         var reference = ReferenceLoadOptions?.Clone();
         var difference = DifferenceLoadOptions?.Clone();
         if (BoundSwitch(nameof(IgnorePermissionRestrictions)) is bool ignore)
-            reference = (reference ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            reference = PdfCommandUtilities.WithPermissionPolicy(reference, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         if (BoundSwitch(nameof(IgnoreDifferencePermissionRestrictions)) is bool ignoreDifference)
-            difference = (difference ?? new PdfLoadOptions()).Snapshot(null, null, ignoreDifference ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            difference = PdfCommandUtilities.WithPermissionPolicy(difference, ignoreDifference ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         WriteObject(new OfficePdfVisualComparisonOptions { Comparison = native, ReferenceLoadOptions = reference, DifferenceLoadOptions = difference });
     }
 }

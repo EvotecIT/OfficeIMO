@@ -29,13 +29,13 @@ public partial class Word {
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
 
             WordParagraph heading = document.AddParagraph("Heading One");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
 
             WordParagraph formatted = document.AddParagraph("Centered Bold Italic Underlined");
             formatted.Bold = true;
             formatted.Italic = true;
-            formatted.Underline = WordUnderlineStyle.Single;
-            formatted.Alignment = WordParagraphAlignment.Center;
+            formatted.UnderlineStyle = OfficeTextDecorationStyle.Single;
+            formatted.Alignment = OfficeAlignment.Center;
 
             WordList list = document.AddList(WordListStyle.ArticleSections);
             list.AddItem("Numbered Item 1");
@@ -339,7 +339,7 @@ public partial class Word {
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 Orientation = orientation,
-                PageSize = PdfCore.PdfPageSizes.A4
+                PageSize = global::OfficeIMO.OfficePageSizes.A4
             });
         }
 
@@ -389,7 +389,7 @@ public partial class Word {
     public void Test_WordDocument_SaveAsPdf_CustomPageSize() {
         string docPath = Path.Combine(_directoryWithFiles, "PdfCustomSize.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfCustomSize.pdf");
-        PdfCore.PdfPageSize size = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500));
+        global::OfficeIMO.OfficePageSize size = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500));
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Hello World");
@@ -420,7 +420,7 @@ public partial class Word {
             document.AddParagraph("Hello World");
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Centimeters(marginCm))
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Centimeters(marginCm))
             });
         }
 
@@ -442,7 +442,7 @@ public partial class Word {
             document.Save();
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                Margins = new OfficeIMO.Pdf.PdfPageMargins(OfficeIMO.OfficeLength.Centimeters(1),OfficeIMO.OfficeLength.Centimeters(3),OfficeIMO.OfficeLength.Centimeters(2),OfficeIMO.OfficeLength.Centimeters(2))
+                Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Centimeters(1),OfficeIMO.OfficeLength.Centimeters(3),OfficeIMO.OfficeLength.Centimeters(2),OfficeIMO.OfficeLength.Centimeters(2))
             });
         }
 
@@ -460,7 +460,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfHyperlink.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
             document.Save();
 
             document.SaveAsPdf(pdfPath);
@@ -478,12 +478,12 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfSectionPageSettings.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.Sections[0].PageSetup.Size.PageSize = WordPageSize.A4;
+            document.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.A4;
             document.Sections[0].PageSetup.Size.Orientation = OfficePageOrientation.Landscape;
             document.AddParagraph("Section1");
 
             WordSection section2 = document.AddSection();
-            section2.PageSetup.Size.PageSize = WordPageSize.A5;
+            section2.PageSetup.Size.PaperSize = WordPaperSize.A5;
             section2.PageSetup.Size.Orientation = OfficePageOrientation.Portrait;
             section2.AddParagraph("Section2");
 
@@ -499,14 +499,14 @@ public partial class Word {
 
         double w1 = double.Parse(boxes[0].Groups["w"].Value, CultureInfo.InvariantCulture);
         double h1 = double.Parse(boxes[0].Groups["h"].Value, CultureInfo.InvariantCulture);
-        PdfCore.PdfPageSize a4 = PdfCore.PdfPageSizes.A4.Landscape();
+        global::OfficeIMO.OfficePageSize a4 = global::OfficeIMO.OfficePageSizes.A4.Landscape();
         Assert.True(System.Math.Abs(w1 - a4.Width.ToPoints()) < 1);
         Assert.True(System.Math.Abs(h1 - a4.Height.ToPoints()) < 1);
 
         double w2 = double.Parse(boxes[1].Groups["w"].Value, CultureInfo.InvariantCulture);
         double h2 = double.Parse(boxes[1].Groups["h"].Value, CultureInfo.InvariantCulture);
-        Assert.True(System.Math.Abs(w2 - PdfCore.PdfPageSizes.A5.Width.ToPoints()) < 1);
-        Assert.True(System.Math.Abs(h2 - PdfCore.PdfPageSizes.A5.Height.ToPoints()) < 1);
+        Assert.True(System.Math.Abs(w2 - global::OfficeIMO.OfficePageSizes.A5.Width.ToPoints()) < 1);
+        Assert.True(System.Math.Abs(h2 - global::OfficeIMO.OfficePageSizes.A5.Height.ToPoints()) < 1);
 
         Assert.True(w1 > h1);
         Assert.True(h2 > w2);
@@ -520,7 +520,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             var target = document.AddParagraph("Bookmark target");
             target.AddBookmark("TargetBookmark");
-            document.AddHyperlink("Go to bookmark", "TargetBookmark");
+            document.AddBookmarkLink("Go to bookmark", "TargetBookmark");
             document.Save();
 
             document.SaveAsPdf(pdfPath);
@@ -531,7 +531,8 @@ public partial class Word {
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(File.ReadAllBytes(pdfPath), new PdfCore.PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "TargetBookmark");
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(File.ReadAllBytes(pdfPath)).Inspect();
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "TargetBookmark");
         Assert.Contains(logical.GetLinksByDestinationName("TargetBookmark"), link => link.IsNamedDestinationLink);
     }
 

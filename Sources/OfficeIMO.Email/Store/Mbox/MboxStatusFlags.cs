@@ -66,7 +66,7 @@ internal static class MboxStatusFlags {
                         other.Insert(0, flag);
                     }
                 }
-                document.Headers.RemoveAt(index);
+                document.HeaderList.RemoveAt(index);
             }
         }
         var value = new StringBuilder(3 + other.Length);
@@ -74,7 +74,7 @@ internal static class MboxStatusFlags {
         if (flagged) value.Append('F');
         if (deleted) value.Append('D');
         value.Append(other);
-        if (value.Length > 0) document.Headers.Add(new EmailHeader(HeaderName, value.ToString()));
+        if (value.Length > 0) document.HeaderList.Add(new EmailHeader(HeaderName, value.ToString()));
     }
 
     internal static bool IsSet(EmailDocument document, string name) =>

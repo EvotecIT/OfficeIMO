@@ -63,8 +63,8 @@ public sealed class VisioLayerRenderingTests {
     public void DisplayAndUniversalNamesUseCaseInsensitiveFirstMatchAndUnknownMembershipRemainsVisible() {
         VisioDocument document = VisioDocument.Create();
         VisioPage page = document.AddPage("Aliases").Size(OfficeLength.Inches(4), OfficeLength.Inches(2));
-        page.Layers.Add(new VisioLayer("Translated name", "Shared") { Visible = false, Print = false });
-        page.Layers.Add(new VisioLayer("Shared", "Other") { Visible = true, Print = true });
+        page.LayerList.Add(new VisioLayer("Translated name", "Shared") { Visible = false, Print = false });
+        page.LayerList.Add(new VisioLayer("Shared", "Other") { Visible = true, Print = true });
         VisioShape first = AddColoredShape(page, "First match", 0.7, OfficeColor.Red);
         first.LayerNames.Add("sHaReD");
         VisioShape second = AddColoredShape(page, "Universal", 2, OfficeColor.Blue);
@@ -107,8 +107,8 @@ public sealed class VisioLayerRenderingTests {
         var hidden = new VisioShape("4", OfficeLength.Inches(3.3), OfficeLength.Inches(1), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8), "Hidden child") {
             NameU = "Hidden child", FillColor = OfficeColor.Red, LinePattern = 0
         };
-        group.Children.Add(visible); group.Children.Add(unassigned); group.Children.Add(hidden);
-        page.Shapes.Add(group);
+        group.ChildList.Add(visible); group.ChildList.Add(unassigned); group.ChildList.Add(hidden);
+        page.ShapeList.Add(group);
         page.AddToLayer("Hidden", group).AddToLayer("Hidden", hidden);
         page.AddToLayer("Shown", visible);
 
@@ -144,19 +144,19 @@ public sealed class VisioLayerRenderingTests {
         page.AddLayer("Disabled").Visible = false;
         page.FindLayer("Disabled")!.Print = false;
         page.AddLayer("Screen").Print = false;
-        VisioShape first = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), string.Empty);
-        VisioShape second = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), string.Empty);
+        VisioShape first = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), string.Empty);
+        VisioShape second = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), string.Empty);
         first.FillColor = second.FillColor = OfficeColor.Green;
         first.LinePattern = second.LinePattern = 0;
         page.AddToLayer("Disabled", first).AddToLayer("Disabled", second);
         VisioConnector screen = page.AddConnector(first, second, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
         screen.Label = "ScreenLink";
         screen.LineColor = OfficeColor.Red; screen.LineWeight = 0.08;
-        screen.EndArrow = screen.BeginArrow = EndArrow.None;
+        screen.EndArrow = screen.StartArrow = OfficeLineMarkerKind.None;
         page.AddToLayer("Screen", screen);
         VisioConnector hidden = page.AddConnector("hidden", new OfficePoint(1, 0.8), new OfficePoint(4, 0.8));
         hidden.Label = "HiddenLink"; hidden.LineColor = OfficeColor.Blue; hidden.LineWeight = 0.08;
-        hidden.EndArrow = hidden.BeginArrow = EndArrow.None;
+        hidden.EndArrow = hidden.StartArrow = OfficeLineMarkerKind.None;
         page.AddToLayer("Disabled", hidden);
 
         foreach (VisioDocument candidate in NativeVersions(document)) {
@@ -187,9 +187,9 @@ public sealed class VisioLayerRenderingTests {
         VisioPage page = document.AddPage("Hidden diagnostics").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
         page.AddLayer("Disabled").Visible = false;
         page.FindLayer("Disabled")!.Print = false;
-        VisioShape text = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Hidden text");
+        VisioShape text = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Hidden text");
         text.TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Missing Hidden Shape Font" };
-        VisioShape foreign = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), string.Empty);
+        VisioShape foreign = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), string.Empty);
         foreign.Type = "Foreign";
         VisioConnector connector = page.AddConnector("label", new OfficePoint(0.5, 0.2), new OfficePoint(2.5, 0.2));
         connector.Label = "Hidden label";
@@ -221,7 +221,7 @@ public sealed class VisioLayerRenderingTests {
         VisioPage page = document.AddPage("Label visibility").Size(OfficeLength.Inches(4), OfficeLength.Inches(3));
         page.AddLayer("Hidden").Visible = false;
         if (obstacleKind == "shape") {
-            VisioShape obstacle = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.73, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.1, page.DefaultUnit)), string.Empty);
+            VisioShape obstacle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.73, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.1, page.DefaultUnit)), string.Empty);
             page.AddToLayer("Hidden", obstacle);
         } else {
             VisioConnector obstacle = page.AddConnector("obstacle", new OfficePoint(2, 1), new OfficePoint(2, 2));
@@ -229,13 +229,13 @@ public sealed class VisioLayerRenderingTests {
             if (obstacleKind == "label") {
                 obstacle.LinePattern = 0;
                 obstacle.Label = "Hidden label";
-                obstacle.PlaceLabelAt(2, 1.5, width: 1.35, height: 0.34);
+                obstacle.PlaceLabelAt(OfficeLength.Inches(2), OfficeLength.Inches(1.5), width: OfficeLength.Inches(1.35), height: OfficeLength.Inches(0.34));
             }
             page.AddToLayer("Hidden", obstacle);
         }
         VisioConnector connector = page.AddConnector("visible", new OfficePoint(1, 1.5), new OfficePoint(3, 1.5));
         connector.LinePattern = 0; connector.Label = "X";
-        connector.PlaceLabel(0.5, width: 0.4, height: 0.12);
+        connector.PlaceLabel(0.5, width: OfficeLength.Inches(0.4), height: OfficeLength.Inches(0.12));
         connector.TextStyle = new VisioTextStyle { BackgroundColor = OfficeColor.Red, Color = OfficeColor.Transparent };
 
         XDocument visibleSvg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D }));
@@ -300,7 +300,7 @@ public sealed class VisioLayerRenderingTests {
     }
 
     private static VisioShape AddColoredShape(VisioPage page, string name, double pinX, OfficeColor color) {
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(pinX, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), name + " text");
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(pinX, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), name + " text");
         shape.NameU = name; shape.FillColor = color; shape.LinePattern = 0;
         shape.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(5) };
         return shape;

@@ -11,7 +11,7 @@ Creates ODT to Word conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeOdtWordOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
+New-OfficeOdtWordOptions [-FailOnLoss] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,21 +21,30 @@ Creates ODT to Word conversion settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeOdtWordOptions -NoImages -NoHeadersAndFooters
+$options = New-OfficeOdtWordOptions -NoImages -NoHeadersAndFooters
 Convert-OfficeDocument -Path .\Report.odt -OutputPath .\Report.docx -Options $options
 ```
 
 
+### EXAMPLE 2
+```powershell
+$options = New-OfficeOdtWordOptions -FailOnLoss
+Get-ChildItem -Path .\Archive\2025 -Filter *.odt |
+    Convert-OfficeDocument -To Docx -OutputDirectory .\Reports\2025 -Options $options
+```
+
+Converts a folder of .odt files to Word and fails a file on any loss.
+
 ## PARAMETERS
 
-### -LossPolicy
-Whether conversion loss is reported or rejected.
+### -FailOnLoss
+Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.
 
 ```yaml
-Type: OfficeLossPolicy
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
-Possible values: Report, Fail
+Possible values:
 
 Required: False
 Position: named

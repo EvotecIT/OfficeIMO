@@ -12,11 +12,6 @@ public static class DjVuDocumentImageConversionExtensions {
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "DjVu", () => CreateOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
-    public static void ToImages(this DjVuDocument document, OfficeImageExportConsumer consumer,
-        DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "DjVu", consumer, each => CreateOperation(document, options).ExportEach(each, cancellationToken));
-
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this DjVuDocument document,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>

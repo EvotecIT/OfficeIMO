@@ -39,9 +39,9 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static void RefreshNativeParagraphTabStops(WordParagraph paragraph, PdfCore.PdfParagraphStyle style) {
-        style.TabStops.Clear();
-        foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent.ToPoints(), style.FirstLineIndent.ToPoints()))
-            style.TabStops.Add(stop);
+        style.ClearTabStops();
+        foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints()))
+            style.AddTabStop(stop);
     }
 
     private static bool HasNativeParagraphBarTabs(WordParagraph paragraph) =>

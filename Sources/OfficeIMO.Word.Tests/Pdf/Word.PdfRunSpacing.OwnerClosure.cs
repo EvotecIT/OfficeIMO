@@ -46,13 +46,13 @@ public partial class Word {
         WordParagraph outer = story.AddParagraph();
         WordParagraph first = outer;
         if (route.Contains("textbox", StringComparison.Ordinal)) {
-            WordTextBox box = outer.AddTextBox("MMMMX", WordImageTextWrapping.Square);
+            WordTextBox box = outer.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             first = box.Paragraphs.Single();
             if (route.StartsWith("nested-textbox", StringComparison.Ordinal)) {
                 first.Text = route is "nested-textbox-prefix" or "nested-textbox-surrounded" ? "AB" : string.Empty;
                 ApplyClosureSpacing(first, characterStyle, scale, tracking);
                 WordParagraph envelope = first;
-                first = envelope.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
+                first = envelope.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
                 if (route == "nested-textbox-surrounded") ApplyClosureSpacing(envelope.AddText("CD"), characterStyle, scale, tracking);
             }
             if (reset) outer.StyleId("ExpandedParagraph");
@@ -96,12 +96,12 @@ public partial class Word {
     public void HeaderFooterMixedTextBoxesKeepSourceOrderAndRepeatedTextIdentity(bool footer) {
         using WordDocument document = CreateJoinedParagraphDocument(); document.AddParagraph("Body");
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
-        WordParagraph outer = story.AddParagraph("MMMMX"); outer.Style = WordParagraphStyles.Normal;
-        WordParagraph firstBox = outer.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
-        firstBox.Style = WordParagraphStyles.Normal; firstBox.CharacterScale = 200; firstBox.Spacing = OfficeLength.Emus((long)(20) * 635);
+        WordParagraph outer = story.AddParagraph("MMMMX"); outer.Style = WordParagraphStyle.Normal;
+        WordParagraph firstBox = outer.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
+        firstBox.Style = WordParagraphStyle.Normal; firstBox.CharacterScale = 200; firstBox.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         WordParagraph suffix = outer.AddText("MMMMX");
-        WordParagraph secondBox = suffix.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
-        secondBox.Style = WordParagraphStyles.Normal; secondBox.CharacterScale = 50; secondBox.Spacing = OfficeLength.Emus((long)(-10) * 635);
+        WordParagraph secondBox = suffix.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
+        secondBox.Style = WordParagraphStyle.Normal; secondBox.CharacterScale = 50; secondBox.CharacterSpacing = OfficeLength.Emus((long)(-10) * 635);
         // Imported boxes commonly end with the paragraph rather than a hard break.
         // Identical surrounding text must still keep its own run formatting.
         firstBox.Edit(p => p.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove()));
@@ -129,11 +129,11 @@ public partial class Word {
         WordParagraph template = list.AddItem("Template");
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph("MMMMX");
-        WordParagraph first = outer.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph first = outer.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         WordParagraph suffix = outer.AddText("MMMMX");
         if (pageField)
             outer.Edit(p => p.InsertBefore(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }, p.Elements<W.Run>().Last()));
-        WordParagraph second = suffix.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph second = suffix.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         W.ParagraphProperties templateProperties = template.Xml().ParagraphProperties!;
         foreach (WordParagraph item in new[] { first, second }) {
             item.Edit(p => {
@@ -166,7 +166,7 @@ public partial class Word {
             });
         } else {
             paragraph.CharacterScale = scale;
-            paragraph.Spacing = OfficeLength.Emus((long)(tracking) * 635);
+            paragraph.CharacterSpacing = OfficeLength.Emus((long)(tracking) * 635);
         }
     }
 }

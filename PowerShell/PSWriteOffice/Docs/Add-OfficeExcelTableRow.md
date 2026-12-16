@@ -101,7 +101,7 @@ Worksheet name, one-based position or native worksheet object. Multi-sheet comma
 ```yaml
 Type: OfficeSheetSelector
 Parameter Sets: Default
-Aliases: WorksheetName
+Aliases: None
 Possible values:
 
 Required: False
@@ -137,7 +137,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelTable`
 
 ## RELATED LINKS
 

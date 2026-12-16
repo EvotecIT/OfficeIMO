@@ -11,12 +11,12 @@ Creates a themed presentation, returning a live document or saving a completed c
 ## SYNTAX
 ### Live (Default)
 ```powershell
-New-OfficePowerPoint [[-Path] <string>] [-Force] [-Theme <OfficeThemeInput>] [-Author <string>] [-Date <DateTime>] [-Accent <OfficeColor>] [-Style <PowerPointDeckStyle>] [-Purpose <string>] [-LayoutStrategy <PowerPointAutoLayoutStrategy>] [-Seed <string>] [-SlideSize <PowerPointSlideSizePreset>] [-NoFooter] [-NoSlideNumber] [-ContinuationFormat <string>] [-Template <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficePowerPoint [[-Path] <string>] [-Force] [-Theme <OfficeThemeInput>] [-Author <string>] [-Date <DateTime>] [-Accent <OfficeColor>] [-Style <PowerPointCreativeDirectionPack>] [-Purpose <string>] [-LayoutStrategy <PowerPointAutoLayoutStrategy>] [-Seed <string>] [-SlideSize <PowerPointSlideSizePreset>] [-NoFooter] [-NoSlideNumber] [-ContinuationFormat <string>] [-Template <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-New-OfficePowerPoint [-Path] <string> [-Content] <scriptblock> [-Force] [-Theme <OfficeThemeInput>] [-Author <string>] [-Date <DateTime>] [-Accent <OfficeColor>] [-Style <PowerPointDeckStyle>] [-Purpose <string>] [-LayoutStrategy <PowerPointAutoLayoutStrategy>] [-Seed <string>] [-SlideSize <PowerPointSlideSizePreset>] [-NoFooter] [-NoSlideNumber] [-ContinuationFormat <string>] [-Template <string>] [-Password <securestring>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficePowerPoint [-Path] <string> [-Content] <scriptblock> [-Force] [-Theme <OfficeThemeInput>] [-Author <string>] [-Date <DateTime>] [-Accent <OfficeColor>] [-Style <PowerPointCreativeDirectionPack>] [-Purpose <string>] [-LayoutStrategy <PowerPointAutoLayoutStrategy>] [-Seed <string>] [-SlideSize <PowerPointSlideSizePreset>] [-NoFooter] [-NoSlideNumber] [-ContinuationFormat <string>] [-Template <string>] [-SaveOptions <PowerPointSaveOptions>] [-Password <securestring>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -276,6 +276,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SaveOptions
+Native save options or a hashtable, applied when a completed content block is saved.
+
+```yaml
+Type: PowerPointSaveOptions
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Seed
 Stable deck seed; an individual slide can supply its own seed.
 
@@ -328,10 +344,10 @@ Accept wildcard characters: False
 Composition tuning layered on the theme; Auto uses the theme and purpose-matched recipe.
 
 ```yaml
-Type: PowerPointDeckStyle
+Type: PowerPointCreativeDirectionPack
 Parameter Sets: Live, Content
 Aliases: None
-Possible values: Auto, FieldProof, EditorialCaseStudy, TechnicalMap, QuietAppendix
+Possible values: Auto, Boardroom, FieldProof, EditorialCaseStudy, TechnicalMap, QuietAppendix
 
 Required: False
 Position: named

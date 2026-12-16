@@ -39,7 +39,7 @@ public sealed class PdfShapeBoundsResourceTests {
         var report = new PdfConversionReport();
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(200), OfficeLength.Points(200)),
+                Size = new OfficePageSize(OfficeLength.Points(200), OfficeLength.Points(200)),
                 Margins = { Left = OfficeLength.Points(10), Right = OfficeLength.Points(10), Top = OfficeLength.Points(30), Bottom = OfficeLength.Points(30) },
                 Header = { Offset = OfficeLength.Points(0) },
                 Footer = { Offset = OfficeLength.Points(0) }

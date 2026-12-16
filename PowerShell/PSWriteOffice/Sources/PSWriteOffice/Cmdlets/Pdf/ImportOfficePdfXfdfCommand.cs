@@ -10,6 +10,12 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Imports bounded DTD-free XFDF into native PDF forms, with atomic file output or a caller-owned live result.</summary>
 /// <example><summary>Fill a literal file from XFDF.</summary><code>Import-OfficePdfXfdf -LiteralPath './Form[1].pdf' -XfdfPath ./Values.xfdf -OutputPath ./Completed.pdf</code></example>
+/// <example>
+///   <summary>Copy answers between form versions.</summary>
+///   <code>$xfdf = Export-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2025-Contoso.pdf
+/// $xfdf | Import-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2026.pdf -OutputPath .\Forms\Vendor-Assessment-2026-Contoso.pdf</code>
+///   <para>Exports the values from last year's form and imports them into this year's version of the same form.</para>
+/// </example>
 [Cmdlet(VerbsData.Import, "OfficePdfXfdf", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument))]
 public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposable {
@@ -59,26 +65,25 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
         }
         foreach (var document in _documents) {
             if (!ShouldProcess("PDF document", "Import XFDF form data")) continue;
-            var changed = document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
-            bool adopted = OfficeDocumentContext.Replace(document, changed);
-            if (PassThru || !adopted) WriteObject(changed);
+            document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
+            if (PassThru) WriteObject(document);
         }
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         if (_inputs.Count == 0) return;
         foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
             if (!ShouldProcess(item.Output, "Import XFDF form data")) continue;
-            using var document = PdfDocument.Load(item.Input, read, _stop.Token);
-            var changed = document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
+            var document = PdfDocument.Load(item.Input, read, _stop.Token);
             bool transferred = false;
             try {
-                changed.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+                document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
+                document.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
                 if (PassThru) {
-                    WriteObject(changed);
+                    WriteObject(document);
                     transferred = true;
                 }
-            } finally { if (!transferred) changed.Dispose(); }
+            } finally { if (!transferred) document.Dispose(); }
         }
     }
     /// <inheritdoc />

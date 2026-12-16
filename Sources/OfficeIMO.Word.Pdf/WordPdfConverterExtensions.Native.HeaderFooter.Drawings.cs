@@ -148,7 +148,11 @@ namespace OfficeIMO.Word.Pdf {
             public global::OfficeIMO.OfficeAlignment Align { get; }
             public PdfCore.PdfImageStyle Style { get; }
 
-            public PdfCore.PdfHeaderFooterImage ToPdfImage() => new(Data, global::OfficeIMO.OfficeLength.Points(Width), global::OfficeIMO.OfficeLength.Points(Height), Align, Style);
+            public PdfCore.PdfHeaderFooterImage ToPdfImage() {
+                PdfCore.PdfImageStyle style = Style.Clone();
+                style.Alignment = Align;
+                return new(Data, global::OfficeIMO.OfficeLength.Points(Width), global::OfficeIMO.OfficeLength.Points(Height), style);
+            }
         }
 
         private sealed class NativeHeaderFooterShape {

@@ -17,7 +17,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtfDocument.ToWord();
 
-        WordFootNote footNote = Assert.Single(word.FootNotes);
+        WordFootnote footNote = Assert.Single(word.Footnotes);
         Assert.NotNull(footNote.ParentParagraph);
         Assert.Contains(word.Paragraphs, item => item.Text == "Body");
         Assert.Contains(footNote.Paragraphs!, item => item.Text == "Footnote body");

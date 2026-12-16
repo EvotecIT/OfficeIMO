@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Renames a table and every parsed structured reference to it across the workbook.</summary>
-        public string RenameTable(
+        internal string RenameTable(
             string tableOrRange,
             string newName,
             ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Strict) {
@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel {
         /// Replaces the ordered table-column schema and optionally resizes the table. The table's top-left
         /// cell remains fixed; callers retain control of data outside the new table rectangle.
         /// </summary>
-        public IReadOnlyList<ExcelTableColumnInfo> SetTableSchema(
+        internal IReadOnlyList<ExcelTableColumnInfo> SetTableSchema(
             string tableOrRange,
             IReadOnlyList<string> columnNames,
             string? newRange = null) => SetTableSchemaCore(
@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Resizes a table while retaining its current ordered column names.</summary>
         /// <remarks>Calculated columns fill their formula into the empty cells of data rows the table gains.</remarks>
-        public IReadOnlyList<ExcelTableColumnInfo> ResizeTable(string tableOrRange, string newRange) {
+        internal IReadOnlyList<ExcelTableColumnInfo> ResizeTable(string tableOrRange, string newRange) {
             string tableName = ResolveTableName(tableOrRange);
             int previousDataEnd = TableDataRows(tableName).LastRow;
             IReadOnlyList<ExcelTableColumnInfo> result = SetTableSchemaCore(

@@ -9,10 +9,10 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsUpdatesPageNumbers() {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFields.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
+                document.AddParagraph("Page 1").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 document.AddPageBreak();
                 document.AddParagraph("Page 2");
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.UpdateFields();
                 document.Save();
             }
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsWithoutToc() {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsNoToc.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
+                document.AddParagraph("Page 1").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 document.AddPageBreak();
                 document.AddParagraph("Page 2").AddPageNumber();
                 document.AddPageBreak();
@@ -57,10 +57,10 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsPreservesSettingWhenTocPresent() {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsToc.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
+                document.AddParagraph("Page 1").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 document.AddPageBreak();
                 document.AddParagraph("Page 2");
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.UpdateFields();
                 document.Save();
             }

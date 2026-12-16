@@ -158,13 +158,13 @@ public static partial class HtmlExcelConverterExtensions {
         if (run.BoldSpecified) cell.Bold(run.Bold);
         if (run.ItalicSpecified) cell.Italic(run.Italic);
         if (run.UnderlineSpecified) {
-            if (run.UnderlineStyle.HasValue) cell.Underline(run.UnderlineStyle.Value);
+            if (run.UnderlineStyle.HasValue) cell.UnderlineStyle(run.UnderlineStyle.Value);
             else cell.Underline(run.Underline);
         }
         if (run.StrikethroughSpecified) cell.Strikethrough(run.Strikethrough);
-        if (run.VerticalTextAlignment.HasValue) cell.VerticalTextAlignment(run.VerticalTextAlignment.Value);
+        if (run.VerticalTextAlignment.HasValue) cell.Baseline(run.VerticalTextAlignment.Value);
         if (!string.IsNullOrWhiteSpace(run.FontFamily)) cell.FontFamily(run.FontFamily!);
         if (run.FontSize.HasValue) cell.FontSize(run.FontSize.Value);
-        if (run.Color.HasValue) cell.Color(run.Color.Value);
+        if (run.Color.HasValue) cell.FontColor(run.Color.Value);
     }
 }

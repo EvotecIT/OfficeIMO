@@ -149,7 +149,7 @@ public sealed class BibliographyCodecContractTests {
     public void Safe_custom_types_survive_strict_same_format_writes(string? source, BibliographyFormat format, string expectedType) {
         BibliographyDocument document;
         if (source is null) {
-            document = new BibliographyDocument(format);
+            document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
             document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Unknown, NativeType = expectedType, Title = "Type" });
         } else {
             document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = format });
@@ -192,7 +192,7 @@ public sealed class BibliographyCodecContractTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Missing_keys_receive_unique_deterministic_fallbacks(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "First" });
         document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Second" });
 
@@ -207,7 +207,7 @@ public sealed class BibliographyCodecContractTests {
 
     [Fact]
     public void Strict_write_rejects_duplicate_keys() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "First" });
         document.Items.Add(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "Second" });
 
@@ -228,7 +228,7 @@ public sealed class BibliographyCodecContractTests {
     }
 
     private static BibliographyDocument CreateDocument() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem {
             Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Interoperable Bibliographies", ContainerTitle = "Journal of Formats",
             Publisher = "Example Press", PublisherPlace = "Warsaw", Volume = "12", Issue = "3", Pages = "10-20", Abstract = "A format-neutral test.", Language = "en", Url = "https://example.test/item"

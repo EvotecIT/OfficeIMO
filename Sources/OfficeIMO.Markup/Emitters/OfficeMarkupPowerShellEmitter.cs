@@ -437,7 +437,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
                             sb.AppendLine($"{chartOptions}.Width = [OfficeIMO.OfficeLength]::Pixels({width})");
                             sb.AppendLine($"{chartOptions}.Height = [OfficeIMO.OfficeLength]::Pixels({height})");
                             sb.AppendLine($"{chartOptions}.Title = {PsString(chart.Title ?? string.Empty)}");
-                            sb.AppendLine($"$null = {chartWorksheetExpression}.AddChart([OfficeIMO.OfficeChartType]::{OfficeMarkupChartKindResolver.Resolve(chart.ChartType)}, {PsString(chart.Source!)}, {chartOptions})");
+                            sb.AppendLine($"$null = {chartWorksheetExpression}.AddChart([OfficeIMO.OfficeChartType]::{OfficeMarkupChartKindResolver.Resolve(chart.ChartTypeText)}, {PsString(chart.Source!)}, {chartOptions})");
                         } else {
                             sb.AppendLine($"# TODO: bind chart source {PsString(chart.Source!)} to an Excel range or table before adding the chart at {PsString(chartCell ?? "A1")}.");
                         }
@@ -490,7 +490,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
             }
 
             if (!string.IsNullOrWhiteSpace(fontColor)) {
-                sb.AppendLine($"{fluent}::Color({subject}, [OfficeIMO.OfficeColor]::Parse({PsString(fontColor!)}))");
+                sb.AppendLine($"{fluent}::FontColor({subject}, [OfficeIMO.OfficeColor]::Parse({PsString(fontColor!)}))");
             }
 
             if (!string.IsNullOrWhiteSpace(bold) && IsTruthy(bold!)) {
@@ -553,7 +553,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
             case OfficeMarkupImageBlock image:
                 return image.Source;
             case OfficeMarkupChartBlock chart:
-                return chart.Title ?? chart.Source ?? chart.ChartType;
+                return chart.Title ?? chart.Source ?? chart.ChartTypeText;
             case OfficeMarkupTextBoxBlock textBox:
                 return textBox.Text;
             case OfficeMarkupColumnBlock column:
@@ -603,7 +603,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
 
     private static bool EmitChartData(OfficeMarkupChartBlock chart, string variableName, StringBuilder sb) {
         if (chart.Data.Count < 2 || chart.Data[0].Count < 2) {
-            sb.AppendLine($"# Add {chart.ChartType} chart from source {chart.Source ?? string.Empty}.");
+            sb.AppendLine($"# Add {chart.ChartTypeText} chart from source {chart.Source ?? string.Empty}.");
             return false;
         }
 

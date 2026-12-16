@@ -14,7 +14,7 @@ public sealed class IWorkCurrencyFormatCorpusTests {
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Fixture("json")));
         Assert.Equal(manifest.RootElement.GetProperty("sourceSha256").GetString(),
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Fixture("numbers")))).ToLowerInvariant());
-        IWorkNumbersProjection projection = IWorkSourceDocument.Load(Fixture("numbers")).ReadNumbers();
+        IWorkNumbersProjection projection = IWorkDocument.Load(Fixture("numbers")).ReadNumbers();
         IWorkTable table = Assert.Single(Assert.Single(projection.Sheets).Tables);
         Assert.Equal(manifest.RootElement.GetProperty("cases").GetArrayLength(), table.RowCount);
         Assert.DoesNotContain(projection.Diagnostics, d => d.Code == "IWORK_TABLE_NUMBER_FORMAT_UNSUPPORTED");
@@ -38,7 +38,7 @@ public sealed class IWorkCurrencyFormatCorpusTests {
     [Fact]
     public void Saved_currency_amounts_keep_identifiers_and_explicit_display_approximation() {
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Fixture("json")));
-        using var result = IWorkSourceDocument.Load(Fixture("numbers"), IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(Fixture("numbers"), IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_TABLE_NUMBER_FORMAT_UNSUPPORTED");
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_CURRENCY_DISPLAY_APPROXIMATED"
@@ -55,7 +55,7 @@ public sealed class IWorkCurrencyFormatCorpusTests {
             Assert.Equal(expected.GetProperty("value").GetDouble(), Assert.IsType<double>(cell.Value), 12);
             var visual = Assert.Single(snapshot.Cells, c => c.Row == row);
             Assert.Equal(expected.GetProperty("destinationDisplayText").GetString(), visual.Text);
-            if (expected.GetProperty("negativeStyle").GetInt32() is 1 or 3) Assert.Equal("FF0000", visual.Style.FontColorHex);
+            if (expected.GetProperty("negativeStyle").GetInt32() is 1 or 3) Assert.Equal("FF0000", visual.Style.FontColor?.ToRgbHex());
         }
     }
 }

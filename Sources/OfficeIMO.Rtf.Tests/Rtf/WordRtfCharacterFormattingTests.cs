@@ -27,9 +27,9 @@ public class WordRtfCharacterFormattingTests {
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "nd" && run.VerticalPosition == RtfVerticalPosition.Superscript);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "2" && run.VerticalPosition == RtfVerticalPosition.Subscript);
 
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "nd" && run.VerticalTextAlignment == WordVerticalTextPosition.Superscript);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "nd" && run.Baseline == OfficeTextBaseline.Superscript);
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == "2" && run.FontSize?.ToPoints() == 17.5);
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "2" && run.VerticalTextAlignment == WordVerticalTextPosition.Subscript);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "2" && run.Baseline == OfficeTextBaseline.Subscript);
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == " H" && run.VerticalTextAlignment == null);
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == "O" && run.VerticalTextAlignment == null);
     }
@@ -59,7 +59,7 @@ public class WordRtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Double").DoubleStrikethrough();
-        paragraph.AddText("Caps").CapsStyle(WordCapsStyle.Caps);
+        paragraph.AddText("Caps").Capitalization(OfficeCapitalization.AllCaps);
         paragraph.AddText("Small").SmallCaps();
         paragraph.AddText("Plain");
 
@@ -73,9 +73,9 @@ public class WordRtfCharacterFormattingTests {
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Small" && run.CapsStyle == RtfCapsStyle.SmallCaps);
         Assert.Contains(rtfParagraph.Runs, run => run.Text == "Plain" && !run.DoubleStrikethrough && run.CapsStyle == RtfCapsStyle.None);
         Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Double" && run.DoubleStrikethrough);
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Caps" && run.CapsStyle == WordCapsStyle.Caps);
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Small" && run.CapsStyle == WordCapsStyle.SmallCaps);
-        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Plain" && !run.DoubleStrikethrough && run.CapsStyle == WordCapsStyle.None);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Caps" && run.Capitalization == OfficeCapitalization.AllCaps);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Small" && run.Capitalization == OfficeCapitalization.SmallCaps);
+        Assert.Contains(roundTrip.Paragraphs, run => run.Text == "Plain" && !run.DoubleStrikethrough && run.Capitalization == OfficeCapitalization.None);
     }
 
     [Fact]
@@ -90,9 +90,9 @@ public class WordRtfCharacterFormattingTests {
         using WordDocument word = rtfDocument.ToWord();
 
         Assert.Contains(word.Paragraphs, run => run.Text == "Double" && run.DoubleStrikethrough);
-        Assert.Contains(word.Paragraphs, run => run.Text == "Caps" && run.CapsStyle == WordCapsStyle.Caps);
-        Assert.Contains(word.Paragraphs, run => run.Text == "Small" && run.CapsStyle == WordCapsStyle.SmallCaps);
-        Assert.Contains(word.Paragraphs, run => run.Text == "Plain" && !run.DoubleStrikethrough && run.CapsStyle == WordCapsStyle.None);
+        Assert.Contains(word.Paragraphs, run => run.Text == "Caps" && run.Capitalization == OfficeCapitalization.AllCaps);
+        Assert.Contains(word.Paragraphs, run => run.Text == "Small" && run.Capitalization == OfficeCapitalization.SmallCaps);
+        Assert.Contains(word.Paragraphs, run => run.Text == "Plain" && !run.DoubleStrikethrough && run.Capitalization == OfficeCapitalization.None);
     }
 
     [Fact]

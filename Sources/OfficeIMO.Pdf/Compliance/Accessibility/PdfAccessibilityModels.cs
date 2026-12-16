@@ -27,7 +27,7 @@ public enum PdfAccessibilityConditionStatus {
 }
 
 /// <summary>Severity of one accessibility finding.</summary>
-public enum PdfAccessibilityFindingSeverity {
+public enum PdfAccessibilityFindingOutcome {
     /// <summary>The object fails a machine-checkable condition.</summary>
     Error,
     /// <summary>A person must review the item; it is not a pass.</summary>
@@ -97,12 +97,12 @@ public sealed class PdfAccessibilityConditionResult {
 
 /// <summary>One located accessibility problem or review item.</summary>
 public sealed class PdfAccessibilityFinding {
-    internal PdfAccessibilityFinding(PdfAccessibilityCondition condition, string? veraPdfRule, PdfAccessibilityFindingSeverity severity,
+    internal PdfAccessibilityFinding(PdfAccessibilityCondition condition, string? veraPdfRule, PdfAccessibilityFindingOutcome severity,
         int? pageNumber, int? objectNumber, int? structureElementObjectNumber, string? structureType, string message) {
         Checkpoint = condition.Checkpoint;
         ConditionId = condition.ConditionId;
         VeraPdfRule = veraPdfRule;
-        Severity = severity;
+        Outcome = severity;
         PageNumber = pageNumber;
         ObjectNumber = objectNumber;
         StructureElementObjectNumber = structureElementObjectNumber;
@@ -119,11 +119,11 @@ public sealed class PdfAccessibilityFinding {
     /// <summary>The veraPDF PDF/UA-1 rule this finding corresponds to, when one exists.</summary>
     public string? VeraPdfRule { get; }
 
-    /// <summary>Severity of the finding.</summary>
-    public PdfAccessibilityFindingSeverity Severity { get; }
+    /// <summary>Outcome of the finding: error, warning, review or indeterminate.</summary>
+    public PdfAccessibilityFindingOutcome Outcome { get; }
 
     /// <summary>True when a person must decide the item.</summary>
-    public bool RequiresHumanReview => Severity == PdfAccessibilityFindingSeverity.Review;
+    public bool RequiresHumanReview => Outcome == PdfAccessibilityFindingOutcome.Review;
 
     /// <summary>One-based page number, or null for document-level findings.</summary>
     public int? PageNumber { get; }

@@ -10,7 +10,7 @@ internal sealed class ShapeBlock : IPdfBlock {
     public OfficeAlignment Alignment => (Style ?? new PdfDrawingStyle()).Alignment;
     public double SpacingBefore => (Style ?? new PdfDrawingStyle()).SpacingBefore.ToPoints();
     public double SpacingAfter => (Style ?? new PdfDrawingStyle()).SpacingAfter.ToPoints();
-    public string? AlternativeText => Style?.AlternativeText;
+    public string? AltText => Style?.AltText;
     public bool Decorative => Style?.Decorative == true;
 
     public ShapeBlock(OfficeShape shape, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {

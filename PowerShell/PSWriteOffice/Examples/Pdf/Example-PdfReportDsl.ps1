@@ -15,12 +15,12 @@ $services = @(
 )
 
 New-OfficePdf -Path $path -Theme Modern {
-    Set-OfficePdfMetadata -Title 'PDF Service Review' -Author 'PSWriteOffice' -Subject 'Generated PDF report'
+    Set-OfficePdfDocumentProperty -Title 'PDF Service Review' -Author 'PSWriteOffice' -Subject 'Generated PDF report'
     Set-OfficePdfPageSetup -PageSize A4 -Margin 42
     Set-OfficePdfBackground -Color '#FFFFFF'
     PdfBackgroundShape -Shape TopBand -Height 92 -FillColor '#DBEAFE' -FillOpacity 0.8
-    PdfBackgroundShape -Shape Ellipse -X 420 -Y 670 -Width 96 -Height 70 -FillColor '#99F6E4' -FillOpacity 0.35
-    Set-OfficePdfPageBorder -Color '#0F766E' -Width 1.2 -Inset 24 -Opacity 0.75
+    PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 670 -Width 96 -Height 70 -FillColor '#99F6E4' -FillOpacity 0.35
+    Set-OfficePdfPageBorder -StrokeColor '#0F766E' -StrokeWidth 1.2 -Inset 24 -Opacity 0.75
     Set-OfficePdfHeader 'PSWriteOffice PDF report'
     Set-OfficePdfFooter 'Page {page}/{pages}'
 
@@ -34,7 +34,7 @@ New-OfficePdf -Path $path -Theme Modern {
         PdfText ', layout rows, links, and attachments from PSWriteOffice.'
     }
     PdfPanel 'The PDF cmdlets are thin adapters over OfficeIMO.Pdf, so reusable document behavior stays in the engine.'
-    PdfHorizontalRule -Color '#0F766E' -Thickness 1.5 -SpacingBefore 10 -SpacingAfter 12
+    PdfHorizontalRule -StrokeColor '#0F766E' -StrokeWidth 1.5 -SpacingBefore 10 -SpacingAfter 12
 
     PdfRow -Gap 18 -ColumnSeparatorColor '#CBD5E1' {
         PdfColumn -Weight 38 {

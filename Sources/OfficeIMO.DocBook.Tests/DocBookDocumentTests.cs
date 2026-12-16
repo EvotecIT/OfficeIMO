@@ -7,7 +7,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void CreatesEditsValidatesAndReopensBothProfiles(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile); document.Title = "Guide";
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile }); document.Title = "Guide";
         DocBookNode section = document.AddSection("Start"); section.AddParagraph("Hello");
         section.AddItemizedList().AddListItem("One");
         section.AddProgramListing("dotnet test", "shell");
@@ -28,17 +28,17 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void ExactSchemaProfileAndValidationScopeAreExposed() {
-        DocBookValidationResult four = DocBookDocument.CreateBook(DocBookProfile.DocBook45).Validate();
+        DocBookValidationResult four = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = DocBookProfile.DocBook45 }).Validate();
         Assert.Equal("-//OASIS//DTD DocBook XML V4.5//EN", four.SchemaProfile.DtdPublicId);
         Assert.False(four.IsOfficialSchemaValidated);
-        DocBookValidationResult five = DocBookDocument.CreateBook(DocBookProfile.DocBook52).Validate();
+        DocBookValidationResult five = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = DocBookProfile.DocBook52 }).Validate();
         Assert.EndsWith("/rng/docbook.rng", five.SchemaProfile.RelaxNgUri);
         Assert.EndsWith("/sch/docbook.sch", five.SchemaProfile.SchematronUri);
     }
 
     [Fact]
     public void ValidationReportsAMissingRootInsteadOfThrowing() {
-        DocBookDocument document = DocBookDocument.CreateArticle();
+        DocBookDocument document = DocBookDocument.Create();
         document.Xml.Root!.Remove();
 
         DocBookValidationResult validation = document.Validate();
@@ -112,7 +112,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedAuthorTextUsesPersonNameContent(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
 
         DocBookNode author = document.Root.Add(DocBookNodeKind.Author, "Jane Doe");
         DocBookNode personName = Assert.Single(author.Children);
@@ -143,7 +143,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45, "chapterinfo")]
     [InlineData(DocBookProfile.DocBook52, "info")]
     public void TypedBookComponentMetadataUsesProfileSpecificContainer(DocBookProfile profile, string expectedName) {
-        DocBookDocument document = DocBookDocument.CreateBook(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile });
         document.AddParagraph("Body");
         DocBookNode chapter = document.Root.Children.Single(node => node.Name == "chapter");
 
@@ -171,7 +171,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TitlelessTableUsesInformalTable(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode table = document.Root.AddTable();
         DocBookNode group = table.Add(DocBookNodeKind.TableGroup);
         group.SetAttribute("cols", "1");
@@ -202,7 +202,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook52, "-1")]
     [InlineData(DocBookProfile.DocBook52, "many")]
     public void ValidationRequiresPositiveCalsColumnCount(DocBookProfile profile, string? columns) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode group = document.Root.AddTable().Add(DocBookNodeKind.TableGroup);
         if (columns != null) group.SetAttribute("cols", columns);
         group.Add(DocBookNodeKind.TableBody).Add(DocBookNodeKind.Row).Add(DocBookNodeKind.Entry, "Value");
@@ -245,7 +245,7 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void CrossReferenceRejectsDirectTextAndValidationRejectsTextContent() {
-        DocBookDocument document = DocBookDocument.CreateArticle();
+        DocBookDocument document = DocBookDocument.Create();
         Assert.Throws<ArgumentException>(() => document.Root.Add(DocBookNodeKind.CrossReference, "Label"));
         DocBookNode crossReference = document.AddParagraph(string.Empty).Add(DocBookNodeKind.CrossReference);
         Assert.Throws<InvalidOperationException>(() => crossReference.Text = "Label");
@@ -269,7 +269,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedMetadataContainersRejectDirectText(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
 
         Assert.Throws<ArgumentException>(() => document.Root.Add(DocBookNodeKind.Info, "metadata"));
         Assert.Throws<ArgumentException>(() => document.AddSection("Section").Add(DocBookNodeKind.Info, "metadata"));
@@ -285,7 +285,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook52, "")]
     [InlineData(DocBookProfile.DocBook52, "  ")]
     public void AddImageRejectsBlankReferencesBeforeMutation(DocBookProfile profile, string? fileReference) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
 
         ArgumentException error = fileReference is null
             ? Assert.Throws<ArgumentNullException>(() => document.Root.AddImage(fileReference!))
@@ -309,7 +309,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void ElementOnlyTypedNodesRejectDirectTextAndEmptyListsAreInvalid(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNodeKind[] elementOnlyKinds = {
             DocBookNodeKind.Section,
             DocBookNodeKind.ItemizedList,
@@ -422,7 +422,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedBookAdditionsUseATitledChapterContainer(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateBook(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile });
 
         document.AddParagraph("Body");
 
@@ -488,7 +488,7 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void SharedModelRoundTripRetainsTypedHierarchy() {
-        DocBookDocument document = DocBookDocument.CreateBook(DocBookProfile.DocBook45); document.Title = "T";
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = DocBookProfile.DocBook45 }); document.Title = "T";
         document.AddSection("S").AddParagraph("P");
         var model = document.ToOfficeDocumentModelWithReport().Value;
         Assert.Equal(OfficeDocumentFormat.DocBook, model.Format);
@@ -785,7 +785,7 @@ public sealed class DocBookDocumentTests {
         DocBookDocument restored = converted.Value.ToDocBookWithReport().Value;
         Assert.Contains("urn:extension", restored.ToDocBook());
 
-        DocBookDocument docBook4 = DocBookDocument.CreateArticle(DocBookProfile.DocBook45);
+        DocBookDocument docBook4 = DocBookDocument.Create(new DocBookCreateOptions { Profile = DocBookProfile.DocBook45 });
         docBook4.AddParagraph("See ").AddLink("site", "https://example.test");
         DocBookDocument roundTripped = docBook4.ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Kind = DocBookDocumentKind.Article, Profile = DocBookProfile.DocBook45 }).Value;
         Assert.Contains("<ulink", roundTripped.ToDocBook());
@@ -855,7 +855,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void AddLinkWrapsBlockContainersAndRejectsMetadataContainers(DocBookProfile profile) {
-        DocBookDocument article = DocBookDocument.CreateArticle(profile);
+        DocBookDocument article = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         article.Root.AddLink("Root", "https://example.test/root");
         article.AddSection("Section").AddLink("Section", "https://example.test/section");
 
@@ -865,7 +865,7 @@ public sealed class DocBookDocumentTests {
         Assert.Throws<InvalidOperationException>(() =>
             article.Root.Add(DocBookNodeKind.Info).AddLink("Metadata", "https://example.test/metadata"));
 
-        DocBookDocument book = DocBookDocument.CreateBook(profile);
+        DocBookDocument book = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile });
         book.Root.AddLink("Book", "https://example.test/book");
 
         XElement bookLink = book.Xml.Descendants().Single(element => element.Name.LocalName == "link" || element.Name.LocalName == "ulink");
@@ -878,7 +878,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedLinksRequireTargetsAndLinkHelpersRejectBlankTargets(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode paragraph = document.AddParagraph("Body");
         paragraph.Add(DocBookNodeKind.Link, "Site");
 
@@ -891,7 +891,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void InlineContainersRejectTypedBlockChildrenAndValidationCatchesParsedPlacement(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         Assert.Throws<InvalidOperationException>(() => document.AddParagraph("Body").AddSection("Nested"));
         Assert.Throws<InvalidOperationException>(() => document.AddSection("Section").Children
             .Single(child => child.Kind == DocBookNodeKind.Title).AddParagraph("Nested"));
@@ -907,7 +907,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void ElementOnlyTypedContainersRejectUnsupportedChildrenBeforeMutation(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode table = document.Root.AddTable("Values");
         DocBookNode group = table.Add(DocBookNodeKind.TableGroup);
         group.SetAttribute("cols", "1");
@@ -952,7 +952,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedTableHeadersAreInsertedBeforeBodies(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode group = document.Root.AddTable().Add(DocBookNodeKind.TableGroup);
         group.SetAttribute("cols", "1");
         group.Add(DocBookNodeKind.TableBody).Add(DocBookNodeKind.Row).Add(DocBookNodeKind.Entry, "Body");
@@ -1022,7 +1022,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedSingletonChildrenRejectDuplicatesAndValidationCatchesParsedDuplicates(DocBookProfile profile) {
-        DocBookDocument document = DocBookDocument.CreateArticle(profile);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode section = document.AddSection("Section");
         section.Add(DocBookNodeKind.Subtitle, "Subtitle");
         DocBookNode group = section.AddTable().Add(DocBookNodeKind.TableGroup);
@@ -1075,14 +1075,14 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedMetadataCreationReusesOneContainerAndValidationRejectsDuplicates(DocBookProfile profile) {
-        DocBookDocument article = DocBookDocument.CreateArticle(profile);
+        DocBookDocument article = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         article.Root.Add(DocBookNodeKind.Info);
         article.Root.Add(DocBookNodeKind.Info);
         DocBookNode section = article.AddSection("Section");
         section.Add(DocBookNodeKind.Info);
         section.Add(DocBookNodeKind.Info);
 
-        DocBookDocument book = DocBookDocument.CreateBook(profile);
+        DocBookDocument book = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile });
         book.Root.Add(DocBookNodeKind.Info);
         book.Root.Add(DocBookNodeKind.Info);
         book.AddParagraph("Body");
@@ -1107,7 +1107,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
     public void TypedTitlesAndSubtitlesAreInsertedBeforeBodyAndValidationRejectsLateParsedHeaders(DocBookProfile profile) {
-        DocBookDocument article = DocBookDocument.CreateArticle(profile);
+        DocBookDocument article = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode section = article.Root.Add(DocBookNodeKind.Section);
         section.AddParagraph("Body");
         section.Add(DocBookNodeKind.Subtitle, "Late subtitle");
@@ -1122,7 +1122,7 @@ public sealed class DocBookDocumentTests {
         table.Add(DocBookNodeKind.Title, "Late table");
         Assert.Equal("title", table.Children.First().Name);
 
-        DocBookDocument book = DocBookDocument.CreateBook(profile);
+        DocBookDocument book = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile });
         book.AddParagraph("Book body");
         DocBookNode chapter = book.Root.Children.Single(child => child.Name == "chapter");
         chapter.Children.Single(child => child.Kind == DocBookNodeKind.Title).Remove();
@@ -1202,7 +1202,7 @@ public sealed class DocBookDocumentTests {
     public async System.Threading.Tasks.Task PathSaveAndAsyncLoadReopenTheCommittedArtifact() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-docbook-" + Guid.NewGuid().ToString("N") + ".docbook");
         try {
-            DocBookDocument document = DocBookDocument.CreateBook(); document.Title = "Path";
+            DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book }); document.Title = "Path";
             await document.SaveAsync(path);
             using var stream = File.OpenRead(path);
             Assert.Equal("Path", (await DocBookDocument.LoadAsync(stream)).Title);
@@ -1221,7 +1221,7 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void DocBookFourLinkUsesUlinkAndExactDtdIsRequiredForCleanProfile() {
-        DocBookDocument document = DocBookDocument.CreateArticle(DocBookProfile.DocBook45);
+        DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = DocBookProfile.DocBook45 });
         document.AddParagraph("See ").AddLink("site", "https://example.test/");
         Assert.Contains(document.Xml.Descendants(), e => e.Name.LocalName == "ulink" && (string?)e.Attribute("url") == "https://example.test/");
         Assert.DoesNotContain(document.Validate().Diagnostics, d => d.Code == "DB005");
@@ -1894,7 +1894,7 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void SharedConversionBoundsCumulativeSectionHeadingPaths() {
-        DocBookDocument document = DocBookDocument.CreateArticle();
+        DocBookDocument document = DocBookDocument.Create();
         DocBookNode first = document.AddSection(new string('a', 2_000));
         DocBookNode second = first.AddSection(new string('b', 2_000));
         second.AddSection(new string('c', 2_000));
@@ -1912,7 +1912,7 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook45, "sectioninfo")]
     [InlineData(DocBookProfile.DocBook52, "info")]
     public void TypedSectionMetadataPrecedesTitle(DocBookProfile profile, string expectedName) {
-        DocBookDocument created = DocBookDocument.CreateArticle(profile);
+        DocBookDocument created = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
         DocBookNode section = created.AddSection("Section");
         DocBookNode info = section.Add(DocBookNodeKind.Info);
 
@@ -1970,7 +1970,7 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void SharedForwardConversionBoundsNativeEdits() {
-        DocBookDocument deep = DocBookDocument.CreateArticle();
+        DocBookDocument deep = DocBookDocument.Create();
         XElement parent = deep.Xml.Root!;
         for (int depth = 0; depth < 8; depth++) {
             var child = new XElement(deep.Xml.Root!.Name.Namespace + "section");
@@ -1980,7 +1980,7 @@ public sealed class DocBookDocumentTests {
         Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureDepth = 4 }));
 
-        DocBookDocument metadataDeep = DocBookDocument.CreateArticle();
+        DocBookDocument metadataDeep = DocBookDocument.Create();
         XElement metadataParent = metadataDeep.Xml.Root!;
         for (int depth = 0; depth < 8; depth++) {
             var child = new XElement(metadataDeep.Xml.Root!.Name.Namespace + "info");
@@ -1990,7 +1990,7 @@ public sealed class DocBookDocumentTests {
         Assert.Throws<InvalidDataException>(() => metadataDeep.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureDepth = 4 }));
 
-        DocBookDocument wide = DocBookDocument.CreateArticle();
+        DocBookDocument wide = DocBookDocument.Create();
         wide.Xml.Root!.Add(
             new XElement(wide.Xml.Root.Name.Namespace + "para", "One"),
             new XElement(wide.Xml.Root.Name.Namespace + "para", "Two"));

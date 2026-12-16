@@ -51,14 +51,15 @@ public partial class PdfRedactionApplierTests {
                 Assert.DoesNotContain("Word", WithoutPdfNames(external.Output), StringComparison.OrdinalIgnoreCase);
         }
         if (scope == "ArtifactsOnly") {
-            Assert.False(source.Redactions.Verify(new PdfRedactionVerificationOptions {
+            using PdfDocument unredacted = PdfDocument.Load(input, new PdfLoadOptions { IncludeArtifactText = false });
+            Assert.False(unredacted.Redactions.Verify(new PdfRedactionVerificationOptions {
                 CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false
             }.RequireRemovedText("Word")).IsVerified);
             // Manual geometry must also inspect artifacts, and verification must reject an unapplied area.
-            PdfRedactionPlan manual = source.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 735, 220, 35) });
+            PdfRedactionPlan manual = unredacted.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 735, 220, 35) });
             Assert.Contains(manual.Matches, static match => match.Kind == PdfRedactionMatchKind.TextBlock);
-            Assert.False(source.Redactions.VerifyAppliedPlan(manual, new PdfRedactionVerificationOptions()).IsVerified);
-            byte[] manualOutput = source.Redactions.Apply(manual.Areas).ToBytes();
+            Assert.False(unredacted.Redactions.VerifyAppliedPlan(manual, new PdfRedactionVerificationOptions()).IsVerified);
+            byte[] manualOutput = unredacted.Edited(copy => copy.Redactions.Apply(manual.Areas)).ToBytes();
             using var manualReader = UglyToad.PdfPig.PdfDocument.Open(manualOutput);
             Assert.DoesNotContain("Word header", manualReader.GetPage(1).Text, StringComparison.Ordinal);
         }

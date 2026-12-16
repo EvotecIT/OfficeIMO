@@ -56,8 +56,8 @@ public sealed partial class RtfDocumentSettings {
     /// <summary>Hyphenation hot zone represented by <c>\hyphhotz</c>.</summary>
     public OfficeLength? HyphenationZone { get; set; }
 
-    /// <summary>Whether facing pages are explicitly enabled or disabled.</summary>
-    public bool? FacingPages { get; set; }
+    /// <summary>Whether odd and even pages use different headers and footers (<c>\facingp</c>), or null when not set.</summary>
+    public bool? DifferentOddAndEvenPages { get; set; }
 
     /// <summary>Whether mirrored margins are explicitly enabled or disabled.</summary>
     public bool? MirrorMargins { get; set; }
@@ -279,7 +279,7 @@ public sealed partial class RtfDocumentSettings {
         HyphenateCaps.HasValue ||
         ConsecutiveHyphenLimit.HasValue ||
         HyphenationZoneTwips.HasValue ||
-        FacingPages.HasValue ||
+        DifferentOddAndEvenPages.HasValue ||
         MirrorMargins.HasValue ||
         FormProtection.HasValue ||
         RevisionProtection.HasValue ||

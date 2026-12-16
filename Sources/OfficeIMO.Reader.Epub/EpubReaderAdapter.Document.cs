@@ -34,16 +34,6 @@ internal static partial class EpubReaderAdapter {
         }
     }
 
-    /// <summary>Reads an EPUB file into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(string epubPath, ReaderOptions? readerOptions = null, EpubLoadOptions? epubOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(epubPath, readerOptions, epubOptions, cancellationToken), indented);
-    }
-
-    /// <summary>Reads an EPUB stream into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(Stream epubStream, string? sourceName = null, ReaderOptions? readerOptions = null, EpubLoadOptions? epubOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(epubStream, sourceName, readerOptions, epubOptions, cancellationToken), indented);
-    }
-
     private static OfficeDocumentReadResult BuildEpubDocumentResult(EpubDocument document, SourceMetadata source, ReaderOptions readerOptions, CancellationToken cancellationToken,
         ReaderInputKind kind = ReaderInputKind.Epub) {
         ReaderChunk[] chunks = ReadDocument(document, source, readerOptions, cancellationToken, kind).ToArray();
@@ -141,7 +131,7 @@ internal static partial class EpubReaderAdapter {
             SourceId = source.SourceId,
             SourceHash = source.SourceHash,
             LastWriteUtc = source.LastWriteUtc,
-            LengthBytes = source.LengthBytes,
+            Length = source.Length,
             Title = document.Title,
             Author = document.Creator
         };

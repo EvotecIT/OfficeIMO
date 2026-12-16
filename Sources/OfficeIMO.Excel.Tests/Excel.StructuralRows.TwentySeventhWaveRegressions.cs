@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
         private static int PlanWithLegacyCommentRuns(int runCount) {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetCommentRichText(
+            sheet.AddComment(
                 2,
                 1,
                 Enumerable.Range(0, runCount)

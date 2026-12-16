@@ -32,7 +32,7 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("proposal.docx");
 
 WordParagraph scope = document.AddParagraph("The project covers 12 sites.");
-scope.AddComment("Alice Smith", "AS", "Confirm the site count with operations.");
+scope.AddComment("Confirm the site count with operations.", "Alice Smith", "AS");
 
 document.TrackChanges = true;
 document.Save();
@@ -78,7 +78,7 @@ using WordDocument document = WordDocument.Load("contract-draft.docx");
 WordRevisionOperationReport report = document.AcceptRevisions(new WordRevisionFilter { Author = "Legal" });
 Console.WriteLine(report);
 
-document.RejectRevisions("External reviewer");
+document.RejectRevisions(new WordRevisionFilter { Author = "External reviewer" });
 document.Save("contract-clean.docx");
 ```
 

@@ -76,9 +76,7 @@ internal static class OneNoteFileExtraction {
             cancellationToken.ThrowIfCancellationRequested();
             files = Write(outputDirectory, () => OneNoteFileExtractor.Extract(section, outputDirectory, options, cancellationToken));
         } else {
-            OneNoteNotebook notebook = extension.Equals(".onepkg", StringComparison.OrdinalIgnoreCase)
-                ? OneNotePackageReader.Read(input, new OneNoteNotebookReaderOptions { OneNoteOptions = loadOptions })
-                : OneNoteNotebookReader.Read(input, new OneNoteNotebookReaderOptions { OneNoteOptions = loadOptions });
+            using OneNoteNotebook notebook = OneNoteNotebook.Load(input, loadOptions);
             complete = notebook.IsContentComplete;
             cancellationToken.ThrowIfCancellationRequested();
             files = Write(outputDirectory, () => OneNoteFileExtractor.Extract(notebook, outputDirectory, options, cancellationToken));

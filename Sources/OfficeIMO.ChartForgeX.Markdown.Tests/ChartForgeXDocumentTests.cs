@@ -61,7 +61,7 @@ public sealed class ChartForgeXDocumentTests {
             """;
         var diagnostics = new List<MarkupDiagnostic>();
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
-        reader.DocumentTransforms.Add(ChartForgeXMarkdownAdapter.CreateTransform(ChartForgeXMarkdownImageFormat.Png, diagnostics.Add));
+        reader.DocumentTransforms.Add(ChartForgeXMarkdownAdapter.CreateTransform(OfficeImageExportFormat.Png, diagnostics.Add));
         reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
         var document = MarkdownDocument.Parse(input, reader);
         var failed = Assert.Single(document.DescendantObjectsOfType<CodeBlock>());

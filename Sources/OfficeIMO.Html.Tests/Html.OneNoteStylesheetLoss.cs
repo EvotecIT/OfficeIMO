@@ -45,7 +45,7 @@ public partial class HtmlOfficeAdapters {
 
         OneNoteParagraph paragraph = Assert.Single(Assert.Single(Assert.Single(section.Value.Pages).Outlines)
             .Children.OfType<OneNoteParagraph>());
-        Assert.Equal(0xFF336699U, Assert.Single(paragraph.Runs).Style.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x33, 0x66, 0x99), Assert.Single(paragraph.Runs).Style.Color);
 
         HtmlToOneNoteNotebookResult notebook = source.ConvertToOneNoteNotebookWithEvidence();
         Assert.Equal(diagnostic.Source, Assert.Single(notebook.Report.NativeDiagnostics,
@@ -61,6 +61,6 @@ public partial class HtmlOfficeAdapters {
         Assert.False(result.Report.HasLoss);
         OneNoteParagraph paragraph = Assert.Single(Assert.Single(Assert.Single(result.Value.Pages).Outlines)
             .Children.OfType<OneNoteParagraph>());
-        Assert.Equal(0xFF336699U, Assert.Single(paragraph.Runs).Style.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x33, 0x66, 0x99), Assert.Single(paragraph.Runs).Style.Color);
     }
 }

@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint.Html;
 /// <summary>
 /// Capability-gallery helpers for PowerPoint HTML exports.
 /// </summary>
-public static class PowerPointHtmlCapabilityGalleryExtensions {
+internal static class PowerPointHtmlCapabilityGalleryExtensions {
     /// <summary>
     /// Saves semantic and visual PowerPoint HTML artifacts plus shared manifest files.
     /// </summary>
@@ -14,7 +14,7 @@ public static class PowerPointHtmlCapabilityGalleryExtensions {
     /// <param name="directoryPath">Directory where artifacts will be written.</param>
     /// <param name="options">Optional gallery options.</param>
     /// <returns>Shared gallery manifest describing the generated artifacts and rich-content expectations.</returns>
-    public static HtmlCapabilityGalleryManifest SaveHtmlCapabilityGallery(this PptCore.PowerPointDocument presentation, string directoryPath, PowerPointHtmlCapabilityGalleryOptions? options = null) {
+    internal static HtmlCapabilityGalleryManifest SaveHtmlCapabilityGallery(this PptCore.PowerPointDocument presentation, string directoryPath, PowerPointHtmlCapabilityGalleryOptions? options = null) {
         ArgumentNullException.ThrowIfNull(presentation);
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
 

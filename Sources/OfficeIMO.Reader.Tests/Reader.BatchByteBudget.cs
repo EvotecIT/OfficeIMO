@@ -14,17 +14,17 @@ public sealed class ReaderBatchByteBudgetTests {
         try {
             string[] paths = { Path.Combine(directory, "large.txt"), Path.Combine(directory, "two.txt"), Path.Combine(directory, "three.txt") };
             File.WriteAllBytes(paths[0], new byte[100]); File.WriteAllBytes(paths[1], new byte[2]); File.WriteAllBytes(paths[2], new byte[3]);
-            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithMaxConcurrentReads(4).Build();
+            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().MaxConcurrentReads(4).Build();
             var batch = new ReaderBatchOptions { MaxTotalBytes = 5, MaxDegreeOfParallelism = 4 };
             if (route == "ordered") {
                 await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentsAsync(paths, batchOptions: batch));
             } else {
                 var outcomes = new List<ReaderDocumentReadOutcome>();
-                if (route == "detailed") outcomes.AddRange(await reader.ReadDocumentsDetailedAsync(paths, batchOptions: batch));
+                if (route == "detailed") outcomes.AddRange(await reader.ReadOutcomesAsync(paths, batchOptions: batch));
                 else await reader.ReadDocumentsAsCompletedAsync(paths, outcomes.Add, batchOptions: batch);
                 Assert.Equal(paths, outcomes.Select(outcome => outcome.Path));
                 Assert.IsAssignableFrom<IOException>(outcomes[0].Error);
-                Assert.Equal(5, outcomes.Where(outcome => outcome.Succeeded).Sum(outcome => outcome.Document!.Source.LengthBytes));
+                Assert.Equal(5, outcomes.Where(outcome => outcome.Succeeded).Sum(outcome => outcome.Document!.Source.Length));
                 Assert.Equal(2, outcomes.Count(outcome => outcome.Succeeded));
             }
             Assert.Equal(4, batch.MaxDegreeOfParallelism);
@@ -46,7 +46,7 @@ public sealed class ReaderBatchByteBudgetTests {
             var batch = new ReaderBatchOptions { MaxTotalBytes = 100 };
             await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 if (route == "ordered") await reader.ReadDocumentsAsync(paths, options, batch);
-                else if (route == "detailed") await reader.ReadDocumentsDetailedAsync(paths, options, batch);
+                else if (route == "detailed") await reader.ReadOutcomesAsync(paths, options, batch);
                 else await reader.ReadDocumentsAsCompletedAsync(paths, _ => { }, options, batch);
             });
         } finally { Directory.Delete(directory, true); }
@@ -62,7 +62,7 @@ public sealed class ReaderBatchByteBudgetTests {
                 Id = "bounded", Extensions = new[] { ".bounded" }, DefaultMaxInputBytes = 16,
                 ReadDocumentPath = (_, _, _) => { entered = true; return new OfficeDocumentReadResult(); }
             }).Build();
-            var outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, batchOptions: new ReaderBatchOptions { MaxTotalBytes = 100 }));
+            var outcome = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }, batchOptions: new ReaderBatchOptions { MaxTotalBytes = 100 }));
             Assert.False(entered); Assert.IsAssignableFrom<IOException>(outcome.Error);
         } finally { Directory.Delete(directory, true); }
     }
@@ -74,11 +74,11 @@ public sealed class ReaderBatchByteBudgetTests {
             string bundle = Path.Combine(directory, "evidence.pages");
             ZipFile.ExtractToDirectory(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "nim-iwork", "simple.pages"), bundle);
             var reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().AddPlainTextHandlers().Build();
-            long bytes = reader.ReadDocument(bundle).Source.LengthBytes!.Value;
+            long bytes = reader.ReadDocument(bundle).Source.Length!.Value;
             string following = Path.Combine(directory, "following.txt"); File.WriteAllText(following, "too much");
-            var outcomes = await reader.ReadDocumentsDetailedAsync(new[] { bundle, following }, batchOptions: new ReaderBatchOptions { MaxTotalBytes = bytes });
+            var outcomes = await reader.ReadOutcomesAsync(new[] { bundle, following }, batchOptions: new ReaderBatchOptions { MaxTotalBytes = bytes });
             Assert.True(outcomes[0].Succeeded);
-            Assert.Equal(bytes, outcomes[0].Document!.Source.LengthBytes);
+            Assert.Equal(bytes, outcomes[0].Document!.Source.Length);
             Assert.Contains("hello pages", string.Join("\n", outcomes[0].Document!.Chunks.Select(chunk => chunk.Text)));
             Assert.False(outcomes[1].Succeeded);
             Assert.Contains("MaxTotalBytes", outcomes[1].Error!.Message);

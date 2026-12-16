@@ -7,11 +7,11 @@ public sealed class PublisherTableBoundsWritingTests {
     public void Repeated_table_resizing_accepts_the_final_exact_native_tracks() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/TableCreation/native-tablecreation.pub"));
         PublisherTable table = document.Pages[0].Tables.Single();
-        document.SetTableBounds(table.Id, OfficeLength.Points(table.X), OfficeLength.Points(table.Y), OfficeLength.Points(101), OfficeLength.Points(96));
-        document.SetTableBounds(table.Id, OfficeLength.Points(table.X), OfficeLength.Points(table.Y), OfficeLength.Points(200), OfficeLength.Points(96));
+        document.SetTableBounds(table.Id, OfficeLength.Points(table.XPoints), OfficeLength.Points(table.YPoints), OfficeLength.Points(101), OfficeLength.Points(96));
+        document.SetTableBounds(table.Id, OfficeLength.Points(table.XPoints), OfficeLength.Points(table.YPoints), OfficeLength.Points(200), OfficeLength.Points(96));
         PublisherTable actual = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages[0].Tables.Single();
-        Assert.Equal(200, actual.Width); Assert.Equal(new[] { 80D, 120D }, actual.ColumnWidths);
-        Assert.Equal(new[] { 42D, 54D }, actual.RowHeights);
+        Assert.Equal(200, actual.WidthPoints); Assert.Equal(new[] { 80D, 120D }, actual.ColumnWidthPoints);
+        Assert.Equal(new[] { 42D, 54D }, actual.RowHeightPoints);
         Assert.Equal(table.Cells.Select(c => c.Text), actual.Cells.Select(c => c.Text));
     }
 
@@ -20,13 +20,13 @@ public sealed class PublisherTableBoundsWritingTests {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/TableCreation/native-tablecreation.pub"));
         PublisherDocument document = PublisherDocument.Load(source); PublisherTable table = document.Pages[0].Tables.Single();
         Assert.Empty(document.Pages[0].TextFrames.Single().WrapObjectIds);
-        document.SetTableBounds(table.Id, OfficeLength.Points(180), OfficeLength.Points(78), OfficeLength.Points(table.Width), OfficeLength.Points(table.Height));
+        document.SetTableBounds(table.Id, OfficeLength.Points(180), OfficeLength.Points(78), OfficeLength.Points(table.WidthPoints), OfficeLength.Points(table.HeightPoints));
         Assert.Equal(new[] { table.Id }, document.Pages[0].TextFrames.Single().WrapObjectIds);
         byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument loaded = PublisherDocument.Load(output);
         Assert.Equal(new[] { table.Id }, loaded.Pages[0].TextFrames.Single().WrapObjectIds);
         Assert.Equal(document.TextStories.Select(s => (s.Id, s.Text)), loaded.TextStories.Select(s => (s.Id, s.Text)));
-        document.SetTableBounds(table.Id, OfficeLength.Points(table.X), OfficeLength.Points(table.Y), OfficeLength.Points(table.Width), OfficeLength.Points(table.Height));
+        document.SetTableBounds(table.Id, OfficeLength.Points(table.XPoints), OfficeLength.Points(table.YPoints), OfficeLength.Points(table.WidthPoints), OfficeLength.Points(table.HeightPoints));
         Assert.Empty(document.Pages[0].TextFrames.Single().WrapObjectIds); Assert.Equal(source, document.ToBytes());
     }
 
@@ -40,7 +40,7 @@ public sealed class PublisherTableBoundsWritingTests {
         }, "NativeComparison/TableCreation/native-tablecreation.pub");
         PublisherDocument document = PublisherDocument.Load(source); Assert.Equal(source, document.ToBytes());
         PublisherTable table = document.Pages[0].Tables.Single();
-        document.SetTableBounds(table.Id, OfficeLength.Points(180), OfficeLength.Points(78), OfficeLength.Points(table.Width), OfficeLength.Points(table.Height));
+        document.SetTableBounds(table.Id, OfficeLength.Points(180), OfficeLength.Points(78), OfficeLength.Points(table.WidthPoints), OfficeLength.Points(table.HeightPoints));
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, d => d.Location == "Contents/page/" + table.PageId && d.LossKind == OfficeConversionLossKind.Failure);
     }
@@ -59,10 +59,10 @@ public sealed class PublisherTableBoundsWritingTests {
         PublisherDocument reloaded = PublisherDocument.Load(savedBytes);
         PublisherTable actual = reloaded.Pages[0].Tables.Single();
         Assert.Equal((before.Id, before.StoryId, before.PageId), (actual.Id, actual.StoryId, actual.PageId));
-        Assert.Equal(78, actual.X, 8); Assert.Equal(156, actual.Y, 8);
-        Assert.Equal(resize ? 270 : 300, actual.Width, 8); Assert.Equal(resize ? 86.4 : 96, actual.Height, 8);
-        Assert.Equal(resize ? new[] { 108D, 162D } : new[] { 120D, 180D }, actual.ColumnWidths);
-        Assert.Equal(resize ? new[] { 37.8, 48.6 } : new[] { 42D, 54D }, actual.RowHeights);
+        Assert.Equal(78, actual.XPoints, 8); Assert.Equal(156, actual.YPoints, 8);
+        Assert.Equal(resize ? 270 : 300, actual.WidthPoints, 8); Assert.Equal(resize ? 86.4 : 96, actual.HeightPoints, 8);
+        Assert.Equal(resize ? new[] { 108D, 162D } : new[] { 120D, 180D }, actual.ColumnWidthPoints);
+        Assert.Equal(resize ? new[] { 37.8, 48.6 } : new[] { 42D, 54D }, actual.RowHeightPoints);
         Assert.Equal(before.Cells.Select(c => c.Text), actual.Cells.Select(c => c.Text));
         Assert.Equal(document.TextStories.Select(s => (s.Id, s.Text)), reloaded.TextStories.Select(s => (s.Id, s.Text)));
         Assert.Equal(before.Cells.SelectMany(c => c.Paragraphs).SelectMany(p => p.Runs).Select(r => (r.FontFamily, r.FontSize, r.Bold)),
@@ -76,11 +76,11 @@ public sealed class PublisherTableBoundsWritingTests {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/TableLabelWrapped/native-tablelabelwrapped.pub"));
         PublisherDocument document = PublisherDocument.Load(source);
         PublisherTable before = document.Pages[0].Tables.Single();
-        document.SetTableBounds(before.Id, OfficeLength.Points(before.X + 6), OfficeLength.Points(before.Y + 12), OfficeLength.Points(before.Width), OfficeLength.Points(before.Height));
+        document.SetTableBounds(before.Id, OfficeLength.Points(before.XPoints + 6), OfficeLength.Points(before.YPoints + 12), OfficeLength.Points(before.WidthPoints), OfficeLength.Points(before.HeightPoints));
         byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherTable actual = PublisherDocument.Load(output).Pages[0].Tables.Single();
-        Assert.Equal(before.X + 6, actual.X, 8); Assert.Equal(before.Y + 12, actual.Y, 8);
-        Assert.Equal(before.ColumnWidths, actual.ColumnWidths); Assert.Equal(before.RowHeights, actual.RowHeights);
+        Assert.Equal(before.XPoints + 6, actual.XPoints, 8); Assert.Equal(before.YPoints + 12, actual.YPoints, 8);
+        Assert.Equal(before.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(before.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(before.Cells.Select(c => c.Text), actual.Cells.Select(c => c.Text));
         PublisherNativeWritingTests.AssertPreservedStorage(source, output);
     }
@@ -94,7 +94,7 @@ public sealed class PublisherTableBoundsWritingTests {
         PublisherDocument document = PublisherDocument.Load(source);
         Assert.Equal(source, document.ToBytes());
         PublisherTable table = document.Pages[0].Tables.Single();
-        document.SetTableBounds(table.Id, OfficeLength.Points(table.X), OfficeLength.Points(table.Y), OfficeLength.Points(expanded ? table.Width * .9 : table.Width + 1D / 3), OfficeLength.Points(table.Height * .9));
+        document.SetTableBounds(table.Id, OfficeLength.Points(table.XPoints), OfficeLength.Points(table.YPoints), OfficeLength.Points(expanded ? table.WidthPoints * .9 : table.WidthPoints + 1D / 3), OfficeLength.Points(table.HeightPoints * .9));
         using var destination = new MemoryStream(new byte[] { 7, 11, 13 }); destination.Position = 1;
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.Save(destination,
             new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));

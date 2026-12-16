@@ -78,8 +78,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (!IsNativeVerticalMergeContinuation(cell)) {
                     PdfCore.PdfCellPadding? padding = null;
                     style.CellPaddings?.TryGetValue((row, column), out padding);
-                    double ownTop = padding?.Top?.ToPoints() ?? style.CellPaddingTop?.ToPoints() ?? style.CellPaddingY.ToPoints();
-                    double ownBottom = padding?.Bottom?.ToPoints() ?? style.CellPaddingBottom?.ToPoints() ?? style.CellPaddingY.ToPoints();
+                    double ownTop = padding?.Top?.ToPoints() ?? style.EffectiveCellPaddingTop;
+                    double ownBottom = padding?.Bottom?.ToPoints() ?? style.EffectiveCellPaddingBottom;
                     if (ownTop < top && style.BorderFrame?.Border != null &&
                         style.CellBorders?.TryGetValue((row, column), out PdfCore.PdfCellBorder? border) == true &&
                         border.PaintInsideFrame) {

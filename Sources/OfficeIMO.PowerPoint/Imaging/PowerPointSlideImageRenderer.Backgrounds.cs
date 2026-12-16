@@ -27,7 +27,7 @@ internal static partial class PowerPointSlideImageRenderer {
             case PowerPointSlideBackgroundKind.None:
                 return;
             case PowerPointSlideBackgroundKind.SolidColor:
-                if (TryParseOfficeColor(background.Color, out OfficeColor color)) {
+                if (background.Color is { } color) {
                     AddBackgroundRectangle(drawing, color, fillGradient: null);
                 } else {
                     AddDiagnostic(
@@ -62,7 +62,7 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private static void AddBackgroundImage(OfficeDrawing drawing, PowerPointSlideBackground background, List<OfficeDiagnostic> diagnostics) {
-        byte[]? bytes = background.ImageBytes;
+        byte[]? bytes = background.ToBytes();
         if (bytes == null || bytes.Length == 0) {
             AddDiagnostic(
                 diagnostics,
@@ -77,10 +77,10 @@ internal static partial class PowerPointSlideImageRenderer {
             0D,
             drawing.Width,
             drawing.Height,
-            background.ImageCropLeft,
-            background.ImageCropTop,
-            background.ImageCropRight,
-            background.ImageCropBottom,
+            background.ImageCrop.Left,
+            background.ImageCrop.Top,
+            background.ImageCrop.Right,
+            background.ImageCrop.Bottom,
             rotationDegrees: 0D,
             flipHorizontal: false,
             flipVertical: false);
@@ -97,8 +97,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static bool TryCreateGradient(PowerPointSlideBackground background, out OfficeLinearGradient? gradient) {
         gradient = null;
-        if (!TryParseOfficeColor(background.GradientStartColor, out OfficeColor start) ||
-            !TryParseOfficeColor(background.GradientEndColor, out OfficeColor end)) {
+        if (background.GradientStartColor is not { } start || background.GradientEndColor is not { } end) {
             return false;
         }
 

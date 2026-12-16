@@ -49,12 +49,16 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Gets or sets the catalog page width.
         /// </summary>
-        public double PageWidth { get; set; } = 11D;
+        public OfficeLength PageWidth { get => OfficeLength.Inches(PageWidthInches); set => PageWidthInches = value.ToInches(); }
+
+        internal double PageWidthInches { get; set; } = 11D;
 
         /// <summary>
         /// Gets or sets the catalog page height.
         /// </summary>
-        public double PageHeight { get; set; } = 8.5D;
+        public OfficeLength PageHeight { get => OfficeLength.Inches(PageHeightInches); set => PageHeightInches = value.ToInches(); }
+
+        internal double PageHeightInches { get; set; } = 8.5D;
 
         /// <summary>
         /// Gets or sets the page measurement unit.

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>A writable publication and the fidelity report from importing its manuscript.</summary>
-public sealed class EpubManuscriptResult : IOfficeResult<EpubPublication> {
+internal sealed class EpubManuscriptResult : IOfficeResult<EpubPublication> {
     internal EpubManuscriptResult(EpubPublication publication, IEnumerable<OfficeDiagnostic> diagnostics) {
         Publication = publication;
         Report = new EpubManuscriptReport(diagnostics);
@@ -27,6 +27,9 @@ public sealed class EpubManuscriptResult : IOfficeResult<EpubPublication> {
     /// <summary>Combines upstream conversion reports with this EPUB import without collapsing fidelity categories.</summary>
     public EpubManuscriptResult WithSourceReports(params OfficeConversionReport[] reports) =>
         new EpubManuscriptResult(Publication, OfficeConversionFidelityDiagnostics.Flatten(reports).Concat(Report.Diagnostics));
+    /// <summary>Returns the publication and report through the shared conversion-result contract.</summary>
+    public OfficeConversionResult<EpubPublication, EpubManuscriptReport> ToConversionResult() =>
+        new OfficeConversionResult<EpubPublication, EpubManuscriptReport>(Publication, Report);
 }
 
 /// <summary>Immutable category-preserving manuscript conversion evidence.</summary>

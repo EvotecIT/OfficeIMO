@@ -11,9 +11,10 @@ public sealed class Markdown_LiteralBackslash_Review_Tests {
     public void LiteralTextDoesNotActivateInsertionOrSuperscriptExtensions() {
         const string value = "++added++ and x^2^ with A+B";
         var table = new TableBlock();
-        table.Headers.Add("Value");
-        table.Rows.Add(new[] { value });
-        using var document = MarkdownDocument.Create().Paragraph(value);
+        table.HeaderList.Add("Value");
+        table.RowList.Add(new[] { value });
+        using var document = MarkdownDocument.Create();
+        document.AddParagraph(value);
         document.Add(table);
         string markdown = document.ToMarkdown(
             new MarkdownSaveOptions { TextEscapingMode = MarkdownTextEscapingMode.LiteralBackslash });
@@ -34,7 +35,9 @@ public sealed class Markdown_LiteralBackslash_Review_Tests {
     [Fact]
     public void LiteralTextPreservesLongAmpersandRunsAndNonEntitySuffixes() {
         string value = new string('&', 100_000) + " " + "&" + new string('x', 33) + ";";
-        string markdown = MarkdownDocument.Create().Paragraph(value).ToMarkdown(
+        var document = MarkdownDocument.Create();
+        document.AddParagraph(value);
+        string markdown = document.ToMarkdown(
             new MarkdownSaveOptions { TextEscapingMode = MarkdownTextEscapingMode.LiteralBackslash });
         Assert.Equal(value, markdown.Trim());
     }

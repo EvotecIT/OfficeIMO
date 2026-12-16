@@ -25,7 +25,7 @@ meta.software.price_currency: "USD"
 using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Load("input.rtf");
-document.ReplaceText("Draft", "Approved");
+document.ReplaceAll("Draft", "Approved");
 File.WriteAllText("approved.rtf", document.ToRtf());
 ```
 

@@ -191,7 +191,7 @@ public class OfficeMarkupTextFormattingTests {
         Assert.All(paragraphs.Where(item => item.Text.Contains("Root", StringComparison.Ordinal)), paragraph => {
             WordRunInfo run = Assert.Single(paragraph.Runs);
             Assert.Equal("Consolas", run.FontFamily);
-            Assert.Equal(WordUnderlineStyle.Double, run.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
         });
         Assert.All(paragraphs.Where(item => item.Text.Contains("Nested", StringComparison.Ordinal)), paragraph => {
             WordRunInfo run = Assert.Single(paragraph.Runs);
@@ -231,10 +231,10 @@ public class OfficeMarkupTextFormattingTests {
             Assert.Equal("MIXED CASE", run.Text);
             Assert.True(run.Bold);
             Assert.True(run.Italic);
-            Assert.Equal(WordUnderlineStyle.Double, run.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
             Assert.True(run.DoubleStrikethrough);
-            Assert.Equal("Superscript", run.VerticalTextAlignment);
-            Assert.Equal("SmallCaps", run.CapsStyle);
+            Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
+            Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
             Assert.Equal(OfficeColor.Parse("336699"), run.Color);
             Assert.Equal(OfficeColor.Parse("FFF2CC"), run.BackgroundColor);
 
@@ -297,15 +297,15 @@ public class OfficeMarkupTextFormattingTests {
             ExcelCellStyleInfo style = sheet.Cell(1, 1).GetStyle();
 
             Assert.Equal("mIXED CASE", sheet.Cell(1, 1).GetValue().Value?.ToString());
-            Assert.Equal("Aptos", style.FontName);
+            Assert.Equal("Aptos", style.FontFamily);
             Assert.Equal(17D, style.FontSize?.ToPoints());
             Assert.True(style.Bold);
             Assert.True(style.Italic);
-            Assert.Equal(ExcelUnderlineStyle.DoubleAccounting, style.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.DoubleAccounting, style.UnderlineStyle);
             Assert.True(style.Strikethrough);
-            Assert.Equal(ExcelVerticalTextAlignment.Subscript, style.VerticalTextAlignment);
-            Assert.Equal("336699", style.FontColorHex);
-            Assert.Equal("FFF2CC", style.FillColorHex);
+            Assert.Equal(OfficeTextBaseline.Subscript, style.Baseline);
+            Assert.Equal("336699", style.FontColor?.ToRgbHex());
+            Assert.Equal("FFF2CC", style.FillColor?.ToRgbHex());
 
             using var output = new MemoryStream();
             OfficeConversionReport streamReport = asynchronous
@@ -342,8 +342,8 @@ public class OfficeMarkupTextFormattingTests {
         Assert.Equal("mixed case", run.Text);
         Assert.True(run.Bold);
         Assert.True(run.Italic);
-        Assert.Equal(PowerPointUnderlineStyle.Wavy, run.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, run.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, run.StrikethroughStyle);
         Assert.True(run.BaselinePercent < 0D);
         Assert.Equal(PowerPointCapitalization.SmallCaps, run.Capitalization);
         Assert.Equal(OfficeColor.Parse("336699"), run.Color);

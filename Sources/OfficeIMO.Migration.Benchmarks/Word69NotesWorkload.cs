@@ -43,7 +43,7 @@ internal sealed partial class Word69NotesWorkload : MigrationWorkload {
         Require(_document.SourceFormat == WordFileFormat.Doc && DiagnosticDigest.Length == 0
             && _report.Diagnostics.Count == 0 && !_report.HasLoss,
             "source format and loss-free diagnostics: " + DiagnosticDigest);
-        Require(_document.FootNotes.Count == Units / 2 && _document.EndNotes.Count == Units / 2,
+        Require(_document.Footnotes.Count == Units / 2 && _document.Endnotes.Count == Units / 2,
             "public ordinary note counts");
         ValidateInspection(_inspection ?? _document.Inspect(includeImageBytes: false));
         using (var projected = WordprocessingDocument.Open(new MemoryStream(_document.ToBytes()), false))

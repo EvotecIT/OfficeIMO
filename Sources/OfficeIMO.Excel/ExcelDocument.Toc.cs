@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
                 } catch { toc.Cell(r, 2).SetValue($"Used {used}"); }
 
                 if (includeNamedRanges) {
-                    var names = GetAllNamedRanges(sh);
+                    var names = GetNamedRangeMap(sh);
                     var list = new System.Collections.Generic.List<string>();
                     foreach (var kv in names) {
                         var name = kv.Key;
@@ -153,9 +153,11 @@ namespace OfficeIMO.Excel {
         /// Removes a worksheet by name, deleting its part and entry in the workbook.
         /// </summary>
         /// <param name="name">Name of the worksheet to remove.</param>
-        public void RemoveSheet(string name) => RemoveWorksheetCore(name, invalidateDirectReferences: true);
+        /// <returns>True when a worksheet with that name was found and removed.</returns>
+        public bool RemoveSheet(string name) => RemoveWorksheetCore(name, invalidateDirectReferences: true);
 
-        private void RemoveWorksheetCore(string sheetName, bool invalidateDirectReferences) {
+        private bool RemoveWorksheetCore(string sheetName, bool invalidateDirectReferences) {
+            bool removed = false;
             Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 OfficeXmlNode root = workbook.Root;
@@ -171,6 +173,7 @@ namespace OfficeIMO.Excel {
                 }
                 string actualName = tab.Attribute("name") ?? sheetName;
                 ValidateOwnedChartDataSheetRemoval(actualName);
+                removed = true;
                 DisqualifyDirectDataSetFastSaveState();
                 IReadOnlyList<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(part);
                 string[] removedTableAliases = part.PartsOfKind(ExcelPartKind.Table)
@@ -218,6 +221,7 @@ namespace OfficeIMO.Excel {
                 MarkSheetCacheDirty();
                 MarkRequiresSavePreflight();
             });
+            return removed;
         }
 
         private static void ReindexViewAfterWorksheetRemoval(OfficeXmlNode view, string attribute, uint removedIndex, uint remainingTabs) {

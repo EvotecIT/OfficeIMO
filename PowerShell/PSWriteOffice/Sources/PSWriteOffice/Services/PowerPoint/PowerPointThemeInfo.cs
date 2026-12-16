@@ -9,7 +9,7 @@ public sealed class PowerPointThemeInfo
     public PowerPointThemeInfo(
         int masterIndex,
         string themeName,
-        IReadOnlyDictionary<PowerPointThemeColor, string> colors,
+        IReadOnlyDictionary<OfficeColorRole, string> colors,
         PowerPointThemeFontSet fonts)
     {
         MasterIndex = masterIndex;
@@ -24,8 +24,8 @@ public sealed class PowerPointThemeInfo
     /// <summary>Theme name associated with the presentation.</summary>
     public string ThemeName { get; }
 
-    /// <summary>Theme colors keyed by <see cref="PowerPointThemeColor"/>.</summary>
-    public IReadOnlyDictionary<PowerPointThemeColor, string> Colors { get; }
+    /// <summary>Theme colors keyed by <see cref="OfficeColorRole"/>.</summary>
+    public IReadOnlyDictionary<OfficeColorRole, string> Colors { get; }
 
     /// <summary>Theme font set for the selected master.</summary>
     public PowerPointThemeFontSet Fonts { get; }

@@ -21,7 +21,7 @@ Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCP
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\Report.docx {
+New-OfficeWord -Path .\Report.docx {
     Add-OfficeWordParagraph -Text 'Release report'
     Add-OfficeWordTableOfContents
     Update-OfficeWordField
@@ -32,10 +32,11 @@ Refreshes the supported fields. Add-OfficeWordTableOfContents has already asked 
 
 ### EXAMPLE 2
 ```powershell
-PS> $pdf = New-OfficeWordPdfOptions -Font 'Carlito'
+$pdf = New-OfficeWordPdfOptions -Font 'Carlito'
 $document = Open-OfficeWord -Path .\Report.docx
 $document | Update-OfficeWordField -TableOfContents -LayoutOptions $pdf
-Close-OfficeWord -Document $document -Save
+Save-OfficeWord -Document $document
+Close-OfficeWord -Document $document
 ```
 
 Regenerates the table of contents and refreshes the supported fields, with page numbers from the same layout and fonts as PDF export with $pdf.

@@ -14,7 +14,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
         ReadOptions = new OfficeIMO.Publisher.PublisherLoadOptions {
             MaxPages = 256
         },
-        IncludeImagePayloads = false
+        IncludeAssetPayloads = false
     })
     .Build();
 
@@ -110,7 +110,7 @@ Reader does not present unknown cell text as an empty dataset. Semantic PDF
 projection correlates the table story block with its rows to avoid repeated text.
 
 Image descriptors contain native image-store IDs, media types and byte counts.
-Set `IncludeImagePayloads = true` to retain detached copies of the original bytes.
+Set `IncludeAssetPayloads = true` to retain detached copies of the original bytes.
 With `ComputeHashes = true`, retained payloads also receive hashes. External links
 are not fetched and active content is not executed.
 

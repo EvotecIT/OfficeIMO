@@ -18,7 +18,7 @@ public sealed class PdfHeadingTableAdmissionTests {
     public void HeadingKeepsWithTableStartingRowAdmission(bool orderedCells, int headerRows, bool keepTogether, bool oversizedGroup) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(240)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(240)),
                 Margins = {
                     Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30),
                     Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30)
@@ -29,7 +29,7 @@ public sealed class PdfHeadingTableAdmissionTests {
         };
         var style = new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(10), HeaderFontSize = global::OfficeIMO.OfficeLength.Points(10),
-            LineHeight = 1, CellPaddingX = global::OfficeIMO.OfficeLength.Points(2), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2),
+            LineHeight = 1, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2),
             HeaderRowCount = headerRows, FooterRowCount = oversizedGroup ? 0 : 1, MinimumBodyRowsOnFirstPage = 2,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             KeepTogether = keepTogether

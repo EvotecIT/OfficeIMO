@@ -27,7 +27,7 @@ document.Set("tool.ruff.line-length", 100);                      // adds [tool.r
 document.Save();                                                 // back to pyproject.toml
 ```
 
-`TomlDocument.Load` reads a file or stream, `LoadAsync` does the same asynchronously, and `Parse` takes a string. For a UTF-8 byte array or a slice of a buffer, use `TomlDocument.ParseUtf8(bytes)` or `TomlDocument.ParseUtf8(bytes.AsMemory(start, length))`. The byte limit includes any byte-order mark. You can reuse the buffer as soon as the call returns. `Create()` starts an empty document. `Save()` writes to the document's `FilePath`, the file it was loaded from, created for or last saved to; `Save(path)` replaces a file atomically and makes it the `FilePath`. `Save(stream)`, `SaveAsync`, `ToToml(options)` and `ToString()` are also available. Saving an unchanged document reproduces the input byte for byte, including comments, blank lines, quoting, key order, alignment, line endings, a UTF-8 byte-order mark and the original spelling of every value (`0xFF`, `1_000`, `1979-05-27 07:32:00Z`).
+`TomlDocument.Load` reads a file or stream, `LoadAsync` does the same asynchronously, and `Parse` takes a string. For a UTF-8 byte array or a slice of a buffer, use `TomlDocument.Load(bytes)` or `TomlDocument.Load(bytes.AsMemory(start, length))`. The byte limit includes any byte-order mark. You can reuse the buffer as soon as the call returns. `Create()` starts an empty document. `Save()` writes to the document's `FilePath`, the file it was loaded from, created for or last saved to; `Save(path)` replaces a file atomically and makes it the `FilePath`. `Save(stream)`, `SaveAsync`, `ToToml(options)` and `ToString()` are also available. Saving an unchanged document reproduces the input byte for byte, including comments, blank lines, quoting, key order, alignment, line endings, a UTF-8 byte-order mark and the original spelling of every value (`0xFF`, `1_000`, `1979-05-27 07:32:00Z`).
 
 `Root` is the root table. Nodes are:
 
@@ -178,12 +178,20 @@ RuffSettings ruff = TomlSerializer.Deserialize<RuffSettings>(document.Select("to
 These overloads create metadata by reflection. For trimmed and NativeAOT applications, declare a context and pass its generated metadata. The source generator ships in this package:
 
 ```csharp
-[TomlSerializable(typeof(CargoManifest))]
-internal partial class CargoContext : TomlSerializerContext { }
+using OfficeIMO;
+using OfficeIMO.Toml;
 
+string text = "[package]\nname = \"example\"\nversion = \"1.0.0\"";
 var context = new CargoContext(new TomlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.KebabCaseLower });
 CargoManifest manifest = TomlSerializer.Deserialize(text, context.CargoManifest);
 string toml = TomlSerializer.Serialize(manifest, context.CargoManifest);
+
+public sealed class CargoManifest {
+    public Dictionary<string, string> Package { get; set; } = new();
+}
+
+[TomlSerializable(typeof(CargoManifest))]
+internal partial class CargoContext : TomlSerializerContext { }
 ```
 
 A shape the serializer cannot handle is a build error (`TOML001` to `TOML005`). In a `PublishAot` or `PublishTrimmed` application the reflection overloads are off; set the `TomlSerializerIsReflectionEnabledByDefault` MSBuild property to change this. Every method takes a string, a UTF-8 `Stream`, or a `TextReader`/`TextWriter`; `Deserialize` also takes any `TomlNode` of a loaded document.

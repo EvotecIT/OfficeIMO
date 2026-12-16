@@ -36,7 +36,7 @@ internal static class PdfCorpusProbe {
         });
         Measure(stages, "images", () => {
             evidence.ImageCount = document.Images.Extract().Count;
-            evidence.ImagePlacementCount = document.Images.Placements().Count;
+            evidence.ImagePlacementCount = document.Images.GetPlacements().Count;
         });
         Measure(stages, "managed-first-page-render", () => {
             if (documentInfo is null || evidence.PageCount == 0) {

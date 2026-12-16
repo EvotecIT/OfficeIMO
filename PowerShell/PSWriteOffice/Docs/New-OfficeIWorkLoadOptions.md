@@ -11,7 +11,7 @@ Creates native IWorkLoadOptions settings for document operations.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeIWorkLoadOptions [-NoSourceRecords] [-MaxPackageBytes <Int64>] [-MaxEntryCount <Int32>] [-MaxEntryBytes <Int64>] [-MaxTotalEntryBytes <Int64>] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [-MaxMaterializedCells <Int32>] [-MaxProjectedImageBytes <Int64>] [<CommonParameters>]
+New-OfficeIWorkLoadOptions [-NoSourceRecords] [-MaxInputBytes <Int64>] [-MaxEntryCount <Int32>] [-MaxEntryBytes <Int64>] [-MaxTotalEntryBytes <Int64>] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [-MaxMaterializedCells <Int32>] [-MaxProjectedImageBytes <Int64>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -24,6 +24,14 @@ Creates native IWorkLoadOptions settings for document operations.
 $options = New-OfficeIWorkLoadOptions
 ```
 
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxInputBytes 52428800 -MaxProjectedImageBytes 20971520
+Get-ChildItem -Path .\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }
+```
+
+Lower the package limits and drop source records for files from email.
 
 ## PARAMETERS
 
@@ -59,11 +67,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaxMaterializedCells
-MaxMaterializedCells override; omission preserves the native default.
+### -MaxInputBytes
+Largest input file, in bytes; omission keeps the engine default.
 
 ```yaml
-Type: Int32
+Type: Int64
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -75,11 +83,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaxPackageBytes
-MaxPackageBytes override; omission preserves the native default.
+### -MaxMaterializedCells
+MaxMaterializedCells override; omission preserves the native default.
 
 ```yaml
-Type: Int64
+Type: Int32
 Parameter Sets: Default
 Aliases: None
 Possible values:

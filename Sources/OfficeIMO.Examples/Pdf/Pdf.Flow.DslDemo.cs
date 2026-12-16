@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Pdf {
 
             var doc = PdfDocument.Create(document => {
                 document.Page(page => {
-                    page.Size(PdfPageSizes.A5);
+                    page.Size(OfficePageSizes.A5);
                     page.Margin(OfficeLength.Points(36), OfficeLength.Points(42), OfficeLength.Points(36), OfficeLength.Points(42));
                     page.Header(h => h.Alignment(OfficeAlignment.Left).Text("OfficeIMO.Pdf composition"));
 
@@ -26,9 +26,7 @@ namespace OfficeIMO.Examples.Pdf {
                                 new PdfPanelStyle {
                                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                                });
+                                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))});
                             column.Item().PageBreak();
 
                             column.Item().H2("Operational Notes");

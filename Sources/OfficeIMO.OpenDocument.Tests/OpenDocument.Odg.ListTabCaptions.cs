@@ -13,12 +13,12 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     public void PercentageListFontsUseTheFirstDisplayedCharacterWhenBodyFormattingMovesIntoASpan(bool lineCaption, bool ordered) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = lineCaption ? page.Shapes.AddConnector(new OfficePoint(100, 100), new OfficePoint(180, 100)) :
-            page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(180), OdfLength.Points(100)), string.Empty);
+            page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(180), OfficeLength.Points(100)), string.Empty);
         shape.TextRoot.RemoveNodes();
         shape.FontFamily = "Arial";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
-        var list = shape.AddList(ordered); var paragraph = list.AddItem().Paragraphs[0]; paragraph.FontSize = OdfLength.Points(20);
-        var first = paragraph.AddRun("First"); first.FontSize = OdfLength.Points(10); paragraph.AddRun(" later").FontSize = OdfLength.Points(30);
+        var list = shape.AddList(ordered); var paragraph = list.AddItem().Paragraphs[0]; paragraph.FontSize = OfficeLength.Points(20);
+        var first = paragraph.AddRun("First"); first.FontSize = OfficeLength.Points(10); paragraph.AddRun(" later").FontSize = OfficeLength.Points(30);
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "50%")));
         foreach (var read in RoundTrips(document)) {
@@ -39,7 +39,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddConnector(new OfficePoint(120, 100), new OfficePoint(140, 100));
         shape.FontFamily = "Arial";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
-        var list = shape.AddList(); list.AddItem().Paragraphs[0].FontSize = OdfLength.Points(10);
+        var list = shape.AddList(); list.AddItem().Paragraphs[0].FontSize = OfficeLength.Points(10);
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "400%")));
         foreach (var read in RoundTrips(document)) {
@@ -67,7 +67,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [InlineData("char", true)]
     public void LineCaptionsRetainListMarkersAndMeasuredTabFieldsAcrossBothContainers(string profile, bool line) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        OdgShape shape = line ? page.Shapes.AddLine(OdfLength.Points(100), OdfLength.Points(100), OdfLength.Points(120), OdfLength.Points(120)) :
+        OdgShape shape = line ? page.Shapes.AddLine(OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(120), OfficeLength.Points(120)) :
             page.Shapes.AddConnector(new OfficePoint(100, 100), new OfficePoint(120, 120));
         shape.Name = "Structured caption"; shape.FontFamily = "Arial";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
@@ -80,10 +80,10 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         } else {
             foreach (string value in new[] { profile == "char" ? "123,45" : "Body", "Next" }) {
                 var paragraph = shape.AddParagraph("A\t" + value);
-                paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(50), profile, profile == "char" ? "," : null) });
+                paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(50), profile, profile == "char" ? "," : null) });
             }
         }
-        foreach (var paragraph in shape.Paragraphs) { paragraph.FontSize = OdfLength.Points(10); paragraph.TextAlign = "left"; }
+        foreach (var paragraph in shape.Paragraphs) { paragraph.FontSize = OfficeLength.Points(10); paragraph.TextAlign = "left"; }
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ProjectDrawing().RequireSupported();

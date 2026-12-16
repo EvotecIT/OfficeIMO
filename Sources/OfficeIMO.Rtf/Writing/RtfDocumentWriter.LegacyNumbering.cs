@@ -75,16 +75,16 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\pncf", numbering.ForegroundColorIndex);
     }
 
-    private static void WriteLegacyNumberingUnderline(StringBuilder builder, RtfUnderlineStyle? underlineStyle) {
+    private static void WriteLegacyNumberingUnderline(StringBuilder builder, OfficeTextDecorationStyle? underlineStyle) {
         if (!underlineStyle.HasValue) {
             return;
         }
 
         builder.Append(underlineStyle.Value switch {
-            RtfUnderlineStyle.Dotted => @"\pnuld",
-            RtfUnderlineStyle.Double => @"\pnuldb",
-            RtfUnderlineStyle.Words => @"\pnulw",
-            RtfUnderlineStyle.None => @"\pnulnone",
+            OfficeTextDecorationStyle.Dotted => @"\pnuld",
+            OfficeTextDecorationStyle.Double => @"\pnuldb",
+            OfficeTextDecorationStyle.Words => @"\pnulw",
+            OfficeTextDecorationStyle.None => @"\pnulnone",
             _ => @"\pnul"
         });
     }

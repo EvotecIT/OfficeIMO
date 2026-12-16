@@ -22,9 +22,11 @@ namespace OfficeIMO.Excel {
         /// Creates a forward-only data reader over this worksheet in the current open workbook,
         /// including unsaved edits.
         /// </summary>
-        public ExcelWorkbookDataReader CreateDataReader(ExcelReaderOptions? options = null) {
+        /// <param name="options">Workbook reader options.</param>
+        /// <param name="cancellationToken">Cancels reading rows.</param>
+        public ExcelWorkbookDataReader CreateDataReader(ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) {
             ExcelReaderOptions effectiveOptions = options ?? new ExcelReaderOptions();
-            return _excelDocument.CreateDataReader(effectiveOptions.ForSheet(Name, effectiveOptions.A1Range, effectiveOptions.CancellationToken));
+            return _excelDocument.CreateDataReaderCore(effectiveOptions.ForSheet(Name, effectiveOptions.A1Range, cancellationToken));
         }
 
         /// <summary>

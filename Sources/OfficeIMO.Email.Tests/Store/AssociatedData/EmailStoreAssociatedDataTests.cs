@@ -184,7 +184,7 @@ public sealed class EmailStoreAssociatedDataTests {
 
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreReminderQueue active = session.GetReminders(
-                new EmailStoreReminderQueryOptions(asOf: asOf));
+                new EmailStoreReminderQueryOptions { AsOf = asOf });
             Assert.True(active.IsComplete);
             Assert.Equal(2, active.Items.Count);
             Assert.Equal("Overdue", active.Items[0].Summary.Subject);
@@ -197,8 +197,11 @@ public sealed class EmailStoreAssociatedDataTests {
             Assert.DoesNotContain(active.Items, item => item.Summary.Subject == "Draft reminder");
 
             EmailStoreReminderQueue all = session.GetReminders(
-                new EmailStoreReminderQueryOptions(asOf: asOf,
-                    includeInactive: true, includeExcludedFolders: true));
+                new EmailStoreReminderQueryOptions {
+                    AsOf = asOf,
+                    IncludeInactive = true,
+                    IncludeExcludedFolders = true
+                });
             Assert.Equal(4, all.Items.Count);
             Assert.Contains(all.Items, item => item.Summary.Subject == "Disabled" &&
                 item.State == EmailStoreReminderState.Disabled);

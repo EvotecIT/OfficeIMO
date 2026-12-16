@@ -92,7 +92,7 @@ public class HtmlWordToHtmlTypography {
         document.Settings.AutoHyphenation = true;
         var item = document.AddList(WordListStyle.Bulleted).AddItem("Suppressed");
         item.SuppressAutoHyphens = true;
-        item.AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+        item.AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
 
         var html = new HtmlParser().ParseDocument(document.ToHtml());
         Assert.Contains("hyphens:manual", html.QuerySelector("li")!.GetAttribute("style"), StringComparison.Ordinal);
@@ -181,7 +181,7 @@ public class HtmlWordToHtmlTypography {
     [Fact]
     public void KernedTextBesideANoteReferenceIsKerned() {
         using var document = WordDocument.Create();
-        WordParagraph reference = document.AddParagraph("Body ").AddFootNote("Note").Paragraph;
+        WordParagraph reference = document.AddParagraph("Body ").AddFootnote("Note").Paragraph;
         reference.Edit(paragraph => {
             Run run = paragraph.Descendants<Run>().Single(candidate => candidate.GetFirstChild<FootnoteReference>() != null);
             run.RemoveAllChildren<RunProperties>();

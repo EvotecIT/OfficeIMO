@@ -45,7 +45,7 @@ public sealed partial class TableBlock {
             return AssignTableCellLocations(cells, isHeader: true, rowIndex: -1);
         }
 
-        var headers = PrepareRowCells(Headers.AsReadOnlyList(), columnCount);
+        var headers = PrepareRowCells(HeaderList.AsReadOnlyList(), columnCount);
         return AssignTableCellLocations(BuildSimpleRowCells(headers), isHeader: true, rowIndex: -1);
     }
 
@@ -95,7 +95,7 @@ public sealed partial class TableBlock {
             return PrepareParsedRowCells(ParsedHeaders, columnCount);
         }
 
-        var headers = PrepareRowCells(Headers.AsReadOnlyList(), columnCount);
+        var headers = PrepareRowCells(HeaderList.AsReadOnlyList(), columnCount);
         return ParseInlineCells(headers);
     }
 
@@ -333,9 +333,9 @@ public sealed partial class TableBlock {
         return columnCount;
     }
 
-    private MarkdownColumnAlignment GetAlignment(int index) {
-        if (index < 0) return MarkdownColumnAlignment.None;
-        return index < Alignments.Count ? Alignments[index] : MarkdownColumnAlignment.None;
+    private OfficeAlignment? GetAlignment(int index) {
+        if (index < 0) return null;
+        return index < Alignments.Count ? Alignments[index] : null;
     }
 
     private static IReadOnlyList<string> PrepareRowCells(IReadOnlyList<string>? row, int expectedCount) {

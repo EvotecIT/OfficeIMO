@@ -23,7 +23,7 @@ public sealed class WordChartFamilyTests {
         document.AddChart(OfficeChartType.Stock, Data(names, 0));
 
         using WordDocument reopened = Reload(document);
-        reopened.Charts.Single().Data(OfficeChartType.Stock, Data(names, 10));
+        reopened.Charts.Single().UpdateData(Data(names, 10));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         ChartPart part = saved.MainDocumentPart!.ChartParts.Single();
@@ -48,7 +48,7 @@ public sealed class WordChartFamilyTests {
         document.AddChart(kind, Data(names, 0));
 
         using WordDocument reopened = Reload(document);
-        reopened.Charts.Single().Data(kind, Data(names, 10));
+        reopened.Charts.Single().UpdateData(Data(names, 10));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         ChartPart part = saved.MainDocumentPart!.ChartParts.Single();
@@ -80,7 +80,7 @@ public sealed class WordChartFamilyTests {
         document.AddChart(kind, Data(names, 0), new WordChartOptions { Title = "Depth" });
 
         using WordDocument reopened = Reload(document);
-        reopened.Charts.Single().Data(kind, Data(names, 10));
+        reopened.Charts.Single().UpdateData(Data(names, 10));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         C.Chart chart = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Chart>().Single();
@@ -110,7 +110,7 @@ public sealed class WordChartFamilyTests {
         document.AddChart(OfficeChartType.Pie3D, new OfficeChartData(Categories, new[] { series }));
 
         using WordDocument reopened = Reload(document);
-        reopened.Charts.Single().Data(OfficeChartType.Pie3D, Data(new[] { "Share" }, 10));
+        reopened.Charts.Single().UpdateData(Data(new[] { "Share" }, 10));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         C.PieChartSeries updated = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PieChartSeries>().Single();
@@ -132,7 +132,7 @@ public sealed class WordChartFamilyTests {
         stream.Position = 0;
 
         using WordDocument reopened = WordDocument.Load(stream);
-        reopened.Charts.Single().Data(OfficeChartType.Column3DClustered, Data(new[] { "Low", "High" }, 10));
+        reopened.Charts.Single().UpdateData(Data(new[] { "Low", "High" }, 10));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         C.PlotArea plot = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
@@ -170,9 +170,9 @@ public sealed class WordChartFamilyTests {
         stream.Position = 0;
 
         using WordDocument loaded = WordDocument.Load(stream);
-        loaded.Charts.Single().Data(kind, Data(new[] { "Low", "High" }, 10));
+        loaded.Charts.Single().UpdateData(Data(new[] { "Low", "High" }, 10));
         using WordDocument reopened = Reload(loaded);
-        reopened.Charts.Single().Data(kind, Data(new[] { "Low", "High" }, 20));
+        reopened.Charts.Single().UpdateData(Data(new[] { "Low", "High" }, 20));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         C.PlotArea updated = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
@@ -212,7 +212,7 @@ public sealed class WordChartFamilyTests {
         WordChart chart = document.AddChart(kind, Data(new[] { "Sales" }, 0),
             new WordChartOptions { Title = "Pipeline", Width = OfficeLength.Pixels(400), Height = OfficeLength.Pixels(300) });
         chart.AltText = "Sales pipeline";
-        chart.Data(kind, Data(new[] { "Sales" }, 10));
+        chart.UpdateData(Data(new[] { "Sales" }, 10));
 
         using WordDocument reopened = Reload(document);
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
@@ -274,8 +274,8 @@ public sealed class WordChartFamilyTests {
         Assert.Equal(2, loaded.AllCharts.Count);
         WordChart funnel = loaded.Charts[0];
         WordChart treemap = loaded.Charts[1];
-        funnel.Data(OfficeChartType.Funnel, Data(new[] { "Sales" }, 20));
-        treemap.Data(OfficeChartType.Treemap, Data(new[] { "Sales" }, 30));
+        funnel.UpdateData(Data(new[] { "Sales" }, 20));
+        treemap.UpdateData(Data(new[] { "Sales" }, 30));
         funnel.Name = "Funnel";
         treemap.AltText = "Regional treemap";
 
@@ -315,7 +315,7 @@ public sealed class WordChartFamilyTests {
         stream.Position = 0;
 
         using WordDocument loaded = WordDocument.Load(stream);
-        loaded.Charts.Single().Data(OfficeChartType.Funnel, Data(new[] { "Sales" }, 20));
+        loaded.Charts.Single().UpdateData(Data(new[] { "Sales" }, 20));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(loaded);
         OpenXmlElement title = saved.MainDocumentPart!.ExtendedChartParts.Single().ChartSpace!.Descendants()
@@ -344,7 +344,7 @@ public sealed class WordChartFamilyTests {
 
         using WordDocument loaded = WordDocument.Load(stream);
         byte[] before = loaded.ToBytes();
-        Assert.Throws<NotSupportedException>(() => loaded.Charts.Single().Data(OfficeChartType.Funnel, Data(new[] { "Sales" }, 20)));
+        Assert.Throws<NotSupportedException>(() => loaded.Charts.Single().UpdateData(Data(new[] { "Sales" }, 20)));
 
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(loaded);
         using var original = WordprocessingDocument.Open(new MemoryStream(before), false);

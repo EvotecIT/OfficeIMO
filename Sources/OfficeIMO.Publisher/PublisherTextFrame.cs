@@ -12,7 +12,7 @@ public sealed class PublisherTextFrame {
         int? textStart, int? textLength, bool hasOverflow, IReadOnlyList<uint> wrapObjects, OfficeTransform pageTransform,
         OfficeTextPadding padding, OfficeTextVerticalAlignment verticalAlignment, string? layoutEditLimitation) {
         Id = id; StoryId = storyId; PageId = pageId; PreviousFrameId = previous; NextFrameId = next;
-        Order = order; X = x; Y = y; Width = width; Height = height; ColumnCount = columns;
+        Order = order; XPoints = x; YPoints = y; WidthPoints = width; HeightPoints = height; ColumnCount = columns;
         ColumnSpacing = columnSpacing; TextStart = textStart; TextLength = textLength; HasOverflow = hasOverflow;
         WrapObjectIds = Array.AsReadOnly(wrapObjects.ToArray());
         PageTransform = pageTransform;
@@ -30,14 +30,18 @@ public sealed class PublisherTextFrame {
     public uint? NextFrameId { get; }
     /// <summary>Zero-based current order within the linked story.</summary>
     public uint Order { get; }
-    /// <summary>Left edge in page-local points, before object and enclosing-group rotation or reflection.</summary>
-    public double X { get; }
-    /// <summary>Top edge in page-local points, before object and enclosing-group rotation or reflection.</summary>
-    public double Y { get; }
-    /// <summary>Frame width in points.</summary>
-    public double Width { get; }
-    /// <summary>Frame height in points.</summary>
-    public double Height { get; }
+    internal double XPoints { get; }
+    /// <summary>Left edge in page-local coordinates, before object and enclosing-group rotation or reflection.</summary>
+    public OfficeLength X => OfficeLength.Points(XPoints);
+    internal double YPoints { get; }
+    /// <summary>Top edge in page-local coordinates, before object and enclosing-group rotation or reflection.</summary>
+    public OfficeLength Y => OfficeLength.Points(YPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Frame width.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Frame height.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
     /// <summary>Maps frame-local points into page-local points, including object and enclosing-group rotation/reflection.</summary>
     public OfficeTransform PageTransform { get; }
     /// <summary>Number of equal-width text columns.</summary>

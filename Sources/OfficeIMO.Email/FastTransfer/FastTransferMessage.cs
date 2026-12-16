@@ -28,7 +28,7 @@ public sealed class FastTransferMessage {
     /// <summary>Projects this message to the common email model and returns any projection diagnostics.</summary>
     public EmailReadResult ToEmailDocument(CancellationToken cancellationToken = default) {
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MsgParserState(EmailLoadOptions.Default, diagnostics, cancellationToken);
+        var state = new MsgParserState(EmailLoadOptions.Defaults, diagnostics, cancellationToken);
         EmailDocument document = Project(state, "fast-transfer");
         return new EmailReadResult(document, diagnostics, 0);
     }
@@ -36,7 +36,7 @@ public sealed class FastTransferMessage {
     private EmailDocument Project(MsgParserState state, string location) {
         state.ThrowIfCancellationRequested();
         var document = new EmailDocument();
-        foreach (MapiProperty property in Properties) document.MapiProperties.Add(Store.MapiPropertySnapshot.Clone(property));
+        foreach (MapiProperty property in Properties) document.MapiPropertyList.Add(Store.MapiPropertySnapshot.Clone(property));
         foreach (IReadOnlyList<MapiProperty> row in Recipients) {
             var address = new EmailAddress(
                 row.GetMapiValueOrDefault(MapiKnownProperties.PidTag.SmtpAddress) ??
@@ -48,7 +48,7 @@ public sealed class FastTransferMessage {
             var recipient = new EmailRecipient(
                 MsgAddressProjection.ReadRecipientKind(row, allowDisplayTypeToOverrideRecipientType: false), address);
             foreach (MapiProperty property in row) recipient.MapiProperties.Add(Store.MapiPropertySnapshot.Clone(property));
-            document.Recipients.Add(recipient);
+            document.RecipientList.Add(recipient);
         }
         for (int i = 0; i < Attachments.Count; i++) {
             state.ThrowIfCancellationRequested();
@@ -61,7 +61,7 @@ public sealed class FastTransferMessage {
             attachment.IsContactPhoto = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentContactPhoto);
             attachment.EmbeddedDocument = source.EmbeddedMessage?.Project(state,
                 string.Concat(location, "/attachment/", i.ToString(CultureInfo.InvariantCulture), "/message"));
-            document.Attachments.Add(attachment);
+            document.AttachmentList.Add(attachment);
         }
 
         EmailMapiProjection.Apply(document, state, CodePage, location);

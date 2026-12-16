@@ -83,7 +83,7 @@ public partial class Word {
     public void SaveAsPdf_HalfSpacingRaisesTheBaselineByHalfTheBodyFontAscent(bool numbered) {
         using WordDocument full = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid: false, wrapped: true);
         using WordDocument half = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid: false, wrapped: true);
-        half.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(0.5);
+        half.Paragraphs[0].LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(0.5);
         if (!numbered) {
             full.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
             half.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
@@ -99,7 +99,7 @@ public partial class Word {
     [InlineData(WordListLevelSuffix.Tab)]
     public void SaveAsPdf_MultipleSpacingScalesBodyMetricsBelowALargeNumberingLabel(WordListLevelSuffix suffix) {
         using WordDocument source = CreateNumberingMetricDocument(20D, suffix, grid: false, wrapped: true);
-        source.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
+        source.Paragraphs[0].LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
         var letters = ReadNumberingMetricLetters(source);
         Assert.Equal(24.75D, letters[0].StartBaseLine.Y - letters[1].StartBaseLine.Y, 3);
         Assert.Equal(24.75D, letters[1].StartBaseLine.Y - letters[2].StartBaseLine.Y, 3);
@@ -249,7 +249,7 @@ public partial class Word {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
         WordParagraph paragraph = table ? source.Tables[0].Rows[0].Cells[0].Paragraphs[0] : source.Paragraphs[0];
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddText(string.Empty).AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+        paragraph.AddText(string.Empty).AddImage(image, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         WordPartXml.EditDocument(source, root => {
             Paragraph first = root.Descendants<Paragraph>().First();
             (first.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new FontSize { Val = "80" });
@@ -272,8 +272,8 @@ public partial class Word {
         foreach (string text in wrapped ? new[] { "A\nB\nC" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         if (table) {
             source.AddTable(1, 1, WordTableStyle.TableGrid);
@@ -317,8 +317,8 @@ public partial class Word {
         foreach (string text in wrapped ? new[] { "A\nB", "C" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Body Face"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1D);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         int[] scalars = Enumerable.Range(32, 95).Append(0x2022).ToArray();
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };

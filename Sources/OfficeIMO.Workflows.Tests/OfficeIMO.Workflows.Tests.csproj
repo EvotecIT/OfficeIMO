@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="../OfficeIMO.TestAssets/PdfEpubFixture.cs" Link="PdfEpubFixture.cs" />
+    <Compile Include="../OfficeIMO.TestAssets/PdfEditTestExtensions.cs" Link="Shared/PdfEditTestExtensions.cs" />
     <Compile Include="../OfficeIMO.TestAssets/WebArticleEpubFixture.cs" Link="WebArticleEpubFixture.cs" />
     <None Include="../OfficeIMO.TestAssets/ScanQuality/phototest.png" Link="PdfEpub/phototest.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.TestAssets/ScanQuality/phototest.pdf" Link="PdfEpub/phototest.pdf" CopyToOutputDirectory="PreserveNewest" />
@@ -35,6 +36,7 @@
     <None Include="../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf" Link="Fixtures/SourceSerif4-Regular.otf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Drawing.Tests/TestAssets/RobotoFlex.ttf" Link="Fixtures/RobotoFlex.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Publisher.Tests/Fixtures/*.pub" Link="Fixtures/Publisher/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc" Link="Fixtures/Reporting/RegionalSales.rdlc" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Mobi.Tests/Fixtures/harbour.azw3" Link="Fixtures/harbour.azw3" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Mobi.Tests/Fixtures/harbour.mobi" Link="Fixtures/harbour.mobi" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

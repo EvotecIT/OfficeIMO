@@ -9,22 +9,22 @@ public static partial class WordOdtConverterExtensions {
         WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold ?? paragraph.Bold ?? false;
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
-        target.Underline = (source.Underline ?? paragraph.Underline) == true
+        target.UnderlineToken = (source.Underline ?? paragraph.Underline) == true
             ? WordUnderlineStyle.Single
             : (WordUnderlineStyle?)null;
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
         ApplyOdfRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
+            source.Baseline ?? paragraph.Baseline,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdtFontSize(fontSize, target);
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
@@ -40,20 +40,20 @@ public static partial class WordOdtConverterExtensions {
         ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold == true;
         target.Italic = source.Italic == true;
-        target.Underline = source.Underline == true ? WordUnderlineStyle.Single : (WordUnderlineStyle?)null;
+        target.UnderlineToken = source.Underline == true ? WordUnderlineStyle.Single : null;
         target.Strikethrough = source.Strikethrough == true;
         ApplyOdfRunSemantics(
             source.Underline,
-            source.UnderlineStyle,
-            source.UnderlineType,
+            source.NativeUnderlineStyle,
+            source.NativeUnderlineType,
             source.Strikethrough,
-            source.LineThroughStyle,
-            source.LineThroughType,
-            source.TextPosition,
-            source.TextTransform,
+            source.NativeLineThroughStyle,
+            source.NativeLineThroughType,
+            source.Baseline,
+            source.TextCase,
             source.SmallCaps,
             target);
-        int unsupported = ApplyOdtFontSize(source.FontSize, target);
+        int unsupported = ApplyOdtFontSize(source.FontSizeValue, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
@@ -66,22 +66,22 @@ public static partial class WordOdtConverterExtensions {
         WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold ?? paragraph.Bold ?? false;
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
-        target.Underline = (source.Underline ?? paragraph.Underline) == true
+        target.UnderlineToken = (source.Underline ?? paragraph.Underline) == true
             ? WordUnderlineStyle.Single
             : (WordUnderlineStyle?)null;
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
         ApplyOdfRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
+            source.Baseline ?? paragraph.Baseline,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdtFontSize(fontSize, target);
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
@@ -127,21 +127,21 @@ public static partial class WordOdtConverterExtensions {
         bool? strike,
         OdfTextDecorationStyle? strikeStyle,
         OdfTextDecorationType? strikeType,
-        OdfTextPosition? position,
-        OdfTextTransform? transform,
+        OfficeTextBaseline? position,
+        OfficeTextCase? transform,
         bool? smallCaps,
         WordParagraph target) {
-        target.Underline = MapOdfUnderline(underline, underlineStyle, underlineType);
+        target.UnderlineToken = MapOdfUnderline(underline, underlineStyle, underlineType);
         bool hasStrike = strike == true && strikeStyle != OdfTextDecorationStyle.None && strikeType != OdfTextDecorationType.None;
         target.DoubleStrikethrough = hasStrike && strikeType == OdfTextDecorationType.Double;
         target.Strikethrough = hasStrike && !target.DoubleStrikethrough;
         target.VerticalTextAlignment = position switch {
-            OdfTextPosition.Superscript => WordVerticalTextPosition.Superscript,
-            OdfTextPosition.Subscript => WordVerticalTextPosition.Subscript,
-            OdfTextPosition.Normal => WordVerticalTextPosition.Baseline,
+            OfficeTextBaseline.Superscript => WordVerticalTextPosition.Superscript,
+            OfficeTextBaseline.Subscript => WordVerticalTextPosition.Subscript,
+            OfficeTextBaseline.Normal => WordVerticalTextPosition.Baseline,
             _ => null
         };
-        target.CapsStyle = transform == OdfTextTransform.Uppercase
+        target.CapsStyle = transform == OfficeTextCase.Uppercase
             ? WordCapsStyle.Caps
             : smallCaps == true
                 ? WordCapsStyle.SmallCaps

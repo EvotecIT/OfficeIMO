@@ -12,38 +12,37 @@ public static partial class ReportPdfExtensions {
     /// <summary>Saves the report as a PDF.</summary>
     /// <param name="report">The loaded report.</param>
     /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
-    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
     /// <param name="options">Output settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>What was written and every difference from the report's layout.</returns>
-    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, string path, ReportData? data = null,
+    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, string path,
         ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportPdfExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, path, data, effective, ReportOutputs.Pdf, "PDF",
+        return ReportExporter.Save(report, path, effective, ReportOutputs.Pdf, "PDF",
             (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
     /// <summary>Writes the report as a PDF to a stream and leaves the stream open.</summary>
-    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, Stream stream, ReportData? data = null,
+    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, Stream stream,
         ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportPdfExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Pdf, "PDF",
+        return ReportExporter.Save(report, stream, effective, ReportOutputs.Pdf, "PDF",
             (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report as a PDF.</summary>
-    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, string path, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, string path,
         ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportPdfExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, path, data, effective, ReportOutputs.Pdf, "PDF",
+        return ReportExporter.SaveAsync(report, path, effective, ReportOutputs.Pdf, "PDF",
             (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
     /// <summary>Asynchronously writes the report as a PDF to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, Stream stream, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, Stream stream,
         ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportPdfExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Pdf, "PDF",
+        return ReportExporter.SaveAsync(report, stream, effective, ReportOutputs.Pdf, "PDF",
             (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
@@ -62,8 +61,10 @@ public static partial class ReportPdfExtensions {
         var options = new PdfCreateOptions { EmbedDefaultFonts = false };
         var style = new PdfCanvasTextBoxStyle {
             Font = PdfStandardFont.Helvetica,
-            PaddingX = OfficeLength.Points(0),
-            PaddingY = OfficeLength.Points(0)
+            PaddingLeft = OfficeLength.Points(0),
+            PaddingRight = OfficeLength.Points(0),
+            PaddingTop = OfficeLength.Points(0),
+            PaddingBottom = OfficeLength.Points(0)
         };
         foreach (var page in report.Pages) {
             token.ThrowIfCancellationRequested();
@@ -115,7 +116,7 @@ public static partial class ReportPdfExtensions {
                                 var rectangle = image.Rectangle;
                                 canvas.Image(image.Bytes, OfficeLength.Points(rectangle.Left), OfficeLength.Points(rectangle.Top),
                                     OfficeLength.Points(rectangle.Width), OfficeLength.Points(rectangle.Height),
-                                    linkUri: image.Hyperlink, linkContents: image.ToolTip, alternativeText: image.ToolTip);
+                                    linkUri: image.Hyperlink, linkContents: image.ToolTip, altText: image.ToolTip);
                                 continue;
                             }
                             if (placed is not PlacedReportText item) {
@@ -149,8 +150,10 @@ public static partial class ReportPdfExtensions {
                                 Background = null,
                                 BorderColor = null,
                                 TextColor = Color(item.Appearance.TextRgb ?? (page.UseStandardFontMetrics || page.UseRdlTextMetrics ? 0 : null)),
-                                PaddingX = OfficeLength.Points(0),
-                                PaddingY = OfficeLength.Points(0),
+                                PaddingLeft = OfficeLength.Points(0),
+                                PaddingRight = OfficeLength.Points(0),
+                                PaddingTop = OfficeLength.Points(0),
+                                PaddingBottom = OfficeLength.Points(0),
                                 Alignment = item.Alignment switch {
                                     ReportTextAlignment.Center => OfficeAlignment.Center,
                                     ReportTextAlignment.Right => OfficeAlignment.Right,

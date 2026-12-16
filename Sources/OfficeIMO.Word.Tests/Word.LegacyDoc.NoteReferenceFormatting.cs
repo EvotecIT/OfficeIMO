@@ -12,7 +12,7 @@ public partial class Word {
     public void LegacyDoc_RejectsDeepNoteReferenceStyleChains(bool endnote) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Note marker");
-        if (endnote) paragraph.AddEndNote("Note body"); else paragraph.AddFootNote("Note body");
+        if (endnote) paragraph.AddEndnote("Note body"); else paragraph.AddFootnote("Note body");
         WordPartXml.EditStyles(document, styles => {
             Style reference = styles.Elements<Style>().Single(style => style.StyleId == (endnote ? "EndnoteReference" : "FootnoteReference"));
             reference.BasedOn = new BasedOn { Val = "DeepNote255" };
@@ -35,7 +35,7 @@ public partial class Word {
     public void LegacyDoc_NoteReferencesRetainCharacterStyleTypography(bool endnote, bool directOverride) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("StyledNoteMarker");
-        if (endnote) paragraph.AddEndNote("Styled endnote"); else paragraph.AddFootNote("Styled footnote");
+        if (endnote) paragraph.AddEndnote("Styled endnote"); else paragraph.AddFootnote("Styled footnote");
         WordPartXml.EditStyles(document, styles => {
             Style inherited = styles.Elements<Style>().Single(style => style.StyleId == "DefaultParagraphFont");
             inherited.StyleRunProperties = new StyleRunProperties(
@@ -74,7 +74,7 @@ public partial class Word {
     public void LegacyDoc_NoteReferencesRetainRevisionIdentityAndAcceptance(bool endnote, bool inserted) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("RevisedNoteMarker");
-        if (endnote) paragraph.AddEndNote("Revised endnote"); else paragraph.AddFootNote("Revised footnote");
+        if (endnote) paragraph.AddEndnote("Revised endnote"); else paragraph.AddFootnote("Revised footnote");
         var date = new DateTime(2026, 10, 3, 10, 20, 0, DateTimeKind.Utc);
         paragraph.Edit(p => {
             Run reference = p.Descendants<Run>().Single(run => endnote

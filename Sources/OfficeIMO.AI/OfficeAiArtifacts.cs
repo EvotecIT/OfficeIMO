@@ -21,7 +21,7 @@ public static partial class OfficeAiArtifacts {
         CheckSource(document, result);
         if (result.Operation != OfficeAiOperation.Parse) throw new ArgumentException("Reader structure is produced by Parse operations.", nameof(result));
         var proposed = new OfficeDocumentReadResult {
-            Source = new() { SourceHash = document.SourceHash, LengthBytes = document.SourceLength },
+            Source = new() { SourceHash = document.SourceHash, Length = document.SourceLength },
             CapabilitiesUsed = new[] { "officeimo.ai.parse.proposed" },
             Blocks = result.Blocks.Select(item => item.Block).ToArray(),
             Tables = result.Tables.Select(item => item.Table).ToArray(),
@@ -30,7 +30,7 @@ public static partial class OfficeAiArtifacts {
             } }
         };
         // Reuse Reader's canonical transport validation and clone its mutable model before returning it.
-        return OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(proposed));
+        return OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(proposed));
     }
 
     private static void CheckSource(OfficeAiDocument document, OfficeAiResult result) {

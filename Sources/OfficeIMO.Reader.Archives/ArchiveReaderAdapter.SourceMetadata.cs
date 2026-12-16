@@ -75,9 +75,9 @@ namespace OfficeIMO.Reader.Archives {
             chunk.SourceHash ??= archiveSource.SourceHash;
 
             if (sourceLengthBytes.HasValue && sourceLengthBytes.Value >= 0) {
-                chunk.SourceLengthBytes = sourceLengthBytes.Value;
+                chunk.SourceLength = sourceLengthBytes.Value;
             } else if (string.Equals(sourcePath, archiveSource.Path, StringComparison.OrdinalIgnoreCase)) {
-                chunk.SourceLengthBytes ??= archiveSource.LengthBytes;
+                chunk.SourceLength ??= archiveSource.Length;
             }
 
             if (sourceLastWriteTime.HasValue) {
@@ -126,7 +126,7 @@ namespace OfficeIMO.Reader.Archives {
                 Path = normalizedPath,
                 SourceHash = computeHash ? TryComputeStreamSha256(archiveStream) : null,
                 LastWriteUtc = lastWriteUtc,
-                LengthBytes = lengthBytes
+                Length = lengthBytes
             };
         }
 
@@ -144,7 +144,7 @@ namespace OfficeIMO.Reader.Archives {
                 Path = sourceName,
                 SourceHash = computeHash ? TryComputeStreamSha256(stream) : null,
                 LastWriteUtc = null,
-                LengthBytes = lengthBytes
+                Length = lengthBytes
             };
         }
 
@@ -288,7 +288,7 @@ namespace OfficeIMO.Reader.Archives {
             public string Path { get; set; } = string.Empty;
             public string? SourceHash { get; set; }
             public DateTime? LastWriteUtc { get; set; }
-            public long? LengthBytes { get; set; }
+            public long? Length { get; set; }
         }
     }
 }

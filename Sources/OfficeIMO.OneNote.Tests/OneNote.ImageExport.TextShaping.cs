@@ -12,7 +12,7 @@ public sealed class OneNoteImageExportTextShapingTests {
             PageSize = OneNotePageSize.IndexCard
         };
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
-        var options = new OneNotePageRenderingOptions {
+        var options = new OneNoteImageExportOptions {
             DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
             TextShapingProvider = provider,
             TextShapingLanguage = "ar-SA"
@@ -32,14 +32,14 @@ public sealed class OneNoteImageExportTextShapingTests {
     [Fact]
     public void OneNoteVisualPdf_ReachesTheSharedTextShapingProvider() {
         var section = new OneNoteSection { Name = "Shaping" };
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "A",
             PageSize = OneNotePageSize.IndexCard
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new OneNotePdfExportOptions {
             Mode = OneNotePdfProjectionMode.VisualPages,
-            PageRendering = new OneNotePageRenderingOptions {
+            PageRendering = new OneNoteImageExportOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider,
                 TextShapingLanguage = "ar-SA"
@@ -60,14 +60,14 @@ public sealed class OneNoteImageExportTextShapingTests {
     [Fact]
     public async Task OneNoteVisualPdfAsync_ObservesCancellationBeforeHostShaping() {
         var section = new OneNoteSection { Name = "Cancelled shaping" };
-        section.Pages.Add(new OneNotePage {
+        section.AddPage(new OneNotePage {
             Title = "A",
             PageSize = OneNotePageSize.IndexCard
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new OneNotePdfExportOptions {
             Mode = OneNotePdfProjectionMode.VisualPages,
-            PageRendering = new OneNotePageRenderingOptions {
+            PageRendering = new OneNoteImageExportOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider
             }

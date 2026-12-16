@@ -26,7 +26,7 @@ Adds invisible vertical spacing to a generated PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfSpacer.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfSpacer.pdf {
     Add-OfficePdfHeading -Text 'Summary'
     Add-OfficePdfParagraph -Text 'First block.'
     Add-OfficePdfSpacer -Height 18
@@ -35,6 +35,19 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfSpacer.pdf {
 ```
 
 Adds whitespace without adding visible content.
+
+### EXAMPLE 2
+```powershell
+New-OfficePdf -Path .\Reports\Annual-IT-Report.pdf -Theme Boardroom {
+    PdfSpacer 8cm
+    PdfHeading 'Annual IT report 2026' -Alignment Center
+    PdfParagraph 'Infrastructure and Operations' -Alignment Center
+    PdfPageBreak
+    PdfHeading 'Highlights'
+}
+```
+
+Uses a large spacer to place the title of a cover page in the upper third before the content starts on page 2.
 
 ## PARAMETERS
 

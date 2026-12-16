@@ -100,7 +100,7 @@ internal static class ExcelHtmlCapabilityGalleryExtensions {
             hasUsedCells |= !string.Equals(sheet.UsedRange.Address, "A1", StringComparison.OrdinalIgnoreCase) || sheet.TryGetCellText(1, 1, out string text) && text.Length > 0;
             hasFormulas |= sheet.GetFormulaCells().Count > 0;
             hasComments |= sheet.GetComments().Count > 0;
-            hasCharts |= sheet.Charts.Any();
+            hasCharts |= sheet.ClassicCharts.Any();
             hasImages |= sheet.Images.Any();
         }
 

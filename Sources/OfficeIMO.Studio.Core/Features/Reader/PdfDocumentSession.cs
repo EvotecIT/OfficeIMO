@@ -17,12 +17,14 @@ internal sealed class PdfDocumentSession {
         string fileName,
         long fileSize,
         PdfDocument document,
-        PdfDocumentViewInfo viewInfo) {
+        PdfDocumentViewInfo viewInfo,
+        PdfDocumentInfo? documentInfo) {
         Path = path;
         FileName = fileName;
         FileSize = fileSize;
         _document = document;
         ViewInfo = viewInfo;
+        DocumentInfo = documentInfo;
     }
 
     internal string Path { get; }
@@ -33,14 +35,14 @@ internal sealed class PdfDocumentSession {
 
     internal PdfDocumentViewInfo ViewInfo { get; }
 
-    internal PdfDocumentInfo? DocumentInfo => ViewInfo.LogicalContent;
+    internal PdfDocumentInfo? DocumentInfo { get; }
 
     internal bool CanSearch => ViewInfo.CanExtractText;
 
     // Search finds a scan's OCR layer, so selection and copying reach it too.
     private static readonly PdfPageInteractionOptions SelectionOptions = new() { IncludeTextRenderingMode3 = true };
 
-    internal IReadOnlyList<PdfPageInfo> Pages => ViewInfo.Pages;
+    internal IReadOnlyList<PdfPageInfo> Pages => DocumentInfo?.Pages ?? ViewInfo.Pages;
 
     internal PdfVisualComparisonReport CompareTo(PdfDocumentSession actual, PdfVisualComparisonOptions options, CancellationToken token) =>
         _document.Proof.CompareVisual(actual._document, options: options, cancellationToken: token);
@@ -71,7 +73,7 @@ internal sealed class PdfDocumentSession {
         return await Task.Run<IReadOnlyList<PdfSearchHit>>(() => {
             var matches = new List<PdfSearchHit>();
             cancellationToken.ThrowIfCancellationRequested();
-            _document.Text.Find(needle, new PdfTextSearchOptions { IncludeTextRenderingMode3 = true }, (searched, count, occurrences) => {
+            _document.TextEditor.Find(needle, new PdfTextSearchOptions { IncludeTextRenderingMode3 = true }, (searched, count, occurrences) => {
                 int first = matches.Count;
                 foreach (PdfTextMatch occurrence in occurrences) {
                     var bounds = occurrence.VisualBounds;
@@ -99,7 +101,8 @@ internal sealed class PdfDocumentSession {
             workspace.FileName,
             workspace.FileSize,
             document,
-            workspace.ViewInfo);
+            workspace.ViewInfo,
+            workspace.DocumentInfo);
     }
 
     internal async Task<PdfPageScene> LoadPageSceneAsync(
@@ -153,7 +156,8 @@ internal sealed class PdfDocumentSession {
         cancellationToken.ThrowIfCancellationRequested();
         var file = new FileInfo(fullPath);
         PdfDocument document;
-        PdfDocumentViewInfo documentInfo;
+        PdfDocumentViewInfo viewInfo;
+        PdfDocumentInfo? documentInfo;
         try {
             document = await PdfDocument
                 .LoadAsync(fullPath, StudioPdfSecurityPolicy.CreateLoadOptions(), cancellationToken)
@@ -162,8 +166,11 @@ internal sealed class PdfDocumentSession {
             throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
         }
         try {
-            documentInfo = await Task
-                .Run(() => document.InspectForViewing(cancellationToken: cancellationToken), cancellationToken)
+            (viewInfo, documentInfo) = await Task
+                .Run(() => {
+                    PdfDocumentViewInfo view = document.InspectForViewing(cancellationToken: cancellationToken);
+                    return (view, view.CanExtractContent ? document.Inspect(cancellationToken: cancellationToken) : null);
+                }, cancellationToken)
                 .ConfigureAwait(false);
         } catch (Exception exception) {
             document.Dispose();
@@ -172,7 +179,7 @@ internal sealed class PdfDocumentSession {
             throw;
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return new PdfDocumentSession(fullPath, file.Name, file.Length, document, documentInfo);
+        return new PdfDocumentSession(fullPath, file.Name, file.Length, document, viewInfo, documentInfo);
     }
 
     /// <summary>The page as displayed, in points: its effective box at the page's user unit, rotated.</summary>

@@ -134,8 +134,8 @@ internal static class OneNoteFileProbe {
     }
 
     private static void EnforceInputLength(long length, OneNoteLoadOptions options) {
-        if (options.MaxInputBytes.HasValue && length > options.MaxInputBytes.Value) {
-            throw OneNoteInput.Limit("ONENOTE_INPUT_LIMIT", nameof(OneNoteLoadOptions.MaxInputBytes), options.MaxInputBytes, "OneNote input exceeds MaxInputBytes (" + length.ToString(System.Globalization.CultureInfo.InvariantCulture) + " > " + options.MaxInputBytes.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ").");
+        if (length > options.MaxInputBytes) {
+            throw OneNoteInput.Limit("ONENOTE_INPUT_LIMIT", nameof(OneNoteLoadOptions.MaxInputBytes), options.MaxInputBytes, "OneNote input exceeds MaxInputBytes (" + length.ToString(System.Globalization.CultureInfo.InvariantCulture) + " > " + options.MaxInputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ").");
         }
     }
 

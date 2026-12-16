@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         /// <param name="url">Target URL.</param>
         /// <param name="display">Optional display text. When null/empty, the URL is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
-        public void SetHyperlink(int row, int column, string url, string? display = null, bool style = true) {
+        internal void SetHyperlink(int row, int column, string url, string? display = null, bool style = true) {
             SetHyperlink(row, column, url, display, style, tooltip: null);
         }
 
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
         /// <param name="display">Optional display text. When null/empty, the URL is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
         /// <param name="tooltip">Optional ScreenTip text shown by spreadsheet applications.</param>
-        public void SetHyperlink(int row, int column, string url, string? display, bool style, string? tooltip) {
+        internal void SetHyperlink(int row, int column, string url, string? display, bool style, string? tooltip) {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentNullException(nameof(url));
 
             WriteLock(() => {
@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel {
         /// <param name="url">Target URL.</param>
         /// <param name="style">When true, applies the cell-level hyperlink style.</param>
         /// <param name="tooltip">Optional ScreenTip text shown by spreadsheet applications.</param>
-        public void SetHyperlinkReference(int row, int column, string url, bool style = true, string? tooltip = null) {
+        internal void SetHyperlinkReference(int row, int column, string url, bool style = true, string? tooltip = null) {
             AddExternalHyperlinkReference(ExcelA1.CellReference(row, column), url, style, tooltip);
         }
 
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
         /// <param name="url">Target URL.</param>
         /// <param name="display">Optional display text. When null/empty, the URL is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
-        public void SetHyperlink(string a1, string url, string? display = null, bool style = true) {
+        internal void SetHyperlink(string a1, string url, string? display = null, bool style = true) {
             SetHyperlink(a1, url, display, style, tooltip: null);
         }
 
@@ -152,7 +152,7 @@ namespace OfficeIMO.Excel {
         /// <param name="display">Optional display text. When null/empty, the URL is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
         /// <param name="tooltip">Optional ScreenTip text shown by spreadsheet applications.</param>
-        public void SetHyperlink(string a1, string url, string? display, bool style, string? tooltip) {
+        internal void SetHyperlink(string a1, string url, string? display, bool style, string? tooltip) {
             var col = GetColumnIndex(a1);
             var row = GetRowIndex(a1);
             SetHyperlink(row, col, url, display, style, tooltip);
@@ -169,7 +169,7 @@ namespace OfficeIMO.Excel {
         /// <param name="location">Target location inside the workbook (e.g., "'Summary'!A1").</param>
         /// <param name="display">Optional display text. When null/empty, <paramref name="location"/> is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
-        public void SetInternalLink(int row, int column, string location, string? display = null, bool style = true) {
+        internal void SetInternalLink(int row, int column, string location, string? display = null, bool style = true) {
             SetInternalLink(row, column, location, display, style, tooltip: null);
         }
 
@@ -182,7 +182,7 @@ namespace OfficeIMO.Excel {
         /// <param name="display">Optional display text. When null/empty, <paramref name="location"/> is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
         /// <param name="tooltip">Optional ScreenTip text shown by spreadsheet applications.</param>
-        public void SetInternalLink(int row, int column, string location, string? display, bool style, string? tooltip) {
+        internal void SetInternalLink(int row, int column, string location, string? display, bool style, string? tooltip) {
             if (string.IsNullOrWhiteSpace(location)) throw new ArgumentNullException(nameof(location));
             string normalizedLocation = SheetNameLookup.NormalizeExistingInternalLocation(_excelDocument.Sheets, location);
             WriteLock(() => {
@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
         /// <param name="a1">A1 reference on the target sheet.</param>
         /// <param name="display">Optional display text. When null/empty, the location is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
-        public void SetInternalLink(int row, int column, ExcelSheet target, string a1, string? display = null, bool style = true) {
+        internal void SetInternalLink(int row, int column, ExcelSheet target, string a1, string? display = null, bool style = true) {
             SetInternalLink(row, column, target, a1, display, style, tooltip: null);
         }
 
@@ -224,7 +224,7 @@ namespace OfficeIMO.Excel {
         /// <param name="display">Optional display text. When null/empty, the location is displayed.</param>
         /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
         /// <param name="tooltip">Optional ScreenTip text shown by spreadsheet applications.</param>
-        public void SetInternalLink(int row, int column, ExcelSheet target, string a1, string? display, bool style, string? tooltip) {
+        internal void SetInternalLink(int row, int column, ExcelSheet target, string a1, string? display, bool style, string? tooltip) {
             ArgumentNullException.ThrowIfNull(target);
             if (string.IsNullOrWhiteSpace(a1)) throw new ArgumentNullException(nameof(a1));
             string loc = $"'{EscapeSheetNameForLink(target.Name)}'!{a1}";
@@ -254,6 +254,82 @@ namespace OfficeIMO.Excel {
                     ApplyHyperlinkStyle(GetCell(rowIndex, columnIndex));
                 }
             }
+        }
+
+        /// <summary>Links a cell to an external address: a web page, mail address or file.</summary>
+        /// <param name="a1">The A1 cell reference.</param>
+        /// <param name="uri">An absolute URI or a relative file target.</param>
+        /// <param name="options">Cell text, tooltip and styling; null writes the target as styled cell text.</param>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public void SetHyperlink(string a1, Uri uri, ExcelHyperlinkOptions? options = null) =>
+        #pragma warning restore RS0026, RS0027
+            SetHyperlink(GetRowIndex(a1), GetColumnIndex(a1), uri, options);
+
+        /// <summary>Links a cell to an external address: a web page, mail address or file.</summary>
+        /// <param name="row">The 1-based row.</param>
+        /// <param name="column">The 1-based column.</param>
+        /// <param name="uri">An absolute URI or a relative file target.</param>
+        /// <param name="options">Cell text, tooltip and styling; null writes the target as styled cell text.</param>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public void SetHyperlink(int row, int column, Uri uri, ExcelHyperlinkOptions? options = null) {
+        #pragma warning restore RS0026, RS0027
+            ArgumentNullException.ThrowIfNull(uri);
+            options ??= new ExcelHyperlinkOptions();
+            string target = uri.OriginalString;
+            if (options.KeepCellValue) SetHyperlinkReference(row, column, target, options.Style, options.Tooltip);
+            else SetHyperlink(row, column, target, options.Display, options.Style, options.Tooltip);
+        }
+
+        /// <summary>Links a cell to a cell on a worksheet of this workbook.</summary>
+        /// <param name="a1">The A1 cell reference of the link cell.</param>
+        /// <param name="target">The worksheet the link opens.</param>
+        /// <param name="targetA1">The cell or range the link selects on <paramref name="target"/>.</param>
+        /// <param name="options">Cell text, tooltip and styling; null writes the location as styled cell text.</param>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public void SetInternalLink(string a1, ExcelSheet target, string targetA1, ExcelHyperlinkOptions? options = null) =>
+        #pragma warning restore RS0026, RS0027
+            SetInternalLink(GetRowIndex(a1), GetColumnIndex(a1), target, targetA1, options);
+
+        /// <summary>Links a cell to a cell on a worksheet of this workbook.</summary>
+        /// <param name="row">The 1-based row of the link cell.</param>
+        /// <param name="column">The 1-based column of the link cell.</param>
+        /// <param name="target">The worksheet the link opens.</param>
+        /// <param name="targetA1">The cell or range the link selects on <paramref name="target"/>.</param>
+        /// <param name="options">Cell text, tooltip and styling; null writes the location as styled cell text.</param>
+        #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
+        public void SetInternalLink(int row, int column, ExcelSheet target, string targetA1, ExcelHyperlinkOptions? options = null) {
+        #pragma warning restore RS0026, RS0027
+            ArgumentNullException.ThrowIfNull(target);
+            if (string.IsNullOrWhiteSpace(targetA1)) throw new ArgumentNullException(nameof(targetA1));
+            options ??= new ExcelHyperlinkOptions();
+            string location = $"'{EscapeSheetNameForLink(target.Name)}'!{targetA1}";
+            if (options.KeepCellValue) AddInternalHyperlinkReference(ExcelA1.CellReference(row, column), location, options.Style, tooltip: options.Tooltip);
+            else SetInternalLink(row, column, location, options.Display, options.Style, options.Tooltip);
+        }
+
+        /// <summary>Removes the hyperlink from a cell. The cell value and style stay.</summary>
+        /// <param name="a1">The A1 cell reference.</param>
+        /// <returns>True when the cell had a hyperlink.</returns>
+        public bool RemoveHyperlink(string a1) => RemoveHyperlink(GetRowIndex(a1), GetColumnIndex(a1));
+
+        /// <summary>Removes the hyperlink from a cell. The cell value and style stay.</summary>
+        /// <param name="row">The 1-based row.</param>
+        /// <param name="column">The 1-based column.</param>
+        /// <returns>True when the cell had a hyperlink.</returns>
+        public bool RemoveHyperlink(int row, int column) {
+            string reference = ExcelA1.CellReference(row, column);
+            bool removed = false;
+            WriteLock(() => {
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
+                OfficeXmlNode hyperlinks = SelectedWorksheetMetadataChildren(worksheet, "hyperlinks").FirstOrDefault();
+                if (hyperlinks.IsNone) return;
+                removed = SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink")
+                    .Any(link => string.Equals(link.Attribute("ref"), reference, StringComparison.OrdinalIgnoreCase));
+                if (!removed) return;
+                RemoveHyperlinksByReference(hyperlinks, reference);
+                if (!SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink").Any()) hyperlinks.Remove();
+            });
+            return removed;
         }
 
         private OfficeXmlNode PrepareHyperlinkContainer(string reference) {

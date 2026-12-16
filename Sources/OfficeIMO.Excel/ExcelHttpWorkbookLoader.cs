@@ -5,7 +5,6 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Excel {
     internal static class ExcelHttpWorkbookLoader {
         private const int BufferSize = 81920;
-        private const int MaxRedirects = 10;
 
         internal static async Task<byte[]> DownloadAsync(
             Uri uri,
@@ -75,7 +74,7 @@ namespace OfficeIMO.Excel {
             bool includeCustomHeaders = true;
             var cookies = new OfficeHttpCookieScope();
 
-            for (int redirectCount = 0; redirectCount <= MaxRedirects; redirectCount++) {
+            for (int redirectCount = 0; redirectCount <= options.MaxRedirects; redirectCount++) {
                 HttpResponseMessage response;
                 try {
                     using HttpRequestMessage request = await CreateRequestAsync(currentUri, options, cancellationToken).ConfigureAwait(false);
@@ -83,7 +82,7 @@ namespace OfficeIMO.Excel {
                     response = await cookies.SendAsync(client, request, currentUri, cancellationToken).ConfigureAwait(false);
                 } catch (Exception exception) when (OfficeNetworkAddressPolicy.TryGetRejection(exception, out OfficeNetworkAddressException rejection)) {
                     throw new NotSupportedException(
-                        $"Remote Excel load host '{currentUri.Host}' is a loopback, private, link-local or other non-public network address. Set ExcelLoadOptions.AllowPrivateNetworkAddresses only for trusted internal sources.",
+                        $"Remote Excel load host '{currentUri.Host}' is a loopback, private, link-local or other non-public network address. Set ExcelLoadOptions.Remote.AllowPrivateNetworkAddresses only for trusted internal sources.",
                         rejection);
                 }
 
@@ -98,8 +97,8 @@ namespace OfficeIMO.Excel {
                     response.Dispose();
                 }
 
-                if (redirectCount == MaxRedirects) {
-                    throw new HttpRequestException($"Remote workbook request exceeded the maximum of {MaxRedirects} redirects.");
+                if (redirectCount == options.MaxRedirects) {
+                    throw new HttpRequestException($"Remote workbook request exceeded the maximum of {options.MaxRedirects} redirects.");
                 }
 
                 ValidateScheme(nextUri, options.SchemePolicy);
@@ -111,7 +110,7 @@ namespace OfficeIMO.Excel {
                 currentUri = nextUri;
             }
 
-            throw new HttpRequestException($"Remote workbook request exceeded the maximum of {MaxRedirects} redirects.");
+            throw new HttpRequestException($"Remote workbook request exceeded the maximum of {options.MaxRedirects} redirects.");
         }
 
         private static async Task<byte[]> ReadResponseBytesAsync(
@@ -200,16 +199,16 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            throw new NotSupportedException($"Remote Excel load host '{uri.Host}' is not allowed by ExcelLoadOptions.AllowedHosts.");
+            throw new NotSupportedException($"Remote Excel load host '{uri.Host}' is not allowed by ExcelLoadOptions.Remote.AllowedHosts.");
         }
 
         private static void ValidateLimits(ExcelLoadOptionsSnapshot options) {
             if (options.MaxBytes <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(ExcelLoadOptions.MaxBytes), "MaxBytes must be greater than zero.");
+                throw new ArgumentOutOfRangeException(nameof(OfficeRemoteLoadOptions.MaxResponseBytes), "MaxResponseBytes must be greater than zero.");
             }
 
             if (options.Timeout <= TimeSpan.Zero) {
-                throw new ArgumentOutOfRangeException(nameof(ExcelLoadOptions.Timeout), "Timeout must be greater than zero.");
+                throw new ArgumentOutOfRangeException(nameof(OfficeRemoteLoadOptions.Timeout), "Timeout must be greater than zero.");
             }
         }
 
@@ -252,7 +251,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void ValidateContentType(HttpResponseMessage response, ExcelLoadOptionsSnapshot options) {
-            if (!options.ValidateContentTypeWhenPresent) {
+            if (options.AllowedContentTypes.Count == 0) {
                 return;
             }
 
@@ -293,7 +292,7 @@ namespace OfficeIMO.Excel {
 
         private static string NormalizeConfiguredHost(string host) {
             if (string.IsNullOrWhiteSpace(host)) {
-                throw new ArgumentException("AllowedHosts entries must be non-empty host names.", nameof(ExcelLoadOptions.AllowedHosts));
+                throw new ArgumentException("AllowedHosts entries must be non-empty host names.", nameof(OfficeRemoteLoadOptions.AllowedHosts));
             }
 
             string candidate = host.Trim();
@@ -303,7 +302,7 @@ namespace OfficeIMO.Excel {
 
             UriHostNameType hostNameType = Uri.CheckHostName(candidate);
             if (hostNameType == UriHostNameType.Unknown) {
-                throw new ArgumentException("AllowedHosts entries must be host names only; schemes, paths, and ports are not accepted.", nameof(ExcelLoadOptions.AllowedHosts));
+                throw new ArgumentException("AllowedHosts entries must be host names only; schemes, paths, and ports are not accepted.", nameof(OfficeRemoteLoadOptions.AllowedHosts));
             }
 
             if (hostNameType == UriHostNameType.IPv6) {
@@ -333,8 +332,8 @@ namespace OfficeIMO.Excel {
                 Dictionary<string, string> headers,
                 HashSet<string> allowedHosts,
                 bool allowPrivateNetworkAddresses,
+                int maxRedirects,
                 bool validateZipHeader,
-                bool validateContentTypeWhenPresent,
                 HashSet<string> allowedContentTypes,
                 IProgress<ExcelHttpLoadProgress>? progress,
                 HttpMessageHandler? httpMessageHandler) {
@@ -347,8 +346,8 @@ namespace OfficeIMO.Excel {
                 Headers = headers;
                 AllowedHosts = allowedHosts;
                 AllowPrivateNetworkAddresses = allowPrivateNetworkAddresses;
+                MaxRedirects = maxRedirects;
                 ValidateZipHeader = validateZipHeader;
-                ValidateContentTypeWhenPresent = validateContentTypeWhenPresent;
                 AllowedContentTypes = allowedContentTypes;
                 Progress = progress;
                 HttpMessageHandler = httpMessageHandler;
@@ -363,36 +362,37 @@ namespace OfficeIMO.Excel {
             internal Dictionary<string, string> Headers { get; }
             internal HashSet<string> AllowedHosts { get; }
             internal bool AllowPrivateNetworkAddresses { get; }
+            internal int MaxRedirects { get; }
             internal bool ValidateZipHeader { get; }
-            internal bool ValidateContentTypeWhenPresent { get; }
             internal HashSet<string> AllowedContentTypes { get; }
             internal IProgress<ExcelHttpLoadProgress>? Progress { get; }
             internal HttpMessageHandler? HttpMessageHandler { get; }
 
             internal static ExcelLoadOptionsSnapshot Create(ExcelLoadOptions? options, long? maximumBytes, bool sourceLimitIsPackageSize) {
                 options ??= new ExcelLoadOptions();
+                OfficeRemoteLoadOptions remote = options.Remote;
                 long maxBytes = maximumBytes.HasValue
-                    ? Math.Min(options.MaxBytes, maximumBytes.Value)
-                    : options.MaxBytes;
-                bool sourceLimitBinds = maximumBytes.HasValue && maximumBytes.Value <= options.MaxBytes;
+                    ? Math.Min(remote.MaxResponseBytes, maximumBytes.Value)
+                    : remote.MaxResponseBytes;
+                bool sourceLimitBinds = maximumBytes.HasValue && maximumBytes.Value <= remote.MaxResponseBytes;
                 bool isPackageSizeLimit = sourceLimitBinds && sourceLimitIsPackageSize;
                 string byteLimitName = sourceLimitBinds
                     ? isPackageSizeLimit ? nameof(OfficePackageSecurityOptions.MaxPackageBytes) : nameof(ExcelReaderOptions.MaxInputBytes)
-                    : nameof(ExcelLoadOptions.MaxBytes);
+                    : nameof(OfficeRemoteLoadOptions.MaxResponseBytes);
 
                 return new ExcelLoadOptionsSnapshot(
                     options.SchemePolicy,
                     maxBytes,
                     byteLimitName,
                     isPackageSizeLimit,
-                    options.Timeout,
-                    options.UserAgent,
-                    new Dictionary<string, string>(options.Headers, StringComparer.OrdinalIgnoreCase),
-                    NormalizeAllowedHosts(options.AllowedHosts),
-                    options.AllowPrivateNetworkAddresses,
+                    remote.Timeout,
+                    remote.UserAgent,
+                    new Dictionary<string, string>(remote.Headers, StringComparer.OrdinalIgnoreCase),
+                    NormalizeAllowedHosts(remote.AllowedHosts),
+                    remote.AllowPrivateNetworkAddresses,
+                    remote.MaxRedirects,
                     options.ValidateZipHeader,
-                    options.ValidateContentTypeWhenPresent,
-                    new HashSet<string>(options.AllowedContentTypes, StringComparer.OrdinalIgnoreCase),
+                    new HashSet<string>(remote.AllowedContentTypes, StringComparer.OrdinalIgnoreCase),
                     options.Progress,
                     options.HttpMessageHandler);
             }

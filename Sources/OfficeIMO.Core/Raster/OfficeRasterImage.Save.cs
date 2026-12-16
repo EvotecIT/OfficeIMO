@@ -1,0 +1,98 @@
+namespace OfficeIMO.Drawing;
+
+public sealed partial class OfficeRasterImage {
+    private static readonly OfficeImageExportFormat[] ExtensionFormats = {
+        OfficeImageExportFormat.Png, OfficeImageExportFormat.Jpeg, OfficeImageExportFormat.Tiff, OfficeImageExportFormat.Webp,
+        OfficeImageExportFormat.Bmp, OfficeImageExportFormat.Pbm, OfficeImageExportFormat.Tga, OfficeImageExportFormat.Icon,
+        OfficeImageExportFormat.Svg
+    };
+
+    /// <summary>Encodes the image in the format named by the file extension and writes the file.</summary>
+    /// <remarks>
+    /// The file is staged and then replaces an existing file in one step; missing folders are created.
+    /// An extension without a raster encoder (including <c>.svg</c>) throws <see cref="NotSupportedException"/>.
+    /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is written when set; the image's own <see cref="Metadata"/> is not written unless you pass it there.
+    /// </remarks>
+    /// <param name="path">Destination file. Its extension selects the format: .png, .jpg/.jpeg, .tif/.tiff, .webp, .bmp, .pbm, .tga or .ico.</param>
+    /// <param name="options">Format settings, output limit and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding and prevents the file from being replaced when observed before commit.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public void Save(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        OfficeImageExportFormat format = GetFormatFromPath(path);
+        OfficeImageFileWriter.WriteAllBytes(path, ToBytes(format, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Encodes the image in the requested format and writes it to a stream, leaving the stream open.</summary>
+    /// <remarks>
+    /// <see cref="OfficeImageExportFormat.Svg"/> throws <see cref="NotSupportedException"/>. Cancellation or failure can leave partial output in the stream.
+    /// </remarks>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="format">Raster output format.</param>
+    /// <param name="options">Format settings, output limit and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public void Save(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        EnsureEncodable(format);
+        OfficeRasterImageEncoder.EncodeTo(this, format, stream, options, cancellationToken);
+    }
+
+    /// <summary>Encodes the image in the requested format and returns the encoded bytes.</summary>
+    /// <remarks><see cref="OfficeImageExportFormat.Svg"/> throws <see cref="NotSupportedException"/>.</remarks>
+    /// <param name="format">Raster output format.</param>
+    /// <param name="options">Format settings, output limit and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding.</param>
+    public byte[] ToBytes(OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+        EnsureEncodable(format);
+        return OfficeRasterImageEncoder.Encode(this, format, options, cancellationToken);
+    }
+
+    /// <summary>Encodes the image in the format named by the file extension and writes the file asynchronously.</summary>
+    /// <remarks>Encoding runs on the calling thread; the file is written asynchronously. Otherwise as <see cref="Save(string, OfficeRasterEncodingOptions, CancellationToken)"/>.</remarks>
+    /// <param name="path">Destination file. Its extension selects the format.</param>
+    /// <param name="options">Format settings, output limit and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding and writing.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public Task SaveAsync(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        OfficeImageExportFormat format = GetFormatFromPath(path);
+        return OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Encodes the image in the requested format and writes it to a stream asynchronously, leaving the stream open.</summary>
+    /// <remarks>Encoding runs on the calling thread; the bytes are written asynchronously. Otherwise as <see cref="Save(Stream, OfficeImageExportFormat, OfficeRasterEncodingOptions, CancellationToken)"/>.</remarks>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="format">Raster output format.</param>
+    /// <param name="options">Format settings, output limit and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding and writing.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public async Task SaveAsync(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        OfficeRasterOutput.EnsureWritable(stream);
+        byte[] bytes = ToBytes(format, options, cancellationToken);
+        await stream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Returns the raster format whose conventional extension the path uses.</summary>
+    /// <exception cref="NotSupportedException">The extension is missing, unknown, or names a format without a raster encoder.</exception>
+    internal static OfficeImageExportFormat GetFormatFromPath(string path) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string extension = Path.GetExtension(path);
+        foreach (OfficeImageExportFormat format in ExtensionFormats) {
+            if (!format.HasFileExtension(extension)) continue;
+            EnsureEncodable(format);
+            return format;
+        }
+        throw new NotSupportedException(string.IsNullOrEmpty(extension)
+            ? "The path has no extension, so the image format is unknown. Use .png, .jpg, .tif, .webp, .bmp, .pbm, .tga or .ico."
+            : "No raster image encoder writes '" + extension + "' files. Use .png, .jpg, .tif, .webp, .bmp, .pbm, .tga or .ico.");
+    }
+
+    internal static void EnsureEncodable(OfficeImageExportFormat format) {
+        if (format == OfficeImageExportFormat.Svg) {
+            throw new NotSupportedException("SVG is a vector format and cannot be encoded from raster pixels.");
+        }
+        if (!format.IsRaster()) throw new NotSupportedException("The image format " + format + " has no raster encoder.");
+    }
+}

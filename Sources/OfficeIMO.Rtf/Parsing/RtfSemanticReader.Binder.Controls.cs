@@ -177,16 +177,16 @@ internal static partial class RtfSemanticReader {
                     AppendText(RtfTextDecoder.Flush(state) + GetSpecialCharacterText(control.Name), state);
                     return;
                 case "qc":
-                    state.Alignment = RtfTextAlignment.Center;
+                    state.Alignment = OfficeAlignment.Center;
                     return;
                 case "qr":
-                    state.Alignment = RtfTextAlignment.Right;
+                    state.Alignment = OfficeAlignment.Right;
                     return;
                 case "qj":
-                    state.Alignment = RtfTextAlignment.Justify;
+                    state.Alignment = OfficeAlignment.Justify;
                     return;
                 case "ql":
-                    state.Alignment = RtfTextAlignment.Left;
+                    state.Alignment = OfficeAlignment.Left;
                     return;
                 case "rtlpar":
                     state.ParagraphDirection = RtfTextDirection.RightToLeft;
@@ -201,58 +201,58 @@ internal static partial class RtfSemanticReader {
                     state.Italic = !control.HasParameter || control.Parameter != 0;
                     return;
                 case "ul":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Single : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
                     return;
                 case "ulw":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Words : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Words : OfficeTextDecorationStyle.None;
                     return;
                 case "uldb":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Double : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.None;
                     return;
                 case "uld":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Dotted : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Dotted : OfficeTextDecorationStyle.None;
                     return;
                 case "uldash":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Dash : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Dashed : OfficeTextDecorationStyle.None;
                     return;
                 case "uldashd":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.DashDot : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DotDash : OfficeTextDecorationStyle.None;
                     return;
                 case "uldashdd":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.DashDotDot : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DotDotDash : OfficeTextDecorationStyle.None;
                     return;
                 case "ulth":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Thick : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Thick : OfficeTextDecorationStyle.None;
                     return;
                 case "ulthd":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.ThickDotted : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DottedHeavy : OfficeTextDecorationStyle.None;
                     return;
                 case "ulthdash":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.ThickDash : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DashedHeavy : OfficeTextDecorationStyle.None;
                     return;
                 case "ulthdashd":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.ThickDashDot : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DotDashHeavy : OfficeTextDecorationStyle.None;
                     return;
                 case "ulthdashdd":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.ThickDashDotDot : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DotDotDashHeavy : OfficeTextDecorationStyle.None;
                     return;
                 case "ulwave":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.Wave : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.Wavy : OfficeTextDecorationStyle.None;
                     return;
                 case "ulhwave":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.HeavyWave : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.WavyHeavy : OfficeTextDecorationStyle.None;
                     return;
                 case "uldbwave":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.DoubleWave : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.WavyDouble : OfficeTextDecorationStyle.None;
                     return;
                 case "ulldash":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.LongDash : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DashedLong : OfficeTextDecorationStyle.None;
                     return;
                 case "ulthldash":
-                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? RtfUnderlineStyle.ThickLongDash : RtfUnderlineStyle.None;
+                    state.UnderlineStyle = !control.HasParameter || control.Parameter != 0 ? OfficeTextDecorationStyle.DashedLongHeavy : OfficeTextDecorationStyle.None;
                     return;
                 case "ulnone":
-                    state.UnderlineStyle = RtfUnderlineStyle.None;
+                    state.UnderlineStyle = OfficeTextDecorationStyle.None;
                     return;
                 case "ulc":
                     state.UnderlineColorIndex = control.Parameter.GetValueOrDefault() == 0 ? null : control.Parameter;
